@@ -10,6 +10,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const hideAllCefWindows = vi.fn();
 const showCefWindows = vi.fn();
+const openWindow = vi.fn();
+const waitForBtuiMenuOnLoginEnabled = vi.fn();
+const readAutoOpenWindows = vi.fn();
 
 vi.mock("@microsoft/signalr", () => ({
   HubConnectionState: { Connected: "Connected" },
@@ -28,15 +31,15 @@ vi.mock("../config", () => ({ CONFIG: {}, getLauncherHubUrl: () => "" }));
 vi.mock("../auth/token", () => ({ getBTToken: async () => "token" }));
 vi.mock("./serverMessageRouter", () => ({ handleServerMessage: vi.fn() }));
 vi.mock("./btuiMenuOnLogin", () => ({
-  waitForBtuiMenuOnLoginEnabled: vi.fn().mockResolvedValue(false),
+  waitForBtuiMenuOnLoginEnabled,
   setBtuiMenuOnLoginEnabled: vi.fn(),
 }));
 vi.mock("../btui/autoOpenWindows", () => ({
-  readAutoOpenWindows: vi.fn().mockResolvedValue([]),
+  readAutoOpenWindows,
 }));
 vi.mock("../btui/api/player", () => ({ getPlayerInfo: vi.fn() }));
 vi.mock("../websockets/handlers/OpenWindowHandler", () => ({
-  openWindow: vi.fn(),
+  openWindow,
   setCefWindowVisibility: vi.fn(),
   hideAllCefWindows,
   showCefWindows,
@@ -56,6 +59,9 @@ const { signalRService } = await import("./signalRService");
 
 const service = signalRService as unknown as {
   inWorld: boolean;
+  autoOpenArmed: boolean;
+  btMenuAutoOpenedForSession: boolean;
+  windowsAutoOpenedForSession: boolean;
   windowsToRestoreOnNextWorld: string[];
   sweepWindowsForCharacterSelect: () => Promise<void>;
   autoOpenForInGameState: () => Promise<void>;
@@ -65,8 +71,14 @@ describe("BTUI window restore across character select", () => {
   beforeEach(() => {
     hideAllCefWindows.mockReset();
     showCefWindows.mockReset();
+    openWindow.mockReset().mockResolvedValue(undefined);
+    waitForBtuiMenuOnLoginEnabled.mockReset().mockResolvedValue(false);
+    readAutoOpenWindows.mockReset().mockResolvedValue([]);
     service.windowsToRestoreOnNextWorld = [];
     service.inWorld = false;
+    service.autoOpenArmed = true;
+    service.btMenuAutoOpenedForSession = false;
+    service.windowsAutoOpenedForSession = false;
   });
 
   it("puts back the stack that was up, in the order it was hidden", async () => {
@@ -115,5 +127,84 @@ describe("BTUI window restore across character select", () => {
 
     expect(showCefWindows).not.toHaveBeenCalled();
     expect(service.windowsToRestoreOnNextWorld).toEqual(["map"]);
+  });
+});
+
+/**
+ * A zone change replays the login states — 3 then 4 — so the arrival alone
+ * cannot say whether the player just logged in or just crossed a loading
+ * screen. Character select is what separates them.
+ */
+describe("auto-open gated on character select", () => {
+  beforeEach(() => {
+    hideAllCefWindows.mockReset().mockResolvedValue([]);
+    showCefWindows.mockReset();
+    openWindow.mockReset().mockResolvedValue(undefined);
+    waitForBtuiMenuOnLoginEnabled.mockReset().mockResolvedValue(true);
+    readAutoOpenWindows.mockReset().mockResolvedValue([{ windowName: "Map" }]);
+    service.windowsToRestoreOnNextWorld = [];
+    service.inWorld = true;
+    service.autoOpenArmed = false;
+    service.btMenuAutoOpenedForSession = false;
+    service.windowsAutoOpenedForSession = false;
+  });
+
+  it("opens the configured windows when character select was passed", async () => {
+    service.autoOpenArmed = true;
+    await service.autoOpenForInGameState();
+
+    expect(openWindow).toHaveBeenCalledWith(
+      { WindowName: "BTMenu" },
+      undefined,
+      { forceShow: true },
+    );
+    expect(openWindow).toHaveBeenCalledWith({ WindowName: "Map" }, undefined, {
+      forceShow: true,
+    });
+  });
+
+  it("opens nothing on a zone change, which never passes character select", async () => {
+    await service.autoOpenForInGameState();
+
+    expect(openWindow).not.toHaveBeenCalled();
+  });
+
+  it("stays closed on the zone changes that follow a login", async () => {
+    service.autoOpenArmed = true;
+    await service.autoOpenForInGameState();
+    openWindow.mockClear();
+
+    // Each zone replays the sweep on the way out and the entry on the way in.
+    service.btMenuAutoOpenedForSession = false;
+    service.windowsAutoOpenedForSession = false;
+    await service.autoOpenForInGameState();
+
+    expect(openWindow).not.toHaveBeenCalled();
+  });
+
+  it("still restores the player's own windows across a zone change", async () => {
+    hideAllCefWindows.mockResolvedValue(["map"]);
+    await service.sweepWindowsForCharacterSelect();
+
+    await service.autoOpenForInGameState();
+
+    expect(showCefWindows).toHaveBeenCalledWith(["map"]);
+    expect(openWindow).not.toHaveBeenCalled();
+  });
+
+  it("keeps the arm when auto-open fails so a reconnect can retry", async () => {
+    service.autoOpenArmed = true;
+    readAutoOpenWindows.mockRejectedValueOnce(new Error("offline"));
+    await service.autoOpenForInGameState();
+
+    expect(service.autoOpenArmed).toBe(true);
+
+    readAutoOpenWindows.mockResolvedValue([{ windowName: "Map" }]);
+    await service.autoOpenForInGameState();
+
+    expect(openWindow).toHaveBeenCalledWith({ WindowName: "Map" }, undefined, {
+      forceShow: true,
+    });
+    expect(service.autoOpenArmed).toBe(false);
   });
 });

@@ -102,6 +102,16 @@ export class SignalRService {
   private floatingUiOpenRequested = false;
   private btMenuAutoOpenedForSession = false;
   private windowsAutoOpenedForSession = false;
+  /**
+   * Whether the next trip into the world is a login rather than a zone change.
+   *
+   * The client reports 3 then 4 for both, so those two states alone cannot tell
+   * a character entering the world from one crossing a loading screen. Only
+   * character select (2) separates them: it is passed on the way in and never
+   * while playing. Auto-open is armed there and consumed on arrival, so a zone
+   * change finds nothing armed and leaves the player's windows as they were.
+   */
+  private autoOpenArmed = false;
   /** Manifest keys that were up when BTUI was swept away for character select,
    *  bottom of the stack first. See `restoreWindowsForInGameState`. */
   private windowsToRestoreOnNextWorld: string[] = [];
@@ -460,6 +470,16 @@ export class SignalRService {
 
     await this.restoreWindowsForInGameState();
 
+    // A zone change replays the same states as a login. Restoring what the
+    // player had up still applies — the sweep took it down either way — but
+    // pushing the auto-open set back on screen every loading screen does not.
+    if (!this.autoOpenArmed) {
+      console.info(
+        "[SignalR] entered world without passing character select; skipping auto-open",
+      );
+      return;
+    }
+
     if (!this.btMenuAutoOpenedForSession) {
       this.btMenuAutoOpenedForSession = true;
       try {
@@ -486,6 +506,11 @@ export class SignalRService {
         this.windowsAutoOpenedForSession = false;
         console.warn("[SignalR] failed to auto-open windows", error);
       }
+    }
+
+    // Held on failure so the retry a reconnect brings still has its chance.
+    if (this.btMenuAutoOpenedForSession && this.windowsAutoOpenedForSession) {
+      this.autoOpenArmed = false;
     }
   }
 
@@ -554,6 +579,10 @@ export class SignalRService {
           isValid: info?.isValid,
           zoneId: info?.zoneId,
         });
+        // Connecting outside the world means the character has yet to enter it,
+        // and the character-select push that would normally arm auto-open may
+        // already have gone by. Treat the connect itself as that moment.
+        this.autoOpenArmed = true;
         return;
       }
 
@@ -561,6 +590,9 @@ export class SignalRService {
         "[SignalR] character already in game on connect; running auto-open",
       );
       this.inWorld = true;
+      // The launcher was started or reconnected mid-session, so this stands in
+      // for the login it never saw.
+      this.autoOpenArmed = true;
       this.queueWindowTransition(() => this.autoOpenForInGameState());
     } catch (error) {
       console.debug("[SignalR] player-info check for auto-open skipped", error);
@@ -669,6 +701,9 @@ export class SignalRService {
 
         this.queueWindowTransition(() => this.autoOpenForInGameState());
       } else {
+        // Character select is the one state that means the next world entry is
+        // a login. See `autoOpenArmed`.
+        if (clientState === 2) this.autoOpenArmed = true;
         this.btMenuAutoOpenedForSession = false;
         this.windowsAutoOpenedForSession = false;
         // Everything, not just the menus. BTUI is a character's UI, and the
