@@ -173,6 +173,33 @@ export function UpdateProgressView({
   );
 }
 
+interface ProgressActionProps {
+  label: string;
+  percent: number;
+}
+
+function ProgressAction({ label, percent }: ProgressActionProps) {
+  const clampedPercent = Math.min(Math.max(Math.floor(percent), 0), 100);
+
+  return (
+    <div
+      className="li-action-btn li-action-btn--progress"
+      role="status"
+      aria-live="polite"
+      aria-label={`${label} ${clampedPercent}%`}
+    >
+      <span
+        className="li-patch-bar-fill"
+        style={{ width: `${clampedPercent}%` }}
+        aria-hidden="true"
+      />
+      <span className="li-patch-bar-label">
+        {label} {clampedPercent}%
+      </span>
+    </div>
+  );
+}
+
 // --- Login Form ---
 
 interface LoginFormProps {
@@ -654,6 +681,7 @@ interface LoggedInViewProps {
   };
   gamePath: string;
   onOpenSetGamePath: () => void;
+  onRetryClientCheck: () => void;
   onInstallGame: () => void;
   onPatchClient: () => void;
   onOpenSettings: () => void;
@@ -1129,6 +1157,7 @@ export function LoggedInView({
   serverStats,
   gamePath,
   onOpenSetGamePath,
+  onRetryClientCheck,
   onOpenSettings,
   onInstallGame,
   onPatchClient,
@@ -1153,43 +1182,54 @@ export function LoggedInView({
   const [selectedFriend, setSelectedFriend] =
     React.useState<LauncherFriendSummary | null>(null);
   const activeUpdateState = clientUpdateState;
+  const activeUpdateProgress =
+    activeUpdateState?.status === "checking" ||
+    activeUpdateState?.status === "patching"
+      ? activeUpdateState
+      : null;
+  const activeUpdateInProgress = activeUpdateProgress != null;
   const cefRuntimeCheckInProgress =
     cefRuntimeProgress != null && cefRuntimeProgress.phase !== "ready";
   const verificationInProgress =
     !configLoaded ||
-    activeUpdateState?.status === "checking" ||
-    (activeUpdateState?.status !== "patching" &&
-      (liveClientPreflight.status === "checking" || cefRuntimeCheckInProgress));
-  const activeVerification = activeUpdateState?.status === "checking";
+    (!activeUpdateInProgress &&
+      (liveClientPreflight.status === "idle" ||
+        liveClientPreflight.status === "checking" ||
+        cefRuntimeCheckInProgress));
   const verificationPreparing =
-    !activeVerification &&
+    !activeUpdateInProgress &&
     (!configLoaded ||
-      (activeUpdateState?.status === "checking" &&
-        activeUpdateState.stage === "Preparing") ||
+      liveClientPreflight.status === "idle" ||
       (liveClientPreflight.status === "checking" &&
         liveClientPreflight.phase === "preparing") ||
       cefRuntimeCheckInProgress);
   const verificationPercent = verificationPreparing
     ? 0
-    : activeVerification
-      ? (activeUpdateState?.percent ?? 0)
-      : liveClientPreflight.totalFiles > 0
-        ? Math.min(
-            100,
-            Math.floor(
-              (liveClientPreflight.checkedFiles /
-                liveClientPreflight.totalFiles) *
-                100,
-            ),
-          )
-        : 0;
+    : liveClientPreflight.totalFiles > 0
+      ? Math.min(
+          100,
+          Math.floor(
+            (liveClientPreflight.checkedFiles /
+              liveClientPreflight.totalFiles) *
+              100,
+          ),
+        )
+      : 0;
   // Blackthorn files are repaired by the authoritative Enter the Realm
   // update. This button is reserved for invalid/missing live-client files.
   const clientRepairNeeded = liveClientPreflight.needsLiveRepair;
+  const clientPreflightError =
+    liveClientPreflight.status === "error"
+      ? liveClientPreflight.error ||
+        "Unable to verify the game files. Check your connection and try again."
+      : "";
+  const serverConnectionError =
+    serverStats.loaded && serverStats.status === "Offline"
+      ? "Unable to reach the Blackthorn servers. Check your internet connection, VPN, firewall, proxy, or antivirus settings, then try again."
+      : "";
   const clientUpdateInProgress =
     (activeUpdateState != null && activeUpdateState.status !== "idle") ||
-    liveClientPreflight.status === "checking" ||
-    cefRuntimeCheckInProgress;
+    verificationInProgress;
 
   React.useEffect(() => {
     if (!isAddFriendModalOpen && !selectedFriend) {
@@ -1271,7 +1311,10 @@ export function LoggedInView({
         : queueState.flowState === "launching"
           ? "Joining realm..."
           : "";
-  const launcherFeedback = queueState.error || launcherError || "";
+  const launcherFeedback =
+    queueState.error ||
+    (clientPreflightError || serverConnectionError ? "" : launcherError) ||
+    "";
 
   return (
     <div className="li-layout">
@@ -1479,19 +1522,11 @@ export function LoggedInView({
                   />
                 </div>
               ) : isTauri && !configLoaded ? (
-                <button
+                <ProgressAction
                   key="startup-verification-progress"
-                  type="button"
-                  disabled
-                  className="li-action-btn li-action-btn--checking"
-                  style={
-                    {
-                      "--checking-progress": `${verificationPercent}%`,
-                    } as React.CSSProperties
-                  }
-                >
-                  <span>Verifying Files {verificationPercent}%</span>
-                </button>
+                  label="Verifying Files"
+                  percent={verificationPercent}
+                />
               ) : isTauri && !hasGamePath ? (
                 <>
                   <button className="li-action-btn" onClick={onOpenSetGamePath}>
@@ -1520,7 +1555,9 @@ export function LoggedInView({
                       height: "72px",
                       overflow:
                         showQueueReadyButton ||
-                        queueState.flowState === "queued"
+                        queueState.flowState === "queued" ||
+                        !!clientPreflightError ||
+                        !!serverConnectionError
                           ? "visible"
                           : "hidden",
                     }}
@@ -1532,46 +1569,57 @@ export function LoggedInView({
                       >
                         <span>Playing...</span>
                       </div>
-                    ) : verificationInProgress ? (
-                      <button
-                        key="verification-progress"
-                        type="button"
-                        disabled
-                        className="li-action-btn li-action-btn--checking"
-                        style={
-                          {
-                            "--checking-progress": `${verificationPercent}%`,
-                          } as React.CSSProperties
-                        }
-                      >
-                        <span>Verifying Files {verificationPercent}%</span>
-                      </button>
-                    ) : activeUpdateState?.status === "patching" ? (
-                      <button
+                    ) : activeUpdateProgress ? (
+                      <ProgressAction
                         key="patching-progress"
-                        type="button"
-                        disabled
-                        className="li-action-btn li-action-btn--checking"
-                        style={
-                          {
-                            "--checking-progress": `${isNaN(activeUpdateState.percent) ? 0 : activeUpdateState.percent}%`,
-                          } as React.CSSProperties
+                        label={
+                          activeUpdateProgress.stage === "Preparing" ||
+                          activeUpdateProgress.stage === "Verifying Files"
+                            ? "Verifying Files"
+                            : activeUpdateProgress.operation === "repairing" ||
+                                (activeUpdateProgress.operation ===
+                                  "entering-realm" &&
+                                  activeUpdateProgress.stage === "Installing")
+                              ? "Repairing"
+                              : activeUpdateProgress.stage === "Installing"
+                                ? "Installing"
+                                : "Patching"
                         }
-                      >
-                        <span>
-                          {activeUpdateState.operation === "repairing" ||
-                          (activeUpdateState.operation === "entering-realm" &&
-                            activeUpdateState.stage === "Installing")
-                            ? "Repairing"
-                            : activeUpdateState.stage === "Installing"
-                              ? "Installing"
-                              : "Patching"}{" "}
-                          {isNaN(activeUpdateState.percent)
+                        percent={
+                          isNaN(activeUpdateProgress.percent)
                             ? 0
-                            : activeUpdateState.percent}
-                          %
-                        </span>
-                      </button>
+                            : activeUpdateProgress.percent
+                        }
+                      />
+                    ) : verificationInProgress ? (
+                      <ProgressAction
+                        key="verification-progress"
+                        label="Verifying Files"
+                        percent={verificationPercent}
+                      />
+                    ) : clientPreflightError ? (
+                      <div
+                        className="flex w-full max-w-[440px] flex-col items-center gap-3"
+                        role="alert"
+                      >
+                        <div
+                          className="li-inline-feedback"
+                          style={{
+                            maxWidth: "440px",
+                            margin: 0,
+                            textAlign: "center",
+                            color: "#fca5a5",
+                          }}
+                        >
+                          {clientPreflightError}
+                        </div>
+                        <button
+                          className="li-action-btn"
+                          onClick={onRetryClientCheck}
+                        >
+                          Retry Verification
+                        </button>
+                      </div>
                     ) : clientRepairNeeded ? (
                       <button
                         className="li-action-btn"
@@ -1585,6 +1633,19 @@ export function LoggedInView({
                           ? "Repair Game Files"
                           : "Install Game"}
                       </button>
+                    ) : serverConnectionError ? (
+                      <div
+                        className="li-inline-feedback"
+                        role="alert"
+                        style={{
+                          maxWidth: "440px",
+                          margin: 0,
+                          textAlign: "center",
+                          color: "#fca5a5",
+                        }}
+                      >
+                        {serverConnectionError}
+                      </div>
                     ) : queueState.flowState === "queued" ? (
                       <div className="flex w-full max-w-[420px] flex-col items-center gap-3">
                         <div className="w-full rounded-md border border-white/10 bg-black/40 px-4 py-3 text-center text-sm tracking-[0.12em] text-neutral-200">

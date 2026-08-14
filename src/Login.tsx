@@ -186,7 +186,6 @@ function Login() {
     checkForClientUpdates,
     checkLiveClient,
     liveClientPreflight,
-    markLiveClientReady,
   } = useCheckForClientUpdates();
   const verifyAndPlayInFlight = useRef(false);
 
@@ -373,6 +372,13 @@ function Login() {
     });
   };
 
+  const retryClientVerification = () => {
+    setError("");
+    void checkLiveClient().catch((error) => {
+      console.warn("[ClientUpdate] live client preflight failed:", error);
+    });
+  };
+
   const browseWinePrefix = async () => {
     const selectedPath = await open({
       directory: true,
@@ -412,9 +418,9 @@ function Login() {
     verifyAndPlayInFlight.current = true;
     setError("");
     try {
-      // Enter the Realm always performs the authoritative live + Blackthorn
-      // validation. The startup preflight is only an early warning and does
-      // not replace this check.
+      // Enter the Realm normally performs the authoritative live + Blackthorn
+      // update. After a successful live-only repair, the backend reuses that
+      // completed live plan and only performs any pending Blackthorn work.
       await Promise.all([
         CONFIG.SKIP_CLIENT_PATCHER
           ? Promise.resolve()
@@ -447,7 +453,6 @@ function Login() {
     setError("");
     try {
       await checkForClientUpdates();
-      markLiveClientReady();
     } catch (error) {
       console.error("[InstallGame] install failed:", error);
       setError(
@@ -463,13 +468,14 @@ function Login() {
   const onPatchClient = async () => {
     try {
       await checkForClientUpdates({ operation: "repairing" });
-      markLiveClientReady();
     } catch (error) {
       console.error("[PatchClient] update failed:", error);
       setError(
-        typeof error === "string"
-          ? error
-          : "Patch Client failed. Check the game path and try again.",
+        error instanceof Error
+          ? error.message
+          : typeof error === "string"
+            ? error
+            : "Patch Client failed. Check the game path and try again.",
       );
     }
   };
@@ -546,6 +552,7 @@ function Login() {
             serverStats={serverStats}
             gamePath={config.gamePath}
             onOpenSetGamePath={handleOpenSetGamePath}
+            onRetryClientCheck={retryClientVerification}
             onInstallGame={onInstallGame}
             onPatchClient={onPatchClient}
             onOpenSettings={() => setState("settings")}
@@ -588,6 +595,7 @@ function Login() {
               serverStats={serverStats}
               gamePath={config.gamePath}
               onOpenSetGamePath={handleOpenSetGamePath}
+              onRetryClientCheck={retryClientVerification}
               onInstallGame={onInstallGame}
               onPatchClient={onPatchClient}
               onOpenSettings={() => setState("settings")}
@@ -644,6 +652,7 @@ function Login() {
               serverStats={serverStats}
               gamePath={config.gamePath}
               onOpenSetGamePath={handleOpenSetGamePath}
+              onRetryClientCheck={retryClientVerification}
               onInstallGame={onInstallGame}
               onPatchClient={onPatchClient}
               onOpenSettings={() => setState("settings")}

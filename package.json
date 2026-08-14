@@ -21,7 +21,7 @@
     "electron:dist": "npm run electron:build && electron-builder",
     "electron:dist:windows": "npm run electron:build && electron-builder --win nsis",
     "electron:dist:linux": "npm run electron:build && electron-builder --linux AppImage tar.gz deb rpm",
-    "test:node": "node --experimental-strip-types --test node-src/services/*.test.ts node-src/native/*.test.ts electron/*.test.ts",
+    "test:node": "node --experimental-strip-types --test node-src/services/*.test.ts node-src/native/*.test.ts electron/*.test.ts scripts/launcher-ownership-manifest.test.mjs",
     "test:frontend": "vitest run",
     "test:frontend:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",

@@ -1614,6 +1614,24 @@
   }
 }
 
+.li-action-btn--progress {
+  height: 42px;
+  padding: 0 2rem;
+  overflow: hidden;
+  border-radius: 5px;
+  border-color: rgba(40, 25, 12, 0.92);
+  background: linear-gradient(180deg, #1d1408 0%, #140f06 42%, #0c0905 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(160, 100, 50, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+  cursor: default;
+  pointer-events: none;
+}
+
+.li-action-btn--progress .li-patch-bar-label {
+  z-index: 2;
+}
+
 .li-action-btn--checking {
   --checking-progress: 0%;
   overflow: hidden;

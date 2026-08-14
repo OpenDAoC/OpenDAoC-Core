@@ -20,6 +20,7 @@ export type LiveClientPreflightState = LiveClientPreflight & {
   phase: "preparing" | "verifying";
   checkedFiles: number;
   currentFile: string;
+  error?: string;
 };
 
 type ClientFileDownloadEvent =
@@ -63,6 +64,64 @@ type ClientUpdateResult =
     }
   | { downloaded?: string[] };
 
+const LIVE_REPAIR_REQUIRED_MESSAGE =
+  "Live game files require repair before entering the realm.";
+const CLIENT_CONNECTION_GUIDANCE =
+  "Check your internet connection, DNS, VPN, firewall, proxy, or antivirus settings, then try again.";
+const CLIENT_DNS_ERROR_MESSAGE = `Could not resolve the game file server address. ${CLIENT_CONNECTION_GUIDANCE}`;
+const CLIENT_OFFLINE_ERROR_MESSAGE = `Your internet connection appears to be offline. ${CLIENT_CONNECTION_GUIDANCE}`;
+const CLIENT_TIMEOUT_ERROR_MESSAGE = `The connection to the game file server timed out. ${CLIENT_CONNECTION_GUIDANCE}`;
+const CLIENT_CONNECTION_RESET_ERROR_MESSAGE = `The connection to the game file server was interrupted. ${CLIENT_CONNECTION_GUIDANCE}`;
+const CLIENT_GENERIC_CONNECTION_ERROR_MESSAGE = `Could not connect to the game file servers. ${CLIENT_CONNECTION_GUIDANCE}`;
+
+export function formatClientUpdateError(error: unknown): string {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : error && typeof error === "object" && "message" in error
+          ? String(error.message)
+          : "";
+  const normalized = message.trim();
+  const lower = normalized.toLowerCase();
+
+  if (/err_name_not_resolved|enotfound|eai_again|dns/.test(lower)) {
+    return CLIENT_DNS_ERROR_MESSAGE;
+  }
+
+  if (
+    /err_internet_disconnected|err_network_changed|enetunreach|ehostunreach|offline|unreachable/.test(
+      lower,
+    )
+  ) {
+    return CLIENT_OFFLINE_ERROR_MESSAGE;
+  }
+
+  if (/err_connection_timed_out|etimedout|timed out|timeout/.test(lower)) {
+    return CLIENT_TIMEOUT_ERROR_MESSAGE;
+  }
+
+  if (
+    /err_connection_(?:reset|closed|refused|aborted)|econnreset|econnrefused|econnaborted|fetch failed|network|socket|certificate|tls|proxy/.test(
+      lower,
+    )
+  ) {
+    return CLIENT_CONNECTION_RESET_ERROR_MESSAGE;
+  }
+
+  if (!normalized) {
+    return CLIENT_GENERIC_CONNECTION_ERROR_MESSAGE;
+  }
+
+  const httpStatus = normalized.match(/\bHTTP\s+(\d{3})\b/i)?.[1];
+  if (httpStatus) {
+    return `The game file server returned HTTP ${httpStatus}. ${CLIENT_CONNECTION_GUIDANCE}`;
+  }
+
+  return normalized;
+}
+
 export type ClientUpdateState = {
   status: "idle" | "checking" | "patching";
   operation: "patching" | "repairing" | "entering-realm";
@@ -100,6 +159,7 @@ export function useCheckForClientUpdates() {
       phase: "preparing",
       checkedFiles: 0,
       currentFile: "",
+      error: "",
     });
   const [clientUpdateState, setClientUpdateState] =
     useState<ClientUpdateState>(idleUpdateState);
@@ -130,6 +190,7 @@ export function useCheckForClientUpdates() {
       setLiveClientPreflight((previous) => ({
         ...previous,
         status: "checking",
+        error: "",
         phase: progress.phase === "manifests" ? "preparing" : "verifying",
         checkedFiles,
         totalFiles,
@@ -149,6 +210,7 @@ export function useCheckForClientUpdates() {
       checkedFiles: 0,
       totalFiles: 0,
       currentFile: "Preparing...",
+      error: "",
     }));
     try {
       const result = await invoke<LiveClientPreflight>("check_live_client");
@@ -160,15 +222,18 @@ export function useCheckForClientUpdates() {
         phase: "verifying",
         checkedFiles: result.totalFiles,
         currentFile: "",
+        error: "",
       });
       return result;
     } catch (error) {
       if (generation !== livePreflightGeneration.current) throw error;
+      const message = formatClientUpdateError(error);
       setLiveClientPreflight((previous) => ({
         ...previous,
         status: "error",
+        error: message,
       }));
-      throw error;
+      throw new Error(message);
     }
   };
 
@@ -185,6 +250,21 @@ export function useCheckForClientUpdates() {
       phase: "verifying",
       checkedFiles: previous.totalFiles,
       currentFile: "",
+      error: "",
+    }));
+  };
+
+  const markLiveRepairReady = () => {
+    setLiveClientPreflight((previous) => ({
+      ...previous,
+      status: "ready",
+      needsInstall: false,
+      needsLiveRepair: false,
+      missingFiles: 0,
+      phase: "verifying",
+      checkedFiles: previous.totalFiles,
+      currentFile: "",
+      error: "",
     }));
   };
 
@@ -203,6 +283,10 @@ export function useCheckForClientUpdates() {
       operation,
       status: "checking",
     });
+    setLiveClientPreflight((previous) => ({
+      ...previous,
+      error: "",
+    }));
 
     const onEvent = new Channel<ClientFileDownloadEvent>();
     let completedFiles = 0;
@@ -223,13 +307,15 @@ export function useCheckForClientUpdates() {
         : 0;
     };
 
-    // The combined updater has two download stages. Treat them as one
-    // monotonic repair operation so the second stage starts at 50% instead
-    // of resetting the visible progress bar to 0%.
+    // Installing/launching can combine live files and Blackthorn files into
+    // two stages. Repairing is deliberately live-client-only, so its live
+    // download stage is the complete 0-100% operation.
     const overallPercent = (stagePercent = patchPercent()): number =>
-      activeStage === "patching"
-        ? 50 + Math.floor(stagePercent / 2)
-        : Math.floor(stagePercent / 2);
+      operation === "repairing"
+        ? stagePercent
+        : activeStage === "patching"
+          ? 50 + Math.floor(stagePercent / 2)
+          : Math.floor(stagePercent / 2);
 
     onEvent.onmessage = (message) => {
       if (message.event === "stage") {
@@ -366,14 +452,26 @@ export function useCheckForClientUpdates() {
           checkedFiles: result.totalFiles,
           currentFile: "",
         }));
-        throw new Error(
-          "Live game files require repair before entering the realm.",
-        );
+        throw new Error(LIVE_REPAIR_REQUIRED_MESSAGE);
       }
-      markLiveClientReady();
+      if (operation === "repairing") markLiveRepairReady();
+      else markLiveClientReady();
     } catch (error) {
+      const message = formatClientUpdateError(error);
+      if (
+        !(
+          operation === "entering-realm" &&
+          message === LIVE_REPAIR_REQUIRED_MESSAGE
+        )
+      ) {
+        setLiveClientPreflight((previous) => ({
+          ...previous,
+          status: "error",
+          error: message,
+        }));
+      }
       console.error("[ClientUpdate] update failed:", error);
-      throw error;
+      throw new Error(message);
     } finally {
       onEvent.dispose();
       setClientUpdateState(idleUpdateState());

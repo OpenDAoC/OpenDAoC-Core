@@ -13,6 +13,7 @@ asarUnpack:
   - node_modules/@koromix/koffi-*/**/*
 directories:
   output: artifacts/electron/${version}
+afterPack: build/after-pack.mjs
 files:
   - dist/**/*
   - "!dist/**/sources/**/*"

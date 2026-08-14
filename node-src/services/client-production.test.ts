@@ -241,6 +241,137 @@ test("client operations compose bootstrap install, patch launch, update progress
   );
 });
 
+test("repairing reuses the live preflight and leaves Blackthorn files untouched", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-only-repair-"));
+  const resources = path.join(root, "resources");
+  const game = path.join(root, "game");
+  await mkdir(path.join(resources, "client-installer"), { recursive: true });
+  await mkdir(game, { recursive: true });
+  await writeFile(path.join(game, "delete-me.dll"), "keep");
+
+  const config = structuredClone(defaultLauncherConfig);
+  config.gamePath = game;
+  const store = new ConfigStore(path.join(root, "config.json"));
+  await store.save(config);
+
+  const signature =
+    "AIDldoR6QjSFefGSP2X1Ep5mYJHoTCq+jLi6sGDmnichELZQavlxXLBz+Jmzv9xXZRl7ABfJyEDanHcaJH6prldHVdK6yOP+/onRCU3WDsw8FA6DrCWWRTeg7ng8FynEyTbUGaUSJYXNnlSr7HyyhaGTLGScVWXKJ9ReT9fcw6caNw==";
+  const requests: string[] = [];
+  let failLiveDownloads = false;
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    requests.push(url);
+    if (url.endsWith("client.json"))
+      return Response.json([
+        { path: "blackthorn.dll", hash: "a".repeat(64), size: 10 },
+      ]);
+    if (url.endsWith("delete.json"))
+      return Response.json({ files: ["delete-me.dll"], folders: [] });
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="base" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+      );
+    if (url.endsWith("/base/pkg.mft"))
+      return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
+    if (url.endsWith("/base/files.mft"))
+      return new Response(
+        `<MythicMFT><f n="live.dll" ul="4"><sig id="30" v="${signature}" /></f></MythicMFT>`,
+      );
+    if (url.includes("/base/unpacked/")) {
+      if (failLiveDownloads) throw new TypeError("fetch failed");
+      return new Response("live");
+    }
+    throw new Error(`Unexpected request ${url}`);
+  };
+
+  let patcherCalls = 0;
+  const patcher = {
+    async update() {
+      patcherCalls++;
+      return {
+        downloaded: [],
+        unchanged: [],
+        deleted: [],
+        cacheHits: 0,
+        filesHashed: 0,
+      };
+    },
+  } as unknown as ClientPatcher;
+  const processes: ProcessAdapter = {
+    async list() {
+      return [];
+    },
+    async commandExists() {
+      return true;
+    },
+    async run() {
+      return { stdout: "", stderr: "", exitCode: 0 };
+    },
+    spawn() {
+      throw new Error("spawn should not be called");
+    },
+  };
+  const operations = new ClientOperations({
+    config: store,
+    bootstrap: new ClientBootstrapInstaller(resources),
+    processes,
+    patcher,
+    fetch: fetcher,
+  });
+
+  const preflight = await operations.checkLiveClient();
+  assert.equal(preflight.needsLiveRepair, true);
+  assert.equal(preflight.blackthornMissingFiles, 1);
+  assert.equal(preflight.deletePendingFiles, 1);
+  const progress: ClientOperationProgress[] = [];
+
+  failLiveDownloads = true;
+  await assert.rejects(
+    () => operations.clientUpdate({ mode: "repairing" }),
+    /fetch failed/,
+  );
+  assert.equal(
+    patcherCalls,
+    0,
+    "a failed live download must not continue into Blackthorn patching",
+  );
+  failLiveDownloads = false;
+  const requestsAfterFailedRepair = requests.length;
+
+  await operations.clientUpdate({
+    mode: "repairing",
+    onProgress: (event) => progress.push(event),
+  });
+
+  assert.equal(await readFile(path.join(game, "live.dll"), "utf8"), "live");
+  assert.equal(
+    await readFile(path.join(game, "delete-me.dll"), "utf8"),
+    "keep",
+  );
+  assert.equal(patcherCalls, 0);
+  assert.equal(
+    requests.length - requestsAfterFailedRepair,
+    1,
+    "repair should download the planned live file without fetching manifests again",
+  );
+  assert.equal(
+    progress.filter((event) => event.event === "verification").length,
+    0,
+  );
+
+  const requestsAfterRepair = requests.length;
+  await operations.clientUpdate({ mode: "entering-realm" });
+  assert.equal(
+    requests.length,
+    requestsAfterRepair,
+    "entering the realm after repair should not verify the live files again",
+  );
+  assert.equal(patcherCalls, 1);
+  await assert.rejects(() => readFile(path.join(game, "delete-me.dll")), {
+    code: "ENOENT",
+  });
+});
+
 test("Linux client install and patch launch the PE32 bootstrap through configured Wine", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "bt-linux-ops-"));
   const resources = path.join(root, "resources");
