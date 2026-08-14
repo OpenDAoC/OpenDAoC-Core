@@ -34,6 +34,7 @@ export interface PieceResult {
   totalImbue: number;
   budget: number;
   quality: number;
+  level: number;
 }
 
 interface ResultMetrics {
@@ -104,8 +105,13 @@ function maxImbue(itemLevel: number, itemQuality: number): number {
   return bankersRound(itemLevel * 0.2);
 }
 
-export function getItemBudget(quality: number): number {
-  return maxImbue(51, quality) + CRAFT_OVERCHARGE_MAX;
+export const DEFAULT_PIECE_LEVEL = 51;
+
+export function getItemBudget(
+  quality: number,
+  itemLevel: number = DEFAULT_PIECE_LEVEL,
+): number {
+  return maxImbue(itemLevel, quality) + CRAFT_OVERCHARGE_MAX;
 }
 
 export function gemCostAlgo(bonusType: number, bonusValue: number): number {
@@ -152,6 +158,7 @@ function clonePieces(pieces: PieceResult[]): PieceResult[] {
 function pieceFromGems(
   slot: eInventorySlot,
   quality: number,
+  level: number,
   budget: number,
   gems: GemPlacement[],
 ): PieceResult {
@@ -159,6 +166,7 @@ function pieceFromGems(
   return {
     slot,
     quality,
+    level,
     budget,
     gems: cloneGems(gems),
     totalImbue: costs.length > 0 ? totalImbueCostAlgo(costs) : 0,
@@ -620,7 +628,13 @@ function placePatternOnPieces(
         if (totalImbue > piece.budget + 1e-9) continue;
 
         const next = [...placement];
-        next[i] = pieceFromGems(piece.slot, piece.quality, piece.budget, gems);
+        next[i] = pieceFromGems(
+          piece.slot,
+          piece.quality,
+          piece.level,
+          piece.budget,
+          gems,
+        );
         const key = piecesKey(next);
         if (seen.has(key)) continue;
         seen.add(key);
@@ -880,6 +894,7 @@ async function tryPackPatternSet(params: {
         nextPieces[pieceIndex] = pieceFromGems(
           piece.slot,
           piece.quality,
+          piece.level,
           piece.budget,
           combo.gems,
         );
@@ -965,6 +980,7 @@ async function tryPackPatternSet(params: {
       nextPieces[pieceIndex] = pieceFromGems(
         piece.slot,
         piece.quality,
+        piece.level,
         piece.budget,
         [...piece.gems, token],
       );
@@ -1141,22 +1157,35 @@ async function runPriorityPartialPackSolver(params: {
   return best;
 }
 
+/** The blank piece a slot starts from — its imbue budget comes from the level
+ *  and quality of the item that slot will end up holding. */
+function emptyPieceForSlot(
+  slot: eInventorySlot,
+  slotQualities: Record<number, number>,
+  slotLevels: Record<number, number>,
+): PieceResult {
+  const quality = slotQualities[slot] ?? 100;
+  const level = slotLevels[slot] ?? DEFAULT_PIECE_LEVEL;
+  return pieceFromGems(slot, quality, level, getItemBudget(quality, level), []);
+}
+
 export function runAutoSpellcraft(params: {
   craftableSlots: eInventorySlot[];
   slotQualities: Record<number, number>;
+  slotLevels: Record<number, number>;
   fixedBonuses: Record<number, number>;
   priorityList: StatTarget[];
   realm: number;
 }): PieceResult[] {
-  return params.craftableSlots.map((slot) => {
-    const quality = params.slotQualities[slot] ?? 100;
-    return pieceFromGems(slot, quality, getItemBudget(quality), []);
-  });
+  return params.craftableSlots.map((slot) =>
+    emptyPieceForSlot(slot, params.slotQualities, params.slotLevels),
+  );
 }
 
 export async function runAutoSpellcraftOptimal(params: {
   craftableSlots: eInventorySlot[];
   slotQualities: Record<number, number>;
+  slotLevels: Record<number, number>;
   fixedBonuses: Record<number, number>;
   priorityList: StatTarget[];
   realm: number;
@@ -1168,6 +1197,7 @@ export async function runAutoSpellcraftOptimal(params: {
   const {
     craftableSlots,
     slotQualities,
+    slotLevels,
     fixedBonuses,
     priorityList,
     realm,
@@ -1179,17 +1209,18 @@ export async function runAutoSpellcraftOptimal(params: {
 
   if (craftableSlots.length === 0) return [];
 
+  const emptyPieceFor = (slot: eInventorySlot) =>
+    emptyPieceForSlot(slot, slotQualities, slotLevels);
+
+  // Widest budget first: the biggest pieces are the hardest to fill well.
   const sortedSlots = [...craftableSlots].sort((a, b) => {
-    const budgetA = getItemBudget(slotQualities[a] ?? 100);
-    const budgetB = getItemBudget(slotQualities[b] ?? 100);
+    const budgetA = emptyPieceFor(a).budget;
+    const budgetB = emptyPieceFor(b).budget;
     return Math.abs(budgetB - budgetA) > 1e-9
       ? budgetB - budgetA
       : Number(a) - Number(b);
   });
-  const emptyPieces = sortedSlots.map((slot) => {
-    const quality = slotQualities[slot] ?? 100;
-    return pieceFromGems(slot, quality, getItemBudget(quality), []);
-  });
+  const emptyPieces = sortedSlots.map(emptyPieceFor);
 
   const initialDeficit = initialDeficitFor(priorityList, fixedBonuses);
   const entries = buildPatternEntries(

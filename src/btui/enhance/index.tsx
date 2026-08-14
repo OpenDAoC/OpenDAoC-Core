@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+} from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 
@@ -17,8 +24,10 @@ import Tooltip from "rc-tooltip";
 import { FaSyncAlt } from "react-icons/fa";
 import { BTChip, BTIconTextButton, BTTextButton } from "../design-system";
 import EnhanceItemTooltip from "../components/EnhanceItemTooltip";
+import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import ExperienceBar from "../components/ExperienceBar";
 import EnhanceTimer from "../components/EnhanceTimer";
+import { useEquippedGear } from "../hooks/useEquippedGear";
 import { InventoryItem } from "../auctionhouse";
 import { PlayerInfo } from "../api/player";
 
@@ -659,8 +668,9 @@ export function ItemToEnhanceError(item: ItemToEnhance) {
   return undefined;
 }
 
-function Enhance({ playerInfo, chosenCraftSkill }: Props) {
+function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
   const { iconVersion, showPicker, setIconVersion } = useIconVersion();
+  const { gear } = useEquippedGear(true);
   const [chosenItem, setChosenItem] = useState<ChosenEnhancement | undefined>(
     undefined,
   );
@@ -717,6 +727,45 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
     playerInfo,
   );
   const listEnhancementSkill = eCraftingSkill.NoCrafting;
+
+  // The enhance payload carries only enough of an item to describe the
+  // enhancement itself, so a full delve has to be matched back to the item the
+  // player already holds. That only covers our own backpack and equipped gear —
+  // other players' items have no client-side source and keep the plain tooltip.
+  const ownItemsByObjectId = useMemo(() => {
+    const byObjectId = new Map<string, InventoryItem>();
+    for (const item of [...inventoryItems, ...Object.values(gear)]) {
+      if (item?.objectId) byObjectId.set(item.objectId, item);
+    }
+    return byObjectId;
+  }, [inventoryItems, gear]);
+
+  const getOwnDelveItem = (playerName: string, item: ItemToEnhance) =>
+    isEnhanceSelfGroup(playerName, playerInfo)
+      ? ownItemsByObjectId.get(item.objectId)
+      : undefined;
+
+  // The tooltip anchors to the item's icon rather than its row: a row spans the
+  // full width of the list, so anchoring there would place the tooltip against
+  // the far edge of the window instead of next to the item being hovered.
+  const withDelveTooltip = (
+    playerName: string,
+    item: ItemToEnhance,
+    icon: ReactElement,
+  ) => {
+    const delveItem = getOwnDelveItem(playerName, item);
+    if (!delveItem) return icon;
+
+    return (
+      <OverlayItemTooltip
+        item={delveItem}
+        playerLevel={playerInfo?.level || 0}
+        placement="right"
+      >
+        {icon}
+      </OverlayItemTooltip>
+    );
+  };
 
   useEffect(() => {
     getEnhanceGroups(true);
@@ -1669,13 +1718,12 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                         listEnhancementSkill,
                         enhancementMode,
                       ) === 0;
-
                     return (
                       <Tooltip
                         key={`${item.objectId}-${itemKey}`}
                         overlayClassName="pop-in pointer-events-none"
                         destroyTooltipOnHide={true}
-                        placement="top"
+                        placement="topRight"
                         trigger={["hover"]}
                         getTooltipContainer={() => document.body}
                         overlay={
@@ -1710,16 +1758,20 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
                               : "text-white/35"
                           }`}
                         >
-                          <div
-                            style={{
-                              background: getItemImageUrl2(
-                                item?.model,
-                                1,
-                                iconVersion,
-                              ),
-                            }}
-                            className="slot h-[32px] w-[32px] shrink-0 border border-transparent"
-                          ></div>
+                          {withDelveTooltip(
+                            selectedGroup.name,
+                            item,
+                            <div
+                              style={{
+                                background: getItemImageUrl2(
+                                  item?.model,
+                                  1,
+                                  iconVersion,
+                                ),
+                              }}
+                              className="slot h-[32px] w-[32px] shrink-0 border border-transparent"
+                            ></div>,
+                          )}
 
                           <div className="enhance-item-copy min-w-0 flex-1 overflow-hidden">
                             <div className="enhance-item-title-line">
@@ -1767,16 +1819,20 @@ function Enhance({ playerInfo, chosenCraftSkill }: Props) {
               }`}
             >
               <div className="relative grid grid-cols-[54px_minmax(0,1fr)_auto] items-center gap-3">
-                <div
-                  style={{
-                    background: getItemImageUrl2(
-                      chosenItem.item.model || 1,
-                      1.5,
-                      iconVersion,
-                    ),
-                  }}
-                  className="slot h-[48px] w-[48px] shrink-0 border border-transparent"
-                ></div>
+                {withDelveTooltip(
+                  chosenItem.player,
+                  chosenItem.item,
+                  <div
+                    style={{
+                      background: getItemImageUrl2(
+                        chosenItem.item.model || 1,
+                        1.5,
+                        iconVersion,
+                      ),
+                    }}
+                    className="slot h-[48px] w-[48px] shrink-0 border border-transparent"
+                  ></div>,
+                )}
 
                 <div className="min-w-0 w-full text-left">
                   <div className="truncate text-[23px] font-bold leading-none text-white">
