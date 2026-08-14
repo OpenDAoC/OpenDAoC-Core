@@ -115,7 +115,7 @@ export class AntiMacroSupervisor {
       const base = (
         process.env.VITE_SERVER_API_URL ||
         process.env.BT_SERVER_API_URL ||
-        "https://game-prod.blackthorn-daoc.com/api"
+        "https://game-live.blackthorn-daoc.com/api"
       ).replace(/\/$/, "");
       try {
         const response = await legacyFetch(
