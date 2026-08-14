@@ -600,7 +600,6 @@ function WSTest({
     setQueueProgress(0);
     setCraftingItem(null);
     setPercentage(0);
-    refetchInventory();
   };
 
   const calculateMaxCraftable = (): number => {
@@ -1298,7 +1297,6 @@ function WSTest({
                   craftQueue,
                   calculateQueueIngredients,
                   buyIngredients,
-                  refetchInventory,
                   setBuyError,
                   selectedRecipe,
                 )

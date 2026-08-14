@@ -9,13 +9,19 @@ import { invoke } from "../runtime";
 import { CONFIG, getLauncherHubUrl } from "../config";
 import { isLauncherCefMode, isTauri } from "../http/http";
 import { getBTToken } from "../auth/token";
-import { handleServerMessage } from "./serverMessageRouter";
+import {
+  handleServerMessage,
+  REALTIME_RECONNECTED_TYPE,
+} from "./serverMessageRouter";
 import { waitForBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
 import { readAutoOpenWindows } from "../btui/autoOpenWindows";
 import {
   fetchSharedPlayerInfo,
   refreshPlayerInfoForSurfaces,
 } from "./playerInfoSource";
+// Loaded on demand: it brings the shared store, which has no business being on
+// the launcher's startup path.
+const inventorySource = () => import("./inventorySource");
 import { MessageType } from "../websockets/MessageType";
 import { MapMarker } from "../models/Quest";
 import {
@@ -59,6 +65,25 @@ function parseFloatingUiNumber(value: unknown): number | undefined {
   }
 
   return undefined;
+}
+
+// Inventory pushes carry the revision they produce and the one they must be
+// applied on top of. Both casings appear on the wire, and older server builds
+// send neither, so absent fields stay absent rather than becoming zeroes.
+function readRevisions(message: Record<string, unknown>): {
+  Revision?: number;
+  PrevRevision?: number;
+} {
+  const asNumber = (value: unknown): number | undefined =>
+    typeof value === "number" && Number.isFinite(value) ? value : undefined;
+
+  const revision = asNumber(message?.Revision ?? message?.revision);
+  const prevRevision = asNumber(message?.PrevRevision ?? message?.prevRevision);
+
+  return {
+    ...(revision != null ? { Revision: revision } : {}),
+    ...(prevRevision != null ? { PrevRevision: prevRevision } : {}),
+  };
 }
 
 export class SignalRService {
@@ -155,6 +180,7 @@ export class SignalRService {
     await this.connectPromise;
     if (this.refreshQueueOnNextConnect) {
       this.refreshQueueOnNextConnect = false;
+      this.broadcastRealtimeReconnected("connect after drop");
       await this.refreshQueueStateAfterReconnect();
     }
     await this.resendOpenWindowStates();
@@ -354,6 +380,16 @@ export class SignalRService {
         // The answer goes back to every surface as a PlayerInfo message, so
         // one window asking refreshes them all.
         await refreshPlayerInfoForSurfaces();
+        return;
+      case "RefreshInventory": {
+        // Same shape: the launcher reads once and the shared copy reaches
+        // every surface as a store update.
+        const request = payload as { maxAgeMs?: number } | undefined;
+        const source = await inventorySource();
+        await source.refreshSharedInventory("surface-request", {
+          maxAgeMs: request?.maxAgeMs,
+        });
+      }
     }
   }
 
@@ -592,6 +628,7 @@ export class SignalRService {
         connectionId,
         openWindows: [...this.openWindows],
       });
+      this.broadcastRealtimeReconnected("automatic reconnect");
       void this.refreshQueueStateAfterReconnect();
       void this.resendOpenWindowStates();
     });
@@ -782,6 +819,7 @@ export class SignalRService {
             slot: update.Slot,
             item: update.Item,
           })),
+          ...readRevisions(message),
         });
       },
     );
@@ -832,6 +870,7 @@ export class SignalRService {
               item: update.item ?? update.Item ?? null,
             })),
           },
+          ...readRevisions(message),
         });
       },
     );
@@ -867,6 +906,7 @@ export class SignalRService {
               item: update.item ?? update.Item ?? null,
             })),
           },
+          ...readRevisions(message),
         });
       },
     );
@@ -917,6 +957,7 @@ export class SignalRService {
               item: update.item ?? update.Item ?? null,
             })),
           },
+          ...readRevisions(message),
         });
       },
     );
@@ -1329,6 +1370,17 @@ export class SignalRService {
         this.floatingUiOpenRequested = false;
       });
     }, 24);
+  }
+
+  // Pushes sent while the hub was away are gone, and the revisions on either
+  // side of the break are not comparable, so every surface re-anchors from a
+  // fresh fetch. Routed like a server message so in-game CEF windows — which
+  // hold no hub connection of their own — hear it too.
+  private broadcastRealtimeReconnected(source: string): void {
+    handleServerMessage({
+      Type: REALTIME_RECONNECTED_TYPE,
+      Data: { source },
+    });
   }
 
   private scheduleReconnect(reason: string): void {

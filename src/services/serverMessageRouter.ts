@@ -13,6 +13,45 @@ import { handleOpenLink } from "../websockets/handlers/OpenLinkHandler";
 import { getBTRealtimeEventName } from "./cefRealtimeBridge";
 import { setBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
 import { setSharedPlayerInfo } from "./playerInfoSource";
+import type * as InventorySource from "./inventorySource";
+import {
+  CHARACTER_INVENTORY_CONTAINER,
+  consignmentContainerKey,
+  houseVaultContainerKey,
+  resetInventoryRevisions,
+  shouldApplyInventoryPush,
+  vaultContainerKey,
+} from "./inventoryRevisions";
+
+export const REALTIME_RECONNECTED_TYPE = "RealtimeReconnected";
+
+/**
+ * The shared inventory copy is loaded on the first message that needs it.
+ *
+ * It brings the shared store, and with it immer and zustand, and this module is
+ * on the launcher's startup path — where none of that is wanted before the
+ * login screen has painted. Callbacks run in the order they were queued, so a
+ * burst of pushes still applies in sequence, and every call after the first is
+ * synchronous.
+ */
+let inventorySource: typeof InventorySource | null = null;
+let inventorySourceLoad: Promise<typeof InventorySource> | null = null;
+
+function withInventorySource(
+  run: (source: typeof InventorySource) => void,
+): void {
+  if (inventorySource) {
+    run(inventorySource);
+    return;
+  }
+  inventorySourceLoad ??= import("./inventorySource").then((loaded) => {
+    inventorySource = loaded;
+    return loaded;
+  });
+  void inventorySourceLoad.then(run).catch((error) => {
+    console.error("[Realtime] shared inventory unavailable", error);
+  });
+}
 
 const BT_CHAT_TABS_STORAGE_KEY = "btuiChatTabs";
 const BT_CHAT_ACTIVE_TAB_STORAGE_KEY = "btuiChatActiveTabId";
@@ -125,6 +164,56 @@ function isNameplateDistancePatchMessage(message: any): boolean {
   return hasMonsterRange && dataKeys.length <= 2;
 }
 
+// Which container an inventory push belongs to, or null when the message is not
+// an inventory push (or doesn't identify its container).
+function inventoryContainerForMessage(message: any): string | null {
+  const data = message?.Data;
+  switch (message?.Type) {
+    case MessageType.PartialInventoryUpdate:
+      return CHARACTER_INVENTORY_CONTAINER;
+    case "AccountVaultUpdated":
+      return typeof data?.vaultType === "string"
+        ? vaultContainerKey(data.vaultType)
+        : null;
+    case "HouseVaultUpdated":
+      return data?.houseNumber != null && data?.vaultIndex != null
+        ? houseVaultContainerKey(data.houseNumber, data.vaultIndex)
+        : null;
+    case "ConsignmentMerchantUpdated":
+      return data?.houseNumber != null
+        ? consignmentContainerKey(data.houseNumber)
+        : null;
+    default:
+      return null;
+  }
+}
+
+// True when the push may be handed to the surfaces. A push that doesn't follow
+// on from the revision this renderer holds is dropped instead of applied — the
+// slots it carries are correct, but the ones it doesn't carry are not — and the
+// container refetches.
+function passesInventoryRevisionCheck(message: any): boolean {
+  const container = inventoryContainerForMessage(message);
+  if (!container) {
+    return true;
+  }
+
+  const applied = shouldApplyInventoryPush(
+    container,
+    message.Revision,
+    message.PrevRevision,
+  );
+  if (!applied) {
+    console.warn("[Realtime] dropping inventory push out of sequence", {
+      container,
+      type: message.Type,
+      revision: message.Revision,
+      prevRevision: message.PrevRevision,
+    });
+  }
+  return applied;
+}
+
 interface HandleServerMessageOptions {
   relayToCefWindows?: boolean;
   executeGlobalActions?: boolean;
@@ -175,6 +264,12 @@ export function handleServerMessage(
     }
   }
 
+  // Relayed first: every window anchors on the fetches it made itself, so each
+  // one decides for itself whether the push follows on from what it holds.
+  if (!passesInventoryRevisionCheck(message)) {
+    return;
+  }
+
   emit("websocketmessage", message);
   emit(getBTRealtimeEventName(message.Type), message);
 
@@ -221,6 +316,20 @@ export function handleServerMessage(
         `[Realtime] client state update ${JSON.stringify(message)}`,
       );
       const state = message.Data.state ?? message.Data.State;
+      if (Number(state) === 4 && options.executeGlobalActions !== false) {
+        // Entering the world covers a login, a character switch and a zone,
+        // which the client cannot tell apart. One read here answers all of
+        // them for every surface, instead of each one asking on its own.
+        withInventorySource((source) =>
+          source.refreshSharedInventory("entered-world"),
+        );
+      }
+      if (Number(state) === 4) {
+        // A character just loaded, and its revision counter started over. The
+        // surfaces refetch off their own character-change handling, so this
+        // only drops the anchors that are no longer comparable.
+        resetInventoryRevisions("resync-character-change");
+      }
       if (isTauri) {
         const clientState = Number(state);
         if ([2, 3].includes(clientState)) {
@@ -285,6 +394,48 @@ export function handleServerMessage(
         .catch((error) => {
           console.error("[Realtime] SpecSwap INI handling failed:", error);
         });
+      break;
+    case MessageType.PartialInventoryUpdate:
+      // Merged into the shared copy once, by the window that owns the stream;
+      // the store patch is what the other surfaces apply. The message still
+      // goes out for the surfaces that hold their own state (vaults, equipped
+      // gear, pattern previews).
+      if (options.executeGlobalActions !== false) {
+        const updates = Array.isArray(message.Data) ? message.Data : [];
+        withInventorySource((source) =>
+          source.applySharedInventoryUpdates(updates),
+        );
+      }
+      emit("btwebsocketmessage", message);
+      break;
+    case MessageType.UpdateInventory:
+      // A blanket "your inventory changed" with no slots attached: the server
+      // sends it only for a change the push stream does not carry, so it is
+      // taken at its word. The vault containers each surface holds re-anchor
+      // from their own fetch; the carried items are one copy, read once.
+      resetInventoryRevisions("resync-inventory-updated", {
+        requestResync: true,
+        skipResyncFor: [CHARACTER_INVENTORY_CONTAINER],
+      });
+      if (options.executeGlobalActions !== false) {
+        withInventorySource((source) =>
+          source.refreshSharedInventory("inventory-updated", { maxAgeMs: 0 }),
+        );
+      }
+      emit("btwebsocketmessage", message);
+      break;
+    case REALTIME_RECONNECTED_TYPE:
+      // Pushes sent while the hub was away are gone, so this one always reads,
+      // and every surface re-anchors what it holds itself — equipped gear
+      // included. Nothing is skipped here: unlike the blanket signal, there is
+      // no push stream to have covered the break.
+      resetInventoryRevisions("resync-reconnect", { requestResync: true });
+      if (options.executeGlobalActions !== false) {
+        withInventorySource((source) =>
+          source.refreshSharedInventory("reconnect", { maxAgeMs: 0 }),
+        );
+      }
+      emit("btwebsocketmessage", message);
       break;
     case MessageType.AccountHomeUpdate:
       emit("accounthomeupdate", {});
