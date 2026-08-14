@@ -36,6 +36,7 @@ import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
 import {
   addConsignmentMerchantItem,
+  cancelSalvage,
   delveItemFromInventory,
   destroyItem,
   dropItem,
@@ -48,6 +49,7 @@ import {
   selfCraftItem,
   sellItems,
   setConsignmentMerchantPrice,
+  sortInventory,
   startTrade,
   switchWeaponSlot,
   toggleItemLock,
@@ -374,6 +376,8 @@ function InventoryWindow() {
   const [sortBy, setSortBy] = useState<SortKey>("bagSlot");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [isSalvaging, setIsSalvaging] = useState(false);
+  const [isCancellingSalvage, setIsCancellingSalvage] = useState(false);
+  const [isCondensingItems, setIsCondensingItems] = useState(false);
   const [isSellingItems, setIsSellingItems] = useState(false);
   const [isEquipping, setIsEquipping] = useState(false);
   const [isSwitchingWeaponSlot, setIsSwitchingWeaponSlot] = useState(false);
@@ -1501,6 +1505,38 @@ function InventoryWindow() {
     }
   };
 
+  // The server salvages the batch over time, so while items are still queued the
+  // salvage button turns into a cancel button that stops the rest.
+  const onCancelSalvage = async () => {
+    if (isCancellingSalvage) {
+      return;
+    }
+
+    setIsCancellingSalvage(true);
+    try {
+      await cancelSalvage();
+      setSalvagingIds([]);
+      await refetchInventory();
+    } finally {
+      setIsCancellingSalvage(false);
+    }
+  };
+
+  const onCondenseItems = async () => {
+    if (isCondensingItems) {
+      return;
+    }
+
+    setIsCondensingItems(true);
+    try {
+      await sortInventory();
+      setSelectedIds([]);
+      await refetchInventory();
+    } finally {
+      setIsCondensingItems(false);
+    }
+  };
+
   // Flip the lock on every selected item; the server toggles each one, so a
   // mixed selection ends up inverted rather than uniformly locked.
   const onToggleLock = async () => {
@@ -1921,6 +1957,19 @@ function InventoryWindow() {
         </div>
       )}
     </>
+  );
+
+  const renderCompactInventoryAction = () => (
+    <button
+      className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
+      disabled={isCondensingItems}
+      onClick={async () => {
+        await onCondenseItems();
+        closeMenus();
+      }}
+    >
+      Compact Inventory
+    </button>
   );
 
   const renderSelectionActions = (includePreview: boolean) => (
@@ -2374,6 +2423,8 @@ function InventoryWindow() {
                           Clear
                         </button>
 
+                        {renderCompactInventoryAction()}
+
                         <div className="border-t border-neutral-700 my-1" />
 
                         {renderSelectionActions(true)}
@@ -2644,7 +2695,9 @@ function InventoryWindow() {
                   column's matching spacer. */}
               <div
                 className={`relative z-39 mb-[-20px] mt-[12px] flex translate-y-[-7px] items-center justify-end gap-[4px] pr-[16px] ${
-                  selectedIds.length > 0 ? "" : "invisible"
+                  selectedIds.length > 0 || salvagingIds.length > 0
+                    ? ""
+                    : "invisible"
                 }`}
                 onClick={(event) => event.stopPropagation()}
               >
@@ -2671,26 +2724,47 @@ function InventoryWindow() {
                       </button>
                     </span>
                   </BTTooltip>
-                  <BTTooltip tooltip="Salvage selected item(s)">
-                    <span className="inline-flex">
-                      <button
-                        aria-label="Salvage selected item(s)"
-                        disabled={
-                          salvageableSelectedIds.length === 0 || isSalvaging
-                        }
-                        onClick={() => {
-                          void onBulkSalvage();
-                        }}
-                        className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
-                      >
-                        <img
-                          src="/client/ui/salvage.webp"
-                          alt="Salvage"
-                          className="h-[25px] w-auto"
-                        />
-                      </button>
-                    </span>
-                  </BTTooltip>
+                  {salvagingIds.length > 0 ? (
+                    <BTTooltip tooltip="Cancel the salvage in progress">
+                      <span className="inline-flex">
+                        <button
+                          aria-label="Cancel the salvage in progress"
+                          disabled={isCancellingSalvage}
+                          onClick={() => {
+                            void onCancelSalvage();
+                          }}
+                          className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
+                        >
+                          <img
+                            src="/client/ui/cancel.webp"
+                            alt="Cancel salvage"
+                            className="h-[25px] w-auto"
+                          />
+                        </button>
+                      </span>
+                    </BTTooltip>
+                  ) : (
+                    <BTTooltip tooltip="Salvage selected item(s)">
+                      <span className="inline-flex">
+                        <button
+                          aria-label="Salvage selected item(s)"
+                          disabled={
+                            salvageableSelectedIds.length === 0 || isSalvaging
+                          }
+                          onClick={() => {
+                            void onBulkSalvage();
+                          }}
+                          className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
+                        >
+                          <img
+                            src="/client/ui/salvage.webp"
+                            alt="Salvage"
+                            className="h-[25px] w-auto"
+                          />
+                        </button>
+                      </span>
+                    </BTTooltip>
+                  )}
                 </div>
                 {(() => {
                   const lastSelectedId = selectedIds[selectedIds.length - 1];
@@ -3450,6 +3524,9 @@ function InventoryWindow() {
               onContextMenu={(event) => event.preventDefault()}
             >
               {renderSelectionActions(true)}
+
+              <div className="my-1 border-t border-neutral-700"></div>
+              {renderCompactInventoryAction()}
             </div>,
             document.body,
           );
