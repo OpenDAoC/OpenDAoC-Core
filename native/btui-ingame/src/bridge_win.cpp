@@ -66,11 +66,14 @@ constexpr std::uintptr_t kNameplateReturnVa = 0x00488ec0U;
 constexpr std::uintptr_t kUiSingletonVa = 0x0104c2bcU;
 constexpr std::uintptr_t kSaveCharacterIniVa = 0x004c1844U;
 constexpr std::uintptr_t kReloadCharacterIniVa = 0x0047e632U;
-constexpr std::uintptr_t kFindChatWindowVa = 0x004d21beU;
 constexpr std::uintptr_t kApplyChatLayoutVa = 0x004d1ab1U;
+constexpr std::uintptr_t kChatWindowVtableVa = 0x00952430U;
+constexpr std::uintptr_t kChatWindowDestructorVa = 0x00775882U;
 constexpr std::uintptr_t kPrimaryChatParentOffset = 0x0000001cU;
 constexpr std::uintptr_t kPrimaryChatTabOffset = 0x00036fc0U;
 constexpr std::uintptr_t kChatTabParentOffset = 0x0000007cU;
+constexpr std::uintptr_t kChatTabNameOffset = 0x000000c4U;
+constexpr std::size_t kMaximumChatTabName = 63U;
 constexpr UINT kProfileIniMessage = WM_APP + 0x42U;
 constexpr float kPlayerNameplateRange = 1200.0f;
 
@@ -491,9 +494,80 @@ bool ApplyChatLayoutLine(
     }
 }
 
+bool IsWritablePrivateRegion(const MEMORY_BASIC_INFORMATION& region)
+{
+    if (region.State != MEM_COMMIT || region.Type != MEM_PRIVATE ||
+        (region.Protect & (PAGE_GUARD | PAGE_NOACCESS)) != 0U)
+        return false;
+    switch (region.Protect & 0xffU)
+    {
+    case PAGE_READWRITE:
+    case PAGE_WRITECOPY:
+    case PAGE_EXECUTE_READWRITE:
+    case PAGE_EXECUTE_WRITECOPY:
+        return true;
+    default:
+        return false;
+    }
+}
+
+void* FindLiveChatWindow(const char* name, std::uintptr_t vtable_address)
+{
+    if (name == nullptr || *name == '\0' || vtable_address == 0U) return nullptr;
+    const std::size_t name_length = strnlen(name, kMaximumChatTabName + 1U);
+    if (name_length == 0U || name_length > kMaximumChatTabName) return nullptr;
+
+    SYSTEM_INFO system_info{};
+    GetSystemInfo(&system_info);
+    std::uintptr_t address = reinterpret_cast<std::uintptr_t>(
+        system_info.lpMinimumApplicationAddress);
+    const std::uintptr_t maximum = reinterpret_cast<std::uintptr_t>(
+        system_info.lpMaximumApplicationAddress);
+    while (address < maximum)
+    {
+        MEMORY_BASIC_INFORMATION region{};
+        if (VirtualQuery(
+                reinterpret_cast<const void*>(address), &region,
+                sizeof(region)) == 0U)
+            break;
+        const std::uintptr_t begin = reinterpret_cast<std::uintptr_t>(
+            region.BaseAddress);
+        const std::uintptr_t end = begin + region.RegionSize;
+        if (end <= begin) break;
+        if (IsWritablePrivateRegion(region) &&
+            region.RegionSize > kChatTabNameOffset + kMaximumChatTabName + 1U)
+        {
+            const std::uintptr_t last = end -
+                (kChatTabNameOffset + kMaximumChatTabName + 1U);
+            __try
+            {
+                for (std::uintptr_t candidate = (begin + 3U) & ~3U;
+                     candidate <= last; candidate += sizeof(std::uint32_t))
+                {
+                    if (*reinterpret_cast<const std::uintptr_t*>(candidate) !=
+                        vtable_address)
+                        continue;
+                    const char* candidate_name = reinterpret_cast<const char*>(
+                        candidate + kChatTabNameOffset);
+                    if (std::memcmp(candidate_name, name, name_length) == 0 &&
+                        candidate_name[name_length] == '\0')
+                        return reinterpret_cast<void*>(candidate);
+                }
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+                // A heap region can change between VirtualQuery and inspection.
+                // Skip it rather than allowing an INI reload to affect the game.
+            }
+        }
+        address = end;
+    }
+    return nullptr;
+}
+
 bool ApplyLiveChatLayouts(
     void* ui_manager, std::string_view character_name,
-    std::uintptr_t find_address, std::uintptr_t apply_address)
+    std::uintptr_t chat_vtable_address, std::uintptr_t apply_address)
 {
     const char* app_data = std::getenv("APPDATA");
     if (app_data == nullptr || *app_data == '\0' || ui_manager == nullptr)
@@ -504,8 +578,6 @@ bool ApplyLiveChatLayouts(
     std::ifstream input(ini);
     if (!input) return false;
 
-    using FindChatWindowFn = void*(__stdcall*)(const char*);
-    const auto find_chat = reinterpret_cast<FindChatWindowFn>(find_address);
     bool in_panels = false;
     bool found_layout = false;
     bool any_applied = false;
@@ -543,7 +615,7 @@ bool ApplyLiveChatLayouts(
         }
         else
         {
-            tab = find_chat(name.c_str());
+            tab = FindLiveChatWindow(name.c_str(), chat_vtable_address);
             if (tab != nullptr)
                 parent = *reinterpret_cast<void**>(
                     reinterpret_cast<std::uintptr_t>(tab) +
@@ -593,27 +665,29 @@ bool ApplyProfileIniRequest(const PendingProfileIniRequest& request)
 {
     const std::uintptr_t save_address = GameAddress(kSaveCharacterIniVa);
     const std::uintptr_t reload_address = GameAddress(kReloadCharacterIniVa);
-    const std::uintptr_t find_chat_address = GameAddress(kFindChatWindowVa);
     const std::uintptr_t apply_chat_address = GameAddress(kApplyChatLayoutVa);
+    const std::uintptr_t chat_vtable_address = GameAddress(kChatWindowVtableVa);
+    const std::uintptr_t chat_destructor_address =
+        GameAddress(kChatWindowDestructorVa);
     const std::uintptr_t singleton_address = GameAddress(kUiSingletonVa);
     if (save_address == 0U || reload_address == 0U ||
-        find_chat_address == 0U || apply_chat_address == 0U ||
-        singleton_address == 0U)
+        apply_chat_address == 0U || chat_vtable_address == 0U ||
+        chat_destructor_address == 0U || singleton_address == 0U)
         return false;
 
     // Refuse to call through offsets from a different client build.
     const auto* save_prefix = reinterpret_cast<const std::uint8_t*>(save_address);
     const auto* reload_prefix = reinterpret_cast<const std::uint8_t*>(reload_address);
-    const auto* find_chat_prefix =
-        reinterpret_cast<const std::uint8_t*>(find_chat_address);
     const auto* apply_chat_prefix =
         reinterpret_cast<const std::uint8_t*>(apply_chat_address);
+    const auto* chat_vtable =
+        reinterpret_cast<const std::uintptr_t*>(chat_vtable_address);
     if (save_prefix[0] != 0x55U || save_prefix[1] != 0x8bU ||
         save_prefix[2] != 0xecU || reload_prefix[0] != 0xa1U ||
         reload_prefix[5] != 0x85U || reload_prefix[6] != 0xc0U ||
-        find_chat_prefix[0] != 0x56U || find_chat_prefix[1] != 0x8bU ||
-        find_chat_prefix[2] != 0x35U || apply_chat_prefix[0] != 0x55U ||
-        apply_chat_prefix[1] != 0x8bU || apply_chat_prefix[2] != 0xecU)
+        apply_chat_prefix[0] != 0x55U || apply_chat_prefix[1] != 0x8bU ||
+        apply_chat_prefix[2] != 0xecU ||
+        chat_vtable[0] != chat_destructor_address)
         return false;
 
     if (request.operation == btui::protocol::ProfileIniOperation::Save)
@@ -633,7 +707,7 @@ bool ApplyProfileIniRequest(const PendingProfileIniRequest& request)
         reinterpret_cast<ReloadFn>(reload_address)(request.character_name.c_str());
         return ApplyLiveChatLayouts(
             ui_manager, request.character_name,
-            find_chat_address, apply_chat_address);
+            chat_vtable_address, apply_chat_address);
     }
     return false;
 }
