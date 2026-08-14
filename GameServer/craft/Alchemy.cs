@@ -263,6 +263,10 @@ namespace DOL.GS
 
             item.LevelRequirement = tincture.LevelRequirement;
 
+			// The proc/charge/level edits above are written straight onto the item, so the slot has to be
+			// flagged by hand for its owner to get a slot update for it.
+			MarkCombinedItemChanged(player, item);
+
 			player.Inventory.RemoveCountFromStack(tincture, 1);
 			InventoryLogging.LogInventoryAction(player, "(craft)", eInventoryActionType.Craft, tincture.Template);
 

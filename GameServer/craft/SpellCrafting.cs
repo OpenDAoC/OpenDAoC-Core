@@ -1167,7 +1167,10 @@ namespace DOL.GS
 				}
 
 				if (item.Template is DbItemUnique)
+				{
 					item.Bonus = Math.Min(bonusMod, bonusCap);
+					MarkCombinedItemChanged(player, item);
+				}
 			}
 			finally
 			{
@@ -1226,6 +1229,9 @@ namespace DOL.GS
 						player.Inventory.RemoveCountFromStack(gem, 1);
 						InventoryLogging.LogInventoryAction(player, "(craft)", eInventoryActionType.Craft, gem.Template);
 					}
+
+					// The gems flush themselves, but the imbued item's bonuses were written straight onto it.
+					MarkCombinedItemChanged(player, item);
 					player.Inventory.CommitChanges();
 				}
 

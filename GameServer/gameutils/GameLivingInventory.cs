@@ -1242,6 +1242,35 @@ namespace DOL.GS
 		}
 
 		/// <summary>
+		/// Registers a slot as changed without going through the add/remove/move API.
+		/// <para>
+		/// Only the inventory API records changed slots, so code that edits an item's fields in place
+		/// (spellcraft imbues, reforges, enhancements) would otherwise never flush that slot to the client.
+		/// Call this after such an edit; inside a BeginChanges block the slot joins the batch, outside one it
+		/// flushes immediately, exactly like a normal mutation.
+		/// </para>
+		/// </summary>
+		public virtual void MarkSlotChanged(eInventorySlot slot)
+		{
+			lock (Lock)
+			{
+				if (!m_changedSlots.Contains(slot))
+					m_changedSlots.Add(slot);
+
+				if (m_changesCounter <= 0)
+					UpdateChangedSlots();
+			}
+		}
+
+		public void MarkSlotChanged(DbInventoryItem item)
+		{
+			if (item == null)
+				return;
+
+			MarkSlotChanged((eInventorySlot) item.SlotPosition);
+		}
+
+		/// <summary>
 		/// Updates changed slots, inventory is already locked
 		/// </summary>
 		protected virtual void UpdateChangedSlots()

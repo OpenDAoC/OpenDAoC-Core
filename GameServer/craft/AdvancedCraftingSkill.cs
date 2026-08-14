@@ -180,6 +180,21 @@ namespace DOL.GS
 		/// <param name="player"></param>
 		/// <param name="item"></param>
 		protected abstract void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item);
+
+		/// <summary>
+		/// Flags the combined item's slot as changed so its owner gets a slot update for it.
+		/// Combining writes to the item's fields directly, which the add/remove/move API never sees.
+		/// The item comes from the partner side of the trade window, which is the crafter themselves
+		/// when self crafting.
+		/// </summary>
+		protected static void MarkCombinedItemChanged(GamePlayer player, DbInventoryItem item)
+		{
+			if (item == null)
+				return;
+
+			GamePlayer itemOwner = player.TradeWindow?.Partner ?? player;
+			itemOwner.Inventory.MarkSlotChanged(item);
+		}
 		
 		#endregion
 

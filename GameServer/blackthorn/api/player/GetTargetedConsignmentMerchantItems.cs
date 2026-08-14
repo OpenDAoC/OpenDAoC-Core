@@ -49,6 +49,7 @@ namespace DOL.GS
                         success = true,
                         houseNumber = merchant.HouseNumber,
                         money = merchant.TotalMoney,
+                        revision = player.WebSocket?.Revisions.Current(InventoryContainerKey.ForConsignmentMerchant(merchant.HouseNumber)) ?? 0,
                         items
                     });
                 }

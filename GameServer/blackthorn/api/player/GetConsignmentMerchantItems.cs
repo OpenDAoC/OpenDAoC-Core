@@ -51,7 +51,7 @@ namespace DOL.GS
             taskCompletionSource.SetResult();
         }
 
-        private static void AddMerchant(GamePlayer player, House house, string source, SalvageCalculator calc, TrashLootSalvageCalculator trashCalc, List<object> merchants)
+        private static void AddMerchant(BTPlayer player, House house, string source, SalvageCalculator calc, TrashLootSalvageCalculator trashCalc, List<object> merchants)
         {
             GameConsignmentMerchant merchant = house?.ConsignmentMerchant;
 
@@ -69,6 +69,7 @@ namespace DOL.GS
                 source,
                 houseNumber = merchant.HouseNumber,
                 money = merchant.TotalMoney,
+                revision = player.WebSocket?.Revisions.Current(InventoryContainerKey.ForConsignmentMerchant(merchant.HouseNumber)) ?? 0,
                 items
             });
         }

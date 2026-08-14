@@ -194,40 +194,33 @@ namespace DOL.GS.API.Realtime
                 static (client, _) => client.InventoryUpdated());
         }
 
-        public static Task<bool> NotifyPartialInventoryUpdatedAsync(string token, List<PartialInventorySlotUpdateMessage> updates)
+        // The inventory pushes take an already-built message: it has to be assembled on the game loop, where
+        // the inventory it describes can be read consistently and stamped with a revision.
+        public static Task<bool> NotifyPartialInventoryUpdatedAsync(string token, PartialInventoryUpdateMessage message)
         {
             return SendToTokenConnections(
                 token,
                 "PartialInventoryUpdated",
-                new PartialInventoryUpdateMessage { Updates = updates },
-                static (client, message) => client.PartialInventoryUpdated(message));
+                message,
+                static (client, value) => client.PartialInventoryUpdated(value));
         }
 
-        public static Task<bool> NotifyAccountVaultUpdatedAsync(string token, string vaultType, List<PartialInventorySlotUpdateMessage> updates)
+        public static Task<bool> NotifyAccountVaultUpdatedAsync(string token, AccountVaultUpdateMessage message)
         {
             return SendToTokenConnections(
                 token,
                 "AccountVaultUpdated",
-                new AccountVaultUpdateMessage
-                {
-                    VaultType = vaultType,
-                    Updates = updates,
-                },
-                static (client, message) => client.AccountVaultUpdated(message));
+                message,
+                static (client, value) => client.AccountVaultUpdated(value));
         }
 
-        public static Task<bool> NotifyHouseVaultUpdatedAsync(string token, int houseNumber, int vaultIndex, List<PartialInventorySlotUpdateMessage> updates)
+        public static Task<bool> NotifyHouseVaultUpdatedAsync(string token, HouseVaultUpdateMessage message)
         {
             return SendToTokenConnections(
                 token,
                 "HouseVaultUpdated",
-                new HouseVaultUpdateMessage
-                {
-                    HouseNumber = houseNumber,
-                    VaultIndex = vaultIndex,
-                    Updates = updates,
-                },
-                static (client, message) => client.HouseVaultUpdated(message));
+                message,
+                static (client, value) => client.HouseVaultUpdated(value));
         }
 
         public static Task<bool> NotifyHouseVaultSelectedAsync(string token, int houseNumber, int vaultIndex)
@@ -243,17 +236,13 @@ namespace DOL.GS.API.Realtime
                 static (client, message) => client.HouseVaultSelected(message));
         }
 
-        public static Task<bool> NotifyConsignmentMerchantUpdatedAsync(string token, int houseNumber, List<PartialInventorySlotUpdateMessage> updates)
+        public static Task<bool> NotifyConsignmentMerchantUpdatedAsync(string token, ConsignmentMerchantUpdateMessage message)
         {
             return SendToTokenConnections(
                 token,
                 "ConsignmentMerchantUpdated",
-                new ConsignmentMerchantUpdateMessage
-                {
-                    HouseNumber = houseNumber,
-                    Updates = updates,
-                },
-                static (client, message) => client.ConsignmentMerchantUpdated(message));
+                message,
+                static (client, value) => client.ConsignmentMerchantUpdated(value));
         }
 
         public static Task<bool> NotifyConsignmentMerchantSelectedAsync(string token, int houseNumber)

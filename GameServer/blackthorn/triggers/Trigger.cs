@@ -613,7 +613,6 @@ namespace DOL.GS
                                     {
                                         player.Out.SendMessage($"You get {itemTemplate.Name} and put it in your backpack.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     }
-                                    player.Inventory.CommitChanges();
                                 }
                                 else
                                 {
@@ -699,11 +698,10 @@ namespace DOL.GS
                                     } else
                                     {
                                         player.Inventory.RemoveItem(item);
-                                        
+
                                         // Mark item as deleted in database
                                         QualityAssessmentService.MarkItemAsDeleted(item);
                                     }
-                                    player.Inventory.CommitChanges();
                                 }
                             }
                             catch (Exception)
