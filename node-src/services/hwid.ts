@@ -24,8 +24,34 @@ export async function deriveHwid(
   const keyBytes = new TextEncoder().encode(key);
   if (keyBytes.length < 32)
     throw new Error("HWID key must contain at least 32 UTF-8 bytes.");
+  // WMI does not promise row order. Trim and sort each component before
+  // hashing so the same machine does not receive a different HWID merely
+  // because Windows enumerated devices in a different order.
+  const stableValues = (values: string[]) =>
+    values
+      .map((value) => value.trim())
+      .filter(Boolean)
+      .sort();
   const hashAll = async (values: string[]) =>
-    (await Promise.all(values.map((value) => hashes.hashText(value)))).join("");
+    (
+      await Promise.all(
+        stableValues(values).map((value) => hashes.hashText(value)),
+      )
+    ).join("");
+  const cpuValues = stableValues(inventory.cpu);
+  const otherStableValues = [
+    inventory.motherboard,
+    inventory.storage,
+    inventory.network,
+  ].filter((values) => stableValues(values).length > 0);
+  if (cpuValues.length === 0)
+    throw new Error(
+      "No usable CPU identifier was returned by hardware inventory.",
+    );
+  if (platform === "win32" && otherStableValues.length === 0)
+    throw new Error(
+      "Hardware inventory returned only a CPU identifier; refusing to create an unreliable HWID.",
+    );
   const [motherboard, cpu, ram, network, storage] = await Promise.all([
     hashAll(inventory.motherboard),
     hashAll(inventory.cpu),
@@ -52,7 +78,10 @@ export async function getWindowsHardwareInventory(
     values("Select * From Win32_PhysicalMemory", "PartNumber"),
     values("Select * From Win32_PhysicalMedia", "SerialNumber"),
     values("SELECT * FROM Win32_BaseBoard", "SerialNumber"),
-    values("SELECT * FROM Win32_NetworkAdapter", "MACAddress"),
+    values(
+      "SELECT * FROM Win32_NetworkAdapter WHERE PhysicalAdapter = TRUE AND MACAddress IS NOT NULL",
+      "MACAddress",
+    ),
   ]);
   return { motherboard, cpu, ram, network, storage };
 }

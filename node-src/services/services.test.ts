@@ -47,6 +47,7 @@ import {
   findDaocProcess,
   isCamelotRunning,
   processParsers,
+  resolveWindowsPowerShellPath,
   resolveWindowsTasklistPath,
 } from "./processes.ts";
 
@@ -58,6 +59,17 @@ test("Windows process inspection does not depend on PATH", () => {
   assert.equal(
     resolveWindowsTasklistPath({ windir: "D:\\Windows", PATH: "" }),
     "D:\\Windows\\System32\\tasklist.exe",
+  );
+});
+
+test("Windows PowerShell resolution does not depend on PATH", () => {
+  assert.equal(
+    resolveWindowsPowerShellPath({ SystemRoot: "C:\\Windows", PATH: "" }),
+    "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+  );
+  assert.equal(
+    resolveWindowsPowerShellPath({ windir: "D:\\Windows", PATH: "" }),
+    "D:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
   );
 });
 

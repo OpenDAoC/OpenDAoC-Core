@@ -305,29 +305,32 @@ function Login() {
 
   // --- Initialization ---
   useEffect(() => {
-    // Run initialization, update check, auto-login, and delve file deletion in parallel
+    // HWID is required before login. Keep update checks and cleanup parallel,
+    // but do not let auto-login race ahead of hardware identity initialization.
+    const initializeLauncher = initialize().then((result) => {
+      setDetails({ username: result.lastUsername, password: "" });
+      setHWID(result.hwid);
+      if (isTauri && result.config.gamePath) {
+        void checkLiveClient().catch((error) => {
+          console.warn("[ClientUpdate] live client preflight failed:", error);
+        });
+      }
+      if (
+        isLinuxLauncher() &&
+        !result.config.uiOptions?.linuxWinePrefixPrompted &&
+        !result.config.uiOptions?.linuxWinePrefix?.trim()
+      ) {
+        setShowWinePrefixPrompt(true);
+      }
+      setState((current) =>
+        current === "logged in" ? current : "ready to login",
+      );
+      return result;
+    });
+
     Promise.all([
-      initialize().then((result) => {
-        setDetails({ username: result.lastUsername, password: "" });
-        setHWID(result.hwid);
-        if (isTauri && result.config.gamePath) {
-          void checkLiveClient().catch((error) => {
-            console.warn("[ClientUpdate] live client preflight failed:", error);
-          });
-        }
-        if (
-          isLinuxLauncher() &&
-          !result.config.uiOptions?.linuxWinePrefixPrompted &&
-          !result.config.uiOptions?.linuxWinePrefix?.trim()
-        ) {
-          setShowWinePrefixPrompt(true);
-        }
-        setState((current) =>
-          current === "logged in" ? current : "ready to login",
-        );
-      }),
+      initializeLauncher.then(() => tryAutoLogin()),
       checkForUpdates(),
-      tryAutoLogin(),
       isTauri && !isLinuxLauncher()
         ? invoke("delete_delve_file").catch((error) => {
             console.warn("Failed to delete delve.txt:", error);
@@ -335,6 +338,12 @@ function Login() {
         : Promise.resolve(),
     ]).catch((error) => {
       console.error("Initialization error:", error);
+      setError(
+        error instanceof Error
+          ? `Hardware identity initialization failed: ${error.message}`
+          : "Hardware identity initialization failed. Check PowerShell/WMI access and retry the launcher.",
+      );
+      setState("ready to login");
     });
   }, []);
 

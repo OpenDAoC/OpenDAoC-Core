@@ -29,6 +29,30 @@ export function resolveWindowsTasklistPath(
     : "tasklist.exe";
 }
 
+/**
+ * Resolve Windows PowerShell without relying on the launcher's inherited PATH.
+ *
+ * A packaged Electron app can be started with a restricted PATH even though
+ * Windows still provides the inbox PowerShell executable. The launcher uses
+ * PowerShell for hardware identity and a few Windows fallbacks, so a
+ * missing PATH entry must not make those features look unavailable.
+ */
+export function resolveWindowsPowerShellPath(
+  environment: Environment = process.env,
+): string {
+  const systemRoot =
+    environment.SystemRoot ?? environment.windir ?? environment.WINDIR;
+  return systemRoot
+    ? path.win32.join(
+        systemRoot,
+        "System32",
+        "WindowsPowerShell",
+        "v1.0",
+        "powershell.exe",
+      )
+    : "powershell.exe";
+}
+
 function parseTasklistCsv(text: string): ProcessRecord[] {
   const records: ProcessRecord[] = [];
   for (const line of text.split(/\r?\n/)) {
@@ -153,7 +177,11 @@ export function createSystemProcessAdapter(
     },
     async run(command, args, options) {
       try {
-        const result = await execFileAsync(command, [...args], {
+        const resolvedCommand =
+          platform === "win32" && command.toLowerCase() === "powershell.exe"
+            ? resolveWindowsPowerShellPath(environment)
+            : command;
+        const result = await execFileAsync(resolvedCommand, [...args], {
           windowsHide: platform === "win32",
           ...options,
           encoding: "utf8",

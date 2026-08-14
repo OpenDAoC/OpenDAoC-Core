@@ -307,7 +307,9 @@ export function useLoginConfig() {
         ),
       },
     };
-    // Parallelize: get client version and HWID in parallel
+    // Parallelize client version and HWID lookup. HWID is required for the
+    // launcher session; if WMI/PowerShell cannot provide it, initialization
+    // must fail visibly instead of allowing an unbound login.
     const [, hwid] = await Promise.all([
       getClientVersion(conf.gamePath),
       invoke<string>("get_hwid", {

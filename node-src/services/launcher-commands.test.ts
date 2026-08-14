@@ -173,6 +173,64 @@ test("HWID inventory adapters and composition retain platform semantics", async 
   assert.equal(seen[0], "-<CPU><CPU>-<aa:bb:cc:dd:ee:ff>-<DISK>");
 });
 
+test("HWID composition is independent of WMI enumeration order", async () => {
+  const hashes = {
+    hashText(value: string) {
+      return `<${value}>`;
+    },
+    keyedHashText(_key: Uint8Array, value: string) {
+      return value;
+    },
+  };
+  const first = await deriveHwid(
+    "12345678901234567890123456789012",
+    {
+      motherboard: ["board-b", "board-a"],
+      cpu: ["cpu-2", "cpu-1"],
+      ram: ["ram-b", "ram-a"],
+      network: ["mac-b", "mac-a"],
+      storage: ["disk-b", "disk-a"],
+    },
+    hashes,
+    "win32",
+  );
+  const second = await deriveHwid(
+    "12345678901234567890123456789012",
+    {
+      motherboard: ["board-a", "board-b"],
+      cpu: ["cpu-1", "cpu-2"],
+      ram: ["ram-a", "ram-b"],
+      network: ["mac-a", "mac-b"],
+      storage: ["disk-a", "disk-b"],
+    },
+    hashes,
+    "win32",
+  );
+  assert.equal(first, second);
+});
+
+test("HWID composition rejects an unusable Windows inventory", async () => {
+  await assert.rejects(
+    () =>
+      deriveHwid(
+        "12345678901234567890123456789012",
+        {
+          motherboard: [],
+          cpu: [],
+          ram: [],
+          network: [],
+          storage: [],
+        },
+        {
+          hashText: (value) => value,
+          keyedHashText: () => "unused",
+        },
+        "win32",
+      ),
+    /No usable CPU identifier/,
+  );
+});
+
 test("nameplate calculations clamp state options and reproduce hook/cave layout", () => {
   assert.deepEqual(normalizeNameplateOptions(9999), {
     playerRange: 1200,
