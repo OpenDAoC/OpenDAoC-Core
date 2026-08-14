@@ -10,6 +10,12 @@ import {
 import { MessageType } from "../websockets/MessageType";
 import { errorReportingService } from "../services/errorReportingService";
 import { useListen } from "./useListen";
+import { useInventoryResync } from "./useInventoryResync";
+import {
+  consignmentContainerKey,
+  houseVaultContainerKey,
+  vaultContainerKey,
+} from "../services/inventoryRevisions";
 import {
   VAULT_TABS,
   vaultSlotRangeForType,
@@ -511,6 +517,34 @@ export function useVaultInventory(activeType: string | null) {
   // consignment merchant; refetch when it's the active view.
   useListen("consignmentmerchantselected", () => {
     if (activeType === CONSIGNMENT_TYPE) {
+      void loadConsignmentMerchant();
+    }
+  });
+
+  // A container this hook caches has to be re-anchored: a push was missed, the
+  // hub reconnected, or the server asked for a full refresh. Only the cached
+  // containers refetch — anything not loaded is fetched fresh on its next open.
+  useInventoryResync((container) => {
+    for (const type of loadedRef.current) {
+      // "personal" resolves to the character container, which is also what a
+      // missed backpack push reports.
+      if (vaultContainerKey(type) === container) {
+        void loadVault(type);
+      }
+    }
+
+    if (
+      houseVault &&
+      container ===
+        houseVaultContainerKey(houseVault.houseNumber, houseVault.vaultIndex)
+    ) {
+      void loadHouseVault();
+    }
+
+    if (
+      consignmentMerchant &&
+      container === consignmentContainerKey(consignmentMerchant.houseNumber)
+    ) {
       void loadConsignmentMerchant();
     }
   });

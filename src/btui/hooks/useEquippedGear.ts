@@ -8,6 +8,8 @@ import { eInventorySlot } from "../../util";
 import { MessageType } from "../../websockets/MessageType";
 import { useListen } from "../../hooks/useListen";
 import { useCharacterChange } from "./useCharacterChange";
+import { useInventoryResync } from "../../hooks/useInventoryResync";
+import { CHARACTER_INVENTORY_CONTAINER } from "../../services/inventoryRevisions";
 
 const isEquipSlot = (slot: unknown): slot is number =>
   typeof slot === "number" &&
@@ -39,6 +41,14 @@ export function useEquippedGear(enabled: boolean) {
 
   useCharacterChange(() => {
     if (enabled) {
+      void refetch();
+    }
+  });
+
+  // Equip slots move on the same revision counter as the backpack, so a gap
+  // there means this gear map may have missed an equip or unequip too.
+  useInventoryResync((container) => {
+    if (enabled && container === CHARACTER_INVENTORY_CONTAINER) {
       void refetch();
     }
   });

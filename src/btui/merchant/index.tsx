@@ -350,7 +350,6 @@ export default function MerchantWindow() {
         return;
       }
       toast.success(tab === "buyback" ? "Item bought back." : "Item bought.");
-      await refetchInventory();
       if (tab === "buyback") {
         const buybackResponse = await getMerchantBuybackItems(
           merchantData?.merchantId,
@@ -380,7 +379,6 @@ export default function MerchantWindow() {
         `Sold ${response.soldCount || selectedSellIds.length} item(s).`,
       );
       setSelectedSellIds([]);
-      await refetchInventory();
       const buybackResponse = await getMerchantBuybackItems(
         merchantData?.merchantId,
       );

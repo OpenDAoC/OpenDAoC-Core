@@ -19,7 +19,11 @@ vi.mock("@microsoft/signalr", () => ({
 vi.mock("@microsoft/signalr-protocol-msgpack", () => ({
   MessagePackHubProtocol: class {},
 }));
-vi.mock("../http/http", () => ({ isLauncherCefMode: true, isTauri: false }));
+vi.mock("../http/http", () => ({
+  isLauncherCefMode: true,
+  isTauri: false,
+  isCefInGame: false,
+}));
 vi.mock("../config", () => ({ CONFIG: {}, getLauncherHubUrl: () => "" }));
 vi.mock("../auth/token", () => ({ getBTToken: async () => "token" }));
 vi.mock("./serverMessageRouter", () => ({ handleServerMessage: vi.fn() }));

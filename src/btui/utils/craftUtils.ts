@@ -134,10 +134,11 @@ export function getCancelOrderErrorMessage(res: any): string {
   return res?.error ?? "Failed to cancel order";
 }
 
+// The bought ingredients arrive as inventory pushes, so nothing here reads the
+// inventory back.
 export async function buyQueueIngredients(
   calculateQueueIngredients: any[],
   buyIngredients: any,
-  refetchInventory: any,
   setBuyError: any,
   buyFull = false,
 ) {
@@ -161,14 +162,12 @@ export async function buyQueueIngredients(
   }
 
   setBuyError("");
-  refetchInventory();
 }
 
 export async function onBuyIngredients(
   craftQueue: Array<{ item: any; count: number }>,
   calculateQueueIngredients: any[],
   buyIngredients: any,
-  refetchInventory: any,
   setBuyError: any,
   selectedRecipe: any,
   buyFull = false,
@@ -180,7 +179,6 @@ export async function onBuyIngredients(
     await buyQueueIngredients(
       calculateQueueIngredients,
       buyIngredients,
-      refetchInventory,
       setBuyError,
       buyFull,
     );
@@ -197,8 +195,6 @@ export async function onBuyIngredients(
   );
   if (error) {
     console.log("[Craft] error", error);
-    console.log("[Craft] getInventoryItems onBuyIngredients Error");
-    refetchInventory();
     setBuyError(error);
     return;
   }
