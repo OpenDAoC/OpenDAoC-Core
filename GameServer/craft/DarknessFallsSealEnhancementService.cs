@@ -178,7 +178,10 @@ namespace DOL.GS
             QualityAssessmentService.SetEnhancementRewardPolicy(metadata, false, false);
             itemData.SetMetadata(metadata);
             if (addSpellcraft)
+            {
                 SpellCrafting.SetSpellcraftEnhancementTier(itemData, SpellCrafting.GetEnhancementTierForLevel(item.Level));
+                SpellCrafting.PinSpellcraftEnhancementSelection(itemData, item.ObjectId);
+            }
 
             itemData.AllowAdd = true;
             itemData.Dirty = true;

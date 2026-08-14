@@ -153,7 +153,7 @@ namespace DOL.GS
 
 				if (respecCost > 0)
 				{
-					confirmationText += "\n\nChanging your primary crafting skill now will cost " + Money.GetString(respecCost) + ".";
+					confirmationText += "\nChanging your primary crafting skill now will cost " + Money.GetString(respecCost) + ".";
 				}
 
 				player.Out.SendCustomDialog(confirmationText, new CustomDialogResponse(CraftNpcDialogResponse));
