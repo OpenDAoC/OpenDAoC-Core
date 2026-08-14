@@ -184,6 +184,8 @@ export interface UiOptions extends BtuiRendererOptions {
   linuxWinePrefixPrompted?: boolean;
   floatingUiPosition?: FloatingUiPosition;
   nameplateDistancePatch: NameplateDistancePatchOptions;
+  /** Allow the native bridge to paste clipboard text into DAoC chat. */
+  clipboardPasteEnabled: boolean;
 }
 
 export interface FloatingUiPosition {

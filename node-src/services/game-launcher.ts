@@ -25,6 +25,8 @@ export interface DaocLaunchRequest {
   winePrefix?: string | null;
   linuxLauncherHelper?: string | null;
   btuiRegistryPath?: string | null;
+  launcherConfigPath?: string | null;
+  clipboardPasteEnabled?: boolean;
   charPatch?: readonly string[];
   buttonPatch?: readonly string[];
 }
@@ -127,6 +129,16 @@ export class GameLauncher {
           ...(request.btuiRegistryPath?.trim()
             ? { BTUI_MVP_REGISTRY_PATH: request.btuiRegistryPath.trim() }
             : {}),
+          ...(request.launcherConfigPath?.trim()
+            ? { BTUI_LAUNCHER_CONFIG_PATH: request.launcherConfigPath.trim() }
+            : {}),
+          ...(request.clipboardPasteEnabled !== undefined
+            ? {
+                BTUI_CLIPBOARD_PASTE_ENABLED: request.clipboardPasteEnabled
+                  ? "1"
+                  : "0",
+              }
+            : {}),
         },
       };
     } else if (platform === "linux") {
@@ -156,6 +168,16 @@ export class GameLauncher {
             : {}),
           ...(request.btuiRegistryPath?.trim()
             ? { BTUI_MVP_REGISTRY_PATH: request.btuiRegistryPath.trim() }
+            : {}),
+          ...(request.launcherConfigPath?.trim()
+            ? { BTUI_LAUNCHER_CONFIG_PATH: request.launcherConfigPath.trim() }
+            : {}),
+          ...(request.clipboardPasteEnabled !== undefined
+            ? {
+                BTUI_CLIPBOARD_PASTE_ENABLED: request.clipboardPasteEnabled
+                  ? "1"
+                  : "0",
+              }
             : {}),
         },
       };

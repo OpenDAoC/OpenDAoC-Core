@@ -8,6 +8,7 @@
     "linuxGameLaunchMode": "manual",
     "linuxGameCustomCommand": "",
     "floatingUiEnabled": false,
+    "clipboardPasteEnabled": true,
     "floatingUiAppearance": {
       "damageDone": {
         "enabled": true,

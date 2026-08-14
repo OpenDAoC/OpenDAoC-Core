@@ -49,6 +49,7 @@ const DEFAULT_CONFIG: Config = {
       playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
       monsterRange: 1200,
     },
+    clipboardPasteEnabled: true,
   },
   keyBindings: {},
 };
@@ -254,6 +255,7 @@ export function useLoginConfig() {
             playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
             monsterRange: 1200,
           },
+          clipboardPasteEnabled: true,
         },
         keyBindings: {},
       });
@@ -296,6 +298,7 @@ export function useLoginConfig() {
       floatingUiAppearance: normalizeFloatingUiAppearanceMap(
         conf.uiOptions?.floatingUiAppearance,
       ),
+      clipboardPasteEnabled: conf.uiOptions?.clipboardPasteEnabled ?? true,
       nameplateDistancePatch: {
         enabled: true,
         playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
@@ -335,6 +338,7 @@ export function useLoginConfig() {
           playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
           monsterRange: 1200,
         },
+        clipboardPasteEnabled: true,
       };
       await saveConfig(conf);
     }

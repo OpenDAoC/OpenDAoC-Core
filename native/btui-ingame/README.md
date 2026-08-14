@@ -288,7 +288,8 @@ btui_registry_probe.exe btui-mvp.registry command 200 74
 - CPU full-frame copies; dirty-rectangle uploads are a production follow-up.
 - CEF text fields do not yet provide IME, clipboard, cursor-shape, drag/drop,
   or accessibility completion. Native DAoC chat Ctrl+V is handled by the
-  bridge on both Windows and Linux/Wine.
+  bridge on both Windows and Linux/Wine, can be disabled in Gameplay settings,
+  and is capped at 2,048 characters.
 - The Linux native-host/Wine mapping path still requires on-machine testing.
 - CEF runs without its sandbox in this MVP. Production packaging must enable a
   supported sandbox configuration.

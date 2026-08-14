@@ -303,6 +303,25 @@ function GameplayPanel({ config, onConfigChange }: ConfigPanelProps) {
 
       <SettingsSectionLabel>Keyboard</SettingsSectionLabel>
       <SettingRow
+        title="Ctrl+V clipboard paste"
+        description="Paste clipboard text into DAoC chat. Large clipboards are limited to 2,048 characters; disable this if you do not use it."
+        control={
+          <SettingToggle
+            checked={config.uiOptions.clipboardPasteEnabled ?? true}
+            ariaLabel="Ctrl+V clipboard paste"
+            onChange={(next) =>
+              onConfigChange({
+                ...config,
+                uiOptions: {
+                  ...config.uiOptions,
+                  clipboardPasteEnabled: next,
+                },
+              })
+            }
+          />
+        }
+      />
+      <SettingRow
         title="Blackthorn keybindings"
         description="Type /keyboard in game and bind Craft or BTMap. The game bridge handles these keys directly."
         control={<SettingsText bold>/keyboard</SettingsText>}

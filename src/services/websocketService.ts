@@ -40,6 +40,7 @@ export class WebSocketService {
         playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
         monsterRange: 1200,
       },
+      clipboardPasteEnabled: true,
     },
     keyBindings: {},
   };

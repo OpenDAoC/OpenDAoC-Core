@@ -27,6 +27,8 @@ export interface NativeGameLaunchRequest {
   charSelectOffsets?: readonly unknown[];
   classButtonOffsets?: readonly unknown[];
   btuiRegistryPath?: string;
+  launcherConfigPath?: string;
+  clipboardPasteEnabled?: boolean;
 }
 
 export function quoteWindowsArgument(value: string): string {
@@ -120,16 +122,32 @@ export async function launchWindowsGameSuspended(
   request: NativeGameLaunchRequest,
   onCreated?: (pid: number) => void,
 ): Promise<{ processId: number; exit: Promise<number> }> {
+  const environment =
+    request.btuiRegistryPath ||
+    request.launcherConfigPath ||
+    request.clipboardPasteEnabled !== undefined
+      ? {
+          ...globalThis.process.env,
+          ...(request.btuiRegistryPath
+            ? { BTUI_MVP_REGISTRY_PATH: request.btuiRegistryPath }
+            : {}),
+          ...(request.launcherConfigPath
+            ? { BTUI_LAUNCHER_CONFIG_PATH: request.launcherConfigPath }
+            : {}),
+          ...(request.clipboardPasteEnabled !== undefined
+            ? {
+                BTUI_CLIPBOARD_PASTE_ENABLED: request.clipboardPasteEnabled
+                  ? "1"
+                  : "0",
+              }
+            : {}),
+        }
+      : undefined;
   const process = api.createSuspendedProcess(
     request.gamePath,
     buildWindowsDaocCommandLine(request),
     path.dirname(request.gamePath),
-    request.btuiRegistryPath
-      ? {
-          ...globalThis.process.env,
-          BTUI_MVP_REGISTRY_PATH: request.btuiRegistryPath,
-        }
-      : undefined,
+    environment,
   );
   let resumed = false;
   try {

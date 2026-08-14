@@ -49,6 +49,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
         monsterRange: 1200,
       },
+      clipboardPasteEnabled: true,
     },
     keyBindings: {},
   });
@@ -198,6 +199,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
             playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
             monsterRange: 1200,
           },
+          clipboardPasteEnabled: true,
         },
         keyBindings: {},
       });
@@ -218,6 +220,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       floatingUiAppearance: normalizeFloatingUiAppearanceMap(
         conf.uiOptions?.floatingUiAppearance,
       ),
+      clipboardPasteEnabled: conf.uiOptions?.clipboardPasteEnabled ?? true,
       nameplateDistancePatch: {
         enabled: true,
         playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
@@ -252,6 +255,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
           playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
           monsterRange: 1200,
         },
+        clipboardPasteEnabled: true,
       };
       await saveConfig(conf);
     }

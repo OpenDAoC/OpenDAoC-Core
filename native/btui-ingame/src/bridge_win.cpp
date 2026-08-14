@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -43,6 +44,15 @@ constexpr float kMinimumWindowScale = 0.5f;
 constexpr float kMaximumWindowScale = 1.5f;
 constexpr std::uintptr_t kGameImageBase = 0x00400000U;
 constexpr std::uintptr_t kChatOpenOffset = 0x0121ce68U;
+// Keep Ctrl+V bounded even when a clipboard contains a document or an image
+// export represented as text. Sending thousands of key events can otherwise
+// make the client appear to freeze.
+constexpr std::size_t kMaximumClipboardCharacters = 2048U;
+constexpr std::size_t kClipboardInputBatchSize = 256U;
+constexpr wchar_t kClipboardSettingEnvironment[] =
+    L"BTUI_CLIPBOARD_PASTE_ENABLED";
+constexpr wchar_t kLauncherConfigPathEnvironment[] =
+    L"BTUI_LAUNCHER_CONFIG_PATH";
 // This marker is copied into the low-level input metadata so the launcher can
 // distinguish its own paste from third-party injected keyboard input.
 constexpr ULONG_PTR kLauncherClipboardPasteInputTag = 0x42545045UL;
@@ -234,6 +244,8 @@ bool g_keyboard_display_installed{};
 std::atomic_bool g_logged_native_before_key_clear{};
 std::atomic_bool g_clipboard_paste_started{};
 std::atomic_bool g_clipboard_paste_key_consumed{};
+std::atomic_bool g_clipboard_paste_enabled{true};
+HANDLE g_clipboard_paste_event{};
 
 bool KeyboardCaptureActive(std::uint32_t* focused_window = nullptr);
 bool IsKeyboardDevice(IDirectInputDevice7A* device);
@@ -473,6 +485,59 @@ std::size_t BoundedLength(const char* text, std::size_t limit)
     return length;
 }
 
+std::optional<bool> ReadBooleanEnvironmentVariable(const wchar_t* name)
+{
+    wchar_t value[32]{};
+    const DWORD length = GetEnvironmentVariableW(
+        name, value, static_cast<DWORD>(std::size(value)));
+    if (length == 0U || length >= std::size(value)) return std::nullopt;
+    if (std::wstring_view(value, length) == L"0" ||
+        std::wstring_view(value, length) == L"false")
+        return false;
+    if (std::wstring_view(value, length) == L"1" ||
+        std::wstring_view(value, length) == L"true")
+        return true;
+    return std::nullopt;
+}
+
+std::optional<bool> ReadClipboardPasteSettingFromConfig()
+{
+    wchar_t path_value[32768]{};
+    const DWORD length = GetEnvironmentVariableW(
+        kLauncherConfigPathEnvironment,
+        path_value,
+        static_cast<DWORD>(std::size(path_value)));
+    if (length == 0U || length >= std::size(path_value)) return std::nullopt;
+
+    std::ifstream input(
+        std::filesystem::path(std::wstring(path_value, length)),
+        std::ios::binary);
+    if (!input) return std::nullopt;
+    const std::string contents(
+        (std::istreambuf_iterator<char>(input)),
+        std::istreambuf_iterator<char>());
+    const std::string key = "\"clipboardPasteEnabled\"";
+    const std::size_t key_position = contents.find(key);
+    if (key_position == std::string::npos) return std::nullopt;
+    const std::size_t colon = contents.find(':', key_position + key.size());
+    if (colon == std::string::npos) return std::nullopt;
+
+    std::size_t value_position = colon + 1U;
+    while (value_position < contents.size() &&
+        (contents[value_position] == ' ' || contents[value_position] == '\t' ||
+         contents[value_position] == '\r' || contents[value_position] == '\n'))
+        ++value_position;
+    if (contents.compare(value_position, 4U, "true") == 0) return true;
+    if (contents.compare(value_position, 5U, "false") == 0) return false;
+    return std::nullopt;
+}
+
+bool ClipboardPasteEnabled()
+{
+    return ReadClipboardPasteSettingFromConfig().value_or(
+        g_clipboard_paste_enabled.load(std::memory_order_acquire));
+}
+
 std::wstring ReadClipboardText()
 {
     if (!OpenClipboard(nullptr)) return {};
@@ -482,11 +547,17 @@ std::wstring ReadClipboardText()
     if (data != nullptr)
     {
         const SIZE_T byte_count = std::min<SIZE_T>(
-            GlobalSize(data), 64U * 1024U);
+            GlobalSize(data),
+            (kMaximumClipboardCharacters + 1U) * sizeof(wchar_t));
         const auto* value = static_cast<const wchar_t*>(GlobalLock(data));
         if (value != nullptr && byte_count >= sizeof(wchar_t))
         {
-            text.assign(value, BoundedLength(value, byte_count / sizeof(wchar_t)));
+            const std::size_t length = std::min<std::size_t>(
+                BoundedLength(value, byte_count / sizeof(wchar_t)),
+                kMaximumClipboardCharacters);
+            text.assign(
+                value,
+                length);
             GlobalUnlock(data);
         }
         else if (value != nullptr)
@@ -501,7 +572,7 @@ std::wstring ReadClipboardText()
         if (data != nullptr)
         {
             const SIZE_T byte_count = std::min<SIZE_T>(
-                GlobalSize(data), 64U * 1024U);
+                GlobalSize(data), kMaximumClipboardCharacters * 4U + 1U);
             const auto* value = static_cast<const char*>(GlobalLock(data));
             if (value != nullptr && byte_count != 0U)
             {
@@ -516,10 +587,13 @@ std::wstring ReadClipboardText()
                         nullptr, 0);
                 if (wide_length > 0)
                 {
-                    text.resize(static_cast<std::size_t>(wide_length));
+                    const int output_length = std::min<int>(
+                        wide_length,
+                        static_cast<int>(kMaximumClipboardCharacters));
+                    text.resize(static_cast<std::size_t>(output_length));
                     MultiByteToWideChar(
                         code_page, 0, value, static_cast<int>(length),
-                        text.data(), wide_length);
+                        text.data(), output_length);
                 }
                 GlobalUnlock(data);
             }
@@ -538,26 +612,56 @@ std::wstring ReadClipboardText()
 
 void SendClipboardText()
 {
+    if (!ClipboardPasteEnabled()) return;
     const std::wstring text = ReadClipboardText();
     if (text.empty()) return;
 
-    std::vector<INPUT> inputs;
-    inputs.reserve(text.size() * 2U);
+    std::array<INPUT, kClipboardInputBatchSize> inputs{};
+    std::size_t input_count = 0;
     for (const wchar_t character : text)
     {
+        if (input_count + 2U > inputs.size())
+        {
+            const UINT sent = SendInput(
+                static_cast<UINT>(input_count), inputs.data(), sizeof(INPUT));
+            if (sent != input_count) return;
+            input_count = 0U;
+            // Yield between small batches so a long paste cannot monopolize
+            // either the input queue or this worker thread.
+            Sleep(0);
+        }
+
         INPUT down{};
         down.type = INPUT_KEYBOARD;
         down.ki.wScan = static_cast<WORD>(character);
         down.ki.dwFlags = KEYEVENTF_UNICODE;
         down.ki.dwExtraInfo = kLauncherClipboardPasteInputTag;
-        inputs.push_back(down);
+        inputs[input_count++] = down;
 
         INPUT up = down;
         up.ki.dwFlags |= KEYEVENTF_KEYUP;
-        inputs.push_back(up);
+        inputs[input_count++] = up;
     }
-    SendInput(
-        static_cast<UINT>(inputs.size()), inputs.data(), sizeof(INPUT));
+    if (input_count != 0U)
+        SendInput(
+            static_cast<UINT>(input_count), inputs.data(), sizeof(INPUT));
+}
+
+void QueueClipboardPaste()
+{
+    if (g_clipboard_paste_event != nullptr)
+        SetEvent(g_clipboard_paste_event);
+}
+
+DWORD WINAPI ClipboardPasteWorkerThread(void*)
+{
+    for (;;)
+    {
+        const DWORD result = WaitForSingleObject(
+            g_clipboard_paste_event, INFINITE);
+        if (result != WAIT_OBJECT_0) return 1U;
+        SendClipboardText();
+    }
 }
 
 LRESULT CALLBACK ClipboardPasteKeyboardHook(
@@ -584,11 +688,12 @@ LRESULT CALLBACK ClipboardPasteKeyboardHook(
             GetAsyncKeyState(VK_LCONTROL) < 0 ||
             GetAsyncKeyState(VK_RCONTROL) < 0;
         if (!key_up && control_down && GameIsForeground() &&
-            !KeyboardCaptureActive() && NativeChatInputIsOpen())
+            !KeyboardCaptureActive() && NativeChatInputIsOpen() &&
+            g_clipboard_paste_event != nullptr)
         {
             g_clipboard_paste_key_consumed.store(
                 true, std::memory_order_release);
-            SendClipboardText();
+            QueueClipboardPaste();
             return 1;
         }
     }
@@ -621,6 +726,30 @@ void StartClipboardPaste()
 {
     if (g_clipboard_paste_started.exchange(true, std::memory_order_acq_rel))
         return;
+
+    g_clipboard_paste_enabled.store(
+        ReadBooleanEnvironmentVariable(kClipboardSettingEnvironment)
+            .value_or(true),
+        std::memory_order_release);
+    g_clipboard_paste_event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    if (g_clipboard_paste_event == nullptr)
+    {
+        DebugMessage(L"Could not create clipboard paste event.");
+        g_clipboard_paste_started.store(false, std::memory_order_release);
+        return;
+    }
+    const HANDLE worker = CreateThread(
+        nullptr, 0, &ClipboardPasteWorkerThread, nullptr, 0, nullptr);
+    if (worker == nullptr)
+    {
+        DebugMessage(L"Could not start clipboard paste worker.");
+        CloseHandle(g_clipboard_paste_event);
+        g_clipboard_paste_event = nullptr;
+        g_clipboard_paste_started.store(false, std::memory_order_release);
+        return;
+    }
+    CloseHandle(worker);
+
     const HANDLE thread = CreateThread(
         nullptr, 0, &ClipboardPasteThread, nullptr, 0, nullptr);
     if (thread != nullptr)

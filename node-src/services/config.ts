@@ -44,6 +44,7 @@ export interface LauncherConfig {
       playerRange: number;
       monsterRange: number;
     };
+    clipboardPasteEnabled: boolean;
   };
 }
 
@@ -68,6 +69,7 @@ export const defaultLauncherConfig: LauncherConfig = {
       playerRange: 1200,
       monsterRange: 1200,
     },
+    clipboardPasteEnabled: true,
   },
 };
 
@@ -195,6 +197,10 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
             ? nameplate.monsterRange
             : 1200,
       },
+      clipboardPasteEnabled:
+        typeof ui.clipboardPasteEnabled === "boolean"
+          ? ui.clipboardPasteEnabled
+          : true,
     },
   };
 }

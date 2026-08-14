@@ -1198,6 +1198,8 @@ async function registerServiceCommands(): Promise<void> {
             ? args.classButtons
             : [],
           btuiRegistryPath: cefBridgeRegistryPath,
+          launcherConfigPath: handlers.getLauncherConfigPath(),
+          clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
         },
         (pid) =>
           antiMacro.start(
@@ -1260,6 +1262,8 @@ async function registerServiceCommands(): Promise<void> {
         ? path.join(cefRuntime, "btui_game_launcher.exe")
         : undefined,
       btuiRegistryPath: cefBridgeRegistryPath,
+      launcherConfigPath: handlers.getLauncherConfigPath(),
+      clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
     });
     setManagedGameActivity(true);
     setGameActivity("running");

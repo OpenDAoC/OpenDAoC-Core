@@ -326,6 +326,8 @@ test("Linux game launch preserves custom-command env and patches the detected PI
     realm: "Albion",
     customCommand: "exec wine custom-wrapper",
     winePrefix: "/prefixes/blackthorn",
+    launcherConfigPath: "/config/blackthorn.json",
+    clipboardPasteEnabled: false,
     charPatch: ["0x10"],
     buttonPatch: ["0x20"],
   });
@@ -334,6 +336,11 @@ test("Linux game launch preserves custom-command env and patches the detected PI
   assert.deepEqual(invocation?.args, ["-lc", "exec wine custom-wrapper"]);
   assert.equal(invocation?.options.env?.BT_DAOC_PASSWORD, "secret");
   assert.equal(invocation?.options.env?.WINEPREFIX, "/prefixes/blackthorn");
+  assert.equal(
+    invocation?.options.env?.BTUI_LAUNCHER_CONFIG_PATH,
+    "/config/blackthorn.json",
+  );
+  assert.equal(invocation?.options.env?.BTUI_CLIPBOARD_PASTE_ENABLED, "0");
   assert.equal((await result.game).pid, 42);
   assert.deepEqual(patched, {
     pid: 42,
@@ -409,6 +416,7 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
   assert.equal(config.uiOptions.iconVersion, "new");
   assert.equal(config.uiOptions.disableMapPatching, false);
   assert.equal(config.uiOptions.nameplateDistancePatch.playerRange, 1200);
+  assert.equal(config.uiOptions.clipboardPasteEnabled, true);
   assert.equal(config.uiOptions.linuxGameLaunchMode, "auto");
   assert.equal(config.uiOptions.linuxGameLaunchModeConfigured, false);
   assert.deepEqual(config.keyBindings, { good: "F1" });
@@ -427,6 +435,7 @@ test("config normalization keeps renderer-owned settings the launcher never read
     normalizeLauncherConfig({
       uiOptions: {
         iconVersion: "sideways",
+        clipboardPasteEnabled: false,
         statusEffectWindows,
         btuiAutoOpenWindows: { map: false },
       },
@@ -438,6 +447,7 @@ test("config normalization keeps renderer-owned settings the launcher never read
   assert.deepEqual(reloaded.uiOptions.statusEffectWindows, statusEffectWindows);
   assert.deepEqual(reloaded.uiOptions.btuiAutoOpenWindows, { map: false });
   assert.equal(reloaded.lastPatchVersion, "1.2.3");
+  assert.equal(reloaded.uiOptions.clipboardPasteEnabled, false);
   // Fields the launcher does validate are still its own, however they arrived.
   assert.equal(reloaded.uiOptions.iconVersion, undefined);
 });

@@ -57,6 +57,7 @@ const DEFAULT_CONFIG: Config = {
       playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
       monsterRange: MIN_MONSTER_NAMEPLATE_RANGE,
     },
+    clipboardPasteEnabled: true,
   },
   keyBindings: {},
 };
