@@ -1,3 +1,4 @@
+#include "btui/hidden_browser_lifetime.h"
 #include "btui/shared_surface.h"
 #include "btui/window_registry.h"
 
@@ -30,6 +31,22 @@ int main()
     std::filesystem::remove(registry_path, ignored);
 
     bool passed = true;
+    {
+        using namespace std::chrono_literals;
+        const btui::HiddenBrowserLifetime::Clock::time_point start{};
+        btui::HiddenBrowserLifetime lifetime(5min);
+        lifetime.Observe(false, start);
+        passed &= Check(!lifetime.ShouldClose(start + 299s),
+            "hidden browser remains cached before five minutes");
+        lifetime.Observe(true, start + 299s);
+        passed &= Check(!lifetime.ShouldClose(start + 10min),
+            "showing a browser cancels hidden eviction");
+        lifetime.Observe(false, start + 11min);
+        passed &= Check(!lifetime.ShouldClose(start + 15min + 59s),
+            "a second hide starts a fresh eviction period");
+        passed &= Check(lifetime.ShouldClose(start + 16min),
+            "hidden browser expires after five minutes");
+    }
     {
         std::string error;
         btui::SharedSurface writer = btui::SharedSurface::Create(path, 8, 4, &error);

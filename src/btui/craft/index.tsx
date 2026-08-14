@@ -1025,7 +1025,6 @@ function Craft({
     setQueueProgress(0);
     setCraftingItem(null);
     setPercentage(0);
-    refetchInventory();
   };
 
   const calculateMaxCraftable = (): number => {
@@ -1307,7 +1306,6 @@ function Craft({
       const res = await startKeepReforge(orderId);
       if (res?.success) {
         await fetchKeepReforgeOrders();
-        refetchInventory();
       } else toast.error(res?.error ?? "Failed to start keep reforge");
     } catch (e) {
       console.error("[Craft] start keep reforge error", e);
@@ -1322,7 +1320,6 @@ function Craft({
     try {
       const res = await httpPost("craft/order/fulfill", { orderId });
       if (res?.success) {
-        refetchInventory();
         await fetchMyOrders();
         // One less order owed, so the active dots may be done.
         emitCraftOrdersChanged();
@@ -3264,7 +3261,6 @@ function Craft({
                           craftQueue,
                           calculateQueueIngredients,
                           buyIngredients,
-                          refetchInventory,
                           setBuyError,
                           selectedRecipe,
                         )
@@ -3314,7 +3310,6 @@ function Craft({
                                   craftQueue,
                                   calculateQueueIngredients,
                                   buyIngredients,
-                                  refetchInventory,
                                   setBuyError,
                                   selectedRecipe,
                                   true,

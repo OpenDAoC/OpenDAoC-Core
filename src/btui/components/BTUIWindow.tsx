@@ -1300,10 +1300,6 @@ export default function BTUIWindow({
   const onMainMouseDown = async (
     e: React.MouseEvent<HTMLElement, MouseEvent>,
   ) => {
-    if (type === WindowType.FloatingUi) {
-      return;
-    }
-
     // Check for shift+left-click
     if (e.shiftKey && e.button === 0) {
       e.preventDefault();

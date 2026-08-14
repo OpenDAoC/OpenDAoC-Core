@@ -1,38 +1,20 @@
-import { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
-import { useCharacterChange } from "../hooks/useCharacterChange";
 import BTUIWindow from "../components/BTUIWindow";
 import { WindowType, getItemImageUrl2 } from "../../util";
 import { getCurrentWebviewWindow } from "../../runtime";
-import { InventoryItem } from "../auctionhouse";
-import { getInventoryItems } from "../api/inventory";
+import { usePlayerInventory } from "../../hooks/usePlayerInventory";
 import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import DAoCButton from "../components/DAoCButton";
 
 function PlayerDashboard() {
   const { playerInfo } = usePlayerInfo();
-  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
+  const { inventoryItems } = usePlayerInventory();
   const [activeTab, setActiveTab] = useState<"craft" | "map" | "itemdb">(
     "craft",
   );
-
-  const fetchInventory = useCallback(async () => {
-    const { items } = await getInventoryItems();
-    if (items) {
-      setInventoryItems(items);
-    }
-  }, []);
-
-  useEffect(() => {
-    void fetchInventory();
-  }, [fetchInventory]);
-
-  // Reload inventory when character changes
-  useCharacterChange(() => {
-    void fetchInventory();
-  });
 
   const handleTabClick = (tab: "craft" | "map" | "itemdb") => {
     setActiveTab(tab);

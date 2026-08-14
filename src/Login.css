@@ -3234,6 +3234,101 @@
   color: rgba(255, 100, 100, 0.85);
 }
 
+.settings-process-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  width: 100%;
+  margin-bottom: 0.45rem;
+  color: rgba(177, 167, 150, 0.72);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.settings-process-refresh {
+  flex: 0 0 auto;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  background: rgba(11, 10, 11, 0.5);
+  color: rgba(220, 210, 195, 0.82);
+  padding: 0.35rem 0.55rem;
+  font-size: 0.64rem;
+  cursor: pointer;
+}
+
+.settings-process-refresh:hover:not(:disabled) {
+  border-color: rgba(195, 157, 72, 0.35);
+  color: rgba(255, 250, 240, 0.92);
+}
+
+.settings-process-refresh:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.settings-process-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.settings-process-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 4px;
+  background: rgba(11, 10, 11, 0.5);
+  padding: 0.55rem 0.7rem;
+}
+
+.settings-process-copy,
+.settings-process-stats {
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-process-copy {
+  min-width: 0;
+  gap: 0.12rem;
+}
+
+.settings-process-title {
+  color: rgba(232, 224, 210, 0.92);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.settings-process-detail {
+  color: rgba(177, 167, 150, 0.68);
+  font-size: 0.66rem;
+  line-height: 1.3;
+}
+
+.settings-process-stats {
+  flex: 0 0 auto;
+  align-items: flex-end;
+  gap: 0.1rem;
+  color: rgba(177, 167, 150, 0.66);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.61rem;
+  white-space: nowrap;
+}
+
+.settings-process-empty {
+  width: 100%;
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  color: rgba(177, 167, 150, 0.62);
+  padding: 0.7rem;
+  text-align: center;
+  font-size: 0.7rem;
+}
+
 .settings-error {
   width: 100%;
   margin-top: 0.4rem;

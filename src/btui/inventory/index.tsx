@@ -1516,7 +1516,6 @@ function InventoryWindow() {
     try {
       await cancelSalvage();
       setSalvagingIds([]);
-      await refetchInventory();
     } finally {
       setIsCancellingSalvage(false);
     }
@@ -1531,7 +1530,6 @@ function InventoryWindow() {
     try {
       await sortInventory();
       setSelectedIds([]);
-      await refetchInventory();
     } finally {
       setIsCondensingItems(false);
     }
@@ -1555,7 +1553,6 @@ function InventoryWindow() {
       setSelectedIds((previous) =>
         previous.filter((id) => !nowLockedIds.has(id)),
       );
-      await refetchInventory();
     } finally {
       setIsTogglingLock(false);
     }
@@ -1580,8 +1577,6 @@ function InventoryWindow() {
 
       setSellError(null);
       setSelectedIds([]);
-      await refetchInventory();
-
       const soldCount = response.soldCount || 0;
       const totalReceivedValue = Number(response.totalReceived || 0);
       const totalReceived = response.totalReceivedString || "0 copper";
@@ -1621,7 +1616,6 @@ function InventoryWindow() {
         await equipItem(item.objectId);
       }
       setSelectedIds([]);
-      await refetchInventory();
       if (showWeaponsTab || compareTooltips) {
         await refetchGear();
       }
@@ -1720,7 +1714,6 @@ function InventoryWindow() {
     try {
       await useItem(item.objectId);
       setSelectedIds([]);
-      await refetchInventory();
     } finally {
       setIsUsingItem(false);
     }
@@ -1735,7 +1728,6 @@ function InventoryWindow() {
     try {
       await repairItem(item.objectId);
       setSelectedIds([]);
-      await refetchInventory();
     } finally {
       setIsRepairingItem(false);
     }
@@ -1750,7 +1742,6 @@ function InventoryWindow() {
     try {
       await selfCraftItem(item.objectId);
       setSelectedIds([]);
-      await refetchInventory();
     } finally {
       setIsSelfCraftingItem(false);
     }
@@ -1782,7 +1773,6 @@ function InventoryWindow() {
     try {
       await dropItem(unlockedSelectedIds);
       setSelectedIds([]);
-      await refetchInventory();
     } finally {
       setIsDroppingItem(false);
     }
@@ -1797,7 +1787,6 @@ function InventoryWindow() {
     try {
       await destroyItem(unlockedSelectedIds);
       setSelectedIds([]);
-      await refetchInventory();
     } finally {
       setIsDestroyingItem(false);
     }
