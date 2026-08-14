@@ -179,6 +179,18 @@ export const salvageItems = async (objectIds: string[]) => {
   });
 };
 
+// Stop the salvage the server is still working through. Items already salvaged
+// stay salvaged; the rest are left untouched.
+export const cancelSalvage = async () => {
+  return await httpPost(`cancel-salvage`, {});
+};
+
+// Condense the backpack server-side: stacks are merged and items packed into
+// the lowest free slots.
+export const sortInventory = async () => {
+  return await httpPost(`sort-inventory`, {});
+};
+
 // Flip the lock flag on each item: locked items become unlocked and vice versa.
 export const toggleItemLock = async (objectIds: string[]) => {
   return await httpPost(`toggle-lock`, {

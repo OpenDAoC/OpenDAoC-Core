@@ -470,6 +470,7 @@ export default function InventoryItemList({
     return (
       <button
         key={item.objectId}
+        data-item-row
         data-item-index={itemIndex}
         data-slot={item.slot}
         onMouseDown={(event) => handleItemMouseDown(event, item)}
@@ -570,10 +571,22 @@ export default function InventoryItemList({
     );
   };
 
+  // Anything in the list that isn't an item row counts as background: the space
+  // below the rows, the column wrappers, and the empty slots the bag sort draws.
+  // A click that ends a drag (or follows a split popup) isn't a background click.
   const handleBackgroundClick = (event: MouseEvent) => {
-    if (event.target === event.currentTarget) {
-      onBackgroundClick?.();
+    if (draggedRef.current) {
+      draggedRef.current = false;
+      return;
     }
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    if ((event.target as HTMLElement).closest("[data-item-row]")) {
+      return;
+    }
+    onBackgroundClick?.();
   };
 
   const dragGhost = dragState && (
