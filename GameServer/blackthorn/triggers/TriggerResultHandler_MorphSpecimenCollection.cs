@@ -82,7 +82,6 @@ namespace DOL.GS
                 return 0;
             }
 
-            player.Inventory.CommitChanges();
             player.Out.SendMessage($"You collect {itemTemplate.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             AdvanceQuestStep(player, ownerId);
             return 0;

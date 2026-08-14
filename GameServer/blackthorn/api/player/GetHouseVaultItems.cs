@@ -51,7 +51,7 @@ namespace DOL.GS
             taskCompletionSource.SetResult();
         }
 
-        private static void AddHouseVaults(GamePlayer player, House house, string source, SalvageCalculator calc, TrashLootSalvageCalculator trashCalc, List<object> vaults)
+        private static void AddHouseVaults(BTPlayer player, House house, string source, SalvageCalculator calc, TrashLootSalvageCalculator trashCalc, List<object> vaults)
         {
             if (house == null)
                 return;
@@ -73,6 +73,7 @@ namespace DOL.GS
                     source,
                     houseNumber = house.HouseNumber,
                     vaultIndex = vault.Index,
+                    revision = player.WebSocket?.Revisions.Current(InventoryContainerKey.ForHouseVault(house.HouseNumber, vault.Index)) ?? 0,
                     items
                 });
             }

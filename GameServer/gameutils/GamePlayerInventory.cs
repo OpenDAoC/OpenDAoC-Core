@@ -66,15 +66,6 @@ namespace DOL.GS
             m_player = player;
         }
 
-        public override void CommitChanges()
-        {
-            base.CommitChanges();
-            if (BlackthornUtils.Debug)
-            {
-            }
-            (this.m_player as BTPlayer).WebSocket.SendUpdateInventory();
-        }
-
         public override bool LoadFromDatabase(string inventoryId)
         {
             var items = GameLoopAsyncHelper.GetResult(StartLoadFromDatabaseTask(inventoryId));
