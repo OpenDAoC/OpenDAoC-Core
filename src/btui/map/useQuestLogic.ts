@@ -246,10 +246,18 @@ export const useQuestLogic = ({
         otherQuestCategories.set(zoneName, [quest]);
       }
 
-      for (const [name, categoryQuests] of otherQuestCategories) {
+      // A quest can resolve to the player's zone by name while its accept
+      // marker sits elsewhere, so that group never joins the Current Zone
+      // category - lift it to the front instead of leaving it in quest order.
+      const playerZoneName = playerInfo?.zoneName;
+      const orderedZoneNames = [...otherQuestCategories.keys()].sort(
+        (a, b) => Number(b === playerZoneName) - Number(a === playerZoneName),
+      );
+
+      for (const name of orderedZoneNames) {
         newCategories.push({
           name,
-          quests: categoryQuests,
+          quests: otherQuestCategories.get(name) ?? [],
         });
       }
     }

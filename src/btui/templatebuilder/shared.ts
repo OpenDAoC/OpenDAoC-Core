@@ -331,3 +331,46 @@ export const ACUITY_EXCLUDED_CLASS_IDS = new Set<number>([3, 25, 49, 50]);
 export function getClassManaStat(classId: number): eProperty | null {
   return CLASS_MANA_STAT[classId] ?? null;
 }
+
+// Scout carries a mana stat for stat-table purposes but has no spell lines and
+// therefore no power pool to fill.
+const POWERLESS_CLASS_IDS_WITH_MANA_STAT = new Set<number>([3]);
+
+/**
+ * Whether the class has a power pool worth itemizing for. False for pure melee
+ * classes and for Scout.
+ */
+export function classUsesPower(classId: number): boolean {
+  if (POWERLESS_CLASS_IDS_WITH_MANA_STAT.has(classId)) return false;
+  return getClassManaStat(classId) !== null;
+}
+
+// Classes that fight purely through spells, so Quickness buys them nothing.
+// Melee-capable hybrids (Friar, Warden, Skald, Thane, Champion, Valewalker,
+// Reaver, Paladin, ...) are deliberately absent — they swing weapons.
+const QUICKNESS_IRRELEVANT_CLASS_IDS = new Set<number>([
+  5, // Theurgist
+  6, // Cleric
+  7, // Wizard
+  8, // Sorcerer
+  13, // Cabalist
+  26, // Healer
+  27, // Spiritmaster
+  28, // Shaman
+  29, // Runemaster
+  30, // Bonedancer
+  40, // Eldritch
+  41, // Enchanter
+  42, // Mentalist
+  47, // Druid
+  55, // Animist
+]);
+
+/**
+ * Whether Quickness is worth itemizing for the class. False for pure casters,
+ * where the Auto Spellcraft window starts with Quickness excluded — the player
+ * can still re-enable it.
+ */
+export function classBenefitsFromQuickness(classId: number): boolean {
+  return !QUICKNESS_IRRELEVANT_CLASS_IDS.has(classId);
+}
