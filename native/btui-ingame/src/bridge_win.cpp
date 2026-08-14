@@ -1990,27 +1990,13 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         const std::optional<HitResult> hit = captured != 0U
             ? RelativePoint(captured, client)
             : HitTest(client);
-        const bool shift_drag_start = hit &&
-            (message == WM_LBUTTONDOWN || message == WM_LBUTTONDBLCLK) &&
-            (CurrentModifiers() & btui::protocol::ModifierShift) != 0U;
-        if (shift_drag_start)
-        {
-            SetFocusedWindow(hit->window_id);
-            if (BeginWindowDrag(hit->window_id, client))
-            {
-                const std::uint32_t previous_hover =
-                    g_hover_window.exchange(0U, std::memory_order_acq_rel);
-                if (previous_hover != 0U)
-                {
-                    btui::protocol::InputEvent leave{};
-                    leave.type = btui::protocol::InputEventType::MouseLeave;
-                    PushInput(previous_hover, leave);
-                }
-                g_pointer_window.store(hit->window_id, std::memory_order_release);
-                SetCapture(window);
-                return 0;
-            }
-        }
+        // Shift+left is not a window drag the bridge can decide on its own. The
+        // page uses that chord for its own gestures too — splitting an item
+        // stack in the inventory, for one — and only the page knows which
+        // element was pressed. So the press is forwarded like any other, which
+        // records g_pointer_press below; BTUIWindow answers a shift press it
+        // does not claim by calling startDragging(), and the requested drag is
+        // picked up from that recorded origin on the next mouse move.
         if (g_window_drag && message == WM_LBUTTONUP)
         {
             UpdateWindowDrag(client);
