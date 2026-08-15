@@ -50,6 +50,7 @@ export async function downloadFile(options: {
     throw new Error("Download URL must use HTTPS.");
   const fetcher = options.fetch ?? globalThis.fetch;
   const response = await fetcher(url, {
+    cache: "no-store",
     headers: options.headers,
     signal: options.signal,
     redirect: "follow",

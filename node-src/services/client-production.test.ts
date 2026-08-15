@@ -141,7 +141,8 @@ test("client operations compose bootstrap install, patch launch, update progress
   } as unknown as ClientPatcher;
   const fetcher: typeof globalThis.fetch = async (input) => {
     const url = String(input);
-    if (url.endsWith("client.json"))
+    const pathname = new URL(url).pathname;
+    if (pathname.endsWith("/client.json"))
       return Response.json([
         {
           path: "btui_game_bridge.dll",
@@ -155,7 +156,7 @@ test("client operations compose bootstrap install, patch launch, update progress
         },
         { path: "data/normal.dat", hash: "b".repeat(64), size: 456 },
       ]);
-    if (url.endsWith("delete.json"))
+    if (pathname.endsWith("/delete.json"))
       return Response.json({
         files: ["btui_game_bridge.dll", "obsolete.dat"],
         folders: [],
@@ -260,12 +261,13 @@ test("repairing reuses the live preflight and leaves Blackthorn files untouched"
   let failLiveDownloads = false;
   const fetcher: typeof globalThis.fetch = async (input) => {
     const url = String(input);
+    const pathname = new URL(url).pathname;
     requests.push(url);
-    if (url.endsWith("client.json"))
+    if (pathname.endsWith("/client.json"))
       return Response.json([
         { path: "blackthorn.dll", hash: "a".repeat(64), size: 10 },
       ]);
-    if (url.endsWith("delete.json"))
+    if (pathname.endsWith("/delete.json"))
       return Response.json({ files: ["delete-me.dll"], folders: [] });
     if (url.includes("daoc-live.prod"))
       return new Response(

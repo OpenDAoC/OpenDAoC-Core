@@ -46,6 +46,22 @@ test("client and delete manifests validate paths, hashes, sizes, and duplicates"
       sourcePath: "btui_game_bridge-b.dll",
     },
   );
+  assert.deepEqual(
+    parseClientManifest([
+      {
+        path: "btui_game_bridge.dll",
+        hash: "b".repeat(64),
+        size: 20,
+        sourcePath: "btui_game_bridge-b.dll",
+      },
+    ])[0],
+    {
+      path: "btui_game_bridge.dll",
+      hash: "b".repeat(64),
+      size: 20,
+      sourcePath: "btui_game_bridge-b.dll",
+    },
+  );
   for (const unsafe of ["../escape", "/absolute", "C:/drive", "a//b", "a\\b"])
     assert.throws(() => safeManifestPath(unsafe));
   assert.throws(
@@ -89,9 +105,11 @@ test("client patcher verifies downloads, retries corruption, caches stat/hash, a
   await mkdir(path.join(root, "data"));
   await writeFile(path.join(root, "data", "same.dat"), unchanged);
   let attempts = 0;
+  const sourcePaths: Array<string | undefined> = [];
   const source: ClientFileSource = {
-    async download({ destination, onProgress }) {
+    async download({ destination, onProgress, entry }) {
       attempts++;
+      sourcePaths.push(entry.sourcePath);
       const content = attempts === 1 ? "corrupt!!!" : fresh;
       await writeFile(destination, content);
       onProgress(Math.floor(content.length / 2));
@@ -110,7 +128,14 @@ test("client patcher verifies downloads, retries corruption, caches stat/hash, a
       hash: sha256Text(unchanged),
       size: unchanged.length,
     },
-    { path: "data/fresh.dat", hash: sha256Text(fresh), size: fresh.length },
+    {
+      path: "data/fresh.dat",
+      hash: sha256Text(fresh),
+      size: fresh.length,
+      downloadPath: "data/fresh-v2.dat",
+      downloadHash: sha256Text(fresh),
+      downloadSize: fresh.length,
+    },
   ]);
   const events: string[] = [];
   const plans: Array<{ files: number; totalBytes: number }> = [];
@@ -127,6 +152,7 @@ test("client patcher verifies downloads, retries corruption, caches stat/hash, a
   assert.deepEqual(first.downloaded, ["data/fresh.dat"]);
   assert.deepEqual(first.unchanged, ["data/same.dat"]);
   assert.equal(attempts, 2);
+  assert.deepEqual(sourcePaths, ["data/fresh-v2.dat", "data/fresh-v2.dat"]);
   assert.equal(
     await readFile(path.join(root, "data", "fresh.dat"), "utf8"),
     fresh,
@@ -239,12 +265,13 @@ test("installer extraction normalizes the legacy Electronic Arts directory", asy
 });
 
 test("HTTPS manifest/source transport encodes paths and treats delete.json as optional", async () => {
-  const requests: string[] = [];
-  const fetcher: typeof globalThis.fetch = async (input) => {
-    const url = String(input);
-    requests.push(url);
-    if (url.endsWith("delete.json")) return new Response("", { status: 404 });
-    if (url.endsWith("client.json"))
+  const requests: Array<{ url: string; init?: RequestInit }> = [];
+  const fetcher: typeof globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    requests.push({ url: url.toString(), init });
+    if (url.pathname.endsWith("/delete.json"))
+      return new Response("", { status: 404 });
+    if (url.pathname.endsWith("/client.json"))
       return Response.json([
         { path: "data/my file.dat", hash: "a".repeat(64), size: 3 },
       ]);
@@ -265,5 +292,13 @@ test("HTTPS manifest/source transport encodes paths and treats delete.json as op
     destination: path.join(root, "download"),
     onProgress() {},
   });
-  assert.ok(requests.some((request) => request.endsWith("data/my%20file.dat")));
+  const manifestRequest = requests.find((request) =>
+    request.url.includes("/client.json?"),
+  );
+  assert.ok(manifestRequest);
+  assert.equal(manifestRequest.init?.cache, "no-store");
+  assert.ok(new URL(manifestRequest.url).searchParams.has("btuiManifest"));
+  assert.ok(
+    requests.some((request) => request.url.endsWith("data/my%20file.dat")),
+  );
 });

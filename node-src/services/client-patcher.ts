@@ -139,11 +139,15 @@ export async function fetchClientPatchManifests(options: {
   signal?: AbortSignal;
 }): Promise<{ client: ClientFileManifestEntry[]; delete: DeleteManifest }> {
   const fetcher = options.fetch ?? globalThis.fetch;
+  const cacheBust = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const fetchJson = async (
     relative: string,
     optional = false,
   ): Promise<unknown> => {
-    const response = await fetcher(httpsUrl(options.baseUrl, relative), {
+    const url = new URL(httpsUrl(options.baseUrl, relative));
+    url.searchParams.set("btuiManifest", cacheBust);
+    const response = await fetcher(url.toString(), {
+      cache: "no-store",
       headers: { "Cache-Control": "no-cache" },
       signal: options.signal,
     });
@@ -233,6 +237,7 @@ export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
     const downloadPath = entry.downloadPath;
     const downloadHash = entry.downloadHash;
     const downloadSize = entry.downloadSize;
+    const normalizedSourcePath = entry.sourcePath;
     if (
       typeof entry.path !== "string" ||
       typeof entry.hash !== "string" ||
@@ -261,9 +266,18 @@ export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
         `Client manifest entry ${index} has invalid download metadata.`,
       );
     }
-    const sourcePath = hasVersionedSource
-      ? safeManifestPath(downloadPath as string)
-      : undefined;
+    const sourcePathValue = hasVersionedSource
+      ? downloadPath
+      : normalizedSourcePath;
+    if (sourcePathValue !== undefined && typeof sourcePathValue !== "string") {
+      throw new Error(
+        `Client manifest entry ${index} has an invalid source path.`,
+      );
+    }
+    const sourcePath =
+      sourcePathValue === undefined
+        ? undefined
+        : safeManifestPath(sourcePathValue);
     const key = safePath.toLowerCase();
     if (seen.has(key))
       throw new Error(`Client manifest contains duplicate path '${safePath}'.`);
