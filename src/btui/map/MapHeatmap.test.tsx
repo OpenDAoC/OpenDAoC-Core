@@ -1,0 +1,122 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { MapZone } from "../../models/MapZone";
+import type { MapMarker, Quest } from "../../models/Quest";
+import MapHeatmap from "./MapHeatmap";
+
+const currentMap = { ZoneID: 1 } as MapZone;
+const quest = {
+  id: 7,
+  name: "Polygon objective",
+  currentStepId: 1,
+  steps: [{ id: 1, current: 2, max: 3, isActive: true }],
+} as Quest;
+const marker = {
+  id: "quest-marker",
+  questId: 7,
+  questStepId: 1,
+  zoneId: 1,
+  x: 100,
+  y: 100,
+  mapAreaX: 0,
+  mapAreaY: 0,
+  mapAreaWidth: 588,
+  mapAreaHeight: 588,
+} as MapMarker;
+
+const alphaImageData = (width: number, height: number) => {
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let index = 3; index < data.length; index += 4) data[index] = 128;
+  return { data } as ImageData;
+};
+
+describe("MapHeatmap shared hover surface", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("samples a heatmap beneath a FogOfWar hit layer and keeps its portal reachable", async () => {
+    const getImageData = vi.fn(
+      (_x: number, _y: number, width: number, height: number) =>
+        alphaImageData(width, height),
+    );
+    const context = {
+      createRadialGradient: () => ({ addColorStop: vi.fn() }),
+      clearRect: vi.fn(),
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      fill: vi.fn(),
+      getImageData,
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      () => context as unknown as CanvasRenderingContext2D,
+    );
+    vi.spyOn(
+      HTMLCanvasElement.prototype,
+      "getBoundingClientRect",
+    ).mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 588,
+      bottom: 588,
+      width: 588,
+      height: 588,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+
+    render(
+      <div data-testid="map-surface">
+        <MapHeatmap
+          currentMap={currentMap}
+          markers={[marker]}
+          quests={[quest]}
+        />
+        <svg>
+          <polygon data-testid="fog-polygon" points="0,0 588,0 588,588" />
+        </svg>
+      </div>,
+    );
+
+    // The polygon receives the pointer event, but its shared map container
+    // samples the heatmap too instead of requiring the canvas to be topmost.
+    fireEvent.mouseMove(screen.getByTestId("fog-polygon"), {
+      clientX: 100,
+      clientY: 100,
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("quest-heatmap-tooltip")).toHaveTextContent(
+        "Polygon objective",
+      ),
+    );
+
+    const tooltip = screen.getByTestId("quest-heatmap-tooltip");
+    expect(tooltip.style.left).toBe("110px");
+    const rasterReadsBeforeHover = getImageData.mock.calls.length;
+    fireEvent.mouseMove(screen.getByTestId("fog-polygon"), {
+      clientX: 200,
+      clientY: 200,
+    });
+    expect(tooltip.style.left).toBe("110px");
+    expect(getImageData).toHaveBeenCalledTimes(rasterReadsBeforeHover);
+
+    vi.useFakeTimers();
+    fireEvent.mouseLeave(screen.getByTestId("map-surface"));
+    fireEvent.mouseEnter(tooltip);
+    fireEvent.wheel(tooltip, { deltaY: 120 });
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.getByTestId("quest-heatmap-tooltip")).toBeInTheDocument();
+
+    fireEvent.mouseLeave(tooltip);
+    act(() => vi.advanceTimersByTime(400));
+    expect(
+      screen.queryByTestId("quest-heatmap-tooltip"),
+    ).not.toBeInTheDocument();
+  });
+});

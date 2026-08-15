@@ -51,4 +51,20 @@ describe("quest marker authority", () => {
     expect(tracker.isCurrentFetch(7, firstRequest.version)).toBe(false);
     expect(tracker.isCurrentFetch(7, secondRequest.version)).toBe(true);
   });
+
+  it("rejects a delayed marker response after switching characters with the same quest id", () => {
+    const tracker = new QuestMarkerRequestTracker();
+    tracker.setScope("first-character");
+    const oldCharacterRequest = tracker.advance(7, "cached-step-10", false);
+    expect(oldCharacterRequest.shouldFetch).toBe(true);
+
+    // The new character can have the same quest id and even the same progress
+    // signature; scope invalidation, not the signature, rejects the old reply.
+    tracker.setScope("second-character");
+    const newCharacterRequest = tracker.advance(7, "cached-step-10", false);
+
+    expect(tracker.isCurrentFetch(7, oldCharacterRequest.version)).toBe(false);
+    expect(newCharacterRequest.shouldFetch).toBe(true);
+    expect(tracker.isCurrentFetch(7, newCharacterRequest.version)).toBe(true);
+  });
 });

@@ -30,7 +30,9 @@ export interface QuestHeatmapTooltipEntry {
 // hover association diverge from the raster that was actually displayed.
 export const HEATMAP_RADIUS = 25;
 export const HEATMAP_INTENSITY = 0.5;
-export const HEATMAP_ALPHA_THRESHOLD = 0;
+// Alpha 1 is technically drawn but is not a useful visible red-zone edge.
+// Both the display hit test and per-quest contributor masks use this threshold.
+export const HEATMAP_ALPHA_THRESHOLD = 8;
 
 /**
  * Converts a viewport pointer position to the canvas backing-store coordinate
@@ -59,8 +61,8 @@ export const getHeatmapCanvasPoint = (
 
 /**
  * Keeps contributor inclusion tied to the alpha sampled from each quest's
- * backing-store mask. An alpha of zero is not a visible contribution; every
- * non-zero raster contribution is retained.
+ * backing-store mask. The same small alpha threshold used by the display hit
+ * test excludes raster fringe that is technically non-zero but not visibly red.
  */
 export const getQuestIdsWithVisibleHeatmapAlpha = (
   alphaByQuestId: ReadonlyMap<number, number>,

@@ -6,6 +6,7 @@ import {
   getQuestHeatmapTooltipEntries,
   getQuestHeatmapProgress,
   getQuestIdsWithVisibleHeatmapAlpha,
+  HEATMAP_ALPHA_THRESHOLD,
   HEATMAP_INTENSITY,
 } from "./questHeatmapTooltip";
 
@@ -34,7 +35,7 @@ const marker = (questId: number, questStepId = questId * 10): MapMarker =>
   }) as MapMarker;
 
 describe("quest heatmap tooltip", () => {
-  it("includes every quest with sampled raster alpha and no zero-alpha quest", () => {
+  it("includes every quest with visible sampled raster alpha and no fringe-only quest", () => {
     const firstMarker = marker(1);
     const duplicateFirstMarker = marker(1);
     const secondMarker = marker(2);
@@ -47,11 +48,12 @@ describe("quest heatmap tooltip", () => {
     // A 50% centre alpha preserves the previous clearly visible red zone;
     // contributor masks sample this same raster instead of a larger estimate.
     expect(HEATMAP_INTENSITY).toBe(0.5);
+    expect(HEATMAP_ALPHA_THRESHOLD).toBe(8);
     const contributorIds = getQuestIdsWithVisibleHeatmapAlpha(
       new Map([
         [1, 128],
-        [2, 1],
-        [3, 0],
+        [2, HEATMAP_ALPHA_THRESHOLD + 1],
+        [3, HEATMAP_ALPHA_THRESHOLD],
       ]),
     );
 

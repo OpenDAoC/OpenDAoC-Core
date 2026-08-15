@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Quest, MapMarker } from "../../models/Quest";
 import { QuestCategory } from "../journal";
 import { MapZone } from "../../models/MapZone";
@@ -32,6 +32,18 @@ interface QuestMarkerSourceVersion {
 export class QuestMarkerRequestTracker {
   private nextVersion = 0;
   private versions = new Map<number, QuestMarkerSourceVersion>();
+  private scope: string | undefined;
+  private hasScope = false;
+
+  // Quest ids are only unique within a character. The map stays mounted across
+  // character swaps, so rejecting an old scope must happen before any delayed
+  // response can write its markers into the new character's cache.
+  setScope(scope: string | undefined) {
+    if (this.hasScope && this.scope === scope) return;
+    this.scope = scope;
+    this.hasScope = true;
+    this.versions.clear();
+  }
 
   observe(questId: number, signature: string, authoritative: boolean) {
     const existing = this.versions.get(questId);
@@ -380,10 +392,27 @@ export const useQuestLogic = ({
   };
 
   const markerRequestTrackerRef = useRef(new QuestMarkerRequestTracker());
+  const characterScope = playerInfo?.name ?? "";
+  const renderedCharacterScopeRef = useRef(characterScope);
+  // Invalidate in render as well as clearing cache in the layout effect below:
+  // a delayed promise cannot win in the narrow window before effects flush.
+  if (renderedCharacterScopeRef.current !== characterScope) {
+    renderedCharacterScopeRef.current = characterScope;
+    markerRequestTrackerRef.current.setScope(characterScope);
+  }
   const [
     pendingMarkerRequestVersionByQuestId,
     setPendingMarkerRequestVersionByQuestId,
   ] = useState<Record<number, number | undefined>>({});
+
+  // This is a layout effect so old-character markers never survive to a paint
+  // while the permanently-mounted map receives a character-change signal.
+  useLayoutEffect(() => {
+    markerRequestTrackerRef.current.setScope(characterScope);
+    setQuestMarkersByQuestId({});
+    setPendingMarkerRequestVersionByQuestId({});
+  }, [characterScope]);
+
   useEffect(() => {
     // Observe all quest updates, not only currently selected/toggled quests:
     // a response that resolves after a quest was hidden must still be stale if
@@ -458,7 +487,7 @@ export const useQuestLogic = ({
           });
         });
     }
-  }, [questIdsNeedingMarkers, quests]);
+  }, [characterScope, questIdsNeedingMarkers, quests]);
 
   const questMapMarkers = useMemo(
     () =>
