@@ -603,6 +603,7 @@ namespace DOL.GS
                         .AddField("**!play**", "Step-by-step instructions to download and play Blackthorn.", false)
                         .AddField("**!launcher**", "Download the Blackthorn Launcher to get started.", false)
                         .AddField("**!player <Name>**", "Shows statistics for the specified player.", false)
+                        .AddField("**!bug**", "Information on how to report a bug.", false)
                         .AddField("\u200B", "For further questions, don't hesitate to ask for help in the #support channel!", false)
                         .Build();
 
@@ -815,6 +816,32 @@ namespace DOL.GS
                         await SendDirectMessage(userId, "DISCORD ERROR -- Database connect isn`t working: " + ex.Message);
                         return;
                     }
+                }
+
+                if (content.Equals("!bug", StringComparison.OrdinalIgnoreCase))
+                {
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Blackthorn Bug Reports")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .WithColor(Color.DarkRed)
+                        .AddField("How to Report a Bug", 
+                            "Please log into the game and use the **/bug** window to report issues. Bug reports submitted this way help us track and fix problems more effectively.", 
+                            false)
+                        .AddField("What Makes a Good Bug Report?", 
+                            "To be considered, bug reports must include sufficient detail to allow us to reproduce and verify the problem. This includes, where applicable:\n\n" +
+                            "• **Clear description** of the issue\n" +
+                            "• **Detailed, step-by-step reproduction instructions**\n" +
+                            "• **Expected behavior** versus **actual behavior**\n" +
+                            "• **Relevant screenshots, logs, or videos**\n" +
+                            "• **Supporting sources** or references (such as patch notes, videos, or documentation) when claiming classic behavior or mechanics",
+                            false)
+                        .AddField("Note", 
+                            "Bug reports that lack sufficient detail, are not reproducible, or do not contain adequate supporting information will be closed without investigation.",
+                            false)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
+                    return;
                 }
 
             }
