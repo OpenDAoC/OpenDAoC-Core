@@ -6,15 +6,54 @@ export interface HeatmapMarkerPoint {
   y: number;
 }
 
+export interface HeatmapPoint {
+  x: number;
+  y: number;
+}
+
+export interface CanvasBounds {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 export interface QuestHeatmapTooltipEntry {
   questId: number;
   title: string;
   progress: string;
 }
 
-// Markers at nearly the same draw coordinate represent the same map point.
-// Keep this small so nearby, unrelated objectives remain separate tooltips.
-export const HEATMAP_SHARED_POINT_DISTANCE = 8;
+// Keep the rendered heatmap and its deterministic quest association in sync.
+export const HEATMAP_RADIUS = 25;
+export const HEATMAP_BLUR_RADIUS = 50;
+export const HEATMAP_FOOTPRINT_RADIUS = HEATMAP_RADIUS + HEATMAP_BLUR_RADIUS;
+export const HEATMAP_ALPHA_THRESHOLD = 0;
+
+/**
+ * Converts a viewport pointer position to the canvas backing-store coordinate
+ * used for both heatmap pixels and marker draw coordinates. getBoundingClientRect
+ * reflects the map's CSS pan/zoom transform while canvas.width does not.
+ */
+export const getHeatmapCanvasPoint = (
+  clientX: number,
+  clientY: number,
+  bounds: CanvasBounds,
+  canvasWidth: number,
+  canvasHeight: number,
+): HeatmapPoint | null => {
+  if (bounds.width <= 0 || bounds.height <= 0) {
+    return null;
+  }
+
+  const x = ((clientX - bounds.left) * canvasWidth) / bounds.width;
+  const y = ((clientY - bounds.top) * canvasHeight) / bounds.height;
+  if (x < 0 || y < 0 || x >= canvasWidth || y >= canvasHeight) {
+    return null;
+  }
+
+  return { x, y };
+};
 
 const getProgressStep = (
   quest: Quest,
@@ -45,46 +84,49 @@ export const getQuestHeatmapProgress = (
 };
 
 /**
- * Returns the distinct quests represented at the selected heatmap point.
- * Quest ids are supplied while combining each quest's markers, which also
- * keeps this reliable for marker payloads that omit the optional questId.
+ * Returns each quest whose rendered heat footprint can contribute to a point.
+ * A quest may have several markers in that footprint; its closest one determines
+ * the step-specific progress shown in the single deduplicated tooltip entry.
  */
 export const getQuestHeatmapTooltipEntries = (
   markerPoints: HeatmapMarkerPoint[],
-  closestMarker: MapMarker,
+  hoveredPoint: HeatmapPoint,
   quests: Quest[],
 ): QuestHeatmapTooltipEntry[] => {
-  const closestPoint = markerPoints.find(
-    (point) => point.marker === closestMarker,
-  );
-  if (!closestPoint) {
-    return [];
-  }
-
   const questsById = new Map(quests.map((quest) => [quest.id, quest]));
-  const seenQuestIds = new Set<number>();
+  const nearestMarkerByQuestId = new Map<
+    number,
+    { marker: MapMarker; distance: number; order: number }
+  >();
 
-  return markerPoints.flatMap(({ marker, x, y }) => {
-    if (
-      Math.hypot(x - closestPoint.x, y - closestPoint.y) >
-      HEATMAP_SHARED_POINT_DISTANCE
-    ) {
-      return [];
-    }
-
+  markerPoints.forEach(({ marker, x, y }, order) => {
     const questId = marker.questId;
     const quest = questId == null ? undefined : questsById.get(questId);
-    if (!quest || seenQuestIds.has(quest.id)) {
-      return [];
+    const distance = Math.hypot(x - hoveredPoint.x, y - hoveredPoint.y);
+    // stackBlur spreads each radial point through a square box. The marker
+    // contributes precisely when that box intersects the original radial disk.
+    const footprintDistance = Math.hypot(
+      Math.max(0, Math.abs(x - hoveredPoint.x) - HEATMAP_BLUR_RADIUS),
+      Math.max(0, Math.abs(y - hoveredPoint.y) - HEATMAP_BLUR_RADIUS),
+    );
+    if (!quest || footprintDistance > HEATMAP_RADIUS) {
+      return;
     }
 
-    seenQuestIds.add(quest.id);
-    return [
-      {
-        questId: quest.id,
+    const existing = nearestMarkerByQuestId.get(quest.id);
+    if (!existing || distance < existing.distance) {
+      nearestMarkerByQuestId.set(quest.id, { marker, distance, order });
+    }
+  });
+
+  return [...nearestMarkerByQuestId.entries()]
+    .sort(([, a], [, b]) => a.order - b.order)
+    .map(([questId, { marker }]) => {
+      const quest = questsById.get(questId)!;
+      return {
+        questId,
         title: quest.name || "Quest",
         progress: getQuestHeatmapProgress(quest, marker),
-      },
-    ];
-  });
+      };
+    });
 };

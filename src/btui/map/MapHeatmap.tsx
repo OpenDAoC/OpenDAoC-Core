@@ -1,10 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { MapMarker, Quest } from "../../models/Quest";
 import { MapZone } from "../../models/MapZone";
+import { BT_TOOLTIP_SURFACE_CLASS } from "../design-system";
 import { getMapMarkerDrawCoords } from "./mapCoordinates";
 import {
+  getHeatmapCanvasPoint,
   getQuestHeatmapTooltipEntries,
-  QuestHeatmapTooltipEntry,
+  HEATMAP_ALPHA_THRESHOLD,
+  HEATMAP_BLUR_RADIUS,
+  HEATMAP_RADIUS,
 } from "./questHeatmapTooltip";
 
 interface MapHeatmapProps {
@@ -13,12 +18,21 @@ interface MapHeatmapProps {
   quests: Quest[];
 }
 
+interface HeatmapHover {
+  canvasX: number;
+  canvasY: number;
+  clientX: number;
+  clientY: number;
+  zoneId: number | undefined;
+}
+
 const MapHeatmap: React.FC<MapHeatmapProps> = ({
   currentMap,
   markers,
   quests,
 }) => {
   const heatmapCanvas = useRef<HTMLCanvasElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
   const heatmapWidth = 588;
   const heatmapHeight = 588;
 
@@ -26,76 +40,108 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
     () => markers.filter((marker) => marker.zoneId === currentMap?.ZoneID),
     [markers, currentMap?.ZoneID],
   );
+  const markerPoints = useMemo(
+    () =>
+      zoneMarkers.flatMap((marker) => {
+        const point = getMapMarkerDrawCoords(marker, currentMap);
+        return Number.isFinite(point.x) && Number.isFinite(point.y)
+          ? [{ marker, ...point }]
+          : [];
+      }),
+    [currentMap, zoneMarkers],
+  );
 
-  const [heatmapTooltip, setHeatmapTooltip] = useState<{
-    x: number;
-    y: number;
-    quests: QuestHeatmapTooltipEntry[];
-  } | null>(null);
+  // Keep a map point, not a snapshot of quest text, so live quest and marker
+  // updates immediately refresh (or dismiss) an already-visible tooltip.
+  const [heatmapHover, setHeatmapHover] = useState<HeatmapHover | null>(null);
+  const [tooltipPosition, setTooltipPosition] = useState({ left: 0, top: 0 });
+  const tooltipEntries = useMemo(
+    () =>
+      heatmapHover
+        ? getQuestHeatmapTooltipEntries(
+            markerPoints,
+            { x: heatmapHover.canvasX, y: heatmapHover.canvasY },
+            quests,
+          )
+        : [],
+    [heatmapHover, markerPoints, quests],
+  );
 
-  const getMarkerPoint = (marker: MapMarker) =>
-    getMapMarkerDrawCoords(marker, currentMap);
+  useEffect(() => {
+    if (
+      heatmapHover &&
+      (heatmapHover.zoneId !== currentMap?.ZoneID ||
+        tooltipEntries.length === 0)
+    ) {
+      setHeatmapHover(null);
+    }
+  }, [currentMap?.ZoneID, heatmapHover, tooltipEntries.length]);
+
+  useLayoutEffect(() => {
+    if (!heatmapHover || !tooltipRef.current) return;
+
+    const padding = 8;
+    const offset = 10;
+    const bounds = tooltipRef.current.getBoundingClientRect();
+    const maxLeft = Math.max(
+      padding,
+      window.innerWidth - bounds.width - padding,
+    );
+    const maxTop = Math.max(
+      padding,
+      window.innerHeight - bounds.height - padding,
+    );
+    const left = Math.min(
+      Math.max(padding, heatmapHover.clientX + offset),
+      maxLeft,
+    );
+    const top = Math.min(
+      Math.max(padding, heatmapHover.clientY + offset),
+      maxTop,
+    );
+
+    setTooltipPosition((previous) =>
+      previous.left === left && previous.top === top ? previous : { left, top },
+    );
+  }, [heatmapHover, tooltipEntries]);
 
   const handleHeatmapMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = heatmapCanvas.current;
     if (!canvas) return;
 
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const point = getHeatmapCanvasPoint(
+      e.clientX,
+      e.clientY,
+      canvas.getBoundingClientRect(),
+      canvas.width,
+      canvas.height,
+    );
+    if (!point) {
+      setHeatmapHover(null);
+      return;
+    }
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const pixelData = ctx.getImageData(x, y, 1, 1).data;
-    const alpha = pixelData[3];
-
-    if (alpha <= 10) {
-      setHeatmapTooltip(null);
+    const pixelData = ctx.getImageData(
+      Math.floor(point.x),
+      Math.floor(point.y),
+      1,
+      1,
+    ).data;
+    if (pixelData[3] <= HEATMAP_ALPHA_THRESHOLD) {
+      setHeatmapHover(null);
       return;
     }
 
-    let closestMarker: MapMarker | undefined;
-    let minDistance = Infinity;
-    const markerPoints = zoneMarkers.flatMap((marker) => {
-      const point = getMarkerPoint(marker);
-      if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
-        return [];
-      }
-
-      const distance = Math.hypot(x - point.x, y - point.y);
-      if (distance < minDistance) {
-        minDistance = distance;
-        closestMarker = marker;
-      }
-
-      return [{ marker, ...point }];
+    setHeatmapHover({
+      canvasX: point.x,
+      canvasY: point.y,
+      clientX: e.clientX,
+      clientY: e.clientY,
+      zoneId: currentMap?.ZoneID,
     });
-
-    if (!closestMarker) {
-      setHeatmapTooltip(null);
-      return;
-    }
-
-    const tooltipQuests = getQuestHeatmapTooltipEntries(
-      markerPoints,
-      closestMarker,
-      quests,
-    );
-    if (tooltipQuests.length === 0) {
-      setHeatmapTooltip(null);
-      return;
-    }
-
-    setHeatmapTooltip({
-      x: e.clientX,
-      y: e.clientY,
-      quests: tooltipQuests,
-    });
-  };
-
-  const handleHeatmapMouseLeave = () => {
-    setHeatmapTooltip(null);
   };
 
   const stackBlur = (
@@ -114,7 +160,9 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
     const div = 2 * radius + 1;
     const radiusPlus1 = radius + 1;
 
-    for (let i = 0; i < 3; i++) {
+    // Alpha must be blurred along with colour: alpha defines the visible heat
+    // footprint and is also what pointer hit testing reads below.
+    for (let i = 0; i < 4; i++) {
       // Apply horizontal blur
       for (let y = 0; y < height; y++) {
         let sum = 0;
@@ -176,19 +224,7 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    const points = zoneMarkers
-      .map((marker) => {
-        const { x, y } = getMarkerPoint(marker);
-        return {
-          x,
-          y,
-          value: 1,
-        };
-      })
-      .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
     const intensity = 0.5;
-    const radius = 25;
-    const blur = 50;
 
     const offCanvas = document.createElement("canvas");
     offCanvas.width = heatmapWidth;
@@ -199,19 +235,15 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
       return;
     }
 
-    for (let i = 0; i < points.length; i++) {
-      const point = points[i];
-      const centerX = point.x;
-      const centerY = point.y;
-      const pointIntensity = point.value * intensity;
-
+    for (const point of markerPoints) {
+      const pointIntensity = intensity;
       const gradient = offCtx.createRadialGradient(
-        centerX,
-        centerY,
+        point.x,
+        point.y,
         0,
-        centerX,
-        centerY,
-        radius,
+        point.x,
+        point.y,
+        HEATMAP_RADIUS,
       );
 
       gradient.addColorStop(0, `rgba(255, 0, 0, ${pointIntensity})`);
@@ -219,31 +251,25 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
 
       offCtx.fillStyle = gradient;
       offCtx.beginPath();
-      offCtx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      offCtx.arc(point.x, point.y, HEATMAP_RADIUS, 0, Math.PI * 2);
       offCtx.fill();
     }
 
-    if (blur > 0) {
-      stackBlur(offCtx, 0, 0, heatmapWidth, heatmapWidth, blur);
+    if (HEATMAP_BLUR_RADIUS > 0) {
+      stackBlur(offCtx, 0, 0, heatmapWidth, heatmapHeight, HEATMAP_BLUR_RADIUS);
     }
 
-    const imageData = offCtx.getImageData(0, 0, heatmapWidth, heatmapWidth);
+    const imageData = offCtx.getImageData(0, 0, heatmapWidth, heatmapHeight);
     const data = imageData.data;
 
     for (let i = 0; i < data.length; i += 4) {
       const alpha = data[i + 3];
       if (alpha > 0) {
         const intensity = alpha / 255;
-
-        const redValue = 155;
-        const greenValue = 0;
-        const blueValue = 0;
-        const opacityValue = Math.floor(255 * intensity);
-
-        data[i] = redValue;
-        data[i + 1] = greenValue;
-        data[i + 2] = blueValue;
-        data[i + 3] = opacityValue;
+        data[i] = 155;
+        data[i + 1] = 0;
+        data[i + 2] = 0;
+        data[i + 3] = Math.floor(255 * intensity);
       }
     }
 
@@ -253,7 +279,44 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
 
   useEffect(() => {
     drawHeatmap();
-  }, [currentMap, zoneMarkers]);
+  }, [currentMap, markerPoints]);
+
+  const tooltip =
+    heatmapHover && tooltipEntries.length > 0 && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            ref={tooltipRef}
+            style={{
+              position: "fixed",
+              left: tooltipPosition.left,
+              top: tooltipPosition.top,
+              zIndex: 99999,
+              pointerEvents: "none",
+            }}
+            className={`${BT_TOOLTIP_SURFACE_CLASS} w-max max-w-[calc(100vw-16px)] max-h-[calc(100vh-16px)] overflow-y-auto font-mono text-xs`}
+          >
+            <div className="mb-1 text-[10px] uppercase tracking-[0.12em] text-red-300">
+              Quest objectives
+            </div>
+            <ul className="space-y-1">
+              {tooltipEntries.map((quest) => (
+                <li
+                  key={quest.questId}
+                  className="flex items-baseline gap-4 border-t border-neutral-800 pt-1 first:border-t-0 first:pt-0"
+                >
+                  <span className="min-w-0 flex-1 whitespace-normal break-words">
+                    {quest.title}
+                  </span>
+                  <span className="shrink-0 text-neutral-400">
+                    {quest.progress}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>,
+          document.body,
+        )
+      : null;
 
   return (
     <>
@@ -264,38 +327,9 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
         height="588"
         className="heatmap-canvas"
         onMouseMove={handleHeatmapMouseMove}
-        onMouseLeave={handleHeatmapMouseLeave}
-      ></canvas>
-
-      {heatmapTooltip && (
-        <div
-          style={{
-            position: "fixed",
-            left: heatmapTooltip.x + 10,
-            top: heatmapTooltip.y + 10,
-            zIndex: 9999,
-            pointerEvents: "none",
-          }}
-          className="max-w-[280px] border border-neutral-600 bg-neutral-950/95 px-3 py-2 font-mono text-xs text-neutral-100 shadow-[0_4px_12px_rgba(0,0,0,0.8)]"
-        >
-          <div className="mb-1 text-[10px] uppercase tracking-[0.12em] text-red-300">
-            Quest objectives
-          </div>
-          <ul className="space-y-1">
-            {heatmapTooltip.quests.map((quest) => (
-              <li
-                key={quest.questId}
-                className="flex items-baseline justify-between gap-4 border-t border-neutral-800 pt-1 first:border-t-0 first:pt-0"
-              >
-                <span className="min-w-0 truncate">{quest.title}</span>
-                <span className="shrink-0 text-neutral-400">
-                  {quest.progress}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+        onMouseLeave={() => setHeatmapHover(null)}
+      />
+      {tooltip}
     </>
   );
 };

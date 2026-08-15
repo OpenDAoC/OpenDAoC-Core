@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import type { MapMarker, Quest } from "../../models/Quest";
 import {
+  getHeatmapCanvasPoint,
   getQuestHeatmapTooltipEntries,
   getQuestHeatmapProgress,
+  HEATMAP_FOOTPRINT_RADIUS,
 } from "./questHeatmapTooltip";
 
 const quest = (id: number, name: string, current = 0, max = 1): Quest =>
@@ -24,18 +26,28 @@ const quest = (id: number, name: string, current = 0, max = 1): Quest =>
 
 const marker = (questId: number, questStepId = questId * 10): MapMarker =>
   ({
-    id: `marker-${questId}`,
+    id: `marker-${questId}-${questStepId}`,
     name: "Quest target",
     questId,
     questStepId,
   }) as MapMarker;
 
 describe("quest heatmap tooltip", () => {
-  it("lists each quest at a shared point once with its progress", () => {
+  it("includes every quest whose heat footprint contributes, including nearby overlap", () => {
     const firstMarker = marker(1);
     const duplicateFirstMarker = marker(1);
     const secondMarker = marker(2);
-    const nearbyButSeparateMarker = marker(3);
+    const overlappingThirdMarker = marker(3);
+    const quests = [
+      quest(1, "First quest", 2, 5),
+      quest(2, "Second quest", 4, 8),
+      quest(
+        3,
+        "A very long quest title that is intentionally retained in full",
+        1,
+        2,
+      ),
+    ];
 
     expect(
       getQuestHeatmapTooltipEntries(
@@ -43,18 +55,43 @@ describe("quest heatmap tooltip", () => {
           { marker: firstMarker, x: 100, y: 100 },
           { marker: duplicateFirstMarker, x: 102, y: 99 },
           { marker: secondMarker, x: 101, y: 101 },
-          { marker: nearbyButSeparateMarker, x: 109, y: 100 },
+          {
+            marker: overlappingThirdMarker,
+            x: 100 + HEATMAP_FOOTPRINT_RADIUS - 1,
+            y: 100,
+          },
         ],
-        firstMarker,
-        [quest(1, "First quest", 2, 5), quest(2, "Second quest", 4, 8)],
+        { x: 100, y: 100 },
+        quests,
       ),
     ).toEqual([
       { questId: 1, title: "First quest", progress: "2/5" },
       { questId: 2, title: "Second quest", progress: "4/8" },
+      {
+        questId: 3,
+        title: "A very long quest title that is intentionally retained in full",
+        progress: "1/2",
+      },
     ]);
+
+    const progressedQuests = [
+      {
+        ...quests[0],
+        steps: [{ ...quests[0].steps[0], current: 3 }],
+      },
+      quests[1],
+      quests[2],
+    ];
+    expect(
+      getQuestHeatmapTooltipEntries(
+        [{ marker: firstMarker, x: 100, y: 100 }],
+        { x: 100, y: 100 },
+        progressedQuests,
+      ),
+    ).toEqual([{ questId: 1, title: "First quest", progress: "3/5" }]);
   });
 
-  it("uses the marker step when a quest has several objectives", () => {
+  it("deduplicates a quest and uses its nearest contributing marker step", () => {
     const multiStepQuest = {
       ...quest(1, "Multi-step quest", 1, 3),
       currentStepId: 10,
@@ -75,6 +112,37 @@ describe("quest heatmap tooltip", () => {
       ],
     } as Quest;
 
+    expect(
+      getQuestHeatmapTooltipEntries(
+        [
+          { marker: marker(1, 10), x: 140, y: 100 },
+          { marker: marker(1, 11), x: 105, y: 100 },
+        ],
+        { x: 100, y: 100 },
+        [multiStepQuest],
+      ),
+    ).toEqual([{ questId: 1, title: "Multi-step quest", progress: "6/10" }]);
     expect(getQuestHeatmapProgress(multiStepQuest, marker(1, 11))).toBe("6/10");
+  });
+
+  it("normalizes viewport coordinates to the canvas backing store", () => {
+    expect(
+      getHeatmapCanvasPoint(
+        160,
+        95,
+        { left: 10, top: 20, width: 300, height: 150 },
+        600,
+        300,
+      ),
+    ).toEqual({ x: 300, y: 150 });
+    expect(
+      getHeatmapCanvasPoint(
+        9,
+        95,
+        { left: 10, top: 20, width: 300, height: 150 },
+        600,
+        300,
+      ),
+    ).toBeNull();
   });
 });
