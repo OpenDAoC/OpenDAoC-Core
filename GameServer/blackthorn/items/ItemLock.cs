@@ -48,6 +48,10 @@ namespace DOL.GS
 			item.IsLocked = locked;
 			GameServer.Database.SaveObject(item);
 
+			// The lock state is written straight onto the item, which the add/remove/move API never sees,
+			// so the slot has to be flagged by hand for the client to get an update carrying the new state.
+			player?.Inventory.MarkSlotChanged(item);
+
 			if (notify && player != null)
 			{
 				player.Out.SendMessage($"{item.GetName(0, true)} in slot {item.SlotPosition} is now {StateName(locked)}.",

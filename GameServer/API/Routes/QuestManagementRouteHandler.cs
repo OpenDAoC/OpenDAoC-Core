@@ -139,7 +139,7 @@ namespace DOL.GS.API.Routes
             }
 
             // Check if player already has this quest
-            var existingQuest = player.QuestList.Keys.OfType<DQRewardQ>().FirstOrDefault(q => q.ID == questId);
+            var existingQuest = player.QuestList.Keys.OfType<PlayerRewardQuestProgress>().FirstOrDefault(q => q.ID == questId);
             
             if (existingQuest == null)
             {
@@ -147,7 +147,7 @@ namespace DOL.GS.API.Routes
                 player.GiveQuest(questId, true); // true for silent mode
                 
                 // Get the newly assigned quest
-                existingQuest = player.QuestList.Keys.OfType<DQRewardQ>().FirstOrDefault(q => q.ID == questId);
+                existingQuest = player.QuestList.Keys.OfType<PlayerRewardQuestProgress>().FirstOrDefault(q => q.ID == questId);
                 
                 if (existingQuest == null)
                 {

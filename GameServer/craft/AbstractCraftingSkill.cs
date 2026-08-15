@@ -1528,12 +1528,12 @@ namespace DOL.GS
 			return CompleteEnhancementInstantly(enhancerPlayer, playerWithItemBeingEnhanced, weapon, secondarySkills, preview, materialsNeeded, requiresMaterials ? salvageReturn.ID : null, usesDarknessFallsSeals);
         }
 
-        private EnhancementResult CompleteEnhancementInstantly(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, EnhancementPreview preview, int materialsNeeded, string materialId, bool usesDarknessFallsSeals)
+        private EnhancementResult CompleteEnhancementInstantly(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem originalItem, List<eCraftingSkill> secondarySkills, EnhancementPreview preview, int materialsNeeded, string materialId, bool usesDarknessFallsSeals)
         {
 			//TODO: Determine if/when this is actually called.
             try
             {
-				if (!TryGetLiveEnhancementItem(playerWithItemBeingEnhanced, weapon, out GameInventoryItem liveItem, out string liveItemError))
+				if (!TryGetLiveEnhancementItem(playerWithItemBeingEnhanced, originalItem, out GameInventoryItem liveItem, out string liveItemError))
 				{
 					return new EnhancementResult
 					{
@@ -1542,16 +1542,16 @@ namespace DOL.GS
 					};
 				}
 
-				weapon = liveItem;
+                originalItem = liveItem;
 				// Preserve the current slot so items moved during the enhancement timer stay in their new valid location.
-				eInventorySlot originalSlot = (eInventorySlot)weapon.SlotPosition;
+				eInventorySlot originalSlot = (eInventorySlot)originalItem.SlotPosition;
 
                 // Create enhanced version
-                DbItemUnique unique = new DbItemUnique(weapon.Template);
-                DbItemData itemData = weapon.GetItemData();
+                DbItemUnique unique = new DbItemUnique(originalItem.Template);
+                DbItemData itemData = originalItem.GetItemData();
                 
                 // Apply enhancement effects
-                EnhancementResult enhanceResult = EnhanceItem(enhancerPlayer, playerWithItemBeingEnhanced, preview, unique, weapon);
+                EnhancementResult enhanceResult = EnhanceItem(enhancerPlayer, playerWithItemBeingEnhanced, preview, unique, originalItem);
                 if (enhanceResult == null)
                 {
                     return new EnhancementResult
@@ -1566,7 +1566,7 @@ namespace DOL.GS
                     return enhanceResult;
                 }
 
-				if (usesDarknessFallsSeals && !DarknessFallsSealEnhancementService.TryConsumeSeals(enhancerPlayer, weapon, out string sealError))
+				if (usesDarknessFallsSeals && !DarknessFallsSealEnhancementService.TryConsumeSeals(enhancerPlayer, originalItem, out string sealError))
 				{
 					return new EnhancementResult
 					{
@@ -1576,7 +1576,7 @@ namespace DOL.GS
 				}
 
 				// Replace the live item only after the enhanced version is fully prepared.
-				if (!TryRemoveLiveEnhancementItem(playerWithItemBeingEnhanced, weapon, out liveItem, out liveItemError))
+				if (!TryRemoveLiveEnhancementItem(playerWithItemBeingEnhanced, originalItem, out liveItem, out liveItemError))
 				{
 					return new EnhancementResult
 					{
@@ -1585,8 +1585,8 @@ namespace DOL.GS
 					};
 				}
 
-				weapon = liveItem;
-				originalSlot = (eInventorySlot)weapon.SlotPosition;
+                originalItem = liveItem;
+				originalSlot = (eInventorySlot)originalItem.SlotPosition;
 
                 // Remove materials from inventory only after the enhancement step and original item removal succeed.
                 int removedSoFar = 0;
@@ -1620,12 +1620,12 @@ namespace DOL.GS
                 }
 
                 GameInventoryItem newItem = GameInventoryItem.Create(unique);
-				newItem.CopyBreadcrumbsFrom(weapon.GetBreadcrumbs());
+				newItem.CopyBreadcrumbsFrom(originalItem.GetBreadcrumbs());
 				newItem.AddBreadcrumb($"Enhanced");
 
 
                 // Set up item data for the enhanced item
-				DbItemData newItemData = CreateEnhancedItemData(unique, enhancerPlayer, playerWithItemBeingEnhanced, itemData, newItem);
+				DbItemData newItemData = CreateEnhancedItemData(unique, enhancerPlayer, playerWithItemBeingEnhanced, itemData, newItem, originalItem);
                 newItemData.Dirty = true; // Mark for periodic save
 				newItem.ItemData = newItemData;
 				if (usesDarknessFallsSeals)
@@ -1657,7 +1657,7 @@ namespace DOL.GS
 					usesDarknessFallsSeals,
 					materialId,
 					materialsNeeded,
-					originalItem = AuditLogService.SnapshotItem(weapon),
+					originalItem = AuditLogService.SnapshotItem(originalItem),
 					enhancedItem = AuditLogService.SnapshotItem(newItem),
 					preview = new
 					{
@@ -1673,7 +1673,7 @@ namespace DOL.GS
 					}
 				});
 
-                enhancerPlayer.Out.SendMessage($"You have successfully enhanced {weapon.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                enhancerPlayer.Out.SendMessage($"You have successfully enhanced {originalItem.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 enhanceResult.Success = true;
                 return enhanceResult;
             }
@@ -1758,7 +1758,7 @@ namespace DOL.GS
 			return true;
 		}
 
-		private DbItemData CreateEnhancedItemData(DbItemUnique originalItem, GamePlayer enhancer, GamePlayer targetPlayer, DbItemData itemDataToCopy, GameInventoryItem inventoryItem)
+		private DbItemData CreateEnhancedItemData(DbItemUnique originalItem, GamePlayer enhancer, GamePlayer targetPlayer, DbItemData itemDataToCopy, GameInventoryItem inventoryItem, GameInventoryItem preEnhancementItem)
         {
             // Determine if this is primary or secondary enhancement
 			bool isPrimarySkill = IsPrimaryEnhancementSkill(eSkill);
@@ -1841,6 +1841,18 @@ namespace DOL.GS
 				md.AdditionalData.SpellcraftEnhancementStatProperty = 0;
 				md.AdditionalData.SpellcraftEnhancementStatValue = 0;
 			}
+
+			// The replacement item gets a new ObjectId, and an unpinned spellcraft enhancement is resolved by
+			// hashing that ObjectId. Pin it against the pre-enhancement identity so the buff cannot change here.
+			if (itemData.HasSpellcraftEnhancement || md.AdditionalData.SpellcraftEnhancementTier > 0)
+			{
+				string spellcraftSourceKey = SpellCrafting.GetSpellcraftEnhancementSourceKey(preEnhancementItem);
+				if (string.IsNullOrEmpty(spellcraftSourceKey))
+					spellcraftSourceKey = inventoryItem.ObjectId;
+
+				SpellCrafting.PinSpellcraftEnhancementSelection(md, spellcraftSourceKey);
+			}
+
 			md.OriginalLevel = originalItem.Level;
 			md.OriginalQuality = originalItem.Quality;
 			md.CurrentLevel = originalItem.Level;

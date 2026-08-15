@@ -1121,26 +1121,26 @@ namespace DOL.GS
             {
                 OpenLootWindow(player);
                 /*
-                var qq = this.DataQuestList.FirstOrDefault();
+                var qq = RewardQuestTemplates.FirstOrDefault();
                 if (qq == null)
                 {
                     player.Out.SendMessage($"This chest has no loot!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return true;
                 }
-                var playerCompletedQuestIds = player.GetFinishedQuests().Where(A => A is DQRewardQ).Select(a => (a as DQRewardQ).ID).ToList();
-                bool completedQuests = this.DataQuestList.All(A => playerCompletedQuestIds.Contains(A.ID));
+                var playerCompletedQuestIds = player.GetFinishedQuests().Where(A => A is PlayerRewardQuestProgress).Select(a => (a as PlayerRewardQuestProgress).ID).ToList();
+                bool completedQuests = RewardQuestTemplates.All(A => playerCompletedQuestIds.Contains(A.ID));
 
                 
                  foreach (AbstractQuest q in this.GetFinishedQuests())
             {
-                if (q is DQRewardQ && (q as DQRewardQ).ID == quest.ID)
+                if (q is PlayerRewardQuestProgress && (q as PlayerRewardQuestProgress).ID == quest.ID)
                 
                 if (completedQuests)
                 {
                     player.Out.SendMessage($"You have already opened this chest!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return true;
                 }
-                foreach (var quest in DataQuestList)
+                foreach (var quest in RewardQuestTemplates)
                 {
                 }
                 return true;

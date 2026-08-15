@@ -7,20 +7,16 @@ using System.Linq;
 
 namespace Blackthorn.GS
 {
-    public class AreaQuest : DQRewardQ
+    public class AreaQuest : PlayerRewardQuestProgress
     {
         public bool IsAreaActive { get; private set; } = true;
 
         public override bool UsesInFieldFinishCommand => false;
 
         // Load base quest template from DB/cache during startup.
-        public AreaQuest(DBRewardQuest dataQuest)
-            : base(dataQuest, GetStepsForQuest(dataQuest))
-        {
-        }
 
-        // Create the player-specific quest instance from the cached template.
-        public AreaQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, DQRewardQ baseQuest)
+// Create the player-specific quest instance from the cached template.
+        public AreaQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
             SetAreaActive(true);

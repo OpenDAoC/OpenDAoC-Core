@@ -242,6 +242,7 @@ namespace DOL.GS
         {
             if (_playerToAward is BTPlayer btPlayer && _killedPlayer.ReleaseType != eReleaseType.Duel)
             {
+                QualityAssessmentService.HandleMobKill(btPlayer, _killedPlayer);
                 if (btPlayer.CurrentZone.ID == PlayerKillRewardMath.ThidrankiZoneId)
                     ThidrankiParticipationService.PlayerKillsPlayer(btPlayer);
                 else if (btPlayer.CurrentZone.IsRvR && !btPlayer.CurrentZone.IsBG)
@@ -269,8 +270,6 @@ namespace DOL.GS
 
             if (_killer is GamePlayer)
                 MobTypeTaskHandler.ProcessRvRTask(btPlayer, _killedPlayer);
-
-            QualityAssessmentService.HandleMobKill(btPlayer, _killedPlayer);
         }
     }
 }

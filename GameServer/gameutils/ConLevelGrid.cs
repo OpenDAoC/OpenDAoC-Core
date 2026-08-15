@@ -50,7 +50,7 @@ namespace DOL.GS
                 return 0;
 
             if (targetLevel < 0 || targetLevel >= grid.GetLength(1))
-                return 0;
+                return (int)ConColor.Purple;
 
             return grid[userLevel, targetLevel];
         }

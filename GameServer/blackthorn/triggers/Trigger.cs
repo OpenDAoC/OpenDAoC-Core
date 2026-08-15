@@ -577,7 +577,7 @@ namespace DOL.GS
                             }
                             try
                             {
-                                List<int> currentQuestIds = player.QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null).Select(a => (a as DQRewardQ).ID).ToList();
+                                List<int> currentQuestIds = player.QuestList.Keys.Where(a => a is PlayerRewardQuestProgress q && q.CurrentGoal != null).Select(a => (a as PlayerRewardQuestProgress).ID).ToList();
                                 int questId = int.Parse(triggerResult.DBTriggerResult.Data);
                                 if (!currentQuestIds.Contains(questId) && !player.HasCompletedDQuest(questId))
                                 {
@@ -613,7 +613,6 @@ namespace DOL.GS
                                     {
                                         player.Out.SendMessage($"You get {itemTemplate.Name} and put it in your backpack.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     }
-                                    player.Inventory.CommitChanges();
                                 }
                                 else
                                 {
@@ -699,11 +698,10 @@ namespace DOL.GS
                                     } else
                                     {
                                         player.Inventory.RemoveItem(item);
-                                        
+
                                         // Mark item as deleted in database
                                         QualityAssessmentService.MarkItemAsDeleted(item);
                                     }
-                                    player.Inventory.CommitChanges();
                                 }
                             }
                             catch (Exception)
@@ -747,11 +745,11 @@ namespace DOL.GS
                                     );
                                     continue;
                                 }
-                                List<DQRewardQ> quests = player.QuestList.Keys
-                                    .Where(A => A is DQRewardQ)
-                                    .Select(a => a as DQRewardQ)
+                                List<PlayerRewardQuestProgress> quests = player.QuestList.Keys
+                                    .Where(A => A is PlayerRewardQuestProgress)
+                                    .Select(a => a as PlayerRewardQuestProgress)
                                     .ToList();
-                                foreach (DQRewardQ quest in quests)
+                                foreach (PlayerRewardQuestProgress quest in quests)
                                 {
                                     bool advanced = false;
                                     if (quest.CurrentGoal?.ID == questStepID)
@@ -914,12 +912,12 @@ namespace DOL.GS
                                     continue;
                                 }
 
-                                List<DQRewardQ> quests = player.QuestList.Keys
-                                    .Where(A => A is DQRewardQ)
-                                    .Select(a => a as DQRewardQ)
+                                List<PlayerRewardQuestProgress> quests = player.QuestList.Keys
+                                    .Where(A => A is PlayerRewardQuestProgress)
+                                    .Select(a => a as PlayerRewardQuestProgress)
                                     .ToList();
                                 
-                                foreach (DQRewardQ quest in quests)
+                                foreach (PlayerRewardQuestProgress quest in quests)
                                 {
                                     if (quest.DBDataQuest.ID == questId)
                                     {
@@ -1218,7 +1216,7 @@ namespace DOL.GS
             return false;
         }
 
-        private static void AutoShareInFieldQuestStepToGroup(BTPlayer sourcePlayer, DQRewardQ sourceQuest, int completedStepId)
+        private static void AutoShareInFieldQuestStepToGroup(BTPlayer sourcePlayer, PlayerRewardQuestProgress sourceQuest, int completedStepId)
         {
             if (sourcePlayer?.Group == null || sourceQuest == null || completedStepId <= 0)
             {
@@ -1234,8 +1232,8 @@ namespace DOL.GS
             {
                 try
                 {
-                    DQRewardQ memberQuest = member.QuestList.Keys
-                        .OfType<DQRewardQ>()
+                    PlayerRewardQuestProgress memberQuest = member.QuestList.Keys
+                        .OfType<PlayerRewardQuestProgress>()
                         .FirstOrDefault(q => q.ID == sourceQuest.ID);
 
                     if (memberQuest == null)
@@ -1248,7 +1246,7 @@ namespace DOL.GS
                         // Silent auto-share when a grouped in-field quest step advances.
                         member.GiveQuest(sourceQuest.ID, isSilent: true, isRepeatable: false);
                         memberQuest = member.QuestList.Keys
-                            .OfType<DQRewardQ>()
+                            .OfType<PlayerRewardQuestProgress>()
                             .FirstOrDefault(q => q.ID == sourceQuest.ID);
                     }
 

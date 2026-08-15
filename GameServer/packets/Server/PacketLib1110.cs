@@ -50,7 +50,7 @@ namespace DOL.GS.PacketHandler
 
 		public override void SendUpdateIcons(ref int lastUpdateEffectsCount, bool forced)
 		{
-			if (m_gameClient.Player == null)
+			if (m_gameClient.Player == null || AreEffectIconsSuppressed)
 				return;
 
 			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.UpdateIcons)))

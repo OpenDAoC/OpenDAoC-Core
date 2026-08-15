@@ -35,9 +35,9 @@ namespace DOL.GS.Quests
         //PostFinish,
     }
 
-    public interface IDQRewardQStep
+    public interface IRewardQuestStep
     {
-        bool Execute(DQRewardQ dqRewardQ, GamePlayer player, int step, eGoalTypeCheck goalCheckType);
+        bool Execute(PlayerRewardQuestProgress questProgress, GamePlayer player, int step, eGoalTypeCheck goalCheckType);
     }
 
 
@@ -47,7 +47,7 @@ namespace DOL.GS.Quests
     public class DQRQuestGoal
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private DQRewardQ m_quest;
+        private RewardQuestBase m_quest;
         private BTPlayer m_player;
         private string m_description;
         private int m_current;
@@ -114,7 +114,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Constructs a new QuestGoal.
         /// </summary>		
-        public DQRQuestGoal(DBRewardQuestStep dbStep, DQRewardQ quest, string description, GoalType type, int index, int target, string questItem, string targetobject)
+        public DQRQuestGoal(DBRewardQuestStep dbStep, RewardQuestBase quest, string description, GoalType type, int index, int target, string questItem, string targetobject)
         {
             m_id = dbStep?.ID ?? 0;
             m_quest = quest;
@@ -146,7 +146,7 @@ namespace DOL.GS.Quests
             }
         }
         
-        public DQRQuestGoal(BTPlayer player, DBRewardQuestStep step, DQRewardQ quest)
+        public DQRQuestGoal(BTPlayer player, DBRewardQuestStep step, RewardQuestBase quest)
         {
             m_player = player;
             m_quest = quest;
@@ -187,7 +187,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Copy constructor that duplicates properties from another DQRQuestGoal.
         /// </summary>
-        public DQRQuestGoal(DQRQuestGoal sourceGoal, DQRewardQ quest)
+        public DQRQuestGoal(DQRQuestGoal sourceGoal, RewardQuestBase quest)
         {
             if (sourceGoal == null)
                 throw new ArgumentNullException(nameof(sourceGoal));
@@ -218,7 +218,9 @@ namespace DOL.GS.Quests
 
             // Copy collections
             Triggers = new List<Trigger>(sourceGoal.Triggers);
-            m_mapMarkers = sourceGoal.m_mapMarkers;
+            // Heatmap data belongs to the world-owned quest template. Player goals
+            // retain only progress and resolve marker metadata through that template.
+            m_mapMarkers = null;
         }
         
         public virtual string BTUIStepDescription
@@ -365,7 +367,7 @@ namespace DOL.GS.Quests
                     }*/
                     m_quest.ProceedQuest();
                 }
-                Player.OnProgressQuestStep(this.m_quest, this);
+                Player.OnProgressQuestStep((PlayerRewardQuestProgress)this.m_quest, this);
             }
         }
         
@@ -529,7 +531,7 @@ namespace DOL.GS.Quests
             get { return (Current == Target); }
         }
 
-        public DQRewardQ Quest
+        public RewardQuestBase Quest
         {
             get
             {

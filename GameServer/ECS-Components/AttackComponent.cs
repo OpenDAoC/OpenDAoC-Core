@@ -722,7 +722,7 @@ namespace DOL.GS
             return true;
         }
 
-        private void StopSalvagingWhenUnsheathing(GamePlayer playerOwner)
+        public void StopSalvagingWhenUnsheathing(GamePlayer playerOwner)
         {
             if (playerOwner.IsSalvagingOrRepairing)
             {

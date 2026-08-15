@@ -627,6 +627,41 @@ namespace DOL.GS
 			itemData.Dirty = true;
 		}
 
+		public static void PinSpellcraftEnhancementSelection(ItemMetadata metadata, string sourceKey)
+		{
+			ItemMetadataAdditionalData additionalData = metadata?.AdditionalData;
+			if (additionalData == null)
+				return;
+
+			if (!string.IsNullOrWhiteSpace(additionalData.SpellcraftEnhancementPassive))
+				return;
+
+			if (additionalData.SpellcraftEnhancementSpellSlot >= 0)
+				return;
+
+			int tier = additionalData.SpellcraftEnhancementTier;
+			if (tier <= 0)
+				return;
+
+			SpellcraftEnhancementSpellSpec spec = GetSelectedSpellSpec(sourceKey, tier);
+			if (spec == null)
+				return;
+
+			additionalData.SpellcraftEnhancementPassive = spec.PassiveKey;
+			additionalData.SpellcraftEnhancementSpellSlot = null;
+		}
+
+		public static void PinSpellcraftEnhancementSelection(DbItemData itemData, string sourceKey)
+		{
+			if (itemData == null)
+				return;
+
+			ItemMetadata metadata = itemData.GetMetadata() ?? new ItemMetadata();
+			PinSpellcraftEnhancementSelection(metadata, sourceKey);
+			itemData.SetMetadata(metadata);
+			itemData.Dirty = true;
+		}
+
 		public static void SetAppliedSpellcraftStat(DbItemData itemData, int slot, eProperty property, int value)
 		{
 			if (itemData == null)
@@ -706,7 +741,7 @@ namespace DOL.GS
 			}
 		}
 
-		private static string GetSpellcraftEnhancementSourceKey(DbInventoryItem item)
+		public static string GetSpellcraftEnhancementSourceKey(DbInventoryItem item)
 		{
 			if (item == null)
 				return string.Empty;
@@ -1132,7 +1167,10 @@ namespace DOL.GS
 				}
 
 				if (item.Template is DbItemUnique)
+				{
 					item.Bonus = Math.Min(bonusMod, bonusCap);
+					MarkCombinedItemChanged(player, item);
+				}
 			}
 			finally
 			{
@@ -1191,6 +1229,9 @@ namespace DOL.GS
 						player.Inventory.RemoveCountFromStack(gem, 1);
 						InventoryLogging.LogInventoryAction(player, "(craft)", eInventoryActionType.Craft, gem.Template);
 					}
+
+					// The gems flush themselves, but the imbued item's bonuses were written straight onto it.
+					MarkCombinedItemChanged(player, item);
 					player.Inventory.CommitChanges();
 				}
 

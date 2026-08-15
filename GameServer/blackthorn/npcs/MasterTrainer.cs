@@ -11,8 +11,8 @@ using DOL.Logging;
 namespace Blackthorn.GS
 {
     /// <summary>
-    /// Offers level 1 players the choice to activate i50 character mode, then lets them
-    /// pick their advanced class and jump straight to level 50.
+    /// Offers players the choice to activate i50 character mode, then lets base-class
+    /// characters pick their advanced class before jumping straight to level 50.
     /// </summary>
     public class MasterTrainer : GameTrainer
     {
@@ -170,7 +170,9 @@ namespace Blackthorn.GS
                 return true;
             }
 
-            player.Out.SendCustomDialog("Do you really want to activate i50 mode? This cannot be undone.", OnI50Response);
+            player.Out.SendCustomDialog(
+                "Activate i50 mode? You will become level 50, be raised to at least realm rank 5, and gain access to all i50 services. This cannot be undone.",
+                OnI50Response);
             return true;
         }
 
@@ -216,12 +218,19 @@ namespace Blackthorn.GS
             }
 
             player.SetCharacterMode(CharacterMode.I50, true);
-            player.Level = 5;
-            player.Out.SendUpdatePlayer();
-            player.SaveIntoDatabase();
 
-            player.Out.SendMessage("i50 mode is now active. Choose the calling you wish to embrace:", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            ShowClassChoices(player);
+            if (GetAvailablePromotions(player).Count > 0)
+            {
+                player.Level = 5;
+                player.Out.SendUpdatePlayer();
+                player.SaveIntoDatabase();
+
+                player.Out.SendMessage("i50 mode is now active. Choose the calling you wish to embrace:", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                ShowClassChoices(player);
+                return;
+            }
+
+            CompleteI50Onboarding(player);
         }
 
         private void OnClassSelected(GamePlayer player, ClassChoice chosen)
@@ -232,24 +241,7 @@ namespace Blackthorn.GS
                 return;
             }
 
-            player.Level = 50;
-            GrantRealmRank5(player);
-            player.RefreshSpecDependantSkills(false);
-            player.Health = player.MaxHealth;
-            player.Mana = player.MaxMana;
-
-            GrantCraftedEquipment(player);
-
-            player.Out.SendUpdatePlayer();
-            player.Out.SendUpdatePoints();
-            player.Out.SendUpdatePlayerSkills(true);
-            player.Out.SendCharStatsUpdate();
-            player.Out.SendUpdateCraftingSkills();
-            player.BroadcastLivingEquipmentUpdate();
-            player.UpdatePlayerStatus();
-            player.SaveIntoDatabase();
-
-            player.Out.SendMessage($"You have embraced i50 as a level 50, realm rank 5 {player.CharacterClass.Name}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            CompleteI50Onboarding(player);
         }
 
         private static void ShowClassChoices(GamePlayer player)
@@ -257,13 +249,7 @@ namespace Blackthorn.GS
             var availablePromotions = GetAvailablePromotions(player);
             if (availablePromotions.Count == 0)
             {
-                player.Level = 50;
-                GrantRealmRank5(player);
-                player.RefreshSpecDependantSkills(false);
-                player.Out.SendUpdatePoints();
-                player.Out.SendUpdatePlayerSkills(true);
-                player.Out.SendMessage("You have no advanced calling available to embrace, so I have carried you straight to level 50 and realm rank 5.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                player.SaveIntoDatabase();
+                CompleteI50Onboarding(player);
                 return;
             }
 
@@ -283,20 +269,30 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            if (player.Level != 1)
-            {
-                reason = "Character modes must be activated at level 1.";
-                return false;
-            }
-
-            if (player.RealmPoints > 0)
-            {
-                reason = "Character modes must be activated before earning realm points.";
-                return false;
-            }
-
             reason = null;
             return true;
+        }
+
+        private static void CompleteI50Onboarding(GamePlayer player)
+        {
+            player.Level = 50;
+            GrantRealmRank5(player);
+            player.RefreshSpecDependantSkills(false);
+            player.Health = player.MaxHealth;
+            player.Mana = player.MaxMana;
+
+            GrantCraftedEquipment(player);
+
+            player.Out.SendUpdatePlayer();
+            player.Out.SendUpdatePoints();
+            player.Out.SendUpdatePlayerSkills(true);
+            player.Out.SendCharStatsUpdate();
+            player.Out.SendUpdateCraftingSkills();
+            player.BroadcastLivingEquipmentUpdate();
+            player.UpdatePlayerStatus();
+            player.SaveIntoDatabase();
+
+            player.Out.SendMessage($"You have embraced i50 as a level 50 {player.CharacterClass.Name} with at least realm rank 5.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
         private static void GrantRealmRank5(GamePlayer player)

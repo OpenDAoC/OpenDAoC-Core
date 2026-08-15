@@ -58,6 +58,22 @@ namespace DOL.GS
                     TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
                     List<AppInventoryItem> items = new List<AppInventoryItem>();
 
+                    // Read on the game loop alongside the items so the client anchors on the revision that
+                    // actually produced this snapshot. Backpack and personal vault share one revision because
+                    // they share one PartialInventoryUpdated stream. The house/consignment sources aren't
+                    // populated here, so they report 0 rather than a revision that describes something else;
+                    // their real contents come from the dedicated house-vault and consignment routes.
+                    InventoryContainerKey? containerKey = source switch
+                    {
+                        InventorySource.Backpack or InventorySource.PersonalVault => InventoryContainerKey.CharacterInventory,
+                        InventorySource.AccountVault1 => InventoryContainerKey.ForAccountVault(pageIndex: 0),
+                        InventorySource.AccountVault2 => InventoryContainerKey.ForAccountVault(pageIndex: 1),
+                        _ => null
+                    };
+                    int revision = containerKey.HasValue
+                        ? player.WebSocket?.Revisions.Current(containerKey.Value) ?? 0
+                        : 0;
+
                     bool isVaultSource = source != InventorySource.Backpack;
                     IEnumerable<DbInventoryItem> itemsToProcess = source switch
                     {
@@ -111,6 +127,7 @@ namespace DOL.GS
                     completionSource.SetResult(new
                     {
                         success = true,
+                        revision,
                         items
                     });
                 }

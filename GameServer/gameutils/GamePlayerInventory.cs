@@ -66,15 +66,6 @@ namespace DOL.GS
             m_player = player;
         }
 
-        public override void CommitChanges()
-        {
-            base.CommitChanges();
-            if (BlackthornUtils.Debug)
-            {
-            }
-            (this.m_player as BTPlayer).WebSocket.SendUpdateInventory();
-        }
-
         public override bool LoadFromDatabase(string inventoryId)
         {
             var items = GameLoopAsyncHelper.GetResult(StartLoadFromDatabaseTask(inventoryId));
@@ -332,7 +323,12 @@ namespace DOL.GS
             }
 
             if (IsEquippedSlot((eInventorySlot) item.SlotPosition))
+            {
                 m_player.OnItemEquipped(item, eInventorySlot.Invalid);
+
+                if (IsWeaponSlot((eInventorySlot) item.SlotPosition))
+                    m_player.RefreshActiveWeapons();
+            }
 
             m_player.Notify(PlayerInventoryEvent.ItemAdded, this, new ItemAddedArgs(item));
             if (m_player is BTPlayer btp)
@@ -410,7 +406,12 @@ namespace DOL.GS
             if (oldSlot is >= eInventorySlot.FirstQuiver and <= eInventorySlot.FourthQuiver)
                 m_player.SwitchQuiver(eActiveQuiverSlot.None, true);
             else if (IsEquippedSlot(oldSlot))
+            {
                 m_player.OnItemUnequipped(item, oldSlot);
+
+                if (IsWeaponSlot(oldSlot))
+                    m_player.RefreshActiveWeapons();
+            }
 
             (item as IGameInventoryItem)?.OnLose(m_player);
             return true;
@@ -1175,6 +1176,11 @@ namespace DOL.GS
             }
 
             return false;
+        }
+
+        private static bool IsWeaponSlot(eInventorySlot slot)
+        {
+            return slot is >= eInventorySlot.RightHandWeapon and <= eInventorySlot.DistanceWeapon;
         }
 
         #endregion Combine/Exchange/Stack Items

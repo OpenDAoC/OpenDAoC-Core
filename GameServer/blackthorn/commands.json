@@ -869,7 +869,7 @@
       "subcommands": [
         {
           "name": "account",
-          "example": "/ban account player_name reason",
+          "example": "/ban account player_name reason [days]",
           "parameters": [
             {
               "name": "player_name",
@@ -878,12 +878,16 @@
             {
               "name": "reason",
               "type": "string"
+            },
+            {
+              "name": "days",
+              "type": "number"
             }
           ]
         },
         {
           "name": "ip",
-          "example": "/ban ip player_name reason",
+          "example": "/ban ip player_name reason [days]",
           "parameters": [
             {
               "name": "player_name",
@@ -892,12 +896,16 @@
             {
               "name": "reason",
               "type": "string"
+            },
+            {
+              "name": "days",
+              "type": "number"
             }
           ]
         },
         {
           "name": "both",
-          "example": "/ban both player_name reason",
+          "example": "/ban both player_name reason [days]",
           "parameters": [
             {
               "name": "player_name",
@@ -906,6 +914,10 @@
             {
               "name": "reason",
               "type": "string"
+            },
+            {
+              "name": "days",
+              "type": "number"
             }
           ]
         }

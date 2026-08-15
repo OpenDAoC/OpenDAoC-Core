@@ -2741,6 +2741,16 @@ namespace DOL.GS.Spells
 		/// </summary>
 		public virtual void StartSpellNegatedLastAttackTimer(GameLiving target)
 		{
+			// Resisted spells normally enter both sides into combat through this direct timestamp
+			// update. Keep that behavior for damaging spells and idle-mob pulls, but don't let a
+			// resisted non-damaging spell perpetually refresh an existing NPC fight.
+			if (target is GameNPC npc &&
+				npc.Brain is StandardMobBrain brain &&
+				brain.ShouldIgnoreNonDamagingSpellForCombat(this, 0))
+			{
+				return;
+			}
+
 			if (target.Realm is eRealm.None || Caster.Realm is eRealm.None)
 			{
 				target.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;

@@ -144,6 +144,11 @@ namespace DOL.GS
 
         void BeginChanges();
         void CommitChanges();
+
+        // For edits made directly to an item's fields, which the add/remove/move API never sees.
+        void MarkSlotChanged(eInventorySlot slot);
+        void MarkSlotChanged(DbInventoryItem item);
+
         void ClearInventory();
 
         int CountSlots(bool countUsed, eInventorySlot minSlot, eInventorySlot maxSlot);

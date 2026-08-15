@@ -387,20 +387,20 @@ namespace DOL.GS.PacketHandler.Client.v168
 							if (questID == 0)
 								return; // questID == 0, wrong ID ?
 							
-							if (questID <= DQRewardQ.DQREWARDQ_CLIENTOFFSET)
+							if (questID <= PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET)
 							{
 								log.Error($"Quest ID below offset... bad! {questID}");
 							}
 							else // Data quest support, check for RewardQuest type
 							{
-							//	DQRewardQ dqrq = GameObject.AllRewardQuests.FirstOrDefault(a => a.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET);
+							//	PlayerRewardQuestProgress dqrq = GameObject.AllRewardQuests.FirstOrDefault(a => a.ID == questID - PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET);
 								/*
                                 foreach (DBRewardQuest d in GameObject.DQRewardCache)
                                 {
-                                    if (d.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET)
+                                    if (d.ID == questID - PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET)
                                     {
                                         List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == d.ID).ToList();
-                                        dqrq = new DQRewardQ(d, steps);
+                                        dqrq = new RewardQuestTemplate(d, steps);
                                         break;
                                     }
                                 }*/
@@ -515,16 +515,18 @@ namespace DOL.GS.PacketHandler.Client.v168
                                 client.Out.SendMessage($"You need to target the quest giver", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                                 return;
                             }
-							if (questIndex >= questGiver.DQRewardQList.Count)
+							if (questIndex >= questGiver.RewardQuestTemplates.Count)
 							{
 								log.Info($"Player unable to delve quest item - {questIndex} - {questGiver.Name}");
 								client.Out.SendMessage($"You're unable to delve this item", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 								return;
 							} 
-							DQRewardQ dqrq = questGiver.DQRewardQList[questIndex];
+							RewardQuestTemplate dqrq = questGiver.RewardQuestTemplates[questIndex];
 							*/
 
-                            DQRewardQ dqrq = client.Player.TempProperties.GetProperty<DQRewardQ>(DQRewardQ.QUEST_ID_PROPERTY_KEY);
+                            PlayerRewardQuestProgress progress = client.Player.TempProperties.GetProperty<PlayerRewardQuestProgress>(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY);
+                            RewardQuestTemplate template = client.Player.TempProperties.GetProperty<RewardQuestTemplate>(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY);
+                            RewardQuestBase dqrq = progress ?? (RewardQuestBase)template;
                             int rewardIndex = objectId % 16;
 //
                         //    ChatUtil.SendDebugMessage(client, $"questIndex: {questIndex}, rewardIndex: {rewardIndex}. extraId: {extraId}, objectId {objectId}");

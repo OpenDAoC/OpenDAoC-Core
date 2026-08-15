@@ -28,13 +28,8 @@ namespace Blackthorn.GS
     public class Quest_TW_SymbolOfTheBrokenIV : BlackthornQuest
     {
         //Traveler's Way -- Symbol of the Broken IV (Epic 11)
-        public Quest_TW_SymbolOfTheBrokenIV(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
 
-        }
-
-        public Quest_TW_SymbolOfTheBrokenIV(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+public Quest_TW_SymbolOfTheBrokenIV(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
 
@@ -83,7 +78,7 @@ namespace Blackthorn.GS
             bool hasCompletedSymbolOTBIII = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
-                if (q.Name == "Symbol of the Broken III (Epic 10)" || (q is DQRewardQ dq && dq.ID == 8012))
+                if (q.Name == "Symbol of the Broken III (Epic 10)" || (q is PlayerRewardQuestProgress dq && dq.ID == 8012))
                 {
                     hasCompletedSymbolOTBIII = true;
                     return giver.Name == "Veteran Guardsman Esmond" && giver is GameNPC;

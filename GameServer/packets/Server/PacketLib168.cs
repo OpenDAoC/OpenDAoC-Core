@@ -1418,14 +1418,14 @@ namespace DOL.GS.PacketHandler
 				SendTCP(pak);
 			}
         }
-        public virtual void SendQuestWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest, bool offer) // patch 0026
+        public virtual void SendQuestWindow(GameObject questGiver, GamePlayer player, RewardQuestBase quest, bool offer) // patch 0026
 		{
 		}
-        public virtual void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest)
+        public virtual void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, PlayerRewardQuestProgress quest)
         {
         }
 
-        public virtual void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest)
+        public virtual void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, RewardQuestTemplate quest)
         {
         }
 
@@ -2744,10 +2744,14 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
+		// The player can suppress the game client's buff bar. Checked by every icon update so no call site can leak
+		// an icon through; `SendClearAllIcons` is deliberately exempt so hiding can still wipe what is on screen.
+		protected bool AreEffectIconsSuppressed => m_gameClient.Player is GamePlayer player && player.HideGameEffectIcons;
+
 		public virtual void SendUpdateIcons(IList changedEffects, ref int lastUpdateEffectsCount)
 		{
 			byte fxcount = 0;
-			if (m_gameClient.Player == null)
+			if (m_gameClient.Player == null || AreEffectIconsSuppressed)
 				return;
 			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.UpdateIcons)))
 			{

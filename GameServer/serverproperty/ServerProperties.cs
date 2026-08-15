@@ -1008,6 +1008,12 @@ namespace DOL.GS.ServerProperties
 		public static double MONEY_DROP;
 		
 		/// <summary>
+		/// Additional money drop modifier for named monsters
+		/// </summary>
+		[ServerProperty("rates", "named_mob_money_drop_multiplier", "Additional money multiplier applied when a named monster is killed", 10.0)]
+		public static double NAMED_MOB_MONEY_DROP_MULTIPLIER;
+		
+		/// <summary>
 		/// The small chest drop chance
 		/// </summary>
 		[ServerProperty("rates", "base_smallchest_chance", "Percentage chance that a mob will drop a small chest of money", 10)]
@@ -3611,7 +3617,20 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "blackthorn_net8.0_link", "Net 8.0 Desktop Runtime Download Link for Launcher Installation for Discord Command", "https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-8.0.16-windows-x64-installer")]
         public static string BLACKTHORN_NET8_DOWNLOAD_LINK;
 
- 
+        // Wiki Links for Discord !wiki Command
+        [ServerProperty("blackthorn", "blackthorn_ui_wiki_link", "Blackthorn UI & Features Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/blackthorn-ui")]
+        public static string BLACKTHORN_UI_WIKI_LINK;
+
+        [ServerProperty("blackthorn", "blackthorn_realm_loyalty_wiki_link", "Realm Loyalty System Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/realm-loyalty")]
+        public static string BLACKTHORN_REALM_LOYALTY_WIKI_LINK;
+
+        [ServerProperty("blackthorn", "blackthorn_crafting_wiki_link", "Crafting & Enhancing Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/crafting-enhancing")]
+        public static string BLACKTHORN_CRAFTING_WIKI_LINK;
+
+        [ServerProperty("blackthorn", "blackthorn_rvr_wiki_link", "RvR Systems & Keep Reforging Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/keep-reforging-resource-collection")]
+        public static string BLACKTHORN_RVR_WIKI_LINK;
+
+
         [ServerProperty("blackthorn", "blackthorn_port_loadtest_wizzies", "Should we teleport the load test wizzies around?", false)]
         public static bool BLACKTHORN_PORT_LOADTEST_WIZZIES;
 
@@ -3650,9 +3669,6 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "ra_cooldown_max", "The maximum number of minutes it will take an RA to cooldown, even if the player is offline.", 240)]
         public static int RA_COOLDOWN_MAX;
 
-        // Realmlevel / 10 + 1, so realmlevel 20 = RR3L0
-        [ServerProperty("blackthorn", "old_thid_max_realm_level", "The maximum realm level for the Battleground Old Thidranki.", 20)]
-        public static int Old_Thid_MaxRealmLevel;
         // Number of milliseconds between power regen ticks, out of combat, standing
         [ServerProperty("blackthorn", "power_regen_timer", "Number of milliseconds between power regen ticks, out of combat, standing", (ushort)6000)]
         public static ushort POWER_REGEN_TIMER;

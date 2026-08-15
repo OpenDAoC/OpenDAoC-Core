@@ -7,7 +7,7 @@ const int questCount = 5_000;
 const int measuredReads = 20_000;
 const int warmupReads = 1_000;
 
-List<DQRewardQ> quests = new(questCount);
+List<PlayerRewardQuestProgress> quests = new(questCount);
 for (int i = 0; i < questCount; i++)
 {
     quests.Add(null!);

@@ -23,6 +23,9 @@ namespace DOL.Database
         [DataElement(AllowDbNull = true)]
         public string SerializedRealmAbilities { get; set; }
 
+        [DataElement(AllowDbNull = true)]
+        public string AutomaticBackupStyles { get; set; }
+
         [DataElement(AllowDbNull = false)]
         public bool Active { get; set; } = false;
 

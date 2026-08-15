@@ -412,6 +412,45 @@ namespace DOL.GS
 		public virtual DbInventoryItem ActiveLeftWeapon => _activeLeftWeapon;
 
 		/// <summary>
+		/// Re-resolves the cached active weapons from the inventory, keeping the active weapon slot as it is.
+		/// Must be called whenever the item object occupying an equipped weapon slot is replaced (enhancement,
+		/// reforge, pattern application, ...), otherwise combat keeps using the discarded item.
+		/// </summary>
+		public virtual void RefreshActiveWeapons()
+		{
+			if (Inventory == null)
+				return;
+
+			switch (m_activeWeaponSlot)
+			{
+				case eActiveWeaponSlot.Standard:
+				{
+					_activeWeapon = Inventory.GetItem(eInventorySlot.RightHandWeapon);
+					_activeLeftWeapon = Inventory.GetItem(eInventorySlot.LeftHandWeapon);
+					break;
+				}
+				case eActiveWeaponSlot.TwoHanded:
+				{
+					DbInventoryItem twoHandSlot = Inventory.GetItem(eInventorySlot.TwoHandWeapon);
+					_activeWeapon = twoHandSlot;
+
+					if (twoHandSlot != null && (twoHandSlot.Hand == 1 || this is GameNPC))
+						_activeLeftWeapon = null;
+					else
+						_activeLeftWeapon = Inventory.GetItem(eInventorySlot.LeftHandWeapon);
+
+					break;
+				}
+				case eActiveWeaponSlot.Distance:
+				{
+					_activeWeapon = Inventory.GetItem(eInventorySlot.DistanceWeapon);
+					_activeLeftWeapon = null;
+					break;
+				}
+			}
+		}
+
+		/// <summary>
 		/// Returns the chance for a critical hit with a spell
 		/// </summary>
 		public virtual int SpellCriticalChance
@@ -2243,7 +2282,7 @@ namespace DOL.GS
 			}
 			measure?.End("player.EnemyKilled");
 
-			foreach (var q in DataQuestList)
+			foreach (var q in RewardQuestTemplates)
 				q.Notify(GameLivingEvent.Dying, this, new DyingEventArgs(killer, playerAttackers));
 
 			attackComponent.AttackerTracker.Clear();
@@ -3457,7 +3496,7 @@ namespace DOL.GS
 				
 				player.TempProperties.SetProperty("WHISPERDELAY", GameLoop.GameLoopTime);
 
-				foreach (var q in DataQuestList)
+				foreach (var q in RewardQuestTemplates)
 				{
 					q.Notify(GamePlayerEvent.WhisperReceive, this, new WhisperReceiveEventArgs(player, this, str));
 				}

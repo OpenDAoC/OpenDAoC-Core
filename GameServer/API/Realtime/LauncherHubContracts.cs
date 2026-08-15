@@ -233,12 +233,26 @@ namespace DOL.GS.API.Realtime
         public AppInventoryItem Item { get; set; }
     }
 
-    public sealed class PartialInventoryUpdateMessage
+    /// <summary>
+    /// Base for the partial inventory pushes. Each container carries its own monotonic revision: the client
+    /// applies an update only when its last applied revision for that container equals <see cref="PrevRevision"/>,
+    /// and otherwise refetches the container to re-anchor on the revision the fetch route returns.
+    /// </summary>
+    public abstract class InventoryRevisionUpdateMessage
+    {
+        // Revision this update produces for its container.
+        public int Revision { get; set; }
+
+        // Revision this update must be applied on top of. A mismatch means the client missed an update.
+        public int PrevRevision { get; set; }
+    }
+
+    public sealed class PartialInventoryUpdateMessage : InventoryRevisionUpdateMessage
     {
         public List<PartialInventorySlotUpdateMessage> Updates { get; set; }
     }
 
-    public sealed class AccountVaultUpdateMessage
+    public sealed class AccountVaultUpdateMessage : InventoryRevisionUpdateMessage
     {
         // "account1" or "account2" — identifies which vault type these slots belong to.
         public string VaultType { get; set; }
@@ -247,7 +261,7 @@ namespace DOL.GS.API.Realtime
         public List<PartialInventorySlotUpdateMessage> Updates { get; set; }
     }
 
-    public sealed class HouseVaultUpdateMessage
+    public sealed class HouseVaultUpdateMessage : InventoryRevisionUpdateMessage
     {
         // House number + vault index (0-7) identify which house vault these slots belong to.
         public int HouseNumber { get; set; }
@@ -265,7 +279,7 @@ namespace DOL.GS.API.Realtime
         public int VaultIndex { get; set; }
     }
 
-    public sealed class ConsignmentMerchantUpdateMessage
+    public sealed class ConsignmentMerchantUpdateMessage : InventoryRevisionUpdateMessage
     {
         // House number identifies the consignment merchant (one per house).
         public int HouseNumber { get; set; }

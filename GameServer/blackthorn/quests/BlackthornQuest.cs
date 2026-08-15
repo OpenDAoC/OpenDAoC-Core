@@ -1,4 +1,4 @@
-﻿using DOL.Database;
+using DOL.Database;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.Quests;
@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 
 namespace Blackthorn.GS
 {
-    public class BlackthornQuest : DQRewardQ
+    public class BlackthornQuest : PlayerRewardQuestProgress
     {
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         static BlackthornQuest()
@@ -23,15 +23,9 @@ namespace Blackthorn.GS
         }
 
         //Load from database (on initial server load, player doesnt exist)
-        public BlackthornQuest(DBRewardQuest dataQuest)
-            : base(dataQuest, new List<DBRewardQuestStep>())
-        {
 
-        }
-
-
-        //Player is getting the quest from an npc (or something)
-        public BlackthornQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+//Player is getting the quest from an npc (or something)
+        public BlackthornQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
             m_goals = new List<DQRQuestGoal>();

@@ -1072,13 +1072,13 @@ namespace DOL.GS
             var isWeapon = targetItem.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
             var isCloak = targetItem.Object_Type == (int)eObjectType.Magical && targetItem.Item_Type == (int)eInventorySlot.Cloak;
             var isRanged = targetItem.Item_Type == (int)eInventorySlot.DistanceWeapon;
-            var isTwoHanded = targetItem.Item_Type == (int)eInventorySlot.TwoHandWeapon && targetItem.Object_Type != (int)eObjectType.Staff;
+            var isTwoHanded = targetItem.Item_Type == (int)eInventorySlot.TwoHandWeapon;
             var isShield = targetItem.Object_Type == (int)eObjectType.Shield;
-            var isStaff = targetItem.Object_Type == (int)eObjectType.Staff;
 
             if (isArmor)
             {
-                if (this.Object_Type is < (int)eObjectType._FirstArmor or > (int)eObjectType._LastArmor)
+                if (this.Object_Type is < (int)eObjectType._FirstArmor or > (int)eObjectType._LastArmor
+                    || this.Object_Type != targetItem.Object_Type)
                 {
                     failureReason = $"This skin pattern is for {((eObjectType)this.Object_Type).ToString()} and cannot be applied to {((eObjectType)targetItem.Object_Type).ToString()}.";
                     return false;
@@ -1092,7 +1092,7 @@ namespace DOL.GS
                     return false;
                 }
             }
-            else if (isWeapon && !isTwoHanded && !isRanged && !isShield && !isStaff)
+            else if (isWeapon && !isTwoHanded && !isRanged && !isShield)
             {
                 if (this.Item_Type != (int)eInventorySlot.RightHandWeapon || targetItem.Type_Damage != this.Type_Damage)
                 {
@@ -1102,7 +1102,9 @@ namespace DOL.GS
             }
             else if (isTwoHanded)
             {
-                if (this.Item_Type != (int)eInventorySlot.TwoHandWeapon)
+                if (this.Item_Type != (int)eInventorySlot.TwoHandWeapon
+                    || (this.Object_Type != targetItem.Object_Type
+                        && this.Object_Type != (int)eObjectType.TwoHandedWeapon))
                 {
                     failureReason = "This skin pattern cannot be applied to two-handed weapons.";
                     return false;
@@ -1121,14 +1123,6 @@ namespace DOL.GS
                 if (this.Item_Type != 11 || targetItem.Type_Damage != this.Type_Damage)
                 {
                     failureReason = "This skin pattern cannot be applied to shields.";
-                    return false;
-                }
-            }
-            else if (isStaff)
-            {
-                if (this.Object_Type != (int)eObjectType.Staff)
-                {
-                    failureReason = "This skin pattern cannot be applied to staves.";
                     return false;
                 }
             }

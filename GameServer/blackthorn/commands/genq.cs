@@ -1,4 +1,4 @@
-﻿/*
+/*
  * DAWN OF LIGHT - The first free open source DAoC server emulator
  * 
  * This program is free software; you can redistribute it and/or
@@ -53,7 +53,7 @@ namespace DOL.GS.Commands
             
             var newQuests = GameLoopAsyncHelper.GetResult(QuestGenTimer.TryGenerate(1, player, player.TargetObject as GameNPC));
             player.Out.SendMessage($"Generated {newQuests.Count} quests", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-            foreach (DQRewardQ quest in newQuests)
+            foreach (RewardQuestTemplate quest in newQuests)
             {
                 player.Out.SendMessage($"{quest.Name} Level {quest.Level} Starts at {quest.Givers[0]?.Name} in {quest.Givers[0]?.CurrentZone.Description}, {quest.Goals.Count} steps", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 foreach (var step in quest.Goals)

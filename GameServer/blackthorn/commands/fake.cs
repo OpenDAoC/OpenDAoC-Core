@@ -1,4 +1,4 @@
-﻿
+
 using Blackthorn.GS;
 using Discord;
 using DOL.AI;
@@ -861,7 +861,7 @@ namespace DOL.GS.Commands
         private DateTime lastAction = DateTime.Now;
         private BotState currentState = BotState.FindingQuest;
         private GameNPC currentTarget = null;
-        private DQRewardQ currentQuest = null;
+        private PlayerRewardQuestProgress currentQuest = null;
 
         public BotQuestManager(BotFakePlayer bot)
         {
@@ -924,7 +924,7 @@ namespace DOL.GS.Commands
             // Check if we already have a quest
             if (Bot.QuestList.Count > 0)
             {
-                currentQuest = Bot.QuestList.Keys.FirstOrDefault(q => q is DQRewardQ && q.Name != "For a better experience") as DQRewardQ;
+                currentQuest = Bot.QuestList.Keys.FirstOrDefault(q => q is PlayerRewardQuestProgress && q.Name != "For a better experience") as PlayerRewardQuestProgress;
                 if (currentQuest != null)
                 {
                     currentState = BotState.DoingQuest;
@@ -994,7 +994,7 @@ namespace DOL.GS.Commands
                     // Check if we got a quest
                     if (Bot.QuestList.Count > 0)
                     {
-                        currentQuest = Bot.QuestList.Keys.FirstOrDefault(q => q is DQRewardQ && q.Name != "For a better experience") as DQRewardQ;
+                        currentQuest = Bot.QuestList.Keys.FirstOrDefault(q => q is PlayerRewardQuestProgress && q.Name != "For a better experience") as PlayerRewardQuestProgress;
                         if (currentQuest != null)
                         {
                             currentState = BotState.DoingQuest;
@@ -1106,9 +1106,9 @@ namespace DOL.GS.Commands
             }
         }
 
-        private List<DQRewardQ> FindAvailableQuests()
+        private List<RewardQuestTemplate> FindAvailableQuests()
         {
-            var availableQuests = new List<DQRewardQ>();
+            var availableQuests = new List<RewardQuestTemplate>();
             
             try
             {
@@ -1143,7 +1143,7 @@ namespace DOL.GS.Commands
             return availableQuests;
         }
 
-        private GameNPC FindQuestGiver(DQRewardQ quest)
+        private GameNPC FindQuestGiver(RewardQuestBase quest)
         {
             try
             {
@@ -1169,7 +1169,7 @@ namespace DOL.GS.Commands
                 var npcs = WorldMgr.GetNPCsFromRegion(Bot.CurrentRegionID);
                 var potentialGiver = npcs.FirstOrDefault(npc => npc != null && npc.IsAlive && 
                                                                npc.Realm == Bot.Realm && 
-                                                               npc.RewardQuestList.Contains(quest));
+                                                               npc.RewardQuestTemplates.Contains(quest.Template));
                 
                 if (potentialGiver != null)
                 {

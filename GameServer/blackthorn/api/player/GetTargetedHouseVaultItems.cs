@@ -44,11 +44,14 @@ namespace DOL.GS
                     foreach (DbInventoryItem item in vault.GetClientInventory(player).Values)
                         items.Add(AppInventoryItemFactory.Build(player, item, item.SlotPosition, calc, trashCalc));
 
+                    int houseNumber = vault.CurrentHouse?.HouseNumber ?? 0;
+
                     completionSource.SetResult(new
                     {
                         success = true,
-                        houseNumber = vault.CurrentHouse?.HouseNumber ?? 0,
+                        houseNumber,
                         vaultIndex = vault.Index,
+                        revision = player.WebSocket?.Revisions.Current(InventoryContainerKey.ForHouseVault(houseNumber, vault.Index)) ?? 0,
                         items
                     });
                 }

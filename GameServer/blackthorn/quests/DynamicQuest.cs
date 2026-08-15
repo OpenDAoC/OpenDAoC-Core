@@ -1,4 +1,4 @@
-﻿using DOL.Database;
+using DOL.Database;
 using DOL.GS;
 using DOL.GS.Quests;
 using Newtonsoft.Json;
@@ -25,7 +25,7 @@ namespace Blackthorn.GS
     /// 
 
     
-    public class DynamicQuest: DQRewardQ
+    public class DynamicQuest: PlayerRewardQuestProgress
     {
         private static int s_nextDynamicQuestId = 999999;
 

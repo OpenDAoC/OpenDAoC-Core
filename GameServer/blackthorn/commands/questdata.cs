@@ -53,7 +53,7 @@ namespace DOL.GS.Commands
                 "Quests"
             };
 
-            var allQuests = player.GetNPCsInRadius(10000).SelectMany(a => a.RewardQuestList).ToList();
+            var allQuests = player.GetNPCsInRadius(10000).SelectMany(a => a.RewardQuestTemplates).ToList();
             txt.Add(allQuests.Count + " Quests");
             foreach (var grp in allQuests.Where(a => a.StartObject != null).GroupBy(a => a.StartObject))
             {

@@ -318,7 +318,7 @@ namespace DOL.GS.Keeps
 
         public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {
-            if (HandleCraftedKeepGuardSupplyTurnIn(source, item))
+            if (GuardSupplyService.IsEnabled && HandleCraftedKeepGuardSupplyTurnIn(source, item))
                 return true;
 
             return base.ReceiveItem(source, item);
@@ -547,7 +547,7 @@ namespace DOL.GS.Keeps
 
         public override bool Interact(GamePlayer player)
         {
-            if (player.Realm == Realm && Component?.Keep?.Realm == player.Realm)
+            if (GuardSupplyService.IsEnabled && player.Realm == Realm && Component?.Keep?.Realm == player.Realm)
             {
                 List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GuardSupplyService.GetEquipmentNeedsForNpc(this);
                 List<GuardSupplyService.GuardCraftNeed> craftNeeds = GuardSupplyService.GetCraftNeedsForPlayer(player, int.MaxValue, GuardSupplyService.KeepCraftRequirement, m_suppliedCraftedSlots, equipmentNeeds, 2);

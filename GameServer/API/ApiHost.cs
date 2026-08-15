@@ -152,6 +152,7 @@ namespace DOL.GS.API
                 options.EndpointLimits["/forgot-password/confirm"] = new EndpointRateLimit(8, 60);
                 options.EndpointLimits["/account/email/start-verification"] = new EndpointRateLimit(5, 60);
                 options.EndpointLimits["/account/email/confirm-verification"] = new EndpointRateLimit(8, 60);
+                options.EndpointLimits["/sort-inventory"] = new EndpointRateLimit(1, 10); // 1 request per 10 seconds
             });
 
             var api = builder.Build();

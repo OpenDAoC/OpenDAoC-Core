@@ -10,6 +10,9 @@ namespace DOL.GS.Keeps
 {
     public static class GuardSupplyService
     {
+        // Temporarily disabled after the supplied-guard max-health calculation caused a production stack overflow.
+        public static bool IsEnabled => false;
+
         public const int KeepSupplyDurationMilliseconds = 60 * 60 * 1000;
         public const int KeepGuardHealthBonusPercent = 5;
         public const int KeepCraftRequirement = 300;
@@ -19,6 +22,9 @@ namespace DOL.GS.Keeps
 
         public static int GetHealthBonus(GameKeepGuard guard)
         {
+            if (!IsEnabled)
+                return 0;
+
             if (guard?.Component?.Keep == null)
                 return 0;
 
@@ -39,11 +45,20 @@ namespace DOL.GS.Keeps
 
         public static void ApplySuppliedGuardState(GameKeepGuard guard)
         {
+            if (!IsEnabled)
+                return;
+
             ApplyGuardState(guard);
         }
 
         public static bool TrySupplyKeep(GamePlayer player, AbstractGameKeep keep, out string message)
         {
+            if (!IsEnabled)
+            {
+                message = "Guard supplies are currently disabled.";
+                return false;
+            }
+
             if (player == null || keep == null)
             {
                 message = "No keep could be found nearby.";

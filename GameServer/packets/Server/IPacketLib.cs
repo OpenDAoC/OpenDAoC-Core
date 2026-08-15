@@ -680,8 +680,8 @@ namespace DOL.GS.PacketHandler
         bool SendLosCheckRequest(GameObject source, GameObject target, ILosCheckListener listener);
         void SendGuildLeaveCommand(GamePlayer invitingPlayer, string inviteMessage);
         void SendGuildInviteCommand(GamePlayer invitingPlayer, string inviteMessage);
-        void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest); // added as patch 0026
-        void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest); // added as patch 0026
+        void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, RewardQuestTemplate quest); // added as patch 0026
+        void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, PlayerRewardQuestProgress quest); // added as patch 0026
         void SendQuestSubscribeCommand(GameNPC invitingNPC, ushort questid, string inviteMessage);
         void SendQuestAbortCommand(GameNPC abortingNPC, ushort questid, string abortMessage);
         void SendGroupWindowUpdate();

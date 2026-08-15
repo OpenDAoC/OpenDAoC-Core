@@ -163,17 +163,22 @@ namespace DOL.GS.Commands
 
                 // Remove the bolster effect if currently active (check BEFORE changing setting!)
                 ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(player, eEffect.BGBolster);
-                if (bolsterEffect != null && player.BolsterType == EBolsterType.OldFrontiers)
+                bool removeOldFrontiersBolster = bolsterEffect != null && player.BolsterType == EBolsterType.OldFrontiers;
+
+                // Update the setting before ending the effect so all display refreshes
+                // performed by the effect see the unbolstered effective level.
+                player.Settings.OFBolsterEnabled = enableBolster;
+                player.Settings.Dirty = true;
+
+                if (removeOldFrontiersBolster)
                 {
                     bolsterEffect.End();
                     player.PlayerObjectCache.Clear();
                     client.Out.SendMessage("Your bolster has been removed.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
-
-                // Update the setting AFTER removing the effect
-                player.Settings.OFBolsterEnabled = enableBolster;
-                player.Settings.Dirty = true;
             }
+
+            player.RefreshNearbyPlayerDisplayLevels();
         }
 
         private static bool IsInBorderKeepOrNearFriendlyKeep(BTPlayer player)

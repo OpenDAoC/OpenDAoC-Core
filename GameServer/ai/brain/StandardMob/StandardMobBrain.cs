@@ -929,6 +929,12 @@ namespace DOL.AI.Brain
 
         public virtual void OnAttackedByEnemy(AttackData ad)
         {
+            // Once combat has started, intrinsically non-damaging spells should neither add
+            // threat nor refresh the combat timer. The AGGRO-state check also covers confusion,
+            // which temporarily replaces the visible aggro table while preserving the real one.
+            if (IsNonDamagingSpellAgainstEngagedMob(ad))
+                ad.CausesCombat = false;
+
             if (ad.CausesCombat &&
                 ad.SpellHandler?.Spell is { Radius: > 0 } spell &&
                 spell.SpellType is eSpellType.DamageOverTime or eSpellType.DamageOverTimeNoVariance)
@@ -959,10 +965,8 @@ namespace DOL.AI.Brain
 
             int damage = Math.Max(0, ad.Damage + ad.CriticalDamage);
 
-            // A harmful non-damaging spell can still pull an idle mob, but it should not add
-            // a new participant (or their group) to a fight that is already in progress.
             // Explicit threat mechanics such as taunts add their aggro separately.
-            if (HasAggro && damage == 0 && ad.AttackType is AttackData.eAttackType.Spell && ad.SpellHandler?.Spell.Damage == 0)
+            if (IsNonDamagingSpellAgainstEngagedMob(ad))
                 return;
 
             GameLiving attacker = ad.Attacker;
@@ -983,6 +987,18 @@ namespace DOL.AI.Brain
             AddToAggroList(attacker, damage);
             PropagateAggroToGroupMembers(attacker);
         }
+
+        public bool ShouldIgnoreNonDamagingSpellForCombat(ISpellHandler spellHandler, int damage)
+        {
+            bool isEngaged = HasAggro || FSM.GetCurrentState() == FSM.GetState(eFSMStateType.AGGRO);
+            return isEngaged &&
+                   damage <= 0 &&
+                   spellHandler?.Spell.Damage == 0;
+        }
+
+        private bool IsNonDamagingSpellAgainstEngagedMob(AttackData ad) =>
+            ad.AttackType is AttackData.eAttackType.Spell &&
+            ShouldIgnoreNonDamagingSpellForCombat(ad.SpellHandler, ad.Damage + ad.CriticalDamage);
 
         private void PropagateAggroToGroupMembers(GameLiving attacker)
         {
