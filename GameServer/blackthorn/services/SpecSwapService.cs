@@ -231,6 +231,7 @@ namespace DOL.GS
                     DOLCharacters_ID = player.DBCharacter.ObjectId,
                     SerializedSpecs = player.ResetSerializedSpec(player.DBCharacter.SerializedSpecs),
                     SerializedRealmAbilities = string.Empty,
+                    AutomaticBackupStyles = string.Empty,
                     Active = false,
                     SpecId = specId
                 };

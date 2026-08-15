@@ -12675,6 +12675,9 @@ namespace DOL.GS
                     }
                 }
 
+                // Must run before `SaveSkillsToCharacter`, which routes the backup style map into the active spec swap row.
+                styleComponent.OnPlayerSaveIntoDatabase();
+
                 SaveSkillsToCharacter();
                 DBCharacter.PlayedTime = PlayedTime;  //We have to set the PlayedTime on the character before setting the LastPlayed
                 DBCharacter.PlayedTimeSinceLevel = PlayedTimeSinceLevel;
@@ -12682,7 +12685,6 @@ namespace DOL.GS
                 DBCharacter.LastPlayed = DateTime.Now;
                 DBCharacter.ActiveWeaponSlot = (byte)((byte)ActiveWeaponSlot | (byte)rangeAttackComponent.ActiveQuiverSlot);
 
-                styleComponent.OnPlayerSaveIntoDatabase();
                 castingComponent.OnPlayerSaveIntoDatabase();
 
                 SaveCraftingSkills();

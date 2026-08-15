@@ -63,7 +63,8 @@ namespace DOL.GS
         }
 
         // Re-sends every active effect to the client, catching it up on anything missed while suppressed. Used when
-        // the player re-enables the buff bar.
+        // the player re-enables the buff bar, so `HideGameEffectIcons` must already be cleared - the packet layer
+        // drops icon updates while it is set.
         public void RefreshClientIcons()
         {
             _owner.Out.SendUpdateIcons(ref _lastUpdateEffectsCount, forced: true);
@@ -89,9 +90,9 @@ namespace DOL.GS
             {
                 _owner.Group?.UpdateMemberIcons(_owner, false);
 
-                // The player can suppress the game client's buff bar; the launcher mirror below is unaffected.
-                if (!_owner.HideGameEffectIcons)
-                    _owner.Out.SendUpdateIcons(ref _lastUpdateEffectsCount);
+                // The packet layer drops this when the player has suppressed the buff bar; the launcher mirror below
+                // is unaffected.
+                _owner.Out.SendUpdateIcons(ref _lastUpdateEffectsCount);
 
                 // Mirrors the same icon list to the launcher. Runs after the packet so it can never affect it.
                 if (_owner is BTPlayer btPlayer)
