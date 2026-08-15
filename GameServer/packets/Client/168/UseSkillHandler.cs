@@ -1,4 +1,5 @@
 using System;
+using DOL.GS.AntiCheat;
 using DOL.GS.ServerProperties;
 using DOL.GS.Styles;
 
@@ -29,6 +30,8 @@ namespace DOL.GS.PacketHandler.Client.v168
             int index = packet.ReadByte();
             int type = packet.ReadByte();
             GamePlayer player = client.Player;
+
+            ActionTimingMonitor.Record(client, packet, ActionTimingKind.Skill, (byte)index, (byte)type);
 
             // Commenting out. 'flagSpeedData' doesn't vary with movement speed, and this stops the player for a fraction of a second.
             //if ((flagSpeedData & 0x200) != 0)

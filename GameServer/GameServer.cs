@@ -15,6 +15,7 @@ using DOL.Config;
 using DOL.Database;
 using DOL.Database.Attributes;
 using DOL.Events;
+using DOL.GS.AntiCheat;
 using DOL.GS.Appeal;
 using DOL.GS.Behaviour;
 using DOL.GS.DatabaseUpdate;
@@ -488,6 +489,9 @@ namespace DOL.GS
                     return false;
 
                 if (!InitComponent(AuditLogService.Init(), "Audit Log Service"))
+                    return false;
+
+                if (!InitComponent(SuspiciousActionBurstPersistenceService.Init(), "Suspicious Action Burst Persistence Service"))
                     return false;
 
                 if (!InitComponent(PvPFightTrackingService.Init(), "PvP Fight Tracking Service"))

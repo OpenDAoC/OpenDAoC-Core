@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using DOL.GS.AntiCheat;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
 
@@ -73,6 +74,8 @@ namespace DOL.GS.PacketHandler.Client.v168
                 spellLineIndex = packet.ReadByte();
                 client.Player.Heading = heading;
             }
+
+            ActionTimingMonitor.Record(client, packet, ActionTimingKind.Spell, (byte)spellLineIndex, (byte)spellLevel);
 
             GamePlayer player = client.Player;
 

@@ -1,4 +1,6 @@
+using System;
 using System.Linq;
+using DOL.GS.AntiCheat;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -16,6 +18,15 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             string command = packet.ReadString(255);
             client.Player.TempProperties.SetProperty(LAST_USED_COMMAND_KEY, command);
+
+            ActionTimingMonitor.Record(
+                client,
+                packet,
+                ActionTimingKind.Command,
+                0,
+                0,
+                GetTimingCommandName(command),
+                minimumBasePayloadSize: 2);
 
             // Intercept commands during macro recording (client sends & prefix, normalize back to /)
             if (client.Player is BTPlayer recPlayer && recPlayer.IsRecording)
@@ -57,6 +68,18 @@ namespace DOL.GS.PacketHandler.Client.v168
         protected override string GetLogContext(GameClient client, GSPacketIn packet)
         {
             return client.Player.TempProperties.GetProperty<string>(LAST_USED_COMMAND_KEY);
+        }
+
+        private static string GetTimingCommandName(string command)
+        {
+            if (string.IsNullOrWhiteSpace(command))
+                return "<empty>";
+
+            string commandName = command.TrimStart().Split(' ', 2)[0].TrimStart('/', '&');
+            if (commandName.Length == 0)
+                return "<empty>";
+
+            return commandName[..Math.Min(commandName.Length, 64)].ToLowerInvariant();
         }
     }
 }

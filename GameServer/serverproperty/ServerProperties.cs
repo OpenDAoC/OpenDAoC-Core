@@ -431,6 +431,27 @@ namespace DOL.GS.ServerProperties
 			"https://discord.com/api/webhooks/1533862633021640835/XWus94H02kyOjk0oWIONknZcujAwXCrrRTw1YkHgINx0XVT6fxRCa9y23bRI7Oe3kh0_")]
 		public static string ANTI_MACRO_DISCORD_WEBHOOK_URL;
 
+		[ServerProperty("blackthorn", "action_timing_detection_enabled", "Audit UseSkill and UseSpell timing for repeated super-human input bursts. This never blocks actions or automatically punishes players.", true)]
+		public static bool ACTION_TIMING_DETECTION_ENABLED;
+
+		[ServerProperty("blackthorn", "action_timing_maximum_burst_gap_ms", "Maximum adjacent action gap included in an action-timing burst.", 30)]
+		public static int ACTION_TIMING_MAXIMUM_BURST_GAP_MS;
+
+		[ServerProperty("blackthorn", "action_timing_minimum_burst_actions", "Minimum number of rapid UseSkill/UseSpell packets needed before suspicion accrues.", 3)]
+		public static int ACTION_TIMING_MINIMUM_BURST_ACTIONS;
+
+		[ServerProperty("blackthorn", "action_timing_alert_score", "Decayed suspicion score required to emit an audit alert.", 8.0)]
+		public static double ACTION_TIMING_ALERT_SCORE;
+
+		[ServerProperty("blackthorn", "action_timing_score_decay_per_minute", "Amount removed from an action-timing suspicion score each minute.", 0.25)]
+		public static double ACTION_TIMING_SCORE_DECAY_PER_MINUTE;
+
+		[ServerProperty("blackthorn", "action_timing_repeated_signature_window_seconds", "How long an identical rapid action sequence receives additional suspicion weight.", 300)]
+		public static int ACTION_TIMING_REPEATED_SIGNATURE_WINDOW_SECONDS;
+
+		[ServerProperty("blackthorn", "action_timing_alert_cooldown_seconds", "Minimum time between action-timing alerts for one connected client.", 600)]
+		public static int ACTION_TIMING_ALERT_COOLDOWN_SECONDS;
+
 		/// <summary>
 		/// Ticket notifications webhook URL
 		/// </summary>
