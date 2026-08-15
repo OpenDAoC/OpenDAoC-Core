@@ -1,8 +1,8 @@
 type LauncherEnvironment = "prod" | "local";
 
-const PROD_SERVER_API_URL = "https://game-prod.blackthorn-daoc.com/api";
-const PROD_SERVER_GAME_IP = "game-prod.blackthorn-daoc.com";
-const PROD_SERVER_WS_URL = "wss://game-prod.blackthorn-daoc.com/ws";
+const PROD_SERVER_API_URL = "https://game-live.blackthorn-daoc.com/api";
+const PROD_SERVER_GAME_IP = "game-live.blackthorn-daoc.com";
+const PROD_SERVER_WS_URL = "wss://game-live.blackthorn-daoc.com/ws";
 const PROD_WEBSITE_AUTH_URL =
   "https://blackthorn-daoc.com/api/auth/launcher-token";
 const LOCAL_SERVER_API_URL = "http://localhost:5000";
