@@ -70,7 +70,7 @@ describe("useQuestLogic marker login lifecycle", () => {
       realmXZones: [],
       setOverrideMapZone: vi.fn(),
     };
-    const { result, rerender } = renderHook(
+    const { result } = renderHook(
       (hookProps: typeof props) => useQuestLogic(hookProps),
       { initialProps: props },
     );
@@ -85,9 +85,9 @@ describe("useQuestLogic marker login lifecycle", () => {
         new CustomEvent("clientstateupdate", { detail: { payload: 4 } }),
       );
     });
-    // The freshly queried character may have an identical quest id and source
-    // signature. A new array models that update without changing playerInfo.
-    rerender({ ...props, quests: [quest()] });
+    // Keep the exact same quest query value: TanStack structural sharing can
+    // preserve it through a same-name relogin, so login generation must rerun
+    // the effect rather than relying on a query identity change.
     await waitFor(() =>
       expect(getQuestMapMarkersMock).toHaveBeenCalledTimes(2),
     );

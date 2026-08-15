@@ -448,6 +448,10 @@ export const useQuestLogic = ({
     pendingMarkerRequestVersionByQuestId,
     setPendingMarkerRequestVersionByQuestId,
   ] = useState<Record<number, number | undefined>>({});
+  // A login can retain every query value by identity, so a separate epoch
+  // guarantees the marker effect starts replacement requests for same-name
+  // relogins after its synchronous tracker invalidation.
+  const [loginGeneration, setLoginGeneration] = useState(0);
 
   // This is a layout effect so old-character markers never survive to a paint
   // while the permanently-mounted map receives a character-change signal.
@@ -462,6 +466,7 @@ export const useQuestLogic = ({
   useCharacterChange(() => {
     markerRequestTrackerRef.current.invalidateLoginScope();
     clearCharacterMarkerState();
+    setLoginGeneration((generation) => generation + 1);
   });
 
   useLayoutEffect(() => {
@@ -552,7 +557,7 @@ export const useQuestLogic = ({
           });
         });
     }
-  }, [characterScope, questIdsNeedingMarkers, quests]);
+  }, [characterScope, loginGeneration, questIdsNeedingMarkers, quests]);
 
   const questMapMarkers = useMemo(
     () =>
