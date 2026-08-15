@@ -13991,6 +13991,44 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// UTC instant this character last completed the given reward quest,
+        /// or DateTime.MinValue when it was never completed.
+        /// </summary>
+        internal DateTime GetLastRewardQuestCompletionUtc(RewardQuestBase quest)
+        {
+            if (quest == null)
+                return DateTime.MinValue;
+
+            lock (_questListFinishedLock)
+            {
+                string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(quest);
+                List<PlayerRewardQuestProgress> finishedQuests;
+
+                if (!string.IsNullOrEmpty(identityCode))
+                {
+                    if (!_finishedRewardQuestsByIdentity.TryGetValue(identityCode, out finishedQuests))
+                        return DateTime.MinValue;
+                }
+                else if (!_finishedRewardQuestsById.TryGetValue(quest.ID, out finishedQuests))
+                {
+                    return DateTime.MinValue;
+                }
+
+                DateTime lastCompletedUtc = DateTime.MinValue;
+
+                foreach (PlayerRewardQuestProgress finishedQuest in finishedQuests)
+                {
+                    DbCharacterXRewardQuest charQuest = finishedQuest.CharDataQuest;
+
+                    if (charQuest != null && charQuest.LastCompletedUtc > lastCompletedUtc)
+                        lastCompletedUtc = charQuest.LastCompletedUtc;
+                }
+
+                return lastCompletedUtc;
+            }
+        }
+
         private void AddFinishedRewardQuestIndexesUnsafe(AbstractQuest quest)
         {
             if (quest is not PlayerRewardQuestProgress rewardQuest)

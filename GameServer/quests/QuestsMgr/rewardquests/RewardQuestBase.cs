@@ -302,11 +302,24 @@ namespace DOL.GS.Quests
             get;
             set;
         }
+        private string m_category;
         public string Category
         {
-            get;
-            set;
+            get { return m_category; }
+            set
+            {
+                m_category = value;
+                IsDailyRotationQuest = !string.IsNullOrEmpty(value)
+                    && string.Equals(value, ServerProperties.Properties.DAILY_QUEST_ROTATION_CATEGORY, StringComparison.OrdinalIgnoreCase);
+            }
         }
+
+        /// <summary>
+        /// True when this quest belongs to the daily rotation pool. Cached from <see cref="Category"/>
+        /// so the offer-time gate stays a field read on the overwhelmingly common non-daily path.
+        /// </summary>
+        public bool IsDailyRotationQuest { get; private set; }
+
         public List<GameObject> Givers
         {
             get;
@@ -2900,8 +2913,10 @@ namespace DOL.GS.Quests
                 }
             }
 
+            DateTime completedUtc = DateTime.UtcNow;
             m_charQuest.Step = 0;
             m_charQuest.Count++;
+            m_charQuest.LastCompletedUtc = completedUtc;
             ClearDQCustomProperties();
 
             if (Name != "Treasure Chest")
@@ -2927,7 +2942,12 @@ namespace DOL.GS.Quests
                 {
                     rewardQuest.CharDataQuest.Step = 0;
                     rewardQuest.CharDataQuest.Count++;
+                    rewardQuest.CharDataQuest.LastCompletedUtc = completedUtc;
                     addq = false;
+
+                    if (IsDailyRotationQuest)
+                        rewardQuest.SaveIntoDatabase();
+
                     break;
                 }
             }
@@ -2935,6 +2955,9 @@ namespace DOL.GS.Quests
             if (addq)
             {
                 m_questPlayer.AddFinishedQuest(this);
+
+                if (IsDailyRotationQuest)
+                    SaveIntoDatabase();
             }
 
 
