@@ -28,6 +28,8 @@ import {
 } from "./ClassData";
 import {
   ACUITY_EXCLUDED_CLASS_IDS,
+  classBenefitsFromQuickness,
+  classUsesPower,
   getClassManaStat,
   getClassStatImportance,
   getTemplateCapForProperty,
@@ -174,8 +176,11 @@ function buildStatList(classId: number, templateLevel: number): StatTarget[] {
   const classSkillSet = new Set(classSkillTargets.map((s) => s.property));
 
   const manaStat = getClassManaStat(classId);
+  // A class with no power pool gains nothing from Power gems.
+  const hasPowerPool = classId === 0 || classUsesPower(classId);
   // Remove caster stats that don't belong to this class.
   const filteredBaseStats = AUTO_SC_STAT_LIST.filter((s) => {
+    if (s.property === eProperty.MaxMana) return hasPowerPool;
     if (!CASTER_STATS.has(s.property)) return true;
     return s.property === manaStat;
   });
@@ -292,12 +297,21 @@ function loadPriorityListForClass(
   }
 }
 
+/** Stats excluded until the player says otherwise — kept in the list so they
+ *  stay one click away, unlike the stats the class simply cannot use. */
+function getDefaultExcludedStats(classId: number): Set<number> {
+  if (classId === 0 || classBenefitsFromQuickness(classId))
+    return new Set<number>();
+  return new Set<number>([eProperty.Quickness]);
+}
+
 function loadExcludedStatsForClass(
   classId: number,
   baseList: StatTarget[],
   templatePreferenceKey?: string,
 ): Set<number> {
-  if (typeof window === "undefined") return new Set<number>();
+  const defaults = getDefaultExcludedStats(classId);
+  if (typeof window === "undefined") return defaults;
   try {
     const raw = localStorage.getItem(
       getScopedExcludedStorageKey(classId, templatePreferenceKey),
@@ -305,16 +319,16 @@ function loadExcludedStatsForClass(
     // Backward-compatibility with previous class-scoped preference key.
     const legacyRaw =
       raw ?? localStorage.getItem(getExcludedStorageKey(classId));
-    if (!legacyRaw) return new Set<number>();
+    if (!legacyRaw) return defaults;
     const parsed = JSON.parse(legacyRaw);
-    if (!Array.isArray(parsed)) return new Set<number>();
+    if (!Array.isArray(parsed)) return defaults;
     const validProps = new Set(baseList.map((s) => s.property));
     const props = parsed.filter(
       (v): v is number => typeof v === "number" && validProps.has(v),
     );
     return new Set<number>(props);
   } catch {
-    return new Set<number>();
+    return defaults;
   }
 }
 
