@@ -226,6 +226,11 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
     return 50;
   };
 
+  const isMapSurfaceEvent = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.nativeEvent.target;
+    return target instanceof Node && event.currentTarget.contains(target);
+  };
+
   const handleMapContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
@@ -287,11 +292,14 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
       }}
       onWheel={handleWheel}
       onMouseDownCapture={(event) => {
-        if (event.button !== 2) return;
+        if (!isMapSurfaceEvent(event) || event.button !== 2) return;
         handleMapContextMenu(event);
       }}
       onContextMenu={handleMapContextMenu}
-      onContextMenuCapture={handleMapContextMenu}
+      onContextMenuCapture={(event) => {
+        if (!isMapSurfaceEvent(event)) return;
+        handleMapContextMenu(event);
+      }}
     >
       <div
         ref={innerTransformRef}
