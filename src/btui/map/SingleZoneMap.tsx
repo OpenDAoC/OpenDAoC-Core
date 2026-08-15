@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import areDataMid from "../../data/areadata_mid.json";
 import { MapZone } from "../../models/MapZone";
-import { MapMarker } from "../../models/Quest";
+import { MapMarker, Quest } from "../../models/Quest";
 import { isCefInGame } from "../../http/http";
 import UIMapMarker, {
   MapMarkerType,
@@ -45,6 +45,7 @@ interface SingleZoneMapProps {
   mapMarkersToDraw: MapMarker[];
   onSelectMarker: (marker: MapMarker) => void;
   heatmapMarkers: MapMarker[];
+  heatmapQuests: Quest[];
   focusedMarkerId?: string | null;
   connectedZones: {
     north: MapZone[];
@@ -91,6 +92,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   mapMarkersToDraw,
   onSelectMarker,
   heatmapMarkers,
+  heatmapQuests,
   focusedMarkerId,
   connectedZones,
   onSelectMap,
@@ -357,6 +359,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
           key="map-heatmap"
           currentMap={currentMap}
           markers={heatmapMarkers}
+          quests={heatmapQuests}
         />
         <FogOfWarOverlay
           key={`fog-of-war-${currentMap?.ZoneID ?? "none"}`}

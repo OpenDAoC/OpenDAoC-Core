@@ -392,7 +392,9 @@ export const useQuestLogic = ({
         (marker) => marker.type === MapMarkerType.QuestStepGoal,
       );
       if (questScopedMarkers.length > 0) {
-        markers.push(...questScopedMarkers);
+        markers.push(
+          ...questScopedMarkers.map((marker) => ({ ...marker, questId })),
+        );
         continue;
       }
 
@@ -401,12 +403,23 @@ export const useQuestLogic = ({
       // per-quest marker lookup.
       const fetchedMarkers = questMarkersByQuestId[questId];
       if (fetchedMarkers && fetchedMarkers.length > 0) {
-        markers.push(...fetchedMarkers);
+        markers.push(
+          ...fetchedMarkers.map((marker) => ({ ...marker, questId })),
+        );
       }
     }
 
     return markers;
   }, [heatmapQuestIds, questMarkersByQuestId, quests]);
+
+  const heatmapQuests = useMemo(
+    () =>
+      heatmapQuestIds.flatMap((questId) => {
+        const quest = quests?.find((candidate) => candidate.id === questId);
+        return quest ? [quest] : [];
+      }),
+    [heatmapQuestIds, quests],
+  );
 
   // Heatmaps only belong to quests the player is currently on, so a quest that
   // has since been handed in - by claiming a reward or by finishing on its own
@@ -473,6 +486,7 @@ export const useQuestLogic = ({
     setSelectedQuestId,
     questMapMarkers,
     heatmapMarkers,
+    heatmapQuests,
     heatmapQuestIds,
     toggleQuestHeatmap,
     clearQuestHeatmaps,

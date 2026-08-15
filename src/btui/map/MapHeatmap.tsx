@@ -1,14 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapMarker } from "../../models/Quest";
+import { MapMarker, Quest } from "../../models/Quest";
 import { MapZone } from "../../models/MapZone";
 import { getMapMarkerDrawCoords } from "./mapCoordinates";
+import {
+  getQuestHeatmapTooltipEntries,
+  QuestHeatmapTooltipEntry,
+} from "./questHeatmapTooltip";
 
 interface MapHeatmapProps {
   currentMap: MapZone | undefined;
   markers: MapMarker[];
+  quests: Quest[];
 }
 
-const MapHeatmap: React.FC<MapHeatmapProps> = ({ currentMap, markers }) => {
+const MapHeatmap: React.FC<MapHeatmapProps> = ({
+  currentMap,
+  markers,
+  quests,
+}) => {
   const heatmapCanvas = useRef<HTMLCanvasElement>(null);
   const heatmapWidth = 588;
   const heatmapHeight = 588;
@@ -21,8 +30,7 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({ currentMap, markers }) => {
   const [heatmapTooltip, setHeatmapTooltip] = useState<{
     x: number;
     y: number;
-    text: string;
-    conColor: string;
+    quests: QuestHeatmapTooltipEntry[];
   } | null>(null);
 
   const getMarkerPoint = (marker: MapMarker) =>
@@ -42,38 +50,48 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({ currentMap, markers }) => {
     const pixelData = ctx.getImageData(x, y, 1, 1).data;
     const alpha = pixelData[3];
 
-    if (alpha > 10) {
-      let closestMarker: MapMarker | undefined = undefined;
-      let minDistance = Infinity;
+    if (alpha <= 10) {
+      setHeatmapTooltip(null);
+      return;
+    }
 
-      zoneMarkers.forEach((marker) => {
-        const { x: markerX, y: markerY } = getMarkerPoint(marker);
-        if (!Number.isFinite(markerX) || !Number.isFinite(markerY)) return;
-        const distance = Math.sqrt(
-          Math.pow(x - markerX, 2) + Math.pow(y - markerY, 2),
-        );
-
-        if (distance < minDistance) {
-          minDistance = distance;
-          closestMarker = marker;
-        }
-      });
-
-      let markerName = "Quest Location";
-      if (closestMarker) {
-        markerName = (closestMarker as any).name || "Quest Location";
+    let closestMarker: MapMarker | undefined;
+    let minDistance = Infinity;
+    const markerPoints = zoneMarkers.flatMap((marker) => {
+      const point = getMarkerPoint(marker);
+      if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+        return [];
       }
 
-      setHeatmapTooltip({
-        x: e.clientX,
-        y: e.clientY,
-        text: markerName,
-        conColor:
-          (closestMarker as any)?.metadata?.color?.toLowerCase() || "gray",
-      });
-    } else {
+      const distance = Math.hypot(x - point.x, y - point.y);
+      if (distance < minDistance) {
+        minDistance = distance;
+        closestMarker = marker;
+      }
+
+      return [{ marker, ...point }];
+    });
+
+    if (!closestMarker) {
       setHeatmapTooltip(null);
+      return;
     }
+
+    const tooltipQuests = getQuestHeatmapTooltipEntries(
+      markerPoints,
+      closestMarker,
+      quests,
+    );
+    if (tooltipQuests.length === 0) {
+      setHeatmapTooltip(null);
+      return;
+    }
+
+    setHeatmapTooltip({
+      x: e.clientX,
+      y: e.clientY,
+      quests: tooltipQuests,
+    });
   };
 
   const handleHeatmapMouseLeave = () => {
@@ -258,9 +276,24 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({ currentMap, markers }) => {
             zIndex: 9999,
             pointerEvents: "none",
           }}
-          className={`px-2 py-1 bg-black border border-yellow-500 text-white text-sm rounded shadow-lg daoc-${heatmapTooltip.conColor}`}
+          className="max-w-[280px] border border-neutral-600 bg-neutral-950/95 px-3 py-2 font-mono text-xs text-neutral-100 shadow-[0_4px_12px_rgba(0,0,0,0.8)]"
         >
-          {heatmapTooltip.text}
+          <div className="mb-1 text-[10px] uppercase tracking-[0.12em] text-red-300">
+            Quest objectives
+          </div>
+          <ul className="space-y-1">
+            {heatmapTooltip.quests.map((quest) => (
+              <li
+                key={quest.questId}
+                className="flex items-baseline justify-between gap-4 border-t border-neutral-800 pt-1 first:border-t-0 first:pt-0"
+              >
+                <span className="min-w-0 truncate">{quest.title}</span>
+                <span className="shrink-0 text-neutral-400">
+                  {quest.progress}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </>
