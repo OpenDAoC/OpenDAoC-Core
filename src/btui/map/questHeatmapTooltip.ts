@@ -31,7 +31,7 @@ export interface QuestHeatmapTooltipEntry {
 export const HEATMAP_RADIUS = 25;
 export const HEATMAP_INTENSITY = 0.5;
 // Alpha 1 is technically drawn but is not a useful visible red-zone edge.
-// Both the display hit test and per-quest contributor masks use this threshold.
+// The composited display uses this threshold for its visible red-zone edge.
 export const HEATMAP_ALPHA_THRESHOLD = 8;
 
 /**
@@ -60,18 +60,29 @@ export const getHeatmapCanvasPoint = (
 };
 
 /**
- * Keeps contributor inclusion tied to the alpha sampled from each quest's
- * backing-store mask. The same small alpha threshold used by the display hit
- * test excludes raster fringe that is technically non-zero but not visibly red.
+ * Associates a visible composite pixel with every quest that supplied a
+ * non-zero per-quest sample. The display threshold is deliberately evaluated
+ * once here rather than independently against every contributor: several weak
+ * fringes can form a visible composite, and a weak fringe beside a strong one
+ * still belongs to the red zone the player is hovering.
+ *
+ * This is the sole opening/listing rule. A non-empty result opens the tooltip,
+ * and the same ids are used to construct its entries.
  */
-export const getQuestIdsWithVisibleHeatmapAlpha = (
+export const getVisibleHeatmapContributorQuestIds = (
+  displayAlpha: number,
   alphaByQuestId: ReadonlyMap<number, number>,
-): Set<number> =>
-  new Set(
+): Set<number> => {
+  if (displayAlpha <= HEATMAP_ALPHA_THRESHOLD) {
+    return new Set();
+  }
+
+  return new Set(
     [...alphaByQuestId].flatMap(([questId, alpha]) =>
-      alpha > HEATMAP_ALPHA_THRESHOLD ? [questId] : [],
+      alpha > 0 ? [questId] : [],
     ),
   );
+};
 
 const getProgressStep = (
   quest: Quest,

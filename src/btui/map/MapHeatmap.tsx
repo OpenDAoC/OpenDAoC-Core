@@ -7,8 +7,7 @@ import { getMapMarkerDrawCoords } from "./mapCoordinates";
 import {
   getHeatmapCanvasPoint,
   getQuestHeatmapTooltipEntries,
-  getQuestIdsWithVisibleHeatmapAlpha,
-  HEATMAP_ALPHA_THRESHOLD,
+  getVisibleHeatmapContributorQuestIds,
   HEATMAP_INTENSITY,
   HEATMAP_RADIUS,
 } from "./questHeatmapTooltip";
@@ -65,12 +64,13 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
 }) => {
   const heatmapCanvas = useRef<HTMLCanvasElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
-  // Reuse backing canvases when live marker updates redraw the same quests.
-  // Hover reads their compact alpha snapshots rather than synchronously reading
-  // every 588px canvas on every pointer event.
-  const contributorCanvasesRef = useRef<Map<number, HTMLCanvasElement>>(
-    new Map(),
-  );
+  // Per-quest 588px canvases are substantially larger than their alpha masks.
+  // Draw each quest through this one reusable scratch surface, retain only its
+  // compact alpha snapshot, and keep hover reads entirely in memory.
+  const contributorScratchRef = useRef<{
+    canvas: HTMLCanvasElement;
+    context: CanvasRenderingContext2D;
+  } | null>(null);
   const rasterRef = useRef<HeatmapRaster | null>(null);
   const hoverDismissTimeoutRef = useRef<
     ReturnType<typeof setTimeout> | undefined
@@ -106,7 +106,10 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
     for (const [questId, alpha] of raster.contributorAlphaByQuestId) {
       alphaByQuestId.set(questId, alpha[pixel] ?? 0);
     }
-    return getQuestIdsWithVisibleHeatmapAlpha(alphaByQuestId);
+    return getVisibleHeatmapContributorQuestIds(
+      raster.displayAlpha[pixel] ?? 0,
+      alphaByQuestId,
+    );
   };
 
   const tooltipEntries = useMemo(
@@ -124,6 +127,12 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
         : [],
     [heatmapHover, heatmapRasterVersion, markerPoints, quests],
   );
+
+  const tooltipContentSignature = tooltipEntries
+    .map(
+      (entry) => `${entry.questId}\u0000${entry.title}\u0000${entry.progress}`,
+    )
+    .join("\u0001");
 
   const clearHoverDismissTimeout = () => {
     if (hoverDismissTimeoutRef.current) {
@@ -154,9 +163,9 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
     }
   }, [currentMap?.ZoneID, heatmapHover, tooltipEntries.length]);
 
-  // Position only when the tooltip is opened (or its content changes enough to
-  // affect clamping). The frozen anchor prevents it from chasing the pointer
-  // while the player moves toward the portal.
+  // Position only when the tooltip is opened (or its complete text content
+  // changes enough to affect clamping). The frozen anchor prevents it from
+  // chasing the pointer while the player moves toward the portal.
   useLayoutEffect(() => {
     if (!heatmapHover || !tooltipRef.current) return;
 
@@ -183,7 +192,7 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
     setTooltipPosition((previous) =>
       previous.left === left && previous.top === top ? previous : { left, top },
     );
-  }, [heatmapHover?.clientX, heatmapHover?.clientY, tooltipEntries.length]);
+  }, [heatmapHover?.clientX, heatmapHover?.clientY, tooltipContentSignature]);
 
   const sampleHeatmapPointer = (clientX: number, clientY: number) => {
     clearHoverDismissTimeout();
@@ -205,8 +214,9 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
 
     const canvasX = Math.floor(point.x);
     const canvasY = Math.floor(point.y);
-    const alpha = raster.displayAlpha[canvasY * HEATMAP_WIDTH + canvasX] ?? 0;
-    if (alpha <= HEATMAP_ALPHA_THRESHOLD) {
+    // This exact contributor sample also controls tooltip rendering below, so
+    // a visible composite cannot open an empty tooltip (or lose weak overlaps).
+    if (getContributingQuestIds(canvasX, canvasY).size === 0) {
       setHeatmapHover(null);
       return;
     }
@@ -259,53 +269,42 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
     if (!ctx) return;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const activeQuestIds = new Set(
-      markerPoints.flatMap((point) =>
-        point.marker.questId == null ? [] : [point.marker.questId],
-      ),
-    );
-    for (const [questId, contributorCanvas] of contributorCanvasesRef.current) {
-      if (!activeQuestIds.has(questId)) {
-        contributorCanvasesRef.current.delete(questId);
-        continue;
-      }
-      contributorCanvas
-        .getContext("2d")
-        ?.clearRect(0, 0, HEATMAP_WIDTH, HEATMAP_HEIGHT);
-    }
-
+    const markerPointsByQuestId = new Map<number, typeof markerPoints>();
     for (const point of markerPoints) {
       drawHeatmapPoint(ctx, point.x, point.y);
 
       const questId = point.marker.questId;
       if (questId == null) continue;
+      const points = markerPointsByQuestId.get(questId) ?? [];
+      points.push(point);
+      markerPointsByQuestId.set(questId, points);
+    }
 
-      let contributorCanvas = contributorCanvasesRef.current.get(questId);
-      if (!contributorCanvas) {
-        contributorCanvas = document.createElement("canvas");
-        contributorCanvas.width = HEATMAP_WIDTH;
-        contributorCanvas.height = HEATMAP_HEIGHT;
-        contributorCanvasesRef.current.set(questId, contributorCanvas);
-      }
+    if (!contributorScratchRef.current) {
+      const contributorCanvas = document.createElement("canvas");
+      contributorCanvas.width = HEATMAP_WIDTH;
+      contributorCanvas.height = HEATMAP_HEIGHT;
       const contributorContext = contributorCanvas.getContext("2d");
       if (contributorContext) {
-        drawHeatmapPoint(contributorContext, point.x, point.y);
+        contributorScratchRef.current = {
+          canvas: contributorCanvas,
+          context: contributorContext,
+        };
       }
     }
 
     const contributorAlphaByQuestId = new Map<number, Uint8ClampedArray>();
-    for (const [questId, contributorCanvas] of contributorCanvasesRef.current) {
-      const contributorContext = contributorCanvas.getContext("2d");
-      if (contributorContext) {
+    const scratch = contributorScratchRef.current;
+    if (scratch) {
+      for (const [questId, points] of markerPointsByQuestId) {
+        scratch.context.clearRect(0, 0, HEATMAP_WIDTH, HEATMAP_HEIGHT);
+        for (const point of points) {
+          drawHeatmapPoint(scratch.context, point.x, point.y);
+        }
         contributorAlphaByQuestId.set(
           questId,
           extractAlpha(
-            contributorContext.getImageData(
-              0,
-              0,
-              HEATMAP_WIDTH,
-              HEATMAP_HEIGHT,
-            ),
+            scratch.context.getImageData(0, 0, HEATMAP_WIDTH, HEATMAP_HEIGHT),
           ),
         );
       }

@@ -40,16 +40,28 @@ describe("quest marker authority", () => {
     const tracker = new QuestMarkerRequestTracker();
     const firstRequest = tracker.advance(7, "cached-step-10", false);
     expect(firstRequest.shouldFetch).toBe(true);
-    expect(tracker.isCurrentFetch(7, firstRequest.version)).toBe(true);
+    expect(
+      tracker.isCurrentFetch(7, firstRequest.generation, firstRequest.version),
+    ).toBe(true);
 
     // An empty live replacement is still a new, authoritative source.
     tracker.advance(7, "live-step-11-empty-markers", true);
-    expect(tracker.isCurrentFetch(7, firstRequest.version)).toBe(false);
+    expect(
+      tracker.isCurrentFetch(7, firstRequest.generation, firstRequest.version),
+    ).toBe(false);
 
     const secondRequest = tracker.advance(7, "cached-step-12", false);
     expect(secondRequest.shouldFetch).toBe(true);
-    expect(tracker.isCurrentFetch(7, firstRequest.version)).toBe(false);
-    expect(tracker.isCurrentFetch(7, secondRequest.version)).toBe(true);
+    expect(
+      tracker.isCurrentFetch(7, firstRequest.generation, firstRequest.version),
+    ).toBe(false);
+    expect(
+      tracker.isCurrentFetch(
+        7,
+        secondRequest.generation,
+        secondRequest.version,
+      ),
+    ).toBe(true);
   });
 
   it("rejects a delayed marker response after switching characters with the same quest id", () => {
@@ -63,8 +75,56 @@ describe("quest marker authority", () => {
     tracker.setScope("second-character");
     const newCharacterRequest = tracker.advance(7, "cached-step-10", false);
 
-    expect(tracker.isCurrentFetch(7, oldCharacterRequest.version)).toBe(false);
+    expect(
+      tracker.isCurrentFetch(
+        7,
+        oldCharacterRequest.generation,
+        oldCharacterRequest.version,
+      ),
+    ).toBe(false);
     expect(newCharacterRequest.shouldFetch).toBe(true);
-    expect(tracker.isCurrentFetch(7, newCharacterRequest.version)).toBe(true);
+    expect(
+      tracker.isCurrentFetch(
+        7,
+        newCharacterRequest.generation,
+        newCharacterRequest.version,
+      ),
+    ).toBe(true);
+  });
+
+  it("retries a current failed request with a new version and ignores its late success", () => {
+    const tracker = new QuestMarkerRequestTracker();
+    tracker.setScope("character");
+    const failedRequest = tracker.advance(7, "cached-step-10", false);
+
+    expect(
+      tracker.failFetch(7, failedRequest.generation, failedRequest.version),
+    ).toBe(true);
+    expect(
+      tracker.isCurrentFetch(
+        7,
+        failedRequest.generation,
+        failedRequest.version,
+      ),
+    ).toBe(false);
+
+    const retry = tracker.advance(7, "cached-step-10", false);
+    expect(retry.shouldFetch).toBe(true);
+    expect(retry.version).not.toBe(failedRequest.version);
+    expect(
+      tracker.isCurrentFetch(
+        7,
+        failedRequest.generation,
+        failedRequest.version,
+      ),
+    ).toBe(false);
+    expect(tracker.isCurrentFetch(7, retry.generation, retry.version)).toBe(
+      true,
+    );
+
+    // A stale error cannot reset the retry that superseded it.
+    expect(
+      tracker.failFetch(7, failedRequest.generation, failedRequest.version),
+    ).toBe(false);
   });
 });

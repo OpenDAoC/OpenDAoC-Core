@@ -6,6 +6,7 @@ import { getQuestMapMarkers } from "../api/player";
 import { MapMarkerType } from "../components/MapMarker";
 import { getConLevel } from "../../util";
 import { isAreaTaskQuest } from "../questState";
+import { useCharacterChange } from "../hooks/useCharacterChange";
 import {
   discoverQuestStarts,
   loadQuestStartDiscoveries,
@@ -23,25 +24,49 @@ interface UseQuestLogicProps {
 interface QuestMarkerSourceVersion {
   signature: string;
   version: number;
+  generation: number;
   authoritative: boolean;
   requestStarted: boolean;
+  failed: boolean;
 }
 
 // A marker response has no server revision. Tie it to the exact quest state
 // that requested it, so an older response cannot replace a newer live update.
 export class QuestMarkerRequestTracker {
   private nextVersion = 0;
+  private generation = 0;
   private versions = new Map<number, QuestMarkerSourceVersion>();
   private scope: string | undefined;
   private hasScope = false;
 
+  private createSource(
+    signature: string,
+    authoritative: boolean,
+  ): QuestMarkerSourceVersion {
+    return {
+      signature,
+      version: ++this.nextVersion,
+      generation: this.generation,
+      authoritative,
+      requestStarted: false,
+      failed: false,
+    };
+  }
+
   // Quest ids are only unique within a character. The map stays mounted across
-  // character swaps, so rejecting an old scope must happen before any delayed
-  // response can write its markers into the new character's cache.
+  // character swaps, so rejecting an old login generation must happen before a
+  // delayed response can write its markers into the new character's cache.
   setScope(scope: string | undefined) {
     if (this.hasScope && this.scope === scope) return;
     this.scope = scope;
     this.hasScope = true;
+    this.invalidateLoginScope();
+  }
+
+  // ClientState == 4 fires for every login, including same-name relogins. It
+  // is authoritative even while playerInfo is still reporting the old player.
+  invalidateLoginScope() {
+    this.generation++;
     this.versions.clear();
   }
 
@@ -55,34 +80,53 @@ export class QuestMarkerRequestTracker {
       return existing;
     }
 
-    const source = {
-      signature,
-      version: ++this.nextVersion,
-      authoritative,
-      requestStarted: false,
-    };
+    const source = this.createSource(signature, authoritative);
     this.versions.set(questId, source);
     return source;
   }
 
   advance(questId: number, signature: string, authoritative: boolean) {
-    const current = this.observe(questId, signature, authoritative);
+    let current = this.observe(questId, signature, authoritative);
+    // A retry needs a distinct version: a late success from the failed attempt
+    // must not be accepted after the player toggles/selects the quest again.
+    if (current.failed) {
+      current = this.createSource(signature, authoritative);
+      this.versions.set(questId, current);
+    }
     if (current.authoritative || current.requestStarted) {
-      return { version: current.version, shouldFetch: false };
+      return {
+        generation: current.generation,
+        version: current.version,
+        shouldFetch: false,
+      };
     }
 
     current.requestStarted = true;
-    return { version: current.version, shouldFetch: true };
+    return {
+      generation: current.generation,
+      version: current.version,
+      shouldFetch: true,
+    };
   }
 
-  isCurrentFetch(questId: number, version: number) {
+  isCurrentFetch(questId: number, generation: number, version: number) {
     const current = this.versions.get(questId);
     return (
       !!current &&
+      current.generation === generation &&
       current.version === version &&
       !current.authoritative &&
       current.requestStarted
     );
+  }
+
+  failFetch(questId: number, generation: number, version: number) {
+    if (!this.isCurrentFetch(questId, generation, version)) return false;
+
+    const current = this.versions.get(questId)!;
+    current.requestStarted = false;
+    current.failed = true;
+    return true;
   }
 }
 
@@ -407,10 +451,22 @@ export const useQuestLogic = ({
 
   // This is a layout effect so old-character markers never survive to a paint
   // while the permanently-mounted map receives a character-change signal.
-  useLayoutEffect(() => {
-    markerRequestTrackerRef.current.setScope(characterScope);
+  const clearCharacterMarkerState = () => {
     setQuestMarkersByQuestId({});
     setPendingMarkerRequestVersionByQuestId({});
+  };
+
+  // ClientState is the authoritative login transition. Invalidate synchronously
+  // in its listener so a same-name relogin cannot accept an old promise while
+  // playerInfo and the new quest query are still catching up.
+  useCharacterChange(() => {
+    markerRequestTrackerRef.current.invalidateLoginScope();
+    clearCharacterMarkerState();
+  });
+
+  useLayoutEffect(() => {
+    markerRequestTrackerRef.current.setScope(characterScope);
+    clearCharacterMarkerState();
   }, [characterScope]);
 
   useEffect(() => {
@@ -428,11 +484,12 @@ export const useQuestLogic = ({
     for (const questId of questIdsNeedingMarkers) {
       const quest = quests?.find((candidate) => candidate.id === questId);
       const authoritative = quest?.markersAreAuthoritative === true;
-      const { version, shouldFetch } = markerRequestTrackerRef.current.advance(
-        questId,
-        getQuestMarkerSourceSignature(quest),
-        authoritative,
-      );
+      const { generation, version, shouldFetch } =
+        markerRequestTrackerRef.current.advance(
+          questId,
+          getQuestMarkerSourceSignature(quest),
+          authoritative,
+        );
 
       if (!shouldFetch) {
         // A live empty marker replacement must immediately suppress any old
@@ -453,7 +510,11 @@ export const useQuestLogic = ({
       getQuestMapMarkers(questId)
         .then((data) => {
           if (
-            !markerRequestTrackerRef.current.isCurrentFetch(questId, version)
+            !markerRequestTrackerRef.current.isCurrentFetch(
+              questId,
+              generation,
+              version,
+            )
           ) {
             return;
           }
@@ -470,7 +531,11 @@ export const useQuestLogic = ({
         })
         .catch((error) => {
           if (
-            !markerRequestTrackerRef.current.isCurrentFetch(questId, version)
+            !markerRequestTrackerRef.current.failFetch(
+              questId,
+              generation,
+              version,
+            )
           ) {
             return;
           }

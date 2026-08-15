@@ -38,7 +38,10 @@ const alphaImageData = (width: number, height: number) => {
 };
 
 describe("MapHeatmap shared hover surface", () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it("samples a heatmap beneath a FogOfWar hit layer and keeps its portal reachable", async () => {
     const getImageData = vi.fn(
@@ -118,5 +121,103 @@ describe("MapHeatmap shared hover surface", () => {
     expect(
       screen.queryByTestId("quest-heatmap-tooltip"),
     ).not.toBeInTheDocument();
+  });
+
+  it("reclamps a frozen portal when same-count quest text becomes wider", async () => {
+    const getImageData = vi.fn(
+      (_x: number, _y: number, width: number, height: number) =>
+        alphaImageData(width, height),
+    );
+    const context = {
+      createRadialGradient: () => ({ addColorStop: vi.fn() }),
+      clearRect: vi.fn(),
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      fill: vi.fn(),
+      getImageData,
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      () => context as unknown as CanvasRenderingContext2D,
+    );
+    vi.spyOn(
+      HTMLCanvasElement.prototype,
+      "getBoundingClientRect",
+    ).mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 588,
+      bottom: 588,
+      width: 588,
+      height: 588,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+    vi.spyOn(
+      HTMLDivElement.prototype,
+      "getBoundingClientRect",
+    ).mockImplementation(function (this: HTMLDivElement) {
+      const isLongTooltip = this.textContent?.includes("A very long") ?? false;
+      return {
+        left: 0,
+        top: 0,
+        right: isLongTooltip ? 450 : 40,
+        bottom: 40,
+        width: isLongTooltip ? 450 : 40,
+        height: 40,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      } as DOMRect;
+    });
+    const originalInnerWidth = Object.getOwnPropertyDescriptor(
+      window,
+      "innerWidth",
+    );
+    Object.defineProperty(window, "innerWidth", {
+      configurable: true,
+      value: 520,
+    });
+
+    try {
+      const { rerender } = render(
+        <div data-testid="map-surface">
+          <MapHeatmap
+            currentMap={currentMap}
+            markers={[marker]}
+            quests={[{ ...quest, name: "Short" }]}
+          />
+        </div>,
+      );
+      fireEvent.mouseMove(screen.getByTestId("map-surface"), {
+        clientX: 500,
+        clientY: 100,
+      });
+      await waitFor(() =>
+        expect(screen.getByTestId("quest-heatmap-tooltip").style.left).toBe(
+          "472px",
+        ),
+      );
+
+      rerender(
+        <div data-testid="map-surface">
+          <MapHeatmap
+            currentMap={currentMap}
+            markers={[marker]}
+            quests={[{ ...quest, name: "A very long same-count objective" }]}
+          />
+        </div>,
+      );
+
+      await waitFor(() =>
+        expect(screen.getByTestId("quest-heatmap-tooltip").style.left).toBe(
+          "62px",
+        ),
+      );
+    } finally {
+      if (originalInnerWidth) {
+        Object.defineProperty(window, "innerWidth", originalInnerWidth);
+      }
+    }
   });
 });

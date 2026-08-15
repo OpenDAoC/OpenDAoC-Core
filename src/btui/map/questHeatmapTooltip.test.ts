@@ -5,7 +5,7 @@ import {
   getHeatmapCanvasPoint,
   getQuestHeatmapTooltipEntries,
   getQuestHeatmapProgress,
-  getQuestIdsWithVisibleHeatmapAlpha,
+  getVisibleHeatmapContributorQuestIds,
   HEATMAP_ALPHA_THRESHOLD,
   HEATMAP_INTENSITY,
 } from "./questHeatmapTooltip";
@@ -35,7 +35,7 @@ const marker = (questId: number, questStepId = questId * 10): MapMarker =>
   }) as MapMarker;
 
 describe("quest heatmap tooltip", () => {
-  it("includes every quest with visible sampled raster alpha and no fringe-only quest", () => {
+  it("includes every quest sampled into a visible composite and no hidden composite", () => {
     const firstMarker = marker(1);
     const duplicateFirstMarker = marker(1);
     const secondMarker = marker(2);
@@ -49,11 +49,12 @@ describe("quest heatmap tooltip", () => {
     // contributor masks sample this same raster instead of a larger estimate.
     expect(HEATMAP_INTENSITY).toBe(0.5);
     expect(HEATMAP_ALPHA_THRESHOLD).toBe(8);
-    const contributorIds = getQuestIdsWithVisibleHeatmapAlpha(
+    const contributorIds = getVisibleHeatmapContributorQuestIds(
+      128,
       new Map([
         [1, 128],
         [2, HEATMAP_ALPHA_THRESHOLD + 1],
-        [3, HEATMAP_ALPHA_THRESHOLD],
+        [3, 0],
       ]),
     );
 
@@ -90,6 +91,41 @@ describe("quest heatmap tooltip", () => {
         new Set([1]),
       ),
     ).toEqual([{ questId: 1, title: "First quest", progress: "3/5" }]);
+  });
+
+  it("includes weak overlapping contributors whenever their composite is visible", () => {
+    // Two alpha-5 fringes composite above the alpha-8 visible edge. Neither
+    // source may be independently thresholded out of the tooltip.
+    expect(
+      getVisibleHeatmapContributorQuestIds(
+        HEATMAP_ALPHA_THRESHOLD + 2,
+        new Map([
+          [1, 5],
+          [2, 5],
+        ]),
+      ),
+    ).toEqual(new Set([1, 2]));
+
+    // A weak fringe beside a strong stamp is still associated with the visible
+    // red zone, while the exact same samples stay hidden below the display edge.
+    expect(
+      getVisibleHeatmapContributorQuestIds(
+        128,
+        new Map([
+          [1, 3],
+          [2, 128],
+        ]),
+      ),
+    ).toEqual(new Set([1, 2]));
+    expect(
+      getVisibleHeatmapContributorQuestIds(
+        HEATMAP_ALPHA_THRESHOLD,
+        new Map([
+          [1, 128],
+          [2, 128],
+        ]),
+      ),
+    ).toEqual(new Set());
   });
 
   it("deduplicates a quest and uses its nearest contributing marker step", () => {
