@@ -24,6 +24,9 @@ export interface ClientFileManifestEntry {
   path: string;
   hash: string;
   size: number;
+  /** Local destination stays stable while runtime-owned files may download
+   * from an immutable, versioned source path. */
+  sourcePath?: string;
 }
 export interface DeleteManifest {
   files: string[];
@@ -117,9 +120,13 @@ export class HttpsClientFileSource implements ClientFileSource {
     onProgress: (received: number) => void;
   }): Promise<void> {
     return downloadFile({
-      url: httpsUrl(this.baseUrl, options.entry.path),
+      url: httpsUrl(
+        this.baseUrl,
+        options.entry.sourcePath ?? options.entry.path,
+      ),
       destination: options.destination,
       fetch: this.fetcher,
+      headers: { "Cache-Control": "no-cache" },
       signal: options.signal,
       onProgress: options.onProgress,
     });
@@ -137,6 +144,7 @@ export async function fetchClientPatchManifests(options: {
     optional = false,
   ): Promise<unknown> => {
     const response = await fetcher(httpsUrl(options.baseUrl, relative), {
+      headers: { "Cache-Control": "no-cache" },
       signal: options.signal,
     });
     if (optional && response.status === 404) return {};
@@ -222,6 +230,9 @@ export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
   const seen = new Set<string>();
   return value.map((item, index) => {
     const entry = record(item);
+    const downloadPath = entry.downloadPath;
+    const downloadHash = entry.downloadHash;
+    const downloadSize = entry.downloadSize;
     if (
       typeof entry.path !== "string" ||
       typeof entry.hash !== "string" ||
@@ -233,11 +244,36 @@ export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
       throw new Error(`Client manifest entry ${index} is invalid.`);
     }
     const safePath = safeManifestPath(entry.path);
+    const hasVersionedSource =
+      downloadPath !== undefined ||
+      downloadHash !== undefined ||
+      downloadSize !== undefined;
+    if (
+      hasVersionedSource &&
+      (typeof downloadPath !== "string" ||
+        typeof downloadHash !== "string" ||
+        typeof downloadSize !== "number" ||
+        !Number.isSafeInteger(downloadSize) ||
+        downloadSize < 0 ||
+        !/^[a-f\d]{64}$/i.test(downloadHash))
+    ) {
+      throw new Error(
+        `Client manifest entry ${index} has invalid download metadata.`,
+      );
+    }
+    const sourcePath = hasVersionedSource
+      ? safeManifestPath(downloadPath as string)
+      : undefined;
     const key = safePath.toLowerCase();
     if (seen.has(key))
       throw new Error(`Client manifest contains duplicate path '${safePath}'.`);
     seen.add(key);
-    return { path: safePath, hash: entry.hash.toLowerCase(), size: entry.size };
+    return {
+      path: safePath,
+      hash: (downloadHash ?? (entry.hash as string)).toLowerCase(),
+      size: (downloadSize ?? entry.size) as number,
+      ...(sourcePath ? { sourcePath } : {}),
+    };
   });
 }
 

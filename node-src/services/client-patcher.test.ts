@@ -28,6 +28,24 @@ test("client and delete manifests validate paths, hashes, sizes, and duplicates"
       size: 4,
     },
   );
+  assert.deepEqual(
+    parseClientManifest([
+      {
+        path: "btui_game_bridge.dll",
+        hash: "a".repeat(64),
+        size: 10,
+        downloadPath: "btui_game_bridge-b.dll",
+        downloadHash: "b".repeat(64),
+        downloadSize: 20,
+      },
+    ])[0],
+    {
+      path: "btui_game_bridge.dll",
+      hash: "b".repeat(64),
+      size: 20,
+      sourcePath: "btui_game_bridge-b.dll",
+    },
+  );
   for (const unsafe of ["../escape", "/absolute", "C:/drive", "a//b", "a\\b"])
     assert.throws(() => safeManifestPath(unsafe));
   assert.throws(

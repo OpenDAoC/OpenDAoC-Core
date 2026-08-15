@@ -40,6 +40,7 @@ export async function downloadFile(options: {
   url: string;
   destination: string;
   expectedSha256?: string;
+  headers?: HeadersInit;
   fetch?: typeof globalThis.fetch;
   signal?: AbortSignal;
   onProgress?: (receivedBytes: number, totalBytes?: number) => void;
@@ -49,6 +50,7 @@ export async function downloadFile(options: {
     throw new Error("Download URL must use HTTPS.");
   const fetcher = options.fetch ?? globalThis.fetch;
   const response = await fetcher(url, {
+    headers: options.headers,
     signal: options.signal,
     redirect: "follow",
   });

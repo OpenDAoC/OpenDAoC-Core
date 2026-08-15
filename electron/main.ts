@@ -1574,9 +1574,10 @@ void app
     });
     stopDiscordActivityListener = onGameActivityChanged((activity) => {
       if (activity === "running") void discordPresence.setPlaying();
-      else if (activity === "stopped") void discordPresence.clear();
+      else if (activity === "stopped") void discordPresence.setLauncher();
     });
     if (getGameActivity() === "running") void discordPresence.setPlaying();
+    else void discordPresence.setLauncher();
     stopGameActivityMonitor = startGameActivityMonitor();
     if (process.platform === "win32") {
       playerPositionMonitor = startPlayerPositionMonitor({
