@@ -22,16 +22,19 @@ public static class MeterRegistry
 
         double[] packetDurationBoundaries =
         [
-            0.00005,  // 50 µs
-            0.0001,   // 100 µs
-            0.0002,   // 200 µs
-            0.0005,   // 500 µs
-            0.001,    // 1 ms
-            0.002,    // 2 ms
-            0.003,    // 3 ms
-            0.005,    // 5 ms
-            0.007,    // 7 ms
-            0.01      // 10 ms
+            0.0005, // 500 µs
+            0.001,  // 1 ms
+            0.002,  // 2 ms
+            0.004,  // 4 ms
+            0.006,  // 6 ms
+            0.008,  // 8 ms
+            0.012,  // 12 ms
+            0.016,  // 16 ms
+            0.020,  // 20 ms
+            0.025,  // 25 ms
+            0.0333, // 30 ms
+            0.050,  // 50 ms
+            0.100   // 100 ms
         ];
 
         MeterProviderBuilder builder = Sdk.CreateMeterProviderBuilder()
