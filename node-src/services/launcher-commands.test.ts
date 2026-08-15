@@ -141,13 +141,17 @@ test("HWID inventory adapters and composition retain platform semantics", async 
   });
   assert.equal(windows.cpu.length, 1);
   const linux = await getLinuxHardwareInventory({
-    run: async (command) => ({
+    run: async (command, args) => ({
       stdout:
-        command === "cat"
+        command === "cat" && args[0] === "/proc/cpuinfo"
           ? "model name : CPU\nmodel name : CPU\n"
-          : command === "lsblk"
-            ? "DISK\n"
-            : "eth0 UP aa:bb:cc:dd:ee:ff",
+          : command === "cat" && args[0] === "/etc/machine-id"
+            ? "machine-id\n"
+            : command === "cat" && args[0] === "/sys/class/dmi/id/product_uuid"
+              ? "product-uuid\n"
+              : command === "lsblk"
+                ? "DISK\n"
+                : "eth0 UP aa:bb:cc:dd:ee:ff",
       stderr: "",
       exitCode: 0,
     }),
@@ -170,7 +174,59 @@ test("HWID inventory adapters and composition retain platform semantics", async 
     "linux",
   );
   assert.equal(result, "final");
-  assert.equal(seen[0], "-<CPU><CPU>-<aa:bb:cc:dd:ee:ff>-<DISK>");
+  assert.equal(
+    seen[0],
+    "-<CPU><CPU>-<aa:bb:cc:dd:ee:ff>-<DISK>-<machine-id><product-uuid>",
+  );
+});
+
+test("Linux HWID remains usable when sandboxing hides storage and network identifiers", async () => {
+  const inventory = await getLinuxHardwareInventory({
+    run: async (_command, args) => ({
+      stdout:
+        args[0] === "/proc/cpuinfo"
+          ? "model name : CPU\n"
+          : args[0] === "/etc/machine-id"
+            ? "sandbox-machine-id\n"
+            : "",
+      stderr: "",
+      exitCode: 0,
+    }),
+  });
+  assert.deepEqual(inventory.storage, []);
+  assert.deepEqual(inventory.network, []);
+  assert.deepEqual(inventory.system, ["sandbox-machine-id"]);
+  await assert.doesNotReject(() =>
+    deriveHwid(
+      "12345678901234567890123456789012",
+      inventory,
+      {
+        hashText: (value) => value,
+        keyedHashText: () => "usable",
+      },
+      "linux",
+    ),
+  );
+});
+
+test("Linux HWID remains usable with only a CPU identifier", async () => {
+  await assert.doesNotReject(() =>
+    deriveHwid(
+      "12345678901234567890123456789012",
+      {
+        motherboard: [],
+        cpu: ["sandbox-cpu"],
+        ram: [],
+        network: [],
+        storage: [],
+      },
+      {
+        hashText: (value) => value,
+        keyedHashText: () => "cpu-only-linux-hwid",
+      },
+      "linux",
+    ),
+  );
 });
 
 test("HWID composition is independent of WMI enumeration order", async () => {
