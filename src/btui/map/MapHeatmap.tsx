@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  type SyntheticEvent,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { MapMarker, Quest } from "../../models/Quest";
 import { MapZone } from "../../models/MapZone";
@@ -34,6 +41,13 @@ interface HeatmapRaster {
 const HEATMAP_WIDTH = 588;
 const HEATMAP_HEIGHT = 588;
 const HOVER_DISMISS_DELAY_MS = 300;
+
+// A body portal remains a child of this component in React's event tree. Keep
+// its interaction events from reaching the map while preserving native defaults
+// such as scrolling the tooltip itself.
+const stopTooltipEventPropagation = (event: SyntheticEvent) => {
+  event.stopPropagation();
+};
 
 const drawHeatmapPoint = (
   ctx: CanvasRenderingContext2D,
@@ -326,6 +340,11 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
             data-testid="quest-heatmap-tooltip"
             onMouseEnter={clearHoverDismissTimeout}
             onMouseLeave={scheduleHoverDismissal}
+            onWheel={stopTooltipEventPropagation}
+            onMouseDown={stopTooltipEventPropagation}
+            onPointerDown={stopTooltipEventPropagation}
+            onClick={stopTooltipEventPropagation}
+            onContextMenu={stopTooltipEventPropagation}
             style={{
               position: "fixed",
               left: tooltipPosition.left,

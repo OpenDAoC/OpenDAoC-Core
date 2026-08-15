@@ -74,8 +74,30 @@ describe("MapHeatmap shared hover surface", () => {
       toJSON: () => ({}),
     } as DOMRect);
 
+    const mapWheelHandler = vi.fn();
+    const mapMouseDownHandler = vi.fn();
+    const mapPointerDownHandler = vi.fn();
+    const mapClickHandler = vi.fn();
+    const mapContextMenuHandler = vi.fn();
+
     render(
-      <div data-testid="map-surface">
+      <div
+        data-testid="map-surface"
+        onWheel={(event) => {
+          mapWheelHandler(event);
+          event.preventDefault();
+        }}
+        onMouseDown={(event) => {
+          mapMouseDownHandler(event);
+          event.preventDefault();
+        }}
+        onPointerDown={mapPointerDownHandler}
+        onClick={mapClickHandler}
+        onContextMenu={(event) => {
+          mapContextMenuHandler(event);
+          event.preventDefault();
+        }}
+      >
         <MapHeatmap
           currentMap={currentMap}
           markers={[marker]}
@@ -112,7 +134,28 @@ describe("MapHeatmap shared hover surface", () => {
     vi.useFakeTimers();
     fireEvent.mouseLeave(screen.getByTestId("map-surface"));
     fireEvent.mouseEnter(tooltip);
-    fireEvent.wheel(tooltip, { deltaY: 120 });
+
+    // The portal is physically in document.body but remains in the map's React
+    // tree. Its interaction events must not reach map handlers, whose wheel,
+    // mouse, and context-menu behavior can prevent defaults or start a drag.
+    const wheelEvent = new WheelEvent("wheel", {
+      bubbles: true,
+      cancelable: true,
+      deltaY: 120,
+    });
+    fireEvent(tooltip, wheelEvent);
+    fireEvent.mouseDown(tooltip, { button: 0 });
+    fireEvent.pointerDown(tooltip);
+    fireEvent.click(tooltip);
+    fireEvent.contextMenu(tooltip);
+
+    expect(mapWheelHandler).not.toHaveBeenCalled();
+    expect(mapMouseDownHandler).not.toHaveBeenCalled();
+    expect(mapPointerDownHandler).not.toHaveBeenCalled();
+    expect(mapClickHandler).not.toHaveBeenCalled();
+    expect(mapContextMenuHandler).not.toHaveBeenCalled();
+    expect(wheelEvent.defaultPrevented).toBe(false);
+
     act(() => vi.advanceTimersByTime(400));
     expect(screen.getByTestId("quest-heatmap-tooltip")).toBeInTheDocument();
 
