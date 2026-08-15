@@ -5,7 +5,8 @@ import {
   getHeatmapCanvasPoint,
   getQuestHeatmapTooltipEntries,
   getQuestHeatmapProgress,
-  HEATMAP_FOOTPRINT_RADIUS,
+  getQuestIdsWithVisibleHeatmapAlpha,
+  HEATMAP_INTENSITY,
 } from "./questHeatmapTooltip";
 
 const quest = (id: number, name: string, current = 0, max = 1): Quest =>
@@ -33,21 +34,26 @@ const marker = (questId: number, questStepId = questId * 10): MapMarker =>
   }) as MapMarker;
 
 describe("quest heatmap tooltip", () => {
-  it("includes every quest whose heat footprint contributes, including nearby overlap", () => {
+  it("includes every quest with sampled raster alpha and no zero-alpha quest", () => {
     const firstMarker = marker(1);
     const duplicateFirstMarker = marker(1);
     const secondMarker = marker(2);
-    const overlappingThirdMarker = marker(3);
+    const zeroAlphaMarker = marker(3);
     const quests = [
       quest(1, "First quest", 2, 5),
       quest(2, "Second quest", 4, 8),
-      quest(
-        3,
-        "A very long quest title that is intentionally retained in full",
-        1,
-        2,
-      ),
+      quest(3, "No visible contribution", 1, 2),
     ];
+    // A 50% centre alpha preserves the previous clearly visible red zone;
+    // contributor masks sample this same raster instead of a larger estimate.
+    expect(HEATMAP_INTENSITY).toBe(0.5);
+    const contributorIds = getQuestIdsWithVisibleHeatmapAlpha(
+      new Map([
+        [1, 128],
+        [2, 1],
+        [3, 0],
+      ]),
+    );
 
     expect(
       getQuestHeatmapTooltipEntries(
@@ -55,23 +61,15 @@ describe("quest heatmap tooltip", () => {
           { marker: firstMarker, x: 100, y: 100 },
           { marker: duplicateFirstMarker, x: 102, y: 99 },
           { marker: secondMarker, x: 101, y: 101 },
-          {
-            marker: overlappingThirdMarker,
-            x: 100 + HEATMAP_FOOTPRINT_RADIUS - 1,
-            y: 100,
-          },
+          { marker: zeroAlphaMarker, x: 100, y: 100 },
         ],
         { x: 100, y: 100 },
         quests,
+        contributorIds,
       ),
     ).toEqual([
       { questId: 1, title: "First quest", progress: "2/5" },
       { questId: 2, title: "Second quest", progress: "4/8" },
-      {
-        questId: 3,
-        title: "A very long quest title that is intentionally retained in full",
-        progress: "1/2",
-      },
     ]);
 
     const progressedQuests = [
@@ -87,6 +85,7 @@ describe("quest heatmap tooltip", () => {
         [{ marker: firstMarker, x: 100, y: 100 }],
         { x: 100, y: 100 },
         progressedQuests,
+        new Set([1]),
       ),
     ).toEqual([{ questId: 1, title: "First quest", progress: "3/5" }]);
   });
@@ -120,6 +119,7 @@ describe("quest heatmap tooltip", () => {
         ],
         { x: 100, y: 100 },
         [multiStepQuest],
+        new Set([1]),
       ),
     ).toEqual([{ questId: 1, title: "Multi-step quest", progress: "6/10" }]);
     expect(getQuestHeatmapProgress(multiStepQuest, marker(1, 11))).toBe("6/10");

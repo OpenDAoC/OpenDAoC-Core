@@ -41,6 +41,7 @@ export function applyQuestProgressUpdate(
       // quest currently has no markers) and must not be merged with the old
       // set, which would leave the previous step's cloud on the map.
       markers: update.markers ?? [],
+      markersAreAuthoritative: true,
       steps: quest.steps.map((step) => {
         const updatedStep = stepUpdates.get(step.id);
         if (!updatedStep) return step;

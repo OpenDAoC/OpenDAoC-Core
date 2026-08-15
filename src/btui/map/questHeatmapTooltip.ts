@@ -24,10 +24,12 @@ export interface QuestHeatmapTooltipEntry {
   progress: string;
 }
 
-// Keep the rendered heatmap and its deterministic quest association in sync.
+// The visible heatmap and its contributor masks use this same radial stamp.
+// There is deliberately no post-process blur: blurring the alpha channel made
+// the centre of an isolated objective almost transparent and made geometric
+// hover association diverge from the raster that was actually displayed.
 export const HEATMAP_RADIUS = 25;
-export const HEATMAP_BLUR_RADIUS = 50;
-export const HEATMAP_FOOTPRINT_RADIUS = HEATMAP_RADIUS + HEATMAP_BLUR_RADIUS;
+export const HEATMAP_INTENSITY = 0.5;
 export const HEATMAP_ALPHA_THRESHOLD = 0;
 
 /**
@@ -54,6 +56,20 @@ export const getHeatmapCanvasPoint = (
 
   return { x, y };
 };
+
+/**
+ * Keeps contributor inclusion tied to the alpha sampled from each quest's
+ * backing-store mask. An alpha of zero is not a visible contribution; every
+ * non-zero raster contribution is retained.
+ */
+export const getQuestIdsWithVisibleHeatmapAlpha = (
+  alphaByQuestId: ReadonlyMap<number, number>,
+): Set<number> =>
+  new Set(
+    [...alphaByQuestId].flatMap(([questId, alpha]) =>
+      alpha > HEATMAP_ALPHA_THRESHOLD ? [questId] : [],
+    ),
+  );
 
 const getProgressStep = (
   quest: Quest,
@@ -84,14 +100,15 @@ export const getQuestHeatmapProgress = (
 };
 
 /**
- * Returns each quest whose rendered heat footprint can contribute to a point.
- * A quest may have several markers in that footprint; its closest one determines
- * the step-specific progress shown in the single deduplicated tooltip entry.
+ * Returns every quest whose per-quest heatmap mask contributes at the hovered
+ * backing-store pixel. Multiple markers for a quest collapse to its nearest
+ * contributor, with source order breaking equal-distance ties deterministically.
  */
 export const getQuestHeatmapTooltipEntries = (
   markerPoints: HeatmapMarkerPoint[],
   hoveredPoint: HeatmapPoint,
   quests: Quest[],
+  contributingQuestIds: ReadonlySet<number>,
 ): QuestHeatmapTooltipEntry[] => {
   const questsById = new Map(quests.map((quest) => [quest.id, quest]));
   const nearestMarkerByQuestId = new Map<
@@ -102,19 +119,17 @@ export const getQuestHeatmapTooltipEntries = (
   markerPoints.forEach(({ marker, x, y }, order) => {
     const questId = marker.questId;
     const quest = questId == null ? undefined : questsById.get(questId);
-    const distance = Math.hypot(x - hoveredPoint.x, y - hoveredPoint.y);
-    // stackBlur spreads each radial point through a square box. The marker
-    // contributes precisely when that box intersects the original radial disk.
-    const footprintDistance = Math.hypot(
-      Math.max(0, Math.abs(x - hoveredPoint.x) - HEATMAP_BLUR_RADIUS),
-      Math.max(0, Math.abs(y - hoveredPoint.y) - HEATMAP_BLUR_RADIUS),
-    );
-    if (!quest || footprintDistance > HEATMAP_RADIUS) {
+    if (!quest || !contributingQuestIds.has(quest.id)) {
       return;
     }
 
+    const distance = Math.hypot(x - hoveredPoint.x, y - hoveredPoint.y);
     const existing = nearestMarkerByQuestId.get(quest.id);
-    if (!existing || distance < existing.distance) {
+    if (
+      !existing ||
+      distance < existing.distance ||
+      (distance === existing.distance && order < existing.order)
+    ) {
       nearestMarkerByQuestId.set(quest.id, { marker, distance, order });
     }
   });

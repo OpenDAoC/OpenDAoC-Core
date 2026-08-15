@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+
+import { applyQuestProgressUpdate } from "../../hooks/useGetQuests";
+import type { Quest } from "../../models/Quest";
+import { QuestMarkerRequestTracker } from "./useQuestLogic";
+
+const baseQuest = (): Quest =>
+  ({
+    id: 7,
+    name: "Quest",
+    currentStepId: 10,
+    markers: [{ id: "old-marker" }],
+    steps: [
+      {
+        id: 10,
+        description: "Find the objective",
+        current: 0,
+        max: 1,
+        isActive: true,
+      },
+    ],
+  }) as Quest;
+
+describe("quest marker authority", () => {
+  it("keeps an empty live marker replacement authoritative", () => {
+    const updated = applyQuestProgressUpdate([baseQuest()], {
+      questId: 7,
+      currentStepId: 11,
+      activeStepIds: [],
+      isComplete: false,
+      steps: [],
+      markers: [],
+    });
+
+    expect(updated?.[0].markers).toEqual([]);
+    expect(updated?.[0].markersAreAuthoritative).toBe(true);
+  });
+
+  it("invalidates obsolete marker requests when a newer source arrives", () => {
+    const tracker = new QuestMarkerRequestTracker();
+    const firstRequest = tracker.advance(7, "cached-step-10", false);
+    expect(firstRequest.shouldFetch).toBe(true);
+    expect(tracker.isCurrentFetch(7, firstRequest.version)).toBe(true);
+
+    // An empty live replacement is still a new, authoritative source.
+    tracker.advance(7, "live-step-11-empty-markers", true);
+    expect(tracker.isCurrentFetch(7, firstRequest.version)).toBe(false);
+
+    const secondRequest = tracker.advance(7, "cached-step-12", false);
+    expect(secondRequest.shouldFetch).toBe(true);
+    expect(tracker.isCurrentFetch(7, firstRequest.version)).toBe(false);
+    expect(tracker.isCurrentFetch(7, secondRequest.version)).toBe(true);
+  });
+});

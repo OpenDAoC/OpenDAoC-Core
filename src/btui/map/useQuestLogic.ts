@@ -20,6 +20,60 @@ interface UseQuestLogicProps {
   setOverrideMapZone: (zone: MapZone | undefined) => void;
 }
 
+interface QuestMarkerSourceVersion {
+  signature: string;
+  version: number;
+  authoritative: boolean;
+  requestStarted: boolean;
+}
+
+// A marker response has no server revision. Tie it to the exact quest state
+// that requested it, so an older response cannot replace a newer live update.
+export class QuestMarkerRequestTracker {
+  private nextVersion = 0;
+  private versions = new Map<number, QuestMarkerSourceVersion>();
+
+  observe(questId: number, signature: string, authoritative: boolean) {
+    const existing = this.versions.get(questId);
+    if (
+      existing &&
+      existing.signature === signature &&
+      existing.authoritative === authoritative
+    ) {
+      return existing;
+    }
+
+    const source = {
+      signature,
+      version: ++this.nextVersion,
+      authoritative,
+      requestStarted: false,
+    };
+    this.versions.set(questId, source);
+    return source;
+  }
+
+  advance(questId: number, signature: string, authoritative: boolean) {
+    const current = this.observe(questId, signature, authoritative);
+    if (current.authoritative || current.requestStarted) {
+      return { version: current.version, shouldFetch: false };
+    }
+
+    current.requestStarted = true;
+    return { version: current.version, shouldFetch: true };
+  }
+
+  isCurrentFetch(questId: number, version: number) {
+    const current = this.versions.get(questId);
+    return (
+      !!current &&
+      current.version === version &&
+      !current.authoritative &&
+      current.requestStarted
+    );
+  }
+}
+
 export const useQuestLogic = ({
   quests,
   onlyShowMyQuests,
@@ -304,14 +358,10 @@ export const useQuestLogic = ({
   }, [heatmapQuestIds, selectedQuestId]);
 
   // Markers describe the objectives of the step a quest is on, so a cached set
-  // is only good until the player advances that quest. currentStepId alone
-  // isn't a reliable change signal - some quests report progress on steps
-  // other than the one currentStepId points at - so the key covers every
-  // step's own progress fields too.
-  const getQuestProgressSignature = (quest: Quest | undefined) => {
-    if (!quest) {
-      return undefined;
-    }
+  // is only good until the player advances that quest. A live progress update
+  // also makes its markers authoritative, including a meaningful empty array.
+  const getQuestMarkerSourceSignature = (quest: Quest | undefined) => {
+    if (!quest) return "missing";
 
     const stepsSignature = quest.steps
       .map(
@@ -319,37 +369,93 @@ export const useQuestLogic = ({
           `${step.id}:${step.current}/${step.max}:${step.isComplete ? 1 : 0}:${step.isActive ? 1 : 0}`,
       )
       .join("|");
+    const markersSignature = (quest.markers ?? [])
+      .map(
+        (marker) =>
+          `${marker.id}:${marker.questStepId ?? ""}:${marker.zoneId ?? ""}:${marker.x ?? ""}:${marker.y ?? ""}:${marker.type ?? ""}`,
+      )
+      .join("|");
 
-    return `${quest.currentStepId}#${stepsSignature}`;
+    return `${quest.currentStepId}#${stepsSignature}#${quest.markersAreAuthoritative ? "live" : "cached"}#${markersSignature}`;
   };
 
-  const fetchedStepIdByQuestIdRef = useRef<Record<number, string | undefined>>(
-    {},
-  );
+  const markerRequestTrackerRef = useRef(new QuestMarkerRequestTracker());
+  const [
+    pendingMarkerRequestVersionByQuestId,
+    setPendingMarkerRequestVersionByQuestId,
+  ] = useState<Record<number, number | undefined>>({});
   useEffect(() => {
-    for (const questId of questIdsNeedingMarkers) {
-      const currentStepId = getQuestProgressSignature(
-        quests?.find((quest) => quest.id === questId),
+    // Observe all quest updates, not only currently selected/toggled quests:
+    // a response that resolves after a quest was hidden must still be stale if
+    // that quest received a newer progress or marker replacement in between.
+    for (const quest of quests ?? []) {
+      markerRequestTrackerRef.current.observe(
+        quest.id,
+        getQuestMarkerSourceSignature(quest),
+        quest.markersAreAuthoritative === true,
       );
-      if (
-        questId in fetchedStepIdByQuestIdRef.current &&
-        fetchedStepIdByQuestIdRef.current[questId] === currentStepId
-      ) {
+    }
+
+    for (const questId of questIdsNeedingMarkers) {
+      const quest = quests?.find((candidate) => candidate.id === questId);
+      const authoritative = quest?.markersAreAuthoritative === true;
+      const { version, shouldFetch } = markerRequestTrackerRef.current.advance(
+        questId,
+        getQuestMarkerSourceSignature(quest),
+        authoritative,
+      );
+
+      if (!shouldFetch) {
+        // A live empty marker replacement must immediately suppress any old
+        // fetched cloud, and it invalidates an older response by version.
+        setPendingMarkerRequestVersionByQuestId((previous) => {
+          if (previous[questId] === undefined) return previous;
+          const next = { ...previous };
+          delete next[questId];
+          return next;
+        });
         continue;
       }
 
-      fetchedStepIdByQuestIdRef.current[questId] = currentStepId;
+      setPendingMarkerRequestVersionByQuestId((previous) => ({
+        ...previous,
+        [questId]: version,
+      }));
       getQuestMapMarkers(questId)
         .then((data) => {
-          setQuestMarkersByQuestId((prev) => ({
-            ...prev,
+          if (
+            !markerRequestTrackerRef.current.isCurrentFetch(questId, version)
+          ) {
+            return;
+          }
+          setQuestMarkersByQuestId((previous) => ({
+            ...previous,
             [questId]: data?.markers ?? [],
           }));
+          setPendingMarkerRequestVersionByQuestId((previous) => {
+            if (previous[questId] !== version) return previous;
+            const next = { ...previous };
+            delete next[questId];
+            return next;
+          });
         })
         .catch((error) => {
+          if (
+            !markerRequestTrackerRef.current.isCurrentFetch(questId, version)
+          ) {
+            return;
+          }
           console.error("[Map] Error fetching quest markers", error);
-          delete fetchedStepIdByQuestIdRef.current[questId];
-          setQuestMarkersByQuestId((prev) => ({ ...prev, [questId]: [] }));
+          setQuestMarkersByQuestId((previous) => ({
+            ...previous,
+            [questId]: [],
+          }));
+          setPendingMarkerRequestVersionByQuestId((previous) => {
+            if (previous[questId] !== version) return previous;
+            const next = { ...previous };
+            delete next[questId];
+            return next;
+          });
         });
     }
   }, [questIdsNeedingMarkers, quests]);
@@ -384,13 +490,19 @@ export const useQuestLogic = ({
     const markers: MapMarker[] = [];
 
     for (const questId of heatmapQuestIds) {
-      // quest.markers is replaced wholesale by every QuestProgressUpdated push
-      // (see applyQuestProgressUpdate), so it always reflects only the goals
-      // that are currently active - no per-step filtering needed here.
       const quest = quests?.find((a) => a.id === questId);
       const questScopedMarkers = (quest?.markers ?? []).filter(
         (marker) => marker.type === MapMarkerType.QuestStepGoal,
       );
+      if (quest?.markersAreAuthoritative) {
+        // QuestProgressUpdated replaces markers wholesale. In particular, an
+        // empty live set means this quest currently has no red zone.
+        markers.push(
+          ...questScopedMarkers.map((marker) => ({ ...marker, questId })),
+        );
+        continue;
+      }
+
       if (questScopedMarkers.length > 0) {
         markers.push(
           ...questScopedMarkers.map((marker) => ({ ...marker, questId })),
@@ -398,9 +510,12 @@ export const useQuestLogic = ({
         continue;
       }
 
-      // Nothing embedded on the quest yet (e.g. its heatmap was toggled on
-      // before any progress push arrived) - fall back to the separate
-      // per-quest marker lookup.
+      // Hide an old fetched cloud while the current quest state is being
+      // resolved instead of briefly drawing a previous objective's heatmap.
+      if (pendingMarkerRequestVersionByQuestId[questId] !== undefined) {
+        continue;
+      }
+
       const fetchedMarkers = questMarkersByQuestId[questId];
       if (fetchedMarkers && fetchedMarkers.length > 0) {
         markers.push(
@@ -410,7 +525,12 @@ export const useQuestLogic = ({
     }
 
     return markers;
-  }, [heatmapQuestIds, questMarkersByQuestId, quests]);
+  }, [
+    heatmapQuestIds,
+    pendingMarkerRequestVersionByQuestId,
+    questMarkersByQuestId,
+    quests,
+  ]);
 
   const heatmapQuests = useMemo(
     () =>
