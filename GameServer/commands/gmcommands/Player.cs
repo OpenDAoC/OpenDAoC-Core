@@ -2506,6 +2506,7 @@ namespace DOL.GS.Commands
             target.RemoveAllSpecs();
             target.RemoveAllSpellLines();
             target.styleComponent.RemoveAllStyles();
+            target.styleComponent.AutomaticBackupStyleMap?.Clear();
 
             //reset before, and after changing the class.
             target.Reset();
@@ -2523,10 +2524,13 @@ namespace DOL.GS.Commands
             // Reset multi spec settings
             if (target is BTPlayer btTarget)
             {
+                btTarget.DBCharacter.AutomaticBackupStyles = string.Empty;
+
                 foreach (DBSpec spec in btTarget.Specs)
                 {
                     spec.SerializedSpecs = btTarget.DBCharacter.SerializedSpecs;
                     spec.SerializedRealmAbilities = btTarget.DBCharacter.SerializedRealmAbilities;
+                    spec.AutomaticBackupStyles = string.Empty;
                     spec.Dirty = true;
                 }
             }

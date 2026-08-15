@@ -1906,6 +1906,7 @@ namespace DOL.GS
                             DOLCharacters_ID = this.DBCharacter.ObjectId,
                             SerializedSpecs = this.DBCharacter.SerializedSpecs,
                             SerializedRealmAbilities = this.DBCharacter.SerializedRealmAbilities,
+                            AutomaticBackupStyles = this.DBCharacter.AutomaticBackupStyles ?? string.Empty,
                             Active = true,
                             SpecId = 1,
                         };
@@ -1917,6 +1918,7 @@ namespace DOL.GS
                             DOLCharacters_ID = this.DBCharacter.ObjectId,
                             SerializedSpecs = resetSerializedSpec,
                             SerializedRealmAbilities = "",
+                            AutomaticBackupStyles = string.Empty,
                             Active = false,
                             SpecId = 2,
                         };
@@ -1924,6 +1926,21 @@ namespace DOL.GS
                         _specs.Add(spec1);
                         _specs.Add(spec2);
                         GameServer.Database.AddObject(_specs);
+                    }
+                    else
+                    {
+                        // Rows written before automatic backup styles became per spec swap have no value yet.
+                        // A null column means "never set", so seed it with the character wide map to avoid losing it.
+                        for (int i = 0; i < _specs.Count; i++)
+                        {
+                            DBSpec spec = _specs[i];
+
+                            if (spec.AutomaticBackupStyles != null)
+                                continue;
+
+                            spec.AutomaticBackupStyles = this.DBCharacter.AutomaticBackupStyles ?? string.Empty;
+                            spec.Dirty = true;
+                        }
                     }
                 }
 
@@ -2048,11 +2065,14 @@ namespace DOL.GS
          */
         public void SaveIntoSpecs(string sp, string sra)
         {
+            string backupStyles = styleComponent is PlayerStyleComponent playerStyleComponent ? playerStyleComponent.SerializeAutomaticBackupStyles() : string.Empty;
+
             DBSpec currentSpec = Specs.FirstOrDefault(s => s.SpecId == SpecIdBeforeSwitching);
             if (currentSpec != null)
             {
                 currentSpec.SerializedSpecs = sp;
                 currentSpec.SerializedRealmAbilities = sra;
+                currentSpec.AutomaticBackupStyles = backupStyles;
                 currentSpec.Dirty = true;
                 GameServer.Database.SaveObject(this.Specs);
 
@@ -2060,6 +2080,7 @@ namespace DOL.GS
                 {
                     DBCharacter.SerializedSpecs = sp;
                     DBCharacter.SerializedRealmAbilities = sra;
+                    DBCharacter.AutomaticBackupStyles = backupStyles;
                     return;
                 }
                 else // we're swapping
@@ -2069,6 +2090,7 @@ namespace DOL.GS
                     {
                         DBCharacter.SerializedSpecs = currentSpec.SerializedSpecs;
                         DBCharacter.SerializedRealmAbilities = currentSpec.SerializedRealmAbilities;
+                        DBCharacter.AutomaticBackupStyles = currentSpec.AutomaticBackupStyles ?? string.Empty;
                     }
 
                     return;
@@ -2078,6 +2100,7 @@ namespace DOL.GS
             // if anything unexpected happens, just save into the DB
             DBCharacter.SerializedSpecs = sp;
             DBCharacter.SerializedRealmAbilities = sra;
+            DBCharacter.AutomaticBackupStyles = backupStyles;
         }
 
         //yesss lets write some lazy code
