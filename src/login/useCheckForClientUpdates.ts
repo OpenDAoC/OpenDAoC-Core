@@ -73,6 +73,7 @@ const CLIENT_OFFLINE_ERROR_MESSAGE = `Your internet connection appears to be off
 const CLIENT_TIMEOUT_ERROR_MESSAGE = `The connection to the game file server timed out. ${CLIENT_CONNECTION_GUIDANCE}`;
 const CLIENT_CONNECTION_RESET_ERROR_MESSAGE = `The connection to the game file server was interrupted. ${CLIENT_CONNECTION_GUIDANCE}`;
 const CLIENT_GENERIC_CONNECTION_ERROR_MESSAGE = `Could not connect to the game file servers. ${CLIENT_CONNECTION_GUIDANCE}`;
+const PATCH_SCAN_PERCENT = 25;
 
 export function formatClientUpdateError(error: unknown): string {
   const message =
@@ -187,17 +188,36 @@ export function useCheckForClientUpdates() {
       const totalFiles =
         progress.phase === "manifests" ? 0 : (progress.totalFiles ?? 0);
 
-      setLiveClientPreflight((previous) => ({
-        ...previous,
-        status: "checking",
-        error: "",
-        phase: progress.phase === "manifests" ? "preparing" : "verifying",
-        checkedFiles,
-        totalFiles,
-        currentFile:
-          progress.currentFile ||
-          (progress.phase === "manifests" ? "Preparing..." : ""),
-      }));
+      const terminal =
+        progress.phase === "verifying" &&
+        progress.totalFiles > 0 &&
+        progress.checkedFiles >= progress.totalFiles;
+
+      setLiveClientPreflight((previous) => {
+        // The terminal progress notification and the invoke() response use
+        // separate Electron IPC deliveries. The notification can arrive
+        // after checkLiveClient has already applied the completed result;
+        // never regress a terminal state back to "checking" in that case.
+        if (
+          terminal &&
+          (previous.status === "ready" ||
+            previous.status === "needs_install" ||
+            previous.status === "error")
+        )
+          return previous;
+
+        return {
+          ...previous,
+          status: "checking",
+          error: "",
+          phase: progress.phase === "manifests" ? "preparing" : "verifying",
+          checkedFiles,
+          totalFiles,
+          currentFile:
+            progress.currentFile ||
+            (progress.phase === "manifests" ? "Preparing..." : ""),
+        };
+      });
     },
   );
 
@@ -296,6 +316,8 @@ export function useCheckForClientUpdates() {
     let currentFileBytes = 0;
     let plannedFiles = 0;
     let activeStage: "installing" | "patching" = "installing";
+    let patchScanPercent = 0;
+    let patchDownloadsStarted = false;
 
     const patchPercent = (downloadedBytes = 0): number => {
       if (totalBytes > 0) {
@@ -310,12 +332,22 @@ export function useCheckForClientUpdates() {
     // Installing/launching can combine live files and Blackthorn files into
     // two stages. Repairing is deliberately live-client-only, so its live
     // download stage is the complete 0-100% operation.
-    const overallPercent = (stagePercent = patchPercent()): number =>
-      operation === "repairing"
-        ? stagePercent
-        : activeStage === "patching"
-          ? 50 + Math.floor(stagePercent / 2)
-          : Math.floor(stagePercent / 2);
+    const overallPercent = (stagePercent = patchPercent()): number => {
+      if (operation === "repairing") return stagePercent;
+      if (activeStage !== "patching") return Math.floor(stagePercent / 2);
+
+      // Patching has two distinct phases: first the launcher scans the
+      // manifest, then it downloads the files that need replacing. Keep the
+      // scan visible instead of making the button appear frozen at 50%.
+      if (!patchDownloadsStarted)
+        return 50 + Math.floor((patchScanPercent * PATCH_SCAN_PERCENT) / 100);
+
+      return (
+        50 +
+        PATCH_SCAN_PERCENT +
+        Math.floor((stagePercent * (50 - PATCH_SCAN_PERCENT)) / 100)
+      );
+    };
 
     onEvent.onmessage = (message) => {
       if (message.event === "stage") {
@@ -326,6 +358,8 @@ export function useCheckForClientUpdates() {
         totalFiles = 0;
         totalBytes = 0;
         plannedFiles = 0;
+        patchScanPercent = 0;
+        patchDownloadsStarted = false;
         setClientUpdateState((previous) => ({
           ...previous,
           // The Installing stage begins with live-file verification. Keep the
@@ -365,11 +399,20 @@ export function useCheckForClientUpdates() {
         });
       } else if (message.event === "scanning") {
         activeStage = "patching";
+        patchScanPercent =
+          message.data.total > 0
+            ? Math.min(
+                100,
+                Math.floor(
+                  (message.data.fileNumber / message.data.total) * 100,
+                ),
+              )
+            : 0;
         setClientUpdateState({
           status: "patching",
           operation,
-          stage: "Patching",
-          percent: 50,
+          stage: "Scanning Files",
+          percent: overallPercent(0),
           currentFile: message.data.file,
           fileNumber: message.data.fileNumber,
           total: message.data.total,
@@ -378,10 +421,12 @@ export function useCheckForClientUpdates() {
         plannedFiles = message.data.files;
         totalFiles = message.data.files;
         totalBytes = message.data.totalBytes;
-        if (activeStage === "patching" && message.data.files === 0) {
+        if (activeStage === "patching") {
+          patchDownloadsStarted = message.data.files > 0;
           setClientUpdateState((previous) => ({
             ...previous,
-            percent: 100,
+            stage: message.data.files > 0 ? "Patching" : previous.stage,
+            percent: message.data.files === 0 ? 100 : overallPercent(0),
             currentFile: "",
           }));
         }

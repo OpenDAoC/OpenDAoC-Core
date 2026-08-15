@@ -1573,17 +1573,20 @@ export function LoggedInView({
                       <ProgressAction
                         key="patching-progress"
                         label={
-                          activeUpdateProgress.stage === "Preparing" ||
-                          activeUpdateProgress.stage === "Verifying Files"
-                            ? "Verifying Files"
-                            : activeUpdateProgress.operation === "repairing" ||
-                                (activeUpdateProgress.operation ===
-                                  "entering-realm" &&
-                                  activeUpdateProgress.stage === "Installing")
-                              ? "Repairing"
-                              : activeUpdateProgress.stage === "Installing"
-                                ? "Installing"
-                                : "Patching"
+                          activeUpdateProgress.stage === "Scanning Files"
+                            ? "Scanning Files"
+                            : activeUpdateProgress.stage === "Preparing" ||
+                                activeUpdateProgress.stage === "Verifying Files"
+                              ? "Verifying Files"
+                              : activeUpdateProgress.operation ===
+                                    "repairing" ||
+                                  (activeUpdateProgress.operation ===
+                                    "entering-realm" &&
+                                    activeUpdateProgress.stage === "Installing")
+                                ? "Repairing"
+                                : activeUpdateProgress.stage === "Installing"
+                                  ? "Installing"
+                                  : "Patching"
                         }
                         percent={
                           isNaN(activeUpdateProgress.percent)

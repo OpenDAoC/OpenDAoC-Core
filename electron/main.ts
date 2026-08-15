@@ -263,13 +263,23 @@ function installIpc(): void {
     const window = trustedSender(event);
     switch (request.action) {
       case "close":
-        setTimeout(() => window.close(), 50);
+        if (
+          getWindowLabel(window) === "launcher" &&
+          getGameActivity() === "running"
+        )
+          hideLauncherForGame();
+        else setTimeout(() => window.close(), 50);
         break;
       case "destroy":
         setTimeout(() => window.destroy(), 50);
         break;
       case "minimize":
-        window.minimize();
+        if (
+          getWindowLabel(window) === "launcher" &&
+          getGameActivity() === "running"
+        )
+          hideLauncherForGame();
+        else window.minimize();
         break;
       case "maximize":
         window.maximize();
@@ -1468,10 +1478,7 @@ function createTray(iconPath: string): Tray {
     Menu.buildFromTemplate([
       {
         label: "Open Blackthorn Launcher",
-        click: () => {
-          getWindow("launcher")?.show();
-          getWindow("launcher")?.focus();
-        },
+        click: showLauncherFromTray,
       },
       {
         label: "Open Launcher Logs",
@@ -1481,10 +1488,8 @@ function createTray(iconPath: string): Tray {
       { label: "Quit", click: () => app.quit() },
     ]),
   );
-  tray.on("double-click", () => {
-    getWindow("launcher")?.show();
-    getWindow("launcher")?.focus();
-  });
+  tray.on("click", showLauncherFromTray);
+  tray.on("double-click", showLauncherFromTray);
   return tray;
 }
 
@@ -1496,6 +1501,7 @@ let stopRendererGameActivityListener: (() => void) | undefined;
 let launcherHiddenForGame = false;
 let launcherManagedGame = false;
 let wakeGameActivityMonitor: (() => void) | undefined;
+let appQuitRequested = false;
 
 function setManagedGameActivity(active: boolean): void {
   launcherManagedGame = active;
@@ -1504,12 +1510,23 @@ function setManagedGameActivity(active: boolean): void {
 
 function hideLauncherForGame(): void {
   const launcher = getWindow("launcher");
-  if (!launcher || launcher.isDestroyed() || launcherHiddenForGame) return;
+  if (!launcher || launcher.isDestroyed()) return;
   launcherHiddenForGame = true;
   // Hide the window completely while DAoC is running. This removes it from
   // the taskbar and leaves the tray icon as the deliberate way back in.
   launcher.setSkipTaskbar(true);
   launcher.hide();
+}
+
+function showLauncherFromTray(): void {
+  const launcher = getWindow("launcher");
+  if (!launcher || launcher.isDestroyed()) return;
+  // A launcher opened from the tray is a normal desktop window again. The
+  // game may still be running, but the user explicitly asked to see it.
+  launcher.setSkipTaskbar(false);
+  if (launcher.isMinimized()) launcher.restore();
+  launcher.show();
+  launcher.focus();
 }
 
 function restoreLauncherAfterGame(): void {
@@ -1540,7 +1557,13 @@ void app
     registerCompatibilityCommands();
     await registerServiceCommands();
     const launcherIconPath = await materializeEmbeddedLauncherIcon();
-    createInitialWindows(launcherIconPath);
+    const { launcher } = createInitialWindows(launcherIconPath);
+    launcher.on("close", (event) => {
+      if (!appQuitRequested && getGameActivity() === "running") {
+        event.preventDefault();
+        hideLauncherForGame();
+      }
+    });
     tray = createTray(launcherIconPath);
     initializeUpdater();
     stopLauncherVisibilityListener = onGameActivityChanged(
@@ -1576,6 +1599,7 @@ void app
     app.exit(1);
   });
 app.on("before-quit", (event) => {
+  appQuitRequested = true;
   stopGameActivityMonitor?.();
   stopLauncherVisibilityListener?.();
   stopDiscordActivityListener?.();
@@ -1630,10 +1654,7 @@ app.on("before-quit", (event) => {
 });
 
 app.on("second-instance", () => {
-  const launcher = getWindow("launcher");
-  if (launcher?.isMinimized()) launcher.restore();
-  launcher?.show();
-  launcher?.focus();
+  showLauncherFromTray();
 });
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
