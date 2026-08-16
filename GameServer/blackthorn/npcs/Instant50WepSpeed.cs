@@ -74,7 +74,7 @@ public class Instant50WepSpeed : GameNPC
         }
 
         string normalized = NormalizeChoice(text);
-        if (!TryParseSpeed(normalized, out int selectedSpeed) || selectedSpeed < range.Min || selectedSpeed > range.Max || (selectedSpeed - range.Min) % 2 != 0)
+        if (!TryParseSpeed(normalized, out int selectedSpeed) || selectedSpeed < range.Min || selectedSpeed > range.Max)
             return false;
 
         if (!ReplaceWithUniqueSpeedItem(player, item, selectedSpeed))
@@ -96,7 +96,7 @@ public class Instant50WepSpeed : GameNPC
     private static void SendSpeedOptions(GamePlayer player, DbInventoryItem item, SpeedRange range)
     {
         StringBuilder options = new();
-        for (int speed = range.Min; speed <= range.Max; speed += 2)
+        for (int speed = range.Min; speed <= range.Max; speed++)
         {
             if (options.Length > 0)
                 options.Append(' ');
