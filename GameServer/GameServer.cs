@@ -781,11 +781,13 @@ namespace DOL.GS
             return GetPatchNotesSnapshot();
 		}
 
-		public bool ReloadPatchNotesFromDiscord(out string message)
+		public async Task<string> ReloadPatchNotesFromDiscordAsync()
 		{
-			DiscordPatchNotesResult result = GameLoopAsyncHelper.GetResult(RefreshPatchNotesFromDiscordAsync(reason: "GM /notes", cancellationToken: _patchNotesShutdownTokenSource.Token));
-			message = result.Success ? result.Message : $"{result.Message} Showing cached patch notes.";
-			return result.Success;
+			DiscordPatchNotesResult result = await RefreshPatchNotesFromDiscordAsync(
+				reason: "GM /notes",
+				cancellationToken: _patchNotesShutdownTokenSource.Token);
+
+			return result.Success ? result.Message : $"{result.Message} Showing cached patch notes.";
 		}
 
 		public bool ReloadPatchNotesFile(out string message)

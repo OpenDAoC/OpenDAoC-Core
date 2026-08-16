@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.GS.PacketHandler;
 
@@ -23,16 +24,37 @@ namespace DOL.GS.Commands
             //if (client.Account.PrivLevel > (uint)ePrivLevel.Player)
             {
                 bool loadLocalFile = args.Length > 1 && args[1].Equals("local", StringComparison.OrdinalIgnoreCase);
-                string message;
 
                 if (loadLocalFile)
-                    GameServer.Instance.ReloadPatchNotesFile(out message);
+                {
+                    GameServer.Instance.ReloadPatchNotesFile(out string message);
+                    DisplayMessage(client, message);
+                    SendPatchNotesWindow(client.Player);
+                }
                 else
-                    GameServer.Instance.ReloadPatchNotesFromDiscord(out message);
+                {
+                    _ = ReloadPatchNotesFromDiscordAsync(client);
+                }
+            }
+        }
 
-                DisplayMessage(client, message);
+        private async Task ReloadPatchNotesFromDiscordAsync(GameClient client)
+        {
+            string message;
+
+            try
+            {
+                message = await GameServer.Instance.ReloadPatchNotesFromDiscordAsync();
+            }
+            catch (Exception exception)
+            {
+                message = $"Could not refresh patch notes: {exception.Message} Showing cached patch notes.";
             }
 
+            if (client?.Player == null)
+                return;
+
+            DisplayMessage(client, message);
             SendPatchNotesWindow(client.Player);
         }
 
