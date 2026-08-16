@@ -7,4 +7,9 @@
       <say-to-player target="event-player">i love kebap</say-to-player>
     </actions>
   </on-interact>
+  <cue id="cue-1">
+    <repeat every="1000">
+      <play-effect effectId="101" target="self" radius="4096" />
+    </repeat>
+  </cue>
 </npc>
