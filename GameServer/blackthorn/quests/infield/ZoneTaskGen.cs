@@ -1583,7 +1583,7 @@ namespace Blackthorn.GS
 
             List<DbItemTemplate> optionalItemRewards = isAreaQuest
                 ? new List<DbItemTemplate>()
-                : BuildOptionalItemRewards(stages[stages.Count - 1].Target);
+                : BuildOptionalItemRewards(stages[stages.Count - 1].Target, recommendedLevel);
             if (optionalItemRewards.Count > 0)
             {
                 dbQuest.NumberOfOptionalRewards = 1;
@@ -1739,7 +1739,7 @@ namespace Blackthorn.GS
             return moneyCount;
         }
 
-        private static List<DbItemTemplate> BuildOptionalItemRewards(GameNPC target)
+        private static List<DbItemTemplate> BuildOptionalItemRewards(GameNPC target, int rewardLevel)
         {
             if (target == null)
             {
@@ -1764,7 +1764,7 @@ namespace Blackthorn.GS
                 .Where(item => item != null)
                 .ToList();
 
-            List<DbItemTemplate> rewards = QuestGenBase.GetQuestRewards(target, potentialStepEnemies, alchemyIngredients);
+            List<DbItemTemplate> rewards = QuestGenBase.GetQuestRewards(target, potentialStepEnemies, alchemyIngredients, rewardLevel);
             return rewards
                 .Where(item => item != null && !string.IsNullOrWhiteSpace(item.Id_nb))
                 .GroupBy(item => item.Id_nb)
