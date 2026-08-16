@@ -20,6 +20,71 @@ test("Linux module lookup selects the executable game1127.dll mapping", () => {
   assert.throws(() => findLinuxModuleBase("00400000-00401000 r-xp other"));
 });
 
+test("Linux siege patch restores the safety branch and installs a local tolerance cave", async () => {
+  const events: string[] = [];
+  const writes: { address: number; bytes: Uint8Array }[] = [];
+  const executableSize = 0x600000;
+  const executable = new Uint8Array(executableSize);
+  executable.fill(0xcc, 0x100, 0x140);
+  const values = new Map<number, Uint8Array>();
+  const imageBase = BASE - 0x1000;
+  const address = (virtualAddress: number) =>
+    imageBase + (virtualAddress - 0x00400000);
+  const put = (virtualAddress: number, bytes: number[]) =>
+    values.set(address(virtualAddress), Uint8Array.from(bytes));
+
+  put(0x0042f6ae, [0xeb, 0x5c]);
+  put(0x0042f66f, [0xd8, 0x05, 0x24, 0x76, 0x96, 0x00]);
+  put(0x0042f68d, [0xd8, 0x05, 0x24, 0x76, 0x96, 0x00]);
+  put(0x00465b71, [0xd9, 0xee, 0x50, 0xd9, 0x5d, 0xfc]);
+  const tolerance = new Uint8Array(4);
+  new DataView(tolerance.buffer).setFloat32(0, 256, true);
+  values.set(address(0x00967624), tolerance);
+  values.set(BASE + 0x3850f, Uint8Array.of(0x74));
+
+  const memory: LinuxProcessMemory = {
+    async signal(_pid, signal) {
+      events.push(signal);
+    },
+    async readMaps() {
+      return `${BASE.toString(16)}-${(BASE + executableSize).toString(16)} r-xp 00001000 08:01 1 /games/game1127.dll`;
+    },
+    async read(_pid, readAddress, length) {
+      if (readAddress === BASE && length === executableSize) return executable;
+      const value = values.get(readAddress);
+      if (!value || value.length < length)
+        throw new Error(
+          `unexpected read:${readAddress.toString(16)}:${length}`,
+        );
+      return value.slice(0, length);
+    },
+    async write(_pid, writeAddress, bytes) {
+      const copy = Uint8Array.from(bytes);
+      writes.push({ address: writeAddress, bytes: copy });
+      values.set(writeAddress, copy);
+    },
+  };
+
+  await new LinuxGamePatcher({ memory }).patchGame(PID, {
+    startupPatchApplied: true,
+  });
+
+  assert.deepEqual(values.get(address(0x0042f6ae)), Uint8Array.of(0x75, 0x5c));
+  assert.deepEqual(
+    values.get(address(0x0042f66f)),
+    new Uint8Array(6).fill(0x90),
+  );
+  assert.deepEqual(
+    values.get(address(0x0042f68d)),
+    new Uint8Array(6).fill(0x90),
+  );
+  assert.equal(values.get(address(0x00465b71))?.[0], 0xe9);
+  assert.ok(
+    writes.some(({ address: writeAddress }) => writeAddress === BASE + 0x100),
+  );
+  assert.deepEqual(events, ["SIGSTOP", "SIGCONT"]);
+});
+
 test("Linux patching stops for encryption, always resumes, then applies offset patches", async () => {
   const events: string[] = [];
   const scan = new Uint8Array(128);

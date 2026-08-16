@@ -1149,7 +1149,7 @@ async function registerServiceCommands(): Promise<void> {
       setGameActivity("running");
       await applyConfiguredNameplatePatch("attached to already-running game");
       hideLauncherForGame();
-      if (useCefInGame) {
+      if (cefEnabled) {
         const cefStatus = await withLauncherStage(
           "Starting the in-game UI runtime",
           () => handlers.startCefLifecycle(handlers.getToken()),
@@ -1181,7 +1181,7 @@ async function registerServiceCommands(): Promise<void> {
         );
       }
     }
-    if (useCefInGame) {
+    if (cefEnabled) {
       await withLauncherStage("Installing the in-game UI bridge", () =>
         installDevelopmentBridgeOverride(values[0]),
       );
@@ -1195,7 +1195,7 @@ async function registerServiceCommands(): Promise<void> {
     }
     let cefRuntime: string | undefined;
     let cefBridgeRegistryPath: string | undefined;
-    if (useCefInGame) {
+    if (cefEnabled) {
       const cefStatus = await withLauncherStage(
         "Starting the in-game UI runtime",
         () => handlers.startCefLifecycle(handlers.getToken()),
@@ -1372,7 +1372,7 @@ async function registerServiceCommands(): Promise<void> {
     return "Game started";
   });
   registerCommand("prepare_cef_runtime", async () => {
-    if (!cefActive() || !cefLifecycle) return { enabled: false };
+    if (!cefEnabled || !cefLifecycle) return { enabled: false };
     const runtime = await withLauncherStage(
       "Preparing the in-game UI runtime",
       () => handlers.prepareCefRuntime(),

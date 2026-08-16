@@ -10,6 +10,7 @@ import {
 } from "./game-patches.ts";
 import { applyNameplatePatch } from "./nameplate-patch.ts";
 import { applyNameplateTablePatch } from "./nameplate-table-patch.ts";
+import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
 import type { Win32Api } from "./win32-types.ts";
 
 const FIXED_GAME_IMAGE_BASE = 0x00400000n;
@@ -162,6 +163,11 @@ export async function launchWindowsGameSuspended(
     }
     await applyGameStartupBranding(api, process.processId, request.iconPath);
     applyClassicIconsDefaultPatch(api, process.processId);
+    try {
+      applySiegeVehiclePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+    } catch (error) {
+      console.warn("DAoC siege-vehicle collision patch failed", error);
+    }
     // The image is mapped before a suspended process is returned, but the
     // loader has not populated Toolhelp's module list yet. Client 1.127 is a
     // fixed-base 32-bit image, as required by the absolute startup patches.

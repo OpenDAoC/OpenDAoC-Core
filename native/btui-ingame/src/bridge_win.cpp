@@ -1445,6 +1445,7 @@ struct HitResult
 bool IsCloseButton(const HitResult& hit);
 bool IsMoveButton(const HitResult& hit);
 bool IsResizeGrip(const HitResult& hit);
+bool IsNativeResizeGrip(const HitResult& hit);
 
 // A passive, screen-sized surface: it spans the viewport, sits above every
 // other BTUI window, and never takes the mouse. Tooltips live in one so they
@@ -1908,12 +1909,13 @@ std::optional<HitResult> HitTest(POINT client)
         const HitResult hit = MakeHitResult(*window, {x, y});
         // Once a frame exists, transparent pixels pass through to the next
         // BTUI window (or DAoC). Before the first upload, use the rectangle so
-        // a freshly opened window does not leak its first click. Do not reserve
-        // invisible close/resize corners: some surfaces intentionally omit
-        // those controls, and their transparent corners must not block game
-        // dialogs beneath them.
+        // a freshly opened window does not leak its first click. A configured
+        // resize grip is the one intentional exception: its DOM hit area is
+        // transparent, so let the native resize path claim the corner before
+        // the page's fallback handler can reset a native-only scale change.
         btui::FrameView frame{};
         const bool has_frame = window->surface.AcquireLatest(frame);
+        const bool is_resize_grip = IsNativeResizeGrip(hit);
         if (has_frame && hit.relative.x >= 0 && hit.relative.y >= 0 &&
             static_cast<std::uint32_t>(hit.relative.x) < frame.width &&
             static_cast<std::uint32_t>(hit.relative.y) < frame.height)
@@ -1921,7 +1923,7 @@ std::optional<HitResult> HitTest(POINT client)
             const std::size_t alpha = static_cast<std::size_t>(hit.relative.y) *
                 frame.stride +
                 static_cast<std::size_t>(hit.relative.x) * 4U + 3U;
-            if (frame.pixels[alpha] < 8U)
+            if (frame.pixels[alpha] < 8U && !is_resize_grip)
             {
                 window->surface.ReleaseLatest(frame);
                 continue;
