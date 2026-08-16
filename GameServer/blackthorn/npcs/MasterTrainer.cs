@@ -20,6 +20,8 @@ namespace Blackthorn.GS
 
         // RealmLevel is zero based within a rank: realm level 40 is realm rank 5, level 0.
         private const int I50RealmLevel = 40;
+        private const int I50CraftingSkill = 1300;
+        private static readonly long I50Money = Money.GetMoney(0, 100, 0, 0, 0);
 
         private static readonly object CraftedEquipmentCacheLock = new();
         private static List<CraftedEquipmentTemplate> CachedCraftedEquipmentTemplates;
@@ -281,6 +283,7 @@ namespace Blackthorn.GS
             player.Health = player.MaxHealth;
             player.Mana = player.MaxMana;
 
+            GrantI50Resources(player);
             GrantCraftedEquipment(player);
 
             player.Out.SendUpdatePlayer();
@@ -292,7 +295,24 @@ namespace Blackthorn.GS
             player.UpdatePlayerStatus();
             player.SaveIntoDatabase();
 
-            player.Out.SendMessage($"You have embraced i50 as a level 50 {player.CharacterClass.Name} with at least realm rank 5.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"You have embraced i50 as a level 50 {player.CharacterClass.Name} with at least realm rank 5, 100 platinum, and 1300 skill in every craft.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+        }
+
+        private static void GrantI50Resources(GamePlayer player)
+        {
+            player.AddMoney(EMoneySource.Unknown, I50Money);
+
+            foreach (eCraftingSkill skill in Enum.GetValues(typeof(eCraftingSkill)).Cast<eCraftingSkill>().Distinct())
+            {
+                if (skill == eCraftingSkill.NoCrafting)
+                    continue;
+
+                int currentSkill = player.GetCraftingSkillValue(skill);
+                if (currentSkill < 0)
+                    player.AddCraftingSkill(skill, I50CraftingSkill);
+                else if (currentSkill < I50CraftingSkill)
+                    player.GainCraftingSkill(skill, I50CraftingSkill - currentSkill);
+            }
         }
 
         private static void GrantRealmRank5(GamePlayer player)

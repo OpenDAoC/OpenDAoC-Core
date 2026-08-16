@@ -12351,8 +12351,12 @@ namespace DOL.GS
                     }
                     else
                     {
+                        bool includeI50Characters = CharacterModeRules.IsI50(this);
                         IEnumerable<DbCoreCharacter> accountCharacters = Client?.Account?.Characters?
-                            .Where(character => character != null && character.Realm == DBCharacter.Realm)
+                            .Where(character => character != null
+                                && character.Realm == DBCharacter.Realm
+                                && (includeI50Characters
+                                    || ((CharacterMode)character.CharacterModes & CharacterMode.I50) == CharacterMode.None))
                             ?? Enumerable.Empty<DbCoreCharacter>();
 
                         foreach (DbCoreCharacter character in accountCharacters)
