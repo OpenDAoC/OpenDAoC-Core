@@ -183,7 +183,12 @@ namespace DOL.GS.Services
 			{
 				level = player.Level,
 				totalExp = player.Experience,
-				totalRealmPoints = player.RealmPoints
+				totalRealmPoints = player.RealmPoints,
+				mithril = player.Mithril,
+				platinum = player.Platinum,
+				gold = player.Gold,
+				silver = player.Silver,
+				copper = player.Copper
 			};
 		}
 
