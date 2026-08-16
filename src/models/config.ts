@@ -38,22 +38,6 @@ export interface LoginOptions {
 
 export type BtuiMenuOrientation = "horizontal" | "vertical";
 
-export type BtuiPresentationMode = "inGame" | "companion";
-
-/** A monitor identity that can survive ordinary Windows display reordering.
- * `id` is preferred while it remains valid; the descriptive fields provide a
- * fallback after docking, driver updates, or a display topology rebuild. */
-export interface BtuiDisplayPreference {
-  id: number;
-  label?: string;
-  bounds: { x: number; y: number; width: number; height: number };
-}
-
-export interface BtuiPresentationOptions {
-  mode: BtuiPresentationMode;
-  display?: BtuiDisplayPreference;
-}
-
 /** Where a window is held when its size or layout changes: against a screen
  *  corner, or on the screen's horizontal centre. "none" is the default and
  *  leaves the window wherever it was dragged. */
@@ -191,9 +175,6 @@ export interface UiOptions extends BtuiRendererOptions {
   /** Keep installer, repair, and patch operations from changing ui/maps. */
   disableMapPatching?: boolean;
   keepBtuiVisibleOnBlur: boolean;
-  /** Whether BTUI is composited into DAoC or shown as desktop companion
-   * windows, plus the monitor those companion windows belong to. */
-  btuiPresentation?: BtuiPresentationOptions;
   btuiWindowMode: "companion" | "x11Overlay";
   linuxGameLaunchMode: "manual" | "auto";
   linuxGameLaunchModeConfigured?: boolean;

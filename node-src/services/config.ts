@@ -31,14 +31,6 @@ export interface LauncherConfig {
     iconVersion?: "old" | "new";
     disableMapPatching: boolean;
     keepBtuiVisibleOnBlur: boolean;
-    btuiPresentation: {
-      mode: "inGame" | "companion";
-      display?: {
-        id: number;
-        label?: string;
-        bounds: { x: number; y: number; width: number; height: number };
-      };
-    };
     btuiWindowMode: string;
     linuxGameLaunchMode: string;
     linuxGameLaunchModeConfigured: boolean;
@@ -64,7 +56,6 @@ export const defaultLauncherConfig: LauncherConfig = {
   uiOptions: {
     disableMapPatching: false,
     keepBtuiVisibleOnBlur: false,
-    btuiPresentation: { mode: "inGame" },
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "auto",
     linuxGameLaunchModeConfigured: true,
@@ -120,9 +111,6 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
   const login = object(root.loginOptions);
   const ui = object(root.uiOptions);
   const nameplate = object(ui.nameplateDistancePatch);
-  const presentation = object(ui.btuiPresentation);
-  const presentationDisplay = object(presentation.display);
-  const presentationBounds = object(presentationDisplay.bounds);
   // The one place the launcher takes the file at its word. Every key it does
   // validate is written over this, so a field the launcher owns is still
   // exactly what the checks below make of it.
@@ -164,30 +152,6 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
         typeof ui.keepBtuiVisibleOnBlur === "boolean"
           ? ui.keepBtuiVisibleOnBlur
           : false,
-      btuiPresentation: {
-        mode: presentation.mode === "companion" ? "companion" : "inGame",
-        ...(Number.isFinite(presentationDisplay.id) &&
-        Number.isFinite(presentationBounds.x) &&
-        Number.isFinite(presentationBounds.y) &&
-        Number.isFinite(presentationBounds.width) &&
-        Number.isFinite(presentationBounds.height)
-          ? {
-              display: {
-                id: Number(presentationDisplay.id),
-                ...(typeof presentationDisplay.label === "string" &&
-                presentationDisplay.label.trim()
-                  ? { label: presentationDisplay.label.trim() }
-                  : {}),
-                bounds: {
-                  x: Number(presentationBounds.x),
-                  y: Number(presentationBounds.y),
-                  width: Number(presentationBounds.width),
-                  height: Number(presentationBounds.height),
-                },
-              },
-            }
-          : {}),
-      },
       btuiWindowMode:
         typeof ui.btuiWindowMode === "string" ? ui.btuiWindowMode : "companion",
       linuxGameLaunchMode:

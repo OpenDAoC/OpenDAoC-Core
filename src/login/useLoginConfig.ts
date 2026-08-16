@@ -8,7 +8,7 @@ import {
   FIXED_NAMEPLATE_PLAYER_RANGE,
   LogFilter,
 } from "../models/config";
-import { isTauri, setLauncherBtuiPresentation } from "../http/http";
+import { isTauri } from "../http/http";
 import * as path from "../runtime/path";
 import {
   DEFAULT_FLOATING_UI_APPEARANCE,
@@ -35,7 +35,6 @@ const DEFAULT_CONFIG: Config = {
   uiOptions: {
     disableMapPatching: false,
     keepBtuiVisibleOnBlur: false,
-    btuiPresentation: { mode: "inGame" },
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "auto",
     linuxGameLaunchModeConfigured: true,
@@ -124,9 +123,6 @@ export function useLoginConfig() {
     try {
       const latest = (await readLauncherConfigFile()) as Config;
       savedConfigRef.current = { ...latest };
-      setLauncherBtuiPresentation(
-        latest.uiOptions?.btuiPresentation?.mode ?? "inGame",
-      );
       setConfig((current) => ({
         ...current,
         ...latest,
@@ -161,12 +157,6 @@ export function useLoginConfig() {
     };
     setConfig(nextConfig);
     void saveConfig(nextConfig);
-  });
-
-  useListen("btui-presentation-active", (event) => {
-    const mode = event.payload?.mode;
-    if (mode === "inGame" || mode === "companion")
-      setLauncherBtuiPresentation(mode);
   });
 
   const getClientVersion = async (selectedPath: string) => {
@@ -204,9 +194,6 @@ export function useLoginConfig() {
       ...config,
       gamePath: normalizedPath,
     };
-    setLauncherBtuiPresentation(
-      conf.uiOptions.btuiPresentation?.mode ?? "inGame",
-    );
     setConfig(conf);
     await saveConfig(conf);
     await getClientVersion(normalizedPath);
@@ -296,7 +283,6 @@ export function useLoginConfig() {
       ...conf.uiOptions,
       disableMapPatching: conf.uiOptions?.disableMapPatching ?? false,
       keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
-      btuiPresentation: conf.uiOptions?.btuiPresentation ?? { mode: "inGame" },
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: migrateLinuxLaunchMode
         ? "auto"
@@ -340,7 +326,6 @@ export function useLoginConfig() {
       conf.uiOptions = {
         disableMapPatching: false,
         keepBtuiVisibleOnBlur: false,
-        btuiPresentation: { mode: "inGame" },
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "auto",
         linuxGameLaunchModeConfigured: true,
@@ -364,9 +349,6 @@ export function useLoginConfig() {
       await saveConfig(conf);
     }
 
-    setLauncherBtuiPresentation(
-      conf.uiOptions.btuiPresentation?.mode ?? "inGame",
-    );
     setConfig(conf);
     writeFloatingUiAppearanceSettings(conf.uiOptions.floatingUiAppearance);
     writeFloatingUiEnabled(conf.uiOptions.floatingUiEnabled ?? false);

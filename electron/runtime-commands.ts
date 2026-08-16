@@ -3,9 +3,8 @@ import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { downloadFile } from "../node-src/services/index.ts";
 import { registerCommand } from "./command-registry.js";
-import { getAllWindows, getWindowLabel } from "./window-manager.js";
+import { getAllWindows } from "./window-manager.js";
 import { legacyFetch } from "./legacy-fetch.ts";
-import { persistCompanionWindow } from "./btui-presentation.js";
 
 function senderWindow(senderId: number): BrowserWindow {
   const window = getAllWindows().find(
@@ -222,8 +221,25 @@ export function registerRuntimeCommands(): void {
   );
   registerCommand("runtime_save_window_state", async (args, context) => {
     const window = senderWindow(context.senderId);
-    void args.flags;
-    await persistCompanionWindow(getWindowLabel(window), window);
+    const [width, height] = window.getSize();
+    const [x, y] = window.getPosition();
+    const flags = typeof args.flags === "number" ? args.flags : 0;
+    const stateDirectory = path.join(app.getPath("userData"), "window-state");
+    await mkdir(stateDirectory, { recursive: true });
+    await writeFile(
+      path.join(stateDirectory, `${window.id}.json`),
+      JSON.stringify({
+        flags,
+        x,
+        y,
+        width,
+        height,
+        maximized: window.isMaximized(),
+        visible: window.isVisible(),
+        fullscreen: window.isFullScreen(),
+      }),
+      "utf8",
+    );
   });
   registerCommand("runtime_webview_set_zoom", (args, context) => {
     const value = args.scaleFactor;
