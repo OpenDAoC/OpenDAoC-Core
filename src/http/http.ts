@@ -133,8 +133,25 @@ export const isTauri =
 export const isCefInGame =
   typeof window !== "undefined" &&
   new URLSearchParams(window.location.search).get("btuiHost") === "cef";
-export const isLauncherCefMode =
-  isTauri && window.blackthorn?.app.cefEnabled() === true;
+const requestedBtuiHost =
+  typeof window !== "undefined"
+    ? new URLSearchParams(window.location.search).get("btuiHost")
+    : null;
+export let isLauncherCefMode =
+  isTauri &&
+  requestedBtuiHost !== "companion" &&
+  window.blackthorn?.app.cefEnabled() === true;
+
+/** Keep routing in sync with the persisted selection. The main process makes
+ * the authoritative launch-time decision; this local value decides whether
+ * renderer-originated window requests use CEF or Electron companion windows. */
+export function setLauncherBtuiPresentation(mode: "inGame" | "companion") {
+  isLauncherCefMode =
+    isTauri &&
+    requestedBtuiHost !== "companion" &&
+    mode === "inGame" &&
+    window.blackthorn?.app.cefEnabled() === true;
+}
 
 // Route-level capability: a BTUI screen may render in either the current
 // Tauri webview or the CEF in-game host. Native operations still need to check
