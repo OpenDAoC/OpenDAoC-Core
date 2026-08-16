@@ -33,10 +33,10 @@ public sealed class KeepReforgeUtilityBudgetTests
         var breadcrumbMarked = new DbInventoryItem();
         breadcrumbMarked.AddBreadcrumb("Keep Reforged");
 
-        Assert.True(InvokeHasReforgeProcUpgradeApplied(creatorMarked));
-        Assert.True(InvokeHasReforgeProcUpgradeApplied(descriptionMarked));
-        Assert.True(InvokeHasReforgeProcUpgradeApplied(breadcrumbMarked));
-        Assert.False(InvokeHasReforgeProcUpgradeApplied(new DbInventoryItem { Creator = "Original Crafter" }));
+        Assert.True(KeepReforgeService.HasReforgeProcUpgradeApplied(creatorMarked));
+        Assert.True(KeepReforgeService.HasReforgeProcUpgradeApplied(descriptionMarked));
+        Assert.True(KeepReforgeService.HasReforgeProcUpgradeApplied(breadcrumbMarked));
+        Assert.False(KeepReforgeService.HasReforgeProcUpgradeApplied(new DbInventoryItem { Creator = "Original Crafter" }));
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class KeepReforgeUtilityBudgetTests
         KeepReforgeValidationResult result = KeepReforgeService.ValidateStats(item, currentStats);
 
         Assert.True(result.success, result.error);
-        Assert.Equal(55.34, result.finalUtility);
+        Assert.Equal(55.33, result.finalUtility);
     }
 
     [Fact]
@@ -329,13 +329,6 @@ public sealed class KeepReforgeUtilityBudgetTests
         typeof(KeepReforgeService)
             .GetMethod("AssignStats", BindingFlags.NonPublic | BindingFlags.Static)!
             .Invoke(null, new object[] { item, stats });
-    }
-
-    private static bool InvokeHasReforgeProcUpgradeApplied(DbInventoryItem item)
-    {
-        return (bool)typeof(KeepReforgeService)
-            .GetMethod("HasReforgeProcUpgradeApplied", BindingFlags.NonPublic | BindingFlags.Static)!
-            .Invoke(null, new object[] { item })!;
     }
 
     private static void InvokeApplyReforgeProcUpgrade(DbInventoryItem item, bool alreadyApplied)

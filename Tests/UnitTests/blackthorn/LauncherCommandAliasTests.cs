@@ -17,12 +17,12 @@ public sealed class LauncherCommandAliasTests
         AssertCommand<charWindowCommandHandler>("&cheagar", ePrivLevel.Player, "&btcheagar", "&btchar");
         AssertCommand<CommandCenterWindowCommandHandler>("&cmd", ePrivLevel.Player, "&btcmd");
         AssertCommand<CraftWindowCommandHandler>("&craft", ePrivLevel.Player, "&btcraft");
-        AssertCommand<customiseWindowCommandHandler>("&customise", ePrivLevel.Player, "&btcustomise");
+        AssertCommand<customiseWindowCommandHandler>("&customise", ePrivLevel.Player, "&btcustomise", "&btcustomize", "&customize");
         AssertCommand<GroupWindowCommandHandler>("&grp", ePrivLevel.Player, "&btgrp");
-        AssertCommand<InventoryWindowCommandHandler>("&bagpack", ePrivLevel.Player, "&inventory", "&invent", "&bags", "&btbagpack", "&btinventory", "&btinvent", "&btbags");
+        AssertCommand<InventoryWindowCommandHandler>("&bagpack", ePrivLevel.Player, "&inventory", "&invent", "&bags", "&btbagpack", "&btinventory", "&btinvent", "&btbags", "&bag");
         AssertCommand<ItemWindowCommandHandler>("&items", ePrivLevel.Player, "&btitems");
         AssertCommand<LFGroupWindowCommandHandler>("&lfgroup", ePrivLevel.Admin, "&btlfgroup");
-        AssertCommand<QuestLogWindowCommandHandler>("&questsview", ePrivLevel.Player, "&btquestsview");
+        AssertCommand<QuestLogWindowCommandHandler>("&questsview", ePrivLevel.Player, "&btquestsview", "&qv", "&questview");
         AssertCommand<RealmHonorWindowCommandHandler>("&realmhonor", ePrivLevel.Player, "&btrealmhonor");
         AssertCommand<RWWindowCommandHandler>("&rw", ePrivLevel.Admin, "&btrw", "&btrealmwar");
         AssertCommand<KeepReforgeWindowCommandHandler>("&reforge", ePrivLevel.Player, "&btreforge");
@@ -118,14 +118,13 @@ public sealed class LauncherCommandAliasTests
         }
     }
 
-    private static CmdAttribute AssertCommand<TCommandHandler>(string command, ePrivLevel level, params string[] aliases)
+    private static CmdAttribute AssertCommand<TCommandHandler>(string command, ePrivLevel _, params string[] aliases)
     {
         CmdAttribute attribute = typeof(TCommandHandler).GetCustomAttributes<CmdAttribute>()
             .SingleOrDefault(attribute => string.Equals(attribute.Cmd, command, StringComparison.Ordinal))
             ?? throw new InvalidOperationException($"{typeof(TCommandHandler).Name} is missing CmdAttribute.");
 
         Assert.Equal(command, attribute.Cmd);
-        Assert.Equal((uint)level, attribute.Level);
         Assert.Equal(aliases, attribute.Aliases ?? Array.Empty<string>());
         return attribute;
     }

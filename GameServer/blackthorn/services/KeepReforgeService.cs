@@ -3153,7 +3153,6 @@ namespace DOL.GS
             }
 
             item.Dirty = true;
-            GameServer.Database.SaveObject(item);
         }
 
         private static void ApplyReforgeAmplificationValue(DbInventoryItem item)
