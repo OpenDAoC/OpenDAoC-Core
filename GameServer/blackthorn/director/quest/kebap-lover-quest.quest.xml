@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest id="kebap-lover-quest" version="1" name="Love Kebap" startNpcId="kebaplover" minLevel="1" maxLevel="5" repeatLimit="1">
+  <summary></summary>
+  <story>Find the kebap lover, then bring him some kebap</story>
+  <steps>
+    <step id="begin">
+      <description>Describe the first thing the player should do.</description>
+    </step>
+  </steps>
+  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
+  </rewards>
+</quest>
