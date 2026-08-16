@@ -12388,6 +12388,7 @@ namespace DOL.GS
                     _questListFinished.Clear();
                     _finishedRewardQuestsById.Clear();
                     _finishedRewardQuestsByIdentity.Clear();
+                    _finishedRewardQuestsByDailyCategory.Clear();
                 }
 
                 int activeQuestCount = 0;
@@ -13473,6 +13474,7 @@ namespace DOL.GS
         private List<AbstractQuest> _questListFinished = new();
         private readonly Dictionary<int, List<PlayerRewardQuestProgress>> _finishedRewardQuestsById = new();
         private readonly Dictionary<string, List<PlayerRewardQuestProgress>> _finishedRewardQuestsByIdentity = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, List<PlayerRewardQuestProgress>> _finishedRewardQuestsByDailyCategory = new(StringComparer.OrdinalIgnoreCase);
         private readonly Lock _questListFinishedLock = new();
         public ECSGameTimer QuestActionTimer;
 
@@ -13992,28 +13994,43 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// UTC instant this character last completed the given reward quest,
-        /// or DateTime.MinValue when it was never completed.
+        /// UTC instant this character last completed any quest belonging to the given daily rotation
+        /// category, or DateTime.MinValue when none was ever completed. Completing one quest in a
+        /// category consumes that category for the rest of the rotation window, whichever quest in it
+        /// the player happened to be carrying.
         /// </summary>
-        internal DateTime GetLastRewardQuestCompletionUtc(RewardQuestBase quest)
+        /// <summary>
+        /// True when this character is currently carrying a quest from the given daily rotation
+        /// category. A category holds one quest at a time, so the newly rotated-in quest is only
+        /// offered once the carried one is dropped or turned in.
+        /// </summary>
+        internal bool IsDoingDailyRotationQuest(string category)
         {
-            if (quest == null)
+            if (string.IsNullOrEmpty(category))
+                return false;
+
+            lock (_questListLock)
+            {
+                foreach (AbstractQuest quest in _questList.Keys)
+                {
+                    if (quest is PlayerRewardQuestProgress { IsDailyRotationQuest: true } rewardQuest
+                        && string.Equals(rewardQuest.Category, category, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        internal DateTime GetLastDailyRotationCompletionUtc(string category)
+        {
+            if (string.IsNullOrEmpty(category))
                 return DateTime.MinValue;
 
             lock (_questListFinishedLock)
             {
-                string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(quest);
-                List<PlayerRewardQuestProgress> finishedQuests;
-
-                if (!string.IsNullOrEmpty(identityCode))
-                {
-                    if (!_finishedRewardQuestsByIdentity.TryGetValue(identityCode, out finishedQuests))
-                        return DateTime.MinValue;
-                }
-                else if (!_finishedRewardQuestsById.TryGetValue(quest.ID, out finishedQuests))
-                {
+                if (!_finishedRewardQuestsByDailyCategory.TryGetValue(category, out List<PlayerRewardQuestProgress> finishedQuests))
                     return DateTime.MinValue;
-                }
 
                 DateTime lastCompletedUtc = DateTime.MinValue;
 
@@ -14039,6 +14056,9 @@ namespace DOL.GS
             string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
             if (!string.IsNullOrEmpty(identityCode))
                 AddFinishedRewardQuestIndexEntry(_finishedRewardQuestsByIdentity, identityCode, rewardQuest);
+
+            if (rewardQuest.IsDailyRotationQuest && !string.IsNullOrEmpty(rewardQuest.Category))
+                AddFinishedRewardQuestIndexEntry(_finishedRewardQuestsByDailyCategory, rewardQuest.Category, rewardQuest);
         }
 
         private void RemoveFinishedRewardQuestIndexesUnsafe(AbstractQuest quest)
@@ -14051,6 +14071,9 @@ namespace DOL.GS
             string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
             if (!string.IsNullOrEmpty(identityCode))
                 RemoveFinishedRewardQuestIndexEntry(_finishedRewardQuestsByIdentity, identityCode, rewardQuest);
+
+            if (rewardQuest.IsDailyRotationQuest && !string.IsNullOrEmpty(rewardQuest.Category))
+                RemoveFinishedRewardQuestIndexEntry(_finishedRewardQuestsByDailyCategory, rewardQuest.Category, rewardQuest);
         }
 
         private static void AddFinishedRewardQuestIndexEntry<TKey>(

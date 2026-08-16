@@ -6,14 +6,15 @@ using DOL.GS;
 namespace DOL.Database
 {
     /// <summary>
-    /// One row per realm holding which daily rotation quest is currently offered,
-    /// which one was offered in the previous window, and when the current window started.
+    /// One row per realm and rotation category holding which daily rotation quest is currently
+    /// offered, which one was offered in the previous window, and when the current window started.
     /// </summary>
     [DataTable(TableName = "daily_quest_rotation")]
     public class DBDailyQuestRotation : DataObject
     {
         private int m_id;
         private byte m_realm;
+        private string m_category;
         private int m_questID;
         private int m_previousQuestID;
         private int m_rotationDay;
@@ -29,7 +30,7 @@ namespace DOL.Database
         /// <summary>
         /// eRealm value this rotation applies to.
         /// </summary>
-        [DataElement(AllowDbNull = false, Unique = true)]
+        [DataElement(AllowDbNull = false, Unique = true, UniqueColumns = "Category")]
         public byte Realm
         {
             get { return m_realm; }
@@ -37,7 +38,17 @@ namespace DOL.Database
         }
 
         /// <summary>
-        /// RewardQuest.ID currently offered to this realm. 0 when no quest could be picked.
+        /// RewardQuest.Category this rotation covers. Each category rotates independently.
+        /// </summary>
+        [DataElement(Varchar = 100, AllowDbNull = false)]
+        public string Category
+        {
+            get { return m_category; }
+            set { m_category = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// RewardQuest.ID currently offered to this realm for this category. 0 when none could be picked.
         /// </summary>
         [DataElement(AllowDbNull = false)]
         public int QuestID

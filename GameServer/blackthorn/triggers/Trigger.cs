@@ -289,6 +289,26 @@ namespace DOL.GS
 
         public List<TriggerResult> TriggerResults { get; set; }
 
+        /// <summary>
+        /// Set from the owning quest step: only kills of a qualifying named mob may fire this trigger.
+        /// </summary>
+        public bool RequiresNamedTarget { get; private set; }
+
+        /// <summary>
+        /// Minimum level the named mob must have, read from the trigger metadata.
+        /// </summary>
+        public int NamedKillMinLevel { get; private set; }
+
+        /// <summary>
+        /// Whether the named mob must be killed in a frontier zone, read from the trigger metadata.
+        /// </summary>
+        public bool NamedKillRequiresFrontier { get; private set; }
+
+        /// <summary>
+        /// Region the named mob must be killed in, taken from the owning quest step. 0 means any region.
+        /// </summary>
+        public ushort NamedKillRegionID { get; private set; }
+
         //Mostly used for conditionals
         public List<Trigger> Children { get; set; }
 
@@ -360,7 +380,45 @@ namespace DOL.GS
             OwnerIDInt = ownerIDInt;
 
             PrerequisiteFailMessage = TryGetMetadataValue("prerequisiteFailMessage");
+            NamedKillMinLevel = TryGetMetadataInt(NamedKillGoalRule.MinLevelMetadataKey);
+            NamedKillRequiresFrontier = TryGetMetadataBool(NamedKillGoalRule.FrontierMetadataKey);
+        }
 
+        /// <summary>
+        /// Applies the constraints owned by the quest step this trigger belongs to.
+        /// </summary>
+        public void ApplyQuestStepConstraints(DQRQuestGoal goal)
+        {
+            if (goal == null)
+                return;
+
+            RequiresNamedTarget = goal.Type == DQRQuestGoal.GoalType.KillNamed;
+            NamedKillRegionID = goal.TargetRegionID;
+        }
+
+        private bool NamedTargetQualifies(EventArgs eventArgs)
+        {
+            if (!RequiresNamedTarget)
+                return true;
+
+            if (PlayerAction is not EPlayerAction.KillMob and not EPlayerAction.GroupLeaderKillMob)
+                return true;
+
+            return NamedKillGoalRule.Qualifies(
+                GetTargetFromEventArgs(eventArgs),
+                NamedKillMinLevel,
+                NamedKillRequiresFrontier,
+                NamedKillRegionID);
+        }
+
+        private int TryGetMetadataInt(string key)
+        {
+            return int.TryParse(TryGetMetadataValue(key), out int value) ? value : 0;
+        }
+
+        private bool TryGetMetadataBool(string key)
+        {
+            return bool.TryParse(TryGetMetadataValue(key), out bool value) && value;
         }
 
         private string TryGetMetadataValue(string key)
@@ -500,6 +558,10 @@ namespace DOL.GS
                 log.Info(
                     $"Trigger {DBTrigger.ObjectId} has no triggerResults"
                 );
+                return false;
+            }
+            if (!NamedTargetQualifies(eventArgs))
+            {
                 return false;
             }
 //log.Info($"TryTrigger - {DBTrigger.ObjectId}");

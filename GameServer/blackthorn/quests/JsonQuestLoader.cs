@@ -141,6 +141,12 @@ namespace Blackthorn.GS
 			[JsonProperty("regionId")]
 			public int RegionId { get; set; }
 
+			[JsonProperty("minLevel")]
+			public int MinLevel { get; set; }
+
+			[JsonProperty("isFrontier")]
+			public bool IsFrontier { get; set; }
+
 			[JsonProperty("zoneId")]
 			public int ZoneId { get; set; }
 
@@ -597,6 +603,10 @@ namespace Blackthorn.GS
 				StepType = (byte)goalType,
 				RepeatNo = (ushort)targetCount,
 				TargetName = primaryTarget,
+				// Named kills are qualified by region, other step types only use regionId to scope their mob lookup.
+				TargetRegionID = goalType == DQRQuestGoal.GoalType.KillNamed
+					? (ushort)Math.Clamp(rawStep.RegionId, 0, ushort.MaxValue)
+					: (ushort)0,
 				AllowAdd = true,
 			};
 
@@ -857,6 +867,19 @@ namespace Blackthorn.GS
 							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
 							stepPlayerPredicate,
 							stepMetadata)
+					};
+
+				case "kill_named_enemies":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.KillMob.GetStringValue(),
+							string.Empty,
+							null,
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							BuildNamedKillMetadata(rawStep, stepMetadata))
 					};
 
 				case "talk_to_npc":
@@ -1481,6 +1504,24 @@ namespace Blackthorn.GS
 			return metadataObject.ToString(Formatting.None);
 		}
 
+		private static string BuildNamedKillMetadata(JsonQuestStepFile rawStep, string existingMetadata)
+		{
+			JObject metadataObject = TryParseMetadataObject(existingMetadata) ?? new JObject();
+			metadataObject[NamedKillGoalRule.NamedMetadataKey] = true;
+
+			if (rawStep.MinLevel > 0)
+			{
+				metadataObject[NamedKillGoalRule.MinLevelMetadataKey] = rawStep.MinLevel;
+			}
+
+			if (rawStep.IsFrontier)
+			{
+				metadataObject[NamedKillGoalRule.FrontierMetadataKey] = true;
+			}
+
+			return metadataObject.ToString(Formatting.None);
+		}
+
 		private static JObject TryParseMetadataObject(string metadata)
 		{
 			if (string.IsNullOrWhiteSpace(metadata))
@@ -1528,7 +1569,11 @@ namespace Blackthorn.GS
 
 			if (triggerTypes.Contains(EPlayerAction.KillMob.GetStringValue()))
 			{
-				return DQRQuestGoal.GoalType.Kill;
+				bool killsNamed = definitions.Any(definition =>
+					string.Equals(definition.Trigger.Type, EPlayerAction.KillMob.GetStringValue(), StringComparison.OrdinalIgnoreCase) &&
+					TryParseMetadataObject(definition.Trigger.Metadata)?[NamedKillGoalRule.NamedMetadataKey]?.Value<bool>() == true);
+
+				return killsNamed ? DQRQuestGoal.GoalType.KillNamed : DQRQuestGoal.GoalType.Kill;
 			}
 
 			if (triggerTypes.Contains(EPlayerAction.ChangeRegion.GetStringValue()) ||

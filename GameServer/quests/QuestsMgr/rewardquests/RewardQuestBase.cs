@@ -75,6 +75,7 @@ namespace DOL.GS.Quests
         private long m_rewardMoney;
         private long m_rewardXP;
         private double m_rewardForLevelXP;
+        private bool m_usePlayerLevelForXPReward;
         private long m_rewardCLXP;
         private long m_rewardRP;
         private long m_rewardBP;
@@ -309,14 +310,14 @@ namespace DOL.GS.Quests
             set
             {
                 m_category = value;
-                IsDailyRotationQuest = !string.IsNullOrEmpty(value)
-                    && string.Equals(value, ServerProperties.Properties.DAILY_QUEST_ROTATION_CATEGORY, StringComparison.OrdinalIgnoreCase);
+                IsDailyRotationQuest = DailyQuestRotationManager.IsRotationCategory(value);
             }
         }
 
         /// <summary>
-        /// True when this quest belongs to the daily rotation pool. Cached from <see cref="Category"/>
-        /// so the offer-time gate stays a field read on the overwhelmingly common non-daily path.
+        /// True when this quest belongs to one of the daily rotation pools. Cached from
+        /// <see cref="Category"/> so the offer-time gate stays a field read on the overwhelmingly
+        /// common non-daily path.
         /// </summary>
         public bool IsDailyRotationQuest { get; private set; }
 
@@ -477,6 +478,7 @@ namespace DOL.GS.Quests
                 m_rewardMoney = baseQuest.m_rewardMoney;
                 m_rewardXP = baseQuest.m_rewardXP;
                 m_rewardForLevelXP = baseQuest.m_rewardForLevelXP;
+                m_usePlayerLevelForXPReward = baseQuest.m_usePlayerLevelForXPReward;
                 m_rewardCLXP = baseQuest.m_rewardCLXP;
                 m_rewardRP = baseQuest.m_rewardRP;
                 m_rewardBP = baseQuest.m_rewardBP;
@@ -653,6 +655,7 @@ namespace DOL.GS.Quests
             m_rewardMoney = dataQuest.RewardMoney;
             m_rewardXP = dataQuest.RewardXP;
             m_rewardForLevelXP = dataQuest.RewardForLevelXP;
+            m_usePlayerLevelForXPReward = dataQuest.UsePlayerLevelForXPReward;
             m_rewardCLXP = dataQuest.RewardCLXP;
             m_rewardRP = dataQuest.RewardRP;
             m_rewardBP = dataQuest.RewardBP;
@@ -895,6 +898,7 @@ namespace DOL.GS.Quests
                 foreach (Trigger trigger in goal.Triggers)
                 { 
                     if (trigger == null) continue;
+                    trigger.ApplyQuestStepConstraints(goal);
                     if (string.IsNullOrEmpty(trigger.DBTrigger?.Target)) continue; //A lot of triggers will probably have an empty trigger, this might cause no markers for some quests
                     if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue()
                         || trigger.DBTrigger.Type == EPlayerAction.LootItem.GetStringValue())
@@ -1785,16 +1789,7 @@ namespace DOL.GS.Quests
         /// </summary>
         public virtual long RewardXP
         {
-            get
-            {
-                if (m_rewardForLevelXP <= 0)
-                {
-                    return m_rewardXP;
-                }
-
-                int rewardLevel = GetRewardForLevel();
-                return (long)(m_rewardForLevelXP * GetExperienceForLiving(rewardLevel));
-            }
+            get { return GetRewardXPForRewardLevel(playerLevel: 0); }
         }
 
         public virtual long EffectiveRewardXP(GamePlayer player)
@@ -1814,7 +1809,7 @@ namespace DOL.GS.Quests
 
         public virtual long EffectiveRewardXPForLevel(int playerLevel, bool capRewardToPlayerLevel)
         {
-            long baseRewardXp = GetRewardXPForRewardLevel();
+            long baseRewardXp = GetRewardXPForRewardLevel(playerLevel);
             if (!capRewardToPlayerLevel)
             {
                 return baseRewardXp;
@@ -1837,14 +1832,16 @@ namespace DOL.GS.Quests
             return Math.Min(baseRewardXp, inFieldXpCap);
         }
 
-        private long GetRewardXPForRewardLevel()
+        private long GetRewardXPForRewardLevel(int playerLevel)
         {
             if (m_rewardForLevelXP <= 0)
             {
                 return m_rewardXP;
             }
 
-            int rewardLevel = GetRewardForLevel();
+            int rewardLevel = m_usePlayerLevelForXPReward && playerLevel > 0
+                ? playerLevel
+                : GetRewardForLevel();
             return (long)(m_rewardForLevelXP * GetExperienceForLiving(rewardLevel));
         }
 
@@ -2843,7 +2840,8 @@ namespace DOL.GS.Quests
                             },
                             experience = effectiveRewardXP,
                             configuredRewardXP = m_rewardXP,
-                            rewardForLevelXP = m_rewardForLevelXP
+                            rewardForLevelXP = m_rewardForLevelXP,
+                            usePlayerLevelForXPReward = m_usePlayerLevelForXPReward
                         });
                     }
 

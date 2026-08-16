@@ -42,6 +42,7 @@ namespace DOL.Database
         private long m_rewardMoney;
         private long m_rewardXP;
         private double m_rewardForLevelXP;
+        private bool m_usePlayerLevelForXPReward;
         private long m_rewardCLXP;
         private long m_rewardRP;
         private long m_rewardBP;
@@ -207,7 +208,18 @@ namespace DOL.Database
         }
 
         /// <summary>
-        /// Reward CLXP to give at quest completion, 0 for none        
+        /// When true, RewardForLevelXP is multiplied by the yellow-con value at the player's level
+        /// instead of the quest's recommended level.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public bool UsePlayerLevelForXPReward
+        {
+            get { return m_usePlayerLevelForXPReward; }
+            set { m_usePlayerLevelForXPReward = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// Reward CLXP to give at quest completion, 0 for none
         /// </summary>
         [DataElement(AllowDbNull = true)]
         public long RewardCLXP

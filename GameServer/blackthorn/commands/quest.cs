@@ -43,8 +43,8 @@ namespace DOL.GS.Commands
         "quest refresh <id> - Refresh a quest by ID",
         "quest load <fileName> - Load or reload a JSON quest from the quests folder",
         "quest daily - Show the current daily quest rotation for each realm",
-        "quest daily roll [realm] - Force a rotation roll now",
-        "quest daily set <realm> <questId> - Pin a specific quest as today's daily"
+        "quest daily roll [realm] [category] - Force a rotation roll now",
+        "quest daily set <realm> <category> <questId> - Pin a specific quest as today's daily"
         )]
     public class QuestCommandHandler : AbstractCommandHandler, ICommandHandler
     {
@@ -165,21 +165,29 @@ namespace DOL.GS.Commands
 
                         if (args.Length > 3 && !TryParseRealm(args[3], out realm))
                         {
-                            player.Out.SendMessage("Invalid realm. Use alb, mid, hib, or 1/2/3.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            player.Out.SendMessage("Invalid realm. Use alb, mid, hib, all, or 1/2/3.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             return;
                         }
 
-                        DailyQuestRotationManager.ForceRoll(realm);
-                        player.Out.SendMessage(realm == eRealm.None ? "Rolled the daily quest for all realms." : $"Rolled the daily quest for {realm}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        string category = args.Length > 4 ? ResolveCategory(args[4]) : null;
+
+                        if (args.Length > 4 && category == null)
+                        {
+                            player.Out.SendMessage($"Unknown category '{args[4]}'. Configured: {string.Join(", ", DailyQuestRotationManager.GetCategories())}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        DailyQuestRotationManager.ForceRoll(realm, category);
+                        player.Out.SendMessage($"Rolled the daily quest for {(realm == eRealm.None ? "all realms" : realm.ToString())}, {category ?? "all categories"}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         ShowDailyRotation(player);
                         break;
                     }
 
                     case "set":
                     {
-                        if (args.Length < 5 || !TryParseRealm(args[3], out eRealm realm) || !int.TryParse(args[4], out int questId))
+                        if (args.Length < 6 || !TryParseRealm(args[3], out eRealm realm) || !int.TryParse(args[5], out int questId))
                         {
-                            player.Out.SendMessage("Usage: quest daily set <realm> <questId>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            player.Out.SendMessage("Usage: quest daily set <realm> <category> <questId>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             return;
                         }
 
@@ -189,14 +197,22 @@ namespace DOL.GS.Commands
                             return;
                         }
 
-                        DailyQuestRotationManager.ForceRoll(realm, questId);
-                        player.Out.SendMessage($"Pinned quest {questId} as the daily for {realm}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        string category = ResolveCategory(args[4]);
+
+                        if (category == null)
+                        {
+                            player.Out.SendMessage($"Unknown category '{args[4]}'. Configured: {string.Join(", ", DailyQuestRotationManager.GetCategories())}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
+                        DailyQuestRotationManager.ForceRoll(realm, category, questId);
+                        player.Out.SendMessage($"Pinned quest {questId} as the {category} daily for {realm}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         ShowDailyRotation(player);
                         break;
                     }
 
                     default:
-                        player.Out.SendMessage("Usage: quest daily [roll <realm> | set <realm> <questId>]", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        player.Out.SendMessage("Usage: quest daily [roll <realm> [category] | set <realm> <category> <questId>]", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         break;
                 }
             }
@@ -214,17 +230,33 @@ namespace DOL.GS.Commands
                 rotationHour: ServerProperties.Properties.DAILY_QUEST_ROTATION_HOUR,
                 utcOffsetHours: ServerProperties.Properties.DAILY_QUEST_ROTATION_UTC_OFFSET_HOURS);
 
-            player.Out.SendMessage($"Daily quest rotation (enabled: {ServerProperties.Properties.DAILY_QUEST_ROTATION_ENABLED}, category: '{ServerProperties.Properties.DAILY_QUEST_ROTATION_CATEGORY}')", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            IReadOnlyList<string> categories = DailyQuestRotationManager.GetCategories();
+
+            player.Out.SendMessage($"Daily quest rotation (enabled: {ServerProperties.Properties.DAILY_QUEST_ROTATION_ENABLED}, categories: {string.Join(", ", categories)})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage($"  Current window: day {windowDay}, started {windowStartUtc:u} (hour {ServerProperties.Properties.DAILY_QUEST_ROTATION_HOUR} at UTC{ServerProperties.Properties.DAILY_QUEST_ROTATION_UTC_OFFSET_HOURS:+0;-0})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-            foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
+            foreach (string category in categories)
             {
-                (int questId, int previousQuestId, int rotationDay, DateTime rotationStartUtc) = DailyQuestRotationManager.GetRotationState(realm);
-                List<int> pool = DailyQuestRotationManager.GetPoolQuestIds(realm);
-                string questName = GameObject.DataQuestCache.FirstOrDefault(quest => quest != null && quest.ID == questId)?.Name ?? "<none>";
+                foreach (eRealm realm in new[] { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia })
+                {
+                    (int questId, int previousQuestId, int rotationDay, DateTime rotationStartUtc) = DailyQuestRotationManager.GetRotationState(realm, category);
+                    List<int> pool = DailyQuestRotationManager.GetPoolQuestIds(realm, category);
+                    string questName = GameObject.DataQuestCache.FirstOrDefault(quest => quest != null && quest.ID == questId)?.Name ?? "<none>";
 
-                player.Out.SendMessage($"  {realm}: quest {questId} '{questName}', previous {previousQuestId}, day {rotationDay}, started {rotationStartUtc:u}, pool {pool.Count}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage($"  {category}/{realm}: quest {questId} '{questName}', previous {previousQuestId}, day {rotationDay}, started {rotationStartUtc:u}, pool {pool.Count}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
             }
+        }
+
+        private static string ResolveCategory(string value)
+        {
+            foreach (string category in DailyQuestRotationManager.GetCategories())
+            {
+                if (string.Equals(category, value, StringComparison.OrdinalIgnoreCase))
+                    return category;
+            }
+
+            return null;
         }
 
         private static bool TryParseRealm(string value, out eRealm realm)
@@ -261,8 +293,8 @@ namespace DOL.GS.Commands
             player.Out.SendMessage("  quest refresh <id> - Refresh a quest by ID", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage("  quest load <fileName> - Load or reload a JSON quest from the quests folder", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage("  quest daily - Show the current daily quest rotation for each realm", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage("  quest daily roll [realm] - Force a rotation roll now", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage("  quest daily set <realm> <questId> - Pin a specific quest as today's daily", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("  quest daily roll [realm] [category] - Force a rotation roll now", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("  quest daily set <realm> <category> <questId> - Pin a specific quest as today's daily", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
     }
 } 

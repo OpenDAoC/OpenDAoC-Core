@@ -121,4 +121,47 @@ public sealed class DailyQuestRotationTests
         Assert.Contains(DailyQuestRotationManager.PickNextQuestId(pool, excludedQuestId: 2, randomBelow: _ => -1), pool);
         Assert.Contains(DailyQuestRotationManager.PickNextQuestId(pool, excludedQuestId: 2, randomBelow: _ => 99), pool);
     }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Categories_AreParsedFromTheConfiguredList()
+    {
+        DOL.GS.ServerProperties.Properties.DAILY_QUEST_ROTATION_CATEGORIES = "Daily;Daily_Group";
+
+        Assert.Equal(new[] { "Daily", "Daily_Group" }, DailyQuestRotationManager.GetCategories());
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Categories_IgnoreBlankEntriesSurroundingWhitespaceAndDuplicates()
+    {
+        DOL.GS.ServerProperties.Properties.DAILY_QUEST_ROTATION_CATEGORIES = " Daily ; ;Daily_Group;daily;";
+
+        Assert.Equal(new[] { "Daily", "Daily_Group" }, DailyQuestRotationManager.GetCategories());
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void IsRotationCategory_MatchesCaseInsensitivelyAndRejectsUnknownCategories()
+    {
+        DOL.GS.ServerProperties.Properties.DAILY_QUEST_ROTATION_CATEGORIES = "Daily;Daily_Group";
+
+        Assert.True(DailyQuestRotationManager.IsRotationCategory("daily"));
+        Assert.True(DailyQuestRotationManager.IsRotationCategory("DAILY_GROUP"));
+        Assert.False(DailyQuestRotationManager.IsRotationCategory("Introduction"));
+        Assert.False(DailyQuestRotationManager.IsRotationCategory(""));
+        Assert.False(DailyQuestRotationManager.IsRotationCategory(null));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void Categories_AreRebuiltWhenThePropertyChanges()
+    {
+        DOL.GS.ServerProperties.Properties.DAILY_QUEST_ROTATION_CATEGORIES = "Daily";
+        Assert.Equal(new[] { "Daily" }, DailyQuestRotationManager.GetCategories());
+
+        DOL.GS.ServerProperties.Properties.DAILY_QUEST_ROTATION_CATEGORIES = "Daily;Daily_Group;Daily_Raid";
+        Assert.Equal(new[] { "Daily", "Daily_Group", "Daily_Raid" }, DailyQuestRotationManager.GetCategories());
+        Assert.True(DailyQuestRotationManager.IsRotationCategory("Daily_Raid"));
+    }
 }

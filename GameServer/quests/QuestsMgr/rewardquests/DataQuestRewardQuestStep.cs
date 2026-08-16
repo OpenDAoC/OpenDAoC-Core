@@ -87,8 +87,8 @@ namespace DOL.GS.Quests
         }
         public ushort TargetRegionID
         {
-            get;
-            set;
+            get { return m_targetRegionId; }
+            set { m_targetRegionId = value; }
         }
         public List<string> InteractInternalIDs
         {
@@ -108,7 +108,8 @@ namespace DOL.GS.Quests
             InteractFinish = 5,     // Interact with the target to finish the quest.
             InteractWhisper = 6,    // Whisper to the target to advance the goal. 
             InteractDeliver = 7,    // Deliver a dummy item to the target to advance the goal.
-                                    // unsupported Collect = 10,			// Player must give the target an item to advance the step	
+            KillNamed = 8,          // Kill a named mob to advance the goal, see NamedKillGoalRule for the extra qualifications.
+                                    // unsupported Collect = 10,			// Player must give the target an item to advance the step
             Unknown = 255
         }
         /// <summary>

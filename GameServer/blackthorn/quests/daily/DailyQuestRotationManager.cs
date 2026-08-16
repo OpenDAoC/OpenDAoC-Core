@@ -12,11 +12,15 @@ namespace Blackthorn.GS
     /// <summary>
     /// Owns the daily rotation of the curated level 50 realm quests.
     ///
-    /// A quest joins the pool by setting RewardQuest.Category to the value of the
-    /// daily_quest_rotation_category server property and RewardQuest.Realm to its realm.
-    /// Exactly one pool quest per realm is offerable at a time. The offered quest changes at
-    /// daily_quest_rotation_hour, resolved against the fixed daily_quest_rotation_utc_offset_hours
-    /// offset, and is never the quest that was offered in the previous window.
+    /// A quest joins a pool by setting RewardQuest.Category to one of the values listed in the
+    /// daily_quest_rotation_categories server property, and RewardQuest.Realm to its realm.
+    /// Each category rotates independently, so one quest per realm per category is offerable at a
+    /// time. The offered quest changes at daily_quest_rotation_hour, resolved against the fixed
+    /// daily_quest_rotation_utc_offset_hours offset, and is never the quest offered in the previous
+    /// window.
+    ///
+    /// Completing any quest from a category consumes that category for the rest of the window, so a
+    /// player gets one quest per category per rotation. Other categories stay available.
     ///
     /// Rotating a quest out only removes it from the offer path. Players holding it keep it and can
     /// still finish it, because turn-in works off accepted player progress rather than qualification.
@@ -27,27 +31,133 @@ namespace Blackthorn.GS
 
         private const int RealmSlotCount = 4;
 
+        #region Categories
+
+        /// <summary>
+        /// Parsed form of daily_quest_rotation_categories, rebuilt whenever the raw property changes.
+        /// </summary>
+        private sealed class CategorySet
+        {
+            internal CategorySet(string rawProperty, string[] categories)
+            {
+                RawProperty = rawProperty;
+                Categories = categories;
+
+                IndexByName = new Dictionary<string, int>(categories.Length, StringComparer.OrdinalIgnoreCase);
+
+                for (int index = 0; index < categories.Length; index++)
+                    IndexByName[categories[index]] = index;
+            }
+
+            internal string RawProperty { get; }
+            internal string[] Categories { get; }
+            internal Dictionary<string, int> IndexByName { get; }
+        }
+
+        private static CategorySet _categorySet = new CategorySet(string.Empty, Array.Empty<string>());
+
+        private static CategorySet GetCategorySet()
+        {
+            string rawProperty = Properties.DAILY_QUEST_ROTATION_CATEGORIES ?? string.Empty;
+            CategorySet current = Volatile.Read(ref _categorySet);
+
+            if (string.Equals(current.RawProperty, rawProperty, StringComparison.Ordinal))
+                return current;
+
+            List<string> categories = new();
+            HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+
+            foreach (string part in rawProperty.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (seen.Add(part))
+                    categories.Add(part);
+            }
+
+            CategorySet parsed = new CategorySet(rawProperty, categories.ToArray());
+            Volatile.Write(ref _categorySet, parsed);
+            return parsed;
+        }
+
+        /// <summary>
+        /// The configured rotation categories, in property order.
+        /// </summary>
+        public static IReadOnlyList<string> GetCategories()
+        {
+            return GetCategorySet().Categories;
+        }
+
+        /// <summary>
+        /// True when the given RewardQuest.Category names one of the rotation pools.
+        /// </summary>
+        public static bool IsRotationCategory(string category)
+        {
+            return !string.IsNullOrEmpty(category) && GetCategorySet().IndexByName.ContainsKey(category);
+        }
+
+        private static int ResolveCategoryIndex(string category)
+        {
+            if (string.IsNullOrEmpty(category))
+                return -1;
+
+            return GetCategorySet().IndexByName.TryGetValue(category, out int index) ? index : -1;
+        }
+
+        #endregion Categories
+
+        #region Snapshot
+
         /// <summary>
         /// Immutable snapshot of the current rotation, republished whole on every roll so the
-        /// offer-time read path needs no locking.
+        /// offer-time read path needs no locking. Active quest ids are stored flat, indexed by
+        /// (categoryIndex * RealmSlotCount) + realmIndex.
         /// </summary>
         private sealed class RotationSnapshot
         {
-            internal RotationSnapshot(int[] activeQuestIdByRealm, DateTime rotationStartUtc, int rotationDay)
+            internal RotationSnapshot(string[] categories, int[] activeQuestIds, DateTime rotationStartUtc, int rotationDay)
             {
-                ActiveQuestIdByRealm = activeQuestIdByRealm;
+                Categories = categories;
+                ActiveQuestIds = activeQuestIds;
                 RotationStartUtc = rotationStartUtc;
                 RotationDay = rotationDay;
             }
 
-            internal int[] ActiveQuestIdByRealm { get; }
+            internal string[] Categories { get; }
+            internal int[] ActiveQuestIds { get; }
             internal DateTime RotationStartUtc { get; }
             internal int RotationDay { get; }
+
+            internal int GetActiveQuestId(int categoryIndex, int realmIndex)
+            {
+                if (categoryIndex < 0 || categoryIndex >= Categories.Length)
+                    return 0;
+
+                if (realmIndex < 0 || realmIndex >= RealmSlotCount)
+                    return 0;
+
+                return ActiveQuestIds[(categoryIndex * RealmSlotCount) + realmIndex];
+            }
+
+            /// <summary>
+            /// Looks up by category name rather than index, so a snapshot built before the category
+            /// list was reordered or extended still carries its values forward correctly.
+            /// </summary>
+            internal int GetActiveQuestIdByName(string category, int realmIndex)
+            {
+                for (int categoryIndex = 0; categoryIndex < Categories.Length; categoryIndex++)
+                {
+                    if (string.Equals(Categories[categoryIndex], category, StringComparison.OrdinalIgnoreCase))
+                        return GetActiveQuestId(categoryIndex, realmIndex);
+                }
+
+                return 0;
+            }
         }
 
-        private static RotationSnapshot _snapshot = new RotationSnapshot(new int[RealmSlotCount], DateTime.MinValue, 0);
+        private static RotationSnapshot _snapshot = new RotationSnapshot(Array.Empty<string>(), Array.Empty<int>(), DateTime.MinValue, 0);
         private static readonly Lock _rollLock = new();
         private static int _isRolling;
+
+        #endregion Snapshot
 
         #region Window math
 
@@ -91,7 +201,7 @@ namespace Blackthorn.GS
         /// Falls back to the excluded quest only when the pool offers no alternative.
         /// Pure apart from <paramref name="randomBelow"/>, so selection can be unit tested.
         /// </summary>
-        /// <param name="candidateQuestIds">The realm's pool, in any order.</param>
+        /// <param name="candidateQuestIds">The pool for one realm and category, in any order.</param>
         /// <param name="excludedQuestId">The previous window's quest. 0 excludes nothing.</param>
         /// <param name="randomBelow">Returns a value in [0, n) for the given n.</param>
         public static int PickNextQuestId(IReadOnlyList<int> candidateQuestIds, int excludedQuestId, Func<int, int> randomBelow)
@@ -134,11 +244,16 @@ namespace Blackthorn.GS
         }
 
         /// <summary>
-        /// All pool quests for a realm, ordered by ID so the candidate list is stable across restarts.
+        /// All pool quests for a realm and category, ordered by ID so the candidate list is stable
+        /// across restarts.
         /// </summary>
-        public static List<int> GetPoolQuestIds(eRealm realm)
+        public static List<int> GetPoolQuestIds(eRealm realm, string category)
         {
             List<int> questIds = new();
+
+            if (string.IsNullOrEmpty(category))
+                return questIds;
+
             IReadOnlyList<RewardQuestTemplate> templates = GameObject.DataQuestCache;
 
             for (int index = 0; index < templates.Count; index++)
@@ -146,6 +261,9 @@ namespace Blackthorn.GS
                 RewardQuestTemplate template = templates[index];
 
                 if (template is not { IsDailyRotationQuest: true })
+                    continue;
+
+                if (!string.Equals(template.Category, category, StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 if (!template.IsAllowedForRealm(realm))
@@ -177,18 +295,25 @@ namespace Blackthorn.GS
             if (!Properties.DAILY_QUEST_ROTATION_ENABLED)
                 return false;
 
+            int categoryIndex = ResolveCategoryIndex(template.Category);
+
+            if (categoryIndex < 0)
+                return false;
+
             RotationSnapshot snapshot = Volatile.Read(ref _snapshot);
-            int realmIndex = (int)player.Realm;
 
-            if (realmIndex < 0 || realmIndex >= RealmSlotCount)
+            if (snapshot.GetActiveQuestId(categoryIndex, (int)player.Realm) != template.ID)
                 return false;
 
-            if (snapshot.ActiveQuestIdByRealm[realmIndex] != template.ID)
+            // A category holds one quest at a time. Someone still carrying an earlier window's quest
+            // keeps it, and only sees the newly rotated-in one after dropping it.
+            if (player.IsDoingDailyRotationQuest(template.Category))
                 return false;
 
-            // Completed during the current window means it is done for today, but it becomes
-            // available again the next time the rotation lands on it.
-            return player.GetLastRewardQuestCompletionUtc(template) < snapshot.RotationStartUtc;
+            // One completion per category per window. Turning in any quest from this category during
+            // the current window consumes it, including a quest carried over from an earlier window.
+            // Other categories are unaffected, and the category reopens at the next rotation.
+            return player.GetLastDailyRotationCompletionUtc(template.Category) < snapshot.RotationStartUtc;
         }
 
         #endregion Offer gate
@@ -196,7 +321,8 @@ namespace Blackthorn.GS
         #region Rotation
 
         /// <summary>
-        /// Rolls any realm whose persisted rotation day is not the current one. Safe to call every tick.
+        /// Rolls any realm and category whose persisted rotation day is not the current one.
+        /// Safe to call every tick.
         /// </summary>
         public static void EnsureCurrent()
         {
@@ -215,7 +341,7 @@ namespace Blackthorn.GS
 
                 lock (_rollLock)
                 {
-                    RollRealms(rotationStartUtc, rotationDay, forcedRealm: eRealm.None, forcedQuestId: 0, force: false);
+                    Roll(rotationStartUtc, rotationDay, forcedRealm: eRealm.None, forcedCategory: null, forcedQuestId: 0, force: false);
                 }
             }
             catch (Exception exception)
@@ -229,92 +355,123 @@ namespace Blackthorn.GS
         }
 
         /// <summary>
-        /// Forces a roll now, for GM testing. Pass a quest id to pin a specific quest instead of rolling.
+        /// Forces a roll now, for GM testing. Pass a category to limit the roll to it, and a quest id
+        /// to pin a specific quest instead of rolling.
         /// </summary>
-        public static void ForceRoll(eRealm realm, int questId = 0)
+        public static void ForceRoll(eRealm realm, string category = null, int questId = 0)
         {
             (DateTime rotationStartUtc, int rotationDay) = GetCurrentRotationWindow();
 
             lock (_rollLock)
             {
-                RollRealms(rotationStartUtc, rotationDay, forcedRealm: realm, forcedQuestId: questId, force: true);
+                Roll(rotationStartUtc, rotationDay, forcedRealm: realm, forcedCategory: category, forcedQuestId: questId, force: true);
             }
         }
 
-        private static void RollRealms(DateTime rotationStartUtc, int rotationDay, eRealm forcedRealm, int forcedQuestId, bool force)
+        private static void Roll(DateTime rotationStartUtc, int rotationDay, eRealm forcedRealm, string forcedCategory, int forcedQuestId, bool force)
         {
+            CategorySet categorySet = GetCategorySet();
+            string[] categories = categorySet.Categories;
+
+            if (categories.Length == 0)
+                return;
+
             RotationSnapshot current = Volatile.Read(ref _snapshot);
-            int[] activeQuestIds = new int[RealmSlotCount];
-            Array.Copy(current.ActiveQuestIdByRealm, activeQuestIds, RealmSlotCount);
+            int[] activeQuestIds = new int[categories.Length * RealmSlotCount];
+
+            // Carry forward anything the previous snapshot already knows, so a partial forced roll
+            // does not blank the categories and realms it skips.
+            for (int categoryIndex = 0; categoryIndex < categories.Length; categoryIndex++)
+            {
+                for (int realmIndex = 0; realmIndex < RealmSlotCount; realmIndex++)
+                {
+                    int carried = current.GetActiveQuestIdByName(categories[categoryIndex], realmIndex);
+                    activeQuestIds[(categoryIndex * RealmSlotCount) + realmIndex] = carried;
+                }
+            }
 
             List<RewardQuestTemplate> templatesToRefresh = null;
             bool changed = false;
 
-            for (int realmIndex = (int)eRealm.Albion; realmIndex <= (int)eRealm.Hibernia; realmIndex++)
+            for (int categoryIndex = 0; categoryIndex < categories.Length; categoryIndex++)
             {
-                eRealm realm = (eRealm)realmIndex;
+                string category = categories[categoryIndex];
 
-                if (force && forcedRealm != eRealm.None && forcedRealm != realm)
-                {
+                if (force && !string.IsNullOrEmpty(forcedCategory) && !string.Equals(forcedCategory, category, StringComparison.OrdinalIgnoreCase))
                     continue;
-                }
 
-                DBDailyQuestRotation row = LoadOrCreateRow(realm);
-
-                if (!force && row.RotationDay == rotationDay)
+                for (int realmIndex = (int)eRealm.Albion; realmIndex <= (int)eRealm.Hibernia; realmIndex++)
                 {
-                    // Already rolled for this window. Re-publish in case this is the first tick after a restart.
-                    activeQuestIds[realmIndex] = row.QuestID;
-                    continue;
-                }
+                    eRealm realm = (eRealm)realmIndex;
 
-                int outgoingQuestId = row.QuestID;
-                int incomingQuestId;
+                    if (force && forcedRealm != eRealm.None && forcedRealm != realm)
+                        continue;
 
-                if (force && forcedQuestId > 0)
-                {
-                    incomingQuestId = forcedQuestId;
-                }
-                else
-                {
-                    List<int> pool = GetPoolQuestIds(realm);
+                    DBDailyQuestRotation row = LoadOrCreateRow(realm, category);
+                    int slot = (categoryIndex * RealmSlotCount) + realmIndex;
 
-                    if (pool.Count == 0)
+                    if (!force && row.RotationDay == rotationDay)
                     {
-                        log.Warn($"Daily quest rotation: no quests with Category '{Properties.DAILY_QUEST_ROTATION_CATEGORY}' found for {realm}");
-                        incomingQuestId = 0;
+                        // Already rolled for this window. Republish in case this is the first tick
+                        // after a restart.
+                        activeQuestIds[slot] = row.QuestID;
+                        continue;
+                    }
+
+                    int outgoingQuestId = row.QuestID;
+                    int incomingQuestId;
+
+                    if (force && forcedQuestId > 0)
+                    {
+                        incomingQuestId = forcedQuestId;
                     }
                     else
                     {
-                        if (pool.Count == 1)
-                            log.Warn($"Daily quest rotation: {realm} pool has a single quest ({pool[0]}), so it repeats until more are authored");
+                        List<int> pool = GetPoolQuestIds(realm, category);
 
-                        incomingQuestId = PickNextQuestId(pool, outgoingQuestId, static count => Util.Random(0, count - 1));
+                        if (pool.Count == 0)
+                        {
+                            log.Warn($"Daily quest rotation: no quests with Category '{category}' found for {realm}");
+                            incomingQuestId = 0;
+                        }
+                        else
+                        {
+                            if (pool.Count == 1)
+                                log.Warn($"Daily quest rotation: {realm}/{category} pool has a single quest ({pool[0]}), so it repeats until more are authored");
+
+                            incomingQuestId = PickNextQuestId(pool, outgoingQuestId, static count => Util.Random(0, count - 1));
+                        }
                     }
+
+                    if (incomingQuestId != outgoingQuestId)
+                    {
+                        row.PreviousQuestID = outgoingQuestId;
+                        AddTemplateToRefresh(ref templatesToRefresh, outgoingQuestId);
+                        AddTemplateToRefresh(ref templatesToRefresh, incomingQuestId);
+                    }
+
+                    row.QuestID = incomingQuestId;
+                    row.RotationDay = rotationDay;
+                    row.RotationStartUtc = rotationStartUtc;
+                    SaveRow(row);
+
+                    activeQuestIds[slot] = incomingQuestId;
+                    changed = true;
+
+                    log.Info($"Daily quest rotation: {realm}/{category} day {rotationDay} quest {outgoingQuestId} -> {incomingQuestId} (window start {rotationStartUtc:u})");
                 }
-
-                if (incomingQuestId != outgoingQuestId)
-                {
-                    row.PreviousQuestID = outgoingQuestId;
-                    AddTemplateToRefresh(ref templatesToRefresh, outgoingQuestId);
-                    AddTemplateToRefresh(ref templatesToRefresh, incomingQuestId);
-                }
-
-                row.QuestID = incomingQuestId;
-                row.RotationDay = rotationDay;
-                row.RotationStartUtc = rotationStartUtc;
-                SaveRow(row);
-
-                activeQuestIds[realmIndex] = incomingQuestId;
-                changed = true;
-
-                log.Info($"Daily quest rotation: {realm} day {rotationDay} quest {outgoingQuestId} -> {incomingQuestId} (window start {rotationStartUtc:u})");
             }
 
-            if (!changed && current.RotationDay == rotationDay && current.RotationStartUtc == rotationStartUtc)
+            // The category array instance is stable until the property changes, so a reference
+            // comparison catches renames and reorders that leave the count unchanged.
+            bool snapshotIsStale = current.RotationDay != rotationDay
+                || current.RotationStartUtc != rotationStartUtc
+                || !ReferenceEquals(current.Categories, categories);
+
+            if (!changed && !snapshotIsStale)
                 return;
 
-            Volatile.Write(ref _snapshot, new RotationSnapshot(activeQuestIds, rotationStartUtc, rotationDay));
+            Volatile.Write(ref _snapshot, new RotationSnapshot(categories, activeQuestIds, rotationStartUtc, rotationDay));
 
             if (!changed)
                 return;
@@ -385,16 +542,18 @@ namespace Blackthorn.GS
 
         #region Persistence
 
-        private static DBDailyQuestRotation LoadOrCreateRow(eRealm realm)
+        private static DBDailyQuestRotation LoadOrCreateRow(eRealm realm, string category)
         {
             DBDailyQuestRotation row = DOLDB<DBDailyQuestRotation>.SelectObject(
-                DB.Column(nameof(DBDailyQuestRotation.Realm)).IsEqualTo((byte)realm));
+                DB.Column(nameof(DBDailyQuestRotation.Realm)).IsEqualTo((byte)realm)
+                    .And(DB.Column(nameof(DBDailyQuestRotation.Category)).IsEqualTo(category)));
 
             if (row == null)
             {
                 row = new DBDailyQuestRotation
                 {
                     Realm = (byte)realm,
+                    Category = category,
                     QuestID = 0,
                     PreviousQuestID = 0,
                     RotationDay = 0,
@@ -414,11 +573,11 @@ namespace Blackthorn.GS
         }
 
         /// <summary>
-        /// Current rotation state for a realm, for GM inspection.
+        /// Current rotation state for a realm and category, for GM inspection.
         /// </summary>
-        public static (int QuestID, int PreviousQuestID, int RotationDay, DateTime RotationStartUtc) GetRotationState(eRealm realm)
+        public static (int QuestID, int PreviousQuestID, int RotationDay, DateTime RotationStartUtc) GetRotationState(eRealm realm, string category)
         {
-            DBDailyQuestRotation row = LoadOrCreateRow(realm);
+            DBDailyQuestRotation row = LoadOrCreateRow(realm, category);
             return (row.QuestID, row.PreviousQuestID, row.RotationDay, row.RotationStartUtc);
         }
 

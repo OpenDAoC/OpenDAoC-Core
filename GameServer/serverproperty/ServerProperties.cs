@@ -3334,8 +3334,8 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "daily_quest_rotation_utc_offset_hours", "Fixed UTC offset in hours used to resolve the rotation hour. -5 is US Eastern with no daylight saving.", -5)]
         public static int DAILY_QUEST_ROTATION_UTC_OFFSET_HOURS;
 
-        [ServerProperty("blackthorn", "daily_quest_rotation_category", "RewardQuest.Category value that marks a quest as part of the daily rotation pool.", "Daily")]
-        public static string DAILY_QUEST_ROTATION_CATEGORY;
+        [ServerProperty("blackthorn", "daily_quest_rotation_categories", "; delimited list of RewardQuest.Category values that form the daily rotation pools. Each category rotates its own quest per realm, and a player may complete one quest from each category per rotation.", "Daily;Daily_Group")]
+        public static string DAILY_QUEST_ROTATION_CATEGORIES;
 
         [ServerProperty("blackthorn", "enable_item_price_update_script", "ENABLE_ITEM_PRICE_UPDATE_SCRIPT", false)]
         public static bool ENABLE_ITEM_PRICE_UPDATE_SCRIPT;
