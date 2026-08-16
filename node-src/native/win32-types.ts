@@ -71,10 +71,7 @@ export interface Win32Api {
     rect: { x: number; y: number; width: number; height: number },
     noActivate: boolean,
   ): void;
-  setWindowTopmost(hwnd: bigint, noActivate: boolean): void;
   isShiftPressed(): boolean;
-  isLeftButtonPressed(): boolean;
-  disableWindowTransitions(hwnd: bigint): void;
   startCaptionDrag(hwnd: bigint): void;
   setWindowTitle(hwnd: bigint, title: string): void;
   setWindowIconFromFile(hwnd: bigint, iconPath: string): void;

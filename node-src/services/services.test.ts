@@ -431,7 +431,6 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
   assert.equal(config.uiOptions.clipboardPasteEnabled, true);
   assert.equal(config.uiOptions.linuxGameLaunchMode, "auto");
   assert.equal(config.uiOptions.linuxGameLaunchModeConfigured, false);
-  assert.deepEqual(config.uiOptions.btuiPresentation, { mode: "inGame" });
   assert.deepEqual(config.keyBindings, { good: "F1" });
   await store.save(config);
   assert.equal((await store.load()).gamePath, "C:/DAoC/game1127.dll");
@@ -463,29 +462,6 @@ test("config normalization keeps renderer-owned settings the launcher never read
   assert.equal(reloaded.uiOptions.clipboardPasteEnabled, false);
   // Fields the launcher does validate are still its own, however they arrived.
   assert.equal(reloaded.uiOptions.iconVersion, undefined);
-});
-
-test("config normalization persists a validated companion display preference", () => {
-  const config = normalizeLauncherConfig({
-    uiOptions: {
-      btuiPresentation: {
-        mode: "companion",
-        display: {
-          id: 42,
-          label: "DELL U2720Q",
-          bounds: { x: -2560, y: -240, width: 2560, height: 1440 },
-        },
-      },
-    },
-  });
-  assert.deepEqual(config.uiOptions.btuiPresentation, {
-    mode: "companion",
-    display: {
-      id: 42,
-      label: "DELL U2720Q",
-      bounds: { x: -2560, y: -240, width: 2560, height: 1440 },
-    },
-  });
 });
 
 test("Linux config path preserves existing portable config before migrating to XDG", async () => {
