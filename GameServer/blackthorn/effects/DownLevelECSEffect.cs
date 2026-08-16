@@ -132,6 +132,7 @@ namespace DOL.GS
                 OwnerPlayer.Out.SendCharResistsUpdate();
                 OwnerPlayer.Out.SendUpdatePlayer();
                 OwnerPlayer.Out.SendUpdatePlayerSkills(true);
+                RefreshPlayerDisplayLevels();
             }
         }
 
@@ -157,6 +158,16 @@ namespace DOL.GS
             OwnerPlayer.Out.SendUpdatePlayer();
             OwnerPlayer.Out.SendUpdatePlayerSkills(true);
             OwnerPlayer.PlayerObjectCache.Clear();
+            RefreshPlayerDisplayLevels();
+        }
+
+        private void RefreshPlayerDisplayLevels()
+        {
+            if (OwnerPlayer is not BTPlayer player)
+                return;
+
+            player.RefreshNearbyPlayerDisplayLevels();
+            player.RefreshPlayerDisplayLevelForNearbyPlayers();
         }
 
         private void RemoveAllGivenBonuses()
@@ -269,6 +280,7 @@ namespace DOL.GS
             OwnerPlayer.Out.SendUpdatePlayer();
             OwnerPlayer.Out.SendUpdatePlayerSkills(true);
             OwnerPlayer.PlayerObjectCache.Clear();
+            RefreshPlayerDisplayLevels();
             OwnerPlayer.Out.SendMessage($"Your level has been restored to {OwnerPlayer.Level}. Your stats and abilities have returned to normal.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
             // Restart regeneration timers (health/power/endurance).
