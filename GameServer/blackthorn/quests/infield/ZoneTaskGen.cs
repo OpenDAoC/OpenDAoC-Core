@@ -991,7 +991,7 @@ namespace Blackthorn.GS
         private static GameNPC FindClosestQuestGiverInZone(Zone zone, Func<GameNPC, double> distanceTo, eRealm requiredRealm, out double bestDistance)
         {
             bestDistance = double.MaxValue;
-            if (zone == null || zone.ZoneRegion?.IsHousing == true)
+            if (zone == null)
             {
                 return null;
             }
@@ -1466,8 +1466,7 @@ namespace Blackthorn.GS
             ZoneQuestNarrative narrative,
             bool isAreaQuest)
         {
-            if (zone == null || questGiver == null || questGiver.CurrentRegion?.IsHousing == true
-                || plan == null || plan.StageCount == 0 || narrative == null)
+            if (zone == null || questGiver == null || plan == null || plan.StageCount == 0 || narrative == null)
             {
                 return false;
             }
