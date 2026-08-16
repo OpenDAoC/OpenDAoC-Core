@@ -62,8 +62,27 @@ constexpr std::uintptr_t kKeyboardActionTableVa = 0x0052c8a2U;
 constexpr std::uintptr_t kKeyboardActionDefaultVa = 0x0052c89bU;
 constexpr std::uintptr_t kKeyboardDisplayOrderVa = 0x00f82c78U;
 constexpr std::uintptr_t kKeyboardDisplayOrderInitTailVa = 0x0052c37cU;
+// The stock client has a 92-row display table. The five operands below are
+// the runtime reads of that table; the two references in the stock
+// initializer are intentionally left on the original table.
+constexpr std::array<std::uintptr_t, 5> kKeyboardDisplayOrderOperandVas = {
+    0x0052c39cU, 0x0052cf26U, 0x0052cfd9U, 0x0052d13aU, 0x0052d174U,
+};
+constexpr std::uintptr_t kKeyboardGroupLabelRowLimitVa = 0x0052c392U;
+constexpr std::uintptr_t kKeyboardDisplayLoopRowLimitVa = 0x0052cfcaU;
+constexpr std::uintptr_t kKeyboardSelectionRowLimitVa = 0x0052cffcU;
 constexpr std::uintptr_t kKeyboardGroupLabelVa = 0x0052c388U;
 constexpr std::uintptr_t kKeyboardGroupLabelCallSiteVa = 0x0052cf49U;
+// The /keyboard list widget is created with one slot per display-table row.
+// Its stock constructor requests 0x5c (92) slots, so adding display rows
+// alone leaves the new Blackthorn entries outside the widget's scroll range.
+constexpr std::uintptr_t kKeyboardListConstructorRowCountVa = 0x004dd127U;
+constexpr std::uintptr_t kKeyboardListResizeVa = 0x00524f9eU;
+constexpr std::uintptr_t kKeyboardListInitializeVa = 0x00524d65U;
+constexpr std::uintptr_t kUiManagerGlobalVa = 0x01494658U;
+constexpr std::uintptr_t kKeyboardListVtableVa = 0x009521e8U;
+constexpr std::uintptr_t kKeyboardListObjectOffset = 0x1308U;
+constexpr std::uintptr_t kKeyboardListStateOffset = 0x50U;
 constexpr std::uintptr_t kGameStringManagerVa = 0x0104c0ecU;
 constexpr std::uintptr_t kBuildGameStringVa = 0x007303fbU;
 constexpr std::uintptr_t kNativeActionStateVa = 0x0040a9c9U;
@@ -92,6 +111,8 @@ using GetKeyboardStateFn = BOOL(WINAPI*)(PBYTE);
 using NativeActionStateFn = int(__cdecl*)(
     std::uint32_t, std::uint32_t, std::uint32_t);
 using NativeCurrentModifiersFn = std::uint8_t(__cdecl*)();
+using KeyboardListResizeFn = void(__cdecl*)(void*, std::int32_t);
+using KeyboardListInitializeFn = void(__thiscall*)(void*);
 
 struct OverlayVertex
 {
@@ -204,11 +225,13 @@ std::uint32_t g_nameplate_request_sequence{};
 // back buffer, which used to clamp windows before the visual bottom/right edge.
 std::atomic_uint32_t g_overlay_width{};
 std::atomic_uint32_t g_overlay_height{};
+std::atomic_bool g_logged_wine_input_scale{};
 IDirect3DVertexBuffer9* g_overlay_vertex_buffer{};
 IDirect3DStateBlock9* g_overlay_state_block{};
 HCURSOR g_game_cursor_before_btui{};
 bool g_btui_cursor_owned{};
 void* g_keyboard_label_stubs{};
+std::int32_t* g_keyboard_display_order{};
 
 struct BridgeKeyboardAction
 {
@@ -228,19 +251,28 @@ constexpr std::array<BridgeKeyboardAction, 2> kBridgeKeyboardActions = {{
     {73U, "Craft", "craft"},
     {74U, "BTMap", "map"},
 }};
-constexpr char kBlackthornKeyboardGroup[] = "Blackthorn";
+// Native group labels are stored with three leading spaces so their text is
+// aligned with the stock headings in the keyboard window.
+constexpr char kBlackthornKeyboardGroup[] = "   Blackthorn";
 constexpr std::size_t kBridgeKeyboardDisplayFirstRow = 76U;
-constexpr std::size_t kBlackthornKeyboardGroupRow = 89U;
-constexpr std::array<std::int32_t, 16> kBridgeKeyboardDisplayTail = {
-    -2, 22, 19, 10, 58, 59, 60, 67, 79, 81, 82, 80, 85,
-    -2, 73, 74,
+constexpr std::size_t kBlackthornKeyboardGroupRow = 91U;
+// game1127.dll allocates 92 stock display rows. Preserve every stock spacer,
+// keep Misc at its native row 77, and extend the table with a spacer, the
+// Blackthorn heading, and the two bridge actions.
+constexpr std::array<std::int32_t, 94> kBridgeKeyboardDisplayOrder = {
+    -2, 0, 20, 1, 33, 2, 3, 6, 8, 9, 4, 5, 57, 7, 42, 83,
+    66, 62, 63, 64, -1, -2, 68, 69, 70, 27, -1, -2, 43, 72,
+    26, 24, 25, 35, 44, 45, 46, 47, 48, 49, 50, 51, 52, -1,
+    -2, 11, 38, 34, 71, 65, 21, 29, -1, -2, 14, 61, 86, 18,
+    39, 78, 12, 13, -1, -2, 53, 54, 36, 37, -1, -2, 31, 30,
+    32, 28, 40, 41, -1, -2, 22, 19, 10, 58, 59, 60, 67, 79,
+    81, 82, 80, 85, -1, -2, 73, 74,
 };
-static_assert(kBridgeKeyboardDisplayFirstRow +
-        kBridgeKeyboardDisplayTail.size() == 92U);
-static_assert(kBridgeKeyboardDisplayTail[
-        kBlackthornKeyboardGroupRow - kBridgeKeyboardDisplayFirstRow] == -2);
+static_assert(kBridgeKeyboardDisplayOrder.size() == 94U);
+static_assert(kBridgeKeyboardDisplayOrder[kBlackthornKeyboardGroupRow] == -2);
 std::array<bool, kBridgeKeyboardActions.size()> g_bridge_action_down{};
 bool g_keyboard_display_installed{};
+bool g_keyboard_list_capacity_installed{};
 std::atomic_bool g_logged_native_before_key_clear{};
 std::atomic_bool g_clipboard_paste_started{};
 std::atomic_bool g_clipboard_paste_enabled{true};
@@ -745,23 +777,58 @@ void StartClipboardPaste()
     g_clipboard_paste_started.store(false, std::memory_order_release);
 }
 
-// Group labels are selected by display-row index. The removed spacer shifts
-// only the stock Misc heading from row 77 to 76; translate that index back for
-// DAoC and route row 89 to the bridge-owned Blackthorn label stub.
+// Group labels are selected by display-row index. The expanded display table
+// leaves every stock heading at its native row, so only the new Blackthorn row
+// needs a bridge-owned label stub.
 __declspec(naked) void KeyboardGroupLabelHook()
 {
     __asm
     {
-        cmp eax, 89
+        cmp eax, 91
         je blackthorn_group
-        cmp eax, 76
-        jne native_group
-        mov eax, 77
-    native_group:
         jmp dword ptr [g_keyboard_group_label_original]
     blackthorn_group:
         jmp dword ptr [g_keyboard_group_label_stub]
     }
+}
+
+// game1127.dll constructs this list before the first /keyboard repaint.  The
+// bridge can be loaded after that construction, so patching the constructor
+// is necessary for fresh objects, while the direct resize below covers the
+// already-created object in the current process.
+bool EnsureBridgeKeyboardListCapacity()
+{
+    if (g_keyboard_list_capacity_installed) return true;
+
+    const std::uintptr_t manager_global_address =
+        GameAddress(kUiManagerGlobalVa);
+    const std::uintptr_t resize_address = GameAddress(kKeyboardListResizeVa);
+    const std::uintptr_t initialize_address =
+        GameAddress(kKeyboardListInitializeVa);
+    const std::uintptr_t list_vtable_address =
+        GameAddress(kKeyboardListVtableVa);
+    if (manager_global_address == 0U || resize_address == 0U ||
+        initialize_address == 0U || list_vtable_address == 0U)
+        return false;
+
+    auto* manager = *reinterpret_cast<std::uint8_t**>(
+        manager_global_address);
+    if (manager == nullptr) return false;
+    auto* list = *reinterpret_cast<std::uint8_t**>(
+        manager + kKeyboardListObjectOffset);
+    if (list == nullptr ||
+        *reinterpret_cast<void**>(list) !=
+            reinterpret_cast<void*>(list_vtable_address))
+        return false;
+
+    const auto resize = reinterpret_cast<KeyboardListResizeFn>(resize_address);
+    const auto initialize = reinterpret_cast<KeyboardListInitializeFn>(
+        initialize_address);
+    resize(list + kKeyboardListStateOffset, 0x5e);
+    initialize(list);
+    g_keyboard_list_capacity_installed = true;
+    DebugMessage(L"Blackthorn /keyboard list capacity extended.");
+    return true;
 }
 
 bool InstallBridgeKeyboardLabels()
@@ -780,19 +847,22 @@ bool InstallBridgeKeyboardLabels()
         GameAddress(kKeyboardGroupLabelVa);
     const std::uintptr_t group_label_call_site =
         GameAddress(kKeyboardGroupLabelCallSiteVa);
+    const std::uintptr_t list_constructor_row_count_address =
+        GameAddress(kKeyboardListConstructorRowCountVa);
     const std::uintptr_t manager_address = GameAddress(kGameStringManagerVa);
     const std::uintptr_t builder_address = GameAddress(kBuildGameStringVa);
     if (limit_address == 0U || table_operand_address == 0U ||
         table_address == 0U || default_address == 0U ||
         display_order_address == 0U || display_init_tail_address == 0U ||
         group_label_address == 0U || group_label_call_site == 0U ||
+        list_constructor_row_count_address == 0U ||
         manager_address == 0U || builder_address == 0U) return false;
 
     constexpr std::size_t kStockActionCount = 87U;
     constexpr std::size_t kExtendedActionCount = 90U;
-    constexpr std::size_t kDisplayInitializerStubBytes = 176U;
+    constexpr std::size_t kDisplayInitializerStubBytes = 192U;
     static_assert(kBridgeKeyboardActions.size() == 2U,
-        "the stock /keyboard list has exactly two unused display rows");
+        "the bridge /keyboard extension has exactly two actions");
     const auto* stock_table = reinterpret_cast<const std::uint32_t*>(table_address);
     constexpr std::array<std::uint8_t, 10> kExpectedDisplayInitTail = {
         0xc7, 0x05, 0xdc, 0x2d, 0xf8, 0x00, 0x55, 0x00, 0x00, 0x00,
@@ -802,6 +872,24 @@ bool InstallBridgeKeyboardLabels()
             static_cast<std::uint32_t>(table_address) ||
         std::memcmp(reinterpret_cast<const void*>(display_init_tail_address),
             kExpectedDisplayInitTail.data(), kExpectedDisplayInitTail.size()) != 0)
+        return false;
+
+    const auto expected_display_order_address =
+        static_cast<std::uint32_t>(display_order_address);
+    for (const std::uintptr_t operand_va : kKeyboardDisplayOrderOperandVas)
+    {
+        if (*reinterpret_cast<const std::uint32_t*>(GameAddress(operand_va)) !=
+            expected_display_order_address)
+            return false;
+    }
+    if (*reinterpret_cast<const std::uint8_t*>(
+            GameAddress(kKeyboardGroupLabelRowLimitVa)) != 0x5cU ||
+        *reinterpret_cast<const std::uint8_t*>(
+            GameAddress(kKeyboardDisplayLoopRowLimitVa)) != 0x5cU ||
+        *reinterpret_cast<const std::uint8_t*>(
+            GameAddress(kKeyboardSelectionRowLimitVa)) != 0x5cU ||
+        *reinterpret_cast<const std::uint8_t*>(
+            list_constructor_row_count_address) != 0x5cU)
         return false;
 
     for (const BridgeKeyboardAction& action : kBridgeKeyboardActions)
@@ -820,7 +908,8 @@ bool InstallBridgeKeyboardLabels()
         kStubBytes * (kBridgeKeyboardActions.size() + 1U);
     const std::size_t allocation_bytes = stubs_bytes +
         kDisplayInitializerStubBytes +
-        sizeof(std::uint32_t) * kExtendedActionCount;
+        sizeof(std::uint32_t) * kExtendedActionCount +
+        sizeof(std::int32_t) * kBridgeKeyboardDisplayOrder.size();
     auto* allocation = static_cast<std::uint8_t*>(VirtualAlloc(
         nullptr, allocation_bytes,
         MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
@@ -828,6 +917,10 @@ bool InstallBridgeKeyboardLabels()
     auto* display_initializer_stub = allocation + stubs_bytes;
     auto* extended_table = reinterpret_cast<std::uint32_t*>(
         display_initializer_stub + kDisplayInitializerStubBytes);
+    auto* display_order = reinterpret_cast<std::int32_t*>(
+        extended_table + kExtendedActionCount);
+    std::copy(kBridgeKeyboardDisplayOrder.begin(),
+        kBridgeKeyboardDisplayOrder.end(), display_order);
     std::memcpy(extended_table, stock_table,
         sizeof(std::uint32_t) * kStockActionCount);
     std::fill(extended_table + kStockActionCount,
@@ -862,12 +955,14 @@ bool InstallBridgeKeyboardLabels()
         display_initializer_code.insert(
             display_initializer_code.end(), {0xc7, 0x05}); // mov [row], id
         AppendU32(display_initializer_code, static_cast<std::uint32_t>(
-            display_order_address + row * sizeof(std::int32_t)));
+            reinterpret_cast<std::uintptr_t>(display_order) +
+            row * sizeof(std::int32_t)));
         AppendU32(display_initializer_code, action_id);
     };
-    for (std::size_t index = 0; index < kBridgeKeyboardDisplayTail.size(); ++index)
-        append_display_row(kBridgeKeyboardDisplayFirstRow + index,
-            static_cast<std::uint32_t>(kBridgeKeyboardDisplayTail[index]));
+    for (std::size_t row = kBridgeKeyboardDisplayFirstRow;
+        row < kBridgeKeyboardDisplayOrder.size(); ++row)
+        append_display_row(row,
+            static_cast<std::uint32_t>(kBridgeKeyboardDisplayOrder[row]));
     display_initializer_code.insert(
         display_initializer_code.end(), {0x5f, 0xc3}); // pop edi; ret
     std::memcpy(display_initializer_stub, display_initializer_code.data(),
@@ -910,6 +1005,41 @@ bool InstallBridgeKeyboardLabels()
         return false;
     }
 
+    const std::uint32_t display_order_pointer = static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(display_order));
+    for (const std::uintptr_t operand_va : kKeyboardDisplayOrderOperandVas)
+    {
+        if (!WriteGameMemory(reinterpret_cast<void*>(GameAddress(operand_va)),
+                &display_order_pointer, sizeof(display_order_pointer)))
+        {
+            g_keyboard_label_stubs = allocation;
+            return false;
+        }
+    }
+    constexpr std::uint8_t kExtendedDisplayRowLimit = 0x5eU;
+    if (!WriteGameMemory(reinterpret_cast<void*>(
+            GameAddress(kKeyboardGroupLabelRowLimitVa)),
+            &kExtendedDisplayRowLimit, sizeof(kExtendedDisplayRowLimit)) ||
+        !WriteGameMemory(reinterpret_cast<void*>(
+            GameAddress(kKeyboardDisplayLoopRowLimitVa)),
+            &kExtendedDisplayRowLimit, sizeof(kExtendedDisplayRowLimit)) ||
+        !WriteGameMemory(reinterpret_cast<void*>(
+            GameAddress(kKeyboardSelectionRowLimitVa)),
+            &kExtendedDisplayRowLimit, sizeof(kExtendedDisplayRowLimit)))
+    {
+        g_keyboard_label_stubs = allocation;
+        return false;
+    }
+    constexpr std::uint8_t kExtendedKeyboardListRowLimit = 0x5eU;
+    if (!WriteGameMemory(reinterpret_cast<void*>(
+            list_constructor_row_count_address),
+            &kExtendedKeyboardListRowLimit,
+            sizeof(kExtendedKeyboardListRowLimit)))
+    {
+        g_keyboard_label_stubs = allocation;
+        return false;
+    }
+
     constexpr std::array<std::uint8_t, 5> kExpectedGroupLabelCall = {
         0xe8, 0x3a, 0xf4, 0xff, 0xff,
     };
@@ -932,24 +1062,22 @@ bool InstallBridgeKeyboardLabels()
     }
 
     g_keyboard_label_stubs = allocation;
+    g_keyboard_display_order = display_order;
     return true;
 }
 
 bool EnsureBridgeKeyboardDisplayOrder()
 {
     if (g_keyboard_display_installed) return true;
-    const std::uintptr_t display_order_address =
-        GameAddress(kKeyboardDisplayOrderVa);
-    if (display_order_address == 0U) return false;
-    auto* display_order =
-        reinterpret_cast<std::int32_t*>(display_order_address);
+    auto* display_order = g_keyboard_display_order;
+    if (display_order == nullptr) return false;
 
-    // This table is initialized after the bridge thread starts. Mirror the
-    // initializer patch as a fallback for clients already past that startup.
-    for (std::size_t index = 0; index < kBridgeKeyboardDisplayTail.size(); ++index)
+    // Keep the relocated table correct even when the game has already passed
+    // its stock initializer before the bridge starts.
+    for (std::size_t row = kBridgeKeyboardDisplayFirstRow;
+        row < kBridgeKeyboardDisplayOrder.size(); ++row)
     {
-        const std::size_t row = kBridgeKeyboardDisplayFirstRow + index;
-        const std::int32_t value = kBridgeKeyboardDisplayTail[index];
+        const std::int32_t value = kBridgeKeyboardDisplayOrder[row];
         if (display_order[row] == value) continue;
         if (!WriteGameMemory(&display_order[row], &value, sizeof(value)))
             return false;
@@ -964,6 +1092,10 @@ void ProcessBridgeNativeActions()
     if (!g_logged_native_before_key_clear.exchange(true))
         DebugMessage(L"DAoC native pre-clear action hook reached.");
     EnsureBridgeKeyboardDisplayOrder();
+    // The constructor patch handles the normal startup order.  If the bridge
+    // arrived after the UI manager was created, grow that live list on the
+    // game thread before /keyboard is rebuilt or scrolled.
+    EnsureBridgeKeyboardListCapacity();
     const auto action_state = reinterpret_cast<NativeActionStateFn>(
         GameAddress(kNativeActionStateVa));
     const auto current_modifiers = reinterpret_cast<NativeCurrentModifiersFn>(
@@ -1589,6 +1721,55 @@ LONG ScaleCoordinate(LONG coordinate, std::uint32_t source, std::uint32_t destin
     return static_cast<LONG>(static_cast<std::int64_t>(coordinate) * source / destination);
 }
 
+bool RunningUnderWine()
+{
+    static const bool running_under_wine = []
+    {
+        const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+        return ntdll != nullptr &&
+            GetProcAddress(ntdll, "wine_get_version") != nullptr;
+    }();
+    return running_under_wine;
+}
+
+POINT NormalizeGameClientPoint(POINT client)
+{
+    // The bridge's quads and the positions in shared memory are D3D pixels.
+    // Under Wine, especially with a scaled X11/Wayland desktop, the Win32
+    // client coordinates in WM_MOUSE* can instead use the DPI-virtualized
+    // client size. Normalize that input space to the actual backbuffer space;
+    // native Windows keeps its existing one-to-one path.
+    if (!RunningUnderWine() || g_game_window == nullptr) return client;
+
+    const SIZE viewport = GameViewportSize();
+    if (viewport.cx <= 0 || viewport.cy <= 0) return client;
+
+    RECT client_rect{};
+    if (!GetClientRect(g_game_window, &client_rect)) return client;
+    const LONG client_width = client_rect.right - client_rect.left;
+    const LONG client_height = client_rect.bottom - client_rect.top;
+    if (client_width <= 0 || client_height <= 0 ||
+        (client_width == viewport.cx && client_height == viewport.cy))
+    {
+        return client;
+    }
+
+    if (!g_logged_wine_input_scale.exchange(true, std::memory_order_acq_rel))
+    {
+        std::wostringstream message;
+        message << L"Wine mouse coordinates normalized from client "
+                << client_width << L"x" << client_height << L" to D3D viewport "
+                << viewport.cx << L"x" << viewport.cy << L".";
+        DebugMessage(message.str().c_str());
+    }
+    return {
+        ScaleCoordinate(client.x, static_cast<std::uint32_t>(viewport.cx),
+            static_cast<std::uint32_t>(client_width)),
+        ScaleCoordinate(client.y, static_cast<std::uint32_t>(viewport.cy),
+            static_cast<std::uint32_t>(client_height)),
+    };
+}
+
 HitResult MakeHitResult(const WindowRenderState& window, POINT display_relative)
 {
     const std::uint32_t display_width = DisplayWidth(window);
@@ -2034,7 +2215,8 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
 
     if (message == WM_MOUSEMOVE)
     {
-        const POINT client{GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)};
+        const POINT client = NormalizeGameClientPoint(
+            {GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)});
         // DAoC can occasionally steal/replace Win32 mouse capture while the
         // button is released. If WM_LBUTTONUP is lost, do not leave the native
         // gesture latched and consume every future click forever.
@@ -2099,7 +2281,8 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
     }
     else if (mouse_button)
     {
-        const POINT client{GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)};
+        const POINT client = NormalizeGameClientPoint(
+            {GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)});
         const std::uint32_t captured = g_pointer_window.load(std::memory_order_acquire);
         const std::optional<HitResult> hit = captured != 0U
             ? RelativePoint(captured, client)
@@ -2204,6 +2387,7 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
     {
         POINT client{GET_X_LPARAM(l_param), GET_Y_LPARAM(l_param)};
         ScreenToClient(window, &client);
+        client = NormalizeGameClientPoint(client);
         const std::optional<HitResult> hit = HitTest(client);
         if (hit)
         {
