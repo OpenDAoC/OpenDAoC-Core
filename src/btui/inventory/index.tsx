@@ -1319,10 +1319,14 @@ function InventoryWindow() {
         return;
       }
       const direction = event.deltaY > 0 ? 1 : -1;
+      const wheelSteps = Math.max(
+        1,
+        Math.min(8, Math.round(Math.abs(event.deltaY) / 120)),
+      );
       const currentBag = Math.round(metrics.scrollTop / metrics.bagHeight);
       const target = Math.max(
         0,
-        Math.min(BAG_COUNT - 1, currentBag + direction),
+        Math.min(BAG_COUNT - 1, currentBag + direction * wheelSteps),
       );
       scrollToBag(target);
     };

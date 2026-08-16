@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
@@ -76,6 +76,46 @@ let terminationPromise;
 
 function isRunning(child) {
   return child.exitCode === null && child.signalCode === null;
+}
+
+function isWindowsElevated() {
+  if (process.platform !== "win32") return true;
+  try {
+    return (
+      execFileSync(
+        "powershell.exe",
+        [
+          "-NoLogo",
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          "[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)",
+        ],
+        { encoding: "utf8", windowsHide: true },
+      )
+        .trim()
+        .toLowerCase() === "true"
+    );
+  } catch {
+    return false;
+  }
+}
+
+function powershellLiteral(value) {
+  return `'${value.replaceAll("'", "''")}'`;
+}
+
+function spawnElevatedWindowsElectron(electronPath, cwd, env) {
+  const command = [
+    `$child = Start-Process -Verb RunAs -FilePath ${powershellLiteral(electronPath)} -ArgumentList ${powershellLiteral(".")} -WorkingDirectory ${powershellLiteral(cwd)} -PassThru`,
+    "$child.WaitForExit()",
+    "exit $child.ExitCode",
+  ].join("; ");
+  return spawn(
+    "powershell.exe",
+    ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command],
+    { stdio: "inherit", env, windowsHide: true },
+  );
 }
 
 function waitForExit(child, timeout = 2_000) {
@@ -189,13 +229,18 @@ vite.once("error", (error) => {
 });
 await waitOn({ resources: ["http-get://127.0.0.1:1420"], timeout: 60_000 });
 
-const electron = spawn(require("electron"), ["."], {
-  stdio: "inherit",
-  env: {
-    ...developmentEnv,
-    ELECTRON_RENDERER_URL: "http://127.0.0.1:1420/",
-  },
-});
+const electronPath = require("electron");
+const electronEnv = {
+  ...developmentEnv,
+  ELECTRON_RENDERER_URL: "http://127.0.0.1:1420/",
+};
+const electron =
+  process.platform === "win32" && !isWindowsElevated()
+    ? spawnElevatedWindowsElectron(electronPath, process.cwd(), electronEnv)
+    : spawn(electronPath, ["."], {
+        stdio: "inherit",
+        env: electronEnv,
+      });
 children.add(electron);
 electron.once("error", (error) => {
   console.error("Failed to start Electron:", error);

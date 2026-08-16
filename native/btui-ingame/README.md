@@ -239,9 +239,12 @@ Drag the bottom-right 36-pixel corner to resize a window uniformly from 50% to
 150%; double-click that corner to reset it. Pointer coordinates are mapped back
 to the source CEF frame, so React controls remain accurate at every scale. The
 selected scale is restored from the user's local application-data directory.
-The map is the exception: its corner grows or shrinks the logical map canvas
-while keeping the quest-panel text at its designed size, and double-clicking
-returns it to the default 588-pixel map.
+BTMap uses the same native preview: its existing CEF frame follows the corner
+smoothly while the pointer is held, and CEF receives the final view size once
+the drag ends. Logical layout changes such as opening the map quest panel,
+switching the Craft template tab, or changing effect/compass settings still
+resize their CEF view through the page-driven layout path. Windows that disable
+the resize control keep their bottom-right corner as normal page input.
 The standard React close button hides only its own shared surface and `/craft`,
 `/items`, and the other matching commands can show it again.
 When the launcher begins a new injection it first hides every preloaded surface,

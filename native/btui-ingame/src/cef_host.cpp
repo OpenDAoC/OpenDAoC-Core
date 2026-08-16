@@ -56,10 +56,11 @@ constexpr char kOpenExternalMessage[] = "btui.openExternal";
 constexpr char kAccessTokenChangedMessage[] = "btui.accessTokenChanged";
 constexpr char kRendererIdentityMessage[] = "btui.rendererIdentity";
 constexpr double kMaximumWindowScale = 1.5;
-// The bridge uploads complete OSR frames today. A stable 60 Hz cap keeps
-// scrolling responsive without making the CEF UI thread spend all of its time
-// copying frames that the game's render hook cannot present.
-constexpr int kBtuiFrameRate = 60;
+// Request a high interactive cadence for OSR scrolling. CEF documents this as
+// a maximum, so slower machines naturally produce fewer frames; keeping the
+// request above 60 also prevents a 120/144 Hz game from displaying the BTUI at
+// an unnecessarily low cadence.
+constexpr int kBtuiFrameRate = 120;
 
 struct WindowOptions
 {
@@ -987,14 +988,25 @@ public:
         if (closing_ || browser_ == nullptr) return false;
         const auto now = std::chrono::steady_clock::now();
         PumpResizeRepaint(now);
-        if (now >= next_host_state_poll_)
+        const bool resize_pending = surface_.GetState().requested_view_sequence !=
+            resize_generation_;
+        if (now >= next_host_state_poll_ || resize_pending)
         {
             // This is a liveness signal, not a paint counter. Chromium can
             // stop painting a hidden or unchanged OSR browser while its host
             // remains perfectly healthy.
             surface_.TickHeartbeat();
             PollHostState(false);
-            next_host_state_poll_ = now + std::chrono::milliseconds(100);
+            // Normal state is deliberately polled slowly because this is a
+            // liveness check. During a native corner drag, however, the bridge
+            // publishes a coalesced stream of view sizes and the host should
+            // consume those at frame cadence instead of making the window
+            // visibly trail the pointer by 100ms.
+            const bool resize_still_pending =
+                surface_.GetState().requested_view_sequence != resize_generation_;
+            next_host_state_poll_ = now + (resize_still_pending
+                ? std::chrono::milliseconds(16)
+                : std::chrono::milliseconds(100));
         }
         if (!KeepsBrowserWhileHidden() && hidden_lifetime_.ShouldClose(now))
         {
@@ -1864,6 +1876,18 @@ public:
 
     CefRefPtr<CefBrowserProcessHandler> GetBrowserProcessHandler() override { return this; }
     CefRefPtr<CefRenderProcessHandler> GetRenderProcessHandler() override { return this; }
+
+    void OnBeforeCommandLineProcessing(
+        const CefString&,
+        CefRefPtr<CefCommandLine> command_line) override
+    {
+        if (command_line == nullptr) return;
+
+        // OSR otherwise treats each WM_MOUSEWHEEL message as a discrete jump.
+        // Keep Chromium's compositor scroll animation enabled so the content
+        // follows the wheel at frame rate instead of stepping between paints.
+        command_line->AppendSwitch("enable-smooth-scrolling");
+    }
 
     void OnBeforeChildProcessLaunch(CefRefPtr<CefCommandLine> command_line) override
     {

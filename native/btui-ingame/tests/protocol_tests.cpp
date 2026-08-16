@@ -248,12 +248,15 @@ int main()
         wheel.type = btui::protocol::InputEventType::MouseWheel;
         wheel.delta_y = -120;
         passed &= Check(reader.PushInput(wheel), "wheel after mouse move enqueues");
+        wheel.x = 41;
+        wheel.delta_y = -120;
+        passed &= Check(reader.PushInput(wheel), "second wheel enqueues");
         move.x = 50;
         passed &= Check(reader.PushInput(move), "mouse move after wheel enqueues");
         passed &= Check(writer.PopInput(incoming) &&
             incoming.type == btui::protocol::InputEventType::MouseWheel &&
-            incoming.delta_y == -120,
-            "wheel events bypass stale mouse moves");
+            incoming.delta_y == -240 && incoming.x == 41,
+            "wheel events are coalesced past stale mouse moves");
         passed &= Check(writer.PopInput(incoming) &&
             incoming.type == btui::protocol::InputEventType::MouseMove &&
             incoming.x == 50,

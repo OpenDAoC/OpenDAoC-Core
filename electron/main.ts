@@ -238,6 +238,21 @@ function finite(value: unknown, name: string): number {
   return value;
 }
 
+async function withLauncherStage<T>(
+  stage: string,
+  operation: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `${stage} failed: ${detail}`,
+      error instanceof Error ? { cause: error } : undefined,
+    );
+  }
+}
+
 function installIpc(): void {
   ipcMain.on(IPC.windowLabel, (event) => {
     event.returnValue = getWindowLabel(trustedSender(event));
@@ -1174,7 +1189,10 @@ async function registerServiceCommands(): Promise<void> {
       await applyConfiguredNameplatePatch("attached to already-running game");
       hideLauncherForGame();
       if (useCefInGame) {
-        const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
+        const cefStatus = await withLauncherStage(
+          "Starting the in-game UI runtime",
+          () => handlers.startCefLifecycle(handlers.getToken()),
+        );
         console.info("[CEF] lifecycle attached to running game", cefStatus);
         return "Attached BTUI to running game";
       }
@@ -1208,7 +1226,9 @@ async function registerServiceCommands(): Promise<void> {
       }
     }
     if (useCefInGame) {
-      await installDevelopmentBridgeOverride(values[0]);
+      await withLauncherStage("Installing the in-game UI bridge", () =>
+        installDevelopmentBridgeOverride(values[0]),
+      );
     } else {
       delete process.env.BTUI_MVP_REGISTRY_PATH;
       await cefLifecycle
@@ -1220,7 +1240,10 @@ async function registerServiceCommands(): Promise<void> {
     let cefRuntime: string | undefined;
     let cefBridgeRegistryPath: string | undefined;
     if (useCefInGame) {
-      const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
+      const cefStatus = await withLauncherStage(
+        "Starting the in-game UI runtime",
+        () => handlers.startCefLifecycle(handlers.getToken()),
+      );
       cefRuntime = cefStatus.runtime;
       cefBridgeRegistryPath = cefStatus.bridgeRegistryPath;
       // The native Windows launch inherits this process's environment block,
@@ -1245,37 +1268,44 @@ async function registerServiceCommands(): Promise<void> {
         : "Waiting for manually launched DAoC";
     }
     if (nativeApi) {
-      const iconPath = await materializeEmbeddedGameIcon();
-      const launch = await launchWindowsGameSuspended(
-        nativeApi,
-        {
-          gamePath: values[0],
-          ip: values[1],
-          port: 10300,
-          account: values[2],
-          password: values[3],
-          character: values[4],
-          realm: values[5],
-          iconPath,
-          monsterRange: config.uiOptions.nameplateDistancePatch.enabled
-            ? config.uiOptions.nameplateDistancePatch.monsterRange
-            : undefined,
-          charSelectOffsets: Array.isArray(args.charSelectCombos)
-            ? args.charSelectCombos
-            : [],
-          classButtonOffsets: Array.isArray(args.classButtons)
-            ? args.classButtons
-            : [],
-          btuiRegistryPath: cefBridgeRegistryPath,
-          launcherConfigPath: handlers.getLauncherConfigPath(),
-          clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
-        },
-        (pid) =>
-          antiMacro.start(
-            path.join(__dirname, "anti-macro-helper.cjs"),
-            pid,
-            values[2],
-            handlers.getToken(),
+      const iconPath = await withLauncherStage(
+        "Preparing the game launch icon",
+        materializeEmbeddedGameIcon,
+      );
+      const launch = await withLauncherStage(
+        "Creating and preparing the DAoC process",
+        () =>
+          launchWindowsGameSuspended(
+            nativeApi,
+            {
+              gamePath: values[0],
+              ip: values[1],
+              port: 10300,
+              account: values[2],
+              password: values[3],
+              character: values[4],
+              realm: values[5],
+              iconPath,
+              monsterRange: config.uiOptions.nameplateDistancePatch.enabled
+                ? config.uiOptions.nameplateDistancePatch.monsterRange
+                : undefined,
+              charSelectOffsets: Array.isArray(args.charSelectCombos)
+                ? args.charSelectCombos
+                : [],
+              classButtonOffsets: Array.isArray(args.classButtons)
+                ? args.classButtons
+                : [],
+              btuiRegistryPath: cefBridgeRegistryPath,
+              launcherConfigPath: handlers.getLauncherConfigPath(),
+              clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
+            },
+            (pid) =>
+              antiMacro.start(
+                path.join(__dirname, "anti-macro-helper.cjs"),
+                pid,
+                values[2],
+                handlers.getToken(),
+              ),
           ),
       );
       launcherOwnedDaocPid = launch.processId;
@@ -1306,34 +1336,36 @@ async function registerServiceCommands(): Promise<void> {
       );
       return "Game started";
     }
-    const result = await handlers.launchDaoc({
-      gamePath: values[0],
-      ip: values[1],
-      port: 10300,
-      account: values[2],
-      password: values[3],
-      character: values[4],
-      realm: values[5],
-      charPatch: Array.isArray(args.charSelectCombos)
-        ? args.charSelectCombos.filter(
-            (value): value is string => typeof value === "string",
-          )
-        : [],
-      buttonPatch: Array.isArray(args.classButtons)
-        ? args.classButtons.filter(
-            (value): value is string => typeof value === "string",
-          )
-        : [],
-      customCommand: config.uiOptions.linuxGameCustomCommand,
-      wineExecutable: config.uiOptions.linuxWineExecutable,
-      winePrefix: config.uiOptions.linuxWinePrefix,
-      linuxLauncherHelper: cefRuntime
-        ? path.join(cefRuntime, "btui_game_launcher.exe")
-        : undefined,
-      btuiRegistryPath: cefBridgeRegistryPath,
-      launcherConfigPath: handlers.getLauncherConfigPath(),
-      clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
-    });
+    const result = await withLauncherStage("Starting DAoC through Wine", () =>
+      handlers.launchDaoc({
+        gamePath: values[0],
+        ip: values[1],
+        port: 10300,
+        account: values[2],
+        password: values[3],
+        character: values[4],
+        realm: values[5],
+        charPatch: Array.isArray(args.charSelectCombos)
+          ? args.charSelectCombos.filter(
+              (value): value is string => typeof value === "string",
+            )
+          : [],
+        buttonPatch: Array.isArray(args.classButtons)
+          ? args.classButtons.filter(
+              (value): value is string => typeof value === "string",
+            )
+          : [],
+        customCommand: config.uiOptions.linuxGameCustomCommand,
+        wineExecutable: config.uiOptions.linuxWineExecutable,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+        linuxLauncherHelper: cefRuntime
+          ? path.join(cefRuntime, "btui_game_launcher.exe")
+          : undefined,
+        btuiRegistryPath: cefBridgeRegistryPath,
+        launcherConfigPath: handlers.getLauncherConfigPath(),
+        clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
+      }),
+    );
     setManagedGameActivity(true);
     setGameActivity("running");
     hideLauncherForGame();
@@ -1385,7 +1417,10 @@ async function registerServiceCommands(): Promise<void> {
   });
   registerCommand("prepare_cef_runtime", async () => {
     if (!cefActive() || !cefLifecycle) return { enabled: false };
-    const runtime = await handlers.prepareCefRuntime();
+    const runtime = await withLauncherStage(
+      "Preparing the in-game UI runtime",
+      () => handlers.prepareCefRuntime(),
+    );
     return { enabled: true, runtime };
   });
   registerCommand("request_cef_window", async (args) => {

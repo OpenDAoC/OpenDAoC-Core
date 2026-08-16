@@ -176,6 +176,7 @@ struct WindowRenderState
     LONG desired_y{};
     std::uint32_t content_width{};
     std::uint32_t content_height{};
+    bool content_bounds_initialized{};
     std::uint32_t observed_host_heartbeat{};
     std::uint32_t observed_center_x_sequence{};
     // Left at zero on registration, unlike the centring counter above: a page
@@ -328,6 +329,8 @@ struct WindowResizeState
     std::uint32_t display_width{};
     std::uint32_t source_width{};
     std::uint32_t source_height{};
+    bool resize_axis_selected{};
+    bool use_vertical_resize_axis{};
 };
 
 std::optional<WindowResizeState> g_window_resize;
@@ -1319,12 +1322,10 @@ void RefreshWindows()
             ? window->state.base_width : window->state.width;
         window->base_height = window->state.base_height != 0U
             ? window->state.base_height : window->state.height;
-        // The map owns a logical layout resize in React. Ignore any native
-        // magnification saved by older bridge builds so upgraded clients do
-        // not keep oversized text around a newly resizable map canvas.
-        const float scale =
-            window->descriptor.key == "map" ||
-                WindowOwnsItsScale(window->descriptor.key)
+        // BTMap uses the same native scale preview as the other in-game
+        // windows. Keep its starting scale at the saved native value rather
+        // than routing the corner through a per-frame React/CEF layout resize.
+        const float scale = WindowOwnsItsScale(window->descriptor.key)
             ? 1.0f
             : LoadWindowScale(window->descriptor.key);
         window->display_width = static_cast<std::uint32_t>(
@@ -1437,7 +1438,7 @@ struct HitResult
     POINT display_relative{};
     SIZE display_size{};
     SIZE content_size{};
-    bool uses_logical_resize{};
+    bool has_resize_grip{};
     bool owns_its_scale{};
 };
 
@@ -1490,6 +1491,17 @@ bool WindowOwnsItsScale(std::string_view key)
 {
     return key == "positiveeffects" || key == "negativeeffects" ||
         key == "menu" || key == "btmenu";
+}
+
+// Keep native hit-testing in sync with BTUIWindow's explicit
+// showResizeHandle={false} windows. These surfaces have their own interaction
+// model or are click-through, so their bottom-right pixels must remain regular
+// page/game input rather than becoming an invisible native resize grip.
+bool WindowHasResizeGrip(std::string_view key)
+{
+    return !key.starts_with("overlay-") && key != "ezcompass" &&
+        key != "floatingui" && key != "floatinguipositioneditor" &&
+        key != "window-settings";
 }
 
 std::uint32_t DisplayWidth(const WindowRenderState& window)
@@ -1841,7 +1853,7 @@ HitResult MakeHitResult(const WindowRenderState& window, POINT display_relative)
             ScaleCoordinate(static_cast<LONG>(content_width), display_width, source_width),
             ScaleCoordinate(static_cast<LONG>(content_height), display_height, source_height),
         },
-        window.descriptor.key == "map",
+        WindowHasResizeGrip(window.descriptor.key),
         WindowOwnsItsScale(window.descriptor.key),
     };
 }
@@ -1995,15 +2007,15 @@ bool IsResizeGrip(const HitResult& hit)
 // sized from its own settings, where the corner is simply part of the page.
 bool HasResizeGrip(const HitResult& hit)
 {
-    return !hit.owns_its_scale && IsResizeGrip(hit);
+    return hit.has_resize_grip && !hit.owns_its_scale && IsResizeGrip(hit);
 }
 
 bool IsNativeResizeGrip(const HitResult& hit)
 {
-    // The map changes its logical layout as the corner moves so the map canvas
-    // gains pixels without inflating the quest text. Let CEF deliver this grip
-    // to BTUIWindow; the bridge keeps scale-resizing every other surface.
-    return !hit.uses_logical_resize && HasResizeGrip(hit);
+    // Every in-game surface uses the native preview. This keeps the CEF frame
+    // stable while the quad follows the pointer and avoids rebuilding a large
+    // map React tree for every intermediate size.
+    return HasResizeGrip(hit);
 }
 
 std::uint32_t WindowDragRequestSequence(std::uint32_t window_id)
@@ -2073,7 +2085,19 @@ bool UpdateWindowResize(POINT client)
 
     const LONG delta_x = client.x - g_window_resize->pointer_origin.x;
     const LONG delta_y = client.y - g_window_resize->pointer_origin.y;
-    const LONG delta = std::abs(delta_x) > std::abs(delta_y) ? delta_x : delta_y;
+    // A corner drag is uniform, so one axis drives the scale. Do not choose
+    // that axis afresh on every mouse message: near a diagonal, tiny input
+    // differences would alternate between X and Y and make the corner visibly
+    // jiggle backwards and forwards. The first meaningful movement establishes
+    // the user's intended axis for the whole gesture.
+    if (!g_window_resize->resize_axis_selected &&
+        (delta_x != 0 || delta_y != 0))
+    {
+        g_window_resize->resize_axis_selected = true;
+        g_window_resize->use_vertical_resize_axis =
+            std::abs(delta_y) > std::abs(delta_x);
+    }
+    const LONG delta = g_window_resize->use_vertical_resize_axis ? delta_y : delta_x;
     const float initial_scale = static_cast<float>(g_window_resize->display_width) /
         static_cast<float>(g_window_resize->source_width);
     const float scale = std::clamp(
@@ -2081,15 +2105,19 @@ bool UpdateWindowResize(POINT client)
             static_cast<float>(g_window_resize->source_width),
         kMinimumWindowScale,
         kMaximumWindowScale);
+    const std::uint32_t display_width = static_cast<std::uint32_t>(
+        std::max(1.0f, std::round(g_window_resize->source_width * scale)));
+    const std::uint32_t display_height = static_cast<std::uint32_t>(
+        std::max(1.0f, std::round(g_window_resize->source_height * scale)));
     SetDisplaySizeNow(
         *found->second,
-        static_cast<std::uint32_t>(
-            std::max(1.0f, std::round(g_window_resize->source_width * scale))),
-        static_cast<std::uint32_t>(
-            std::max(1.0f, std::round(g_window_resize->source_height * scale))));
-    found->second->surface.RequestViewSize(
-        found->second->display_width,
-        found->second->display_height);
+        display_width,
+        display_height);
+    // Keep the CEF backing view fixed while the button is held. Re-rasterizing
+    // the page asynchronously for every intermediate size makes the content
+    // jump between old and new frames, even though the native quad itself is
+    // moving smoothly. EndWindowResize publishes the final size once the
+    // preview is complete.
     return true;
 }
 
@@ -2101,6 +2129,21 @@ void EndWindowResize()
         const auto found = g_windows.find(g_window_resize->window_id);
         if (found != g_windows.end() && found->second->registered)
         {
+            found->second->state = found->second->surface.GetState();
+            if (found->second->state.requested_view_width !=
+                    found->second->display_width ||
+                found->second->state.requested_view_height !=
+                    found->second->display_height)
+            {
+                // Never leave the final few pixels waiting for the next
+                // throttled mouse event. The visual size was already updated
+                // synchronously during the drag; this makes the CEF backing
+                // view converge to that exact size as soon as the button is
+                // released.
+                found->second->surface.RequestViewSize(
+                    found->second->display_width,
+                    found->second->display_height);
+            }
             SaveWindowScale(*found->second);
         }
     }
@@ -2536,6 +2579,8 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
         if (frame.pixels != nullptr) window.surface.ReleaseLatest(frame);
     };
     if (frame.pixels == nullptr) return false;
+    const bool frame_dimensions_changed =
+        frame.width != window.frame_width || frame.height != window.frame_height;
     window.frame_sequence = frame.sequence;
     window.frame_width = frame.width;
     window.frame_height = frame.height;
@@ -2550,7 +2595,14 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
     // drawn at its full frame size. Scanning its transparent 1920x1080 frame
     // for content bounds only burns CPU; bounds are used only by ordinary
     // movable windows for clamping and centring.
-    if (!IsOverlayWindow(window))
+    // Content bounds are used for window clamping and centring, not for the
+    // texture itself. Scrolling produces a new frame at the same dimensions,
+    // so rescanning every pixel on every wheel frame needlessly competes with
+    // the upload that actually presents the scroll. Recheck on the first
+    // frame and after a resize; fixed-size pages retain the established bounds
+    // while they scroll.
+    if (!IsOverlayWindow(window) &&
+        (!window.content_bounds_initialized || frame_dimensions_changed))
     {
         std::uint32_t content_height = 0U;
         for (std::uint32_t row = frame.height;
@@ -2593,6 +2645,7 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
             window.content_width = content_width;
             window.content_height = content_height;
         }
+        window.content_bounds_initialized = true;
     }
 
     // The frame is no longer the size the current rectangle was cut for, so a
@@ -2614,8 +2667,31 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
         window.pending_display_height = 0U;
     }
 
-    if (window.texture == nullptr || window.texture_width != frame.width ||
-        window.texture_height != frame.height)
+    // A native resize changes the CEF frame dimensions repeatedly while the
+    // pointer moves. Recreating a D3D texture for every one of those frames
+    // stalls the render thread and is the main source of resize hitching. Keep
+    // the existing allocation while the new frame fits, and grow it in chunks
+    // when necessary. The texture coordinates below expose only the actual
+    // frame area, so unused pixels in the allocation never get drawn.
+    const auto grown_dimension = [](std::uint32_t current,
+                                    std::uint32_t required,
+                                    std::uint32_t capacity)
+    {
+        if (current >= required) return current;
+        const std::uint32_t grown = current == 0U
+            ? required
+            : current + std::max(1U, current / 2U);
+        const std::uint32_t bounded = capacity != 0U
+            ? std::min(grown, capacity) : grown;
+        return std::max(required, bounded);
+    };
+    const std::uint32_t texture_target_width = grown_dimension(
+        window.texture_width, frame.width, window.state.capacity_width);
+    const std::uint32_t texture_target_height = grown_dimension(
+        window.texture_height, frame.height, window.state.capacity_height);
+    if (window.texture == nullptr ||
+        window.texture_width < texture_target_width ||
+        window.texture_height < texture_target_height)
     {
         if (window.texture != nullptr)
         {
@@ -2624,8 +2700,8 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
             window.texture_dynamic = false;
         }
         HRESULT texture_result = device->CreateTexture(
-            frame.width,
-            frame.height,
+            texture_target_width,
+            texture_target_height,
             1,
             D3DUSAGE_DYNAMIC,
             D3DFMT_A8R8G8B8,
@@ -2642,8 +2718,8 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
             // textures. Keep a managed fallback for compatibility; the usual
             // path gets DISCARD locking and does not wait for the GPU.
             texture_result = device->CreateTexture(
-                frame.width,
-                frame.height,
+                texture_target_width,
+                texture_target_height,
                 1,
                 0,
                 D3DFMT_A8R8G8B8,
@@ -2657,18 +2733,30 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
             release_frame();
             return false;
         }
-        window.texture_width = frame.width;
-        window.texture_height = frame.height;
+        window.texture_width = texture_target_width;
+        window.texture_height = texture_target_height;
     }
 
     D3DLOCKED_RECT locked{};
-    const DWORD lock_flags = window.texture_dynamic ? D3DLOCK_DISCARD : 0U;
+    const DWORD lock_flags = window.texture_dynamic
+        ? D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK : 0U;
     if (FAILED(window.texture->LockRect(0, &locked, nullptr, lock_flags)))
     {
         release_frame();
         return false;
     }
-    for (std::uint32_t row = 0; row < frame.height; ++row)
+    // The common path is an exactly-sized texture with a matching stride.
+    // Avoid a per-row call in that case; resized textures can have padding or
+    // a larger growth allocation and keep the safe row-by-row path.
+    if (frame.stride == frame.width * 4U &&
+        locked.Pitch == static_cast<LONG>(frame.stride))
+    {
+        std::memcpy(
+            locked.pBits,
+            frame.pixels,
+            static_cast<std::size_t>(frame.stride) * frame.height);
+    }
+    else for (std::uint32_t row = 0; row < frame.height; ++row)
     {
         std::memcpy(
             static_cast<std::uint8_t*>(locked.pBits) +
@@ -2847,10 +2935,19 @@ void DrawSurfaces(IDirect3DDevice9* device)
             // new base size with the previous view size and then never looks
             // again, which left a resized window stretched until the next
             // resize.
-            RequestDisplaySize(
-                window,
-                window.state.requested_view_width,
-                window.state.requested_view_height);
+            // During a native corner drag, display_width/display_height are
+            // the live preview and the shared requested size intentionally
+            // remains at the last painted CEF frame. Applying that stale
+            // request here would undo the preview after the resize deadline.
+            const bool native_resize_active = g_window_resize.has_value() &&
+                g_window_resize->window_id == window.descriptor.window_id;
+            if (!native_resize_active)
+            {
+                RequestDisplaySize(
+                    window,
+                    window.state.requested_view_width,
+                    window.state.requested_view_height);
+            }
             const std::uint32_t visible_width = VisibleDisplayWidth(window);
             const std::uint32_t visible_height = VisibleDisplayHeight(window);
             // A position chosen in settings rather than by dragging, which is
@@ -2977,9 +3074,17 @@ void DrawSurfaces(IDirect3DDevice9* device)
         const float bottom = top + static_cast<float>(DisplayHeight(*window));
         const std::array<OverlayVertex, 4> vertices{{
             {left, top, 0.0f, 1.0f, 0xFFFFFFFFU, 0.0f, 0.0f},
-            {right, top, 0.0f, 1.0f, 0xFFFFFFFFU, 1.0f, 0.0f},
-            {left, bottom, 0.0f, 1.0f, 0xFFFFFFFFU, 0.0f, 1.0f},
-            {right, bottom, 0.0f, 1.0f, 0xFFFFFFFFU, 1.0f, 1.0f},
+            {right, top, 0.0f, 1.0f, 0xFFFFFFFFU,
+                static_cast<float>(window->frame_width) /
+                    static_cast<float>(std::max(1U, window->texture_width)), 0.0f},
+            {left, bottom, 0.0f, 1.0f, 0xFFFFFFFFU, 0.0f,
+                static_cast<float>(window->frame_height) /
+                    static_cast<float>(std::max(1U, window->texture_height))},
+            {right, bottom, 0.0f, 1.0f, 0xFFFFFFFFU,
+                static_cast<float>(window->frame_width) /
+                    static_cast<float>(std::max(1U, window->texture_width)),
+                static_cast<float>(window->frame_height) /
+                    static_cast<float>(std::max(1U, window->texture_height))},
         }};
         void* destination{};
         const HRESULT lock_result = g_overlay_vertex_buffer->Lock(

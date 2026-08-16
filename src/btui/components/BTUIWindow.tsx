@@ -209,6 +209,10 @@ const resolveInitialWindowScale = (
   height?: number,
   sizedByLayout = false,
 ) => {
+  // BTMap's corner is handled by the native in-game bridge, which previews the
+  // scale without re-rendering the large map tree on every mouse event.
+  if (isCefInGame && type === WindowType.Map) return 1;
+
   const initialScale =
     readWindowScaleFromQuery() ??
     readStoredWindowScale(type) ??
@@ -438,6 +442,7 @@ export default function BTUIWindow({
     scale: number;
     x: number;
     y: number;
+    useVerticalAxis: boolean | null;
   } | null>(null);
   const lastWindowScale = useRef<number>(1);
   const webMaxWindowScale = getMaxWebWindowScale(width, height, sizedByLayout);
@@ -595,7 +600,10 @@ export default function BTUIWindow({
         return;
       }
 
-      const nextMaxScale = getMaxWebWindowScale(width, height, sizedByLayout);
+      const nextMaxScale =
+        isCefInGame && type === WindowType.Map
+          ? 1
+          : getMaxWebWindowScale(width, height, sizedByLayout);
       setWindowScale((currentScale) => {
         const nextScale = isCefInGame
           ? nextMaxScale
@@ -612,7 +620,7 @@ export default function BTUIWindow({
     return () => {
       window.removeEventListener("resize", syncSizeToViewport);
     };
-  }, [height, sizedByLayout, uniformDeltaResizeConfig, width]);
+  }, [height, sizedByLayout, type, uniformDeltaResizeConfig, width]);
 
   useEffect(() => {
     if (isTauri && authStatus === AuthStatus.InValid) {
@@ -1047,6 +1055,13 @@ export default function BTUIWindow({
 
   const changeScale = useCallback(
     async (scale: number) => {
+      if (isCefInGame && type === WindowType.Map) {
+        setWindowScale(1);
+        windowScaleRef.current = 1;
+        persistWindowScale(type, 1);
+        await persistWindowGeometry();
+        return;
+      }
       const nextScale = Math.min(
         clampWindowScale(scale),
         getMaxWebWindowScale(width, height, sizedByLayout),
@@ -1129,8 +1144,18 @@ export default function BTUIWindow({
       const deltaX = e.clientX - resizeStartRef.current.x;
       const deltaY = e.clientY - resizeStartRef.current.y;
 
-      // Use the larger of the two deltas to maintain aspect ratio
-      const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
+      // Use one axis for the whole gesture. Re-selecting the larger delta on
+      // every mousemove makes a diagonal drag switch between X and Y when the
+      // values are close, which makes the resize corner visibly jiggle.
+      if (
+        resizeStartRef.current.useVerticalAxis === null &&
+        (deltaX !== 0 || deltaY !== 0)
+      ) {
+        resizeStartRef.current.useVerticalAxis =
+          Math.abs(deltaY) > Math.abs(deltaX);
+      }
+      const delta =
+        resizeStartRef.current.useVerticalAxis === true ? deltaY : deltaX;
 
       const nextValue = isUniformDeltaResize
         ? clampUniformResizeDelta(
@@ -1218,6 +1243,7 @@ export default function BTUIWindow({
         x: e.clientX,
         y: e.clientY,
         scale: windowScaleRef.current,
+        useVerticalAxis: null,
       };
 
       document.addEventListener("mousemove", handleResizeMove);

@@ -1,5 +1,24 @@
 export type NativeHandle = unknown;
 
+export class Win32Error extends Error {
+  public readonly operation: string;
+  public readonly win32Code: number;
+
+  public constructor(operation: string, win32Code: number) {
+    super(`${operation} failed with Win32 error ${win32Code}.`);
+    this.name = "Win32Error";
+    this.operation = operation;
+    this.win32Code = win32Code;
+  }
+}
+
+export function isWin32Error(
+  error: unknown,
+  win32Code: number,
+): error is Win32Error {
+  return error instanceof Win32Error && error.win32Code === win32Code;
+}
+
 export interface WindowRect {
   left: number;
   top: number;

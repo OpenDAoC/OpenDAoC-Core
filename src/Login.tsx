@@ -49,6 +49,18 @@ const BG_IMAGES = [
 const BG_HOLD_MS = 6000;
 const BG_FADE_MS = 1200;
 
+async function withEnterRealmStage<T>(
+  stage: string,
+  operation: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`Enter the Realm failed while ${stage}: ${detail}`);
+  }
+}
+
 function Login() {
   const location = useLocation();
   const [state, setState] = useState<LoginState>("ready to login");
@@ -433,8 +445,14 @@ function Login() {
       await Promise.all([
         CONFIG.SKIP_CLIENT_PATCHER
           ? Promise.resolve()
-          : checkForClientUpdates({ operation: "entering-realm" }),
-        isTauri ? invoke("prepare_cef_runtime") : Promise.resolve(),
+          : withEnterRealmStage("updating the game files", () =>
+              checkForClientUpdates({ operation: "entering-realm" }),
+            ),
+        isTauri
+          ? withEnterRealmStage("preparing the in-game UI", () =>
+              invoke("prepare_cef_runtime"),
+            )
+          : Promise.resolve(),
       ]);
     } catch (error) {
       console.error(

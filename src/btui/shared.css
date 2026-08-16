@@ -161,6 +161,22 @@
   text-align: center;
 }
 
+/* CEF OSR has to publish the finished surface to the game, so keep ordinary
+   scroll containers on Chromium's compositor scroll path. Without this hint
+   a wheel gesture can invalidate and re-raster the full React subtree before
+   the next OSR paint, which is noticeably slower than a native Explorer pane.
+   Scope it to in-game surfaces: launcher pages should keep their normal layer
+   budgeting and do not need this extra hint. */
+body.is-cef-ingame .btui-window-surface [class~="overflow-y-auto"],
+body.is-cef-ingame .btui-window-surface [class~="overflow-y-scroll"],
+body.is-cef-ingame .btui-window-surface [class~="overflow-auto"] {
+  /* scroll-position keeps the thumb responsive; transform asks Blink to keep
+     the scrolled content in its own composited layer too. The former alone
+     can make the scrollbar look fluid while the layer behind it still waits
+     for a software repaint. */
+  will-change: scroll-position, transform;
+}
+
 .logo {
   height: 6em;
   padding: 1.5em;
