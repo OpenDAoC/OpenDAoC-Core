@@ -9,6 +9,8 @@ import type {
 const PAGE_EXECUTE_READWRITE = 0x40;
 const LIST_MODULES_32BIT = 0x01;
 const GWL_EXSTYLE = -20;
+const SWP_NOSIZE = 0x0001;
+const SWP_NOMOVE = 0x0002;
 const SWP_NOZORDER = 0x0004;
 const SWP_NOACTIVATE = 0x0010;
 let sharedApi: Win32Api | undefined;
@@ -25,6 +27,7 @@ export function createKoffiWin32Api(): Win32Api {
   const kernel32 = koffi.load("kernel32.dll");
   const psapi = koffi.load("psapi.dll");
   const user32 = koffi.load("user32.dll");
+  const dwmapi = koffi.load("dwmapi.dll");
   const HANDLE = koffi.pointer("HANDLE", koffi.opaque());
   const HWND = koffi.alias("HWND", HANDLE);
   const RECT = koffi.struct("BT_LAUNCHER_RECT", {
@@ -252,6 +255,12 @@ export function createKoffiWin32Api(): Win32Api {
     "int32_t",
     "uint32_t",
   ]);
+  const DwmSetWindowAttribute = dwmapi.func(
+    "__stdcall",
+    "DwmSetWindowAttribute",
+    "int32_t",
+    [HWND, "uint32_t", koffi.pointer("void"), "uint32_t"],
+  );
   const GetAsyncKeyState = user32.func(
     "__stdcall",
     "GetAsyncKeyState",
@@ -575,8 +584,28 @@ export function createKoffiWin32Api(): Win32Api {
       )
         throw failure("SetWindowPos");
     },
+    setWindowTopmost(hwnd, noActivate) {
+      const flags = SWP_NOMOVE | SWP_NOSIZE | (noActivate ? SWP_NOACTIVATE : 0);
+      // HWND_TOPMOST is the special insert-after value (HWND)-1. Reasserting
+      // it with SetWindowPos also moves an already-topmost window to the front
+      // of the topmost band, which Electron's setAlwaysOnTop(true) may not do.
+      if (!SetWindowPos(hwnd, koffi.as(-1, HWND), 0, 0, 0, 0, flags))
+        throw failure("SetWindowPos(HWND_TOPMOST)");
+    },
     isShiftPressed() {
       return (GetAsyncKeyState(0x10) & 0x8000) !== 0;
+    },
+    isLeftButtonPressed() {
+      return (GetAsyncKeyState(0x01) & 0x8000) !== 0;
+    },
+    disableWindowTransitions(hwnd) {
+      const disabled = Buffer.allocUnsafe(4);
+      disabled.writeInt32LE(1, 0);
+      const result = DwmSetWindowAttribute(hwnd, 3, disabled, disabled.length);
+      if (result < 0)
+        throw new Error(
+          `DwmSetWindowAttribute(DWMWA_TRANSITIONS_FORCEDISABLED) failed with HRESULT 0x${(result >>> 0).toString(16)}.`,
+        );
     },
     startCaptionDrag(hwnd) {
       // ReleaseCapture can legitimately return zero if Chromium released the

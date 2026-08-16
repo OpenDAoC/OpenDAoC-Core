@@ -44,6 +44,7 @@ const DEFAULT_CONFIG: Config = {
   uiOptions: {
     disableMapPatching: false,
     keepBtuiVisibleOnBlur: false,
+    btuiPresentation: { mode: "inGame" },
     btuiMenuOrientation: "horizontal",
     btuiMenuItemGap: DEFAULT_MENU_ITEM_GAP,
     btuiMenuScale: DEFAULT_MENU_SCALE,

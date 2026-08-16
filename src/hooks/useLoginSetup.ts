@@ -40,6 +40,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     uiOptions: {
       disableMapPatching: false,
       keepBtuiVisibleOnBlur: false,
+      btuiPresentation: { mode: "inGame" },
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",
       linuxGameCustomCommand: "",

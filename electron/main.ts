@@ -24,6 +24,7 @@ import {
   getWindow,
   getWindowLabel,
   sendRuntimeEvent,
+  setWindowSizeProgrammatically,
 } from "./window-manager.js";
 import {
   getGameActivity,
@@ -59,6 +60,7 @@ import { registerRuntimeCommands } from "./runtime-commands.js";
 import {
   dispatchProgressChannel,
   registerCompatibilityCommands,
+  showCompanionWindowInactive,
 } from "./compat-commands.js";
 import {
   applyNameplatePatch,
@@ -87,6 +89,13 @@ import {
   startPlayerPositionMonitor,
   type PlayerPositionMonitor,
 } from "./player-position.js";
+import {
+  getBtuiPresentationMode,
+  hideCompanionWindows,
+  installCompanionDisplayListeners,
+  setBtuiPresentation,
+  setCompanionWindowsAlwaysOnTop,
+} from "./btui-presentation.js";
 
 initializeLogging();
 
@@ -295,7 +304,13 @@ function installIpc(): void {
       case "startDragging":
         break;
       case "show":
-        window.show();
+        if (
+          process.platform === "win32" &&
+          getBtuiPresentationMode() === "companion" &&
+          getWindowLabel(window) !== "launcher"
+        )
+          showCompanionWindowInactive(window);
+        else window.show();
         break;
       case "hide":
         window.hide();
@@ -316,7 +331,8 @@ function installIpc(): void {
         return { width, height };
       }
       case "setSize":
-        window.setSize(
+        setWindowSizeProgrammatically(
+          window,
           finite(request.width, "width"),
           finite(request.height, "height"),
         );
@@ -401,11 +417,15 @@ async function registerServiceCommands(): Promise<void> {
   await context.zones.loadText(embeddedRegionsDat);
   // CEF is the production BTUI runtime on Windows and under the selected Wine
   // runner on Linux. Packaged apps cannot rely on shell configuration.
-  const cefEnabled =
+  const cefAvailable =
     (context.platform === "win32" || context.platform === "linux") &&
     process.env.BTUI_CEF_MODE !== "0";
+  const initialConfig = await context.config.load();
+  setBtuiPresentation(initialConfig.uiOptions.btuiPresentation);
+  const cefActive = () =>
+    cefAvailable && getBtuiPresentationMode() === "inGame";
   console.info(
-    `[CEF] ${cefEnabled ? "enabled" : "disabled"} (platform=${context.platform}, BTUI_CEF_MODE=${process.env.BTUI_CEF_MODE ?? "unset"})`,
+    `[CEF] ${cefAvailable ? "available" : "disabled"}; renderer=${getBtuiPresentationMode()} (platform=${context.platform}, BTUI_CEF_MODE=${process.env.BTUI_CEF_MODE ?? "unset"})`,
   );
   const disableCefGpu =
     context.platform === "win32" && process.env.BTUI_CEF_DISABLE_GPU === "1";
@@ -415,9 +435,8 @@ async function registerServiceCommands(): Promise<void> {
     );
   let linuxWineCommand = process.env.BT_LAUNCHER_WINE_BINARY?.trim() || "wine";
   let linuxWineEnvironment: NodeJS.ProcessEnv = { ...process.env };
-  if (cefEnabled) {
+  if (cefAvailable) {
     const cefTarget = cefRuntimeTarget(context.platform, process.arch);
-    const initialConfig = await context.config.load();
     const manifestPath = path.join(
       app.getAppPath(),
       "src",
@@ -469,6 +488,7 @@ async function registerServiceCommands(): Promise<void> {
             "runtime_fs_write_text",
             "get_config",
             "set_config",
+            "list_btui_displays",
             "set_icon_version",
             "bt_store_get",
             "bt_store_apply",
@@ -553,7 +573,7 @@ async function registerServiceCommands(): Promise<void> {
   });
   let cefRecovery: Promise<void> | undefined;
   const recoverCefForRunningGame = (): Promise<void> => {
-    if (!cefEnabled || !handlers.getToken()) return Promise.resolve();
+    if (!cefActive() || !handlers.getToken()) return Promise.resolve();
     if (cefRecovery) return cefRecovery;
 
     cefRecovery = handlers
@@ -735,9 +755,20 @@ async function registerServiceCommands(): Promise<void> {
   registerCommand("get_config", () => handlers.getConfig());
   registerCommand("bt_store_get", () => btStore.getSnapshot());
   registerCommand("bt_store_apply", (args) => btStore.apply(args.patches));
-  registerCommand("set_config", (args) =>
-    handlers.setConfig(args.val as never),
-  );
+  registerCommand("set_config", async (args) => {
+    const value =
+      args.val && typeof args.val === "object" && !Array.isArray(args.val)
+        ? (args.val as { uiOptions?: { btuiPresentation?: unknown } })
+        : {};
+    const result = await handlers.setConfig(args.val as never);
+    sendRuntimeEvent("btui-config-changed", value.uiOptions ?? {});
+    if (getGameActivity() !== "running") {
+      const active = setBtuiPresentation(value?.uiOptions?.btuiPresentation);
+      if (active.mode === "inGame") hideCompanionWindows();
+      sendRuntimeEvent("btui-presentation-active", active, "launcher");
+    }
+    return result;
+  });
   registerCommand("set_icon_version", (args) => {
     if (args.version !== "old" && args.version !== "new")
       throw new Error("Icon version must be 'old' or 'new'.");
@@ -1079,14 +1110,22 @@ async function registerServiceCommands(): Promise<void> {
       context.platform === "win32"
         ? Boolean(findDaocProcess(await context.processes.list()))
         : await handlers.isCamelotExeRunning();
+    const config = await handlers.getConfig();
+    setBtuiPresentation(config.uiOptions.btuiPresentation);
+    const useCefInGame = cefActive();
+    if (useCefInGame) hideCompanionWindows();
+    sendRuntimeEvent(
+      "btui-presentation-active",
+      { mode: getBtuiPresentationMode() },
+      "launcher",
+    );
     console.info("[Game launch] starting", {
       gamePath: values[0],
       ip_port: `${values[1]}:10300`,
-      cefEnabled,
+      cefEnabled: useCefInGame,
       hasCharacter: Boolean(values[4]),
       realm: values[5],
     });
-    const config = await handlers.getConfig();
     if (context.platform === "linux") {
       linuxWineCommand =
         config.uiOptions.linuxWineExecutable?.trim() ||
@@ -1134,16 +1173,21 @@ async function registerServiceCommands(): Promise<void> {
       setGameActivity("running");
       await applyConfiguredNameplatePatch("attached to already-running game");
       hideLauncherForGame();
-      if (cefEnabled) {
+      if (useCefInGame) {
         const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
         console.info("[CEF] lifecycle attached to running game", cefStatus);
         return "Attached BTUI to running game";
       }
+      await cefLifecycle
+        ?.shutdown()
+        .catch((error) =>
+          console.warn("[CEF] could not stop inactive in-game renderer", error),
+        );
       return "Game already running";
     }
     if (
       context.platform === "linux" &&
-      (config.uiOptions.linuxGameLaunchMode !== "manual" || cefEnabled)
+      (config.uiOptions.linuxGameLaunchMode !== "manual" || useCefInGame)
     ) {
       const preflight = await handlers.checkLinuxWineSetup({
         wineExecutable: config.uiOptions.linuxWineExecutable,
@@ -1163,10 +1207,19 @@ async function registerServiceCommands(): Promise<void> {
         );
       }
     }
-    await installDevelopmentBridgeOverride(values[0]);
+    if (useCefInGame) {
+      await installDevelopmentBridgeOverride(values[0]);
+    } else {
+      delete process.env.BTUI_MVP_REGISTRY_PATH;
+      await cefLifecycle
+        ?.shutdown()
+        .catch((error) =>
+          console.warn("[CEF] could not stop inactive in-game renderer", error),
+        );
+    }
     let cefRuntime: string | undefined;
     let cefBridgeRegistryPath: string | undefined;
-    if (cefEnabled) {
+    if (useCefInGame) {
       const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
       cefRuntime = cefStatus.runtime;
       cefBridgeRegistryPath = cefStatus.bridgeRegistryPath;
@@ -1331,7 +1384,7 @@ async function registerServiceCommands(): Promise<void> {
     return "Game started";
   });
   registerCommand("prepare_cef_runtime", async () => {
-    if (!cefEnabled || !cefLifecycle) return { enabled: false };
+    if (!cefActive() || !cefLifecycle) return { enabled: false };
     const runtime = await handlers.prepareCefRuntime();
     return { enabled: true, runtime };
   });
@@ -1342,14 +1395,14 @@ async function registerServiceCommands(): Promise<void> {
     console.info("[CEF] window requested", {
       windowKey,
       action,
-      cefEnabled,
+      cefEnabled: cefActive(),
     });
-    if (!cefEnabled) throw new Error("CEF mode is not enabled.");
+    if (!cefActive()) throw new Error("CEF in-game mode is not active.");
     await handlers.controlCefWindow(windowKey, action);
     console.info("[CEF] window command completed", { windowKey, action });
   });
   registerCommand("hide_all_cef_windows", async () => {
-    if (!cefEnabled) throw new Error("CEF mode is not enabled.");
+    if (!cefActive()) throw new Error("CEF in-game mode is not active.");
     const hidden = await handlers.hideAllCefWindows();
     console.info("[CEF] hid all windows", { hidden });
     return hidden;
@@ -1498,6 +1551,7 @@ let stopGameActivityMonitor: (() => void) | undefined;
 let stopLauncherVisibilityListener: (() => void) | undefined;
 let stopDiscordActivityListener: (() => void) | undefined;
 let stopRendererGameActivityListener: (() => void) | undefined;
+let stopCompanionDisplayListeners: (() => void) | undefined;
 let launcherHiddenForGame = false;
 let launcherManagedGame = false;
 let wakeGameActivityMonitor: (() => void) | undefined;
@@ -1555,6 +1609,7 @@ void app
     registerCoreCommands();
     registerRuntimeCommands();
     registerCompatibilityCommands();
+    stopCompanionDisplayListeners = installCompanionDisplayListeners();
     await registerServiceCommands();
     const launcherIconPath = await materializeEmbeddedLauncherIcon();
     const { launcher } = createInitialWindows(launcherIconPath);
@@ -1571,6 +1626,9 @@ void app
     );
     stopRendererGameActivityListener = onGameActivityChanged((activity) => {
       sendRuntimeEvent("game-activity", activity, "launcher");
+      setCompanionWindowsAlwaysOnTop(
+        activity === "running" && getBtuiPresentationMode() === "companion",
+      );
     });
     stopDiscordActivityListener = onGameActivityChanged((activity) => {
       if (activity === "running") void discordPresence.setPlaying();
@@ -1605,6 +1663,7 @@ app.on("before-quit", (event) => {
   stopLauncherVisibilityListener?.();
   stopDiscordActivityListener?.();
   stopRendererGameActivityListener?.();
+  stopCompanionDisplayListeners?.();
   stopCefRecoveryListener?.();
   stopNameplatePatchListener?.();
   playerPositionMonitor?.stop();
