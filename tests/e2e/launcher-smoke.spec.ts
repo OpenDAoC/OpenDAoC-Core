@@ -4,7 +4,10 @@ import { installLauncherMocks } from "./support";
 test("launcher renders at desktop and compact sizes", async ({ page }) => {
   await installLauncherMocks(page);
   await page.goto("/");
-  await expect(page.locator("#root")).not.toBeEmpty();
+  // The launcher route is the first test that loads the large, lazy Login
+  // graph. A cold Vite transform on Windows can exceed Playwright's 5 s
+  // assertion default even though the production bundle is already compiled.
+  await expect(page.locator("#root")).not.toBeEmpty({ timeout: 20_000 });
 
   await page.setViewportSize({ width: 760, height: 560 });
   await expect(page.locator("#root")).not.toBeEmpty();
