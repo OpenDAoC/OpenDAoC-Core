@@ -209,10 +209,6 @@ const resolveInitialWindowScale = (
   height?: number,
   sizedByLayout = false,
 ) => {
-  // BTMap's corner is handled by the native in-game bridge, which previews the
-  // scale without re-rendering the large map tree on every mouse event.
-  if (isCefInGame && type === WindowType.Map) return 1;
-
   const initialScale =
     readWindowScaleFromQuery() ??
     readStoredWindowScale(type) ??
@@ -578,10 +574,7 @@ export default function BTUIWindow({
         return;
       }
 
-      const nextMaxScale =
-        isCefInGame && type === WindowType.Map
-          ? 1
-          : getMaxWebWindowScale(width, height, sizedByLayout);
+      const nextMaxScale = getMaxWebWindowScale(width, height, sizedByLayout);
       setWindowScale((currentScale) => {
         const nextScale = isCefInGame
           ? nextMaxScale
@@ -1016,13 +1009,6 @@ export default function BTUIWindow({
 
   const changeScale = useCallback(
     async (scale: number) => {
-      if (isCefInGame && type === WindowType.Map) {
-        setWindowScale(1);
-        windowScaleRef.current = 1;
-        persistWindowScale(type, 1);
-        await persistWindowGeometry();
-        return;
-      }
       const nextScale = Math.min(
         clampWindowScale(scale),
         getMaxWebWindowScale(width, height, sizedByLayout),
@@ -1619,6 +1605,7 @@ export default function BTUIWindow({
               width: `${resizeHandleSize}px`,
               height: `${resizeHandleSize}px`,
               cursor: "nwse-resize",
+              pointerEvents: "auto",
               zIndex: 9999,
             }}
           >

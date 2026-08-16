@@ -1322,9 +1322,8 @@ void RefreshWindows()
             ? window->state.base_width : window->state.width;
         window->base_height = window->state.base_height != 0U
             ? window->state.base_height : window->state.height;
-        // BTMap uses the same native scale preview as the other in-game
-        // windows. Keep its starting scale at the saved native value rather
-        // than routing the corner through a per-frame React/CEF layout resize.
+        // Ordinary in-game windows use the saved native scale. The bridge
+        // previews the resize on the drawn surface and commits it on release.
         const float scale = WindowOwnsItsScale(window->descriptor.key)
             ? 1.0f
             : LoadWindowScale(window->descriptor.key);
@@ -1999,10 +1998,13 @@ void EndWindowDrag()
 
 bool IsResizeGrip(const HitResult& hit)
 {
-    return hit.display_relative.x >= hit.content_size.cx - kResizeGripPixels &&
-        hit.display_relative.x < hit.content_size.cx &&
-        hit.display_relative.y >= hit.content_size.cy - kResizeGripPixels &&
-        hit.display_relative.y < hit.content_size.cy;
+    // BTUIWindow positions its transparent grip against the outer surface.
+    // The last opaque pixel is not necessarily the outer surface edge, so
+    // use the display bounds for the shared resize hit area.
+    return hit.display_relative.x >= hit.display_size.cx - kResizeGripPixels &&
+        hit.display_relative.x < hit.display_size.cx &&
+        hit.display_relative.y >= hit.display_size.cy - kResizeGripPixels &&
+        hit.display_relative.y < hit.display_size.cy;
 }
 
 // Whether this corner is a resize control at all. It is not on a window that is
@@ -2015,8 +2017,8 @@ bool HasResizeGrip(const HitResult& hit)
 bool IsNativeResizeGrip(const HitResult& hit)
 {
     // Every in-game surface uses the native preview. This keeps the CEF frame
-    // stable while the quad follows the pointer and avoids rebuilding a large
-    // map React tree for every intermediate size.
+    // stable while the quad follows the pointer and avoids rebuilding the
+    // React tree for every intermediate size.
     return HasResizeGrip(hit);
 }
 
