@@ -504,6 +504,8 @@ export default function BTUIWindow({
 
   useEffect(() => {
     if (!isCefInGame || logicalWidth == null || logicalHeight == null) return;
+    const nativeWidth = Math.max(1, Math.floor(logicalWidth));
+    const nativeHeight = Math.max(1, Math.floor(logicalHeight));
     // Scale-mode CEF surfaces already own their persisted native dimensions.
     // Do not reset them to the React layout's base size when the route mounts.
     // Subsequent base-size changes (for example toggling Map's quest panel)
@@ -517,14 +519,25 @@ export default function BTUIWindow({
       !hasSentInitialCefSizeRef.current
     ) {
       hasSentInitialCefSizeRef.current = true;
-      return;
+      // Those dimensions are only the layout's while the two agree. A surface
+      // is created at its manifest size, and a window whose layout has several
+      // shapes - the inventory's four - is only ever that size by coincidence.
+      // The zoom the player set lives in the surface's device scale factor, not
+      // in its base size, so publishing the real base leaves it alone; leaving a
+      // wrong base in place makes both sides read the difference as zoom, which
+      // is a window that opens magnified and then treats magnified as its 100%.
+      // The viewport is the surface's base size in game, so it is what the page
+      // compares itself against.
+      if (
+        window.innerWidth === nativeWidth &&
+        window.innerHeight === nativeHeight
+      ) {
+        return;
+      }
     }
     const setWindowSize = window.btuiHost?.setWindowSize;
     if (typeof setWindowSize !== "function") return;
-    setWindowSize(
-      Math.max(1, Math.floor(logicalWidth)),
-      Math.max(1, Math.floor(logicalHeight)),
-    );
+    setWindowSize(nativeWidth, nativeHeight);
   }, [isUniformDeltaResize, logicalHeight, logicalWidth, sizedByLayout]);
 
   useEffect(() => {
