@@ -155,6 +155,10 @@ struct WindowRenderState
     std::uint32_t texture_height{};
     std::uint32_t display_width{};
     std::uint32_t display_height{};
+    // Logical dimensions belonging to the currently displayed rectangle.
+    // They can lag the newest shared state while a resize frame is pending.
+    std::uint32_t display_base_width{};
+    std::uint32_t display_base_height{};
     // A display size asked for but not shown yet, because the frame it belongs
     // to has not been painted. See RequestDisplaySize.
     std::uint32_t pending_display_width{};
@@ -1427,6 +1431,9 @@ struct HitResult
 {
     std::uint32_t window_id{};
     POINT relative{};
+    // Coordinates in the frame/display pixel space. This remains the basis
+    // for hit testing and alpha sampling.
+    POINT input_relative{};
     POINT display_relative{};
     SIZE display_size{};
     SIZE content_size{};
@@ -1495,6 +1502,20 @@ std::uint32_t DisplayHeight(const WindowRenderState& window)
     return window.display_height != 0U ? window.display_height : window.state.height;
 }
 
+std::uint32_t LogicalWidth(const WindowRenderState& window)
+{
+    return window.display_base_width != 0U ? window.display_base_width
+        : window.state.base_width != 0U ? window.state.base_width
+        : window.base_width != 0U ? window.base_width : window.state.width;
+}
+
+std::uint32_t LogicalHeight(const WindowRenderState& window)
+{
+    return window.display_base_height != 0U ? window.display_base_height
+        : window.state.base_height != 0U ? window.state.base_height
+        : window.base_height != 0U ? window.base_height : window.state.height;
+}
+
 std::uint32_t VisibleDisplayWidth(const WindowRenderState& window)
 {
     const std::uint32_t source_width = window.state.width;
@@ -1538,6 +1559,12 @@ void SetDisplaySizeNow(
 {
     window.display_width = width;
     window.display_height = height;
+    window.display_base_width = window.state.base_width != 0U
+        ? window.state.base_width : window.base_width != 0U
+            ? window.base_width : window.state.width;
+    window.display_base_height = window.state.base_height != 0U
+        ? window.state.base_height : window.base_height != 0U
+            ? window.base_height : window.state.height;
     window.pending_display_width = 0U;
     window.pending_display_height = 0U;
 }
@@ -1563,6 +1590,11 @@ void RequestDisplaySize(
     if (width == 0U || height == 0U) return;
     if (window.display_width == width && window.display_height == height)
     {
+        if (window.display_base_width == 0U || window.display_base_height == 0U)
+        {
+            window.display_base_width = LogicalWidth(window);
+            window.display_base_height = LogicalHeight(window);
+        }
         window.pending_display_width = 0U;
         window.pending_display_height = 0U;
         return;
@@ -1776,6 +1808,15 @@ HitResult MakeHitResult(const WindowRenderState& window, POINT display_relative)
     const std::uint32_t display_height = DisplayHeight(window);
     const std::uint32_t source_width = window.state.width;
     const std::uint32_t source_height = window.state.height;
+    // The Linux host is native while this bridge runs under Wine. CEF mouse
+    // events on that path are in view/DIP coordinates, not in the physical
+    // pixels used by the D3D quad. Derive those coordinates from the logical
+    // base size so they remain correct while an old frame is stretched during
+    // a resize. Native Windows keeps the existing physical-pixel contract.
+    const std::uint32_t logical_width = LogicalWidth(window) != 0U
+        ? LogicalWidth(window) : source_width;
+    const std::uint32_t logical_height = LogicalHeight(window) != 0U
+        ? LogicalHeight(window) : source_height;
     const std::uint32_t content_width = window.content_width != 0U
         ? window.content_width : source_width;
     const std::uint32_t content_height = window.content_height != 0U
@@ -1785,6 +1826,14 @@ HitResult MakeHitResult(const WindowRenderState& window, POINT display_relative)
         {
             ScaleCoordinate(display_relative.x, source_width, display_width),
             ScaleCoordinate(display_relative.y, source_height, display_height),
+        },
+        {
+            RunningUnderWine()
+                ? ScaleCoordinate(display_relative.x, logical_width, display_width)
+                : ScaleCoordinate(display_relative.x, source_width, display_width),
+            RunningUnderWine()
+                ? ScaleCoordinate(display_relative.y, logical_height, display_height)
+                : ScaleCoordinate(display_relative.y, source_height, display_height),
         },
         display_relative,
         {static_cast<LONG>(display_width), static_cast<LONG>(display_height)},
@@ -2269,8 +2318,8 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             }
             btui::protocol::InputEvent event{};
             event.type = btui::protocol::InputEventType::MouseMove;
-            event.x = hit->relative.x;
-            event.y = hit->relative.y;
+            event.x = hit->input_relative.x;
+            event.y = hit->input_relative.y;
             PushInput(hit->window_id, event);
             return 0;
         }
@@ -2357,8 +2406,8 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             event.type = mouse_down
                 ? btui::protocol::InputEventType::MouseDown
                 : btui::protocol::InputEventType::MouseUp;
-            event.x = hit->relative.x;
-            event.y = hit->relative.y;
+            event.x = hit->input_relative.x;
+            event.y = hit->input_relative.y;
             event.button = ButtonForMessage(message);
             event.click_count =
                 (message == WM_LBUTTONDBLCLK || message == WM_MBUTTONDBLCLK ||
@@ -2393,8 +2442,8 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
         {
             btui::protocol::InputEvent event{};
             event.type = btui::protocol::InputEventType::MouseWheel;
-            event.x = hit->relative.x;
-            event.y = hit->relative.y;
+            event.x = hit->input_relative.x;
+            event.y = hit->input_relative.y;
             if (message == WM_MOUSEWHEEL) event.delta_y = GET_WHEEL_DELTA_WPARAM(w_param);
             else event.delta_x = GET_WHEEL_DELTA_WPARAM(w_param);
             PushInput(hit->window_id, event);
@@ -2491,6 +2540,11 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
     window.frame_width = frame.width;
     window.frame_height = frame.height;
     window.frame_stride = frame.stride;
+    if (window.display_base_width == 0U || window.display_base_height == 0U)
+    {
+        window.display_base_width = LogicalWidth(window);
+        window.display_base_height = LogicalHeight(window);
+    }
 
     // A screen-sized tooltip surface is already pinned to the viewport and is
     // drawn at its full frame size. Scanning its transparent 1920x1080 frame
@@ -2552,6 +2606,10 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
     {
         window.display_width = window.pending_display_width;
         window.display_height = window.pending_display_height;
+        window.display_base_width = window.state.base_width != 0U
+            ? window.state.base_width : window.base_width;
+        window.display_base_height = window.state.base_height != 0U
+            ? window.state.base_height : window.base_height;
         window.pending_display_width = 0U;
         window.pending_display_height = 0U;
     }

@@ -676,8 +676,21 @@ public:
         screen_info.depth = 32;
         screen_info.depth_per_component = 8;
         screen_info.is_monochrome = false;
+#ifdef _WIN32
+        // Preserve the existing Windows contract. The Windows path receives
+        // physical bridge coordinates and performs its explicit DIP
+        // conversion in ApplyInput.
         screen_info.rect = CefRect(
             0, 0, static_cast<int>(physical_width_), static_cast<int>(physical_height_));
+#else
+        // Linux CEF uses the screen rectangle as a logical/DIP rectangle. The
+        // painted buffer remains physical and is represented by
+        // device_scale_factor. Keeping this in the same coordinate space as
+        // GetViewRect prevents a resize from changing CEF's screen mapping
+        // underneath an otherwise unchanged mouse event.
+        screen_info.rect = CefRect(
+            0, 0, static_cast<int>(options_.width), static_cast<int>(options_.height));
+#endif
         screen_info.available_rect = screen_info.rect;
         return true;
     }
@@ -1282,10 +1295,20 @@ private:
     {
         CefRefPtr<CefBrowserHost> host = browser_->GetHost();
         CefMouseEvent mouse{};
-        // Input arrives from the game in physical pixels, while CEF mouse
-        // events use the logical coordinates returned by GetViewRect.
+#ifdef _WIN32
+        // The native Windows bridge publishes physical pixels. Keep that
+        // contract unchanged; CEF mouse events use the logical coordinates
+        // returned by GetViewRect.
         mouse.x = static_cast<int>(static_cast<float>(event.x) / device_scale_factor_);
         mouse.y = static_cast<int>(static_cast<float>(event.y) / device_scale_factor_);
+#else
+        // On Linux the bridge is a Win32 process under Wine and publishes
+        // logical/DIP coordinates directly. Do not divide them by the
+        // current device scale: during a resize that scale can already be
+        // updated while the displayed frame is still from the old generation.
+        mouse.x = event.x;
+        mouse.y = event.y;
+#endif
         mouse.modifiers = CefModifiers(event.modifiers);
 
         switch (event.type)
