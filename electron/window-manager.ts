@@ -28,6 +28,37 @@ export interface LauncherWindowOptions {
   shadow?: boolean;
 }
 
+/**
+ * Electron/Windows silently ignores setSize/setBounds for a BrowserWindow
+ * whose resizable flag is false. Companion windows intentionally disable OS
+ * edge resizing, but their renderer still has to shrink the transparent
+ * native surface to its actual BTUI layout. Temporarily permit only this
+ * synchronous programmatic resize, then restore the user's fixed frame.
+ */
+export function setWindowBoundsProgrammatically(
+  window: BrowserWindow,
+  bounds: Electron.Rectangle,
+  animate = false,
+): void {
+  const restoreFixedSize = !window.isResizable();
+  if (restoreFixedSize) window.setResizable(true);
+  try {
+    window.setBounds(bounds, animate);
+  } finally {
+    if (restoreFixedSize && !window.isDestroyed()) window.setResizable(false);
+  }
+}
+
+export function setWindowSizeProgrammatically(
+  window: BrowserWindow,
+  width: number,
+  height: number,
+  animate = false,
+): void {
+  const { x, y } = window.getBounds();
+  setWindowBoundsProgrammatically(window, { x, y, width, height }, animate);
+}
+
 function rendererUrl(route: string, label: string): string {
   const base = process.env.ELECTRON_RENDERER_URL ?? "blackthorn://launcher/";
   const url = new URL(
