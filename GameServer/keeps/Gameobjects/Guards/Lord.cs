@@ -10,6 +10,7 @@ using DOL.GS.PlayerClass;
 using DOL.GS.ServerProperties;
 using DOL.Language;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace DOL.GS.Keeps
@@ -188,6 +189,7 @@ namespace DOL.GS.Keeps
         public override void Die(GameObject killer)
         {
             m_lastRealm = eRealm.None;
+            eRealm previousKeepRealm = Component?.Keep?.Realm ?? Realm;
 
             if (Properties.LOG_KEEP_CAPTURES)
             {
@@ -298,6 +300,29 @@ namespace DOL.GS.Keeps
                 GameServer.ServerRules.ResetKeep(this, killer);
             }
             GameEventMgr.Notify(KeepEvent.KeepTaken, killer as GamePlayer, new KeepEventArgs(Component.Keep));
+
+            NotifyCaptureQuestGoals(killer, previousKeepRealm, alliedPlayersInRange);
+        }
+
+        /// <summary>
+        /// Credits the keep capture to every player of the capturing realm who was in range of the
+        /// lord, the same population that already earns the capture experience and participation.
+        /// </summary>
+        private void NotifyCaptureQuestGoals(GameObject killer, eRealm previousKeepRealm, ICollection<BTPlayer> alliedPlayersInRange)
+        {
+            AbstractGameKeep keep = Component?.Keep;
+            if (keep == null || killer == null)
+                return;
+
+            KeepCapturedEventArgs captureArgs = new(keep, previousKeepRealm, killer.Realm);
+
+            foreach (BTPlayer player in alliedPlayersInRange)
+            {
+                if (player.Realm != killer.Realm)
+                    continue;
+
+                player.OnDoAction(EPlayerAction.CaptureKeep, captureArgs);
+            }
         }
 
         /// <summary>

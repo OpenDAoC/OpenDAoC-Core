@@ -109,7 +109,9 @@ namespace DOL.GS.Quests
             InteractWhisper = 6,    // Whisper to the target to advance the goal. 
             InteractDeliver = 7,    // Deliver a dummy item to the target to advance the goal.
             KillNamed = 8,          // Kill a named mob to advance the goal, see NamedKillGoalRule for the extra qualifications.
+            CaptureScoutCamp = 9,   // Capture a scout camp to advance the goal.
                                     // unsupported Collect = 10,			// Player must give the target an item to advance the step
+            CaptureKeep = 11,       // Capture a keep to advance the goal.
             Unknown = 255
         }
         /// <summary>

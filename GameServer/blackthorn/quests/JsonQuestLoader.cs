@@ -603,8 +603,8 @@ namespace Blackthorn.GS
 				StepType = (byte)goalType,
 				RepeatNo = (ushort)targetCount,
 				TargetName = primaryTarget,
-				// Named kills are qualified by region, other step types only use regionId to scope their mob lookup.
-				TargetRegionID = goalType == DQRQuestGoal.GoalType.KillNamed
+				// Named kills and captures are qualified by region, other step types only use regionId to scope their mob lookup.
+				TargetRegionID = goalType is DQRQuestGoal.GoalType.KillNamed or DQRQuestGoal.GoalType.CaptureScoutCamp or DQRQuestGoal.GoalType.CaptureKeep
 					? (ushort)Math.Clamp(rawStep.RegionId, 0, ushort.MaxValue)
 					: (ushort)0,
 				AllowAdd = true,
@@ -880,6 +880,32 @@ namespace Blackthorn.GS
 							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
 							stepPlayerPredicate,
 							BuildNamedKillMetadata(rawStep, stepMetadata))
+					};
+
+				case "capture_scout_camps":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.CaptureScoutCamp.GetStringValue(),
+							NormalizeOptionalText(rawStep.AreaName) ?? string.Empty,
+							BuildScoutCampCapturePredicate(rawStep),
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							BuildCaptureMetadata(rawStep, stepMetadata))
+					};
+
+				case "capture_keeps":
+					return new List<StepTriggerDefinition>
+					{
+						CreateTypedTrigger(
+							stepId,
+							EPlayerAction.CaptureKeep.GetStringValue(),
+							NormalizeOptionalText(rawStep.AreaName) ?? string.Empty,
+							BuildKeepCapturePredicate(rawStep),
+							BuildTypedStepResults(rawStep, CreateAdvanceQuestStepResult()),
+							stepPlayerPredicate,
+							BuildCaptureMetadata(rawStep, stepMetadata))
 					};
 
 				case "talk_to_npc":
@@ -1522,6 +1548,29 @@ namespace Blackthorn.GS
 			return metadataObject.ToString(Formatting.None);
 		}
 
+		private static string BuildCaptureMetadata(JsonQuestStepFile rawStep, string existingMetadata)
+		{
+			if (rawStep.MinLevel <= 0 && !rawStep.IsFrontier)
+			{
+				return NormalizeOptionalText(existingMetadata);
+			}
+
+			JObject metadataObject = TryParseMetadataObject(existingMetadata) ?? new JObject();
+
+			// minLevel reads as the keep level on a capture step; scouting posts have no level.
+			if (rawStep.MinLevel > 0)
+			{
+				metadataObject[CaptureGoalRule.MinKeepLevelMetadataKey] = rawStep.MinLevel;
+			}
+
+			if (rawStep.IsFrontier)
+			{
+				metadataObject[NamedKillGoalRule.FrontierMetadataKey] = true;
+			}
+
+			return metadataObject.ToString(Formatting.None);
+		}
+
 		private static JObject TryParseMetadataObject(string metadata)
 		{
 			if (string.IsNullOrWhiteSpace(metadata))
@@ -1551,6 +1600,16 @@ namespace Blackthorn.GS
 				.Select(definition => definition.Trigger.Type)
 				.Where(type => !string.IsNullOrWhiteSpace(type))
 				.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+			if (triggerTypes.Contains(EPlayerAction.CaptureScoutCamp.GetStringValue()))
+			{
+				return DQRQuestGoal.GoalType.CaptureScoutCamp;
+			}
+
+			if (triggerTypes.Contains(EPlayerAction.CaptureKeep.GetStringValue()))
+			{
+				return DQRQuestGoal.GoalType.CaptureKeep;
+			}
 
 			if (triggerTypes.Contains(EPlayerAction.GiveItemToNPC.GetStringValue()))
 			{
@@ -1855,6 +1914,36 @@ namespace Blackthorn.GS
 			}
 
 			return $"args => {string.Join(" && ", clauses)}";
+		}
+
+		/// <summary>
+		/// Optional name filter for a scout camp capture step. Written as a Target.Name comparison so
+		/// it takes the static predicate path instead of being compiled at runtime.
+		/// </summary>
+		private static string BuildScoutCampCapturePredicate(JsonQuestStepFile rawStep)
+		{
+			string campName = NormalizeOptionalText(rawStep.AreaName);
+			if (string.IsNullOrWhiteSpace(campName))
+			{
+				return null;
+			}
+
+			return $"args => args.Target.Name == \"{EscapePredicateString(campName.Trim())}\"";
+		}
+
+		/// <summary>
+		/// Optional name filter for a keep capture step. Keeps are not GameObjects, so this one is
+		/// compiled against the capture event args.
+		/// </summary>
+		private static string BuildKeepCapturePredicate(JsonQuestStepFile rawStep)
+		{
+			string keepName = NormalizeOptionalText(rawStep.AreaName);
+			if (string.IsNullOrWhiteSpace(keepName))
+			{
+				return null;
+			}
+
+			return $"args => args.Keep != null && string.Equals(args.Keep.Name, \"{EscapePredicateString(keepName.Trim())}\", StringComparison.OrdinalIgnoreCase)";
 		}
 
 		private static string ResolveTypedTarget(string value)

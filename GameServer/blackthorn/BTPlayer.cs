@@ -135,6 +135,12 @@ namespace DOL.GS
 
         [StringValue("BtTaskLootToggled")]
         BtTaskLootToggled = 34,
+
+        [StringValue("CaptureScoutCamp")]
+        CaptureScoutCamp = 35,
+
+        [StringValue("CaptureKeep")]
+        CaptureKeep = 36,
     }
     public enum BTPlayerType : int
     {

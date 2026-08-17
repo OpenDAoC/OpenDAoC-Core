@@ -158,6 +158,140 @@ public sealed class NamedKillGoalTests
         Assert.False(trigger.RequiresNamedTarget);
         Assert.Equal(0, trigger.NamedKillMinLevel);
         Assert.False(trigger.NamedKillRequiresFrontier);
+        Assert.False(trigger.AppliesKillGoalMetadata);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PlainKill_WithoutMetadata_IsNotFilteredAtAll()
+    {
+        // The opt-in guard means an ordinary kill quest keeps counting every kill, even though
+        // its step carries a TargetRegionID for the map marker.
+        var trigger = BuildKillTrigger(metadata: null);
+
+        trigger.ApplyQuestStepConstraints(BuildGoal(DQRQuestGoal.GoalType.Kill, AlbionFrontierRegion));
+
+        Assert.False(trigger.AppliesKillGoalMetadata);
+        Assert.False(trigger.RequiresNamedTarget);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PlainKill_OptsInByDeclaringTheFrontierKey()
+    {
+        var trigger = BuildKillTrigger("""{"isFrontier":true}""");
+
+        trigger.ApplyQuestStepConstraints(BuildGoal(DQRQuestGoal.GoalType.Kill, AlbionFrontierRegion));
+
+        Assert.True(trigger.AppliesKillGoalMetadata);
+        Assert.True(trigger.NamedKillRequiresFrontier);
+        Assert.False(trigger.RequiresNamedTarget);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PlainKill_IsNotOptedInByTheMinLevelKeyAlone()
+    {
+        // minLevel is a KillNamed constraint. On a plain kill goal it is parsed but never applied,
+        // so a step carrying only that key stays unfiltered.
+        var trigger = BuildKillTrigger("""{"minLevel":50}""");
+
+        trigger.ApplyQuestStepConstraints(BuildGoal(DQRQuestGoal.GoalType.Kill, AlbionFrontierRegion));
+
+        Assert.Equal(50, trigger.NamedKillMinLevel);
+        Assert.False(trigger.AppliesKillGoalMetadata);
+        Assert.False(trigger.RequiresNamedTarget);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PlainKill_CountsUnnamedMobsInsideTheFrontier()
+    {
+        Assert.True(NamedKillGoalRule.Qualifies(
+            isNamed: false,
+            targetLevel: 55,
+            targetRegionId: HiberniaFrontierRegion,
+            targetInFrontier: true,
+            minLevel: 0,
+            requireFrontier: true,
+            requiredRegionId: 0,
+            requireNamed: false));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PlainKill_RejectsUnnamedMobsOutsideTheFrontier()
+    {
+        Assert.False(NamedKillGoalRule.Qualifies(
+            isNamed: false,
+            targetLevel: 55,
+            targetRegionId: HiberniaFrontierRegion,
+            targetInFrontier: false,
+            minLevel: 0,
+            requireFrontier: true,
+            requiredRegionId: 0,
+            requireNamed: false));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PlainKill_CountsLowLevelMobsBecauseMinLevelIsNotApplied()
+    {
+        // The Kill hookup passes minLevel 0, so a low level target inside the frontier still counts.
+        Assert.True(NamedKillGoalRule.Qualifies(
+            isNamed: false,
+            targetLevel: 12,
+            targetRegionId: HiberniaFrontierRegion,
+            targetInFrontier: true,
+            minLevel: 0,
+            requireFrontier: true,
+            requiredRegionId: 0,
+            requireNamed: false));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void KillNamed_StillRejectsUnnamedMobs()
+    {
+        // The default keeps the original KillNamed contract intact.
+        Assert.False(NamedKillGoalRule.Qualifies(
+            isNamed: false,
+            targetLevel: 55,
+            targetRegionId: HiberniaFrontierRegion,
+            targetInFrontier: true,
+            minLevel: 0,
+            requireFrontier: false,
+            requiredRegionId: 0));
+    }
+
+    private static Trigger BuildKillTrigger(string metadata)
+    {
+        var trigger = new Trigger(
+            new DBTrigger
+            {
+                ObjectId = $"kill-trigger-{metadata ?? "none"}",
+                OwnerType = "quest_step",
+                OwnerID = "992004",
+                Type = EPlayerAction.KillMob.GetStringValue(),
+                Target = "fomorian cyclen",
+                Metadata = metadata,
+            },
+            new List<DBTriggerResult>());
+        trigger.Load();
+        return trigger;
+    }
+
+    private static DQRQuestGoal BuildGoal(DQRQuestGoal.GoalType type, ushort regionId)
+    {
+        return new DQRQuestGoal(
+            player: null,
+            new DBRewardQuestStep
+            {
+                ID = 992_004,
+                StepType = (byte)type,
+                TargetRegionID = regionId,
+            },
+            quest: null);
     }
 
     private static bool Qualifies(bool isNamed, int level, ushort regionId, bool inFrontier)

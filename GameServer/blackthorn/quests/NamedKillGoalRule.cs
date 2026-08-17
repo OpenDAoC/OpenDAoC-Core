@@ -1,10 +1,15 @@
 namespace DOL.GS.Quests
 {
     /// <summary>
-    /// Qualification rules for <see cref="DQRQuestGoal.GoalType.KillNamed"/> goals.
-    /// Only named mobs count, and the owning step can narrow that further with a minimum
-    /// level and a frontier requirement (both stored on the step trigger metadata) plus the
-    /// step's own TargetRegionID.
+    /// Qualification rules for kill goals.
+    ///
+    /// <see cref="DQRQuestGoal.GoalType.KillNamed"/> always requires a named mob and may narrow
+    /// further with a minimum level and a frontier requirement (both on the step trigger metadata)
+    /// plus the step's own TargetRegionID.
+    ///
+    /// <see cref="DQRQuestGoal.GoalType.Kill"/> shares only the frontier requirement, and only when
+    /// the step opts in by setting isFrontier. A plain kill goal without that key is not filtered at
+    /// all, so existing quests keep counting every kill of the target.
     /// </summary>
     public static class NamedKillGoalRule
     {
@@ -35,9 +40,10 @@ namespace DOL.GS.Quests
             bool targetInFrontier,
             int minLevel,
             bool requireFrontier,
-            ushort requiredRegionId)
+            ushort requiredRegionId,
+            bool requireNamed = true)
         {
-            if (!isNamed)
+            if (requireNamed && !isNamed)
                 return false;
 
             if (minLevel > 0 && targetLevel < minLevel)
@@ -52,7 +58,12 @@ namespace DOL.GS.Quests
             return true;
         }
 
-        public static bool Qualifies(GameObject target, int minLevel, bool requireFrontier, ushort requiredRegionId)
+        public static bool Qualifies(
+            GameObject target,
+            int minLevel,
+            bool requireFrontier,
+            ushort requiredRegionId,
+            bool requireNamed = true)
         {
             if (target is not GameNPC npc)
                 return false;
@@ -64,7 +75,8 @@ namespace DOL.GS.Quests
                 targetInFrontier: IsFrontierZone(npc.CurrentZone),
                 minLevel: minLevel,
                 requireFrontier: requireFrontier,
-                requiredRegionId: requiredRegionId);
+                requiredRegionId: requiredRegionId,
+                requireNamed: requireNamed);
         }
     }
 }

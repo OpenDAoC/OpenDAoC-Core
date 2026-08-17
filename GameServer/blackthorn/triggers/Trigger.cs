@@ -153,6 +153,7 @@ namespace DOL.GS
                 InteractWithEventArgs interactArgs => interactArgs.Target,
                 DamageEnemyEventArgs damageArgs => damageArgs.Target,
                 EnemyKilledEventArgs killArgs => killArgs.Target,
+                ScoutCampCapturedEventArgs scoutCampArgs => scoutCampArgs.Target,
                 _ => null
             };
         }
@@ -295,6 +296,14 @@ namespace DOL.GS
         public bool RequiresNamedTarget { get; private set; }
 
         /// <summary>
+        /// Set from the owning quest step: this trigger belongs to a plain Kill goal that opted into
+        /// the frontier requirement. Unlike a KillNamed goal the target need not be named, and
+        /// neither the minimum level nor the step's TargetRegionID is enforced, so quests that never
+        /// set isFrontier are unaffected.
+        /// </summary>
+        public bool AppliesKillGoalMetadata { get; private set; }
+
+        /// <summary>
         /// Minimum level the named mob must have, read from the trigger metadata.
         /// </summary>
         public int NamedKillMinLevel { get; private set; }
@@ -305,9 +314,21 @@ namespace DOL.GS
         public bool NamedKillRequiresFrontier { get; private set; }
 
         /// <summary>
-        /// Region the named mob must be killed in, taken from the owning quest step. 0 means any region.
+        /// Region the named mob must be killed in - or, on a capture goal, the region the objective
+        /// must sit in - taken from the owning quest step. 0 means any region.
         /// </summary>
         public ushort NamedKillRegionID { get; private set; }
+
+        /// <summary>
+        /// Set from the owning quest step: this trigger belongs to a capture goal, so captures are
+        /// qualified by <see cref="CaptureGoalRule"/> before the trigger fires.
+        /// </summary>
+        public bool AppliesCaptureGoalConstraints { get; private set; }
+
+        /// <summary>
+        /// Minimum level the captured keep must have, read from the trigger metadata.
+        /// </summary>
+        public int CaptureMinKeepLevel { get; private set; }
 
         //Mostly used for conditionals
         public List<Trigger> Children { get; set; }
@@ -382,6 +403,7 @@ namespace DOL.GS
             PrerequisiteFailMessage = TryGetMetadataValue("prerequisiteFailMessage");
             NamedKillMinLevel = TryGetMetadataInt(NamedKillGoalRule.MinLevelMetadataKey);
             NamedKillRequiresFrontier = TryGetMetadataBool(NamedKillGoalRule.FrontierMetadataKey);
+            CaptureMinKeepLevel = TryGetMetadataInt(CaptureGoalRule.MinKeepLevelMetadataKey);
         }
 
         /// <summary>
@@ -394,21 +416,46 @@ namespace DOL.GS
 
             RequiresNamedTarget = goal.Type == DQRQuestGoal.GoalType.KillNamed;
             NamedKillRegionID = goal.TargetRegionID;
+
+            // A plain Kill goal opts in by setting isFrontier on the trigger metadata.
+            // Without that key it keeps its original unfiltered behaviour.
+            AppliesKillGoalMetadata = goal.Type == DQRQuestGoal.GoalType.Kill && NamedKillRequiresFrontier;
+
+            AppliesCaptureGoalConstraints = goal.Type is DQRQuestGoal.GoalType.CaptureScoutCamp or DQRQuestGoal.GoalType.CaptureKeep;
+        }
+
+        private bool CaptureQualifies(EventArgs eventArgs)
+        {
+            if (!AppliesCaptureGoalConstraints)
+                return true;
+
+            if (PlayerAction is not EPlayerAction.CaptureScoutCamp and not EPlayerAction.CaptureKeep)
+                return true;
+
+            return CaptureGoalRule.Qualifies(
+                eventArgs as ICapturedObjectiveEventArgs,
+                requiredRegionId: NamedKillRegionID,
+                requireFrontier: NamedKillRequiresFrontier,
+                minLevel: CaptureMinKeepLevel);
         }
 
         private bool NamedTargetQualifies(EventArgs eventArgs)
         {
-            if (!RequiresNamedTarget)
+            if (!RequiresNamedTarget && !AppliesKillGoalMetadata)
                 return true;
 
             if (PlayerAction is not EPlayerAction.KillMob and not EPlayerAction.GroupLeaderKillMob)
                 return true;
 
+            // Minimum level and the step region are KillNamed constraints. A plain kill goal only
+            // honours isFrontier: it commonly sets TargetRegionID purely to place the map marker,
+            // so enforcing either here would retroactively narrow existing quests.
             return NamedKillGoalRule.Qualifies(
                 GetTargetFromEventArgs(eventArgs),
-                NamedKillMinLevel,
+                RequiresNamedTarget ? NamedKillMinLevel : 0,
                 NamedKillRequiresFrontier,
-                NamedKillRegionID);
+                RequiresNamedTarget ? NamedKillRegionID : (ushort)0,
+                requireNamed: RequiresNamedTarget);
         }
 
         private int TryGetMetadataInt(string key)
@@ -561,6 +608,10 @@ namespace DOL.GS
                 return false;
             }
             if (!NamedTargetQualifies(eventArgs))
+            {
+                return false;
+            }
+            if (!CaptureQualifies(eventArgs))
             {
                 return false;
             }
