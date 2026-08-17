@@ -1,9 +1,0 @@
-[
-  { "name": "blackthorn-core", "path": "D:\\Projects\\blackthorn\\blackthorn-core", "githubUrl": "https://github.com/joshlit/blackthorn" },
-  { "name": "bt-launcher", "path": "D:\\Projects\\blackthorn\\bt-launcher", "githubUrl": "https://github.com/daoc-blackthorn/launcher" },
-  { "name": "blackthorn-website", "path": "D:\\Projects\\blackthorn\\blackthorn-website", "githubUrl": "https://github.com/daoc-blackthorn/blackthorn-website" },
-  { "name": "dol-db-editor", "path": "D:\\Projects\\blackthorn\\dol-db-editor", "githubUrl": "https://github.com/joshlit/dol-db-editor" },
-  { "name": "BTHerald", "path": "D:\\Projects\\blackthorn\\BTHerald", "githubUrl": "https://github.com/FaFaS/BTHerald" },
-  { "name": "btclient", "path": "D:\\Projects\\blackthorn\\btclient", "githubUrl": "https://github.com/daoc-blackthorn/btclient" },
-  { "name": "pipelines", "path": "D:\\Projects\\blackthorn\\pipelines", "githubUrl": "https://github.com/daoc-blackthorn/pipelines" }
-]

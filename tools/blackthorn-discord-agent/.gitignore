@@ -1,9 +1,0 @@
-node_modules/
-.eve/
-.output/
-.vercel/
-.env
-.env.local
-repositories.local.json
-.container-data/
-.railway-data/

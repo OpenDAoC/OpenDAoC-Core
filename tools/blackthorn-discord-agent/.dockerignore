@@ -1,9 +1,0 @@
-.env
-.env.*
-!.env.example
-.eve
-.output
-.container-data
-node_modules
-repositories.local.json
-tests
