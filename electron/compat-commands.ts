@@ -15,10 +15,6 @@ import {
   setWindowSizeProgrammatically,
 } from "./window-manager.js";
 import {
-  createSystemProcessAdapter,
-  findDaocProcess,
-} from "../node-src/services/processes.ts";
-import {
   createKoffiWin32Api,
   WindowsWindowControl,
 } from "../node-src/native/index.ts";
@@ -342,13 +338,6 @@ const nativeWindowControl =
     ? new WindowsWindowControl(createKoffiWin32Api())
     : undefined;
 
-function nativeWindowHandle(window: BrowserWindow): bigint {
-  const bytes = window.getNativeWindowHandle();
-  if (bytes.length === 8) return bytes.readBigUInt64LE();
-  if (bytes.length === 4) return BigInt(bytes.readUInt32LE());
-  throw new Error(`Unsupported native window handle size: ${bytes.length}.`);
-}
-
 function senderWindow(senderId: number): BrowserWindow {
   const window = getAllWindows().find(
     (candidate) => candidate.webContents.id === senderId,
@@ -465,78 +454,24 @@ function sendWindowData(
     );
 }
 
-function disableCompanionWindowTransitions(window: BrowserWindow): void {
-  if (!nativeWindowControl) return;
-  try {
-    nativeWindowControl.disableTransitions(nativeWindowHandle(window));
-  } catch (error) {
-    // A DWM policy or compatibility layer may reject the attribute. Showing
-    // the window is still more important than removing its transition.
-    console.warn("[BTUI] Could not disable window transitions", error);
-  }
-}
-
 function enforcePermanentClickThrough(window: BrowserWindow): void {
   if (!permanentClickThroughWindows.has(window.id)) return;
   window.setFocusable(false);
   window.setIgnoreMouseEvents(true, { forward: true });
   mouseEnabled.set(window.webContents.id, false);
-  if (!nativeWindowControl) return;
-  try {
-    // Electron applies WS_EX_TRANSPARENT for setIgnoreMouseEvents(), but the
-    // style can be rebuilt while a transparent window is shown for the first
-    // time. Set both bits natively after show so an invisible full-screen
-    // tooltip surface can never intercept clicks meant for DAoC.
-    nativeWindowControl.applyClickThrough(nativeWindowHandle(window));
-  } catch (error) {
-    console.warn("[BTUI] Could not enforce native click-through", error);
-  }
-}
-
-function prepareCompanionWindowForInactiveShow(window: BrowserWindow): void {
-  if (process.platform !== "win32") return;
-  // Apply no-activate before the first visible frame. Applying it from React
-  // after show left a short interval where Windows could treat the new HWND as
-  // an activating app window and reveal/flash the taskbar over fullscreen DAoC.
-  // Do not call Electron's setFocusable(false) before Chromium's first show:
-  // on Windows that can leave the renderer's child HWND unable to receive
-  // mouse input. The native extended style prevents activation without
-  // disabling hit testing, and the existing post-show focus protocol can still
-  // toggle Electron focusability when text input explicitly needs it.
-  if (!nativeWindowControl) return;
-  try {
-    nativeWindowControl.applyNoActivate(nativeWindowHandle(window));
-  } catch (error) {
-    console.warn("[BTUI] Could not prepare inactive window show", error);
-  }
 }
 
 function raiseCompanionWindowTopmost(window: BrowserWindow): void {
-  if (nativeWindowControl) {
-    try {
-      nativeWindowControl.makeTopmostNoActivate(nativeWindowHandle(window));
-      enforcePermanentClickThrough(window);
-      return;
-    } catch (error) {
-      console.warn("[BTUI] Could not reassert native topmost position", error);
-    }
-  }
   window.setAlwaysOnTop(true);
-  window.moveTop();
   enforcePermanentClickThrough(window);
 }
 
 export function showCompanionWindowInactive(window: BrowserWindow): void {
   if (process.platform === "win32") {
-    // All companion surfaces are topmost peers. showInactive() makes a hidden
-    // surface visible without stealing DAoC's focus, but Windows may leave it
-    // underneath an older topmost BTUI window. Explicitly raise it within the
-    // topmost band so a menu click cannot create a technically-visible window
-    // that the player never sees.
-    prepareCompanionWindowForInactiveShow(window);
-    disableCompanionWindowTransitions(window);
+    // Companion windows are created as always-on-top peers. Keep showing them
+    // through Electron so a fullscreen DAoC client cannot stall the main
+    // process with synchronous Win32 style/topmost calls.
     window.showInactive();
-    raiseCompanionWindowTopmost(window);
     return;
   }
   window.show();
@@ -608,7 +543,6 @@ async function openWebview(args: Args): Promise<void> {
     shadow: process.platform !== "win32",
     resizable: process.platform !== "win32",
   });
-  disableCompanionWindowTransitions(window);
   registerCompanionWindow(descriptor.label, window, {
     screenSized: descriptor.screenSized,
   });
@@ -784,8 +718,6 @@ export function registerCompatibilityCommands(): void {
   registerCommand("apply_btui_noactivate", (_args, context) => {
     const window = senderWindow(context.senderId);
     window.setFocusable(false);
-    if (nativeWindowControl)
-      nativeWindowControl.applyNoActivate(nativeWindowHandle(window));
     showCompanionWindowInactive(window);
   });
   registerCommand("set_btui_input_focus", async (args, context) => {
@@ -794,15 +726,8 @@ export function registerCompatibilityCommands(): void {
       throw new TypeError("focused must be a boolean");
     window.setFocusable(args.focused);
     if (args.focused) {
-      if (nativeWindowControl)
-        nativeWindowControl.enableInput(nativeWindowHandle(window));
-      else window.focus();
+      window.focus();
       return;
-    }
-    if (nativeWindowControl) {
-      nativeWindowControl.applyNoActivate(nativeWindowHandle(window));
-      const game = findDaocProcess(await createSystemProcessAdapter().list());
-      if (game) nativeWindowControl.focusProcess(game.pid);
     }
     showCompanionWindowInactive(window);
   });

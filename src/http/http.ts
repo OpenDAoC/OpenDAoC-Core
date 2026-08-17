@@ -137,10 +137,9 @@ const requestedBtuiHost =
   typeof window !== "undefined"
     ? new URLSearchParams(window.location.search).get("btuiHost")
     : null;
+export const isCompanionWindow = isTauri && requestedBtuiHost === "companion";
 export let isLauncherCefMode =
-  isTauri &&
-  requestedBtuiHost !== "companion" &&
-  window.blackthorn?.app.cefEnabled() === true;
+  isTauri && !isCompanionWindow && window.blackthorn?.app.cefEnabled() === true;
 
 /** Keep routing in sync with the persisted selection. The main process makes
  * the authoritative launch-time decision; this local value decides whether
@@ -148,7 +147,7 @@ export let isLauncherCefMode =
 export function setLauncherBtuiPresentation(mode: "inGame" | "companion") {
   isLauncherCefMode =
     isTauri &&
-    requestedBtuiHost !== "companion" &&
+    !isCompanionWindow &&
     mode === "inGame" &&
     window.blackthorn?.app.cefEnabled() === true;
 }

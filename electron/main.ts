@@ -1449,6 +1449,9 @@ async function registerServiceCommands(): Promise<void> {
     await handlers.controlCefWindow(windowKey, action);
     console.info("[CEF] window command completed", { windowKey, action });
   });
+  registerCommand("get_btui_window_backend", () =>
+    cefActive() ? "cef" : "companion",
+  );
   registerCommand("hide_all_cef_windows", async () => {
     if (!cefActive()) throw new Error("CEF in-game mode is not active.");
     const hidden = await handlers.hideAllCefWindows();
@@ -1685,7 +1688,16 @@ void app
     if (getGameActivity() === "running") void discordPresence.setPlaying();
     else void discordPresence.setLauncher();
     stopGameActivityMonitor = startGameActivityMonitor();
-    if (process.platform === "win32") {
+    // Companion BTUI windows run in their own Electron renderers and do not
+    // consume the in-game CEF player-position stream. The reader uses
+    // synchronous Win32 process-memory calls; starting it for companion mode
+    // can block Electron's main thread while DAoC is launching, which makes
+    // Windows report the launcher as hung. Only attach the reader when CEF is
+    // the active BTUI backend.
+    if (
+      process.platform === "win32" &&
+      getBtuiPresentationMode() === "inGame"
+    ) {
       playerPositionMonitor = startPlayerPositionMonitor({
         api: createKoffiWin32Api(),
         processes: createSystemProcessAdapter(),

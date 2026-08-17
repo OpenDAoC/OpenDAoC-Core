@@ -864,9 +864,6 @@ export default function BTUIWindow({
           // extra round-trip IPC call on every drag frame.
           if (!initialised) {
             await getCurrentWebviewWindow().show();
-            if (isCompanionWindow) {
-              await invoke("raise_window_topmost");
-            }
             setIsClosed(false);
             setIsBTUIWindowActive(true);
             setIsIngame(true);

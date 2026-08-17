@@ -7,10 +7,10 @@ import {
 import { MessagePackHubProtocol } from "@microsoft/signalr-protocol-msgpack";
 import { invoke } from "../runtime";
 import { CONFIG, getLauncherHubUrl } from "../config";
-import { isLauncherCefMode, isTauri } from "../http/http";
+import { isCompanionWindow, isLauncherCefMode, isTauri } from "../http/http";
 import { getBTToken } from "../auth/token";
 import {
-  handleServerMessage,
+  handleServerMessage as routeServerMessage,
   REALTIME_RECONNECTED_TYPE,
 } from "./serverMessageRouter";
 import { waitForBtuiMenuOnLoginEnabled } from "./btuiMenuOnLogin";
@@ -51,6 +51,19 @@ type FloatingUiEventData = {
   stepText?: string;
   stepDisplayText?: string;
 };
+
+// The launcher renderer owns global window actions. Companion windows still
+// keep a SignalR connection for their feed state, but letting each surface
+// execute OpenWindowRequested would make every open command fan out into one
+// native open request per companion window.
+function handleServerMessage(message: any): void {
+  routeServerMessage(
+    message,
+    isCompanionWindow
+      ? { relayToCefWindows: false, executeGlobalActions: false }
+      : undefined,
+  );
+}
 
 function parseFloatingUiNumber(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) {
@@ -194,7 +207,7 @@ export class SignalRService {
       await this.refreshQueueStateAfterReconnect();
     }
     await this.resendOpenWindowStates();
-    void this.checkAlreadyInGame();
+    if (!isCompanionWindow) void this.checkAlreadyInGame();
   }
 
   async disconnect(): Promise<void> {
@@ -669,7 +682,7 @@ export class SignalRService {
       const clientState = Number(message.State);
       this.inWorld = clientState === 4;
 
-      if (clientState === 4) {
+      if (clientState === 4 && !isCompanionWindow) {
         if (isTauri) {
           // Retire a stale legacy B button left over from an earlier client
           // session before opening the BT menu.
@@ -700,7 +713,7 @@ export class SignalRService {
         }
 
         this.queueWindowTransition(() => this.autoOpenForInGameState());
-      } else {
+      } else if (!isCompanionWindow) {
         // Character select is the one state that means the next world entry is
         // a login. See `autoOpenArmed`.
         if (clientState === 2) this.autoOpenArmed = true;
@@ -1366,7 +1379,7 @@ export class SignalRService {
     stepText?: string;
     stepDisplayText?: string;
   }): void {
-    if (!isTauri) {
+    if (!isTauri || isCompanionWindow) {
       return;
     }
 

@@ -1,5 +1,10 @@
 import { invoke } from "../../runtime";
-import { isCefInGame, isLauncherCefMode, isTauri } from "../../http/http";
+import {
+  isCefInGame,
+  isLauncherCefMode,
+  isTauri,
+  setLauncherBtuiPresentation,
+} from "../../http/http";
 import { errorReportingService } from "../../services/errorReportingService";
 import cefWindowManifest from "../../btui/runtime/cefWindowManifest.json";
 import { isCefOverlayWindowKey } from "../../btui/runtime/cefOverlaySurfaces";
@@ -14,6 +19,9 @@ type WindowRoute = {
 type OpenWindowOptions = {
   forceShow?: boolean;
 };
+
+type LauncherWindowBackend = "cef" | "companion";
+const LAUNCHER_BACKEND_QUERY_TIMEOUT_MS = 1_000;
 
 type CefWindowAlias = {
   windowName: string;
@@ -237,6 +245,42 @@ function navigateWebShell(path: string) {
   window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
 }
 
+/**
+ * The main process owns the launch-time presentation decision. The renderer
+ * also keeps a local copy for fast paths, but it can be briefly stale when the
+ * setting changes or a game launch races renderer startup. Ask the host before
+ * routing launcher-originated OpenWindow messages so companion windows never
+ * get sent to an inactive CEF runtime.
+ */
+async function getLauncherWindowBackend(): Promise<LauncherWindowBackend> {
+  try {
+    const backend = await Promise.race<unknown>([
+      invoke<unknown>("get_btui_window_backend"),
+      new Promise<undefined>((resolve) =>
+        window.setTimeout(
+          () => resolve(undefined),
+          LAUNCHER_BACKEND_QUERY_TIMEOUT_MS,
+        ),
+      ),
+    ]);
+    if (backend === "cef") {
+      setLauncherBtuiPresentation("inGame");
+      return backend;
+    }
+    if (backend === "companion") {
+      setLauncherBtuiPresentation("companion");
+      return backend;
+    }
+  } catch (error) {
+    console.debug(
+      "[WindowHandler] failed to read the host BTUI backend; using renderer state",
+      error,
+    );
+  }
+
+  return isLauncherCefMode ? "cef" : "companion";
+}
+
 function requestCefWindow(
   windowName: string,
   route: WindowRoute,
@@ -333,7 +377,13 @@ export const openWindow = async (
     return;
   }
 
-  if (isLauncherCefMode) {
+  const launcherBackend = isTauri
+    ? await getLauncherWindowBackend()
+    : isLauncherCefMode
+      ? "cef"
+      : "companion";
+
+  if (launcherBackend === "cef") {
     const cefWindow = getCefWindowRoute(dto.WindowName);
     if (!cefWindow) {
       console.warn(
