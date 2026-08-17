@@ -1,4 +1,4 @@
-process.loadEnvFile(".env.local");
+if ((await import("node:fs")).existsSync(".env.local")) process.loadEnvFile(".env.local");
 const applicationId = process.env.DISCORD_APPLICATION_ID?.trim();
 const token = process.env.DISCORD_BOT_TOKEN?.trim();
 const guilds = (process.env.DISCORD_ALLOWED_GUILD_IDS ?? "").split(",").map((value) => value.trim()).filter(Boolean);

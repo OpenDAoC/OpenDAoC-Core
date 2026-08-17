@@ -5,3 +5,5 @@ node_modules/
 .env
 .env.local
 repositories.local.json
+.container-data/
+.railway-data/

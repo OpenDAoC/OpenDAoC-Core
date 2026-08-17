@@ -26,6 +26,43 @@ npm run index
 npm run dev
 ```
 
+## Tools-server hosting
+
+Production follows the same deployment pattern as the live DB Editor: GitHub
+Actions builds a private GHCR image,
+`/opt/blackthorn-discord-agent/compose.yaml` runs it behind the tools server's
+shared Traefik network, and the existing opt-in Dockhand service updates images
+labelled `dockhand.enable=true`. The agent has one persistent addition,
+`./data:/data`, for Eve state, repository clones, and the code index.
+
+1. Merge the agent and `.github/workflows/deploy-discord-agent.yml` to
+   `master`. The workflow publishes
+   `ghcr.io/daoc-blackthorn/blackthorn-discord-agent:latest`.
+2. On `blackthorn-prod-tools`, create `/opt/blackthorn-discord-agent`, copy
+   `deploy/compose.yaml` there, and copy `deploy/.env.example` to `.env`.
+3. Fill the production secrets only in the server-side `.env`. Use a
+   fine-grained read-only `GITHUB_TOKEN` for the configured repositories and
+   keep the MariaDB account server-side `SELECT`-only.
+4. Ensure the server's existing GHCR login can pull the package, then run
+   `docker compose pull && docker compose up -d` from that directory.
+5. Point `markjacobs.blackthorn-daoc.com` at the tools server and set Discord's
+   Interactions Endpoint URL to
+   `https://markjacobs.blackthorn-daoc.com/eve/v1/discord`.
+6. Register commands once with the production environment loaded using
+   `docker compose exec blackthorn-discord-agent npm run discord:register`.
+
+The image uses Node.js 24, Git, ripgrep, and Tini. On startup it shallow-clones
+the configured Blackthorn repositories, builds the code index, and refreshes
+checkouts every five minutes. Citations remain pinned to the exact fetched
+commit. The container health check is `/eve/v1/health` and its 15-minute start
+period allows the initial repository clone and index to complete.
+
+Run exactly one agent container: multiple replicas would open duplicate Discord
+Gateway sessions and split the local SQLite conversation state. Mentions use
+Discord's outbound Gateway WebSocket, so no Cloudflare tunnel is required.
+`BLACKTHORN_DB_SSL_CA` can remain unset because this deployment's read-only
+MariaDB connection does not use TLS.
+
 The model defaults to `gpt-5.6-luna`, OpenAI's cost-sensitive GPT-5.6 option. Set `OPENAI_MODEL` to another supported OpenAI model if needed. Model prompts and retrieved snippets are sent to OpenAI; Eve, workflow state, repository access, Discord handling, and database access remain on your host.
 
 Fill in `.env.local`, then create these Discord application commands:
