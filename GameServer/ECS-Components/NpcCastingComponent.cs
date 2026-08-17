@@ -30,8 +30,7 @@ namespace DOL.GS
         }
 
         public GameLiving LastNegativeLosCheckTarget { get; private set; }
-        private bool IsCasterGuardOrImmobile => (_npcOwner is GuardCaster || _npcOwner.MaxSpeedBase == 0)
-            && _npcOwner.Brain is not RelicSquadGuardBrain;
+        private bool IsCasterGuard => _npcOwner is GuardCaster && _npcOwner.Brain is not RelicSquadGuardBrain;
 
         public NpcCastingComponent(GameNPC npcOwner) : base(npcOwner)
         {
@@ -92,8 +91,8 @@ namespace DOL.GS
             if (QueuedSpellHandler?.Target == target)
                 ClearQueuedSpellHandler();
 
-            // Immobile NPCs and caster guards forget about the target.
-            if (IsCasterGuardOrImmobile)
+            // Caster guards forget about the target.
+            if (IsCasterGuard)
             {
                 // Keep the target in the aggro list while the NPC is still casting.
                 // This ensures that the NPC doesn't enter an idle state, potentially interfering with spell casting.
