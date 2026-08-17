@@ -8,6 +8,9 @@ import type {
 import { Win32Error } from "./win32-types.ts";
 
 const PAGE_EXECUTE_READWRITE = 0x40;
+const PAGE_READWRITE = 0x04;
+const MEM_COMMIT = 0x1000;
+const MEM_RESERVE = 0x2000;
 const LIST_MODULES_32BIT = 0x01;
 const TOKEN_QUERY = 0x0008;
 const TOKEN_ADJUST_PRIVILEGES = 0x0020;
@@ -528,9 +531,28 @@ export function createKoffiWin32Api(): Win32Api {
     },
     allocateProcessMemory(handle, length) {
       const address = asBigInt(
-        VirtualAllocEx(handle, 0, length, 0x1000 | 0x2000, 0x04),
+        VirtualAllocEx(
+          handle,
+          0,
+          length,
+          MEM_COMMIT | MEM_RESERVE,
+          PAGE_READWRITE,
+        ),
       );
       if (address === 0n) throw failure("VirtualAllocEx");
+      return address;
+    },
+    allocateExecutableProcessMemory(handle, length) {
+      const address = asBigInt(
+        VirtualAllocEx(
+          handle,
+          0,
+          length,
+          MEM_COMMIT | MEM_RESERVE,
+          PAGE_EXECUTE_READWRITE,
+        ),
+      );
+      if (address === 0n) throw failure("VirtualAllocEx executable");
       return address;
     },
     createSuspendedProcess(executable, commandLine, cwd, environment) {

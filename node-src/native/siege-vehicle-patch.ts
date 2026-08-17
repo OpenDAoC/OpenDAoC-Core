@@ -226,7 +226,7 @@ export function applySiegeVehiclePatch(
     let toleranceInstalled = false;
 
     if (hook.equals(COLLISION_THRESHOLD_HOOK_ORIGINAL)) {
-      caveAddress = api.allocateProcessMemory(handle, CAVE_SIZE);
+      caveAddress = api.allocateExecutableProcessMemory(handle, CAVE_SIZE);
       requireDaocAddress(caveAddress);
       const cave = buildCollisionThresholdCave(
         caveAddress,

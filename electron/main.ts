@@ -87,6 +87,8 @@ import {
   startPlayerPositionMonitor,
   type PlayerPositionMonitor,
 } from "./player-position.js";
+import { CEF_NATIVE_COMMANDS } from "./cef-native-commands.js";
+import { recordGameExit } from "./game-crash-diagnostics.js";
 
 initializeLogging();
 
@@ -479,29 +481,10 @@ async function registerServiceCommands(): Promise<void> {
             throw new Error("Invalid native command payload.");
           const nativeCommand = (payload as { command?: unknown }).command;
           const args = (payload as { args?: unknown }).args;
-          const allowed = new Set([
-            "runtime_fs_read_text",
-            "runtime_fs_write_text",
-            "get_config",
-            "set_config",
-            "set_icon_version",
-            "bt_store_get",
-            "bt_store_apply",
-            "get_player_position",
-            // Opens one fixed launcher window and takes no arguments: the
-            // in-game settings window offers the floating UI's position
-            // editor, which on the desktop is a launcher window.
-            "open_floating_ui_position_editor",
-            // Two numbers written to one field of config.json. The position is
-            // chosen in game, where the box being dragged is a surface, so the
-            // saving is asked for from there too.
-            "save_floating_ui_position",
-            "reset_floating_ui_position",
-            // In-game settings can ask the launcher to update the already
-            // running client instead of waiting for the next launch.
-            "apply_nameplate_distance_patch",
-          ]);
-          if (typeof nativeCommand !== "string" || !allowed.has(nativeCommand))
+          if (
+            typeof nativeCommand !== "string" ||
+            !CEF_NATIVE_COMMANDS.has(nativeCommand)
+          )
             throw new Error("Native command is not available to CEF windows.");
           const value = await invokeCommand(
             nativeCommand,
@@ -1223,6 +1206,7 @@ async function registerServiceCommands(): Promise<void> {
         ? "Attached to manually launched DAoC"
         : "Waiting for manually launched DAoC";
     }
+    const gameStartedAt = new Date();
     if (nativeApi) {
       const iconPath = await withLauncherStage(
         "Preparing the game launch icon",
@@ -1272,7 +1256,20 @@ async function registerServiceCommands(): Promise<void> {
       setGameActivity("running");
       hideLauncherForGame();
       void launch.exit.then(
-        () => {
+        (exitCode) => {
+          void recordGameExit({
+            processId: launch.processId,
+            executable: values[0],
+            startedAt: gameStartedAt,
+            exitCode,
+            platform: context.platform,
+            logger: console,
+          }).catch((error) =>
+            console.warn("[Game crash] diagnostics could not be recorded", {
+              processId: launch.processId,
+              error,
+            }),
+          );
           antiMacro.stop();
           if (launcherOwnedDaocPid === launch.processId)
             launcherOwnedDaocPid = undefined;
@@ -1326,13 +1323,29 @@ async function registerServiceCommands(): Promise<void> {
     setGameActivity("running");
     hideLauncherForGame();
     let gameDetected = false;
+    let gameProcessId: number | undefined;
     const customLinuxCommand = config.uiOptions.linuxGameCustomCommand?.trim();
     if (context.platform === "linux" && !customLinuxCommand) {
       // The bundled Linux helper waits on the real DAoC child before it exits.
       // Its exit event is therefore the game lifecycle signal; no process scan
       // is needed while a launcher-owned game is active.
-      result.runner.once("exit", () => {
+      result.runner.once("exit", (exitCode, signal) => {
         if (!gameDetected) return;
+        if (gameProcessId !== undefined)
+          void recordGameExit({
+            processId: gameProcessId,
+            executable: values[0],
+            startedAt: gameStartedAt,
+            exitCode,
+            signal,
+            platform: context.platform,
+            logger: console,
+          }).catch((error) =>
+            console.warn("[Game crash] diagnostics could not be recorded", {
+              processId: gameProcessId,
+              error,
+            }),
+          );
         setManagedGameActivity(false);
         setGameActivity("stopped");
       });
@@ -1343,8 +1356,9 @@ async function registerServiceCommands(): Promise<void> {
       });
     }
     void result.game.then(
-      () => {
+      (record) => {
         gameDetected = true;
+        gameProcessId = record.pid;
         setGameActivity("running");
         // A user-provided Linux command may detach Wine from its shell. Keep
         // the low-rate external-process fallback enabled for that case; the

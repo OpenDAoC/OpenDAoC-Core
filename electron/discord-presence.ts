@@ -1,5 +1,6 @@
 import type { SetActivity } from "@xhayper/discord-rpc";
 import { Blob as NodeBlob } from "node:buffer";
+import { createRequire } from "node:module";
 import {
   ReadableStream as NodeReadableStream,
   TransformStream as NodeTransformStream,
@@ -33,6 +34,8 @@ export type DiscordPresenceClientFactory = () =>
 
 export type DiscordPresenceMode = "launcher" | "playing";
 
+type DiscordRpcModule = typeof import("@xhayper/discord-rpc");
+
 const DISCORD_DETAILS_URL = "https://blackthorn-daoc.com/";
 
 function activityFor(mode: DiscordPresenceMode, now: () => Date): SetActivity {
@@ -61,6 +64,14 @@ function activityFor(mode: DiscordPresenceMode, now: () => Date): SetActivity {
     partySize: 0,
     partyMax: 0,
   };
+}
+
+function loadDiscordRpc(): DiscordRpcModule {
+  // Electron's CJS resolver understands packages stored inside app.asar.
+  // Node's dynamic ESM resolver does not reliably resolve a bare package from
+  // that virtual filesystem, even when electron-builder included it.
+  const runtimeRequire = createRequire(__filename);
+  return runtimeRequire("@xhayper/discord-rpc") as DiscordRpcModule;
 }
 
 export function ensureDiscordRpcWebGlobals(): void {
@@ -191,7 +202,7 @@ export function createDiscordPresenceService(
     // Node 18 web globals. Load it only when presence is actually needed so
     // the Windows 8.1-compatible Electron 22 launcher can still start.
     ensureDiscordRpcWebGlobals();
-    const { Client } = await import("@xhayper/discord-rpc");
+    const { Client } = loadDiscordRpc();
     return new Client({ clientId: DISCORD_CLIENT_ID });
   }, logger);
 }

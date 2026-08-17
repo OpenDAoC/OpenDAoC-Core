@@ -61,6 +61,7 @@ class FakeWin32 implements Win32Api {
   shiftPressed = false;
   captionDragCount = 0;
   allocatedAddress = 0x3000000n;
+  executableAllocationCount = 0;
   title = "";
   iconPath = "";
 
@@ -107,6 +108,10 @@ class FakeWin32 implements Win32Api {
     return null;
   }
   allocateProcessMemory(): bigint {
+    return this.allocatedAddress;
+  }
+  allocateExecutableProcessMemory(): bigint {
+    this.executableAllocationCount++;
     return this.allocatedAddress;
   }
   getForegroundWindow(): bigint | null {
@@ -227,6 +232,7 @@ test("siege vehicle patch keeps the removal check and adds a local collision tol
   const result = applySiegeVehiclePatch(fake, 42, 0x00400000n);
 
   assert.equal(result.collisionToleranceInstalled, true);
+  assert.equal(fake.executableAllocationCount, 1);
   assert.equal(result.sampleOffsetsRelaxed, 2);
   assert.equal(
     fake.memory.get(0x42f6aen)?.equals(Buffer.from([0x75, 0x5c])),

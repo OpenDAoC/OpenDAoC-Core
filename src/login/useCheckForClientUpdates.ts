@@ -145,6 +145,11 @@ const idleUpdateState = (): ClientUpdateState => ({
 
 export function useCheckForClientUpdates() {
   const livePreflightGeneration = useRef(0);
+  // Progress is delivered over a separate Electron event channel from the
+  // check_live_client() response. Once the response has completed, late
+  // progress notifications belong to that finished check and must not put the
+  // UI back into the checking state.
+  const livePreflightInFlight = useRef(false);
   const [liveClientPreflight, setLiveClientPreflight] =
     useState<LiveClientPreflightState>({
       status: "idle",
@@ -175,6 +180,8 @@ export function useCheckForClientUpdates() {
         currentFile?: string;
       };
     }) => {
+      if (!livePreflightInFlight.current) return;
+
       const progress = event.payload;
       if (
         !progress ||
@@ -223,6 +230,7 @@ export function useCheckForClientUpdates() {
 
   const checkLiveClient = async (): Promise<LiveClientPreflight> => {
     const generation = ++livePreflightGeneration.current;
+    livePreflightInFlight.current = true;
     setLiveClientPreflight((previous) => ({
       ...previous,
       status: "checking",
@@ -235,6 +243,7 @@ export function useCheckForClientUpdates() {
     try {
       const result = await invoke<LiveClientPreflight>("check_live_client");
       if (generation !== livePreflightGeneration.current) return result;
+      livePreflightInFlight.current = false;
       setLiveClientPreflight({
         ...result,
         cachedFiles: result.cachedFiles ?? 0,
@@ -247,6 +256,7 @@ export function useCheckForClientUpdates() {
       return result;
     } catch (error) {
       if (generation !== livePreflightGeneration.current) throw error;
+      livePreflightInFlight.current = false;
       const message = formatClientUpdateError(error);
       setLiveClientPreflight((previous) => ({
         ...previous,
