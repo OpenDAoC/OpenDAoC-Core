@@ -5,10 +5,10 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 const defaults = [
-  { name: "blackthorn-core", cloneUrl: "https://github.com/joshlit/blackthorn.git", githubUrl: "https://github.com/joshlit/blackthorn" },
+  { name: "blackthorn-core", cloneUrl: "https://github.com/daoc-blackthorn/blackthorn.git", githubUrl: "https://github.com/daoc-blackthorn/blackthorn" },
   { name: "bt-launcher", cloneUrl: "https://github.com/daoc-blackthorn/launcher.git", githubUrl: "https://github.com/daoc-blackthorn/launcher" },
   { name: "blackthorn-website", cloneUrl: "https://github.com/daoc-blackthorn/blackthorn-website.git", githubUrl: "https://github.com/daoc-blackthorn/blackthorn-website" },
-  { name: "dol-db-editor", cloneUrl: "https://github.com/joshlit/dol-db-editor.git", githubUrl: "https://github.com/joshlit/dol-db-editor" },
+  { name: "dol-db-editor", cloneUrl: "https://github.com/daoc-blackthorn/dbeditor.git", githubUrl: "https://github.com/daoc-blackthorn/dbeditor" },
   { name: "BTHerald", cloneUrl: "https://github.com/FaFaS/BTHerald.git", githubUrl: "https://github.com/FaFaS/BTHerald" },
   { name: "btclient", cloneUrl: "https://github.com/daoc-blackthorn/btclient.git", githubUrl: "https://github.com/daoc-blackthorn/btclient" },
   { name: "pipelines", cloneUrl: "https://github.com/daoc-blackthorn/pipelines.git", githubUrl: "https://github.com/daoc-blackthorn/pipelines" },
