@@ -7,6 +7,8 @@ namespace DOL.GS
 {
 	public class GameSiegeRam : GameSiegeWeapon
 	{
+		internal const string RiderMountedAtTickProperty = "GameSiegeRam.RiderMountedAtTick";
+
 		private const int DESTINATION_SNAP_DISTANCE = 500;
 		private const int DESTINATION_DOOR_DISTANCE = 200;
 		private const int KEEP_COMPONENT_CLEARANCE = 150;
@@ -220,6 +222,7 @@ namespace DOL.GS
 		{
 			if (!base.RiderMount(rider, forced))
 				return false;
+			rider.TempProperties.SetProperty(RiderMountedAtTickProperty, GameLoop.GameLoopTime);
 			UpdateRamStatus();
 			return true;
 		}
@@ -228,6 +231,7 @@ namespace DOL.GS
 		{
 			if (!base.RiderDismount(forced, player))
 				return false;
+			player.TempProperties.RemoveProperty(RiderMountedAtTickProperty);
 			if (player.SiegeWeapon == this)
 				ReleaseControl();
 			UpdateRamStatus();
