@@ -1605,17 +1605,13 @@ export function LoggedInView({
                         className="flex w-full max-w-[440px] flex-col items-center gap-3"
                         role="alert"
                       >
-                        <div
-                          className="li-inline-feedback"
-                          style={{
-                            maxWidth: "440px",
-                            margin: 0,
-                            textAlign: "center",
-                            color: "#fca5a5",
-                          }}
-                        >
-                          {clientPreflightError}
-                        </div>
+                        <textarea
+                          className="li-verification-error"
+                          aria-label="Client verification error details"
+                          value={clientPreflightError}
+                          readOnly
+                          spellCheck={false}
+                        />
                         <button
                           className="li-action-btn"
                           onClick={onRetryClientCheck}
