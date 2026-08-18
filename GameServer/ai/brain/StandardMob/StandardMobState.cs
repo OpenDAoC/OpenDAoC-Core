@@ -5,10 +5,8 @@ using DOL.GS.ServerProperties;
 
 namespace DOL.AI.Brain
 {
-    public class StandardMobState : FSMState
+    public abstract class StandardMobState : FSMState
     {
-        protected static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-
         protected StandardMobBrain _brain = null;
 
         public StandardMobState(StandardMobBrain brain) : base()
@@ -38,10 +36,9 @@ namespace DOL.AI.Brain
 
     public class StandardMobState_WAKING_UP : StandardMobState
     {
-        public StandardMobState_WAKING_UP(StandardMobBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.WAKING_UP;
-        }
+        public override eFSMStateType StateType => eFSMStateType.WAKING_UP;
+
+        public StandardMobState_WAKING_UP(StandardMobBrain brain) : base(brain) { }
 
         public override void Enter()
         {
@@ -61,21 +58,23 @@ namespace DOL.AI.Brain
         public override void Think()
         {
             _brain.FSM.SetCurrentState(eFSMStateType.IDLE);
-            _brain.Think();
         }
     }
 
     public class StandardMobState_IDLE : StandardMobState
     {
-        public StandardMobState_IDLE(StandardMobBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.IDLE;
-        }
+        public override eFSMStateType StateType => eFSMStateType.IDLE;
+
+        public StandardMobState_IDLE(StandardMobBrain brain) : base(brain) { }
 
         public override void Enter()
         {
-            _brain.Body.StopMoving();
-            _brain.NextThinkTick -= _brain.ThinkInterval; // Don't stay in IDLE for a full think cycle.
+            GameNPC npc = _brain.Body;
+            npc.StopMoving();
+
+            if (npc.IsAtSpawn && npc.Heading != npc.SpawnHeading)
+                npc.TurnTo(npc.SpawnHeading);
+
             base.Enter();
         }
 
@@ -84,23 +83,22 @@ namespace DOL.AI.Brain
             if (_brain.CheckSpells(StandardMobBrain.eCheckSpellType.Defensive))
                 return;
 
+            GameNPC npc = _brain.Body;
+
             if (_brain.IsDefendingTown)
                 _brain.FSM.SetCurrentState(eFSMStateType.TOWN_DEFENSE);
             else if (_brain.IsAttackingTown)
                 _brain.FSM.SetCurrentState(eFSMStateType.ATTACKING_TOWN);
-            else if (_brain.Body.CanMoveOnPath)
+            else if (npc.CanMoveOnPath)
                 _brain.FSM.SetCurrentState(eFSMStateType.PATROLLING);
-            else if (!_brain.Body.IsNearSpawn && _brain.Body is not InvisibleQuestStarterNPC) //[BT] Horrible but lazy
+            else if (!npc.IsAtSpawn && npc is not InvisibleQuestStarterNPC) //[BT] Horrible but lazy
                 _brain.FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
             else if (_brain.CheckProximityAggro())
                 _brain.FSM.SetCurrentState(eFSMStateType.AGGRO);
-            else if (_brain.Body.CanRoam)
+            else if (npc.CanRoam)
                 _brain.FSM.SetCurrentState(eFSMStateType.ROAMING);
 
-            if (_brain.FSM.GetCurrentState() != this)
-                _brain.NextThinkTick -= _brain.ThinkInterval; // Don't stay in IDLE for a full think cycle.
-            else
-                base.Think();
+            base.Think();
         }
     }
 
@@ -108,22 +106,25 @@ namespace DOL.AI.Brain
     {
         private const int LEAVE_WHEN_OUT_OF_COMBAT_FOR = 25000;
         private long _aggroEndTime; // Used to prevent leaving on the first think tick, due to `InCombatInLast` returning false.
+        private long? _callForHelpAt;
 
-        public StandardMobState_AGGRO(StandardMobBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.AGGRO;
-        }
+        public override eFSMStateType StateType => eFSMStateType.AGGRO;
+
+        public StandardMobState_AGGRO(StandardMobBrain brain) : base(brain) { }
 
         public override void Enter()
         {
             _brain.Body.Flags &= ~GameNPC.eFlags.STEALTH;
             _aggroEndTime = GameLoop.GameLoopTime + LEAVE_WHEN_OUT_OF_COMBAT_FOR;
+            _callForHelpAt = null;
             _brain.OnAggroStateEntered();
             base.Enter();
         }
 
         public override void Exit()
         {
+            _brain.ClearAggroList();
+
             if (_brain.Body.attackComponent.AttackState)
                 _brain.Body.StopAttack();
 
@@ -137,13 +138,6 @@ namespace DOL.AI.Brain
 
         public override void Think()
         {
-            if (!_brain.IsAttackingTown && _brain.ShouldForceReturnToSpawnFromNoDamage())
-            {
-                _brain.BeginForcedReturnToSpawn();
-                _brain.FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
-                return;
-            }
-
             if (_brain.Body.IsCrowdControlled || EffectListService.GetEffectOnTarget(_brain.Body, eEffect.MovementSpeedDebuff)?.SpellHandler.Spell.Value == 99)
                 _aggroEndTime = GameLoop.GameLoopTime + LEAVE_WHEN_OUT_OF_COMBAT_FOR;
             else if (!_brain.Body.InCombatInLast(LEAVE_WHEN_OUT_OF_COMBAT_FOR) && GameServiceUtils.ShouldTick(_aggroEndTime))
@@ -153,6 +147,7 @@ namespace DOL.AI.Brain
             }
 
             _brain.AttackMostWanted();
+            _brain.TryCallForHelp(ref _callForHelpAt);
 
             if (!_brain.HasAggro)
             {
@@ -165,7 +160,7 @@ namespace DOL.AI.Brain
 
                 return;
             }
-            
+
             // this was added in 1.88 : https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.88
             // Stop hunting player entering in stealth
             if (_brain.Body.TargetObject != null && _brain.Body.TargetObject is GamePlayer p)
@@ -185,11 +180,9 @@ namespace DOL.AI.Brain
         protected virtual short Speed => NpcMovementComponent.DEFAULT_WALK_SPEED;
         protected virtual int MinCooldown => Properties.GAMENPC_ROAM_COOLDOWN_MIN;
         protected virtual int MaxCooldown => Properties.GAMENPC_ROAM_COOLDOWN_MAX;
+        public override eFSMStateType StateType => eFSMStateType.ROAMING;
 
-        public StandardMobState_ROAMING(StandardMobBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.ROAMING;
-        }
+        public StandardMobState_ROAMING(StandardMobBrain brain) : base(brain) { }
 
         public override void Enter()
         {
@@ -205,7 +198,7 @@ namespace DOL.AI.Brain
                 return;
             }
 
-            if (!_brain.Body.IsCasting && !_brain.Body.IsMoving && !_brain.Body.movementComponent.HasActiveResetHeadingAction)
+            if (!_brain.Body.IsCasting && !_brain.Body.IsMoving && !_brain.Body.movementComponent.HasActiveResetHeadingTimer)
             {
                 if (!_nextRoamingTickSet)
                 {
@@ -230,29 +223,24 @@ namespace DOL.AI.Brain
     public class StandardMobState_RETURN_TO_SPAWN : StandardMobState
     {
         protected virtual short Speed => NpcMovementComponent.DEFAULT_WALK_SPEED;
+        public override eFSMStateType StateType => eFSMStateType.RETURN_TO_SPAWN;
 
-        public StandardMobState_RETURN_TO_SPAWN(StandardMobBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.RETURN_TO_SPAWN;
-        }
+        public StandardMobState_RETURN_TO_SPAWN(StandardMobBrain brain) : base(brain) { }
 
         public override void Enter()
         {
-            _brain.ClearAggroList();
+            _brain.Body.ReturnToSpawnPoint(Speed);
             base.Enter();
         }
 
         public override void Think()
         {
-            if (_brain.Body.IsNearSpawn)
+            if (_brain.Body.IsAtSpawn)
             {
-                _brain.EndForcedReturnToSpawn();
                 _brain.FSM.SetCurrentState(eFSMStateType.IDLE);
                 _brain.Body.TurnTo(_brain.Body.SpawnHeading);
-                return;
             }
-
-            if (!_brain.Body.IsReturningToSpawnPoint)
+            else if (!_brain.Body.IsMoving)
                 _brain.Body.ReturnToSpawnPoint(Speed);
 
             base.Think();
@@ -261,15 +249,13 @@ namespace DOL.AI.Brain
 
     public class StandardMobState_PATROLLING : StandardMobState
     {
-        public StandardMobState_PATROLLING(StandardMobBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.PATROLLING;
-        }
+        public override eFSMStateType StateType => eFSMStateType.PATROLLING;
+
+        public StandardMobState_PATROLLING(StandardMobBrain brain) : base(brain) { }
 
         public override void Enter()
         {
             _brain.Body.MoveOnPath(_brain.Body.MaxSpeed);
-            _brain.ClearAggroList();
             base.Enter();
         }
 
@@ -306,11 +292,9 @@ namespace DOL.AI.Brain
     public class StandardMobState_ATTACKING_TOWN : StandardMobState
     {
         protected virtual short Speed => NpcMovementComponent.DEFAULT_WALK_SPEED;
+        public override eFSMStateType StateType => eFSMStateType.ATTACKING_TOWN;
 
-        public StandardMobState_ATTACKING_TOWN(StandardMobBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.ATTACKING_TOWN;
-        }
+        public StandardMobState_ATTACKING_TOWN(StandardMobBrain brain) : base(brain) { }
 
         public override void Enter()
         {
@@ -375,11 +359,9 @@ namespace DOL.AI.Brain
     public class StandardMobState_TOWN_DEFENSE : StandardMobState
     {
         protected virtual short Speed => NpcMovementComponent.DEFAULT_WALK_SPEED;
+        public override eFSMStateType StateType => eFSMStateType.TOWN_DEFENSE;
 
-        public StandardMobState_TOWN_DEFENSE(StandardMobBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.TOWN_DEFENSE;
-        }
+        public StandardMobState_TOWN_DEFENSE(StandardMobBrain brain) : base(brain) { }
 
         public override void Enter()
         {

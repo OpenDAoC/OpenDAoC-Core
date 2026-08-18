@@ -32,7 +32,7 @@ namespace DOL.GS.Quests
 
         ushort m_regionId = 0;
 		Type m_questType;
-        DQRewardQ m_dataQuest = null;
+        PlayerRewardQuestProgress m_dataQuest = null;
 		int m_validStep;
 		int m_searchSeconds;
 		string m_popupText = string.Empty;
@@ -84,7 +84,7 @@ namespace DOL.GS.Quests
         /// <param name="y"></param>
         /// <param name="radius"></param>
         /// <param name="searchSeconds"></param>
-        public QuestSearchArea(DQRewardQ dataQuest, int validStep, string text, ushort regionId, int x, int y, int radius = DEFAULT_SEARCH_RADIUS, int searchSeconds = DEFAULT_SEARCH_SECONDS)
+        public QuestSearchArea(PlayerRewardQuestProgress dataQuest, int validStep, string text, ushort regionId, int x, int y, int radius = DEFAULT_SEARCH_RADIUS, int searchSeconds = DEFAULT_SEARCH_SECONDS)
             : base(text, x, y, 0, radius)
         {
             CreateArea(dataQuest, validStep, searchSeconds, text, regionId);
@@ -109,10 +109,10 @@ namespace DOL.GS.Quests
             }
 		}
 
-        protected void CreateArea(DQRewardQ dataQuest, int validStep, int searchSeconds, string text, ushort regionId)
+        protected void CreateArea(PlayerRewardQuestProgress dataQuest, int validStep, int searchSeconds, string text, ushort regionId)
         {
             m_regionId = regionId;
-            m_questType = typeof(DQRewardQ);
+            m_questType = typeof(PlayerRewardQuestProgress);
             m_dataQuest = dataQuest;
             m_validStep = validStep;
             m_searchSeconds = searchSeconds;
@@ -148,19 +148,12 @@ namespace DOL.GS.Quests
                 ChatUtil.SendDebugMessage(player, "Entered QuestSearchArea for DataQuest ID:" + m_dataQuest.ID + ", Step " + Step);
 
                 // first check active data quests
-   			    foreach (AbstractQuest quest in player.QuestList.Keys)
-			    {
-				    if (quest is DQRewardQ)
-				    {
-                        if ((quest as DQRewardQ).ID == m_dataQuest.ID && quest.Step == Step && m_popupText != string.Empty)
-                        {
-                            showText = true;
-                        }
-				    }
-			    }
+                if (player.IsDoingDataQuest(m_dataQuest.ID, Step) && m_popupText != string.Empty)
+                    showText = true;
+
                 /*
                 // next check for searches that start a dataquest
-                if (Step == 0 && DQRewardQ.CheckQuestQualification(player))
+                if (Step == 0 && PlayerRewardQuestProgress.CheckQuestQualification(player))
                 {
                     showText = true;
                 }*/
@@ -170,7 +163,9 @@ namespace DOL.GS.Quests
                 ChatUtil.SendDebugMessage(player, "Entered QuestSearchArea for " + m_questType.Name + ", Step " + Step);
 
                 // popup a dialog telling the player they should search here
-                if (player.IsDoingQuest(m_questType) != null && player.IsDoingQuest(m_questType).Step == m_validStep && PopupText != string.Empty)
+                AbstractQuest quest = player.IsDoingQuest(m_questType);
+
+                if (quest != null && quest.Step == m_validStep && PopupText != string.Empty)
                 {
                     showText = true;
                 }
@@ -187,7 +182,7 @@ namespace DOL.GS.Quests
 			get { return m_questType; }
 		}
 
-        public DQRewardQ DataQuest
+        public PlayerRewardQuestProgress DataQuest
         {
             get { return m_dataQuest; }
         }

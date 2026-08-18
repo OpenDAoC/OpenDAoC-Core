@@ -76,7 +76,7 @@ namespace DOL.GS
         public override void StartAttack(GameObject target)//Aros is Caster so he will not use melee attacks
         {
         }
-        public override void Die(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
 			foreach (GameNPC npc in GetNPCsInRadius(5000))
 			{
@@ -91,8 +91,8 @@ namespace DOL.GS
 			{
 				case 1: BroadcastMessage("'You will remember my name! " + Name + "!'"); break;
 				case 2: BroadcastMessage(Name + " trips and falls on the hard stone floor."); break;
-			}					
-			base.Die(killer);
+			}
+			base.ProcessDeath(killer, measure);
         }
         public override void DealDamage(AttackData ad)
         {
@@ -229,10 +229,10 @@ namespace DOL.AI.Brain
 			}
 		}
 		#region Aros Debuff
-		public static bool CanCastDebuff = false;
+		public bool CanCastDebuff = false;
 		List<GamePlayer> Enemys_To_Debuff = new List<GamePlayer>();
-		public static GamePlayer debufftarget = null;
-		public static GamePlayer DebuffTarget
+		public GamePlayer debufftarget = null;
+		public GamePlayer DebuffTarget
 		{
 			get { return debufftarget; }
 			set { debufftarget = value; }
@@ -254,7 +254,7 @@ namespace DOL.AI.Brain
 					if (CanCastDebuff == false && Body.GetSkillDisabledDuration(Aros_Debuff) == 0)
 					{
 						GamePlayer Target = Enemys_To_Debuff[Util.Random(0, Enemys_To_Debuff.Count - 1)];//pick random target from list
-						DebuffTarget = Target;//set random target to static RandomTarget
+						DebuffTarget = Target;
 						new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(ResetDebuff), 5000);
 						CanCastDebuff = true;
 					}
@@ -406,7 +406,6 @@ namespace DOL.GS
 		{
 			153,162,137,146,773,784,169,178,185,194
 		};
-		public static int ArosPetCount = 0;
 		public override bool AddToWorld()
 		{
 			Name = "spirit champion";
@@ -427,7 +426,6 @@ namespace DOL.GS
 			Faction = FactionMgr.GetFactionByID(779);
 
 			VisibleActiveWeaponSlots = 16;
-			++ArosPetCount;
 			Size = 50;
 			Level = 62;
 			MaxSpeedBase = 225;
@@ -442,11 +440,6 @@ namespace DOL.GS
 			base.AddToWorld();
 			return true;
 		}
-        public override void Die(GameObject killer)
-        {
-			--ArosPetCount;
-            base.Die(killer);
-        }
         public override bool CanDropLoot => false;
 		public override long ExperienceValue => 0;
 		private Spell m_SpiritChampion_stun;

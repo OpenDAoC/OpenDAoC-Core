@@ -28,13 +28,8 @@ namespace Blackthorn.GS
     public class Quest_TW_SymbolOfTheBrokenIV : BlackthornQuest
     {
         //Traveler's Way -- Symbol of the Broken IV (Epic 11)
-        public Quest_TW_SymbolOfTheBrokenIV(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
 
-        }
-
-        public Quest_TW_SymbolOfTheBrokenIV(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+public Quest_TW_SymbolOfTheBrokenIV(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
 
@@ -83,7 +78,7 @@ namespace Blackthorn.GS
             bool hasCompletedSymbolOTBIII = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
-                if (q.Name == "Symbol of the Broken III (Epic 10)" || (q is DQRewardQ dq && dq.ID == 8012))
+                if (q.Name == "Symbol of the Broken III (Epic 10)" || (q is PlayerRewardQuestProgress dq && dq.ID == 8012))
                 {
                     hasCompletedSymbolOTBIII = true;
                     return giver.Name == "Veteran Guardsman Esmond" && giver is GameNPC;
@@ -395,17 +390,22 @@ namespace Blackthorn.GS
             var player = this.Player;
             if (player == null) return;
 
-            // The MorganaBechardSilcharde.cs script tracks demon kills automatically
-            // When all demons are killed and conditions met, Morgana broadcasts the message
-            // We check if the encounter is complete by looking at the static variables
-            
             if (args.Target.Name == "demonic minion")
             {
-                // Check if all conditions are met from the Morgana encounter
-                if (Morgana.BechardMinionCount > 0 && 
-                    Morgana.BechardDemonicMinionsCount >= 10 && 
-                    Morgana.SilchardeMinionCount > 0 && 
-                    Morgana.SilchardeDemonicMinionsCount >= 10)
+                MorganaBrain encounter = null;
+                foreach (GameNPC npc in player.GetNPCsInRadius(5000))
+                {
+                    if (npc.Brain is MorganaBrain morganaBrain)
+                    {
+                        encounter = morganaBrain;
+                        break;
+                    }
+                }
+
+                int bechardKills = encounter?.BechardDemonicMinionsKilled ?? 0;
+                int silchardeKills = encounter?.SilchardeDemonicMinionsKilled ?? 0;
+
+                if (bechardKills >= Morgana.BechardMinionCount && silchardeKills >= Morgana.SilchardeMinionCount)
                 {
                     player.Out.SendMessage("All demonic minions have been slain! Morgana is departing. The tower can now be cleansed.", 
                                           eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -414,7 +414,7 @@ namespace Blackthorn.GS
                 else
                 {
                     // Give progress feedback
-                    int totalKilled = Morgana.BechardDemonicMinionsCount + Morgana.SilchardeDemonicMinionsCount;
+                    int totalKilled = bechardKills + silchardeKills;
                     player.Out.SendMessage($"Demonic minion slain! Keep fighting until all are defeated. ({totalKilled}/20)", 
                                           eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }

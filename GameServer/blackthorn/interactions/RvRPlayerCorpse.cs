@@ -27,12 +27,14 @@ namespace Blackthorn.GS
 
         // Static cache for base skull templates to avoid database duplication
         private static readonly Dictionary<string, DbItemTemplate> _skullTemplateCache = new();
-        private static readonly Dictionary<eObjectType, List<DbItemTemplate>> _brokenItemTemplateCache = new();
+        // Broken Items are disabled
+        // private static readonly Dictionary<eObjectType, List<DbItemTemplate>> _brokenItemTemplateCache = new();
         private static readonly object _templateCacheLock = new();
 
         public const int LOOT_TIME_SECONDS = 2; // Time to loot in seconds
         public const int CORPSE_DESPAWN_TIME = 300000; // 5 minutes until corpse disappears
         public const int SKULL_WEIGHT = 250; // Heavy skulls - players can only carry a few, so weight is 25.0
+        private static readonly bool RVR_PLAYER_CORPSES_ENABLED = false;
 
         /// <summary>
         /// Override visibility - only players level 49 and below can see this corpse
@@ -62,8 +64,8 @@ namespace Blackthorn.GS
             } 
 
             // No grey/green con looting
-            int conLevel = ConLevels.GetCharacterConLevel(player.LevelToUse , _deadPlayerLevel);
-            if (conLevel <= (int)ConColor.GREEN)
+            int conLevel = CharacterConLevelGrid.GetConLevel(player.LevelToUse , _deadPlayerLevel);
+            if (conLevel <= (int)ConColor.Green)
             {
                 player.Out.SendMessage("This warrior was too weak to be worth looting.",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -124,9 +126,12 @@ namespace Blackthorn.GS
                 }
             }
 
+            /*
             PreloadBrokenItemTemplates();
+            */
         }
 
+        /*
         private static void PreloadBrokenItemTemplates()
         {
             var brokenItemTypes = new[]
@@ -143,6 +148,7 @@ namespace Blackthorn.GS
                 _brokenItemTemplateCache[brokenItemType] = templates.ToList();
             }
         }
+        */
 
         private int CompleteLoot(ECSGameTimer timer, GamePlayer player)
         {
@@ -170,7 +176,11 @@ namespace Blackthorn.GS
                 }
                 else
                 {
+                    /*
                     GiveBrokenItemToPlayer(player);
+                    */
+                    player.Out.SendMessage("You find nothing of value on the corpse.",
+                        eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     new ECSGameTimer(this, RemoveCorpse, 3000);
                 }
 
@@ -596,9 +606,8 @@ namespace Blackthorn.GS
                         }
                     }
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
-                    Console.WriteLine($"Error saving random unique skull to database: {ex.Message}");
                 }
             }
         }
@@ -646,6 +655,7 @@ namespace Blackthorn.GS
 
         #region Original RvRPlayerCorpse Methods
 
+        /*
         private bool GiveBrokenItemToPlayer(GamePlayer player)
         {
             DbItemTemplate selectedItem = GetBrokenItemTemplate(player.Realm);
@@ -695,6 +705,7 @@ namespace Blackthorn.GS
 
             return candidates[Util.Random(0, candidates.Count - 1)];
         }
+        */
 
         private bool GiveSkullToPlayer(GamePlayer player)
         {
@@ -724,9 +735,8 @@ namespace Blackthorn.GS
             {
                 GameServer.Database.AddObject(uniqueSkull);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Error saving unique skull to database: {ex.Message}");
                 return false;
             }
 
@@ -822,9 +832,8 @@ namespace Blackthorn.GS
                 GameServer.Database.AddObject(template);
                 return template;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Error creating skull template: {ex.Message}");
                 return null;
             }
         }
@@ -947,6 +956,9 @@ namespace Blackthorn.GS
         [ScriptLoadedEvent]
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
+            if (!RVR_PLAYER_CORPSES_ENABLED)
+                return;
+
             // Register for player death events
             GameEventMgr.AddHandler(GameLivingEvent.Dying, new DOLEventHandler(OnPlayerDying));
         }
@@ -957,6 +969,9 @@ namespace Blackthorn.GS
         [ScriptUnloadedEvent]
         public static void OnScriptUnloaded(DOLEvent e, object sender, EventArgs args)
         {
+            if (!RVR_PLAYER_CORPSES_ENABLED)
+                return;
+
             // Unregister the player death event
             GameEventMgr.RemoveHandler(GameLivingEvent.Dying, new DOLEventHandler(OnPlayerDying));
         }
@@ -966,6 +981,9 @@ namespace Blackthorn.GS
         /// </summary>
         private static void OnPlayerDying(DOLEvent e, object sender, EventArgs args)
         {
+            if (!RVR_PLAYER_CORPSES_ENABLED)
+                return;
+
             if (!(sender is GamePlayer deadPlayer))
                 return;
 
@@ -1015,10 +1033,9 @@ namespace Blackthorn.GS
                 // Create a timer that will spawn the corpse after 25 seconds
                 new ECSGameTimer(deadPlayer, timer => SpawnPlayerCorpse(timer, deadPlayer), CORPSE_SPAWN_DELAY);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // Log error
-                Console.WriteLine($"Error starting corpse spawn timer: {ex.Message}");
             }
         }
 
@@ -1027,6 +1044,9 @@ namespace Blackthorn.GS
         /// </summary>
         private static int SpawnPlayerCorpse(ECSGameTimer timer, GamePlayer deadPlayer)
         {
+            if (!RVR_PLAYER_CORPSES_ENABLED)
+                return 0;
+
             try
             {
                 // Check if the player is still dead and in the same region
@@ -1061,10 +1081,9 @@ namespace Blackthorn.GS
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // Log error
-                Console.WriteLine($"Error spawning RvR corpse: {ex.Message}");
             }
 
             return 0; // Timer only fires once

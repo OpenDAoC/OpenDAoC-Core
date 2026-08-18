@@ -508,6 +508,9 @@ namespace Blackthorn.GS
 
         public override DbItemTemplate GetItem(GamePlayer player, byte pageNumber, eMerchantWindowSlot slot)
         {
+            if (IsPlayerInBuybackMode(player))
+                return base.GetItem(player, pageNumber, slot);
+
             try
             {
                 // First check if we have temp properties for this player
@@ -538,6 +541,9 @@ namespace Blackthorn.GS
         {
             try
             {
+                if (TryHandleBuybackPurchase(player, item_slot, number))
+                    return;
+
                 // Get the item template from temp properties first
                 int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
                 int slotnumber = item_slot % MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;

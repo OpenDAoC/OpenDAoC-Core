@@ -1,4 +1,4 @@
-﻿
+
 using Blackthorn.GS;
 using Discord;
 using DOL.AI;
@@ -159,7 +159,6 @@ namespace DOL.GS.Commands
             {
                 OnRez(null);
                 
-               // Console.WriteLine($"SpellQueue has {SpellQueue.Count} for {CharacterClass.Name} class at level {Level}");
                 return true;
             }
             return false;
@@ -194,7 +193,7 @@ namespace DOL.GS.Commands
             }
 
             LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
-            OnPositionUpdateFromPacket();
+            OnPositionUpdateFromPacket(new(X, Y, Z));
         }
          
         public static void Create(GameLiving living)
@@ -202,7 +201,6 @@ namespace DOL.GS.Commands
             return;
 
             DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>("geshi");
-            Console.WriteLine(account.Name);
             // DbCoreCharacter character = GameServer.Database.FindObjectByKey<DbCoreCharacter>("bc551aef-5c8b-4cd1-8400-5d2a79724271");
             DbCoreCharacter character = new DbCoreCharacter()
             {
@@ -218,7 +216,6 @@ namespace DOL.GS.Commands
             //character.Name = living.Name;
             character.Level = living.Level;
 
-            Console.WriteLine(character.Name);
             FakeClient fakeClient = new FakeClient();
             SessionId sessionId = GameServer.Instance.GetNewSessionId();
             fakeClient.Version = GameClient.eClientVersion.Version1127;
@@ -425,15 +422,8 @@ namespace DOL.GS.Commands
 
     public class FakePlayerGuardian : GameNPC
     {
-        public override bool AddToWorld()
-        {
-            if (base.AddToWorld())
-            {
-                SetOwnBrain(new FakePlayerGuardianBrain());
-                return true;
-            }
-            return false;
-        }
+        public FakePlayerGuardian() : base(new FakePlayerGuardianBrain()) { }
+
         public void ClearChat(GamePlayer player)
         {
             GameObject obj = player.TargetObject;
@@ -871,7 +861,7 @@ namespace DOL.GS.Commands
         private DateTime lastAction = DateTime.Now;
         private BotState currentState = BotState.FindingQuest;
         private GameNPC currentTarget = null;
-        private DQRewardQ currentQuest = null;
+        private PlayerRewardQuestProgress currentQuest = null;
 
         public BotQuestManager(BotFakePlayer bot)
         {
@@ -934,7 +924,7 @@ namespace DOL.GS.Commands
             // Check if we already have a quest
             if (Bot.QuestList.Count > 0)
             {
-                currentQuest = Bot.QuestList.Keys.FirstOrDefault(q => q is DQRewardQ && q.Name != "For a better experience") as DQRewardQ;
+                currentQuest = Bot.QuestList.Keys.FirstOrDefault(q => q is PlayerRewardQuestProgress && q.Name != "For a better experience") as PlayerRewardQuestProgress;
                 if (currentQuest != null)
                 {
                     currentState = BotState.DoingQuest;
@@ -1004,7 +994,7 @@ namespace DOL.GS.Commands
                     // Check if we got a quest
                     if (Bot.QuestList.Count > 0)
                     {
-                        currentQuest = Bot.QuestList.Keys.FirstOrDefault(q => q is DQRewardQ && q.Name != "For a better experience") as DQRewardQ;
+                        currentQuest = Bot.QuestList.Keys.FirstOrDefault(q => q is PlayerRewardQuestProgress && q.Name != "For a better experience") as PlayerRewardQuestProgress;
                         if (currentQuest != null)
                         {
                             currentState = BotState.DoingQuest;
@@ -1116,9 +1106,9 @@ namespace DOL.GS.Commands
             }
         }
 
-        private List<DQRewardQ> FindAvailableQuests()
+        private List<RewardQuestTemplate> FindAvailableQuests()
         {
-            var availableQuests = new List<DQRewardQ>();
+            var availableQuests = new List<RewardQuestTemplate>();
             
             try
             {
@@ -1153,7 +1143,7 @@ namespace DOL.GS.Commands
             return availableQuests;
         }
 
-        private GameNPC FindQuestGiver(DQRewardQ quest)
+        private GameNPC FindQuestGiver(RewardQuestBase quest)
         {
             try
             {
@@ -1179,7 +1169,7 @@ namespace DOL.GS.Commands
                 var npcs = WorldMgr.GetNPCsFromRegion(Bot.CurrentRegionID);
                 var potentialGiver = npcs.FirstOrDefault(npc => npc != null && npc.IsAlive && 
                                                                npc.Realm == Bot.Realm && 
-                                                               npc.RewardQuestList.Contains(quest));
+                                                               npc.RewardQuestTemplates.Contains(quest.Template));
                 
                 if (potentialGiver != null)
                 {
@@ -1253,7 +1243,6 @@ namespace DOL.GS.Commands
                     currentQuest.LoadTriggers();
                     foreach (var goal in currentQuest.Goals)
                     {
-                        Console.WriteLine($"Goal has {goal.MapMarkers.Count} markers");
                     }
                 }
                 foreach (var marker in currentQuest.CurrentGoal.MapMarkers)

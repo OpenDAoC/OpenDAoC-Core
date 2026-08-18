@@ -1,12 +1,16 @@
+using DOL.AI;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.PacketHandler;
+using DOL.GS.Quests;
 using DOL.Language;
+using DOL.Logging;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -14,6 +18,10 @@ namespace Blackthorn.GS
 {
     public class NPCArea : GameNPC
     {
+        public NPCArea() : base() { }
+
+        public NPCArea(ABrain brain) : base(brain) { }
+
         public override bool AddToWorld()
         {
             /*
@@ -33,6 +41,11 @@ namespace Blackthorn.GS
                 return !string.IsNullOrEmpty(PackageID) ? PackageID : Name ;
             }
         }
+
+        protected virtual bool ShouldDisplayAreaMessage(BTPlayer player)
+        {
+            return true;
+        }
         public override void OnAfterAddToWorld()
         {
             base.OnAfterAddToWorld();
@@ -44,7 +57,7 @@ namespace Blackthorn.GS
         }
         public virtual void OnEnterArea(BTPlayer player)
         {
-            if (!string.IsNullOrEmpty(DisplayMessage))
+            if (!string.IsNullOrEmpty(DisplayMessage) && ShouldDisplayAreaMessage(player))
             {
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractArea.Entered", DisplayMessage),
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -59,7 +72,7 @@ namespace Blackthorn.GS
         }
         public virtual void OnLeaveArea(BTPlayer player)
         {
-            if (!string.IsNullOrEmpty(DisplayMessage))
+            if (!string.IsNullOrEmpty(DisplayMessage) && ShouldDisplayAreaMessage(player))
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "AbstractArea.Left", DisplayMessage),
                 eChatType.CT_System, eChatLoc.CL_SystemWindow);
             
@@ -110,6 +123,8 @@ namespace Blackthorn.GS
 
     public class NPCAreaBrain :StandardMobBrain
     {
+        private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
         public override int ThinkInterval => 500;
 
         public override int AggroRange 
@@ -132,36 +147,73 @@ namespace Blackthorn.GS
             }
             foreach (GamePlayer nearbyPlayer in this.Body.GetPlayersInRadius((ushort)this.AggroRange, true))
             {
-                if (nearbyPlayer is not BTPlayer player || !npcAreaBody.CanEnterArea(player))
+                try
                 {
-                    continue;
-                }
-
-                if (entitiesInArea.Add(player))
-                {
-                    npcAreaBody.OnEnterArea(player);
-                }
-
-                if (this.Body is NPCArea area)
-                {
-                    foreach (var quest in player.CurrentQuests)
+                    if (nearbyPlayer is not BTPlayer player ||
+                        player.ObjectState != GameObject.eObjectState.Active ||
+                        player.Client == null ||
+                        !player.Client.IsPlaying ||
+                        player.CurrentRegion != npcAreaBody.CurrentRegion ||
+                        !npcAreaBody.CanEnterArea(player))
                     {
-                        foreach (var step in quest.Goals)
+                        continue;
+                    }
+
+                    if (entitiesInArea.Add(player))
+                    {
+                        npcAreaBody.OnEnterArea(player);
+                    }
+
+                    if (this.Body is NPCArea area)
+                    {
+                        foreach (PlayerRewardQuestProgress progress in player.CurrentRewardQuestProgress)
                         {
-                            if (step is BlackthornQuestStep bts)
+                            foreach (var step in progress.Goals)
                             {
-                                bts.OnStayInsideArea(area);
+                                if (step is BlackthornQuestStep bts)
+                                {
+                                    bts.OnStayInsideArea(area);
+                                }
                             }
                         }
                     }
+                }
+                catch (Exception e)
+                {
+                    log.Error($"NPCAreaBrain.Think() error in area '{npcAreaBody.Name}' processing player '{nearbyPlayer.Name}'", e);
                 }
             }
 
             entitiesInArea.RemoveWhere((player) =>
             {
+                bool isDisconnected =
+                    player == null ||
+                    player.ObjectState != GameObject.eObjectState.Active ||
+                    player.Client == null ||
+                    !player.Client.IsPlaying;
+
+                bool isInDifferentRegion =
+                    !isDisconnected &&
+                    player.CurrentRegion != npcAreaBody.CurrentRegion;
+
+                if (isDisconnected || isInDifferentRegion)
+                {
+                    // Do not send area-leave messages through a dead client or after
+                    // the player has already moved to another region.
+                    return true;
+                }
+
                 if (!npcAreaBody.IsWithinRadius(player, AggroRange))
                 {
-                    npcAreaBody.OnLeaveArea(player);
+                    try
+                    {
+                        npcAreaBody.OnLeaveArea(player);
+                    }
+                    catch (Exception e)
+                    {
+                        log.Error($"NPCAreaBrain.Think() error in area '{npcAreaBody.Name}' processing player leaving '{player.Name}'", e);
+                    }
+
                     return true;
                 }
 

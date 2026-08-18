@@ -1,4 +1,4 @@
-﻿using DOL.Database;
+using DOL.Database;
 using DOL.GS;
 using DOL.GS.Quests;
 using Newtonsoft.Json;
@@ -25,27 +25,13 @@ namespace Blackthorn.GS
     /// 
 
     
-    public class DynamicQuest: DQRewardQ
+    public class DynamicQuest: PlayerRewardQuestProgress
     {
-        static List<int> AVAILABLE_IDS = new List<int>();
-        static Lock idLock = new Lock();
-        static DynamicQuest()
-        {
-            int startID = 1000000;
-            for (int i = 0; i < 100000000; i++)
-            {
-                AVAILABLE_IDS.Add(startID + i);
-            }
-        }
+        private static int s_nextDynamicQuestId = 999999;
 
         public DynamicQuest(GamePlayer questingPlayer, List<DBRewardQuestStep> steps, GameObject sourceObject, DbCharacterXRewardQuest charQuest)
         {
-            int id = 0;
-            lock (idLock)
-            {
-                id = AVAILABLE_IDS.FirstOrDefault();
-                AVAILABLE_IDS.Remove(0);
-            }
+            int id = GetAvailableID();
 
             DBRewardQuest fakeQuest = new DBRewardQuest()
             {
@@ -97,15 +83,8 @@ namespace Blackthorn.GS
 
         //this is abosdlutely terrible
         public static int GetAvailableID()
-        { 
-            int id = 0;
-            lock (idLock)
-            {
-                id = AVAILABLE_IDS.FirstOrDefault();
-                AVAILABLE_IDS.RemoveAt(0);
-            }
-            return id;
-
+        {
+            return Interlocked.Increment(ref s_nextDynamicQuestId);
         }
         //ahhooo
 

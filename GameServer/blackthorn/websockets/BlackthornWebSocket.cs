@@ -64,7 +64,7 @@ namespace BlackthornLauncher
                 return cachedToken.Token;
             }
 
-            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(accountName);
+            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(accountName, false);
             string token = account?.AccessToken ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(token))
             {
@@ -116,6 +116,30 @@ namespace BlackthornLauncher
             _ = LauncherSignalRNotifier.NotifyAccountHomeUpdatedAsync(token);
         }
 
+        public static void PushFriendPresenceUpdate(
+            string accountName,
+            FriendPresenceUpdateMessage message)
+        {
+            if (string.IsNullOrWhiteSpace(accountName) || message == null)
+            {
+                return;
+            }
+
+            _ = LauncherSignalRNotifier.NotifyFriendPresenceUpdatedAsync(accountName, message);
+        }
+
+        public static void PushFriendGraphUpdate(
+            string accountName,
+            FriendGraphUpdateMessage message)
+        {
+            if (string.IsNullOrWhiteSpace(accountName) || message == null)
+            {
+                return;
+            }
+
+            _ = LauncherSignalRNotifier.NotifyFriendGraphUpdatedAsync(accountName, message);
+        }
+
         public static void PushOpenWindow(string token, WebSocketMessageDto_OpenWindow dto, object extraData = null)
         {
             if (string.IsNullOrEmpty(token) || dto == null)
@@ -142,9 +166,9 @@ namespace BlackthornLauncher
             return LauncherSignalRNotifier.HasConnectionsForToken(token);
         }
 
-        public static System.Threading.Tasks.Task<bool> SendToLauncherAsync(string token, string messageJson)
+        public static System.Threading.Tasks.Task<bool> SendToLauncherAsync(string token, string messageJson, int maxConnections = 0 /* 0 means no limit on connections */)
         {
-            return LauncherSignalRNotifier.SendTokenMessageAsync(token, messageJson);
+            return LauncherSignalRNotifier.SendTokenMessageAsync(token, messageJson, maxConnections);
         }
 
         public static IReadOnlyCollection<string> GetConnectedLauncherTokens()
@@ -365,49 +389,41 @@ namespace BlackthornLauncher
                 { BTWebSocketMessageType.Login, new WebSocketMessageHandler_Login() }, 
             };
 
-            Console.WriteLine($"received message from id {this.ID}    {e.Data}");
             try
             {
               //  Context.Headers.Add("hi", "22");
 
                 
                 WebSocketBaseMessage baseMessage = JsonConvert.DeserializeObject<WebSocketBaseMessage>(e.Data);
-                Console.WriteLine($"Message type {baseMessage.Type}");
-                Console.WriteLine($"Message data {baseMessage.Data}");
           
                 /*
                 if (handlers.ContainsKey(baseMessage.Type))
                 {
-                    Console.WriteLine($"Have handler :)");
                     WebSocketMessageHandler handler = handlers[baseMessage.Type];
                     try
                     {
                         string toSend = handler.Handle(baseMessage.Data);
                         if (toSend != null)
                         {
-                            Console.WriteLine($"Sending to user: {toSend}");
                             Send(toSend);
                         }
                     }
-                    catch (Exception ex)
+                    catch (Exception)
                     {
-                        Console.WriteLine($"blew up {ex.Message}");
 
                     }
 
                 }
                 else
                 {
-                    Console.WriteLine($"No handler for {baseMessage.Type}");
                 }
                 */
                 Send(msg);
 
 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"blewwww up {ex.Message}");
 
             }
 
@@ -453,7 +469,8 @@ namespace BlackthornLauncher
         SpecSwap = 17,
         AccountHomeUpdate = 18,
         NameplateDistancePatch = 22,
-        LootRollUpdate = 23
+        LootRollUpdate = 23,
+        PlayerMoneyWeight = 25
     }
     public class WebSocketBaseMessage
     {
@@ -487,22 +504,8 @@ namespace BlackthornLauncher
                     return type.jwt;
                 }
 
-                Console.WriteLine($"Token validation failed: token is no longer current for {claims.AccountName}");
 
             }
-            else
-            {
-                Console.WriteLine($"Token validation failed: {error}");
-            }
-            /*
-            var token = new JwtSecurityToken(type.jwt);
-            foreach (var claim in token.Claims)
-            {
-                Console.WriteLine($"Claim {claim.Type} = {claim.Value}");
-            }
-            string account = token.Claims.Where(a => a.Type == "account").FirstOrDefault()?.Value;
-            Console.WriteLine($"account {account}");
-            Console.WriteLine("Done");*/
             return null;
         }
 
@@ -512,7 +515,6 @@ namespace BlackthornLauncher
         public override string Handle(WebSocket webSocket, string data)
         {
             WebSocketMessageDto_SearchMarket type = Newtonsoft.Json.JsonConvert.DeserializeObject<WebSocketMessageDto_SearchMarket>(data);
-            Console.WriteLine($"searching market {type.SearchTerm}  - {type.SearchType}");
             eMarketSearchType searchType = (eMarketSearchType)Enum.Parse(typeof(eMarketSearchType), type.SearchType, true);
 
             dynamic msg = new
@@ -618,6 +620,24 @@ namespace BlackthornLauncher
         } = 100; // default to 100% scale
     }
     
+    public class WebSocketMessageDto_OpenTip : WebSocketMessageDto_OpenWindow
+    {
+        public int TipID
+        {
+            get;
+            set;
+        }
+    }
+
+    public class WebSocketMessageDto_OpenPatchNotes : WebSocketMessageDto_OpenWindow
+    {
+        public List<string> PatchNotes
+        {
+            get;
+            set;
+        }
+    }
+
     public class WebSocketMessageDto_OpenWebsite: WebSocketMessageDto
     {
         public string Link

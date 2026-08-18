@@ -84,10 +84,8 @@ namespace DOL.GS
                      
 
 
-                    if (log.IsWarnEnabled)
-                        log.WarnFormat("[DBTRACE_CONTEXT] LFG manage request: FindObjectByKey<DbCoreCharacter> for posting creator. account={0} postingId={1} creatorCharacterId={2} requestId={3} action={4}", accountName, dto.PostingId, posting.DBPosting.CreatorCharacterId, dto.requestId, dto.Action);
 
-                    var creatorCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
+                    var creatorCharacter = BTUtils.GetPlayer(posting.DBPosting.CreatorCharacterId);
  
 
                     // Verify character is the creator of the posting
@@ -153,7 +151,6 @@ namespace DOL.GS
                             foreach (var otherRequest in  role.JoinRequests)
                             {
                                 if (!otherRequest.IsPending) continue;
-                                Console.WriteLine($"otherREquest pending! {otherRequest.CharacterName}");
                                 if (otherRequest.AccountName == request.AccountName)
                                 {
                                     //Cancel other pending requests for this posting, as a human can.. only be in one place at a time!

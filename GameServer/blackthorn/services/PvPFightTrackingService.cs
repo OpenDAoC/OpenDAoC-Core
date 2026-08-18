@@ -4,7 +4,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Blackthorn.GS;
 using DOL.Database;
+using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.RealmAbilities;
 
@@ -55,6 +57,9 @@ namespace DOL.GS.Services
 			public double DamageDealt { get; set; }
 			public double DamageTaken { get; set; }
 			public double HealingDone { get; set; }
+			public int CrowdControlCount { get; set; }
+			public int PeelCount { get; set; }
+			public int InterruptCount { get; set; }
 			public List<(string AbilityName, long RelativeTimestampMs)> RealmAbilitiesUsed { get; set; } = new();
 			public bool IsDead { get; set; }
 			public long DeathTime { get; set; }
@@ -70,6 +75,14 @@ namespace DOL.GS.Services
 		private static bool _isGroupTrackingInitialized = false;
 
 		private const int MAX_GROUP_FIGHT_PLAYERS = 16;
+
+		private enum GroupFightInteractionMetric
+		{
+			Damage,
+			CrowdControl,
+			Peel,
+			Interrupt
+		}
 
 		#endregion
 
@@ -299,95 +312,25 @@ namespace DOL.GS.Services
 
 		public static void OnGroupPvPDamage(GamePlayer attacker, GamePlayer defender, double damageAmount)
 		{
-			if (!_isGroupTrackingInitialized || attacker == null || defender == null)
+			if (damageAmount <= 0)
 				return;
 
-			try
-			{
-				string attackerKey = attacker.Name;
-				string defenderKey = defender.Name;
+			TrackGroupFightInteraction(attacker, defender, GroupFightInteractionMetric.Damage, damageAmount);
+		}
 
-				_playerToGroupFight.TryGetValue(attackerKey, out var attackerFightGuid);
-				_playerToGroupFight.TryGetValue(defenderKey, out var defenderFightGuid);
+		public static void OnGroupPvPCrowdControl(GamePlayer caster, GamePlayer target)
+		{
+			TrackGroupFightInteraction(caster, target, GroupFightInteractionMetric.CrowdControl);
+		}
 
-				GroupFightContext context;
+		public static void OnGroupPvPPeel(GamePlayer peeler, GamePlayer target)
+		{
+			TrackGroupFightInteraction(peeler, target, GroupFightInteractionMetric.Peel);
+		}
 
-				if (attackerFightGuid != null && defenderFightGuid != null)
-				{
-					if (attackerFightGuid == defenderFightGuid)
-					{
-						// Same fight -- just update damage
-						if (_activeGroupFights.TryGetValue(attackerFightGuid, out context))
-						{
-							lock (context.Lock)
-							{
-								if (!context.IsFinalized)
-								{
-									UpdateDamage(context, attackerKey, defenderKey, damageAmount);
-									context.LastCombatActivity = GameLoop.GameLoopTime;
-								}
-							}
-						}
-						return;
-					}
-
-					// Different fights -- merge
-					if (_activeGroupFights.TryGetValue(attackerFightGuid, out var contextA)
-						&& _activeGroupFights.TryGetValue(defenderFightGuid, out var contextB))
-					{
-						context = MergeContexts(contextA, contextB);
-						lock (context.Lock)
-						{
-							UpdateDamage(context, attackerKey, defenderKey, damageAmount);
-							context.LastCombatActivity = GameLoop.GameLoopTime;
-						}
-					}
-					return;
-				}
-
-				if (attackerFightGuid != null)
-				{
-					if (_activeGroupFights.TryGetValue(attackerFightGuid, out context))
-					{
-						lock (context.Lock)
-						{
-							if (!context.IsFinalized && TryAddPlayerToContext(context, defender))
-							{
-								UpdateDamage(context, attackerKey, defenderKey, damageAmount);
-								context.LastCombatActivity = GameLoop.GameLoopTime;
-							}
-						}
-					}
-					return;
-				}
-
-				if (defenderFightGuid != null)
-				{
-					if (_activeGroupFights.TryGetValue(defenderFightGuid, out context))
-					{
-						lock (context.Lock)
-						{
-							if (!context.IsFinalized && TryAddPlayerToContext(context, attacker))
-							{
-								UpdateDamage(context, attackerKey, defenderKey, damageAmount);
-								context.LastCombatActivity = GameLoop.GameLoopTime;
-							}
-						}
-					}
-					return;
-				}
-
-				// Neither player in a context -- create new
-				context = CreateGroupFightContext(attacker, defender);
-				lock (context.Lock)
-				{
-					UpdateDamage(context, attackerKey, defenderKey, damageAmount);
-				}
-			}
-			catch (Exception ex)
-			{
-				log.Error($"[PvPFightTracking] Error in OnGroupPvPDamage: {ex.Message}", ex);
-			}
+		public static void OnGroupPvPInterrupt(GamePlayer interrupter, GamePlayer target)
+		{
+			TrackGroupFightInteraction(interrupter, target, GroupFightInteractionMetric.Interrupt);
 		}
 
 		public static void OnGroupPlayerHeal(GamePlayer healer, GamePlayer target, int effectiveAmount)
@@ -510,6 +453,96 @@ namespace DOL.GS.Services
 
 		#region Group Fight Private Methods
 
+		private static void TrackGroupFightInteraction(GamePlayer actor, GamePlayer target, GroupFightInteractionMetric metricType, double amount = 0)
+		{
+			if (!_isGroupTrackingInitialized || actor == null || target == null || actor.Realm == target.Realm)
+				return;
+
+			try
+			{
+				string actorKey = actor.Name;
+				string targetKey = target.Name;
+
+				_playerToGroupFight.TryGetValue(actorKey, out var actorFightGuid);
+				_playerToGroupFight.TryGetValue(targetKey, out var targetFightGuid);
+
+				GroupFightContext context;
+
+				if (actorFightGuid != null && targetFightGuid != null)
+				{
+					if (actorFightGuid == targetFightGuid)
+					{
+						if (_activeGroupFights.TryGetValue(actorFightGuid, out context))
+						{
+							lock (context.Lock)
+							{
+								if (!context.IsFinalized)
+								{
+									UpdateGroupFightMetric(context, actorKey, targetKey, metricType, amount);
+									context.LastCombatActivity = GameLoop.GameLoopTime;
+								}
+							}
+						}
+						return;
+					}
+
+					if (_activeGroupFights.TryGetValue(actorFightGuid, out var contextA)
+						&& _activeGroupFights.TryGetValue(targetFightGuid, out var contextB))
+					{
+						context = MergeContexts(contextA, contextB);
+						lock (context.Lock)
+						{
+							UpdateGroupFightMetric(context, actorKey, targetKey, metricType, amount);
+							context.LastCombatActivity = GameLoop.GameLoopTime;
+						}
+					}
+					return;
+				}
+
+				if (actorFightGuid != null)
+				{
+					if (_activeGroupFights.TryGetValue(actorFightGuid, out context))
+					{
+						lock (context.Lock)
+						{
+							if (!context.IsFinalized && TryAddPlayerToContext(context, target))
+							{
+								UpdateGroupFightMetric(context, actorKey, targetKey, metricType, amount);
+								context.LastCombatActivity = GameLoop.GameLoopTime;
+							}
+						}
+					}
+					return;
+				}
+
+				if (targetFightGuid != null)
+				{
+					if (_activeGroupFights.TryGetValue(targetFightGuid, out context))
+					{
+						lock (context.Lock)
+						{
+							if (!context.IsFinalized && TryAddPlayerToContext(context, actor))
+							{
+								UpdateGroupFightMetric(context, actorKey, targetKey, metricType, amount);
+								context.LastCombatActivity = GameLoop.GameLoopTime;
+							}
+						}
+					}
+					return;
+				}
+
+				context = CreateGroupFightContext(actor, target);
+				lock (context.Lock)
+				{
+					UpdateGroupFightMetric(context, actorKey, targetKey, metricType, amount);
+				}
+			}
+			catch (Exception ex)
+			{
+				log.Error($"[PvPFightTracking] Error tracking group fight {metricType}: {ex.Message}", ex);
+			}
+		}
+
 		private static GroupFightContext CreateGroupFightContext(GamePlayer player1, GamePlayer player2)
 		{
 			var context = new GroupFightContext
@@ -572,13 +605,29 @@ namespace DOL.GS.Services
 			side.Add(player.Name);
 		}
 
-		private static void UpdateDamage(GroupFightContext context, string attackerKey, string defenderKey, double damageAmount)
+		private static void UpdateGroupFightMetric(GroupFightContext context, string actorKey, string targetKey, GroupFightInteractionMetric metricType, double amount)
 		{
-			if (context.Players.TryGetValue(attackerKey, out var attackerData))
-				attackerData.DamageDealt += damageAmount;
+			if (context.Players.TryGetValue(actorKey, out var actorData))
+			{
+				switch (metricType)
+				{
+					case GroupFightInteractionMetric.Damage:
+						actorData.DamageDealt += amount;
+						break;
+					case GroupFightInteractionMetric.CrowdControl:
+						actorData.CrowdControlCount++;
+						break;
+					case GroupFightInteractionMetric.Peel:
+						actorData.PeelCount++;
+						break;
+					case GroupFightInteractionMetric.Interrupt:
+						actorData.InterruptCount++;
+						break;
+				}
+			}
 
-			if (context.Players.TryGetValue(defenderKey, out var defenderData))
-				defenderData.DamageTaken += damageAmount;
+			if (metricType == GroupFightInteractionMetric.Damage && context.Players.TryGetValue(targetKey, out var targetData))
+				targetData.DamageTaken += amount;
 		}
 
 		private static GroupFightContext MergeContexts(GroupFightContext contextA, GroupFightContext contextB)
@@ -660,10 +709,17 @@ namespace DOL.GS.Services
 				int side1Count = realms.Count > 0 ? context.SidesByRealm[realms[0]].Count : 0;
 				int side2Count = realms.Count > 1 ? context.SidesByRealm[realms[1]].Count : 0;
 
-				bool isFairFight = realms.Count == 2
-					&& Math.Abs(side1Count - side2Count) <= 1
-					&& side1Count >= 2 && side1Count <= 8
-					&& side2Count >= 2 && side2Count <= 8;
+				bool hasUnequalGroups = realms.Count == 2 && side1Count != side2Count;
+
+				// Against the Odds requires one side to be fully defeated and that the
+				// surviving side started smaller. A timeout, draw, or larger-side win
+				// does not award progress.
+				eRealm? winningRealm = hasUnequalGroups
+					? GetWinningRealm(context, realms)
+					: null;
+				bool isAgainstOddsVictory = winningRealm.HasValue
+					&& ((winningRealm.Value == realms[0] && side1Count < side2Count)
+						|| (winningRealm.Value == realms[1] && side2Count < side1Count));
 
 				var fightRecord = new DbGroupFight
 				{
@@ -672,7 +728,9 @@ namespace DOL.GS.Services
 					Side2Realm = side2Realm,
 					Side1Count = side1Count,
 					Side2Count = side2Count,
-					IsFairFight = isFairFight,
+					// Keep the legacy column name for existing GroupFight tables. Its
+					// value now marks an Against the Odds qualifying victory.
+					IsFairFight = isAgainstOddsVictory,
 					FightStartTimestamp = DateTimeOffset.FromUnixTimeMilliseconds(context.FightStartTime).ToUnixTimeSeconds(),
 					FightEndTimestamp = DateTimeOffset.FromUnixTimeMilliseconds(fightEndTime).ToUnixTimeSeconds(),
 					FightDurationMs = durationMs,
@@ -700,6 +758,9 @@ namespace DOL.GS.Services
 						DamageDealt = pd.DamageDealt,
 						DamageTaken = pd.DamageTaken,
 						HealingDone = pd.HealingDone,
+						CrowdControlCount = pd.CrowdControlCount,
+						PeelCount = pd.PeelCount,
+						InterruptCount = pd.InterruptCount,
 						RealmAbilities = GetRealmAbilitiesString(pd.RealmAbilitiesUsed),
 						Survived = !pd.IsDead,
 						DeathTimestamp = pd.DeathTime,
@@ -721,13 +782,28 @@ namespace DOL.GS.Services
 						foreach (var participant in participantRecords)
 							GameServer.Database.AddObject(participant);
 
-						log.Debug($"[PvPFightTracking] Recorded group fight {context.FightGuid}: {side1Count}v{side2Count} - {durationMs}ms - fair:{isFairFight}");
+						log.Debug($"[PvPFightTracking] Recorded group fight {context.FightGuid}: {side1Count}v{side2Count} - {durationMs}ms - againstOdds:{isAgainstOddsVictory}");
 					}
 					catch (Exception ex)
 					{
 						log.Error($"[PvPFightTracking] Failed to save group fight record: {ex.Message}", ex);
 					}
 				});
+
+				if (isAgainstOddsVictory)
+				{
+					foreach (GroupFightPlayerData playerData in context.Players.Values)
+					{
+						if (playerData.Realm == winningRealm.Value && !playerData.IsDead)
+						{
+							GamePlayer winner = ClientService.Instance.GetPlayerByExactName(playerData.PlayerName);
+							if (winner != null)
+								AchievementGuardService.Instance.TrackFairFightVictory(winner);
+							else
+								AchievementGuardService.Instance.TrackFairFightVictory(playerData.Realm, playerData.PlayerName);
+						}
+					}
+				}
 
 				// Cleanup
 				foreach (var playerName in context.Players.Keys)
@@ -739,6 +815,19 @@ namespace DOL.GS.Services
 			{
 				log.Error($"[PvPFightTracking] Error finalizing group fight: {ex.Message}", ex);
 			}
+		}
+
+		private static eRealm? GetWinningRealm(GroupFightContext context, List<eRealm> realms)
+		{
+			if (realms.Count != 2)
+				return null;
+
+			bool side1Wiped = IsFullSideWiped(context, realms[0]);
+			bool side2Wiped = IsFullSideWiped(context, realms[1]);
+			if (side1Wiped == side2Wiped)
+				return null;
+
+			return side1Wiped ? realms[1] : realms[0];
 		}
 
 		#endregion

@@ -38,6 +38,12 @@ namespace DOL.GS
             BTPlayer btPlayer = player as BTPlayer;
             if (btPlayer == null) return false;
 
+            if (CharacterModeRules.IsRaceTo50(btPlayer))
+            {
+                SayTo(btPlayer, "Race to 50 characters cannot use the Taskmaster.");
+                return false;
+            }
+
             if (TaskmasterService.IsTaskmasterActive && TaskmasterService.ActiveTaskmasterBt == this)
             {
                 TaskmasterQuest currentTask = TaskmasterService.GetPlayerTask(btPlayer);
@@ -77,6 +83,12 @@ namespace DOL.GS
 
             BTPlayer btPlayer = player as BTPlayer;
             if (btPlayer == null) return false;
+
+            if (CharacterModeRules.IsRaceTo50(btPlayer))
+            {
+                SayTo(btPlayer, "Race to 50 characters cannot use the Taskmaster.");
+                return false;
+            }
 
             if (!IsWithinRadius(player, WorldMgr.INTERACT_DISTANCE))
             {
@@ -171,10 +183,9 @@ namespace DOL.GS
 
         public static void CashInBountyForPlayer(BTPlayer player, GameNPC npc)
         {
-            if (player.FrontierParticipant?.PersonalBountyPool > 0)
+            if (player.FrontierParticipant?.TryGetPersonalBountyPool(out long bountyToAward) == true)
             {
                 npc.SayTo(player, "You have cashed in your bounty point bonus!"); // rewards will be displayed by the functions below
-                var bountyToAward = player.FrontierParticipant.PersonalBountyPool;
                 player.GainBountyPoints(bountyToAward, false); // This makes the pooled BPs liquid.
                 player.FrontierParticipant.ResetBountyPool(); // Clears PersonalBountyPool.
                 FrontierParticipationService.PlayerBountyCashIn(player, bountyToAward); // Updates TotalEffort.

@@ -18,6 +18,9 @@ namespace DOL.Database
 		private double m_damageDealt;
 		private double m_damageTaken;
 		private double m_healingDone;
+		private int m_crowdControlCount;
+		private int m_peelCount;
+		private int m_interruptCount;
 		private string m_realmAbilities;
 		private bool m_survived;
 		private long m_deathTimestamp;
@@ -157,6 +160,39 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_healingDone = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public int CrowdControlCount
+		{
+			get { return m_crowdControlCount; }
+			set
+			{
+				Dirty = true;
+				m_crowdControlCount = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public int PeelCount
+		{
+			get { return m_peelCount; }
+			set
+			{
+				Dirty = true;
+				m_peelCount = value;
+			}
+		}
+
+		[DataElement(AllowDbNull = false)]
+		public int InterruptCount
+		{
+			get { return m_interruptCount; }
+			set
+			{
+				Dirty = true;
+				m_interruptCount = value;
 			}
 		}
 

@@ -37,9 +37,12 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&bugs",
+        new[] { "&btbugs" },
         ePrivLevel.Player,
-        "bugs.",
-        "bugs"
+        "Open the bug report window.",
+        "bugs",
+        "btbugs",
+        "report"
         )]
     public class BugWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {

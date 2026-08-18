@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text;
 using DOL.Database;
 using DOL.GS.Commands;
+using DOL.GS.Keeps;
 using DOL.GS.ServerProperties;
 using DOL.Language;
 using DOL.Logging;
@@ -15,8 +16,6 @@ namespace DOL.GS.PacketHandler.Client.v168
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
-        // Zone IDs that contain a border keep. Used as a cheap pre-filter before calling GetAreasOfSpot.
-        private static readonly HashSet<ushort> BorderKeepZoneIDs = new() { 11, 12, 102, 111, 206, 207 };
         private const string BORDER_KEEP_KICK_IN_PROGRESS = "BorderKeepKickInProgress";
 
         protected override void HandlePacketInternal(GameClient client, GSPacketIn packet)
@@ -29,7 +28,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                 return;
 
             Handle(client, packet);
-            client.Player.OnPositionUpdateFromPacket();
 
             // Broadcast the BG leader's position as a minimap icon to all battlegroup members.
             // Use isInBG as a cheap pre-check before touching TempProperties.
@@ -123,16 +121,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 }
 
                 bool zoneChange = newZone != client.Player.LastPositionUpdateZone;
-                bool inBorderKeepSafeArea = BorderKeepZoneIDs.Contains(newZone.ID) && newZone.ID switch
-                {
-                    11  => y >= 475678,  // Castle Sauvage     – Albion   zone OffY=51 → abs 475678
-                    12  => y >= 357463,  // Snowdonia Fortress – Albion   zone OffY=37 → abs 357463
-                    111 => y >= 668203,  // Svasud Faste       – Midgard  zone OffY=74 → abs 668203
-                    102 => y >= 737403,  // Vindsaul Faste     – Midgard  zone OffY=90 → abs 737403
-                    207 => y >= 418648,  // Druim Ligen        – Hibernia zone OffY=51 → abs 418648
-                    206 => y >= 484138,  // Druim Cain         – Hibernia zone OffY=59 → abs 484138
-                    _   => false
-                };
+                bool inBorderKeepSafeArea = BorderKeeps.IsInBorderKeepSafeArea(newZone.ID, (int) y);
 
                 if (zoneChange)
                 {
@@ -140,11 +129,11 @@ namespace DOL.GS.PacketHandler.Client.v168
                     if (client.Player.LastPositionUpdateZone != null && newZone.ZoneRegion.ID != client.Player.LastPositionUpdateZone.ZoneRegion.ID)
                         client.Player.MaxLastZ = int.MinValue;
 
-                    if (newZone.IsRvR && Properties.REALM_SWITCHING_ENABLED && !inBorderKeepSafeArea)
+                    if (newZone.IsRvR && !inBorderKeepSafeArea)
                     {
-                        if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone))
+                        if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone, moveToBind: false))
                         {
-                            // Access denied, player has been moved to bind point by CheckRvRZoneAccess
+                            // Access denied: restore the last accepted position instead of teleporting to bind.
                             return;
                         }
                     }
@@ -172,14 +161,14 @@ namespace DOL.GS.PacketHandler.Client.v168
                     client.Out.SendMessage(screenDescription, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
                     client.Player.LastPositionUpdateZone = newZone;
                 }
-                else if (newZone.IsRvR && Properties.REALM_SWITCHING_ENABLED && BorderKeepZoneIDs.Contains(newZone.ID))
+                else if (newZone.IsRvR && BorderKeeps.IsBorderKeepZone(newZone.ID))
                 {
                     // Player is already in a border keep zone (no zone change). Enforce the safe area boundary.
                     if (inBorderKeepSafeArea)
                         client.Player.TempProperties.RemoveProperty(BORDER_KEEP_KICK_IN_PROGRESS);
                     else if (!client.Player.TempProperties.GetProperty<bool>(BORDER_KEEP_KICK_IN_PROGRESS))
                     {
-                        if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone))
+                        if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone, moveToBind: false))
                         {
                             client.Player.TempProperties.SetProperty(BORDER_KEEP_KICK_IN_PROGRESS, true);
                             return;
@@ -190,10 +179,11 @@ namespace DOL.GS.PacketHandler.Client.v168
                 }
 
                 client.Player.LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
-                client.Player.X = (int) x;
-                client.Player.Y = (int) y;
-                client.Player.Z = (int) z;
                 client.Player.Heading = heading;
+                client.Player.OnPositionUpdateFromPacket(new(x, y, z));
+
+                if (newZone.IsRvR && Properties.REALM_SWITCHING_ENABLED && (zoneChange || BorderKeeps.IsBorderKeepZone(newZone.ID)))
+                    (client.Player as BTPlayer)?.CheckRealmSwitchingTimer();
 
                 // [BT] Check for any fall-through issues in Capital Cities
                 switch (client.Player.CurrentRegion.ID)
@@ -327,6 +317,9 @@ namespace DOL.GS.PacketHandler.Client.v168
                     if (client.Player.LastPositionUpdateZone != null && newZone.ZoneRegion.ID != client.Player.LastPositionUpdateZone.ZoneRegion.ID)
                         client.Player.MaxLastZ = int.MinValue;
 
+                    if (newZone.IsRvR && !RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone, moveToBind: false))
+                        return;
+
                     // Update water level and diving flag for the new zone
                     // commenting this out for now, creates a race condition when teleporting within same region, jumping player back and forth as player xyz isnt updated yet.
                     //client.Out.SendPlayerPositionAndObjectID();		
@@ -362,9 +355,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 ProcessActionFlags(client.Player, (ActionFlags) packet.ReadByte());
 
                 client.Player.Heading = headingflag;
-                client.Player.X = realX;
-                client.Player.Y = realY;
-                client.Player.Z = realZ;
+                client.Player.OnPositionUpdateFromPacket(new(realX, realY, realZ));
 
                 // update client zone information for waterlevel and diving
                 if (zoneChange)
@@ -929,16 +920,8 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (btPlayer.ExploreList.Contains(capitalVisitKey))
                 return;
             
-            // Add to exploration database and list
-            DBPlayerExplored dbEntity = new DBPlayerExplored()
-            {
-                PlayerID = btPlayer.DBCharacter.ObjectId,
-                EntityID = capitalVisitKey,
-                Type = "capital_visit",
-                Dirty = true
-            };
-            GameServer.Database.AddObject(dbEntity);
-            btPlayer.ExploreList.Add(capitalVisitKey);
+            if (!ExplorationProgressService.MarkExplored(btPlayer, capitalVisitKey, "capital_visit"))
+                return;
             
             // Notify player
             string capitalName = btPlayer.Realm switch
@@ -979,12 +962,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 // Teleport the player to the safe location
                 player.MoveTo(201, safeX, safeY, safeZ, safeHeading);
-
-                // Reset position tracking in movement monitor if available
-                if (player is BTPlayer btPlayer && btPlayer.movementComponent is PlayerMovementComponent movementComponent)
-                {
-                    movementComponent.OnTeleportOrRegionChange();
-                }
             }
         }
 
@@ -1013,12 +990,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 // Teleport the player to the safe location
                 player.MoveTo(10, safeX, safeY, safeZ, safeHeading);
-
-                // Reset position tracking in movement monitor if available
-                if (player is BTPlayer btPlayer && btPlayer.movementComponent is PlayerMovementComponent movementComponent)
-                {
-                    movementComponent.OnTeleportOrRegionChange();
-                }
             }
         }
 
@@ -1047,12 +1018,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 // Teleport the player to the safe location
                 player.MoveTo(101, safeX, safeY, safeZ, safeHeading);
-
-                // Reset position tracking in movement monitor if available
-                if (player is BTPlayer btPlayer && btPlayer.movementComponent is PlayerMovementComponent movementComponent)
-                {
-                    movementComponent.OnTeleportOrRegionChange();
-                }
             }
         }
     }

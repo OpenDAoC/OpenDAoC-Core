@@ -80,6 +80,9 @@ namespace DOL.GS
             if (!base.Interact(player))
                 return false;
 
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             player.ActiveInventoryObject?.RemoveObserver(player);
             player.ActiveInventoryObject = this;
 
@@ -147,6 +150,9 @@ namespace DOL.GS
         public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {
             if (source is not GamePlayer player)
+                return false;
+
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
                 return false;
 
             if (!player.IsWithinRadius(this, 500))
@@ -232,17 +238,30 @@ namespace DOL.GS
 
         public virtual bool MoveItem(GamePlayer player, eInventorySlot fromClientSlot, eInventorySlot toClientSlot, ushort count)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             if (fromClientSlot == toClientSlot)
                 return false;
 
             if (CurrentHouse == null || !CanHandleMove(player, fromClientSlot, toClientSlot))
                 return false;
 
+            if (GameInventoryObjectExtensions.IsCharacterInventorySlot(fromClientSlot) &&
+                GameInventoryObjectExtensions.IsHousingInventorySlot(toClientSlot) &&
+                ItemLock.IsBlocked(player, player.Inventory.GetItem(fromClientSlot), "listed on a consignment merchant"))
+            {
+                return false;
+            }
+
             return GetState()?.ProcessMoveItem(player, this, fromClientSlot, toClientSlot, count) ?? false;
         }
 
         public virtual bool OnAddItem(GamePlayer player, DbInventoryItem item, int previousSlot)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             if (ServerProperties.Properties.MARKET_ENABLE_LOG)
                 log.Debug($"CM: {player.Name}:{player.Client.Account.Name} adding '{item.Name}' to consignment merchant on lot {HouseNumber}.");
 
@@ -274,6 +293,9 @@ namespace DOL.GS
 
         public virtual bool SetSellPrice(GamePlayer player, eInventorySlot slot, uint price)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return false;
+
             if (player.ActiveInventoryObject is not GameConsignmentMerchant)
                 return false;
 
@@ -310,6 +332,9 @@ namespace DOL.GS
             if (item.Dirty)
                 GameServer.Database.SaveObject(item);
 
+            // Push the updated price to the client(s) so it appears without reopening the window.
+            GetState()?.NotifyItemUpdate(player, this, (int) clientSlot, item);
+
             return true;
         }
 
@@ -328,15 +353,49 @@ namespace DOL.GS
             GetState()?.RemoveObserver(player);
         }
 
+        public virtual void AddWebObserver(GamePlayer player)
+        {
+            GetState()?.AddWebObserver(player);
+        }
+
+        public virtual void RemoveWebObserver(GamePlayer player)
+        {
+            GetState()?.RemoveWebObserver(player);
+        }
+
         public void WithdrawMoney(GamePlayer player)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return;
+
             GetState()?.WithdrawMoney(player, this);
+        }
+
+        // Withdraws up to amount from the merchant, or all of it when amount is <= 0. Returns the amount actually withdrawn.
+        public long WithdrawMoney(GamePlayer player, long amount)
+        {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return 0;
+
+            return GetState()?.WithdrawMoney(player, this, amount) ?? 0;
         }
 
         public bool HasPermissionToMove(GamePlayer player)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player, true))
+                return false;
+
             House house = CurrentHouse;
             return house != null && house.CanUseConsignmentMerchant(player, ConsignmentPermissions.AddRemove);
+        }
+
+        public bool HasPermissionToWithdraw(GamePlayer player)
+        {
+            if (!CharacterModeRules.CanUseSharedEconomy(player, true))
+                return false;
+
+            House house = CurrentHouse;
+            return house != null && house.CanUseConsignmentMerchant(player, ConsignmentPermissions.Withdraw);
         }
 
         public void UpdateItems()
@@ -356,6 +415,9 @@ namespace DOL.GS
 
         public void OnPlayerBuy(GamePlayer player, eInventorySlot fromClientSlot, eInventorySlot toClientSlot, bool usingMarketExplorer = false)
         {
+            if (!CharacterModeRules.CanUseSharedEconomy(player))
+                return;
+
             if (!TryGetItem(player, (int) fromClientSlot, out DbInventoryItem fromItem))
             {
                 ChatUtil.SendErrorMessage(player, "I can't find the item you want to purchase!");
@@ -467,7 +529,7 @@ namespace DOL.GS
             Inventory = template.CloseTemplate();
         }
 
-        private void SetEmblem()
+        public void SetEmblem()
         {
             if (Inventory == null)
                 return;
@@ -477,18 +539,13 @@ namespace DOL.GS
             if (house == null)
                 return;
 
-            if (house.DatabaseItem.GuildHouse)
-            {
-                DbGuild guild = DOLDB<DbGuild>.SelectObject(DB.Column("GuildName").IsEqualTo(house.DatabaseItem.GuildName));
-                int emblem = guild.Emblem;
-                DbInventoryItem cloak = Inventory.GetItem(eInventorySlot.Cloak);
+            DbInventoryItem cloak = Inventory.GetItem(eInventorySlot.Cloak);
 
-                if (cloak != null)
-                {
-                    cloak.Emblem = emblem;
-                    BroadcastLivingEquipmentUpdate();
-                }
-            }
+            if (cloak == null)
+                return;
+
+            cloak.Emblem = house.Emblem;
+            BroadcastLivingEquipmentUpdate();
         }
 
         private ConsignmentState GetState()

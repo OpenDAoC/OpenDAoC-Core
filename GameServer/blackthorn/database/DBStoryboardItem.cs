@@ -59,7 +59,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBStoryboardItem));
 
-            Console.WriteLine("DBStoryboardItem DB registered!");
         }
     }
 }

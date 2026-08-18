@@ -30,18 +30,40 @@ namespace DOL.GS.PacketHandler.Client.v168
                 target = null;
             }
 
+            bool targetChanged = actionSource.TargetObject != target;
+
             // The inventory window closes itself when the player changes target.
             // This is a good opportunity to call RemoveObserver on the currently active inventory object.
-            if (actionSource.TargetObject != target)
+            if (targetChanged)
             {
                 actionSource.ActiveInventoryObject?.RemoveObserver(actionSource);
                 actionSource.ActiveInventoryObject = null;
+
+                // Stop BT UI live updates for the house vault / consignment merchant previously targeted.
+                (actionSource.TargetObject as GameHouseVault)?.RemoveWebObserver(actionSource);
+                (actionSource.TargetObject as GameConsignmentMerchant)?.RemoveWebObserver(actionSource);
             }
 
             // [BT]
             if (target != null && target.Name != actionSource.Name)
             {
                // actionSource.Out.SendChangeTarget(actionSource);
+            }
+
+            if (target is GameKeepComponent component &&
+                component.Keep != null &&
+                component.Skin is
+                    (int)GameKeepComponent.eComponentSkin.WallInclined or
+                    (int)GameKeepComponent.eComponentSkin.WallInclined2 or
+                    (int)GameKeepComponent.eComponentSkin.WallAngle or
+                    (int)GameKeepComponent.eComponentSkin.WallAngleInternal or
+                    (int)GameKeepComponent.eComponentSkin.WallHalfAngle or
+                    (int)GameKeepComponent.eComponentSkin.Wall or
+                    (int)GameKeepComponent.eComponentSkin.WallWithDoorLow or
+                    (int)GameKeepComponent.eComponentSkin.WallWithDoorHigh or
+                    (int)GameKeepComponent.eComponentSkin.WallInclinedLow)
+            {
+                actionSource.Out.SendMessage("A hole can be made in this wall!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             }
 
             // [BT]
@@ -63,6 +85,21 @@ namespace DOL.GS.PacketHandler.Client.v168
             actionSource.TargetObject = target;
             actionSource.TargetInView = targetInView;
 
+            // Let the BT UI know when a viewable house vault is newly selected so it can (re)fetch the
+            // vault's contents if that window is open, and register the player for live updates to it.
+            if (targetChanged && target is GameHouseVault houseVault && actionSource is BTPlayer btp && houseVault.CanView(actionSource))
+            {
+                houseVault.AddWebObserver(actionSource);
+                btp.WebSocket.SendHouseVaultSelected(houseVault);
+            }
+
+            // Same for consignment merchants: registration and live updates require permission to manage items.
+            if (targetChanged && target is GameConsignmentMerchant merchant && actionSource is BTPlayer cmBtp && merchant.HasPermissionToMove(actionSource))
+            {
+                merchant.AddWebObserver(actionSource);
+                cmBtp.WebSocket.SendConsignmentMerchantSelected(merchant);
+            }
+
             if (target != null)
             {
                 // Send target message text only if 'examine' bit is set.
@@ -70,6 +107,13 @@ namespace DOL.GS.PacketHandler.Client.v168
                 {
                     foreach (string message in target.GetExamineMessages(actionSource))
                         actionSource.Out.SendMessage(message, eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+
+                    // Race to 50 blocks most interaction with non-racers, so call it out in a color that stands out.
+                    if (target is GamePlayer targetPlayer && CharacterModeRules.IsRaceTo50(targetPlayer))
+                    {
+                        actionSource.Out.SendMessage($"You target [{targetPlayer.GetName(0, false)}] who is doing a Race to 50.",
+                            eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    }
                 }
 
                 // No LOS message. Not sure which bit to use so use both.

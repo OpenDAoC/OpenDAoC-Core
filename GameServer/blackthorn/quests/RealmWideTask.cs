@@ -1,6 +1,7 @@
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
+using DOL.GS.Quests;
 using DOL.GS.API;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
@@ -83,7 +84,7 @@ namespace Blackthorn.GS
                     if (npc.BTBodyTypes == null || npc.BTBodyTypes.Count == 0) return false;
                     if (!npc.BTBodyTypes.Contains(MobType)) return false;
 
-                    ConColor color = (ConColor)ConLevels.GetCharacterConLevel(btPlayer.LevelToUse, npc.LevelToUse);
+                    ConColor color = (ConColor)CharacterConLevelGrid.GetConLevel(btPlayer.LevelToUse, npc.LevelToUse);
                     if (color < MinColor)
                     {
                         killer.Out.SendMessage($"You must kill monsters that are at least {MinColor.ToString().ToLower()} to you!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
@@ -168,12 +169,9 @@ namespace Blackthorn.GS
         }
 
         // Load from database (on initial server load, player doesn't exist)
-        public RealmWideTask(DBRewardQuest dataQuest) : base(dataQuest)
-        {
-        }
 
-        // Player is getting the quest
-        public RealmWideTask(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+// Player is getting the quest
+        public RealmWideTask(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
             if (questingPlayer != null)
@@ -201,7 +199,7 @@ namespace Blackthorn.GS
             get
             {
                 if (QuestPlayer == null) return 1;
-                return GameServer.ServerRules.GetExperienceForLiving(QuestPlayer.Level) * DOL.GS.ServerProperties.Properties.GROUP_TASK_QUEST_REWARD_YELLOWS_WORTH;
+                return GameServer.ServerRules.GetExperienceForLiving(QuestPlayer.Level) * DOL.GS.ServerProperties.Properties.REALM_TASK_REWARD_YELLOWS_WORTH;
             }
         }
         public override string Name { get => $"Fight for {GlobalConstants.RealmToName(Realm)}"; set => base.Name = value; }
@@ -303,8 +301,7 @@ namespace Blackthorn.GS
                 };
 
                 // Add to cache
-                var questInstance = new RealmWideTask(dbQuest);
-                GameObject.AddDataQuestToCache(questInstance);
+                GameObject.AddDataQuestToCache(dbQuest, typeof(RealmWideTask));
 
                 log.Info("RealmWideTask initialized in database");
             }

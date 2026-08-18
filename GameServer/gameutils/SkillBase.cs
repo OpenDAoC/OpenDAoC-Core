@@ -912,6 +912,10 @@ namespace DOL.GS
 		/// </summary>
 		protected static readonly Dictionary<string, eProperty> m_specToFocus = new();
 
+		public static IReadOnlyDictionary<string, eProperty> SpecToSkillTable => m_specToSkill;
+
+		public static IReadOnlyDictionary<string, eProperty> SpecToFocusTable => m_specToFocus;
+
 		/// <summary>
 		/// Holds all property types
 		/// </summary>
@@ -935,6 +939,11 @@ namespace DOL.GS
         /// Table to hold the race resists
         /// </summary>
         protected static readonly Dictionary<int, int[]> m_raceResists = new();
+
+		/// <summary>
+		/// Table to hold race names for display.
+		/// </summary>
+		protected static readonly Dictionary<int, string> m_raceNames = new();
 
 		/// <summary>
 		/// Initialize the object type hashtable
@@ -1385,6 +1394,7 @@ namespace DOL.GS
 				catch
 				{
 					m_raceResists.Clear();
+					m_raceNames.Clear();
 					return;
 				}
 
@@ -1392,10 +1402,12 @@ namespace DOL.GS
 				{
 
 					m_raceResists.Clear();
+					m_raceNames.Clear();
 
 					foreach (DbRace race in races)
 					{
 						m_raceResists.Add(race.ID, new int[10]);
+						m_raceNames.Add(race.ID, race.Name);
 						m_raceResists[race.ID][0] = race.ResistBody;
 						m_raceResists[race.ID][1] = race.ResistCold;
 						m_raceResists[race.ID][2] = race.ResistCrush;
@@ -2930,35 +2942,57 @@ namespace DOL.GS
 
         public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType)
         {
-            Spell spell;
-            m_syncLockUpdates.EnterReadLock();
-            try
-            {
-                spell = m_spellIndex.Values.FirstOrDefault(s => s.SpellType == spellType && Math.Abs(s.Damage - damage) < .01 && Math.Abs(s.Value - value) < .01 && s.DamageType == damageType);
-            }
-            finally
-            {
-                m_syncLockUpdates.ExitReadLock();
-            }
-            
-            if (spell != null)
-                return (Spell)spell.Clone();
-
-            return null;
+            return GetSpellByAttributes(spellType, damage, value, damageType, null, null, null);
         }
 
         public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, int duration)
+        {
+            return GetSpellByAttributes(spellType, damage, value, damageType, duration, null, null);
+        }
+
+        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, eSpellTarget target)
+        {
+            return GetSpellByAttributes(spellType, damage, value, damageType, null, target, null);
+        }
+
+        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, int duration, eSpellTarget target)
+        {
+            return GetSpellByAttributes(spellType, damage, value, damageType, (int?)duration, (eSpellTarget?)target, null);
+        }
+
+        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, int duration, eSpellTarget target, int radius)
+        {
+            return GetSpellByAttributes(spellType, damage, value, damageType, (int?)duration, (eSpellTarget?)target, radius);
+        }
+
+        public static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, eSpellTarget target, int radius)
+        {
+            return GetSpellByAttributes(spellType, damage, value, damageType, null, target, radius);
+        }
+
+        private static Spell GetSpellByAttributes(eSpellType spellType, double damage, double value, eDamageType damageType, int? duration, eSpellTarget? target, int? radius)
         {
             Spell spell;
             m_syncLockUpdates.EnterReadLock();
             try
             {
-                spell = m_spellIndex.Values.FirstOrDefault(s =>
-                    s.SpellType == spellType &&
-                    Math.Abs(s.Damage - damage) < .01 &&
-                    Math.Abs(s.Value - value) < .01 &&
-                    s.DamageType == damageType &&
-                    s.Duration == duration);
+                spell = null;
+                foreach (Spell candidate in m_spellIndex.Values)
+                {
+                    if (candidate.SpellType != spellType ||
+                        Math.Abs(candidate.Damage - damage) >= .01 ||
+                        Math.Abs(candidate.Value - value) >= .01 ||
+                        candidate.DamageType != damageType ||
+                        duration.HasValue && candidate.Duration != duration.Value ||
+                        target.HasValue && candidate.Target != target.Value ||
+                        radius.HasValue && candidate.Radius != radius.Value)
+                    {
+                        continue;
+                    }
+
+                    spell = candidate;
+                    break;
+                }
             }
             finally
             {
@@ -3043,6 +3077,14 @@ namespace DOL.GS
 				log.Warn($"No resists defined for race: {race}");
 
 			return resistValue;
+		}
+
+		public static string GetRaceName(int race)
+		{
+			if (race == 0)
+				return "None";
+
+			return m_raceNames.TryGetValue(race, out string name) ? name : $"Unknown ({race})";
 		}
 
 		/// <summary>
@@ -3234,7 +3276,7 @@ namespace DOL.GS
 			if (string.IsNullOrEmpty(typeName))
 				return null;
 
-			return _typeResolutionCache.GetOrAdd(typeName, name =>
+			return _typeResolutionCache.GetOrAdd(typeName, static name =>
 			{
 				// Try standard Type.GetType (fastest if assembly qualified).
 				Type type = Type.GetType(name, false, true);

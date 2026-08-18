@@ -1,3 +1,7 @@
+using DOL.Database;
+using DOL.GS.PacketHandler;
+using DOL.GS.Services;
+
 namespace DOL.GS.Commands
 {
     [CmdAttribute(
@@ -36,8 +40,24 @@ namespace DOL.GS.Commands
 
             if (targetPlayer == null)
             {
-                // Message: "{0} is not in the game, or is a member of another realm."
-                ChatUtil.SendSystemMessage(client, "Social.SendMessage.Err.OfflineOtherRealm", nameToDisplay);
+                DbCoreCharacter offlineCharacter = FindOfflineRecipient(nameToDisplay, client.Player);
+                if (offlineCharacter == null)
+                {
+                    // Message: "{0} is not in the game, or is a member of another realm."
+                    ChatUtil.SendSystemMessage(client, "Social.SendMessage.Err.OfflineOtherRealm", nameToDisplay);
+                    return;
+                }
+
+                client.Out.SendCustomDialog(
+                    $"The player {offlineCharacter.Name} is currently offline, do you still want to send the message to them?",
+                    (_, response) => HandleOfflineSendConfirmation(
+                        client,
+                        offlineCharacter.ObjectId,
+                        offlineCharacter.Name,
+                        message,
+                        response
+                    )
+                );
                 return;
             }
 
@@ -89,6 +109,90 @@ namespace DOL.GS.Commands
                     return;
                 }
             }
+        }
+
+        private static DbCoreCharacter FindOfflineRecipient(string targetName, GamePlayer sender)
+        {
+            if (sender == null || string.IsNullOrWhiteSpace(targetName))
+            {
+                return null;
+            }
+
+            DbCoreCharacter character = GameServer.Database.SelectObject<DbCoreCharacter>(
+                DB.Column("Name").IsEqualTo(targetName)
+            );
+
+            if (character == null)
+            {
+                return null;
+            }
+
+            if (character.Realm != (int)sender.Realm)
+            {
+                return null;
+            }
+
+            if (string.Equals(character.ObjectId, sender.ObjectId, System.StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            return character;
+        }
+
+        private static void HandleOfflineSendConfirmation(
+            GameClient senderClient,
+            string recipientObjectId,
+            string recipientName,
+            string message,
+            byte response
+        )
+        {
+            if (senderClient?.Player == null || string.IsNullOrWhiteSpace(recipientObjectId) || string.IsNullOrWhiteSpace(recipientName))
+            {
+                return;
+            }
+
+            if (response != 0x01)
+            {
+                senderClient.Out.SendMessage(
+                    "Offline message cancelled.",
+                    eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow
+                );
+                return;
+            }
+
+            GamePlayer onlineRecipient = ClientService.Instance.GetPlayerByID(recipientObjectId);
+            if (onlineRecipient != null)
+            {
+                if (!GameServer.ServerRules.IsAllowedToUnderstand(senderClient.Player, onlineRecipient))
+                {
+                    ChatUtil.SendSystemMessage(senderClient, "Social.SendMessage.Err.OfflineOtherRealm", recipientName);
+                    return;
+                }
+
+                if (onlineRecipient.Client == senderClient)
+                {
+                    ChatUtil.SendSystemMessage(senderClient, "Social.SendMessage.Err.CantMsgYourself", null);
+                    return;
+                }
+
+                senderClient.Player.SendPrivateMessage(onlineRecipient, message);
+                return;
+            }
+
+            PendingIngameMessageService.QueueOfflinePrivateMessage(
+                recipientObjectId,
+                senderClient.Player.Name,
+                message
+            );
+
+            senderClient.Out.SendMessage(
+                $"Your message will be delivered to {recipientName} when they log in.",
+                eChatType.CT_System,
+                eChatLoc.CL_SystemWindow
+            );
         }
     }
 }

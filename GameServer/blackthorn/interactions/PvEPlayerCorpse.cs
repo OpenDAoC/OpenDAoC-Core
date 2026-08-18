@@ -137,7 +137,7 @@ namespace Blackthorn.GS
 
                 if (enemy.Brain is StandardMobBrain b && b.HasAggro) continue;
                 if (!GameServer.ServerRules.IsAllowedToAttack(enemy, player, true)) continue;
-                if (enemy.Faction != null && enemy.Faction.GetStandingToFaction(player) is Faction.Standing.FRIENDLY) continue;
+                if (enemy.Faction != null && enemy.Faction.GetStandingToFaction(player) is Faction.Standing.Friendly) continue;
 
                 brain.AddToAggroList(player, 10);
                 brain.FSM.SetCurrentState(eFSMStateType.AGGRO);
@@ -176,8 +176,11 @@ namespace Blackthorn.GS
             foreach (GamePlayer pl in this.GetPlayersInRadius(1500))
             {
                 long expReward = GameServer.ServerRules.GetExperienceForLiving(pl.Level) * 3;
-                pl.GainExperience(new(this, expReward, 0, 0, 0, 0, 0, false, false, eXPSource.Exploration));
-                pl.Out.SendMessage($"You get {expReward:N0} experience from examining the remains of {Name}!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                if (pl.GainXP)
+                {
+                    pl.GainExperience(new(this, expReward, 0, 0, 0, 0, 0, false, false, eXPSource.Exploration));
+                    pl.Out.SendMessage($"You get {expReward:N0} experience from examining the remains of {Name}!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                }
                 pl.TempProperties.SetProperty(tempPropertiesKey, false);
             }
 
@@ -322,9 +325,8 @@ namespace Blackthorn.GS
                 GameServer.Database.AddObject(template);
                 return template;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Error creating skull template: {ex.Message}");
                 return null;
             }
         }

@@ -65,6 +65,10 @@ namespace DOL.Database
         [DataElement(AllowDbNull = true)]
         public string Status { get; set; }
 
+        // Staff-only investigation notes. Never include this field in community/player responses.
+        [DataElement(AllowDbNull = true)]
+        public string DevNotes { get; set; }
+
         [DataElement(AllowDbNull = true)]
         public string DiscordThreadID { get; set; }
 
@@ -89,7 +93,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBTicket));
 
-            Console.WriteLine("DBTicket DB registered!");
         }
     }
 }

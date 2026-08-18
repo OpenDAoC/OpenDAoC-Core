@@ -397,6 +397,14 @@ namespace DOL.GS.PacketHandler.Client.v168
                 Name = pdata.CharName
             };
 
+            if (!BoundCharacterNamePolicy.IsAllowed(ch.Name, account.Name))
+            {
+                if (log.IsWarnEnabled)
+                    log.Warn($"{account.Name} tried to create the restricted character name {ch.Name}.");
+
+                return true;
+            }
+
             if (pdata.CustomMode == 0x01)
             {
                 ch.EyeSize = (byte)pdata.EyeSize;
@@ -418,6 +426,15 @@ namespace DOL.GS.PacketHandler.Client.v168
             // Set Account Slot, Gender
             ch.AccountSlot = accountSlot + ch.Realm * 100 + (client.CharacterPage == 2 ? 10 : 0);
             ch.Gender = pdata.Gender;
+
+            if (!RealmLoyaltyService.IsCharacterAllowed(client, ch, out string loyaltyBlockReason))
+            {
+                client.Out.SendMessage(loyaltyBlockReason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if (log.IsInfoEnabled)
+                    log.Info($"{client.Account.Name} tried to create {pdata.CharName} in realm {ch.Realm} while realm loyalty is locked.");
+
+                return true;
+            }
 
             // Set Race
             ch.Race = pdata.Race;

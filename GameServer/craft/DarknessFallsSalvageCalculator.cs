@@ -1,6 +1,5 @@
 using DOL.Database;
 using DOL.GS.API;
-using DOL.GS.ServerProperties;
 using System;
 
 namespace DOL.GS.SalvageCalc
@@ -97,7 +96,7 @@ namespace DOL.GS.SalvageCalc
             int count = (int)Math.Floor(item.Price * unitsPerSeal);
 
             // Apply global salvage multiplier
-            count = (int)Math.Floor(count * Properties.SALVAGE_YIELD_MULTIPLIER);
+            count = SalvageCalculator.ApplyGlobalSalvageYieldMultiplier(count, item.IsCrafted);
 
             // Mirror existing behavior: avoid 0 for armor/weapons
             if (count <= 0 && (GlobalConstants.IsArmor(item.Object_Type) || GlobalConstants.IsWeapon(item.Object_Type)))

@@ -49,6 +49,7 @@ namespace DOL.GS
             if (GameLoop.GameLoopTime - _lastStartReminderCheck > 30000)
             {
                 SendUpcomingStartReminders();
+                PruneSentReminders();
                 RebuildPostingSnapshots();
                 _lastStartReminderCheck = GameLoop.GameLoopTime;
             }
@@ -58,6 +59,20 @@ namespace DOL.GS
             {
                 //PerformCleanup();
                 _lastCleanup = GameLoop.GameLoopTime;
+            }
+        }
+
+        private void PruneSentReminders()
+        {
+            foreach (var key in _sentStartReminders.Keys)
+            {
+                var postingId = key.AsSpan();
+                int colonIndex = postingId.IndexOf(':');
+                if (colonIndex > 0)
+                    postingId = postingId.Slice(0, colonIndex);
+
+                if (!_postingsById.ContainsKey(postingId.ToString()))
+                    _sentStartReminders.TryRemove(key, out _);
             }
         }
 
@@ -185,7 +200,6 @@ namespace DOL.GS
                     Dirty = true
                 };
                 GameServer.Database.AddObject(dbRole);
-                Console.WriteLine($"adding role {dbRole.ObjectId} with count {dbRole.CountNeeded} --- {role.countNeeded}");
                 posting.Roles.Add(new LFGPostingRoleDto()
                 {
                     DBRole = dbRole,
@@ -893,7 +907,6 @@ namespace DOL.GS
                     Dirty = true
                 };
                 GameServer.Database.AddObject(dbRole);
-                Console.WriteLine($"adding role {dbRole.ObjectId} with count {dbRole.CountNeeded} --- {role.countNeeded}");
                 posting.Roles.Add(new LFGPostingRoleDto()
                 {
                     DBRole = dbRole,
@@ -937,7 +950,7 @@ namespace DOL.GS
             }
 
             // Get new owner character
-            var newOwnerChar = DOLDB<DbCoreCharacter>.FindObjectByKey(newOwnerId);
+            var newOwnerChar = BTUtils.GetPlayer(newOwnerId);
             if (newOwnerChar == null)
             {
                 error = "New owner character not found.";

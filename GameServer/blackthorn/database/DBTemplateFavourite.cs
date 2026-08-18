@@ -41,7 +41,6 @@ namespace DOL.Database
         public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
         {
             GameServer.Database.RegisterDataObject(typeof(DBTemplateFavourite));
-//            Console.WriteLine("DBTemplateFavourite DB registered!");
         }
     }
 }

@@ -348,9 +348,8 @@ namespace DOL.GS
                         .Result;
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine("playerpred - " + ex.Message);
                 // WebhookMessage.LogError($"Failed to load PlayerPredicate for dbtrigger {DBTrigger.ObjectId}");
             }
 
@@ -383,11 +382,17 @@ namespace DOL.GS
         }
 
         public bool LoadedPredicate = false;
+        public bool UsesStaticActionPredicate { get; private set; }
+        public bool UsesDynamicActionPredicate { get; private set; }
+
         public void LoadPredicate()
         {
             //log.Info($"LoadPredicate - {DBTrigger.CustomActionPredicate} - {DBTrigger.ObjectId}");
             try
             {
+                UsesStaticActionPredicate = false;
+                UsesDynamicActionPredicate = false;
+
                 if (!string.IsNullOrEmpty(DBTrigger.CustomActionPredicate))
                 {
                     // First, try to use a static predicate for better performance
@@ -396,6 +401,7 @@ namespace DOL.GS
                     if (ActionPredicate != null)
                     {
                         //($"Using optimized static predicate for trigger {DBTrigger.ObjectId}");
+                        UsesStaticActionPredicate = true;
                         LoadedPredicate = true;
                         return;
                     }
@@ -447,7 +453,6 @@ namespace DOL.GS
                             return false;
                             }})";
 
-                    Console.WriteLine($"scrrript: " + script);
                         // Compile the script using optimized script options
                         ActionPredicate =
                             (
@@ -456,21 +461,16 @@ namespace DOL.GS
                                     .Result
                             ) as Func<EventArgs, bool>;
 
+                        UsesDynamicActionPredicate = ActionPredicate != null;
+
                     //var adsfa = (CSharpScript.EvaluateAsync(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result);
                     // var dda = CSharpScript.EvaluateAsync<Func<UseItemEventArgs, bool>>(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result;
 
-                    //  Console.WriteLine($"{DBTrigger.ObjectId} load 3");
 
-                    // Console.WriteLine($"{DBTrigger.ObjectId} loaded? {ActionPredicate != null} vvv {dda != null} and adsfa: {adsfa != null}");
                     /*
-                    Console.WriteLine($"Trigger {DBTrigger.ObjectId}");
 
-                    Console.WriteLine($"{eventArgsType.FullName}");
                     var delegateType = typeof(Func<,>).MakeGenericType(eventArgsType, typeof(bool));
-                    Console.WriteLine($"Trigger 2{DBTrigger.ObjectId}");
                     var result = CSharpScript.EvaluateAsync(DBTrigger.ActionPredicate, ScriptOptions.Default.WithReferences(typeof(BTPlayer).Assembly)).Result;
-                    Console.WriteLine($"Trigger 3 {DBTrigger.ObjectId}");
-                    Console.WriteLine(result.GetType().FullName + " <<< mmm");
 
                     ActionPredicate = result as Delegate != null ? (Func<EventArgs, bool>)result : null;*/
                 }
@@ -527,12 +527,9 @@ namespace DOL.GS
 
             if (ActionPredicate != null)
             {
-                //Console.WriteLine(trigger.DBTrigger.ObjectId + ": got actionpred " + trigger.ActionPredicate.ToString());
-                //Console.WriteLine($"Its {trigger.DBTrigger.CustomActionPredicate}");
             }
             else
             {
-                Console.WriteLine($"No action pred for " + DBTrigger.ObjectId);
             }
             // Only log in debug mode or when needed for troubleshooting
             if (log.IsDebugEnabled)
@@ -541,7 +538,6 @@ namespace DOL.GS
                 //log.Debug($"TryTrigger for {DBTrigger.ObjectId} - {DBTrigger.CustomActionPredicate} - actionPredicateValid: {actionPredicateValid}, playerPredicateValid: {playerPredicateValid}");
                 
             }
-            //Console.WriteLine($"Do action valid: {actionPredicateValid}");
             if (playerPredicateValid && actionPredicateValid)
             {
                 // Check chance if it's specified
@@ -560,18 +556,15 @@ namespace DOL.GS
                 /*
                 if (PlayerAction == EPlayerAction.GiveItemToNPCAutoDestroy)
                 {
-                    Console.WriteLine($"Auto destroy");
                     if (eventArgs is ReceiveItemEventArgs receiveArgs)
                     {
                         if (receiveArgs.Item.)
                         player.Inventory.RemoveCountFromStack(receiveArgs.Item);
-                        Console.WriteLine($"Auto destroy complete");
                     }
 
                 }*/
 
                 string requiresPlayerMessage = $"This trigger result requires a player! triggerId:{DBTrigger.ObjectId}";
-                //Console.WriteLine($"Do action {action} 3 valid, firing results");
                 foreach (TriggerResult triggerResult in TriggerResults)
                 {
                     switch (triggerResult.ResultType)
@@ -584,16 +577,14 @@ namespace DOL.GS
                             }
                             try
                             {
-                                List<int> currentQuestIds = player.QuestList.Keys.Where(a => a is DQRewardQ q && q.CurrentGoal != null).Select(a => (a as DQRewardQ).ID).ToList();
+                                List<int> currentQuestIds = player.QuestList.Keys.Where(a => a is PlayerRewardQuestProgress q && q.CurrentGoal != null).Select(a => (a as PlayerRewardQuestProgress).ID).ToList();
                                 int questId = int.Parse(triggerResult.DBTriggerResult.Data);
-                                //Console.WriteLine($"questId: {questId} ... currentQuestIds {string.Join(',', currentQuestIds)} completed: {player.HasCompletedDQuest(questId)}");
                                 if (!currentQuestIds.Contains(questId) && !player.HasCompletedDQuest(questId))
                                 {
-                                    //Console.WriteLine($"Give quest");
                                     player.GiveQuest(questId);
                                 }
                             }
-                            catch (Exception e)
+                            catch (Exception)
                             {
                                 WebhookMessage.LogError(
                                     $"Something went wrong giving quest {triggerResult.DBTriggerResult.Data}"
@@ -622,7 +613,6 @@ namespace DOL.GS
                                     {
                                         player.Out.SendMessage($"You get {itemTemplate.Name} and put it in your backpack.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                     }
-                                    player.Inventory.CommitChanges();
                                 }
                                 else
                                 {
@@ -631,7 +621,7 @@ namespace DOL.GS
                                     );
                                 }
                             }
-                            catch (Exception e)
+                            catch (Exception)
                             {
                                 WebhookMessage.LogChatMessage(
                                     $"Something went wrong giving item {triggerResult.DBTriggerResult.Data}"
@@ -656,7 +646,7 @@ namespace DOL.GS
                                     eChatLoc.CL_SystemWindow
                                 );
                             }
-                            catch (Exception e)
+                            catch (Exception)
                             {
                                 WebhookMessage.LogError(
                                     $"Something went wrong giving rp {triggerResult.DBTriggerResult.Data}"
@@ -679,7 +669,6 @@ namespace DOL.GS
                                     continue;
                                 }
                                 int countToDestroy = 1;
-                                Console.WriteLine($"Gonna destroy {countToDestroy}");
                                 if (int.TryParse(triggerResult.DBTriggerResult.Data2, out countToDestroy))
                                 {
 
@@ -697,7 +686,6 @@ namespace DOL.GS
                                 }
                                 else
                                 {
-                                    Console.WriteLine($"destroyed {countToDestroy}");
                                     if (item.Count > 1)
                                     {
                                         player.Inventory.RemoveCountFromStack(item, countToDestroy);
@@ -710,14 +698,13 @@ namespace DOL.GS
                                     } else
                                     {
                                         player.Inventory.RemoveItem(item);
-                                        
+
                                         // Mark item as deleted in database
                                         QualityAssessmentService.MarkItemAsDeleted(item);
                                     }
-                                    player.Inventory.CommitChanges();
                                 }
                             }
-                            catch (Exception e)
+                            catch (Exception)
                             {
                                 WebhookMessage.LogError(
                                     $"Something went wrong giving rp {triggerResult.DBTriggerResult.Data}"
@@ -758,11 +745,11 @@ namespace DOL.GS
                                     );
                                     continue;
                                 }
-                                List<DQRewardQ> quests = player.QuestList.Keys
-                                    .Where(A => A is DQRewardQ)
-                                    .Select(a => a as DQRewardQ)
+                                List<PlayerRewardQuestProgress> quests = player.QuestList.Keys
+                                    .Where(A => A is PlayerRewardQuestProgress)
+                                    .Select(a => a as PlayerRewardQuestProgress)
                                     .ToList();
-                                foreach (DQRewardQ quest in quests)
+                                foreach (PlayerRewardQuestProgress quest in quests)
                                 {
                                     bool advanced = false;
                                     if (quest.CurrentGoal?.ID == questStepID)
@@ -783,7 +770,7 @@ namespace DOL.GS
                                     }
                                 }
                             }
-                            catch (Exception e)
+                            catch (Exception)
                             {
                                 WebhookMessage.LogError(
                                     $"Something went wrong adnvancing quest step  {triggerResult.DBTriggerResult.Data}"
@@ -817,7 +804,7 @@ namespace DOL.GS
                                 }
                                 npc.SayTo(player, triggerResult.DBTriggerResult.Data);
                             }
-                            catch (Exception e)
+                            catch (Exception)
                             {
                                 WebhookMessage.LogError(
                                     $"Something went wrong with SAyToPlayer {triggerResult.DBTriggerResult.Data}"
@@ -883,7 +870,7 @@ namespace DOL.GS
                                 }
                                 npc.Say(triggerResult.DBTriggerResult.Data);
                             }
-                            catch (Exception e)
+                            catch (Exception)
                             {
                                 WebhookMessage.LogError(
                                     $"Something went wrong with SAyToPlayer {triggerResult.DBTriggerResult.Data}"
@@ -925,12 +912,12 @@ namespace DOL.GS
                                     continue;
                                 }
 
-                                List<DQRewardQ> quests = player.QuestList.Keys
-                                    .Where(A => A is DQRewardQ)
-                                    .Select(a => a as DQRewardQ)
+                                List<PlayerRewardQuestProgress> quests = player.QuestList.Keys
+                                    .Where(A => A is PlayerRewardQuestProgress)
+                                    .Select(a => a as PlayerRewardQuestProgress)
                                     .ToList();
                                 
-                                foreach (DQRewardQ quest in quests)
+                                foreach (PlayerRewardQuestProgress quest in quests)
                                 {
                                     if (quest.DBDataQuest.ID == questId)
                                     {
@@ -1229,7 +1216,7 @@ namespace DOL.GS
             return false;
         }
 
-        private static void AutoShareInFieldQuestStepToGroup(BTPlayer sourcePlayer, DQRewardQ sourceQuest, int completedStepId)
+        private static void AutoShareInFieldQuestStepToGroup(BTPlayer sourcePlayer, PlayerRewardQuestProgress sourceQuest, int completedStepId)
         {
             if (sourcePlayer?.Group == null || sourceQuest == null || completedStepId <= 0)
             {
@@ -1245,8 +1232,8 @@ namespace DOL.GS
             {
                 try
                 {
-                    DQRewardQ memberQuest = member.QuestList.Keys
-                        .OfType<DQRewardQ>()
+                    PlayerRewardQuestProgress memberQuest = member.QuestList.Keys
+                        .OfType<PlayerRewardQuestProgress>()
                         .FirstOrDefault(q => q.ID == sourceQuest.ID);
 
                     if (memberQuest == null)
@@ -1259,7 +1246,7 @@ namespace DOL.GS
                         // Silent auto-share when a grouped in-field quest step advances.
                         member.GiveQuest(sourceQuest.ID, isSilent: true, isRepeatable: false);
                         memberQuest = member.QuestList.Keys
-                            .OfType<DQRewardQ>()
+                            .OfType<PlayerRewardQuestProgress>()
                             .FirstOrDefault(q => q.ID == sourceQuest.ID);
                     }
 

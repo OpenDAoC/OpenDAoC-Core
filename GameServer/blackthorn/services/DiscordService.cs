@@ -295,7 +295,7 @@ namespace DOL.GS.Services
 
             sb.AppendLine(isUpdate ? "**Bug Report Updated**" : "**New Bug Report**");
             sb.AppendLine($"**Title:** {ticket.Title}");
-            sb.AppendLine($"**Reported By:** {ticket.OwnerName ?? ticket.OwnerID}");
+            sb.AppendLine($"**Reported By:** {GetTicketReporterName(ticket)}");
             
             // Only include creation date for new tickets, not updates
             if (!isUpdate)
@@ -339,6 +339,29 @@ namespace DOL.GS.Services
             return sb.ToString();
         }
 
+        private static string GetTicketReporterName(DBTicket ticket)
+        {
+            if (ticket == null)
+                return string.Empty;
+
+            string fallbackName = !string.IsNullOrWhiteSpace(ticket.OwnerName)
+                ? ticket.OwnerName
+                : ticket.OwnerID;
+
+            bool isGameTicket = string.Equals(ticket.OwnerType, "game", StringComparison.OrdinalIgnoreCase);
+            bool isWebsiteTicket = string.Equals(ticket.OwnerType, "website", StringComparison.OrdinalIgnoreCase);
+            if (!isGameTicket && !isWebsiteTicket)
+                return fallbackName;
+
+            if (string.IsNullOrWhiteSpace(ticket.OwnerID))
+                return fallbackName;
+
+            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(ticket.OwnerID);
+            return string.IsNullOrWhiteSpace(account?.DisplayName)
+                ? ticket.OwnerID
+                : account.DisplayName.Trim();
+        }
+
         /// <summary>
         /// Processes a message from a Discord thread and creates a ticket comment
         /// </summary>
@@ -370,6 +393,7 @@ namespace DOL.GS.Services
                     OwnerType = "discord",
                     OwnerName = username,
                     Text = content,
+                    IsInternal = false,
                     CreatedAt = DateTime.UtcNow
                 };
 

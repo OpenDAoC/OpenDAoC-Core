@@ -6,6 +6,7 @@ using DOL.GS.API.Routes;
 using DOL.GS.PacketHandler;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -38,6 +39,12 @@ namespace DOL.GS
             if (player == null)
             {
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "Unauthorized" });
+                return;
+            }
+
+            if (!CharacterModeRules.CanUseSharedCrafting(player, true))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Race to 50 characters cannot use craft orders" });
                 return;
             }
 
@@ -75,6 +82,69 @@ namespace DOL.GS
                             || !string.Equals(order.AssignedTo, crafterName2, StringComparison.OrdinalIgnoreCase))
                         {
                             responseCompletionSource.SetResult(new { success = false, error = "Order not found or not assigned to you" });
+                            return;
+                        }
+
+                        if (TryGetRequiredGemKeys(order.ItemStats, out List<long> requiredGemKeys))
+                        {
+                            if (!TryCollectRequiredGems(crafter, requiredGemKeys, out List<DbInventoryItem> matchedGems))
+                            {
+                                responseCompletionSource.SetResult(new { success = false, error = "Required spellcraft gems not found in your backpack" });
+                                return;
+                            }
+
+                            var deliveredGems = new List<DbInventoryItem>(matchedGems.Count);
+                            for (int i = 0; i < matchedGems.Count; i++)
+                                deliveredGems.Add(CreateDeliveredGem(matchedGems[i]));
+
+                            if (!TryRemoveMatchedGems(crafter, matchedGems))
+                            {
+                                responseCompletionSource.SetResult(new { success = false, error = "Could not remove spellcraft gems from inventory" });
+                                return;
+                            }
+
+                            GamePlayer gemOrderer = ClientService.Instance.GetPlayerByExactName(order.OrdererName);
+                            bool gemsDelivered = TryDeliverItems(deliveredGems, order, gemOrderer, out string gemOfflineOrdererObjectId, out string gemDeliveryLocation);
+                            if (!gemsDelivered)
+                            {
+                                RestoreRemovedGems(crafter, matchedGems);
+
+                                const string fullError = "Cannot deliver gems: orderer's vault and inventory are full.";
+                                crafter.Out.SendMessage(fullError, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                gemOrderer?.Out.SendMessage(
+                                    $"A crafter tried to fulfill your order for '{order.ItemName}' but your vault and backpack are full. Please make room and ask them to try again.",
+                                    eChatType.CT_Send, eChatLoc.CL_ChatWindow);
+                                responseCompletionSource.SetResult(new { success = false, error = fullError });
+                                return;
+                            }
+
+                            long gemPayout = order.TotalEscrowed;
+                            if (gemPayout > 0)
+                            {
+                                crafter.AddMoney(EMoneySource.Trade, gemPayout);
+                                InventoryLogging.LogInventoryAction(crafter, crafter, eInventoryActionType.Other, gemPayout);
+                            }
+
+                            order.Status = "fulfilled";
+                            order.UpdatedAt = DateTime.UtcNow;
+                            GameServer.Database.SaveObject(order);
+
+                            string gemItemLabel = string.IsNullOrWhiteSpace(order.TemplateName)
+                                ? order.ItemName
+                                : $"{order.ItemName} ({order.TemplateName})";
+
+                            crafter.Out.SendMessage(
+                                $"[Craft Orders] '{gemItemLabel}' delivered to {order.OrdererName}'s {gemDeliveryLocation}." +
+                                (gemPayout > 0 ? $" You received {Money.GetString(gemPayout)}." : ""),
+                                eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                            string gemOrdererMsg = $"[Craft Orders] Your order for '{gemItemLabel}' from {crafter.Name} has been fulfilled! The items are in your {gemDeliveryLocation}.";
+                            if (gemOrderer != null)
+                                gemOrderer.Out.SendMessage(gemOrdererMsg, eChatType.CT_Send, eChatLoc.CL_ChatWindow);
+                            else if (!string.IsNullOrEmpty(gemOfflineOrdererObjectId))
+                                PendingIngameMessageService.QueueSystemMessage(gemOfflineOrdererObjectId, "craft_order", gemOrdererMsg);
+
+                            responseCompletionSource.SetResult(new { success = true, copperEarned = gemPayout });
                             return;
                         }
 
@@ -178,7 +248,7 @@ namespace DOL.GS
                             crafter.Out.SendMessage(fullError, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                             onlineOrderer?.Out.SendMessage(
                                 $"A crafter tried to fulfill your order for '{order.ItemIdNb}' but your vault and backpack are full. Please make room and ask them to try again.",
-                                eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                                eChatType.CT_Send, eChatLoc.CL_ChatWindow);
                             responseCompletionSource.SetResult(new { success = false, error = fullError });
                             return;
                         }
@@ -208,9 +278,9 @@ namespace DOL.GS
 
                         string ordererMsg = $"[Craft Orders] Your order for '{itemLabel}' from {crafter.Name} has been fulfilled! The item is in your {deliveryLocation}.";
                         if (onlineOrderer != null)
-                            onlineOrderer.Out.SendMessage(ordererMsg, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            onlineOrderer.Out.SendMessage(ordererMsg, eChatType.CT_Send, eChatLoc.CL_ChatWindow);
                         else if (!string.IsNullOrEmpty(offlineOrdererObjectId))
-                            BugCommentNotificationService.QueueOfflineNotification(offlineOrdererObjectId, ordererMsg);
+                            PendingIngameMessageService.QueueSystemMessage(offlineOrdererObjectId, "craft_order", ordererMsg);
 
                         responseCompletionSource.SetResult(new { success = true, copperEarned = payout });
                     }
@@ -221,7 +291,7 @@ namespace DOL.GS
                     }
                     finally
                     {
-                        orderLock2.Release();
+                        CraftOrderHelper.ReleaseOrderLock(orderId2, orderLock2);
                     }
                 }, (player, responseCompletionSource, orderId, crafterName, orderLock));
 
@@ -231,7 +301,7 @@ namespace DOL.GS
             catch (Exception ex)
             {
                 log.Error("CraftOrderFulfill outer error", ex);
-                orderLock.Release();
+                CraftOrderHelper.ReleaseOrderLock(orderId, orderLock);
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "Internal server error" });
             }
         }
@@ -312,6 +382,273 @@ namespace DOL.GS
             return false;
         }
 
+        private static bool TryGetRequiredGemKeys(string orderStatsJson, out List<long> requiredGemKeys)
+        {
+            requiredGemKeys = null;
+
+            if (string.IsNullOrWhiteSpace(orderStatsJson))
+                return false;
+
+            JObject spec;
+            try { spec = JObject.Parse(orderStatsJson); }
+            catch { return false; }
+
+            JArray gems = spec["gems"] as JArray;
+            if (gems == null || gems.Count == 0)
+                return false;
+
+            JObject armor = spec["armor"] as JObject;
+            string armorItemIdNb = armor?["itemIdNb"]?.Value<string>();
+            if (!string.IsNullOrWhiteSpace(armorItemIdNb))
+                return false;
+
+            requiredGemKeys = new List<long>(gems.Count);
+            for (int i = 0; i < gems.Count; i++)
+            {
+                JObject gem = gems[i] as JObject;
+                if (gem == null)
+                    continue;
+
+                JToken bonusTypeToken = gem["bonusType"];
+                JToken bonusValueToken = gem["bonusValue"];
+                if (bonusTypeToken == null || bonusValueToken == null)
+                    continue;
+
+                requiredGemKeys.Add(PackGemKey(bonusTypeToken.Value<int>(), bonusValueToken.Value<int>()));
+            }
+
+            return requiredGemKeys.Count > 0;
+        }
+
+        private static bool TryCollectRequiredGems(GamePlayer crafter, List<long> requiredGemKeys, out List<DbInventoryItem> matchedGems)
+        {
+            matchedGems = new List<DbInventoryItem>(requiredGemKeys.Count);
+            var remaining = new Dictionary<long, int>(requiredGemKeys.Count);
+
+            for (int i = 0; i < requiredGemKeys.Count; i++)
+            {
+                long key = requiredGemKeys[i];
+                if (remaining.TryGetValue(key, out int count))
+                    remaining[key] = count + 1;
+                else
+                    remaining[key] = 1;
+            }
+
+            foreach (DbInventoryItem candidate in crafter.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                if (candidate.Object_Type != (int)eObjectType.SpellcraftGem)
+                    continue;
+
+                long key = PackGemKey(candidate.Bonus1Type, candidate.Bonus1);
+                if (!remaining.TryGetValue(key, out int needed) || needed <= 0)
+                    continue;
+
+                int take = candidate.Count < needed ? candidate.Count : needed;
+                for (int i = 0; i < take; i++)
+                    matchedGems.Add(candidate);
+
+                remaining[key] = needed - take;
+            }
+
+            foreach (KeyValuePair<long, int> entry in remaining)
+            {
+                if (entry.Value > 0)
+                    return false;
+            }
+
+            return true;
+        }
+
+        private static bool TryRemoveMatchedGems(GamePlayer crafter, List<DbInventoryItem> matchedGems)
+        {
+            var removedGems = new List<DbInventoryItem>(matchedGems.Count);
+            crafter.Inventory.BeginChanges();
+            try
+            {
+                for (int i = 0; i < matchedGems.Count; i++)
+                {
+                    if (!crafter.Inventory.RemoveCountFromStack(matchedGems[i], 1))
+                    {
+                        RestoreRemovedGems(crafter, removedGems);
+                        return false;
+                    }
+
+                    removedGems.Add(matchedGems[i]);
+                }
+
+                return true;
+            }
+            finally
+            {
+                crafter.Inventory.CommitChanges();
+            }
+        }
+
+        private static void RestoreRemovedGems(GamePlayer crafter, List<DbInventoryItem> matchedGems)
+        {
+            crafter.Inventory.BeginChanges();
+            try
+            {
+                for (int i = 0; i < matchedGems.Count; i++)
+                {
+                    DbInventoryItem sourceGem = matchedGems[i];
+                    if (sourceGem.OwnerID == crafter.InternalID && sourceGem.Count > 0)
+                    {
+                        crafter.Inventory.AddCountToStack(sourceGem, 1);
+                        continue;
+                    }
+
+                    eInventorySlot restoreSlot = crafter.Inventory.FindFirstEmptySlot(
+                        eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                    if (restoreSlot == eInventorySlot.Invalid)
+                        continue;
+
+                    DbInventoryItem restoredGem = CreateDeliveredGem(sourceGem);
+                    crafter.Inventory.AddItem(restoreSlot, restoredGem);
+                }
+            }
+            finally
+            {
+                crafter.Inventory.CommitChanges();
+            }
+        }
+
+        private static DbInventoryItem CreateDeliveredGem(DbInventoryItem sourceGem)
+        {
+            DbInventoryItem deliveredGem = GameInventoryItem.Create(sourceGem.Template);
+            deliveredGem.Count = 1;
+            deliveredGem.IsCrafted = sourceGem.IsCrafted;
+            deliveredGem.Creator = sourceGem.Creator;
+            return deliveredGem;
+        }
+
+        private static bool TryDeliverItems(List<DbInventoryItem> items, DbCraftOrder order, GamePlayer onlineOrderer,
+            out string offlineOrdererObjectId, out string deliveryLocation)
+        {
+            offlineOrdererObjectId = null;
+            deliveryLocation = null;
+            string vaultOwnerId;
+            string offlineBackpackOwnerId = null;
+
+            if (onlineOrderer != null)
+            {
+                vaultOwnerId = onlineOrderer.AccountVault.GetOwner(null);
+            }
+            else
+            {
+                DbCoreCharacter character = GameServer.Database.SelectObject<DbCoreCharacter>(
+                    DB.Column("Name").IsEqualTo(order.OrdererName));
+
+                if (character == null)
+                {
+                    log.WarnFormat("CraftOrderFulfill: cannot find character '{0}' to deliver items.", order.OrdererName);
+                    return false;
+                }
+
+                vaultOwnerId = $"{character.AccountName}_{(eRealm)character.Realm}";
+                offlineBackpackOwnerId = character.ObjectId;
+                offlineOrdererObjectId = character.ObjectId;
+            }
+
+            List<int> freeVaultSlots = FindFreeSlots(vaultOwnerId, AccountVaultFirstSlot, AccountVaultLastSlot, items.Count);
+            int requiredBackpackSlots = items.Count - freeVaultSlots.Count;
+            if (requiredBackpackSlots < 0)
+                requiredBackpackSlots = 0;
+
+            List<int> freeBackpackSlots = null;
+            int freeBackpackSlotCount;
+            if (onlineOrderer != null)
+            {
+                freeBackpackSlotCount = onlineOrderer.Inventory.CountSlots(false, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            }
+            else
+            {
+                freeBackpackSlots = FindFreeSlots(offlineBackpackOwnerId, BackpackFirstSlot, BackpackLastSlot, requiredBackpackSlots);
+                freeBackpackSlotCount = freeBackpackSlots.Count;
+            }
+
+            if (freeVaultSlots.Count + freeBackpackSlotCount < items.Count)
+                return false;
+
+            int deliveredCount = 0;
+            bool usedVault = false;
+            bool usedBackpack = false;
+
+            for (int i = 0; i < freeVaultSlots.Count && deliveredCount < items.Count; i++)
+            {
+                if (!PlaceItemInSlot(items[deliveredCount], vaultOwnerId, freeVaultSlots[i]))
+                    return false;
+
+                if (onlineOrderer != null)
+                    RefreshOnlineVaultDelivery(onlineOrderer, items[deliveredCount]);
+
+                deliveredCount++;
+                usedVault = true;
+            }
+
+            if (deliveredCount == items.Count)
+            {
+                deliveryLocation = "account vault";
+                return true;
+            }
+
+            if (onlineOrderer != null)
+            {
+                while (deliveredCount < items.Count)
+                {
+                    eInventorySlot freeSlot = onlineOrderer.Inventory.FindFirstEmptySlot(
+                        eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+                    if (freeSlot == eInventorySlot.Invalid || !onlineOrderer.Inventory.AddItem(freeSlot, items[deliveredCount]))
+                        return false;
+
+                    deliveredCount++;
+                    usedBackpack = true;
+                }
+            }
+            else
+            {
+                for (int i = 0; deliveredCount < items.Count; i++, deliveredCount++)
+                {
+                    if (!PlaceItemInSlot(items[deliveredCount], offlineBackpackOwnerId, freeBackpackSlots[i]))
+                        return false;
+
+                    usedBackpack = true;
+                }
+            }
+
+            deliveryLocation = usedVault && usedBackpack
+                ? "account vault and backpack"
+                : usedVault ? "account vault" : "backpack";
+            return true;
+        }
+
+        private static List<int> FindFreeSlots(string ownerId, int firstSlot, int lastSlot, int maxCount)
+        {
+            var occupied = GameServer.Database.SelectObjects<DbInventoryItem>(
+                DB.Column("OwnerID").IsEqualTo(ownerId)
+                .And(DB.Column("SlotPosition").IsGreaterOrEqualTo(firstSlot))
+                .And(DB.Column("SlotPosition").IsLessOrEqualTo(lastSlot))
+            );
+
+            var occupiedSet = new HashSet<int>();
+            for (int i = 0; i < occupied.Count; i++)
+                occupiedSet.Add(occupied[i].SlotPosition);
+
+            var freeSlots = new List<int>(maxCount);
+            for (int slot = firstSlot; slot <= lastSlot && freeSlots.Count < maxCount; slot++)
+            {
+                if (!occupiedSet.Contains(slot))
+                    freeSlots.Add(slot);
+            }
+
+            return freeSlots;
+        }
+
+        private static long PackGemKey(int bonusType, int bonusValue)
+        {
+            return ((long)bonusType << 32) | (uint)bonusValue;
+        }
+
         private static int? FindFreeSlot(string ownerId, int firstSlot, int lastSlot)
         {
             var occupied = GameServer.Database.SelectObjects<DbInventoryItem>(
@@ -373,6 +710,11 @@ namespace DOL.GS
             {
                 ordererPlayer.Out.SendInventoryItemsUpdate(activeVault.GetClientInventory(ordererPlayer), eInventoryWindowType.HouseVault);
             }
+
+            // Push a BTUI account vault update. This path bypasses the vault's OnAddItem hook (see above),
+            // so notify the web client here instead so the vault panel stays in sync.
+            if (ordererPlayer is BTPlayer btp)
+                btp.WebSocket.SendAccountVaultUpdate(AccountVault.ForPage(ordererPlayer, pageIndex), new[] { item.SlotPosition });
         }
 
         public sealed class CraftOrderFulfillDto

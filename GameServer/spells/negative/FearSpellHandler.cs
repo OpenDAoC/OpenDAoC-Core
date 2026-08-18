@@ -64,7 +64,6 @@ namespace DOL.GS.Spells
 			m_NPCFearBrains[npcTarget] = fearBrain;
 			
 			npcTarget.AddBrain(fearBrain);
-			fearBrain.Think();
 			
 			base.OnEffectStart(effect);
 		}
@@ -93,6 +92,8 @@ namespace DOL.GS.Spells
 
 		protected override void OnSpellNegated(GameLiving target, SpellNegatedReason reason)
 		{
+			SendSpellNegatedFloatingUi(reason);
+
 			if (reason is SpellNegatedReason.Resisted)
 			{
 				SendSpellResistAnimation(target);

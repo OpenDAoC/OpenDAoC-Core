@@ -125,7 +125,6 @@ namespace DOL.GS
 
         public static Dictionary<string, long> PlayersOnCooldown = new(); // Key: Character InternalID (database ID - persists across sessions)
         public static Dictionary<GamePlayer, long> HunterMessagingCooldowns = new();
-        public static Dictionary<GamePlayer, long> OutOfBoundsTracking = new();
         public static Dictionary<GamePlayer, long> OutOfBoundsMessagingCooldowns = new();
 
         // Boundary marker system - single set of markers visible to all active predators
@@ -352,13 +351,30 @@ namespace DOL.GS
                 BroadcastTopHunters(topHunters);
             }
 
-            // Clear all cycle stats for next cycle
+            // Clear cycle stats: reset active hunters, remove entries for players no longer active
             lock (_cycleStatsLock)
             {
-                foreach (var stats in _cycleStats.Values)
+                var activeKeys = new HashSet<string>();
+                lock (_bountyLock)
                 {
-                    stats.Reset();
+                    foreach (var bounty in _bounties)
+                    {
+                        if (bounty.Predator != null)
+                            activeKeys.Add($"{bounty.Predator.Name}_{(int)bounty.Predator.Realm}");
+                    }
                 }
+
+                var keysToRemove = new List<string>();
+                foreach (var kvp in _cycleStats)
+                {
+                    if (activeKeys.Contains(kvp.Key))
+                        kvp.Value.Reset();
+                    else
+                        keysToRemove.Add(kvp.Key);
+                }
+
+                foreach (var key in keysToRemove)
+                    _cycleStats.Remove(key);
             }
 
             log.Info($"[PREDATOR:CYCLE] Cycle rewards complete - stats reset for next cycle");
@@ -503,6 +519,8 @@ namespace DOL.GS
         // Death Location Tracking System
         private static readonly List<PredatorDeathLocation> _deathLocations = new();
         private static readonly Dictionary<string, CombatReputation> _combatReputations = new();
+        // Reuse records loaded on login so periodic saves do not query before every update.
+        private static readonly Dictionary<string, DbPredatorProgression> _progressionRecords = new();
 
         // Session-based discovery tracking - tracks cards discovered by each player this session
         private static readonly Dictionary<string, List<DiscoveredCard>> _sessionDiscoveries = new();
@@ -787,7 +805,6 @@ namespace DOL.GS
 
                 PlayersOnCooldown.Clear();
                 HunterMessagingCooldowns.Clear();
-                OutOfBoundsTracking.Clear();
                 OutOfBoundsMessagingCooldowns.Clear();
 
                 log.Info($"[PREDATOR] All hunts ended gracefully due to Taskmaster departure");
@@ -1804,7 +1821,7 @@ namespace DOL.GS
                 log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as active hunter via abandonment");
             
             HunterMessagingCooldowns.Remove(player);
-            OutOfBoundsTracking.Remove(player);
+            OutOfBoundsMessagingCooldowns.Remove(player);
         }
 
         public static void RemovePlayer(GamePlayer player)
@@ -1861,7 +1878,6 @@ namespace DOL.GS
             }
 
             HunterMessagingCooldowns.Remove(player);
-            OutOfBoundsTracking.Remove(player);
             OutOfBoundsMessagingCooldowns.Remove(player);
         }
 
@@ -1871,10 +1887,9 @@ namespace DOL.GS
             PlayersOnCooldown[player.InternalID] = GameLoop.GameLoopTime;
 
             // Clean up tracking dictionaries
-            OutOfBoundsTracking.Remove(player);
             OutOfBoundsMessagingCooldowns.Remove(player);
             HunterMessagingCooldowns.Remove(player);
-            
+
             // Send custom message if provided
             if (!string.IsNullOrEmpty(customMessage) && player.Client != null && player.Client.IsPlaying)
             {
@@ -3405,29 +3420,39 @@ namespace DOL.GS
                 var dbProgression = GameServer.Database.SelectObject<DbPredatorProgression>(
                     DB.Column("PlayerName").IsEqualTo(player.Name)
                     .And(DB.Column("Realm").IsEqualTo((int)player.Realm)));
+                string key = $"{player.Name}_{player.Realm}";
 
-                if (dbProgression != null)
+                dbProgression ??= new DbPredatorProgression
                 {
-                    string key = $"{player.Name}_{player.Realm}";
+                    PlayerName = player.Name,
+                    Realm = (int)player.Realm
+                };
 
-                    // Create reputation object from database data
-                    var reputation = new CombatReputation(player.Name, player.Realm)
+                lock (_reputationsLock)
+                {
+                    _progressionRecords[key] = dbProgression;
+
+                    if (dbProgression.IsPersisted)
                     {
-                        SuccessfulHunts = dbProgression.SuccessfulHunts,
-                        KillStreak = dbProgression.KillStreak,
-                        BestStreak = dbProgression.BestStreak,
-                        TotalKills = dbProgression.TotalKills,
-                        TotalDeaths = dbProgression.TotalDeaths,
-                        LastActiveTime = dbProgression.LastActiveTime,
-                        SelectedCallingCard = dbProgression.SelectedCallingCard
-                    };
+                        // Create reputation object from database data
+                        var reputation = new CombatReputation(player.Name, player.Realm)
+                        {
+                            SuccessfulHunts = dbProgression.SuccessfulHunts,
+                            KillStreak = dbProgression.KillStreak,
+                            BestStreak = dbProgression.BestStreak,
+                            TotalKills = dbProgression.TotalKills,
+                            TotalDeaths = dbProgression.TotalDeaths,
+                            LastActiveTime = dbProgression.LastActiveTime,
+                            SelectedCallingCard = dbProgression.SelectedCallingCard
+                        };
 
-                    _combatReputations[key] = reputation;
-                    log.Info($"[PREDATOR] Loaded progression for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
-                }
-                else
-                {
-                    log.Debug($"[PREDATOR] No existing progression found for {player.Name}, will create on first activity");
+                        _combatReputations[key] = reputation;
+                        log.Info($"[PREDATOR] Loaded progression for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
+                    }
+                    else
+                    {
+                        log.Debug($"[PREDATOR] No existing progression found for {player.Name}, will create on first activity");
+                    }
                 }
             }
             catch (Exception e)
@@ -3444,25 +3469,38 @@ namespace DOL.GS
             try
             {
                 string key = $"{player.Name}_{player.Realm}";
+                CombatReputation reputation;
+                DbPredatorProgression dbProgression;
 
-                if (!_combatReputations.TryGetValue(key, out var reputation))
+                lock (_reputationsLock)
                 {
-                    // No reputation data to save
-                    return;
+                    if (!_combatReputations.TryGetValue(key, out reputation))
+                    {
+                        // No reputation data to save
+                        return;
+                    }
+
+                    _progressionRecords.TryGetValue(key, out dbProgression);
                 }
 
-                var dbProgression = GameServer.Database.SelectObject<DbPredatorProgression>(
-                    DB.Column("PlayerName").IsEqualTo(player.Name)
-                    .And(DB.Column("Realm").IsEqualTo((int)player.Realm)));
-
+                // Defensive fallback for callers that save without a successful load.
                 if (dbProgression == null)
                 {
-                    // Create new record
-                    dbProgression = new DbPredatorProgression
+                    dbProgression = GameServer.Database.SelectObject<DbPredatorProgression>(
+                        DB.Column("PlayerName").IsEqualTo(player.Name)
+                        .And(DB.Column("Realm").IsEqualTo((int)player.Realm))) ?? new DbPredatorProgression
                     {
                         PlayerName = player.Name,
                         Realm = (int)player.Realm
                     };
+
+                    lock (_reputationsLock)
+                    {
+                        if (_progressionRecords.TryGetValue(key, out DbPredatorProgression cachedProgression))
+                            dbProgression = cachedProgression;
+                        else
+                            _progressionRecords[key] = dbProgression;
+                    }
                 }
 
                 // Update all fields
@@ -3485,10 +3523,34 @@ namespace DOL.GS
                     GameServer.Database.AddObject(dbProgression);
                     log.Info($"[PREDATOR] Created progression record for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
                 }
+
+                if (!PlayerIsActive(player) && !IsPlayerQueued(player))
+                {
+                    lock (_reputationsLock)
+                    {
+                        _combatReputations.Remove(key);
+                        _progressionRecords.Remove(key);
+                    }
+                }
             }
             catch (Exception e)
             {
                 log.Error($"[PREDATOR] Failed to save progression for {player.Name}: {e.Message}", e);
+            }
+        }
+
+        public static void CleanupSessionData(GamePlayer player)
+        {
+            string playerKey = $"{player.Name}_{player.Realm}";
+            _sessionDiscoveries.Remove(playerKey);
+
+            string cycleKey = $"{player.Name}_{(int)player.Realm}";
+            if (!PlayerIsActive(player) && !IsPlayerQueued(player))
+            {
+                lock (_cycleStatsLock)
+                {
+                    _cycleStats.Remove(cycleKey);
+                }
             }
         }
 

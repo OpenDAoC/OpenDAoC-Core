@@ -1,20 +1,13 @@
 using System;
-using System.Collections;
-using System.Reflection;
+using System.Collections.Generic;
 using DOL.Events;
 using DOL.GS;
-using DOL.GS.Effects;
 using DOL.GS.Scripts;
 
 namespace DOL.AI.Brain
 {
     public class ArosBrain : StandardMobBrain
     {
-        /// <summary>
-        /// Defines a logger for this class.
-        /// </summary>
-        private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-
         /// <summary>
         /// Create a new ArosBrain.
         /// </summary>
@@ -26,9 +19,9 @@ namespace DOL.AI.Brain
 
             FSM.ClearStates();
             FSM.Add(new StandardMobState_WAKING_UP(this));
+            FSM.Add(new StandardMobState_RETURN_TO_SPAWN(this));
             FSM.Add(new ArosState_IDLE(this));
             FSM.Add(new ArosState_AGGRO(this));
-            FSM.Add(new ArosState_RETURN_TO_SPAWN(this));
         }
 
         /// <summary>
@@ -40,7 +33,7 @@ namespace DOL.AI.Brain
         {
             Resists();
             ResistsTwo();
-            FSM.Think();
+            base.Think();
         }
 
         public void Resists()
@@ -130,32 +123,7 @@ namespace DOL.AI.Brain
                 Body.AbilityBonus[eProperty.StyleAbsorb] = 10;
             }
         }
-        protected override void CheckNpcAggro()
-        {
-            if (Body.attackComponent.AttackState)
-                return;
 
-            foreach (GameNPC npc in Body.GetNPCsInRadius((ushort)AggroRange))
-            {
-                if (!npc.IsAlive || npc.ObjectState != GameObject.eObjectState.Active)
-                    continue;
-
-                if (!GameServer.ServerRules.IsAllowedToAttack(Body, npc, true))
-                    continue;
-
-                if (AggroList.ContainsKey(npc))
-                    continue; // add only new NPCs
-
-                if (npc.Brain != null && npc.Brain is IControlledBrain)
-                {
-                    if (CanAggroTarget(npc))
-                    {
-                        AddToAggroList(npc, (npc.Level + 1) << 1);
-                    }
-                }
-            }
-        }
-        
         /// <summary>
         /// Called whenever Aros the Spiritmaster's body sends something to its brain.
         /// </summary>
@@ -200,28 +168,19 @@ namespace DOL.AI.Brain
         /// <returns>Whether or not a target was picked.</returns>
         public bool PickDebuffTarget()
         {
-            GameEpicAros aros = Body as GameEpicAros;
-
-            if (aros == null)
+            if (Body is not GameEpicAros aros)
                 return false;
 
-            ArrayList inRangeLiving = new ArrayList();
+            List<GameLiving> inRangeLivings = GameLoop.GetListForTick<GameLiving>();
 
-            foreach (var pair in AggroList)
+            foreach (GameLiving living in GetUnorderedAggroList())
             {
-                GameLiving living = pair.Key;
-
-                if (living != null &&
-                    living.IsAlive &&
-                    living.EffectList.GetOfType<NecromancerShadeEffect>() == null &&
-                    !aros.IsWithinRadius(living, aros.attackComponent.AttackRange))
-                {
-                    inRangeLiving.Add(living);
-                }
+                if (!aros.IsWithinRadius(living, aros.attackComponent.AttackRange))
+                    inRangeLivings.Add(living);
             }
 
-            if (inRangeLiving.Count > 0)
-                return aros.CheckDebuff((GameLiving)(inRangeLiving[Util.Random(1, inRangeLiving.Count) - 1]));
+            if (inRangeLivings.Count > 0)
+                return aros.CheckDebuff(inRangeLivings[Util.Random(0, inRangeLivings.Count - 1)]);
 
             return false;
         }

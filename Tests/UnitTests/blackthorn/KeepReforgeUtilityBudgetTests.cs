@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS;
+using System.Reflection;
 
 namespace Blackthorn.UnitTests;
 
@@ -25,6 +26,74 @@ public sealed class KeepReforgeUtilityBudgetTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void HasReforgeProcUpgradeApplied_DetectsPreviousKeepReforgeMarkers()
+    {
+        var creatorMarked = new DbInventoryItem { Creator = "Reforged at Caer Benowyc by Smith" };
+        var descriptionMarked = new DbInventoryItem { Description = "Reforged in Caer Benowyc.\nOriginal description." };
+        var breadcrumbMarked = new DbInventoryItem();
+        breadcrumbMarked.AddBreadcrumb("Keep Reforged");
+
+        Assert.True(KeepReforgeService.HasReforgeProcUpgradeApplied(creatorMarked));
+        Assert.True(KeepReforgeService.HasReforgeProcUpgradeApplied(descriptionMarked));
+        Assert.True(KeepReforgeService.HasReforgeProcUpgradeApplied(breadcrumbMarked));
+        Assert.False(KeepReforgeService.HasReforgeProcUpgradeApplied(new DbInventoryItem { Creator = "Original Crafter" }));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyReforgeProcUpgrade_DoesNotStackWhenAlreadyApplied()
+    {
+        var chargedItem = new DbInventoryItem
+        {
+            Charges = 1,
+            MaxCharges = 15,
+            Charges1 = 1,
+            MaxCharges1 = 10,
+        };
+        var procItem = new DbInventoryItem
+        {
+            ProcSpellID = 123,
+            ProcChance = 11,
+        };
+
+        InvokeApplyReforgeProcUpgrade(chargedItem, alreadyApplied: true);
+        InvokeApplyReforgeProcUpgrade(procItem, alreadyApplied: true);
+
+        Assert.Equal(15, chargedItem.MaxCharges);
+        Assert.Equal(10, chargedItem.MaxCharges1);
+        Assert.Equal(11, procItem.ProcChance);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyReforgeProcUpgrade_CooksProcAndChargeValues()
+    {
+        Spell rareDamage = CreateSpell(990020, "107 Direct Damage", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 107);
+        Spell cookedDamage = CreateSpell(990021, "109 Direct Damage", eSpellType.DirectDamage, value: 0, durationSeconds: 0, damage: 109);
+        Spell rareHaste = CreateSpell(990022, "26% Haste", eSpellType.CombatSpeedBuff, value: 26, durationSeconds: 60);
+        Spell cookedHaste = CreateSpell(990023, "27% Haste", eSpellType.CombatSpeedBuff, value: 27, durationSeconds: 60);
+        var item = new DbInventoryItem
+        {
+            ProcSpellID = rareDamage.ID,
+            ProcChance = 10,
+            SpellID = rareHaste.ID,
+            Charges = 1,
+            MaxCharges = 20,
+        };
+
+        WithIndexedSpells([rareDamage, cookedDamage, rareHaste, cookedHaste], () =>
+        {
+            InvokeApplyReforgeProcUpgrade(item, alreadyApplied: false);
+        });
+
+        Assert.Equal(cookedDamage.ID, item.ProcSpellID);
+        Assert.Equal(11, item.ProcChance);
+        Assert.Equal(cookedHaste.ID, item.SpellID);
+        Assert.Equal(25, item.MaxCharges);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void ValidateStats_AllowsExistingStatsWhenCachedUtilityIsRoundedDown()
     {
         var item = new DbInventoryItem
@@ -45,7 +114,7 @@ public sealed class KeepReforgeUtilityBudgetTests
         KeepReforgeValidationResult result = KeepReforgeService.ValidateStats(item, currentStats);
 
         Assert.True(result.success, result.error);
-        Assert.Equal(55.34, result.finalUtility);
+        Assert.Equal(55.33, result.finalUtility);
     }
 
     [Fact]
@@ -54,10 +123,10 @@ public sealed class KeepReforgeUtilityBudgetTests
     {
         var item = new DbInventoryItem
         {
-            Name = "Skillful Ring",
+            Name = "Skillful Helm",
             Level = 50,
-            Item_Type = 23,
-            Object_Type = (int)eObjectType.Magical,
+            Item_Type = (int)eInventorySlot.HeadArmor,
+            Object_Type = (int)eObjectType.Scale,
             Bonus1Type = (int)eProperty.AllSkills,
             Bonus1 = 3,
             Utility = 15,
@@ -75,10 +144,10 @@ public sealed class KeepReforgeUtilityBudgetTests
     {
         var item = new DbInventoryItem
         {
-            Name = "Bound Ring",
+            Name = "Bound Helm",
             Level = 50,
-            Item_Type = 23,
-            Object_Type = (int)eObjectType.Magical,
+            Item_Type = (int)eInventorySlot.HeadArmor,
+            Object_Type = (int)eObjectType.Scale,
             Bonus1Type = (int)eProperty.AllSkills,
             Bonus1 = 3,
             Utility = 15,
@@ -106,10 +175,10 @@ public sealed class KeepReforgeUtilityBudgetTests
     {
         var item = new DbInventoryItem
         {
-            Name = "Two Slot Ring",
+            Name = "Two Slot Helm",
             Level = 50,
-            Item_Type = 23,
-            Object_Type = (int)eObjectType.Magical,
+            Item_Type = (int)eInventorySlot.HeadArmor,
+            Object_Type = (int)eObjectType.Scale,
             Bonus1Type = (int)eProperty.Strength,
             Bonus1 = 3,
             Bonus2Type = (int)eProperty.Constitution,
@@ -136,10 +205,10 @@ public sealed class KeepReforgeUtilityBudgetTests
     {
         var item = new DbInventoryItem
         {
-            Name = "Seer Ring",
+            Name = "Seer Helm",
             Level = 50,
-            Item_Type = 23,
-            Object_Type = (int)eObjectType.Magical,
+            Item_Type = (int)eInventorySlot.HeadArmor,
+            Object_Type = (int)eObjectType.Scale,
             Bonus1Type = (int)eProperty.Acuity,
             Bonus1 = 75,
             Utility = 50,
@@ -172,9 +241,10 @@ public sealed class KeepReforgeUtilityBudgetTests
         };
 
         var inventoryItem = new GameInventoryItem(new DbInventoryItem(template));
+        double templateUtility = ItemUtilityCalculator.GetTotalUtility(template);
 
-        Assert.Equal(64.00, Math.Round(template.GetTotalUtility(), 2));
-        Assert.Equal(template.GetTotalUtility(), inventoryItem.GetTotalUtility());
+        Assert.Equal(64.00, Math.Round(templateUtility, 2));
+        Assert.Equal(templateUtility, inventoryItem.GetTotalUtility());
     }
 
     [Fact]
@@ -183,10 +253,10 @@ public sealed class KeepReforgeUtilityBudgetTests
     {
         var item = new DbInventoryItem
         {
-            Name = "Bowmaster Gem",
+            Name = "Bowmaster Helm",
             Level = 50,
-            Item_Type = 23,
-            Object_Type = (int)eObjectType.Magical,
+            Item_Type = (int)eInventorySlot.HeadArmor,
+            Object_Type = (int)eObjectType.Scale,
             Bonus1Type = (int)eProperty.AllArcherySkills,
             Bonus1 = 10,
             Utility = 50,
@@ -198,5 +268,122 @@ public sealed class KeepReforgeUtilityBudgetTests
 
         Assert.True(result.success, result.error);
         Assert.Equal(50.00, result.finalUtility);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(eInventorySlot.Cloak)]
+    [InlineData(eInventorySlot.Neck)]
+    [InlineData(eInventorySlot.Waist)]
+    [InlineData(eInventorySlot.LeftBracer)]
+    [InlineData(eInventorySlot.RightBracer)]
+    [InlineData(eInventorySlot.LeftRing)]
+    [InlineData(eInventorySlot.RightRing)]
+    [InlineData(eInventorySlot.Jewelry)]
+    public void IsEligibleItem_RejectsJewelry(eInventorySlot slot)
+    {
+        var item = new DbInventoryItem
+        {
+            Name = $"{slot} of Testing",
+            Level = 50,
+            Item_Type = (int)slot,
+            Object_Type = (int)eObjectType.Magical,
+            Bonus1Type = (int)eProperty.Strength,
+            Bonus1 = 10,
+            Utility = 20,
+        };
+
+        bool eligible = KeepReforgeService.IsEligibleItem(item, out string error);
+
+        Assert.False(eligible);
+        Assert.Equal("That item type cannot be reforged", error);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AssignStats_ClearsInheritedExtraBonusSlot()
+    {
+        var item = new DbInventoryItem
+        {
+            Name = "Hidden Cap Greatsword",
+            Level = 50,
+            Item_Type = (int)eInventorySlot.TwoHandWeapon,
+            Object_Type = (int)eObjectType.TwoHandedWeapon,
+            ExtraBonusType = (int)eProperty.QuiCapBonus,
+            ExtraBonus = 25,
+        };
+
+        InvokeAssignStats(
+            item,
+            new List<KeepReforgeStatLine>
+            {
+                new() { property = (int)eProperty.Quickness, value = 25 },
+            });
+
+        Assert.Equal(0, item.ExtraBonusType);
+        Assert.Equal(0, item.ExtraBonus);
+    }
+
+    private static void InvokeAssignStats(DbInventoryItem item, List<KeepReforgeStatLine> stats)
+    {
+        typeof(KeepReforgeService)
+            .GetMethod("AssignStats", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, new object[] { item, stats });
+    }
+
+    private static void InvokeApplyReforgeProcUpgrade(DbInventoryItem item, bool alreadyApplied)
+    {
+        typeof(KeepReforgeService)
+            .GetMethod("ApplyReforgeProcUpgrade", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, new object[] { item, alreadyApplied });
+    }
+
+    private static Spell CreateSpell(int spellId, string name, eSpellType spellType, double value, int durationSeconds, eSpellTarget target = eSpellTarget.SELF, double damage = 0, int radius = 0)
+    {
+        return new Spell(new DbSpell
+        {
+            SpellID = spellId,
+            Name = name,
+            Target = target.ToString(),
+            Type = spellType.ToString(),
+            Damage = damage,
+            Value = value,
+            DamageType = (int)eDamageType.Natural,
+            Duration = durationSeconds,
+            Radius = radius
+        }, requiredLevel: 1);
+    }
+
+    private static void WithIndexedSpells(IReadOnlyCollection<Spell> spells, Action action)
+    {
+        FieldInfo field = typeof(SkillBase).GetField("m_spellIndex", BindingFlags.NonPublic | BindingFlags.Static)
+            ?? throw new MissingFieldException(nameof(SkillBase), "m_spellIndex");
+        var index = (Dictionary<int, Spell>)(field.GetValue(null)
+            ?? throw new InvalidOperationException("SkillBase spell index was not initialized."));
+
+        var previousValues = new Dictionary<int, Spell>();
+        foreach (Spell spell in spells)
+        {
+            if (index.TryGetValue(spell.ID, out Spell? existing) && existing != null)
+                previousValues[spell.ID] = existing;
+        }
+
+        try
+        {
+            foreach (Spell spell in spells)
+                index[spell.ID] = spell;
+
+            action();
+        }
+        finally
+        {
+            foreach (Spell spell in spells)
+            {
+                if (previousValues.TryGetValue(spell.ID, out Spell? previous) && previous != null)
+                    index[spell.ID] = previous;
+                else
+                    index.Remove(spell.ID);
+            }
+        }
     }
 }

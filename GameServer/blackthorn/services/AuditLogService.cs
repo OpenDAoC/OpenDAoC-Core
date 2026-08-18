@@ -29,6 +29,11 @@ namespace DOL.GS.Services
 		public const string KeepReforgeResourcesTurnedIn = "KeepReforgeResourcesTurnedIn";
 		public const string KeepReforgeResourcesDeposited = "KeepReforgeResourcesDeposited";
 		public const string KeepReforgeItemClaimed = "KeepReforgeItemClaimed";
+		public const string DarknessFallsSealConverted = "DarknessFallsSealConverted";
+		public const string PatternUsedViaApi = "PatternUsedViaApi";
+		public const string KilledNamed = "KilledNamed";
+		public const string QuestExperienceRewarded = "QuestExperienceRewarded";
+		public const string PlayerProgression = "player_progression";
 
 		public const double HighUtilityThreshold = 50;
 
@@ -166,6 +171,24 @@ namespace DOL.GS.Services
 				accountName = player.Client?.Account?.Name,
 				realm = player.Realm.ToString(),
 				level = player.Level
+			};
+		}
+
+		public static object SnapshotPlayerProgression(GamePlayer player)
+		{
+			if (player == null)
+				return null;
+
+			return new
+			{
+				level = player.Level,
+				totalExp = player.Experience,
+				totalRealmPoints = player.RealmPoints,
+				mithril = player.Mithril,
+				platinum = player.Platinum,
+				gold = player.Gold,
+				silver = player.Silver,
+				copper = player.Copper
 			};
 		}
 

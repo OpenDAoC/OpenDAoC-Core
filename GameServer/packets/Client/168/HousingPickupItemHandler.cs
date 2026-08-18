@@ -44,12 +44,18 @@ namespace DOL.GS.PacketHandler.Client.v168
 							continue;
 
 						int i = entry.Key;
-						GameServer.Database.DeleteObject(oitem.DatabaseItem); //delete the database instance
 
 						// return indoor item into inventory item, add to player inventory
 						var invitem = GameInventoryItem.Create((house.OutdoorItems[i]).BaseItem);
-						if (client.Player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem))
-							InventoryLogging.LogInventoryAction("(HOUSE;" + house.HouseNumber + ")", client.Player, eInventoryActionType.Other, invitem.Template, invitem.Count);
+						if (!client.Player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem))
+						{
+							ChatUtil.SendSystemMessage(client, string.Format("Your backpack is full. You must make room before you can pick up the {0}.", invitem.Name));
+							return;
+						}
+
+						InventoryLogging.LogInventoryAction("(HOUSE;" + house.HouseNumber + ")", client.Player, eInventoryActionType.Other, invitem.Template, invitem.Count);
+
+						GameServer.Database.DeleteObject(oitem.DatabaseItem); //delete the database instance
 						house.RemoveOutdoorItem(i);
 
 						// update garden
@@ -95,7 +101,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 							}
 							else
 							{
-								ChatUtil.SendSystemMessage(client, "You need place in your inventory !");
+								ChatUtil.SendSystemMessage(client, string.Format("Your backpack is full. You must make room before you can pick up the {0}.", item.Name));
 								return;
 							}
 						}
@@ -139,7 +145,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 						}
 						else
 						{
-							ChatUtil.SendSystemMessage(client, "You need place in your inventory !");
+							ChatUtil.SendSystemMessage(client, string.Format("Your backpack is full. You must make room before you can pick up the {0}.", inv.Name));
 							return;
 						}
 					}

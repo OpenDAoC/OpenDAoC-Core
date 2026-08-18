@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.Quests;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using NLog.Targets;
@@ -84,7 +85,7 @@ namespace Blackthorn.GS
                 MobType = chosenBodyType,
                 TargetCount = countToKill,
                 RealmCurrentCount = 0,
-                MinColor = ConColor.GREEN
+                MinColor = ConColor.Green
             };
 
             if (addToExisting)
@@ -306,7 +307,8 @@ namespace Blackthorn.GS
                 }
 
                 // Get the quest template from cache
-                var questTemplate = GameObject.DataQuestCache.FirstOrDefault(q => q is RealmWideTask) as RealmWideTask;
+                RewardQuestTemplate questTemplate = GameObject.DataQuestCache
+					.FirstOrDefault(template => template.ID == RealmWideTask.REALM_TASK_QUEST_ID);
                 if (questTemplate == null)
                 {
                     log.Error("RealmWideTask template not found in cache");

@@ -56,6 +56,8 @@ namespace DOL.GS
 
 			long moneyCount = minLoot + Util.Random(minLoot >> 1);
 			moneyCount = (long)((double)moneyCount * ServerProperties.Properties.MONEY_DROP);
+			if (mob.IsNamed)
+				moneyCount = (long)(moneyCount * ServerProperties.Properties.NAMED_MOB_MONEY_DROP_MULTIPLIER);
 
 			DbItemTemplate money = new DbItemTemplate();
 			money.Model = 488;

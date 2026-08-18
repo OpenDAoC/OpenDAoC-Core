@@ -19,9 +19,11 @@
 using DOL.Database;
 using DOL.GS.ServerProperties;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 
 namespace DOL.GS
 {
@@ -107,6 +109,7 @@ namespace DOL.GS
 		private static readonly object m_craftedItemsCacheLock = new object();
 		private static Dictionary<string, DbCraftedItem> m_craftedItemsByIdNb = new Dictionary<string, DbCraftedItem>(StringComparer.OrdinalIgnoreCase);
 		private static Dictionary<eCraftingSkill, List<DbCraftedItem>> m_craftedItemsBySkill = new Dictionary<eCraftingSkill, List<DbCraftedItem>>();
+		private static ConcurrentDictionary<(eCraftingSkill Skill, int MaxLevel, int MinLevel), List<DbCraftedItem>> m_craftedItemsBySkillLevelRange = new();
 		private static bool m_craftedItemsCacheLoaded;
 
 		/// <summary>
@@ -168,7 +171,7 @@ namespace DOL.GS
 
 		public static void ReloadCraftedItemCache()
 		{
-			List<DbCraftedItem> recipes = GameServer.Database.SelectAllObjects<DbCraftedItem>().ToList();
+			IReadOnlyList<DbCraftedItem> recipes = RecipeDB.ReloadCraftedItemCache();
 
 			Dictionary<string, DbCraftedItem> craftedItemsByIdNb = recipes
 				.Where(recipe => !string.IsNullOrWhiteSpace(recipe.Id_nb))
@@ -186,9 +189,10 @@ namespace DOL.GS
 
 			lock (m_craftedItemsCacheLock)
 			{
-				m_craftedItemsByIdNb = craftedItemsByIdNb;
-				m_craftedItemsBySkill = craftedItemsBySkill;
-				m_craftedItemsCacheLoaded = true;
+				Volatile.Write(ref m_craftedItemsByIdNb, craftedItemsByIdNb);
+				Volatile.Write(ref m_craftedItemsBySkill, craftedItemsBySkill);
+				Volatile.Write(ref m_craftedItemsBySkillLevelRange, new ConcurrentDictionary<(eCraftingSkill Skill, int MaxLevel, int MinLevel), List<DbCraftedItem>>());
+				Volatile.Write(ref m_craftedItemsCacheLoaded, true);
 			}
 		}
 
@@ -199,47 +203,51 @@ namespace DOL.GS
 
 			EnsureCraftedItemCache();
 
-			lock (m_craftedItemsCacheLock)
-			{
-				m_craftedItemsByIdNb.TryGetValue(idNb, out DbCraftedItem recipe);
-				return recipe;
-			}
+			Dictionary<string, DbCraftedItem> recipesByIdNb = Volatile.Read(ref m_craftedItemsByIdNb);
+			recipesByIdNb.TryGetValue(idNb, out DbCraftedItem recipe);
+			return recipe;
 		}
 
 		public static DbCraftedItem FindCraftedItemForSkillLevel(eCraftingSkill skill, int maxLevel, int minLevel = 0)
 		{
 			EnsureCraftedItemCache();
 
-			lock (m_craftedItemsCacheLock)
-			{
-				if (!m_craftedItemsBySkill.TryGetValue(skill, out List<DbCraftedItem> recipes))
-					return null;
+			Dictionary<eCraftingSkill, List<DbCraftedItem>> recipesBySkill = Volatile.Read(ref m_craftedItemsBySkill);
+			if (!recipesBySkill.TryGetValue(skill, out List<DbCraftedItem> recipes))
+				return null;
 
-				return recipes.FirstOrDefault(recipe => recipe.CraftingLevel <= maxLevel && recipe.CraftingLevel >= minLevel);
-			}
+			return recipes.FirstOrDefault(recipe => recipe.CraftingLevel <= maxLevel && recipe.CraftingLevel >= minLevel);
 		}
 
 		public static List<DbCraftedItem> FindCraftedItemsForSkillLevel(eCraftingSkill skill, int maxLevel, int minLevel = 0)
 		{
 			EnsureCraftedItemCache();
 
-			lock (m_craftedItemsCacheLock)
+			ConcurrentDictionary<(eCraftingSkill Skill, int MaxLevel, int MinLevel), List<DbCraftedItem>> rangeCache = Volatile.Read(ref m_craftedItemsBySkillLevelRange);
+			List<DbCraftedItem> cachedRecipes = rangeCache.GetOrAdd((skill, maxLevel, minLevel), key =>
 			{
-				if (!m_craftedItemsBySkill.TryGetValue(skill, out List<DbCraftedItem> recipes))
+				Dictionary<eCraftingSkill, List<DbCraftedItem>> recipesBySkill = Volatile.Read(ref m_craftedItemsBySkill);
+				if (!recipesBySkill.TryGetValue(key.Skill, out List<DbCraftedItem> recipes))
 					return [];
 
 				return recipes
-					.Where(recipe => recipe.CraftingLevel <= maxLevel && recipe.CraftingLevel >= minLevel)
+					.Where(recipe => recipe.CraftingLevel <= key.MaxLevel && recipe.CraftingLevel >= key.MinLevel)
 					.ToList();
-			}
+			});
+
+			return cachedRecipes.Count == 0 ? [] : new List<DbCraftedItem>(cachedRecipes);
 		}
 
 		private static void EnsureCraftedItemCache()
 		{
-			if (m_craftedItemsCacheLoaded)
+			if (Volatile.Read(ref m_craftedItemsCacheLoaded))
 				return;
 
-			ReloadCraftedItemCache();
+			lock (m_craftedItemsCacheLock)
+			{
+				if (!Volatile.Read(ref m_craftedItemsCacheLoaded))
+					ReloadCraftedItemCache();
+			}
 		}
 
 		#region Global craft functions
@@ -500,7 +508,7 @@ namespace DOL.GS
             var recipeLevel = recipe.Level;
 			var playerLevel = player.Level;
             var con = skill.GetItemCon(player.GetCraftingSkillValue(skill.eSkill), recipeLevel);
-			if (con < ConColor.GREEN) // no xp for items that are grey to your trade skill
+			if (con < ConColor.Green) // no xp for items that are grey to your trade skill
 			{
 				return 0;
 			}
@@ -515,14 +523,14 @@ namespace DOL.GS
 			// Players under 20 get xp as if killing greens
             if (playerLevel < Properties.CRAFTING_XP_PLAYER_LEVEL_BOTTOM_TIER)
             {
-                var greenConMobLevel = ConLevels.GetLevelFromCharacterConLevel(player.Level, (int)ConColor.GREEN);
+                var greenConMobLevel = CharacterConLevelGrid.GetLevelFromCharacterConLevel(player.Level, (int)ConColor.Green);
                 if (pl > greenConMobLevel)
                     pl = greenConMobLevel;
             }
 			// Players under 40 get axp as if kill blues
 			else if (playerLevel < Properties.CRAFTING_XP_PLAYER_LEVEL_MIDDLE_TIER)
             {
-                var blueConMobConLevel = ConLevels.GetLevelFromCharacterConLevel(player.Level, (int)ConColor.BLUE);
+                var blueConMobConLevel = CharacterConLevelGrid.GetLevelFromCharacterConLevel(player.Level, (int)ConColor.Blue);
                 if (pl > blueConMobConLevel)
                     pl = blueConMobConLevel;
             }

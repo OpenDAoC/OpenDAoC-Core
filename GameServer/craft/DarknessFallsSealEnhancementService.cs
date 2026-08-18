@@ -9,7 +9,6 @@ namespace DOL.GS
     public static class DarknessFallsSealEnhancementService
     {
         public const int DarknessFallsRegionId = 249;
-        public const int BasicWeaponGlowEffect = 184;
         public const string RewardMultiplierMetadataKey = "darknessFallsSealRewardMultiplier";
         public const string BonusRewardsClaimedMetadataKey = "darknessFallsSealBonusRewardsClaimed";
 
@@ -124,23 +123,6 @@ namespace DOL.GS
             return Math.Max(1, metadata?.AdditionalData?.DarknessFallsSealRewardMultiplier ?? 1);
         }
 
-        public static void ApplyVisuals(GamePlayer player, DbInventoryItem item)
-        {
-            if (item == null)
-                return;
-
-            if (CanApplyVisualGlow(item))
-            {
-                item.Effect = BasicWeaponGlowEffect;
-                player?.Out.SendInventoryItemsUpdate([item]);
-            }
-        }
-
-        public static bool CanApplyVisualGlow(DbInventoryItem item)
-        {
-            return item != null && (GlobalConstants.IsWeapon(item.Object_Type) || GlobalConstants.IsInstrument(item.Object_Type));
-        }
-
         public static bool TryApplyMerchantAutoEnhancement(GamePlayer player, DbInventoryItem item)
         {
             if (player == null || item == null || !string.Equals(item.PackageID, "darknessfallsmerchants", StringComparison.OrdinalIgnoreCase))
@@ -196,7 +178,10 @@ namespace DOL.GS
             QualityAssessmentService.SetEnhancementRewardPolicy(metadata, false, false);
             itemData.SetMetadata(metadata);
             if (addSpellcraft)
+            {
                 SpellCrafting.SetSpellcraftEnhancementTier(itemData, SpellCrafting.GetEnhancementTierForLevel(item.Level));
+                SpellCrafting.PinSpellcraftEnhancementSelection(itemData, item.ObjectId);
+            }
 
             itemData.AllowAdd = true;
             itemData.Dirty = true;

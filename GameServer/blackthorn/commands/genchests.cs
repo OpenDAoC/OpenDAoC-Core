@@ -51,7 +51,6 @@ namespace DOL.GS.Commands
             {
                 if (npc.Name != npc.Name.ToLower() && !npc.Flags.HasFlag(GameNPC.eFlags.PEACE) && npc.Realm == eRealm.None)
                 {
-                    Console.WriteLine($"Adding chest at {npc.Name}");
 
                     LootChest chest = new LootChest();
                     chest.CurrentRegionID = player.CurrentRegionID;
@@ -79,7 +78,6 @@ namespace DOL.GS.Commands
                         }
                         else
                         {
-                           // Console.WriteLine($"Found lootlist for {lootlist}");
                             foreach (DbLootTemplate lootTemplate in lootList.Values)
                             {
                                 DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
@@ -139,7 +137,7 @@ namespace DOL.GS.Commands
                     }
 
 
-                 //   GameObject.FillDQRewardQCache();
+                 //   GameObject.FillRewardQuestCache();
                     chest.LoadDataQuests(client.Player);
                 }
             }

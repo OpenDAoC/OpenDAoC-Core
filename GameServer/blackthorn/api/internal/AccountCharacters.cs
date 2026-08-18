@@ -44,8 +44,6 @@ namespace DOL.GS
 
             username = username.Trim().ToLowerInvariant();
 
-            if (log.IsWarnEnabled)
-                log.WarnFormat("[DBTRACE_CONTEXT] Internal account characters: FindObjectByKey<DbAccount>; DbAccount relations autoload DOLCharacters. account={0}", username);
 
             DbAccount playerAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
             if (playerAccount == null)
@@ -58,8 +56,6 @@ namespace DOL.GS
                 return;
             }
 
-            if (log.IsWarnEnabled)
-                log.WarnFormat("[DBTRACE_CONTEXT] Internal account characters: SelectObjects<DbCoreCharacter> by AccountName for account character list. account={0}", username);
 
             List<object> characters = GameServer.Database
                 .SelectObjects<DbCoreCharacter>(DB.Column("AccountName").IsEqualTo(username))

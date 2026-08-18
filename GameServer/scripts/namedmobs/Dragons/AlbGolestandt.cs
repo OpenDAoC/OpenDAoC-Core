@@ -116,7 +116,7 @@ namespace DOL.GS
 			}
 			return count;
 		}
-		public override void Die(GameObject killer)
+		public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
 		{
 				// debug
 				if (killer == null)
@@ -143,7 +143,7 @@ namespace DOL.GS
 				}
 
 			AwardDragonKillPoint();
-				base.Die(killer);
+				base.ProcessDeath(killer, measure);
 
 				foreach (String message in m_deathAnnounce)
 				{
@@ -207,7 +207,7 @@ namespace DOL.GS
 				base.StartAttack(target);
 		}
 		private static Point3D spawnPoint = new Point3D(391344, 755419, 395);
-		public override ushort SpawnHeading { get => base.SpawnHeading; set => base.SpawnHeading = 2071; }
+		public override ushort SpawnHeading { get => 2071; set { } }
 		public override Point3D SpawnPoint { get => spawnPoint; set => base.SpawnPoint = spawnPoint; }
 		public override bool AddToWorld()
 		{
@@ -239,7 +239,7 @@ namespace DOL.GS
 			#endregion
 			MeleeDamageType = eDamageType.Crush;
 			Faction = FactionMgr.GetFactionByID(31);
-			AlbGolestandtBrain sbrain = new AlbGolestandtBrain();
+			AlbGolestandtBrain sbrain = new AlbGolestandtBrain(SpawnPoint);
 			SetOwnBrain(sbrain);
 			sbrain.Start();
 			LoadedFromScript = false;//load from database
@@ -267,14 +267,14 @@ namespace DOL.AI.Brain
     public class AlbGolestandtBrain : StandardMobBrain
 	{
 		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-		public AlbGolestandtBrain()
+		public AlbGolestandtBrain(Point3D spawnPoint)
 			: base()
 		{
 			AggroLevel = 100;
 			AggroRange = 800;
 			ThinkInterval = 5000;
 			
-			_roamingPathPoints.Add(new Point3D(391129, 755603, 378));//spawn
+			_roamingPathPoints.Add(spawnPoint);
 			_roamingPathPoints.Add(new Point3D(385865, 756961, 3504));
 			_roamingPathPoints.Add(new Point3D(378547, 755862, 3504));
 			_roamingPathPoints.Add(new Point3D(373114, 749008, 3504));
@@ -302,6 +302,7 @@ namespace DOL.AI.Brain
 			_roamingPathPoints.Add(new Point3D(407425, 720655, 3512));
 			_roamingPathPoints.Add(new Point3D(408918, 742335, 3512));
 			_roamingPathPoints.Add(new Point3D(397944, 754701, 3512));
+			_roamingPathPoints.Add(spawnPoint);
 		}
 		public static bool CanGlare = false;
 		public static bool CanGlare2 = false;
@@ -433,7 +434,7 @@ namespace DOL.AI.Brain
 			if (!ResetChecks && _lastRoamIndex >= _roamingPathPoints.Count)
 			{
 				IsRestless = false;//can roam again
-				Body.ReturnToSpawnPoint(400);//move dragon to spawn so he can attack again
+				FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN); //move dragon to spawn so he can attack again
 				Body.Flags = 0; //remove all flags
 				_lastRoamIndex = 0;
 				ResetChecks = true;//do it only once
@@ -496,9 +497,9 @@ namespace DOL.AI.Brain
 				if (Body.IsWithinRadius(_roamingPathPoints[_lastRoamIndex], 100))
 					_lastRoamIndex++;
 
-				if(_lastRoamIndex >= _roamingPathPoints.Count)
-					Body.ReturnToSpawnPoint(400);
-				else if(!Body.IsMoving)
+				if (_lastRoamIndex >= _roamingPathPoints.Count)
+					FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
+				else if (!Body.IsMoving)
 					Body.WalkTo(_roamingPathPoints[_lastRoamIndex], speed);
 			}
 		}
@@ -644,8 +645,8 @@ namespace DOL.AI.Brain
 		{
 			if (!IsRestless && HasAggro && Body.IsAlive && RandomTarget != null && RandomTarget.IsAlive && RandomTarget.IsWithinRadius(Body, Dragon_DD.Range) && !Body.IsCasting)
 			{
-				Body.TargetObject = RandomTarget;
-				Body.TurnTo(RandomTarget);
+				Body.TargetObject = RandomTarget.CharacterClass.ID == (int)eCharacterClass.Necromancer ? RandomTarget.ControlledBrain?.Body as GameLiving ?? RandomTarget : RandomTarget;
+				Body.TurnTo(Body.TargetObject);
 				Body.CastSpell(Dragon_DD, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells));
 				string glaretext = glare_text[Util.Random(0, glare_text.Count - 1)];
 				RandomTarget.Out.SendMessage(String.Format(glaretext, Body.Name, RandomTarget.CharacterClass.Name), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
@@ -690,7 +691,7 @@ namespace DOL.AI.Brain
 						if (!GlareRoam_Enemys.Contains(player))
 							GlareRoam_Enemys.Add(player);
 
-						AggroList.TryAdd(player, new(100));
+						AddToAggroList(player);
 					}
 				}
 				if (GlareRoam_Enemys.Count > 0)
@@ -718,8 +719,8 @@ namespace DOL.AI.Brain
 		{
 			if (IsRestless && Body.IsAlive && RandomTarget2 != null && RandomTarget2.IsAlive && RandomTarget2.IsWithinRadius(Body, Dragon_DD2.Range) && !Body.IsCasting)
 			{
-				Body.TargetObject = RandomTarget2;
-				Body.TurnTo(RandomTarget2);
+				Body.TargetObject = RandomTarget2.CharacterClass.ID == (int)eCharacterClass.Necromancer ? RandomTarget2.ControlledBrain?.Body as GameLiving ?? RandomTarget2 : RandomTarget2;
+				Body.TurnTo(Body.TargetObject);
 				Body.CastSpell(Dragon_DD2, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells), false);//special roaming glare
 				string glaretextroam = glareroam_text[Util.Random(0, glareroam_text.Count - 1)];
 				RandomTarget2.Out.SendMessage(String.Format(glaretextroam,Body.Name,RandomTarget2.CharacterClass.Name), eChatType.CT_Say, eChatLoc.CL_ChatWindow);

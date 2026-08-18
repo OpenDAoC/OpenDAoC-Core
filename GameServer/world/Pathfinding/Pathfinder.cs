@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Reflection;
 using DOL.GS.Movement;
 using DOL.Logging;
+using OpenDAoC.Pathing;
 using static DOL.GS.GameNPC;
 
 namespace DOL.GS
@@ -14,17 +15,27 @@ namespace DOL.GS
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public const int NODE_REACHED_DISTANCE = 16; // Exposed for NpcMovementComponent.
-        private const int NODE_REACHED_DISTANCE_STRICT = 2;
         private const int MIN_TARGET_DIFF_REPLOT_DISTANCE = 64;
-        private const int DOOR_SEARCH_DISTANCE = 128;
 
         private PathBuffer _activePath = new();
         private PathBuffer _calculationBuffer = new();
-        private Vector3 _lastTarget = Vector3.Zero;
+        private Vector3 _lastTarget;
         private PathVisualization _pathVisualization;
         private bool _allowedToPath;
 
+        // Off-mesh connections.
+        private Vector3 _pendingTarget;
+        private bool _replotDeferred;
+        private Vector3? _offMeshCommitEnd;
+
+        // Cross-zone bridging.
+        private Zone _lastZone;
+        private Vector3 _localTarget;
+        private Vector3? _crossZoneEntryPoint;
+
         public GameNPC Owner { get; }
+        public bool ShouldPath => _allowedToPath && (Owner.Flags & (eFlags.FLYING | eFlags.SWIMMING)) == 0;
+        public bool IsJumping => _offMeshCommitEnd.HasValue;
         public bool ForceReplot { get; set; }
         public PathfindingStatus PathfindingStatus { get; private set; }
 
@@ -43,31 +54,21 @@ namespace DOL.GS
             _activePath.Clear();
             _calculationBuffer.Clear();
             _lastTarget = Vector3.Zero;
+            _pendingTarget = Vector3.Zero;
+            _replotDeferred = false;
+            _offMeshCommitEnd = null;
+            _lastZone = null;
+            _localTarget = Vector3.Zero;
+            _crossZoneEntryPoint = null;
             PathfindingStatus = PathfindingStatus.NotSet;
             ForceReplot = true;
-        }
-
-        public bool ShouldPath(Zone zone, Vector3 target)
-        {
-            if (zone == null || !zone.IsPathfindingEnabled)
-                return false;
-
-            if (!_allowedToPath)
-                return false;
-
-            if ((Owner.Flags & (eFlags.FLYING | eFlags.SWIMMING)) != 0)
-                return false;
-
-            // Target is in a different zone (TODO: implement this maybe? not sure if really required).
-            if (Owner.CurrentRegion.GetZone((int) target.X, (int) target.Y) != zone)
-                return false;
-
-            return true;
         }
 
         private PathfindingStatus CalculatePath(PathBuffer pathBuffer, Zone zone, Vector3 position, Vector3 target, EDtPolyFlags[] filters)
         {
             const int MAX_PATH_NODES = 512;
+            const int DOOR_SEARCH_DISTANCE = 128;
+
             WrappedPathfindingNode[] rentedNodeBuffer = ArrayPool<WrappedPathfindingNode>.Shared.Rent(MAX_PATH_NODES);
 
             try
@@ -117,34 +118,41 @@ namespace DOL.GS
 
         public PathingStep GetNextStep(Zone zone, Vector3 position, Vector3 target)
         {
+            const int NODE_REACHED_DISTANCE_STRICT = 2;
+            const int MAX_LOOKAHEAD = 6;
+
             ReplotIfNeeded(zone, position, target);
 
+            // Never replot while on an off-mesh link; the agent is off the walkable mesh.
             // Check if any doors on the path have become closed and can't be opened via interaction.
             // If so, try to replot with door avoidance filters.
-            if (PathContainsBlockingDoor())
+            if (!_offMeshCommitEnd.HasValue && PathContainsBlockingDoor())
                 TryApplyAlternativePath(zone, position, target);
 
             if (!_activePath.Nodes.TryPeek(0, out WrappedPathfindingNode current))
-                return new(NextNodeResult.PathComplete);
+                return BuildCompletionStep(null);
 
-            if (!Owner.IsWithinRadius(current.Position, NODE_REACHED_DISTANCE))
+            float distanceToCurrentSqr = (current.Position - position).LengthSquared();
+
+            if (distanceToCurrentSqr > NODE_REACHED_DISTANCE * NODE_REACHED_DISTANCE)
                 return new(NextNodeResult.Valid, current.Position);
 
             if (NodeContainsDoor(current, true))
                 return new(NextNodeResult.Waiting);
 
             int nodesToRemove = 0;
-            int maxLookahead = Math.Min(_activePath.Nodes.Count, 6); // Limit lookahead in case this gets expensive.
+            int maxLookahead = Math.Min(_activePath.Nodes.Count, MAX_LOOKAHEAD); // Limit lookahead in case this gets expensive.
             int furthestVisibleNodeIndex = -1;
             Vector3? snapPosition = null;
 
             // Look ahead to find the furthest node we can walk straight to.
-            // This stops at the first door, at any node we don't have LoS to, or at any node that would require a big jump in height compared to the current node.
+            // Stop at doors, missing LoS, unsafe height changes, or Jump nodes.
             for (int i = 0; i < maxLookahead; i++)
             {
                 WrappedPathfindingNode candidateNode = _activePath.Nodes.Peek(i);
 
-                if (NodeContainsDoor(candidateNode, false) ||
+                if (IsJumpNode(candidateNode) ||
+                    NodeContainsDoor(candidateNode, false) ||
                     !PathfindingProvider.Instance.HasLineOfSight(zone, position, candidateNode.Position, DefaultFilters) ||
                     !IsStraightLineHeightSafe(position, candidateNode.Position, i))
                 {
@@ -156,7 +164,7 @@ namespace DOL.GS
 
             if (furthestVisibleNodeIndex > 0)
                 nodesToRemove = furthestVisibleNodeIndex;
-            else if (Owner.IsWithinRadius(current.Position, NODE_REACHED_DISTANCE_STRICT))
+            else if (distanceToCurrentSqr <= NODE_REACHED_DISTANCE_STRICT * NODE_REACHED_DISTANCE_STRICT)
             {
                 nodesToRemove = 1;
                 snapPosition = current.Position;
@@ -180,16 +188,23 @@ namespace DOL.GS
                 {
                     foreach (GameDoorBase door in doors)
                     {
-                        if (door.CanBeOpenedViaInteraction && door.State is not eDoorState.Open)
+                        if (door.CanBeOpenedViaInteraction)
                             door.Open();
                     }
                 }
             }
 
             if (!_activePath.Nodes.TryPeek(0, out WrappedPathfindingNode next))
-                return new(NextNodeResult.PathComplete, null, snapPosition);
+                return BuildCompletionStep(snapPosition);
 
             return new(NextNodeResult.Valid, next.Position, snapPosition);
+        }
+
+        private PathingStep BuildCompletionStep(Vector3? snapPosition)
+        {
+            return _crossZoneEntryPoint.HasValue && PathfindingStatus is PathfindingStatus.PathFound ?
+                new(NextNodeResult.Valid, _crossZoneEntryPoint, snapPosition) :
+                new(NextNodeResult.PathComplete, null, snapPosition);
         }
 
         private bool IsStraightLineHeightSafe(Vector3 start, Vector3 target, int candidateIndex)
@@ -200,9 +215,9 @@ namespace DOL.GS
             if (candidateIndex == 0)
                 return true;
 
-            float targetDx = target.X - start.X;
-            float targetDy = target.Y - start.Y;
-            float sqrTotalDistance2D = targetDx * targetDx + targetDy * targetDy;
+            Vector2 start2D = start.AsVector2();
+            Vector2 targetDiff2D = target.AsVector2() - start2D;
+            float sqrTotalDistance2D = targetDiff2D.LengthSquared();
 
             if (sqrTotalDistance2D <= 0f)
                 return Math.Abs(start.Z - target.Z) <= MAX_SAFE_HEIGHT_DEVIATION;
@@ -212,12 +227,11 @@ namespace DOL.GS
             for (int i = 0; i < candidateIndex; i++)
             {
                 Vector3 node = _activePath.Nodes.Peek(i).Position;
-                float nodeDx = node.X - start.X;
-                float nodeDy = node.Y - start.Y;
+                Vector2 nodeDiff2D = node.AsVector2() - start2D;
 
                 // Project the intermediate node onto the line segment.
                 // This calculates the 't' progression (0.0 to 1.0) along the segment.
-                float t = (nodeDx * targetDx + nodeDy * targetDy) * invSqrTotalDistance2D;
+                float t = Vector2.Dot(nodeDiff2D, targetDiff2D) * invSqrTotalDistance2D;
                 t = Math.Clamp(t, 0f, 1f);
 
                 float expectedZ = float.Lerp(start.Z, target.Z, t);
@@ -231,17 +245,173 @@ namespace DOL.GS
 
         private void ReplotIfNeeded(Zone zone, Vector3 position, Vector3 target)
         {
+            // Keep the latest order so we can replot toward it after an off-mesh link.
+            _pendingTarget = target;
+
+            UpdateOffMeshLinkState(position);
+
+            // While moving from a mesh to another, the NPC is not on a walkable poly.
+            // Replanning during off-mesh links can yield NoPathFound and leaves them stuck.
+            if (_offMeshCommitEnd.HasValue)
+            {
+                if (ForceReplot ||
+                    zone != _lastZone ||
+                    !_lastTarget.IsInRange(target, MIN_TARGET_DIFF_REPLOT_DISTANCE))
+                {
+                    _replotDeferred = true;
+                }
+
+                ForceReplot = false;
+                return;
+            }
+
+            // Honor any order received mid-link.
+            if (_replotDeferred)
+            {
+                ForceReplot = true;
+                _replotDeferred = false;
+                target = _pendingTarget;
+            }
+
             // Check if we can reuse our path. We assume that we ourselves never "suddenly" warp to a completely different pos.
-            if (!ForceReplot && _lastTarget.IsInRange(target, MIN_TARGET_DIFF_REPLOT_DISTANCE))
+            if (!ForceReplot && zone == _lastZone)
+            {
+                if (_lastTarget.IsInRange(target, MIN_TARGET_DIFF_REPLOT_DISTANCE))
+                    return;
+
+                // If we are currently pathing to a zone border and the target is still outside the zone, suppress recalculation.
+                // This stops the exit point from shifting constantly, which can cause the NPC to stutter / spin indefinitely.
+                if (_crossZoneEntryPoint.HasValue && !zone.IsPointInZone(target))
+                {
+                    _lastTarget = target;
+                    return;
+                }
+            }
+
+            // Find a crossing point to the next zone if its outside the current zone.
+            if (!zone.IsPointInZone(target) &&
+                TryGetZoneExitPoint(zone, position, target, out Vector3 exitPoint, out Vector3 entryPoint))
+            {
+                _localTarget = exitPoint;
+                _crossZoneEntryPoint = entryPoint;
+            }
+            else
+            {
+                _localTarget = target;
+                _crossZoneEntryPoint = null;
+            }
+
+            _offMeshCommitEnd = null;
+
+            PathfindingStatus status = CalculatePath(_activePath, zone, position, _localTarget, DefaultFilters);
+            _lastZone = zone;
+            UpdatePathState(status, target);
+        }
+
+        private void UpdateOffMeshLinkState(Vector3 position)
+        {
+            if (_offMeshCommitEnd.HasValue)
+            {
+                float distSq = (_offMeshCommitEnd.Value - position).LengthSquared();
+
+                if (distSq <= NODE_REACHED_DISTANCE * NODE_REACHED_DISTANCE)
+                    _offMeshCommitEnd = null;
+
+                return;
+            }
+
+            if (!_activePath.Nodes.TryPeek(0, out WrappedPathfindingNode next))
                 return;
 
-            PathfindingStatus status = CalculatePath(_activePath, zone, position, target, DefaultFilters);
-            UpdatePathState(status, target);
+            if (!IsJumpNode(next))
+                return;
+
+            int endIndex = ResolveOffMeshLinkEndIndex();
+            _offMeshCommitEnd = _activePath.Nodes.Peek(endIndex).Position;
+        }
+
+        private int ResolveOffMeshLinkEndIndex()
+        {
+            int count = _activePath.Nodes.Count;
+
+            if (count <= 0)
+                return 0;
+
+            int firstNonJump = 0;
+
+            while (firstNonJump < count && IsJumpNode(_activePath.Nodes.Peek(firstNonJump)))
+                firstNonJump++;
+
+            return firstNonJump < count ? firstNonJump : count - 1;
+        }
+
+        private static bool IsJumpNode(WrappedPathfindingNode node)
+        {
+            return (node.Flags & EDtPolyFlags.Jump) != 0;
+        }
+
+        private bool TryGetZoneExitPoint(Zone zone, Vector3 position, Vector3 target, out Vector3 inZonePoint, out Vector3 neighborZonePoint)
+        {
+            const float BORDER_PRECISION = 0.5f;
+            const float ZONE_BORDER_MARGIN = 8f;
+            const float SNAP_EXTENT = 128f;
+            const float ZONE_BORDER_HEIGHT_RANGE = 4000f;
+
+            Vector3 inside = position;
+            Vector3 outside = target;
+
+            // Binary search along the straight line until our two points converge on the border.
+            while ((outside - inside).LengthSquared() > BORDER_PRECISION * BORDER_PRECISION)
+            {
+                Vector3 mid = (inside + outside) * 0.5f;
+
+                if (zone.IsPointInZone(mid))
+                    inside = mid;
+                else
+                    outside = mid;
+            }
+
+            Vector3 crossing = outside - inside;
+            float distance = crossing.Length();
+
+            if (distance <= 0)
+            {
+                inZonePoint = inside;
+                neighborZonePoint = outside;
+            }
+            else
+            {
+                Vector3 direction = crossing / distance;
+                inZonePoint = inside - direction * ZONE_BORDER_MARGIN;
+                neighborZonePoint = outside + direction * ZONE_BORDER_MARGIN;
+            }
+
+            // Snap the exit point in the current zone.
+            Vector3? snapped = PathfindingProvider.Instance.GetClosestPoint(zone, inZonePoint, SNAP_EXTENT, SNAP_EXTENT, ZONE_BORDER_HEIGHT_RANGE, DefaultFilters);
+
+            if (!snapped.HasValue)
+                return false;
+
+            inZonePoint = snapped.Value;
+
+            // Snap the entry point in the neighboring zone.
+            Zone neighborZone = Owner.CurrentRegion.GetZone((int) neighborZonePoint.X, (int) neighborZonePoint.Y);
+
+            if (neighborZone == null)
+                return false;
+
+            snapped = PathfindingProvider.Instance.GetClosestPoint(neighborZone, neighborZonePoint, SNAP_EXTENT, SNAP_EXTENT, ZONE_BORDER_HEIGHT_RANGE, DefaultFilters);
+
+            if (!snapped.HasValue)
+                return false;
+
+            neighborZonePoint = snapped.Value;
+            return true;
         }
 
         private void TryApplyAlternativePath(Zone zone, Vector3 position, Vector3 target)
         {
-            PathfindingStatus altStatus = CalculatePath(_calculationBuffer, zone, position, target, BlockingDoorAvoidanceFilters);
+            PathfindingStatus altStatus = CalculatePath(_calculationBuffer, zone, position, _localTarget, BlockingDoorAvoidanceFilters);
 
             // Abort if the alternative path isn't complete and let the caller handle the original path.
             if (altStatus is not PathfindingStatus.PathFound)
@@ -289,6 +459,8 @@ namespace DOL.GS
 
         public bool TryGetClosestReachableNode(Zone zone, Vector3 position, Vector3 target, out Vector3? node)
         {
+            // This currently doesn't bridge zone crossings. Unsure if needed.
+
             if (ForceReplot || !_lastTarget.IsInRange(target, MIN_TARGET_DIFF_REPLOT_DISTANCE))
             {
                 CalculatePath(_activePath, zone, position, target, BlockingDoorAvoidanceFilters);

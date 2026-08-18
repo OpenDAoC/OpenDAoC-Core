@@ -1,4 +1,4 @@
-﻿using DOL.Database;
+using DOL.Database;
 using DOL.GS;
 using DOL.GS.API;
 using DOL.GS.GameEvents;
@@ -158,10 +158,13 @@ namespace Blackthorn.GS
             }
             if (!setupFilledQuests)
             {
-                log.Info($"Filling quests!");
                 setupFilledQuests = true;
-                GameObject.FillDataQuestCache();
-                log.Info($"Filled quests!"); 
+                if (!GameObject.IsDataQuestCacheInitialized)
+                {
+                    log.Info($"Filling quests!");
+                    GameObject.FillDataQuestCache();
+                    log.Info($"Filled quests!");
+                }
             } 
 
             //Crappy workaround, but I only want tasks to spawn after the server is open
@@ -234,8 +237,6 @@ namespace Blackthorn.GS
             if (isTryGenerateRunning)
             {
                 log.Info($"QuestGenTimer: TryGenerate is already running, skipping this cycle");
-                log.Info($"QuestGenTimer: TryGenerate is already running, skipping this cycle");
-                log.Info($"QuestGenTimer: TryGenerate is already running, skipping this cycle");
                 return;
             }
 
@@ -257,11 +258,11 @@ namespace Blackthorn.GS
         {
             log.Info($"QuestGenError {msg}");
         }
-        public static async Task<List<DQRewardQ>> TryGenerate(int maxToGen = 50, BTPlayer player = null, GameNPC startNPC = null)
+        public static async Task<List<RewardQuestTemplate>> TryGenerate(int maxToGen = 50, BTPlayer player = null, GameNPC startNPC = null)
         {
             // Set the flag to indicate TryGenerate is running
             isTryGenerateRunning = true;
-            return new List<DQRewardQ>();
+            return new List<RewardQuestTemplate>();
             try
             {
                 if (allDbZones == null)
@@ -281,8 +282,9 @@ namespace Blackthorn.GS
             // Filter to active quests (not expired) in a single pass
             DateTime now = DateTime.UtcNow;
             List<DBRewardQuest> allDbQuests = new();
-            foreach (DQRewardQ quest in GameObject.DataQuestCache)
+            foreach (RewardQuestTemplate questTemplate in GameObject.DataQuestCache)
             {
+                RewardQuestTemplate quest = questTemplate;
                 if (quest == null || (quest.EndTime.Year != 1 && now >= quest.EndTime) || quest.DBDataQuest == null)
                 {
                     continue;
@@ -342,13 +344,13 @@ namespace Blackthorn.GS
             Dictionary<int, List<DBRewardQuest>> questsByZone = GetZoneQuestsDict(allDbQuests);
 
             QuestGenZones.Shuffle();
-                List<GameNPC> worldNPCs = NpcMgr.GetNPCs();
+                List<GameNPC> worldNPCs = NpcMgr.GetNPCs().Where(npc => npc.IsAlive).ToList();
                 if (worldNPCs == null || worldNPCs.Count == 0)
                 {
                     log.Info($"Questgen - no world npcs loaded");
-                    return new List<DQRewardQ>();
+                    return new List<RewardQuestTemplate>();
                 }
-            List<DQRewardQ> newRewardQuests = new List<DQRewardQ>();
+            List<RewardQuestTemplate> newRewardQuests = new List<RewardQuestTemplate>();
 
             int attempts = 0;
             int genAttempts = 0;
@@ -462,7 +464,7 @@ namespace Blackthorn.GS
 
 
                     // List<DbMob> regionPotentialGiversNPCs = GameServer.Database.SelectObjectsRaw<DbMob>($"Region = {zone.RegionID} and Realm > 0  AND (SELECT COUNT(*) \r\n       FROM RewardQuest rq \r\n       WHERE CONVERT(rq.Generated_StartObject_InternalID USING utf8mb3) = mob.Mob_ID AND rq.EndTime > NOW()) < 2\r\n\tAND RAND() < 0.2\r\n\tAND ClassType NOT IN ('Blackthorn.GS.ZonePointTarget')").Where(a => QuestGenBase.IsQuestGiverOk(a)).ToList();
-                  /*  List<GameNPC> regionPotentialGiversNPCs = worldNPCs.Where(a => a.CurrentRegionID == zone.RegionID && a.Realm > 0 && a.DQRewardQList.Count < 2 && a.LocalTownController != null && QuestGenBase.IsQuestGiverOk(a)).ToList();
+                  /*  List<GameNPC> regionPotentialGiversNPCs = worldNPCs.Where(a => a.CurrentRegionID == zone.RegionID && a.Realm > 0 && a.RewardQuestTemplates.Count < 2 && a.LocalTownController != null && QuestGenBase.IsQuestGiverOk(a)).ToList();
 
                     // check if there are any potential quest givers
                     if (regionPotentialGiversNPCs.Count == 0)
@@ -677,8 +679,9 @@ namespace Blackthorn.GS
 
                         lock (newRewardQuests)
                         {
-                            foreach (DQRewardQ rewardQuest in npc.DQRewardQList)
+                            foreach (RewardQuestTemplate rewardQuestTemplate in npc.RewardQuestTemplates)
                             {
+                                RewardQuestTemplate rewardQuest = rewardQuestTemplate;
                                 if (newQuests.Exists(dbQuest => dbQuest.Summary == rewardQuest.Story))
                                 {
                                     newRewardQuests.Add(rewardQuest);
@@ -692,7 +695,7 @@ namespace Blackthorn.GS
                     }
                 }, (quest.ID, quest.Name, matchingNpc, newRewardQuests, newQuests));
             }
-            //  targetMob.LoadDQRewardQs(client.Player);
+            //  targetMob.LoadRewardQuests(client.Player);
             log.Info($"Done, added {addedQuests} quests  and {hmms} hmms  {wrongs} wrongs");
             log.Info($"newRewardQuests {newRewardQuests.Count}");
 

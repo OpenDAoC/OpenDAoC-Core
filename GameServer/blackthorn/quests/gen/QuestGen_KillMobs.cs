@@ -114,11 +114,16 @@ namespace Blackthorn.GS
                     log.Info($"Dungeon {this.FirstStepTarget.CurrentZone.Description} looking for giver around {npcToLookForGiversAround.Name}!!!");
                 }
 
-                //List<GameNPC> regionPotentialGiversNPCs = worldNPCs.Where(a => a.CurrentRegionID == zone.RegionID && a.Realm > 0 && a.DQRewardQList.Count < 2 && a.LocalTownController != null && QuestGenBase.IsQuestGiverOk(a)).ToList();
+                //List<GameNPC> regionPotentialGiversNPCs = worldNPCs.Where(a => a.CurrentRegionID == zone.RegionID && a.Realm > 0 && a.RewardQuestTemplates.Count < 2 && a.LocalTownController != null && QuestGenBase.IsQuestGiverOk(a)).ToList();
 
                 List<GameNPC> regionPotentialGiversNPCs = new();
                 for (int i = 5; i >= 1; i--) {
-                    regionPotentialGiversNPCs = npcToLookForGiversAround.GetNPCsInRadius(maxRadius / i).Where(a => a.Realm > 0 && a.DQRewardQ_ActiveCount < 2 && QuestGenBase.IsQuestGiverOk(a)).ToList();
+                    regionPotentialGiversNPCs = npcToLookForGiversAround.GetNPCsInRadius(maxRadius / i)
+                        .Where(a => a.CurrentRegion?.IsHousing != true
+                            && a.Realm > 0
+                            && a.ActiveRewardQuestTemplateCount < 2
+                            && QuestGenBase.IsQuestGiverOk(a))
+                        .ToList();
                     if (regionPotentialGiversNPCs.Count > 1) break;
                 }
                 if (regionPotentialGiversNPCs.Count == 0)
@@ -212,4 +217,4 @@ namespace Blackthorn.GS
             return "Kill Mobs";
         }
     }
-} 
+}

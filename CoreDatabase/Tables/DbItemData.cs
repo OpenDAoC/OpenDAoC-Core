@@ -65,6 +65,45 @@ namespace DOL.Database
 
         [JsonPropertyName("darknessFallsSealBonusRewardsClaimed")]
         public bool DarknessFallsSealBonusRewardsClaimed { get; set; }
+
+        [JsonPropertyName("rareAmplificationProcChanceApplied")]
+        public bool RareAmplificationProcChanceApplied { get; set; }
+
+        [JsonPropertyName("rareAmplificationChargeBonusApplied")]
+        public bool RareAmplificationChargeBonusApplied { get; set; }
+
+        [JsonPropertyName("procAmplification")]
+        public ItemAmplificationProgress ProcAmplification { get; set; } = new ItemAmplificationProgress();
+
+        [JsonPropertyName("proc1Amplification")]
+        public ItemAmplificationProgress Proc1Amplification { get; set; } = new ItemAmplificationProgress();
+
+        [JsonPropertyName("chargeAmplification")]
+        public ItemAmplificationProgress ChargeAmplification { get; set; } = new ItemAmplificationProgress();
+
+        [JsonPropertyName("charge1Amplification")]
+        public ItemAmplificationProgress Charge1Amplification { get; set; } = new ItemAmplificationProgress();
+    }
+
+    public class ItemAmplificationProgress
+    {
+        [JsonPropertyName("spellType")]
+        public string SpellType { get; set; } = string.Empty;
+
+        [JsonPropertyName("isAoe")]
+        public bool IsAoe { get; set; }
+
+        [JsonPropertyName("baselineValue")]
+        public double? BaselineValue { get; set; }
+
+        [JsonPropertyName("commonContribution")]
+        public double CommonContribution { get; set; }
+
+        [JsonPropertyName("rareContribution")]
+        public double RareContribution { get; set; }
+
+        [JsonPropertyName("reforgeContribution")]
+        public double ReforgeContribution { get; set; }
     }
 
     /// <summary>
@@ -420,8 +459,30 @@ namespace DOL.Database
                 SpellcraftEnhancementStatProperty = additionalData.SpellcraftEnhancementStatProperty,
                 SpellcraftEnhancementStatValue = additionalData.SpellcraftEnhancementStatValue,
                 DarknessFallsSealRewardMultiplier = additionalData.DarknessFallsSealRewardMultiplier,
-                DarknessFallsSealBonusRewardsClaimed = additionalData.DarknessFallsSealBonusRewardsClaimed
+                DarknessFallsSealBonusRewardsClaimed = additionalData.DarknessFallsSealBonusRewardsClaimed,
+                RareAmplificationProcChanceApplied = additionalData.RareAmplificationProcChanceApplied,
+                RareAmplificationChargeBonusApplied = additionalData.RareAmplificationChargeBonusApplied,
+                ProcAmplification = CloneAmplificationProgress(additionalData.ProcAmplification),
+                Proc1Amplification = CloneAmplificationProgress(additionalData.Proc1Amplification),
+                ChargeAmplification = CloneAmplificationProgress(additionalData.ChargeAmplification),
+                Charge1Amplification = CloneAmplificationProgress(additionalData.Charge1Amplification)
+            };
+        }
+
+        private static ItemAmplificationProgress CloneAmplificationProgress(ItemAmplificationProgress progress)
+        {
+            if (progress == null)
+                return new ItemAmplificationProgress();
+
+            return new ItemAmplificationProgress
+            {
+                SpellType = progress.SpellType ?? string.Empty,
+                IsAoe = progress.IsAoe,
+                BaselineValue = progress.BaselineValue,
+                CommonContribution = progress.CommonContribution,
+                RareContribution = progress.RareContribution,
+                ReforgeContribution = progress.ReforgeContribution
             };
         }
     }
-} 
+}

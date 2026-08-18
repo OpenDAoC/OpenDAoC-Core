@@ -48,7 +48,7 @@ namespace DOL.GS
 			switch (text)
 			{
 				case FORM_A_GUILD:
-					SayTo(player, "Well, then. This can be done. Gather together " + ServerProperties.Properties.GUILD_NUM + " people who would join with you, and bring them here. The price will be one gold. After I am paid, use /gc form <guildname>. Then I will ask you all if you wish to form such a guild. All must choose to form the guild. It's quite simple, really.");
+					SayTo(player, $"Well, then. This can be done. The price will be {GuildMgr.GUILD_FORM_COST_GOLD} gold. Use /gc form <guildname> to create your guild. If you are in a group, your group members will be asked to join. It's quite simple, really.");
 					break;
 			}
 

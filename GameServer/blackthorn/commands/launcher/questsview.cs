@@ -5,9 +5,11 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&questsview",
+        new[] { "&btquestsview", "&qv", "&questview" },
         ePrivLevel.Player,
-        "Shows the compact quest objectives overlay.",
-        "/questsview")]
+        "Open the compact BTUI quest objectives overlay.",
+        "/qv","/questsview",
+        "/btquestsview","/questview")]
     public class QuestLogWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         public void OnCommand(GameClient client, string[] args)

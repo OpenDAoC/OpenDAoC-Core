@@ -32,6 +32,11 @@ namespace DOL.GS
         
         public static void ApplyRestedExperience(GamePlayer player)
         {
+            if (CharacterModeRules.IsRaceTo50(player))
+            {
+                return;
+            }
+
             if (player.RestedExperience.LastLogoutTime == DateTime.MinValue)
             {
                 return;

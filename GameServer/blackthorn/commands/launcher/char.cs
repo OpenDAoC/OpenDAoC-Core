@@ -26,9 +26,12 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&cheagar",
-        ePrivLevel.Player,
-        "Open the BTUI character page.",
-        "char"
+        new[] { "&btcheagar", "&btchar" },
+        ePrivLevel.Admin,
+        "Open the BTUI character sheet.",
+        "char",
+        "btchar",
+        "btcheagar"
         )]
     public class charWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {

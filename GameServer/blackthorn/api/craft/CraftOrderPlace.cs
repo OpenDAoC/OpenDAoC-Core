@@ -32,6 +32,12 @@ namespace DOL.GS
                 return;
             }
 
+            if (!CharacterModeRules.CanUseSharedCrafting(player, true))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Race to 50 characters cannot use craft orders" });
+                return;
+            }
+
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
 
@@ -66,10 +72,15 @@ namespace DOL.GS
                 var (p, responseCompletionSource, idNb, name, statsJson, tmplName, realmId2) = state;
                 try
                 {
-                    // Count open + assigned orders for this player.
+                    // Count every live order for this player, bid-locked ones included.
                     var activeOrders = GameServer.Database.SelectObjects<DbCraftOrder>(
                         DB.Column("OrdererName").IsEqualTo(p.Name)
-                        .And(DB.Column("Status").IsIn(new[] { "open", "assigned" }))
+                        .And(DB.Column("Status").IsIn(new[]
+                        {
+                            CraftOrderHelper.StatusOpen,
+                            CraftOrderHelper.StatusBidsFull,
+                            CraftOrderHelper.StatusAssigned,
+                        }))
                     );
 
                     if (activeOrders.Count >= 20)
@@ -90,7 +101,7 @@ namespace DOL.GS
                         Quantity = 1,
                         PricePerUnit = 0,
                         TotalEscrowed = 0,
-                        Status = "open",
+                        Status = CraftOrderHelper.StatusOpen,
                         AssignedTo = null,
                         AssignedAt = DateTime.MinValue,
                         CreatedAt = now,

@@ -62,7 +62,7 @@ namespace DOL.GS.GameEvents
 
 			// RvR Queue: Check if player has pending queue entry
 			RvrQueueService.Instance.OnPlayerLogin(player);
-			BugCommentNotificationService.DeliverPendingForPlayer(player);
+			PendingIngameMessageService.DeliverPendingForPlayer(player);
 
 			if (!ServerProperties.Properties.SHOW_LOGINS || player.IsAnonymous)
 				return;

@@ -67,10 +67,7 @@ namespace DOL.GS
         /// <param name="item"></param>
         public override bool IsAllowedToCombine(GamePlayer player, DbInventoryItem item)
         {
-            if (IsEnhancement(player, item))
-                return true;
-
-            if (!base.IsAllowedToCombine(player, item)) 
+            if (!base.IsAllowedToCombine(player, item))
                 return false;
 
             DbInventoryItem itemToCombine = player.TradeWindow.TradeItems[0];
@@ -178,7 +175,7 @@ namespace DOL.GS
         /// <param name="player"></param>
         /// <param name="item"></param>
         /// <returns></returns>
-        protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)
+		protected override void ApplyMagicalEffect(GamePlayer player, DbInventoryItem item)
 		{
 			DbInventoryItem tincture = player.TradeWindow.TradeItems[0] as DbInventoryItem;
 
@@ -186,14 +183,56 @@ namespace DOL.GS
 			if (item == null || tincture == null)
 				return;
 
+            if (tincture.Object_Type != (int)eObjectType.AlchemyTincture)
+            {
+                player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language,
+                    "Alchemy.IsAllowedToCombine.AlchemyTinctures"), eChatType.CT_System,
+                    eChatLoc.CL_SystemWindow);
+
+                return;
+            }
+
+            if (tincture.LevelRequirement > item.Level)
+            {
+                player.Out.SendMessage("This tincture is too powerful for that item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            bool appliesProc = tincture.ProcSpellID != 0 && item.ProcSpellID == 0;
+            bool appliesCharge = !appliesProc && tincture.SpellID != 0 && item.SpellID == 0;
+
+            if (!appliesProc && !appliesCharge)
+            {
+                player.Out.SendMessage("ApplyMagicalEffect: This type of combination is not expected and will not be allowed. Please report this.", eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             // If the item isn't unique already, it needs to be to have procs/charges applied to it.
             if (item.Template is not DbItemUnique)
             {
                 var itemOwner = player.TradeWindow.Partner ?? player;
-                itemOwner.Inventory.RemoveItem(item);
+                eInventorySlot originalSlot = (eInventorySlot)item.SlotPosition;
+
                 DbItemUnique unique = new DbItemUnique(item.Template);
+                BlackthornPatternItemCopyHelper.CopyItemProperties(item, unique);
+
+                if (!itemOwner.Inventory.RemoveItem(item))
+                    return;
+
                 GameInventoryItem newItem = GameInventoryItem.Create(unique);
-                if (!itemOwner.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newItem))
+                newItem.IsCrafted = item.IsCrafted;
+                newItem.Creator = item.Creator;
+                newItem.Color = item.Color;
+                newItem.Emblem = item.Emblem;
+                newItem.Condition = item.Condition;
+                newItem.Durability = item.Durability;
+                newItem.SalvageWornPercent = item.SalvageWornPercent;
+                newItem.Count = 1;
+                newItem.CopyBreadcrumbsFrom(item.GetBreadcrumbs());
+                BlackthornPatternItemCopyHelper.CopyProgressionData(item, newItem);
+
+                if (!itemOwner.Inventory.AddItem(originalSlot, newItem)
+                    && !itemOwner.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newItem))
                 {
                     itemOwner.CreateItemOnTheGround(newItem);
                     itemOwner.Out.SendMessage("Your inventory is full, the enhanced item has been placed on the ground!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -203,7 +242,7 @@ namespace DOL.GS
             }
 
             // only apply a proc if it doesn't have one already
-            if (tincture.ProcSpellID != 0 && item.ProcSpellID == 0)
+            if (appliesProc)
 			{
 				item.ProcSpellID = tincture.ProcSpellID;
 
@@ -211,7 +250,7 @@ namespace DOL.GS
 					item.ProcChance = tincture.ProcChance;
 			}
             // only apply a charge if it doesn't have one already
-			else if (tincture.SpellID != 0 && item.SpellID  == 0)
+			else
 			{
 				item.MaxCharges = GetItemMaxCharges(item);
 				item.Charges = item.MaxCharges;
@@ -221,13 +260,12 @@ namespace DOL.GS
 				GamePlayer playerToSendUpdate = player.TradeWindow.Partner ?? player;
 				playerToSendUpdate.Out.SendInventoryItemsUpdate([item]);
 			}
-            else
-            {
-                player.Out.SendMessage("ApplyMagicalEffect: This type of combination is not expected and will not be allowed. Please report this.", eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
-                return;
-            }
 
             item.LevelRequirement = tincture.LevelRequirement;
+
+			// The proc/charge/level edits above are written straight onto the item, so the slot has to be
+			// flagged by hand for its owner to get a slot update for it.
+			MarkCombinedItemChanged(player, item);
 
 			player.Inventory.RemoveCountFromStack(tincture, 1);
 			InventoryLogging.LogInventoryAction(player, "(craft)", eInventoryActionType.Craft, tincture.Template);
@@ -432,12 +470,10 @@ namespace DOL.GS
                 return string.Empty;
             }
             procValue = procValues[procType];
-            Console.WriteLine($"ProcValue was {procValue}");
             if (preview != null && preview.EffectiveTierDifference < 0)
             {
                 procValue = (int)((double)procValue * (Math.Pow(0.85d, Math.Abs((double)preview.EffectiveTierDifference))));
             }
-            Console.WriteLine($"ProcValue now {procValue}");
 
 
             DbSpell procSpell = null;

@@ -775,7 +775,7 @@ namespace DOL.GS.PacketHandler
 				if (npc.IsUnderwater)
 					flags |= 0x10;
 
-				if ((npc.Flags & GameNPC.eFlags.FLYING) != 0 || npc.movementComponent.IsPathVisualizationActive)
+				if ((npc.Flags & GameNPC.eFlags.FLYING) != 0 || npc.movementComponent.ShouldForceFlyingFlag)
 					flags |= 0x20;
 
 				if (!npc.IsMoving || npc.IsAtDestination)
@@ -830,44 +830,37 @@ namespace DOL.GS.PacketHandler
 				}
 			}
 
-			if (udp)
-			{
-				using var pak = PooledObjectFactory.GetForTick<GSUDPPacketOut>().Init(GetPacketCode(eServerPackets.ObjectUpdate));
-				Write(pak);
-				SendUDP(pak);
-			}
+			using PacketOut pak = udp ?
+				PooledObjectFactory.GetForTick<GSUDPPacketOut>().Init(GetPacketCode(eServerPackets.ObjectUpdate)) :
+				PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.ObjectUpdate));
+
+			pak.WriteShort(speed);
+			pak.WriteShort(heading);
+			pak.WriteShort(xOffsetInZone);
+			pak.WriteShort(xOffsetInTargetZone);
+			pak.WriteShort(yOffsetInZone);
+			pak.WriteShort(yOffsetInTargetZone);
+			pak.WriteShort(z);
+			pak.WriteShort(zOffsetInTargetZone);
+			pak.WriteShort(obj.ObjectID);
+			pak.WriteShort((ushort) targetId);
+
+			if (obj is GameLiving living)
+				pak.WriteByte(living.HealthPercent);
 			else
-			{
-				using var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.ObjectUpdate));
-				Write(pak);
-				SendTCP(pak);
-			}
+				pak.WriteByte(0);
 
-			void Write(PacketOut pak)
-			{
-				pak.WriteShort(speed);
-				pak.WriteShort(heading);
-				pak.WriteShort(xOffsetInZone);
-				pak.WriteShort(xOffsetInTargetZone);
-				pak.WriteShort(yOffsetInZone);
-				pak.WriteShort(yOffsetInTargetZone);
-				pak.WriteShort(z);
-				pak.WriteShort(zOffsetInTargetZone);
-				pak.WriteShort(obj.ObjectID);
-				pak.WriteShort((ushort) targetId);
+			//Dinberg:Instances - zoneskinID for positioning of objects clientside.
+			flags |= (byte) (((zone.ZoneSkinID & 0x100) >> 6) | ((targetZoneSkinId & 0x100) >> 5));
+			pak.WriteByte(flags);
+			pak.WriteByte((byte) zone.ZoneSkinID);
+			//Dinberg:Instances - targetZone already accomodates for this feat.
+			pak.WriteByte((byte) targetZoneSkinId);
 
-				if (obj is GameLiving)
-					pak.WriteByte((obj as GameLiving).HealthPercent);
-				else
-					pak.WriteByte(0);
-
-				//Dinberg:Instances - zoneskinID for positioning of objects clientside.
-				flags |= (byte) (((zone.ZoneSkinID & 0x100) >> 6) | ((targetZoneSkinId & 0x100) >> 5));
-				pak.WriteByte(flags);
-				pak.WriteByte((byte) zone.ZoneSkinID);
-				//Dinberg:Instances - targetZone already accomodates for this feat.
-				pak.WriteByte((byte) targetZoneSkinId);
-			}
+			if (udp)
+				SendUDP((GSUDPPacketOut) pak);
+			else
+				SendTCP((GSTCPPacketOut) pak);
 		}
 
 		public virtual void SendPlayerQuit(bool totalOut)
@@ -1425,14 +1418,14 @@ namespace DOL.GS.PacketHandler
 				SendTCP(pak);
 			}
         }
-        public virtual void SendQuestWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest, bool offer) // patch 0026
+        public virtual void SendQuestWindow(GameObject questGiver, GamePlayer player, RewardQuestBase quest, bool offer) // patch 0026
 		{
 		}
-        public virtual void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest)
+        public virtual void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, PlayerRewardQuestProgress quest)
         {
         }
 
-        public virtual void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest)
+        public virtual void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, RewardQuestTemplate quest)
         {
         }
 
@@ -1543,58 +1536,7 @@ namespace DOL.GS.PacketHandler
 
 		public virtual void SendQuestListUpdate(byte indexOffset)
 		{
-			// Send up to JOURNAL_MAX_QUEST_COUNT quests.
-			// `indexOffset` is used to accommodate for the client version and represents the first index it accepts.
-			// Our dictionary's value doesn't change and starts a 0.
-			byte questIndex;
-			byte lastIndex = (byte) (JOURNAL_MAX_QUEST_COUNT + indexOffset);
-			HashSet<byte> sentIndexes = [];
-			HashSet<AbstractQuest> questsWithTooHighIndex = null;
-			foreach (var entry in m_gameClient.Player.QuestList)
-			{
-				questIndex = (byte) (entry.Value + indexOffset);
-
-				if (questIndex < lastIndex)
-				{
-					SendQuestPacket(entry.Key, questIndex);
-					sentIndexes.Add(questIndex);
-				}
-				else
-				{
-					questsWithTooHighIndex ??= [];
-					questsWithTooHighIndex.Add(entry.Key);
-				}
-			}
-
-			// If possible, move and send quests which indexes are too high.
-			if (questsWithTooHighIndex != null)
-			{
-				questIndex = indexOffset;
-
-				foreach (AbstractQuest questWithTooHighIndex in questsWithTooHighIndex)
-				{
-					for ( ; questIndex < lastIndex; questIndex++)
-					{
-						if (sentIndexes.Contains(questIndex))
-							continue;
-
-						m_gameClient.Player.QuestList[questWithTooHighIndex] = (byte) (questIndex - indexOffset);
-						SendQuestPacket(questWithTooHighIndex, questIndex);
-						sentIndexes.Add(questIndex);
-						break;
-					}
-
-					if (questIndex == lastIndex)
-						break;
-				}
-			}
-
-			// Send null for unused indexes.
-			for (questIndex = indexOffset; questIndex < lastIndex; questIndex++)
-			{
-				if (!sentIndexes.Contains(questIndex))
-					SendQuestPacket(null, questIndex);
-			}
+			m_gameClient.Player.SendQuestListUpdate(indexOffset, JOURNAL_MAX_QUEST_COUNT, SendQuestPacket);
 		}
 
 		public virtual void SendQuestUpdate(AbstractQuest quest)
@@ -1604,7 +1546,7 @@ namespace DOL.GS.PacketHandler
 
 		public virtual void SendQuestUpdate(AbstractQuest quest, byte indexOffset)
 		{
-			if (!m_gameClient.Player.QuestList.TryGetValue(quest, out byte index))
+			if (!m_gameClient.Player.TryGetQuestIndex(quest, out byte index))
 				return;
 
 			if (index + indexOffset >= JOURNAL_MAX_QUEST_COUNT + indexOffset)
@@ -1615,7 +1557,7 @@ namespace DOL.GS.PacketHandler
 
 		public virtual void SendQuestRemove(byte index)
 		{
-			if (m_gameClient.Player.QuestList.Count > JOURNAL_MAX_QUEST_COUNT)
+			if (m_gameClient.Player.NeedsQuestListRefreshAfterRemove(JOURNAL_MAX_QUEST_COUNT))
 				SendQuestListUpdate();
 			else
 				SendQuestPacket(null, index);
@@ -1690,36 +1632,53 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
-		public virtual void SendGroupMemberUpdate(bool updateIcons, bool updateMap, GameLiving living)
+		public virtual void SendGroupMembersUpdate(ReadOnlySpan<GameLiving> livings)
 		{
-			if (m_gameClient.Player == null)
+			if (m_gameClient.Player?.Group == null)
 				return;
-			Group group = m_gameClient.Player.Group;
-			if (group == null)
-				return;
+
+			bool hasData = false;
 
 			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.GroupMemberUpdate)))
 			{
-				if (living.Group != group)
+				foreach (GameLiving living in livings)
+				{
+					WriteGroupMemberUpdate(pak, living);
+					hasData = true;
+				}
+
+				if (!hasData)
+				{
+					pak.ReleasePooledObject();
 					return;
-				WriteGroupMemberUpdate(pak, updateIcons, living);
+				}
+
 				pak.WriteByte(0x00);
 				SendTCP(pak);
 			}
 		}
 
-		public virtual void SendGroupMembersUpdate(bool updateIcons, bool updateMap)
+		public virtual void SendGroupMembersIconsUpdate(ReadOnlySpan<GameLiving> livings)
 		{
-			if (m_gameClient.Player == null)
+			if (m_gameClient.Player?.Group == null)
 				return;
 
-			Group group = m_gameClient.Player.Group;
-			if (group == null)
-				return;
+			bool hasData = false;
+
 			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.GroupMemberUpdate)))
 			{
-				foreach (GameLiving living in group.GetMembersInTheGroup())
-					WriteGroupMemberUpdate(pak, updateIcons, living);
+				foreach (GameLiving living in livings)
+				{
+					WriteGroupMemberIconsUpdate(pak, living);
+					hasData = true;
+				}
+
+				if (!hasData)
+				{
+					pak.ReleasePooledObject();
+					return;
+				}
+
 				pak.WriteByte(0x00);
 				SendTCP(pak);
 			}
@@ -2785,10 +2744,14 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
+		// The player can suppress the game client's buff bar. Checked by every icon update so no call site can leak
+		// an icon through; `SendClearAllIcons` is deliberately exempt so hiding can still wipe what is on screen.
+		protected bool AreEffectIconsSuppressed => m_gameClient.Player is GamePlayer player && player.HideGameEffectIcons;
+
 		public virtual void SendUpdateIcons(IList changedEffects, ref int lastUpdateEffectsCount)
 		{
 			byte fxcount = 0;
-			if (m_gameClient.Player == null)
+			if (m_gameClient.Player == null || AreEffectIconsSuppressed)
 				return;
 			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.UpdateIcons)))
 			{
@@ -2826,6 +2789,24 @@ namespace DOL.GS.PacketHandler
 		public virtual void SendUpdateIcons(ref int lastUpdateEffectsCount, bool forced)
 		{
 			SendUpdateIcons(null, ref lastUpdateEffectsCount);
+		}
+
+		// Legacy clients receive the full effect list on every update, so an empty list clears the buff bar.
+		public virtual void SendClearAllIcons(ref int lastUpdateEffectsCount)
+		{
+			if (m_gameClient.Player == null)
+				return;
+
+			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.UpdateIcons)))
+			{
+				pak.WriteByte(0); // effects count
+				pak.WriteByte(0); // unknown
+				pak.WriteByte(0); // unknown
+				pak.WriteByte(0); // unknown
+				SendTCP(pak);
+			}
+
+			lastUpdateEffectsCount = 0;
 		}
 
 		public virtual void SendLevelUpSound()
@@ -2939,8 +2920,6 @@ namespace DOL.GS.PacketHandler
 
 				SendTCP(pak);
 			}
-
-			SendStatusUpdate();
 
 			static void WriteTruncatedName(GSTCPPacketOut pak, ReadOnlySpan<char> text)
 			{
@@ -3932,7 +3911,7 @@ namespace DOL.GS.PacketHandler
 			return name;
 		}
 
-		protected virtual void WriteGroupMemberUpdate(GSTCPPacketOut pak, bool updateIcons, GameLiving living)
+		protected virtual void WriteGroupMemberUpdate(GSTCPPacketOut pak, GameLiving living)
 		{
 			pak.WriteByte((byte) (living.GroupIndex + 1)); // From 1 to 8
 			bool sameRegion = living.CurrentRegion == m_gameClient.Player.CurrentRegion;
@@ -3942,15 +3921,12 @@ namespace DOL.GS.PacketHandler
             {
                 player = living as GamePlayer;
 
-                if (player != null)
-                    pak.WriteByte(player.CharacterClass.HealthPercentGroupWindow);
-                else
-                    pak.WriteByte(living.HealthPercent);
+				pak.WriteByte(player != null ? player.HealthPercentGroupWindow : living.HealthPercent);
 
 				pak.WriteByte(living.ManaPercent);
 
 				byte playerStatus = 0;
-				if (!living.IsAlive)
+				if (living.Health <=0)
 					playerStatus |= 0x01;
 				if (living.IsMezzed)
 					playerStatus |= 0x02;
@@ -3964,36 +3940,38 @@ namespace DOL.GS.PacketHandler
 				pak.WriteByte(playerStatus);
 				// 0x00 = Normal , 0x01 = Dead , 0x02 = Mezzed , 0x04 = Diseased ,
 				// 0x08 = Poisoned , 0x10 = Link Dead , 0x20 = In Another Region
-
-				if (updateIcons)
-				{
-					pak.WriteByte((byte) (0x80 | living.GroupIndex));
-					lock (living.EffectList)
-					{
-						byte i = 0;
-						foreach (IGameEffect effect in living.EffectList)
-							if (effect is GameSpellEffect)
-								i++;
-						pak.WriteByte(i);
-						foreach (IGameEffect effect in living.EffectList)
-							if (effect is GameSpellEffect)
-						{
-							pak.WriteShort(effect.Icon);
-						}
-					}
-				}
 			}
 			else
 			{
 				pak.WriteShort(0);
 				pak.WriteByte(0x20);
-				if (updateIcons)
-				{
-					pak.WriteByte((byte) (0x80 | living.GroupIndex));
-					pak.WriteByte(0);
-				}
 			}
 		}
+
+		protected virtual void WriteGroupMemberIconsUpdate(GSTCPPacketOut pak, GameLiving living)
+		{
+			pak.WriteByte((byte) (0x80 | living.GroupIndex));
+
+			if (living.CurrentRegion != m_gameClient.Player.CurrentRegion)
+			{
+				pak.WriteByte(0);
+				return;
+			}
+
+			lock (living.EffectList)
+			{
+				byte i = 0;
+				foreach (IGameEffect effect in living.EffectList)
+					if (effect is GameSpellEffect)
+						i++;
+				pak.WriteByte(i);
+				foreach (IGameEffect effect in living.EffectList)
+					if (effect is GameSpellEffect)
+						pak.WriteShort(effect.Icon);
+			}
+		}
+
+		public virtual void SendGroupMembersMapUpdate(ReadOnlySpan<GameLiving> livings) { }
 
 		protected virtual void SendInventorySlotsUpdateRange(List<eInventorySlot> slots, eInventoryWindowType windowType)
 		{

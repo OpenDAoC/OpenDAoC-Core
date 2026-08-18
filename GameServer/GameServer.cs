@@ -34,6 +34,7 @@ using DOL.Mail;
 using DOL.Network;
 using DOL.Timing;
 using JNogueira.Discord.WebhookClient;
+using Type = System.Type;
 
 namespace DOL.GS
 {
@@ -110,6 +111,11 @@ namespace DOL.GS
 		/// World save timer
 		/// </summary>
 		protected Timer m_timer;
+		private readonly Lock _saveTimerLock = new();
+		private Timer m_patchNotesTimer;
+		private readonly Lock _patchNotesTimerLock = new();
+		private readonly Lock _patchNotesLock = new();
+		private readonly CancellationTokenSource _patchNotesShutdownTokenSource = new();
 
 		/// <summary>
 		/// A general logger for the server
@@ -120,8 +126,11 @@ namespace DOL.GS
 		}
 
 		private const string DefaultPatchNotesFile = "patch-notes.md";
+		private const string DefaultPatchNotesMessage = "No server news is currently available.";
+		private const int PatchNotesRefreshIntervalMilliseconds = 60 * MINUTE_CONV;
+		private static readonly HttpClient PatchNotesHttpClient = new() { Timeout = TimeSpan.FromSeconds(15) };
 
-		public List<string> PatchNotes = ["No server news is currently available."];
+		public List<string> PatchNotes = [DefaultPatchNotesMessage];
 		public string LastPatchNotesPath { get; private set; }
 		public string LastPatchNotesError { get; private set; }
 
@@ -568,6 +577,11 @@ namespace DOL.GS
                 if (!InitComponent(TriggerManager.Load(), "TriggerManager Init"))
                     return false;
 
+				// Player quest reconstruction depends on this cache. Build it completely before
+				// changing the server status to open and allowing character logins to proceed.
+				if (!InitComponent(GameObject.FillDataQuestCache, "Data Quest Cache"))
+					return false;
+
                 GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
 
 				if (log.IsInfoEnabled)
@@ -633,7 +647,8 @@ namespace DOL.GS
 					log.Info("Game WebAPI open for connections.");
 				}
 
-				GetPatchNotes();
+				LoadPatchNotes();
+				StartPatchNotesRefreshTimer();
 
 				if (log.IsInfoEnabled)
 					log.Info($"GameServer startup completed in {stopwatch.Elapsed.TotalSeconds:F3} seconds");
@@ -688,11 +703,43 @@ namespace DOL.GS
 			}
 		}
 
-		public async void GetPatchNotes()
+		public void LoadPatchNotes()
 		{
-			if (TryLoadPatchNotesFile())
-				return;
+			// The file is local, so loading it synchronously guarantees the server opens with real patch notes.
+			TryLoadPatchNotesFile();
 
+			// Discord and the remote URL are network calls, let them upgrade the cached notes in the background.
+			_ = RefreshPatchNotesAsync(reason: "server startup", cancellationToken: _patchNotesShutdownTokenSource.Token);
+		}
+
+		private async Task RefreshPatchNotesAsync(string reason, CancellationToken cancellationToken)
+		{
+			try
+			{
+				DiscordPatchNotesResult discordResult = await RefreshPatchNotesFromDiscordAsync(reason, cancellationToken);
+
+				if (discordResult.Success)
+					return;
+
+				if (log.IsWarnEnabled)
+					log.Warn($"Patch notes refresh ({reason}) did not use Discord: {discordResult.Message}");
+
+				// The remote URL is only a last resort, behind Discord and the local file.
+				if (!HasDefaultPatchNotes())
+					return;
+
+				await RefreshPatchNotesFromUrlAsync(cancellationToken);
+			}
+			catch (OperationCanceledException) { }
+			catch (Exception e)
+			{
+				if (log.IsErrorEnabled)
+					log.Error($"{nameof(RefreshPatchNotesAsync)} ({reason})", e);
+			}
+		}
+
+		private async Task RefreshPatchNotesFromUrlAsync(CancellationToken cancellationToken)
+		{
 			string url = Properties.PATCH_NOTES_URL;
 
 			if (string.IsNullOrEmpty(url))
@@ -700,32 +747,112 @@ namespace DOL.GS
 
 			try
 			{
-				using var newsClient = new HttpClient();
-				var newsResult = await newsClient.GetStringAsync(url);
-				PatchNotes = FormatPatchNotes(newsResult);
-				log.Debug("Patch notes updated from remote URL.");
+				string response = await PatchNotesHttpClient.GetStringAsync(url, cancellationToken);
+				List<string> patchNotes = FormatPatchNotes(response);
+
+				if (patchNotes.Count == 0)
+					return;
+
+				SetPatchNotes(patchNotes, url);
+
+				if (log.IsInfoEnabled)
+					log.Info($"Patch notes updated from remote URL: {url}");
 			}
-			catch (Exception)
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+			catch (Exception e)
 			{
-				log.Debug("Cannot retrieve patch notes.");
+				SetPatchNotesError(url, $"Cannot retrieve patch notes from URL: {url}. {e.Message}");
+				log.Debug(LastPatchNotesError);
 			}
 		}
 
-		public void SendPatchNotesWindow(GameClient client)
+		public List<string> GetPatchNotesForDisplay(GameClient client = null)
 		{
-			if (PatchNotes.Count == 1 && PatchNotes[0] == "No server news is currently available.")
+			if (HasDefaultPatchNotes())
 				TryLoadPatchNotesFile();
 
-			client?.Out.SendCustomTextWindow("Patch Notes", PatchNotes);
+			if (client != null)
+            {
+				// user does not have launcher connected, send other way
+                client.Out.SendCustomTextWindow("Patch Notes", GetPatchNotesSnapshot());
+                return new();
+            }
+
+            return GetPatchNotesSnapshot();
+		}
+
+		public async Task<string> ReloadPatchNotesFromDiscordAsync()
+		{
+			DiscordPatchNotesResult result = await RefreshPatchNotesFromDiscordAsync(
+				reason: "GM /notes",
+				cancellationToken: _patchNotesShutdownTokenSource.Token);
+
+			return result.Success ? result.Message : $"{result.Message} Showing cached patch notes.";
 		}
 
 		public bool ReloadPatchNotesFile(out string message)
 		{
 			bool loaded = TryLoadPatchNotesFile();
+			(string source, string error) = GetPatchNotesStatus();
 			message = loaded
-				? $"Patch notes loaded from: {LastPatchNotesPath}"
-				: LastPatchNotesError;
+				? $"Patch notes loaded from: {source}"
+				: error;
 			return loaded;
+		}
+
+		private async Task<DiscordPatchNotesResult> RefreshPatchNotesFromDiscordAsync(string reason, CancellationToken cancellationToken)
+		{
+			DiscordPatchNotesResult result = await DiscordPatchNotesService.FetchAsync(cancellationToken: cancellationToken);
+
+			if (!result.Success)
+			{
+				if (log.IsDebugEnabled)
+					log.Debug($"{reason}: {result.Message}");
+
+				return result;
+			}
+
+			SetPatchNotes(result.Lines, result.Source);
+
+			if (log.IsInfoEnabled)
+				log.Info($"Patch notes updated from {result.Source} ({reason}).");
+
+			return result;
+		}
+
+		private void StartPatchNotesRefreshTimer()
+		{
+			if (!DiscordPatchNotesService.HasMinimumConfiguration)
+				return;
+
+			lock (_patchNotesTimerLock)
+			{
+				if (m_patchNotesTimer != null)
+					return;
+
+				m_patchNotesTimer = new Timer(PatchNotesRefreshTimerProc, null, PatchNotesRefreshIntervalMilliseconds, PatchNotesRefreshIntervalMilliseconds);
+			}
+
+			if (log.IsInfoEnabled)
+				log.Info("Discord patch notes refresh timer: true");
+		}
+
+		private void StopPatchNotesRefreshTimer()
+		{
+			lock (_patchNotesTimerLock)
+			{
+				if (m_patchNotesTimer == null)
+					return;
+
+				m_patchNotesTimer.Change(Timeout.Infinite, Timeout.Infinite);
+				m_patchNotesTimer.Dispose();
+				m_patchNotesTimer = null;
+			}
+		}
+
+		private void PatchNotesRefreshTimerProc(object sender)
+		{
+			_ = RefreshPatchNotesAsync(reason: "hourly refresh", cancellationToken: _patchNotesShutdownTokenSource.Token);
 		}
 
 		private bool TryLoadPatchNotesFile()
@@ -737,8 +864,7 @@ namespace DOL.GS
 			{
 				if (string.IsNullOrEmpty(path))
 				{
-					LastPatchNotesPath = null;
-					LastPatchNotesError = $"Cannot retrieve patch notes from file; no patch notes file was found. Searched: {string.Join("; ", searchedPaths)}";
+					SetPatchNotesError(null, $"Cannot retrieve patch notes from file; no patch notes file was found. Searched: {string.Join("; ", searchedPaths)}");
 					log.Debug(LastPatchNotesError);
 					return false;
 				}
@@ -748,19 +874,56 @@ namespace DOL.GS
 				if (patchNotes.Count == 0)
 					return false;
 
-				PatchNotes = patchNotes;
-				LastPatchNotesPath = path;
-				LastPatchNotesError = null;
+				SetPatchNotes(patchNotes, path);
 				log.Debug($"Patch notes updated from file: {path}");
 				return true;
 			}
 			catch (Exception e)
 			{
-				LastPatchNotesPath = path;
-				LastPatchNotesError = $"Cannot retrieve patch notes from file: {path}. {e.Message}";
+				SetPatchNotesError(path, $"Cannot retrieve patch notes from file: {path}. {e.Message}");
 				log.Debug(LastPatchNotesError);
 				return false;
 			}
+		}
+
+		private void SetPatchNotes(List<string> patchNotes, string source)
+		{
+			if (patchNotes == null || patchNotes.Count == 0)
+				return;
+
+			lock (_patchNotesLock)
+			{
+				PatchNotes = patchNotes.ToList();
+				LastPatchNotesPath = source;
+				LastPatchNotesError = null;
+			}
+		}
+
+		private void SetPatchNotesError(string source, string error)
+		{
+			lock (_patchNotesLock)
+			{
+				LastPatchNotesPath = source;
+				LastPatchNotesError = error;
+			}
+		}
+
+		private bool HasDefaultPatchNotes()
+		{
+			lock (_patchNotesLock)
+				return PatchNotes.Count == 1 && PatchNotes[0] == DefaultPatchNotesMessage;
+		}
+
+		private List<string> GetPatchNotesSnapshot()
+		{
+			lock (_patchNotesLock)
+				return PatchNotes.ToList();
+		}
+
+		private (string Source, string Error) GetPatchNotesStatus()
+		{
+			lock (_patchNotesLock)
+				return (LastPatchNotesPath, LastPatchNotesError);
 		}
 
 		private IEnumerable<string> ResolvePatchNotesPath(string fileName)
@@ -1177,6 +1340,9 @@ namespace DOL.GS
 			if (log.IsInfoEnabled)
 				log.Info("No longer accepting incoming connections");
 
+			StopPatchNotesRefreshTimer();
+			_patchNotesShutdownTokenSource.Cancel();
+
 			// Shutdown Discord Gateway service
 			if (!string.IsNullOrEmpty(Properties.DISCORD_BOT_TOKEN))
 			{
@@ -1414,76 +1580,77 @@ namespace DOL.GS
 		/// <param name="sender">Object that generated the event</param>
 		protected void SaveTimerProc(object sender)
 		{
-			ThreadPriority oldPriority = Thread.CurrentThread.Priority;
-
-			try
+			lock (_saveTimerLock)
 			{
-				long startTick = MonotonicTime.NowMs;
+				ThreadPriority oldPriority = Thread.CurrentThread.Priority;
 
-				if (log.IsInfoEnabled)
-					log.Info("Saving database...");
-
-				(int count, long elapsed) players = (0, 0);
-				(int count, long elapsed) keepDoors = (0, 0);
-				(int count, long elapsed) guilds = (0, 0);
-				(int count, long elapsed) boats = (0, 0);
-				(int count, long elapsed) factions = (0, 0);
-                (int count, long elapsed) accountAssistanceCrafting = (0, 0);
-                (int count, long elapsed) npcs = (0, 0);
-                (int count, long elapsed) crafting = (0, 0);
-				(int count, long elapsed) appeals = (0, 0);
-				(int count, long elapsed) zoneXpItems = (0, 0);
-				(int count, long elapsed) itemDataCache = (0, 0);
-				(int count, long elapsed) eloMatchups = (0, 0);
-
-				if (m_database != null)
+				try
 				{
-					Thread.CurrentThread.Priority = ThreadPriority.Lowest;
-					Save(ClientService.Instance.SavePlayers, ref players);
-					Save(DoorMgr.SaveKeepDoors, ref keepDoors);
-					Save(GuildMgr.SaveAllGuilds, ref guilds);
-					Save(BoatMgr.SaveAllBoats, ref boats);
-					Save(FactionMgr.SaveAllAggroToFaction, ref factions);
-                    Save(AccountAssistanceCraftingManager.Instance.SaveDirtyAccounts, ref accountAssistanceCrafting);
-                    Save(NpcMgr.SaveNPCs, ref npcs);
-                    // Save(CraftingProgressMgr.Save, ref crafting); [BT] Unused.
-                    Save(AppealMgr.Save, ref appeals);
-                    Save(ExplorationKillItem.SavePendingTemplates, ref zoneXpItems);
-					Save(EloRatingService.SaveClassMatchups, ref eloMatchups);
-				}
+					long startTick = MonotonicTime.NowMs;
 
-				startTick = MonotonicTime.NowMs - startTick;
+					if (log.IsInfoEnabled)
+						log.Info("Saving database...");
 
-				if (log.IsInfoEnabled)
-				{
-					StringBuilder stringBuilder = new();
-					stringBuilder.Append($"Saving completed in {startTick}ms\n");
-					stringBuilder.Append($"   {nameof(players)}: {players.count} in {players.elapsed}ms\n");
-					stringBuilder.Append($" {nameof(keepDoors)}: {keepDoors.count} in {keepDoors.elapsed}ms\n");
-					stringBuilder.Append($"    {nameof(guilds)}: {guilds.count} in {guilds.elapsed}ms\n");
-					stringBuilder.Append($"     {nameof(boats)}: {boats.count} in {boats.elapsed}ms\n");
-					stringBuilder.Append($"  {nameof(factions)}: {factions.count} in {factions.elapsed}ms\n");
-					stringBuilder.Append($"  {nameof(crafting)}: {crafting.count} in {crafting.elapsed}ms\n");
-					stringBuilder.Append($"   {nameof(appeals)}: {appeals.count} in {appeals.elapsed}ms\n");
-                    stringBuilder.Append($"   {nameof(npcs)}: {npcs.count} in {npcs.elapsed}ms\n");
-                    stringBuilder.Append($" {nameof(zoneXpItems)}: {zoneXpItems.count} in {zoneXpItems.elapsed}ms\n");
-                    stringBuilder.Append($" {nameof(accountAssistanceCrafting)}: {accountAssistanceCrafting.count} in {accountAssistanceCrafting.elapsed}ms\n");
-                    stringBuilder.Append($" {nameof(itemDataCache)}: {itemDataCache.count} in {itemDataCache.elapsed}ms\n");
-                    stringBuilder.Append($" {nameof(eloMatchups)}: {eloMatchups.count} in {eloMatchups.elapsed}ms");
+					(int count, long elapsed) players = (0, 0);
+					(int count, long elapsed) keepDoors = (0, 0);
+					(int count, long elapsed) guilds = (0, 0);
+					(int count, long elapsed) boats = (0, 0);
+					(int count, long elapsed) factions = (0, 0);
+					(int count, long elapsed) accountAssistanceCrafting = (0, 0);
+					(int count, long elapsed) npcs = (0, 0);
+					(int count, long elapsed) crafting = (0, 0);
+					(int count, long elapsed) appeals = (0, 0);
+					(int count, long elapsed) zoneXpItems = (0, 0);
+					(int count, long elapsed) itemDataCache = (0, 0);
+					(int count, long elapsed) eloMatchups = (0, 0);
 
-                    if (log.IsInfoEnabled)
+					if (m_database != null)
+					{
+						Thread.CurrentThread.Priority = ThreadPriority.Lowest;
+						Save(ClientService.Instance.SavePlayers, ref players);
+						Save(DoorMgr.SaveKeepDoors, ref keepDoors);
+						Save(GuildMgr.SaveAllGuilds, ref guilds);
+						Save(BoatMgr.SaveAllBoats, ref boats);
+						Save(FactionMgr.SaveAllAggroToFaction, ref factions);
+						Save(AccountAssistanceCraftingManager.Instance.SaveDirtyAccounts, ref accountAssistanceCrafting);
+						Save(NpcMgr.SaveNPCs, ref npcs);
+						// Save(CraftingProgressMgr.Save, ref crafting); [BT] Unused.
+						Save(AppealMgr.Save, ref appeals);
+						Save(ExplorationKillItem.SavePendingTemplates, ref zoneXpItems);
+						Save(EloRatingService.SaveClassMatchups, ref eloMatchups);
+					}
+
+					startTick = MonotonicTime.NowMs - startTick;
+
+					if (log.IsInfoEnabled)
+					{
+						StringBuilder stringBuilder = new();
+						stringBuilder.Append($"Saving completed in {startTick}ms\n");
+						stringBuilder.Append($"   {nameof(players)}: {players.count} in {players.elapsed}ms\n");
+						stringBuilder.Append($" {nameof(keepDoors)}: {keepDoors.count} in {keepDoors.elapsed}ms\n");
+						stringBuilder.Append($"    {nameof(guilds)}: {guilds.count} in {guilds.elapsed}ms\n");
+						stringBuilder.Append($"     {nameof(boats)}: {boats.count} in {boats.elapsed}ms\n");
+						stringBuilder.Append($"  {nameof(factions)}: {factions.count} in {factions.elapsed}ms\n");
+						stringBuilder.Append($"  {nameof(crafting)}: {crafting.count} in {crafting.elapsed}ms\n");
+						stringBuilder.Append($"   {nameof(appeals)}: {appeals.count} in {appeals.elapsed}ms\n");
+						stringBuilder.Append($"   {nameof(npcs)}: {npcs.count} in {npcs.elapsed}ms\n");
+						stringBuilder.Append($" {nameof(zoneXpItems)}: {zoneXpItems.count} in {zoneXpItems.elapsed}ms\n");
+						stringBuilder.Append($" {nameof(accountAssistanceCrafting)}: {accountAssistanceCrafting.count} in {accountAssistanceCrafting.elapsed}ms\n");
+						stringBuilder.Append($" {nameof(itemDataCache)}: {itemDataCache.count} in {itemDataCache.elapsed}ms\n");
+						stringBuilder.Append($" {nameof(eloMatchups)}: {eloMatchups.count} in {eloMatchups.elapsed}ms");
 						log.Info(stringBuilder.ToString());
+					}
 				}
-			}
-			catch (Exception e)
-			{
-				if (log.IsErrorEnabled)
-					log.Error("SaveTimerProc", e);
-			}
-			finally
-			{
-				m_timer?.Change(SaveInterval * MINUTE_CONV, Timeout.Infinite);
-				Thread.CurrentThread.Priority = oldPriority;
+				catch (Exception e)
+				{
+					if (log.IsErrorEnabled)
+						log.Error("SaveTimerProc", e);
+				}
+				finally
+				{
+					Thread.CurrentThread.Priority = oldPriority;
+					m_timer?.Change(SaveInterval * MINUTE_CONV, Timeout.Infinite);
+				}
 			}
 
 			static void Save(Func<int> save, ref (int count, long elapsed) result)

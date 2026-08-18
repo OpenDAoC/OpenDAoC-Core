@@ -3,11 +3,13 @@ using System.Collections;
 using System.IO;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using DOL.Database;
 using DOL.GameServerConsole;
 using DOL.GS;
 using DOL.GS.ServerProperties;
+using DOL.GS.Versioning;
 
 namespace DOL.DOLServer.Actions
 {
@@ -98,10 +100,20 @@ namespace DOL.DOLServer.Actions
             using var s = conn;
             try
             {
-                using var reader = new StreamReader(new NetworkStream(s));
+                using var network = new NetworkStream(s);
+                using var reader = new StreamReader(network, leaveOpen: true);
                 string line;
                 while ((line = await reader.ReadLineAsync()) != null)
                 {
+                    if (VersionProtocol.IsRequest(line))
+                    {
+                        // Internal protocol: exactly one newline-delimited request and one
+                        // newline-delimited JSON response, followed by connection close.
+                        using var writer = new StreamWriter(network, leaveOpen: true) { AutoFlush = true };
+                        await writer.WriteAsync(VersionProtocol.CreateResponse(ApplicationVersion.Value));
+                        return;
+                    }
+
                     if (line.Length > 0)
                         ProcessCommand(line);
                 }
@@ -160,13 +172,28 @@ namespace DOL.DOLServer.Actions
             }
 
 
+            // Ctrl-C used to be handled by the web host's console lifetime, which owned the blocking call.
+            Console.CancelKeyPress += static (_, e) =>
+            {
+                e.Cancel = true;
+                GameServer.Instance?.Stop();
+            };
+
             bool run = true;
 
             while (run)
             {
                 string line = Console.ReadLine();
 
-                if (string.IsNullOrEmpty(line))
+                if (line is null)
+                {
+                    // Service deployments may redirect stdin to /dev/null. Back off on EOF instead of
+                    // spinning continuously, while still allowing input to resume if it becomes available.
+                    Thread.Sleep(1000);
+                    continue;
+                }
+
+                if (line.Length == 0)
                     continue;
 
                 switch (line.ToLower())

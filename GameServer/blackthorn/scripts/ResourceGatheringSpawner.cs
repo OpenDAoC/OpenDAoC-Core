@@ -17,6 +17,8 @@ namespace DOL.GS.Scripts
         private const int DefaultKeepMinDistance = 3001;
         private const int DefaultMinDistance = 180;
         private const int KeepExclusionRadius = 3000;
+        private const int MaxReforgeNodeHeightAboveAnchor = 200;
+        private const int MaxReforgePlacementAttempts = 10;
         private const int PlacementAttempts = 30;
         private static readonly HashSet<int> KeepReforgeResourceZoneIds = new()
         {
@@ -198,14 +200,14 @@ namespace DOL.GS.Scripts
             if (anchor == null || anchor.CurrentRegionID <= 0)
                 return null;
 
-            for (int attempt = 0; attempt < PlacementAttempts; attempt++)
+            for (int attempt = 0; attempt < MaxReforgePlacementAttempts; attempt++)
             {
                 int distance = Util.Random(DefaultMinDistance, Math.Max(DefaultMinDistance, radius));
                 int angle = Util.Random(0, 359);
                 double radians = angle * Math.PI / 180d;
 
                 ResourceGatheringNode node = new();
-                node.Configure(kind, tier, 1, GetYieldMax(kind), respawnMinSeconds, respawnMaxSeconds);
+                node.Configure(kind, tier, 2, 3, respawnMinSeconds, respawnMaxSeconds);
                 node.X = anchor.X + (int)(Math.Cos(radians) * distance);
                 node.Y = anchor.Y + (int)(Math.Sin(radians) * distance);
                 node.Z = anchor.Z;
@@ -214,6 +216,9 @@ namespace DOL.GS.Scripts
                 node.Realm = eRealm.None;
                 node.LoadedFromScript = false;
                 node.SnapToGround(anchor.Z);
+
+                if (node.Z > anchor.Z + MaxReforgeNodeHeightAboveAnchor)
+                    continue;
 
                 if (!IsWithinKeepExclusion(node))
                     return node;
@@ -242,7 +247,7 @@ namespace DOL.GS.Scripts
             for (int attempt = 0; attempt < PlacementAttempts; attempt++)
             {
                 ResourceGatheringNode node = new();
-                node.Configure(kind, tier, 1, GetYieldMax(kind), respawnMinSeconds, respawnMaxSeconds);
+                node.Configure(kind, tier, 2, 3, respawnMinSeconds, respawnMaxSeconds);
                 node.X = zone.XOffset + Util.Random(512, Math.Max(512, zone.Width - 512));
                 node.Y = zone.YOffset + Util.Random(512, Math.Max(512, zone.Height - 512));
                 node.Z = Math.Max(0, zone.Waterlevel + 64);
@@ -289,9 +294,15 @@ namespace DOL.GS.Scripts
         {
             return anchors
                 .Where(anchor => anchor.CurrentRegionID == node.CurrentRegionID)
-                .Where(anchor => node.GetDistanceTo(anchor) <= KeepReforgeResourceAnchor.ResourceSpawnRadius)
+                .Where(anchor => IsValidReforgeNodePlacement(node, anchor))
                 .OrderBy(anchor => node.GetDistanceTo(anchor))
                 .FirstOrDefault();
+        }
+
+        private static bool IsValidReforgeNodePlacement(ResourceGatheringNode node, KeepReforgeResourceAnchor anchor)
+        {
+            return node.Z <= anchor.Z + MaxReforgeNodeHeightAboveAnchor
+                && node.GetDistanceTo(anchor) <= KeepReforgeResourceAnchor.ResourceSpawnRadius;
         }
 
         private static bool IsKeepReforgeResourceZone(Zone zone)
@@ -313,22 +324,7 @@ namespace DOL.GS.Scripts
         {
             return zone != null
                 && (FrontierPortalService.IsPrimaryZone(zone)
-                    || FrontierPortalService.IsSecondaryZone(zone)
-                    || IsKnownActivePortalZone(zone));
-        }
-
-        private static bool IsKnownActivePortalZone(Zone zone)
-        {
-            return zone.ID switch
-            {
-                15 or 178 => FrontierPortalService.AlbPrimaryActive || FrontierPortalService.AlbSecondaryActive,
-                14 or 177 => FrontierPortalService.AlbSecondaryActive,
-                115 or 167 => FrontierPortalService.MidPrimaryActive || FrontierPortalService.MidSecondaryActive,
-                113 or 168 => FrontierPortalService.MidSecondaryActive,
-                214 or 171 => FrontierPortalService.HibPrimaryActive || FrontierPortalService.HibSecondaryActive,
-                212 or 172 => FrontierPortalService.HibSecondaryActive,
-                _ => false,
-            };
+                    || FrontierPortalService.IsSecondaryZone(zone));
         }
 
         public static ResourceGatheringNode CreateNodeNearMob(GameNPC mob, ResourceGatheringKind kind, int tier, int radius = DefaultSpawnRadius, int respawnMinSeconds = 300, int respawnMaxSeconds = 1800)
@@ -343,7 +339,7 @@ namespace DOL.GS.Scripts
                 double radians = angle * Math.PI / 180d;
 
                 ResourceGatheringNode node = new();
-                node.Configure(kind, tier, 1, GetYieldMax(kind), respawnMinSeconds, respawnMaxSeconds);
+                node.Configure(kind, tier, 2, 3, respawnMinSeconds, respawnMaxSeconds);
                 node.X = mob.X + (int)(Math.Cos(radians) * distance);
                 node.Y = mob.Y + (int)(Math.Sin(radians) * distance);
                 node.Z = mob.Z;
@@ -372,7 +368,7 @@ namespace DOL.GS.Scripts
                 double radians = angle * Math.PI / 180d;
 
                 ResourceGatheringNode node = new();
-                node.Configure(kind, tier, 1, GetYieldMax(kind), respawnMinSeconds, respawnMaxSeconds);
+                node.Configure(kind, tier, 2, 3, respawnMinSeconds, respawnMaxSeconds);
                 node.BindToKeep(keep.KeepID, keep.Name);
                 node.X = keep.X + (int)(Math.Cos(radians) * distance);
                 node.Y = keep.Y + (int)(Math.Sin(radians) * distance);
@@ -434,16 +430,5 @@ namespace DOL.GS.Scripts
             return Math.Clamp((mob.Level - 1) / 5, 0, 9);
         }
 
-        private static int GetYieldMax(ResourceGatheringKind kind)
-        {
-            return kind switch
-            {
-                ResourceGatheringKind.Ore => 2,
-                ResourceGatheringKind.Wood => 3,
-                ResourceGatheringKind.Leather => 2,
-                ResourceGatheringKind.Herb => 3,
-                _ => 2
-            };
-        }
     }
 }

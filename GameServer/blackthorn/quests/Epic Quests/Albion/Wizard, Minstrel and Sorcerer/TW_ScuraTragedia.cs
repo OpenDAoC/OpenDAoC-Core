@@ -1,4 +1,4 @@
-﻿using Discord;
+using Discord;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
@@ -32,12 +32,8 @@ namespace Blackthorn.GS
         private static SummoningCircleArea summoningCircle = null;
 
         //Traveler's Way -- Scura Tragedia
-        public Quest_TW_ScuraTragedia(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
 
-        }
-        public Quest_TW_ScuraTragedia(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+public Quest_TW_ScuraTragedia(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
 
@@ -97,7 +93,7 @@ namespace Blackthorn.GS
             bool hasCompletedWisdom = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
-                if (q.Name == "Wisdom (Epic 2)" || (q is DQRewardQ dq && dq.ID == 8004))
+                if (q.Name == "Wisdom (Epic 2)" || (q is PlayerRewardQuestProgress dq && dq.ID == 8004))
                 {
                     hasCompletedWisdom = true;
                     return giver.Name == "Master Vismer" && giver is GameNPC;
@@ -143,7 +139,7 @@ namespace Blackthorn.GS
     {
         private const int SALISBURY_REGION = 239;
 
-        public SummoningCircleArea()
+        public SummoningCircleArea() : base(new NPCAreaBrain { AggroRange = 400 })
         {
             this.Name = "Ancient Summoning Circle";
             this.GuildName = "Mystical Area";
@@ -162,22 +158,10 @@ namespace Blackthorn.GS
 
         public override bool AddToWorld()
         {
-            bool added = base.AddToWorld();
-            if (added)
-            {
-                // Set up the NPCAreaBrain with appropriate range
-                if (Brain is NPCAreaBrain areaBrain)
-                {
-                    areaBrain.AggroRange = 400;
-                }
-                else
-                {
-                    NPCAreaBrain brain = new NPCAreaBrain();
-                    brain.AggroRange = 400;
-                    SetOwnBrain(brain);
-                }
-            }
-            return added;
+            if (Brain is NPCAreaBrain areaBrain)
+                areaBrain.AggroRange = 400;
+
+            return base.AddToWorld();
         }
 
         public override bool IsVisibleTo(GameObject checkObject)

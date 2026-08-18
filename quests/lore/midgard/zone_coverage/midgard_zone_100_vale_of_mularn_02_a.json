@@ -1,0 +1,31 @@
+{
+  "id": "midgard_zone_100_vale_of_mularn_02_a",
+  "name": "Lynx-Marks in the Snow",
+  "category": "bt_lore",
+  "realm": 2,
+  "storytext": "The snow beyond Mularn is marked by young lynx, while huldu lurkers have begun following the same trail back toward the Vale. Snarrf says the beasts are not marching together, but they are learning the same answer: anything unguarded may be taken.",
+  "summary": "Break the lynx trail and the huldu ambushes spreading through Mularn's snow.",
+  "acceptText": "Snarrf asks you to cut across the tracks before a hunting path becomes a road for raiders.",
+  "finishText": "The tracks no longer converge on Mularn. The snow keeps its secrets, but not the claim that everything unguarded belongs to the hunter.",
+  "minLevel": 0,
+  "maxLevel": 7,
+  "recommendedLevel": 2,
+  "moneyReward": 35,
+  "expReward": 0,
+  "repeatable": false,
+  "startNpcIds": ["b08472f3-55b5-424b-a6fe-8d911aa8fa98"],
+  "startNpcNames": ["Snarrf"],
+  "metadata": {
+    "chain": "Mularn Lynx Trail",
+    "chapterRole": "predatory pressure",
+    "checklistKey": "midgard_zone_100_vale_of_mularn_02_a",
+    "experienceBrief": "Player fantasy: read a winter trail before it becomes a raid. Hook: young lynx tracks and huldu movement are converging. Gameplay promise: break two related pressures before they become one route. Reveal: the threat is not alliance but a shared lesson about taking. Payoff: the snow's trail turns away from Mularn.",
+    "dbAnchors": "Production MariaDB verified: Vale of Mularn ZoneID=100, RegionID=240, Realm=2, InGame=1; Snarrf Mob_ID=b08472f3-55b5-424b-a6fe-8d911aa8fa98, ClassType=DOL.GS.GameNPC, Realm=2, coordinates 774875,752936; huldu lurker Realm=0, Flags=0, level 2, population 16 and young lynx Realm=0, Flags=0, level 2, population 39 within the Zone 100 validation bounds X=768000-832000, Y=672000-736000."
+  },
+  "steps": [
+    {"stepId": "midgard-zone-100-02-a-lynx", "order": 1, "type": "kill_enemies", "description": "Break three young lynx hunting the snowline toward Mularn.", "targetCount": 3, "mobName": "young lynx"},
+    {"stepId": "midgard-zone-100-02-a-lurkers", "order": 2, "type": "kill_enemies", "description": "Drive back four huldu lurkers following the same trail.", "targetCount": 4, "mobName": "huldu lurker", "triggerResults": [{"type": "SendMessage", "data": "CT_Important", "data2": "The tracks separate and fade. Whatever taught the snow that weakness may be taken has lost this trail."}]}
+  ],
+  "rewardForLevelXp": 21,
+  "optionalRewardItemIds": ["BT_Shadowgloom_Girdle235", "Bronze_Kobold_Forged_Sword", "BT_Whispersteel_Blade833", "dbe_603769", "Bronze_Torn_Cap", "dbe_953999"]
+}

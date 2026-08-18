@@ -15,7 +15,7 @@ namespace DOL.GS
 
         private const int PLAYER_KILL_CONTRIBUTION = 10;
         private const int LORD_KILL_CONTRIBUTION = 50;
-        private const int GUARD_KILL_CONTRIBUTION = 3;
+        private const int GUARD_KILL_CONTRIBUTION = 5;
         private const int MOB_KILL_CONTRIBUTION = 2;
         private const int WALL_REPAIR_CONTRIBUTION = 10;
 
@@ -59,7 +59,6 @@ namespace DOL.GS
             if (lastAwardTick + TICK_INTERVAL <= GameLoop.GameLoopTime)
             {
                 Debug($"ParticipationService trying to reward");
-                //Console.WriteLine($"PROCESSING PARTICIPATION AWARDS");
                 // List<Participant> list = EntityManager.UpdateAndGetAll<Participant>(EntityManager.EntityType.Participant, out int lastValidIndex);
 
                 List<BTPlayer> list = ClientService.Instance.GetPlayers().Where(a => a.CurrentZone != null && a.CurrentZone.ID == 299).Select(a => a as BTPlayer).ToList();
@@ -183,7 +182,6 @@ namespace DOL.GS
 
         private static void AddPlayerParticipation(ThidParticipant part, eParticipationType partType)
         {
-            //Console.WriteLine($"Calculating participation for {part.Participator.Name} for type {partType} | totalEffort before {part.TotalEffort}");
             int before = part.TotalEffort;
             switch (partType)
             {
@@ -272,7 +270,6 @@ namespace DOL.GS
                     break;
             }
             
-            //Console.WriteLine($"calculate value for {currentKills} previous kills of {type}: {value}");
 
             return Math.Max(0, value);
         }
@@ -306,6 +303,30 @@ namespace DOL.GS
         public static void PlayerKillsMob(BTPlayer killer)
         { 
             AddPlayerParticipation(killer.ThidParticipant, eParticipationType.Mob);
+        }
+
+        public static void PlayerKillsNamedMob(BTPlayer killer, int points)
+        {
+            if (killer == null || killer.CurrentZone?.ID != 299 || points <= 0)
+                return;
+
+            ThidParticipant participant = killer.ThidParticipant;
+            int before = participant.TotalEffort;
+            participant.TotalEffort = Math.Min(100, before + points);
+            int gained = participant.TotalEffort - before;
+            if (gained <= 0)
+                return;
+
+            participant.Participator.Out.SendMessage($"Your war efforts have been rewarded with {gained} contribution points.\nYou now have a total of {participant.TotalEffort} contribution points.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            if (participant.Participator is BTPlayer btPlayer && btPlayer.WebSocket != null)
+                btPlayer.WebSocket.SendPlayerInfo();
+
+            if (killer.Settings != null)
+            {
+                killer.Settings.ThidTotalEffort = participant.TotalEffort;
+                killer.Settings.LastThidUpdate = DateTime.UtcNow;
+                killer.Settings.Dirty = true;
+            }
         }
 
         public static void DiesToPlayer(BTPlayer deadGuy)

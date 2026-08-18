@@ -4094,7 +4094,6 @@ namespace DOL.GS
                 int utiScaleAttempts = 25;
                 while (GetTotalUtility() < chosenUtil && numAttempts < utiScaleAttempts)
                 {
-                    //Console.WriteLine($"Increasing from {GetTotalUtility()} util to {chosenUtil} {numAttempts}/{utiScaleAttempts}");
                     //find highest utility line on the item
                     worstline = GetLowestUtilitySingleLine();
                     numAttempts++;

@@ -6,12 +6,14 @@ using System.Threading.Tasks;
 using System.Linq;
 using Blackthorn.GS;
 using DOL.GS;
+using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS.API.Realtime
 {
     public sealed class LauncherHub : Hub<ILauncherHubClient>
     {
+        private const string MiniMenuToggleHiddenMessage = "To re-open Blackthorn's Mini Menu at any time, use the /bto command";
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public override async Task OnConnectedAsync()
@@ -26,8 +28,23 @@ namespace DOL.GS.API.Realtime
 
             LauncherHubConnectionStore.AddConnection(claims.AccountName, token, Context.ConnectionId);
             log.Info($"SignalR launcher connected: account='{claims.AccountName}', connection='{Context.ConnectionId}', userAgent='{Context.GetHttpContext()?.Request?.Headers["User-Agent"].ToString()}', remoteIp='{Context.GetHttpContext()?.Connection?.RemoteIpAddress}', totalConnections={LauncherHubConnectionStore.CountConnections()}");
-            LauncherQueueService.Instance.NotifyLauncherConnected(claims.AccountName, token);
+            LauncherQueueService.Instance.NotifyLauncherConnected(claims.AccountName, token, claims.PrivLevel);
             await base.OnConnectedAsync();
+        }
+
+        public async Task RefreshQueueState()
+        {
+            string token = ResolveToken();
+            if (string.IsNullOrWhiteSpace(token) ||
+                !BlackthornWebSocket.TryGetCurrentTokenClaims(token, out BlackthornJwtClaims claims))
+            {
+                log.Warn($"SignalR queue refresh rejected because token resolution failed for connection '{Context.ConnectionId}'");
+                return;
+            }
+
+            LauncherHubConnectionStore.AddConnection(claims.AccountName, token, Context.ConnectionId);
+            QueueStateUpdateMessage snapshot = LauncherQueueService.Instance.RefreshLauncherQueueState(claims.AccountName, token);
+            await Clients.Caller.QueueStateUpdated(snapshot);
         }
 
         public override async Task OnDisconnectedAsync(Exception exception)
@@ -155,6 +172,37 @@ namespace DOL.GS.API.Realtime
 
             log.Info($"SignalR window state update: connection='{Context.ConnectionId}', window='{request.WindowName}', isOpen={request.IsOpen}");
             LauncherHubConnectionStore.SetWindowOpen(Context.ConnectionId, request.WindowName, request.IsOpen);
+
+            if (request.IsOpen &&
+                IsMapWindow(request.WindowName) &&
+                BlackthornWebSocket.GetPlayerFromToken(token) is BTPlayer player &&
+                player.WebSocket != null)
+            {
+                player.WebSocket.SendAllMapObjects();
+            }
+
+            return Task.CompletedTask;
+        }
+
+        private static bool IsMapWindow(string windowName)
+        {
+            string normalizedWindowName = windowName?.Trim();
+            return string.Equals(normalizedWindowName, "Map", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(normalizedWindowName, "RealmWarMap", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public Task NotifyMiniMenuToggleHidden()
+        {
+            string token = ResolveToken();
+            if (string.IsNullOrWhiteSpace(token) ||
+                !BlackthornWebSocket.TokenXPlayer.TryGetValue(token, out BTPlayer player) ||
+                player == null)
+            {
+                log.Warn($"SignalR mini menu hide reminder rejected because token/player resolution failed for connection '{Context.ConnectionId}'");
+                return Task.CompletedTask;
+            }
+
+            player.Out.SendMessage(MiniMenuToggleHiddenMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return Task.CompletedTask;
         }
 

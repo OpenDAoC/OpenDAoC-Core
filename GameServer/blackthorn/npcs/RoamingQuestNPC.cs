@@ -47,7 +47,7 @@ namespace Blackthorn.GS
         {
             try
             {
-                DQRewardQ generated = await InFieldQuestGen.Instance.GenerateQuestForNPC(this);
+                RewardQuestTemplate generated = await InFieldQuestGen.Instance.GenerateQuestForNPC(this);
                 if (generated == null)
                 {
                     log.Warn($"Invisible quest starter NPC {Name} was added to world but no valid quest could be generated.");
@@ -79,8 +79,8 @@ namespace Blackthorn.GS
                 return;
             }
 
-            List<DQRewardQ> npcAreaQuests = DQRewardQList
-                .Where(q => q is AreaQuest)
+            List<RewardQuestTemplate> npcAreaQuests = RewardQuestTemplates
+                .Where(GetQuests.IsAreaQuest)
                 .ToList();
 
             if (npcAreaQuests.Count == 0)
@@ -91,16 +91,16 @@ namespace Blackthorn.GS
             int grantedCount = 0;
             int reactivatedCount = 0;
 
-            foreach (DQRewardQ questTemplate in npcAreaQuests)
+            foreach (RewardQuestTemplate questTemplate in npcAreaQuests)
             {
                 if (questTemplate == null)
                 {
                     continue;
                 }
 
-                DQRewardQ existingQuest = player.QuestList.Keys
-                    .OfType<DQRewardQ>()
-                    .FirstOrDefault(q => DQRewardQ.IsSameQuestIdentity(q, questTemplate));
+                PlayerRewardQuestProgress existingQuest = player.QuestList.Keys
+                    .OfType<PlayerRewardQuestProgress>()
+                    .FirstOrDefault(q => PlayerRewardQuestProgress.IsSameQuestIdentity(q, questTemplate));
 
                 if (existingQuest is AreaQuest existingAreaQuest)
                 {
@@ -116,9 +116,9 @@ namespace Blackthorn.GS
 
                 player.GiveQuest(questTemplate, isSilent: true);
 
-                DQRewardQ grantedQuest = player.QuestList.Keys
-                    .OfType<DQRewardQ>()
-                    .FirstOrDefault(q => DQRewardQ.IsSameQuestIdentity(q, questTemplate));
+                PlayerRewardQuestProgress grantedQuest = player.QuestList.Keys
+                    .OfType<PlayerRewardQuestProgress>()
+                    .FirstOrDefault(q => PlayerRewardQuestProgress.IsSameQuestIdentity(q, questTemplate));
 
                 if (grantedQuest is AreaQuest grantedAreaQuest)
                 {
@@ -146,7 +146,7 @@ namespace Blackthorn.GS
             base.OnLeaveArea(player);
         }
 
-        public void OnQuestAccepted(GamePlayer player, DOL.GS.Quests.DQRewardQ quest)
+        public void OnQuestAccepted(GamePlayer player, RewardQuestTemplate quest)
         {
             // Keep the original generation-based expiry. Only set fallback if missing.
             if (quest.DBDataQuest != null)

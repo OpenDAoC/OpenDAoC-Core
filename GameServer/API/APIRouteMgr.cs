@@ -124,7 +124,7 @@ namespace DOL.GS.API
         {
             Func<HttpContext, Task> handlerFunc = async (context) =>
             {
-                Stopwatch stopwatch = Stopwatch.StartNew();
+                long diagnosticsStartTimestamp = Diagnostics.IsPerfCountersEnabled ? Stopwatch.GetTimestamp() : 0;
 
                 try
                 {
@@ -169,8 +169,8 @@ namespace DOL.GS.API
                 }
                 finally
                 {
-                    stopwatch.Stop();
-                    Diagnostics.RecordApiRequest(routeInfo.Route, stopwatch.Elapsed.TotalMilliseconds);
+                    if (diagnosticsStartTimestamp != 0)
+                        Diagnostics.RecordApiRequest(routeInfo.Route, Stopwatch.GetElapsedTime(diagnosticsStartTimestamp).TotalMilliseconds);
                 }
             };
 

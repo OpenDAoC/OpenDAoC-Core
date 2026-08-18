@@ -30,15 +30,26 @@ namespace DOL.GS.PacketHandler.Client.v168
 						HouseMgr.BuyHousingItem(client.Player, item_slot, item_count, (eMerchantWindowType)menu_id);
 						break;
 					}
-				default:
+					default:
 					{
+						// A visible buyback window owns the request, even if the client
+						// target changed after the window was opened.
+						if (GameMerchant.TryHandleActiveBuybackPurchase(client.Player, item_slot, item_count))
+							break;
+
 						if (client.Player.TargetObject == null)
 							return;
 
 						//Forward the buy process to the merchant
 						if (client.Player.TargetObject is GameMerchant merchant)
 						{
-							//Let merchant choose what happens
+							// Buyback must be handled before merchant-specific purchase
+							// overrides. Those overrides may otherwise sell the catalogue
+							// item at the selected slot instead.
+							if (merchant.TryHandleBuybackPurchase(client.Player, item_slot, item_count))
+								break;
+
+							// Let merchant choose what happens for a normal purchase.
 							merchant.OnPlayerBuy(client.Player, item_slot, item_count);
 						}
 						else if (client.Player.TargetObject is GameGuardMerchant guardMerchant)

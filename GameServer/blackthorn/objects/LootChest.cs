@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Reflection; 
 using Discord;
 using DOL.Database;
@@ -9,8 +10,10 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.GS.Services;
+using DOL.GS.Scripts;
 using DOL.Language;
 using ECS.Debug;
+using OpenDAoC.Pathing;
 
 namespace DOL.GS
 {
@@ -18,16 +21,23 @@ namespace DOL.GS
     {
         private const int HiddenChestUnexploredSpawnChance = 25;
         private const int HiddenChestExploredSpawnChance = 5;
+        private const int HiddenChestMinimumMobLevel = 15;
         private const int HiddenChestKeyDropChance = 7;
         private const int HiddenChestLowLevelKeyDropChance = 20;
         private const int HiddenChestMobRadius = 12000;
         private const int HiddenChestMinimumMobRadius = 1500;
         private const int HiddenChestMinimumMobCount = 6;
+        private const ushort HiddenChestFriendlyNpcExclusionRadius = 1000;
         private const int HiddenChestLootChoices = 5;
+        private const int HiddenChestLootLevelTolerance = 5;
         private const double HiddenChestMaxLootUtility = 60;
         private const int HiddenChestEmptyPlayerRadius = 6000;
         private const int HiddenChestEmptyCheckInterval = 30000;
+        private const int HiddenChestEmptyDespawnDelay = 10 * 60 * 1000;
         private const int HiddenChestKeyPrice = 100;
+        private const float GroundSnapSearchUp = 4096f;
+        private const float GroundSnapSearchDown = 8192f;
+        private const float GroundSnapClosestRange = 8192f;
         private const double HiddenChestAoEDotKeyDropMultiplier = 0.2;
         private const double HiddenChestAoEDotMajorityDamagePercent = 0.5;
         private const string LootedPropertyPrefix = "loot_chest_looted_";
@@ -46,20 +56,27 @@ namespace DOL.GS
         {
             get
             {
-                string keySourceId = IsHiddenExplorationChest && !string.IsNullOrWhiteSpace(HiddenExploreKeySourceAreaId)
-                    ? HiddenExploreKeySourceAreaId
+                string keySourceId = IsHiddenExplorationChest && HiddenExploreKeyZoneId != 0
+                    ? $"zone_{HiddenExploreKeyZoneId}"
                     : InternalID;
 
                 return $"treasure_{keySourceId}_key";
             }
         }
 
-        private string KeyItemName => $"{Name} Key";
+        private string KeyItemName => IsHiddenExplorationChest && !string.IsNullOrWhiteSpace(HiddenExploreKeyZoneName)
+            ? $"{HiddenExploreKeyZoneName} Treasure Chest Key"
+            : $"{Name} Key";
         public bool IsHiddenExplorationChest { get; private set; }
         public string HiddenExploreKeySourceAreaId { get; private set; }
         public string HiddenExploreKeySourceAreaName { get; private set; }
+        public ushort HiddenExploreKeyZoneId { get; private set; }
+        public string HiddenExploreKeyZoneName { get; private set; }
         public List<DbItemTemplate> LootChoices { get; private set; } = new();
+        private readonly object _playerLootChoicesLock = new();
+        private readonly Dictionary<string, List<DbItemTemplate>> _playerLootChoices = new(StringComparer.OrdinalIgnoreCase);
         private ECSGameTimer _emptyAreaTimer;
+        private long _emptyAreaSince;
 
         public bool HasBeenLootedBy(BTPlayer player)
         {
@@ -178,20 +195,35 @@ namespace DOL.GS
                    template.PackageID?.Contains("pattern", StringComparison.OrdinalIgnoreCase) == true;
         }
 
-        private static List<DbItemTemplate> BuildNearbyLootChoices(GameNPC area, BTPlayer player)
+        private static bool IsChoiceLootForPlayer(DbItemTemplate template, BTPlayer player)
+        {
+            if (!IsChoiceLoot(template) || player == null)
+            {
+                return false;
+            }
+
+            if (Math.Abs(template.Level - player.Level) > HiddenChestLootLevelTolerance)
+            {
+                return false;
+            }
+
+            return BTUtils.IsItemGoodForPlayer(player, template);
+        }
+
+        private static List<DbItemTemplate> BuildNearbyLootChoices(GameObject origin, BTPlayer player)
         {
             Dictionary<string, DbItemTemplate> byId = new(StringComparer.OrdinalIgnoreCase);
 
-            foreach (GameNPC mob in area.GetNPCsInRadius(HiddenChestMobRadius))
+            foreach (GameNPC mob in origin.GetNPCsInRadius(HiddenChestMobRadius))
             {
                 if (mob == null || mob.Flags.HasFlag(GameNPC.eFlags.PEACE))
                 {
                     continue;
                 }
 
-                foreach (DbItemTemplate item in LootMgr.GetLoot(mob, player))
+                foreach (DbItemTemplate item in LootMgr.GetLoot(mob, player, includeKillTriggeredRewards: false))
                 {
-                    if (!IsChoiceLoot(item) ||
+                    if (!IsChoiceLootForPlayer(item, player) ||
                         string.IsNullOrWhiteSpace(item.Id_nb) ||
                         GetUtility(item) > HiddenChestMaxLootUtility)
                     {
@@ -213,6 +245,25 @@ namespace DOL.GS
             }
 
             return choices;
+        }
+
+        private List<DbItemTemplate> GetLootChoicesForPlayer(BTPlayer player)
+        {
+            if (!IsHiddenExplorationChest || player == null || string.IsNullOrWhiteSpace(player.InternalID))
+            {
+                return LootChoices;
+            }
+
+            lock (_playerLootChoicesLock)
+            {
+                if (!_playerLootChoices.TryGetValue(player.InternalID, out List<DbItemTemplate> choices))
+                {
+                    choices = BuildNearbyLootChoices(this, player);
+                    _playerLootChoices[player.InternalID] = choices;
+                }
+
+                return choices;
+            }
         }
 
         private static bool HasLootChestInArea(ExplorationAreaControllerNPC area)
@@ -253,6 +304,24 @@ namespace DOL.GS
             }
 
             return mobs;
+        }
+
+        private static bool HasFriendlyNpcNearby(GameNPC area)
+        {
+            if (area == null)
+            {
+                return false;
+            }
+
+            foreach (GameNPC npc in area.GetNPCsInRadius(HiddenChestFriendlyNpcExclusionRadius))
+            {
+                if (npc != null && npc.Realm != eRealm.None)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsInactiveHiddenChest(LootChest chest)
@@ -545,6 +614,25 @@ namespace DOL.GS
                 return false;
             }
 
+            if (area is global::Blackthorn.GS.NPCArea_TownInfluence)
+            {
+                message = "Hidden loot chests do not spawn in towns.";
+                return false;
+            }
+
+            Zone zone = area.CurrentZone;
+            if (zone == null)
+            {
+                message = "No valid zone found for the exploration area.";
+                return false;
+            }
+
+            if (HasFriendlyNpcNearby(area))
+            {
+                message = $"Hidden loot chests do not spawn within {HiddenChestFriendlyNpcExclusionRadius} range of friendly NPCs.";
+                return false;
+            }
+
             if (!force && !Util.Chance(spawnChance))
             {
                 message = "The hidden chest spawn roll failed.";
@@ -558,6 +646,12 @@ namespace DOL.GS
                 return false;
             }
 
+            if (!nearbySourceMobs.Exists(mob => mob.Level >= HiddenChestMinimumMobLevel))
+            {
+                message = $"{area.Name} needs at least one level {HiddenChestMinimumMobLevel}+ creature nearby to hide a loot chest.";
+                return false;
+            }
+
             if (HasLootChestInArea(area))
             {
                 message = $"A loot chest already exists in {area.Name}.";
@@ -567,13 +661,6 @@ namespace DOL.GS
             if (HasActiveHiddenChestForArea(area, player))
             {
                 message = $"A hidden loot chest already exists for {area.Name}.";
-                return false;
-            }
-
-            List<DbItemTemplate> lootChoices = BuildNearbyLootChoices(area, player);
-            if (lootChoices.Count == 0)
-            {
-                message = $"No nearby monster loot choices were found for {area.Name}.";
                 return false;
             }
 
@@ -591,8 +678,10 @@ namespace DOL.GS
                 IsHiddenExplorationChest = true,
                 HiddenExploreKeySourceAreaId = area.InternalID,
                 HiddenExploreKeySourceAreaName = area.Name,
-                LootChoices = lootChoices
+                HiddenExploreKeyZoneId = zone.ID,
+                HiddenExploreKeyZoneName = zone.Description
             };
+            chest.SnapToGround(area.Z);
 
             lock (HiddenChestRegistryLock)
             {
@@ -613,6 +702,30 @@ namespace DOL.GS
                 spawnedChest = chest;
                 return true;
             }
+        }
+
+        private void SnapToGround(int hintZ)
+        {
+            Zone zone = WorldMgr.GetRegion(CurrentRegionID)?.GetZone(X, Y);
+            if (zone == null || !zone.IsPathfindingEnabled)
+            {
+                return;
+            }
+
+            EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
+            Vector3 searchFrom = new(X, Y, hintZ + GroundSnapSearchUp);
+            Vector3? fixedPos = PathfindingProvider.Instance.GetFloorBeneath(zone, searchFrom, GroundSnapSearchDown, filters)
+                ?? PathfindingProvider.Instance.GetRoofAbove(zone, new Vector3(X, Y, hintZ), GroundSnapSearchUp, filters)
+                ?? PathfindingProvider.Instance.GetClosestPoint(zone, new Vector3(X, Y, hintZ), 32f, 32f, GroundSnapClosestRange, filters);
+
+            if (!fixedPos.HasValue)
+            {
+                return;
+            }
+
+            X = (int)Math.Round(fixedPos.Value.X);
+            Y = (int)Math.Round(fixedPos.Value.Y);
+            Z = (int)Math.Round(fixedPos.Value.Z);
         }
 
         public static DbItemTemplate TryGetKeyDropForMob(GameNPC mob, GameObject killer)
@@ -652,7 +765,7 @@ namespace DOL.GS
                     GameInventoryItem key = GameInventoryItem.Create(chest.keyItem);
                     if (recipient.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, key))
                     {
-                        recipient.Out.SendMessage($"{mob.Name} was carrying a key for the hidden chest near {chest.HiddenExploreKeySourceAreaName}.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+                        recipient.Out.SendMessage($"{mob.Name} was carrying a key for treasure chests in {chest.HiddenExploreKeyZoneName}.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
                     }
                     else
                     {
@@ -877,7 +990,9 @@ namespace DOL.GS
                     Id_nb = keyIdnb,
                     Model = 583,
                     Name = keyName,
-                    Description = $"Opens the {this.Name}!",
+                    Description = IsHiddenExplorationChest
+                        ? $"Opens every hidden treasure chest in {HiddenExploreKeyZoneName}!"
+                        : $"Opens the {this.Name}!",
                     PackageID = "Treasure_chest_keys",
                     Price = HiddenChestKeyPrice
 
@@ -887,9 +1002,13 @@ namespace DOL.GS
             }
             else
             {
-                if (keyItem.Name != keyName || keyItem.Price != HiddenChestKeyPrice)
+                string keyDescription = IsHiddenExplorationChest
+                    ? $"Opens every hidden treasure chest in {HiddenExploreKeyZoneName}!"
+                    : $"Opens the {this.Name}!";
+                if (keyItem.Name != keyName || keyItem.Description != keyDescription || keyItem.Price != HiddenChestKeyPrice)
                 {
                     keyItem.Name = keyName;
+                    keyItem.Description = keyDescription;
                     keyItem.Price = HiddenChestKeyPrice;
                     keyItem.Dirty = true;
                     GameServer.Database.SaveObject(keyItem);
@@ -920,6 +1039,7 @@ namespace DOL.GS
         private void StartEmptyAreaTimer()
         {
             StopEmptyAreaTimer();
+            _emptyAreaSince = 0;
             _emptyAreaTimer = new ECSGameTimer(this)
             {
                 Callback = new ECSGameTimer.ECSTimerCallback(CheckEmptyArea)
@@ -931,6 +1051,7 @@ namespace DOL.GS
         {
             _emptyAreaTimer?.Stop();
             _emptyAreaTimer = null;
+            _emptyAreaSince = 0;
         }
 
         private int CheckEmptyArea(ECSGameTimer timer)
@@ -944,8 +1065,21 @@ namespace DOL.GS
             {
                 if (player != null)
                 {
+                    _emptyAreaSince = 0;
                     return HiddenChestEmptyCheckInterval;
                 }
+            }
+
+            long now = GameLoop.GameLoopTime;
+            if (_emptyAreaSince == 0)
+            {
+                _emptyAreaSince = now;
+                return HiddenChestEmptyCheckInterval;
+            }
+
+            if (now - _emptyAreaSince < HiddenChestEmptyDespawnDelay)
+            {
+                return HiddenChestEmptyCheckInterval;
             }
 
             Delete();
@@ -954,16 +1088,16 @@ namespace DOL.GS
 
         public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {
-            Console.WriteLine($"ReceiveItem {item.Id_nb} v {keyItem.Id_nb}");
-             
-            Console.WriteLine($"tru");
-            if (item.Id_nb == keyItem.Id_nb)
+            bool isTreasureChestKey = item != null &&
+                (string.Equals(item.PackageID, "Treasure_chest_keys", StringComparison.OrdinalIgnoreCase) ||
+                 (item.Id_nb?.StartsWith("treasure_", StringComparison.OrdinalIgnoreCase) == true &&
+                  item.Id_nb.EndsWith("_key", StringComparison.OrdinalIgnoreCase)));
+
+            if (isTreasureChestKey && source is BTPlayer player)
             {
-                BTPlayer player = source as BTPlayer;
-                player.Inventory.RemoveItem(item);
-                controller.SayTo(player, $"Key");
-                return true;
-            } 
+                player.Out.SendMessage("Interact with the chest to use its key.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
             return false;
         }
 
@@ -992,29 +1126,27 @@ namespace DOL.GS
             {
                 OpenLootWindow(player);
                 /*
-                var qq = this.DataQuestList.FirstOrDefault();
+                var qq = RewardQuestTemplates.FirstOrDefault();
                 if (qq == null)
                 {
                     player.Out.SendMessage($"This chest has no loot!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return true;
                 }
-                var playerCompletedQuestIds = player.GetFinishedQuests().Where(A => A is DQRewardQ).Select(a => (a as DQRewardQ).ID).ToList();
-                bool completedQuests = this.DataQuestList.All(A => playerCompletedQuestIds.Contains(A.ID));
+                var playerCompletedQuestIds = player.GetFinishedQuests().Where(A => A is PlayerRewardQuestProgress).Select(a => (a as PlayerRewardQuestProgress).ID).ToList();
+                bool completedQuests = RewardQuestTemplates.All(A => playerCompletedQuestIds.Contains(A.ID));
 
                 
                  foreach (AbstractQuest q in this.GetFinishedQuests())
             {
-                if (q is DQRewardQ && (q as DQRewardQ).ID == quest.ID)
+                if (q is PlayerRewardQuestProgress && (q as PlayerRewardQuestProgress).ID == quest.ID)
                 
-                Console.WriteLine($"Has {this.DataQuestList.Count} Quests");
                 if (completedQuests)
                 {
                     player.Out.SendMessage($"You have already opened this chest!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return true;
                 }
-                foreach (var quest in DataQuestList)
+                foreach (var quest in RewardQuestTemplates)
                 {
-                    Console.WriteLine($"Completed {quest.Name} ? {player.HasFinishedQuest(quest)}");
                 }
                 return true;
                 if (player.LootObjectTimer != null)
@@ -1040,7 +1172,7 @@ namespace DOL.GS
         {
             bool locked = !HasKey(player);
             List<DbItemTemplate> choices = new();
-            foreach (DbItemTemplate template in LootChoices)
+            foreach (DbItemTemplate template in GetLootChoicesForPlayer(player))
             {
                 if (IsChoiceLoot(template))
                 {
@@ -1092,7 +1224,7 @@ namespace DOL.GS
             }
 
             DbItemTemplate selected = null;
-            foreach (DbItemTemplate lootChoice in LootChoices)
+            foreach (DbItemTemplate lootChoice in GetLootChoicesForPlayer(player))
             {
                 if (lootChoice != null && lootChoice.Id_nb == itemId)
                 {

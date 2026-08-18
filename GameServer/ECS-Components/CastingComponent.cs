@@ -20,6 +20,7 @@ namespace DOL.GS
 
         private const string ALREADY_CASTING_MESSAGE = "You are already casting a spell!";
         private const int NO_QUEUE_INPUT_BUFFER = 250; // 250ms is roughly equivalent to the delay between inputs imposed by the client.
+        private const int CHARM_INPUT_BUFFER = 250; // Minimum delay between two pulsing charm inputs, matching the delay between inputs imposed by the client.
 
         private readonly Queue<StartSkillRequest> _startSkillRequests = new(); // This isn't the actual spell queue. Also contains abilities.
         private readonly Queue<CastSpellRequest> _castSpellRequestPool = new();
@@ -30,7 +31,8 @@ namespace DOL.GS
 
         public GameLiving Owner { get; }
         public SpellHandler SpellHandler { get; protected set; }
-        public SpellHandler QueuedSpellHandler { get; private set; }
+        public virtual SpellHandler QueuedSpellHandler { get; protected set; }
+
         public ServiceObjectId ServiceObjectId { get; } = new(ServiceObjectType.CastingComponent);
         public bool IsCasting => SpellHandler != null; // May not be actually casting yet.
 
@@ -61,8 +63,17 @@ namespace DOL.GS
         {
             if (Owner.ObjectState is not eObjectState.Active)
             {
-                ServiceObjectStore.Remove(this);
+                Stop();
                 return;
+            }
+
+            // Only process up to count per tick to avoid infinite loops caused by some scripted NPCs able to call CastSpell recursively.
+            int count = _startSkillRequests.Count;
+
+            while (count-- > 0 && _startSkillRequests.TryDequeue(out StartSkillRequest startSkillRequest))
+            {
+                startSkillRequest.StartSkill();
+                startSkillRequest.ResetAndReturn();
             }
 
             SpellHandler?.Tick();
@@ -77,17 +88,15 @@ namespace DOL.GS
                     RequestCastSpell(pending.Spell2, pending.Line2);
             }
 
-            // Only process up to count per tick to avoid infinite loops caused by some scripted NPCs able to call CastSpell recursively.
-            int count = _startSkillRequests.Count;
-
-            while (count-- > 0 && _startSkillRequests.TryDequeue(out StartSkillRequest startSkillRequest))
+            if (SpellHandler != null)
             {
-                startSkillRequest.StartSkill();
-                startSkillRequest.ResetAndReturn();
+                SpellHandler.Tick();
+
+                if (SpellHandler?.CastState is eCastState.Casting or eCastState.CastingRetry)
+                    StartDuringCastLosCheck();
             }
 
-            if (SpellHandler == null && QueuedSpellHandler == null && _startSkillRequests.Count == 0 && _pendingDoublebindTick == 0)
-                ServiceObjectStore.Remove(this);
+            if (SpellHandler == null && QueuedSpellHandler == null && _startSkillRequests.Count == 0 && _pendingDoublebindTick == 0)                Stop();
         }
 
         public void HandleBinding(Skill skill, Skill skillLine)
@@ -139,16 +148,21 @@ namespace DOL.GS
                 bool bothHelpful = entry.Spell1.IsHelpful && spell.IsHelpful;
                 bool bothInstant = entry.Spell1.IsInstantCast && spell.IsInstantCast;
 
-                if (bothInstant && !bothHelpful)
+                if (bothHarmful)
                 {
-                    player.Out.SendMessage("Two instant spells can only be doublebound if both are defensive.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage("You cannot bind two offensive spells.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
-                if ((bothHarmful || bothHelpful) && !bothInstant)
+                if (bothHelpful && !bothInstant)
                 {
-                    string type = bothHarmful ? "offensive" : "defensive";
-                    player.Out.SendMessage($"You cannot bind two {type} spells unless both are instant cast.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    player.Out.SendMessage("Two defensive spells can only be doublebound if both are instant cast.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    return;
+                }
+
+                if (bothInstant && !bothHelpful)
+                {
+                    player.Out.SendMessage("When binding an offensive and a defensive spell, only one of them may be instant cast.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     return;
                 }
 
@@ -188,16 +202,6 @@ namespace DOL.GS
             // [BT] Stuff
             if (Owner is GamePlayer player)
             {
-                // Task 9.1: Auto-equip proper instrument when casting songs (ranged slot only)
-                if (spell.InstrumentRequirement != 0)
-                {
-                    if (!TryAutoEquipInstrument(player, spell.InstrumentRequirement))
-                    {
-                        // If we can't auto-equip the right instrument, let the normal spell casting flow handle the error
-                        // The CheckInstrument() method will provide the appropriate error message
-                    }
-                }
-
                 if (player.Bolstered && player.BolsterSpellMap != null && player.BolsterSpellMap.ContainsKey(spell.ID))
                 {
                     Spell bolsteredSpell = null;
@@ -213,6 +217,18 @@ namespace DOL.GS
                     if (player.Bolstered && player.BolsterType == EBolsterType.DownLevel && spell.Level > player.DownLevelTo)
                     {
                         player.Out.SendMessage($"{spell.Name} is too high level for you to cast, cancel your Level Downgrade effect first.", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+
+                        if (log.IsInfoEnabled)
+                        {
+                            string mapDump = player.BolsterSpellMap == null
+                                ? "<null>"
+                                : string.Join(", ", player.BolsterSpellMap.Select(kvp => $"{kvp.Key}->{kvp.Value?.ID}:{kvp.Value?.Name}(L{kvp.Value?.Level})"));
+
+                            log.Info($"[DownLevel] Blocked cast of '{spell.Name}' (ID {spell.ID}, Level {spell.Level}) for {player.Name} " +
+                                     $"(real level {player.Level}, DownLevelTo {player.DownLevelTo}). " +
+                                     $"BolsterSpellMap has {player.BolsterSpellMap?.Count ?? 0} entries: {mapDump}");
+                        }
+
                         return false;
                     }
                 }
@@ -236,16 +252,39 @@ namespace DOL.GS
             return null;
         }
 
-        public bool StartDuringCastLosCheck(GameLiving target)
+        private void StartDuringCastLosCheck()
         {
-            // Target check may appear redundant since CastingComponent is supposed to set LosChecker to null when no LoS check is required.
-            // But for player casted spells, the target is determined by SpellHandler.
-            if (SpellHandler.LosChecker == null || target == null || target == Owner)
-                return false;
+            if (_duringCastLosCheckListener.IsAlive)
+            {
+                if (_duringCastLosCheckListener.SpellHandler == SpellHandler)
+                    return;
+
+                _duringCastLosCheckListener.StopAndClear();
+            }
+
+            bool checkLos = false;
+
+            if (Owner is GameNPC)
+                checkLos = Properties.CHECK_LOS_DURING_NPC_CAST;
+            else if (Owner is GamePlayer)
+                checkLos = Properties.CHECK_LOS_DURING_PLAYER_CAST;
+
+            if (!checkLos || SpellHandler.LosChecker == null)
+            {
+                SpellHandler.HasLos = true;
+                return;
+            }
+
+            GameLiving target = SpellHandler.Target;
+
+            if (target == null || target == Owner)
+            {
+                SpellHandler.HasLos = true;
+                return;
+            }
 
             _duringCastLosCheckListener.SpellHandler = SpellHandler;
-            SpellHandler.LosChecker.Out.SendLosCheckRequest(Owner, target, _duringCastLosCheckListener);
-            return true;
+            _duringCastLosCheckListener.Start();
         }
 
         public bool StartEndOfCastLosCheck(GameLiving target, SpellHandler spellHandler)
@@ -291,14 +330,20 @@ namespace DOL.GS
             {
                 SpellHandler currentHandler = SpellHandler;
 
-                // Only focus spells may be interrupted by a doublebind.
                 if (currentHandler?.Spell.IsFocus == true && currentHandler.CastState is eCastState.Focusing)
-                    InterruptCasting(false);
-                else
                 {
-                    player?.Out.SendMessage("You cannot use doublebinds while casting.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    InterruptCasting(false);
+                }
+                else if (player != null
+                         && entry.Spell1 != null && entry.Spell2 != null
+                         && !entry.Spell1.IsInstantCast && !entry.Spell2.IsInstantCast)
+                {
+                    // Both spells have cast times — only one can be queued without clipping the other.
+                    QueueAppropriateDoublebindSpell(player, entry);
                     return;
                 }
+                // At least one spell is instant or only one spell is bound — safe to fall through.
+                // Instants fire immediately during casting; at most one cast-time spell gets queued.
             }
 
             if (entry.Spell1 != null)
@@ -310,6 +355,32 @@ namespace DOL.GS
                 _pendingDoublebindTick = GameLoop.GameLoopTime + 1;
                 ServiceObjectStore.Add(this);
             }
+        }
+
+        private void QueueAppropriateDoublebindSpell(GamePlayer player, DoublebindEntry entry)
+        {
+            GameLiving target = player.TargetObject as GameLiving;
+            bool targetIsEnemy = target != null && GameServer.ServerRules.IsAllowedToAttack(player, target, true);
+
+            Spell spell;
+            SpellLine line;
+
+            if (targetIsEnemy)
+            {
+                if (entry.Spell1.IsHarmful)
+                    (spell, line) = (entry.Spell1, entry.Line1);
+                else
+                    (spell, line) = (entry.Spell2, entry.Line2);
+            }
+            else
+            {
+                if (entry.Spell1.IsHelpful)
+                    (spell, line) = (entry.Spell1, entry.Line1);
+                else
+                    (spell, line) = (entry.Spell2, entry.Line2);
+            }
+
+            RequestCastSpell(spell, line);
         }
 
         public void ClearSequencesOnRespec()
@@ -339,7 +410,7 @@ namespace DOL.GS
                     ? $"{binding.Value.Spell1.Name} / {binding.Value.Spell2.Name}"
                     : binding.Value.Spell1.Name;
 
-                Spell spell = new SequenceSpell(name, 190000 + binding.Key, icon, 1, binding.Key);
+                Spell spell = new SequenceSpell(name, 190000 + binding.Key, icon, binding.Key, binding.Key);
                 if (spell.InternalID == internalId)
                     return spell;
             }
@@ -409,7 +480,9 @@ namespace DOL.GS
             SpellHandler = null;
         }
 
-        public void ClearUpQueuedSpellHandler()
+        public virtual void OnOutOfRangeOrNoLos(GameObject target) { }
+
+        public void ClearQueuedSpellHandler()
         {
             QueuedSpellHandler = null;
         }
@@ -420,6 +493,8 @@ namespace DOL.GS
         {
             if (Owner is NecromancerPet necroPet && necroPet.Brain is NecromancerPetBrain necroBrain)
                 necroBrain.CheckAttackSpellQueue();
+
+            _duringCastLosCheckListener.StopAndClear();
 
             if (QueuedSpellHandler != null)
             {
@@ -621,106 +696,12 @@ namespace DOL.GS
             return !Owner.IsCrowdControlled && !Owner.IsSilenced;
         }
 
-        /// <summary>
-        /// Attempts to auto-equip the proper instrument for a song in the ranged slot.
-        /// Task 9.1: Auto-equip proper instrument when casting songs (ranged slot only)
-        /// </summary>
-        /// <param name="player">The player casting the song</param>
-        /// <param name="instrumentRequirement">The required instrument type (1=Drum, 2=Lute, 3=Flute, 4=Harp/Universal)</param>
-        /// <returns>True if the correct instrument is equipped or successfully auto-equipped</returns>
-        private bool TryAutoEquipInstrument(GamePlayer player, int instrumentRequirement)
+        protected virtual void Stop()
         {
-            // Check if the player already has the correct instrument equipped in ranged slot
-            var currentRangedWeapon = player.Inventory.GetItem(eInventorySlot.DistanceWeapon);
-            if (currentRangedWeapon != null && 
-                currentRangedWeapon.Object_Type == (int)eObjectType.Instrument &&
-                (currentRangedWeapon.DPS_AF == 4 || currentRangedWeapon.DPS_AF == instrumentRequirement))
-            {
-                if (player.ActiveWeaponSlot == eActiveWeaponSlot.Distance)
-                    return true; // Already have the correct instrument equipped and active
-                else
-                {
-                    // they have a correct instrument in the ranged slot, but it's not active, so switch to it
-                    player.SwitchWeapon(eActiveWeaponSlot.Distance);
-                    return true;
-                }
-            }
-
-            // Check if the player already has the correct instrument equipped in twohanded slot
-            var currentTwoHandedItem = player.Inventory.GetItem(eInventorySlot.TwoHandWeapon);
-            if (currentTwoHandedItem != null &&
-                currentTwoHandedItem.Object_Type == (int)eObjectType.Instrument &&
-                (currentTwoHandedItem.DPS_AF == 4 || currentTwoHandedItem.DPS_AF == instrumentRequirement))
-            {
-                if (player.ActiveWeaponSlot == eActiveWeaponSlot.TwoHanded)
-                    return true; // Already have the correct instrument equipped and active
-                else
-                {
-                    // they have a correct instrument in the two-handed slot, but it's not active, so switch to it
-                    player.SwitchWeapon(eActiveWeaponSlot.TwoHanded);
-                    return true;
-                }
-            }
-
-            // Search backpack for a matching instrument.
-            DbInventoryItem matchingInstrument = null;
-            foreach (var item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-            {
-                if (item == null || item.Object_Type != (int)eObjectType.Instrument)
-                    continue;
-
-                // Check if this instrument matches the requirement
-                // DPS_AF = 4 means universal instrument (harp), otherwise must match exactly
-                if (item.DPS_AF == 4 || item.DPS_AF == instrumentRequirement)
-                {
-                    matchingInstrument = item;
-                    break; // Take the first matching instrument found
-                }
-            }
-
-            // If no matching instrument found, return false
-            if (matchingInstrument == null)
-                return false;
-
-            // Auto-equip the instrument by moving it to the ranged slot
-            try
-            {
-                eInventorySlot oldDistance = eInventorySlot.Invalid;
-                // If there's already something in the ranged slot, we need to swap
-                if (currentRangedWeapon != null)
-                {
-                    var emptySlot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                    
-                    if(emptySlot == eInventorySlot.Invalid)
-                    {
-                        // No empty slot found, cannot auto-equip
-                        player.Out.SendMessage("You have no empty inventory slots to swap the instrument.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                        return false;
-                    }
-                    
-                    oldDistance = emptySlot;
-
-                    // Move current ranged weapon to empty inventory slot
-                    player.Inventory.MoveItem(eInventorySlot.DistanceWeapon, emptySlot, 1);
-                }
-                
-                var newPosition = (eInventorySlot)matchingInstrument.SlotPosition;
-                // Move the matching instrument to the ranged slot
-                player.Inventory.MoveItem((eInventorySlot)matchingInstrument.SlotPosition, eInventorySlot.DistanceWeapon, 1);
-                if(oldDistance != eInventorySlot.Invalid)
-                    player.Inventory.MoveItem(oldDistance, newPosition, 1);
-
-                // Notify the player about the auto-equip
-                string instrumentType = GlobalConstants.InstrumentTypeToName(instrumentRequirement);
-                player.Out.SendMessage($"Auto-equipped {matchingInstrument.Name} for casting {instrumentType} songs.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                return true;
-            }
-            catch
-            {
-                // If something went wrong with the inventory manipulation, return false
-                return false;
-            }
+            ServiceObjectStore.Remove(this);
+            _duringCastLosCheckListener.StopAndClear();
+            SpellHandler = null;
+            QueuedSpellHandler = null;
         }
 
         public void ReturnToPool(CastSpellRequest request)
@@ -881,62 +862,57 @@ namespace DOL.GS
 
         private static string FormatCooldown(int durationMs)
         {
-            int totalSeconds = durationMs / 1000 + 1;
-            string timeMsg;
-
-            if (totalSeconds >= 60)
-            {
-                int minutes = totalSeconds / 60;
-                int seconds = totalSeconds % 60;
-                timeMsg = $"{minutes} minutes {seconds} seconds";
-            }
-            else
-                timeMsg = $"{totalSeconds} seconds";
-
-            return timeMsg;
+            return Util.FormatSeconds(durationMs / 1000 + 1);
         }
 
         public class CastSpellRequest : StartSkillRequest
         {
-            public Spell Spell { get; private set; }
-            public SpellLine SpellLine { get; private set ; }
-            public ISpellCastingAbilityHandler SpellCastingAbilityHandler { get; private set; }
-            public GameLiving Target { get; private set; }
-            public GamePlayer LosChecker { get; private set; } // Only used by NPCs.
+            private Spell _spell;
+            private SpellLine _spellLine;
+            private ISpellCastingAbilityHandler _spellCastingAbilityHandler;
+            private GameLiving _target;
+            private GamePlayer _losChecker; // Only used by NPCs.
 
             public void Init(CastingComponent castingComponent, Spell spell, SpellLine spellLine, ISpellCastingAbilityHandler spellCastingAbilityHandler, GameLiving target, GamePlayer losChecker)
             {
                 Init(castingComponent);
-                Spell = spell;
-                SpellLine = spellLine;
-                SpellCastingAbilityHandler = spellCastingAbilityHandler;
-                Target = target;
-                LosChecker = losChecker;
+                _spell = spell;
+                _spellLine = spellLine;
+                _spellCastingAbilityHandler = spellCastingAbilityHandler;
+                _target = target;
+                _losChecker = losChecker;
             }
 
             public override void ResetAndReturn()
             {
-                Spell = null;
-                SpellLine = null;
-                SpellCastingAbilityHandler = null;
-                Target = null;
-                LosChecker = null;
+                _spell = null;
+                _spellLine = null;
+                _spellCastingAbilityHandler = null;
+                _target = null;
+                _losChecker = null;
                 CastingComponent.ReturnToPool(this);
                 base.ResetAndReturn();
             }
 
             public override void StartSkill()
             {
-                // Cancel pulsing spell if already active.
-                if (Spell.IsPulsing && CastingComponent.Owner.ActivePulseSpells.ContainsKey(Spell.SpellType))
+                // [BT] Pulsing charm has no recast delay on cast, so without this the client's key repeat rate is the only limit to how fast it can be recharmed.
+                if (_spell.IsPulsing && _spell.SpellType is eSpellType.Charm && CastingComponent.Owner is GamePlayer charmCaster &&
+                    Commands.AbstractCommandHandler.IsSpammingCommand(charmCaster, "charmspell", CHARM_INPUT_BUFFER))
                 {
-                    ECSPulseEffect effect = EffectListService.GetPulseEffectOnTarget(CastingComponent.Owner, Spell);
+                    return;
+                }
+
+                // Cancel pulsing spell if already active.
+                if (_spell.IsPulsing && CastingComponent.Owner.ActivePulseSpells.ContainsKey(_spell.SpellType))
+                {
+                    ECSPulseEffect effect = EffectListService.GetPulseEffectOnTarget(CastingComponent.Owner, _spell);
 
                     if (effect != null)
                     {
                         if (effect.End() && CastingComponent.Owner is GamePlayer player)
                         {
-                            if (Spell.InstrumentRequirement == 0)
+                            if (_spell.InstrumentRequirement == 0)
                                 player.Out.SendMessage("You cancel your effect.", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
                             else
                                 player.Out.SendMessage("You stop playing your song.", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
@@ -946,10 +922,10 @@ namespace DOL.GS
                     }
                 }
 
-                SpellHandler newSpellHandler = ScriptMgr.CreateSpellHandler(CastingComponent.Owner, Spell, SpellLine) as SpellHandler;
-                newSpellHandler.Target = Target;
-                newSpellHandler.LosChecker = LosChecker;
-                newSpellHandler.Ability = SpellCastingAbilityHandler;
+                SpellHandler newSpellHandler = ScriptMgr.CreateSpellHandler(CastingComponent.Owner, _spell, _spellLine) as SpellHandler;
+                newSpellHandler.Ability = _spellCastingAbilityHandler;
+                newSpellHandler.Target = _target;
+                newSpellHandler.LosChecker = _losChecker;
                 Spell newSpell = newSpellHandler.Spell;
 
                 SpellHandler currentSpellHandler = CastingComponent.SpellHandler;
@@ -1092,28 +1068,40 @@ namespace DOL.GS
             public virtual void StartSkill() { }
         }
 
-        private class DuringCastLosCheckListener : ILosCheckListener
+        private class DuringCastLosCheckListener : ECSGameTimerWrapperBase, ILosCheckListener
         {
-            private CastingComponent _castingComponent;
-
             public SpellHandler SpellHandler { get; set; }
 
-            public DuringCastLosCheckListener(CastingComponent castingComponent)
+            public DuringCastLosCheckListener(CastingComponent castingComponent) : base(castingComponent.Owner)
             {
-                _castingComponent = castingComponent;
+                Interval = ServerProperties.Properties.CHECK_LOS_DURING_CAST_MINIMUM_INTERVAL;
             }
 
             public void HandleLosCheckResponse(GamePlayer player, LosCheckResponse response, ushort targetId)
             {
-                // Ensure the spell handler is still relevant.
-                if (SpellHandler == null || SpellHandler != _castingComponent.SpellHandler)
+                if (SpellHandler == null)
                     return;
 
-                // Let the spell handler handle the response on its next tick.
                 SpellHandler.HasLos = response is LosCheckResponse.True;
+            }
+
+            public void StopAndClear()
+            {
+                Stop();
+                SpellHandler = null;
+            }
+
+            protected override int OnTick(ECSGameTimer timer)
+            {
+                if (SpellHandler == null)
+                    return 0;
+
+                SpellHandler.LosChecker.Out.SendLosCheckRequest(Owner, SpellHandler.Target, this);
+                return Interval;
             }
         }
 
+        // Currently unused, most likely outdated.
         private class EndOfCastLosCheckListener : ILosCheckListener
         {
             private CastingComponent _castingComponent;

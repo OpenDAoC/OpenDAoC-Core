@@ -46,17 +46,6 @@ namespace DOL.GS
             base.Die(killer);
         }
 
-        public override void OnCastSpellLosCheckFail(GameObject target)
-        {
-            if (target is GameLiving livingTarget && livingTarget == _pendingHealTarget)
-            {
-                FollowHealTarget(livingTarget, moveIntoLos: true);
-                return;
-            }
-
-            base.OnCastSpellLosCheckFail(target);
-        }
-
         public override void OnAttackEnemy(AttackData ad)
         {
             long previousLastAttackTickPvE = LastAttackTickPvE;
@@ -214,7 +203,6 @@ namespace DOL.GS
             }
 
             _pendingHealTarget = target;
-            CancelReturnToSpawnPoint();
             LeaveReturnStateIfNeeded();
 
             if (CurrentSpellHandler != null)
@@ -423,7 +411,6 @@ namespace DOL.GS
 
                     if (healer.TryHealNearbyAlly())
                     {
-                        healer.CancelReturnToSpawnPoint();
                         return;
                     }
                 }
@@ -434,10 +421,9 @@ namespace DOL.GS
 
                 if (HasAggro && FSM.GetCurrentState()?.StateType == eFSMStateType.RETURN_TO_SPAWN)
                 {
-                    healer.CancelReturnToSpawnPoint();
                     FSM.SetCurrentState(eFSMStateType.AGGRO);
                 }
-                else if (!HasAggro && !healer.IsNearSpawn &&
+                else if (!HasAggro && !healer.IsAtSpawn &&
                          FSM.GetCurrentState()?.StateType != eFSMStateType.RETURN_TO_SPAWN)
                 {
                     FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);

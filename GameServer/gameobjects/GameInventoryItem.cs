@@ -16,10 +16,9 @@ namespace DOL.GS
     /// </summary>
     public class GameInventoryItem : DbInventoryItem, IGameInventoryItem, ITranslatableObject {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        public const int SalvageWearPercentPerMobKill = 2;
+        public const int SalvageWearCapPercent = 100;
 
-        protected GamePlayer m_owner = null;
-
- 
         public GameInventoryItem()
             : base()
         {
@@ -81,7 +80,6 @@ namespace DOL.GS
         /// <returns></returns>
         public virtual bool CheckValid(GamePlayer player)
         {
-            m_owner = player;
             return true;
         }
 
@@ -199,19 +197,69 @@ namespace DOL.GS
         /// Player receives this item (added to players inventory)
         /// </summary>
         /// <param name="player"></param>
-        public virtual void OnReceive(GamePlayer player)
-        {
-            m_owner = player;
-        }
+        public virtual void OnReceive(GamePlayer player) { }
 
 
         /// <summary>
         /// Player loses this item (removed from inventory)
         /// </summary>
         /// <param name="player"></param>
-        public virtual void OnLose(GamePlayer player)
+        public virtual void OnLose(GamePlayer player) { }
+
+        public static int GetSalvageWornPercent(DbInventoryItem item)
         {
-            m_owner = null;
+            if (item == null)
+                return 0;
+
+            return Math.Clamp((int)item.SalvageWornPercent, 0, SalvageWearCapPercent);
+        }
+
+        public static int GetSalvageUseBonusPercent(DbInventoryItem item)
+        {
+            return GetSalvageWornPercent(item);
+        }
+
+        public static void WriteSalvageYieldInfo(ICollection<string> delve, DbInventoryItem item)
+        {
+            if (delve == null || item == null)
+                return;
+
+            int bonusPercent = GetSalvageUseBonusPercent(item);
+            if (bonusPercent <= 0)
+                return;
+
+            delve.Add($"- Salvage Use Bonus: +{bonusPercent}%");
+        }
+
+        public static bool ApplyMobKillSalvageWear(DbInventoryItem item, int wearPercent = SalvageWearPercentPerMobKill)
+        {
+            if (item == null || item.Count > 1 || !IsSalvageWearEligible(item.Object_Type))
+                return false;
+
+            int clampedWearPercent = Math.Clamp(wearPercent, 0, SalvageWearCapPercent);
+            if (clampedWearPercent <= 0 || item.SalvageWornPercent >= SalvageWearCapPercent)
+                return false;
+
+            int oldWornPercent = item.SalvageWornPercent;
+            item.SalvageWornPercent = (byte)Math.Min(SalvageWearCapPercent, oldWornPercent + clampedWearPercent);
+
+            return item.SalvageWornPercent != oldWornPercent;
+        }
+
+        public static int ApplyMobKillSalvageWear(GamePlayer player)
+        {
+            if (player?.Inventory == null)
+                return 0;
+
+            int changedCount = 0;
+
+            foreach (DbInventoryItem item in player.Inventory.EquippedItems)
+            {
+                if (ApplyMobKillSalvageWear(item))
+                    changedCount++;
+            }
+
+            return changedCount;
         }
 
         /// <summary>
@@ -286,8 +334,8 @@ namespace DOL.GS
             if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE) && Level >= 2 && owner is GamePlayer player)
             {
                 int oldPercent = ConditionPercent;
-                ConColor itemColor = ItemConColorGrid.GetItemConColor(player.Level, Level);
-                if (itemColor != ConColor.UNKNOWN)
+                ConColor itemColor = ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(player.Level, Level));
+                if (itemColor != ConColor.Unknown)
                 {
                     int con = (int)itemColor;
                     int sub = con + 4;
@@ -334,7 +382,7 @@ namespace DOL.GS
                 if (ConditionPercent > 70 && Util.Chance(ServerProperties.Properties.ITEM_CONDITION_LOSS_CHANCE) && Level >= 2)
                 {
                     int oldPercent = ConditionPercent;
-                    int con = GameObject.GetCharacterConLevel(player.Level, Level);
+                    int con = GameObject.GetConLevel(player.Level, Level);
                     int sub = con + 4;
 
                     if (oldPercent < 91)
@@ -391,8 +439,8 @@ namespace DOL.GS
             if (IsPotion(item))
                 return item.LevelRequirement <= 0 || player.LevelToUse >= item.LevelRequirement;
 
-            ConColor itemConLevel = ItemConColorGrid.GetItemConColor(player.Level, item.Level);
-            return itemConLevel < ConColor.PURPLE || player.LevelToUse >= 36;
+            ConColor itemConLevel = ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(player.Level, item.Level));
+            return itemConLevel < ConColor.Purple || player.LevelToUse >= 36;
         }
 
         public static string GetMagicalPropertiesRequirementMessage(GamePlayer player, DbInventoryItem item)
@@ -509,6 +557,11 @@ namespace DOL.GS
                 WriteUsableClasses(delve, player.Client);
                 WriteMagicalBonuses(delve, player.Client, false);
                 DelveShieldStats(delve, player);
+            }
+
+            if (!UsesClassicEquipmentDelveStats())
+            {
+                WriteSalvageYieldInfo(delve, this);
             }
 
             // Display applied patterns
@@ -1397,6 +1450,8 @@ namespace DOL.GS
                 output.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicShieldInfos.SPD", itemSPD.ToString("0.0")));
             }
 
+            WriteSalvageYieldInfo(output, this);
+
             output.Add(" ");
 
             switch (Type_Damage)
@@ -1440,6 +1495,8 @@ namespace DOL.GS
             {
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicWeaponInfos.Condition", ConditionPercent));
             }
+
+            WriteSalvageYieldInfo(delve, this);
 
             delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language,
                                                  "DetailDisplayHandler.WriteClassicWeaponInfos.DamageType",
@@ -1492,6 +1549,8 @@ namespace DOL.GS
                 delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.Condition", ConditionPercent));
             }
 
+            WriteSalvageYieldInfo(delve, this);
+
             delve.Add(" ");
             delve.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.EffArmor"));
 
@@ -1535,7 +1594,7 @@ namespace DOL.GS
                 delve.Add("   Sell Price: " + SellPrice);
             }
             delve.Add("");
-            delve.Add("        Level: " + Level);
+            delve.Add($"        Level: {Level} ({ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(client.Player.Level, Level))})");
             delve.Add("       Object: " + GlobalConstants.ObjectTypeToName(Object_Type) + " (" + Object_Type + ")");
             delve.Add("         Type: " + GlobalConstants.SlotToName(Item_Type) + " (" + Item_Type + ")");
             delve.Add("");
@@ -1628,6 +1687,19 @@ namespace DOL.GS
             delve.Add("     SalvageYieldID: " + SalvageYieldID);
             delve.Add("          PackageID: " + PackageID);
             delve.Add("Requested ClassType: " + ClassType);
+        }
+
+        private bool UsesClassicEquipmentDelveStats()
+        {
+            return IsSalvageWearEligible(Object_Type);
+        }
+
+        private static bool IsSalvageWearEligible(int objectType)
+        {
+            return (objectType >= (int)eObjectType.GenericWeapon && objectType <= (int)eObjectType._LastWeapon) ||
+                   objectType == (int)eObjectType.Instrument ||
+                   (objectType >= (int)eObjectType.Cloth && objectType <= (int)eObjectType.Scale) ||
+                   objectType == (int)eObjectType.Shield;
         }
     }
 }

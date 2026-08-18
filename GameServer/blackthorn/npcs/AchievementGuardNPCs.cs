@@ -7,11 +7,14 @@ namespace Blackthorn.GS
 {
     //   Blackthorn.GS.AchievementGuardLWRP  — top guilds by weekly RP
     //   Blackthorn.GS.AchievementGuardSolo   — top players by weekly solo kills
+    //   Blackthorn.GS.AchievementGuardFairFight — top players by rolling Against the Odds victories
 
     public class AchievementGuardLWRP : GameNPC
     {
         private static readonly DOL.Logging.Logger log =
             DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
+        protected override bool SupportsTownNpcCraftedSupply => false;
 
         internal static string GetFixedTemplateId(eRealm realm) => realm switch
         {
@@ -166,6 +169,8 @@ namespace Blackthorn.GS
     {
         private static readonly DOL.Logging.Logger log =
             DOL.Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
+        protected override bool SupportsTownNpcCraftedSupply => false;
 
         internal static string GetFixedTemplateId(eRealm realm) => realm switch
         {
@@ -339,6 +344,124 @@ namespace Blackthorn.GS
             {
                 for (int i = 0; i < snap.SoloTop.Count; i++)
                     sb.AppendLine($"{i + 1}. [{snap.SoloTop[i].Name}] - {snap.SoloTop[i].Kills} solo kills");
+            }
+
+            sb.AppendLine();
+            DateTime nextReset = RolloverSchedulerService.Instance.GetNextRollover(RolloverSchedulerService.IntervalKey.Weekly);
+            sb.Append("Next weekly reset: ");
+            sb.AppendLine(nextReset == DateTime.MinValue ? "unknown" : nextReset.ToString("dddd, MMMM d 'at' HH:mm"));
+
+            player.Out.SendMessage(sb.ToString(), eChatType.CT_System, eChatLoc.CL_PopupWindow);
+            return true;
+        }
+    }
+
+    // Displays the equipment of the player with the most successful Against the Odds victories
+    // in the rolling seven-day window.
+    public class AchievementGuardFairFight : GameNPC
+    {
+        protected override bool SupportsTownNpcCraftedSupply => false;
+
+        internal static string GetFixedTemplateId(eRealm realm) => realm switch
+        {
+            eRealm.Albion   => "bt_achievement_fairfight_alb",
+            eRealm.Midgard  => "bt_achievement_fairfight_mid",
+            eRealm.Hibernia => "bt_achievement_fairfight_hib",
+            _               => null,
+        };
+
+        private static string GetGuardName(eRealm realm) => realm switch
+        {
+            eRealm.Albion   => "Sir Tristam",
+            eRealm.Midgard  => "Ketill Ironhand",
+            eRealm.Hibernia => "Fionn mac Cian",
+            _               => "Renegade Against the Odds",
+        };
+
+        public override bool AddToWorld()
+        {
+            Name            = GetGuardName(Realm);
+            Level           = 65;
+            Size            = 55;
+            Flags          |= eFlags.PEACE;
+            MaxSpeedBase    = 0;
+            RespawnInterval = -1;
+
+            string fixedTpl = GetFixedTemplateId(Realm);
+            bool dbStateValid = fixedTpl != null
+                && EquipmentTemplateID == fixedTpl
+                && Inventory           != null;
+
+            if (!dbStateValid)
+            {
+                var tpl = AchievementGuardSolo.BuildDefaultTemplate(Realm, out ushort defaultModel);
+                if (tpl == null) return base.AddToWorld();
+
+                GuildName           = string.Empty;
+                Model               = defaultModel;
+                EquipmentTemplateID = fixedTpl;
+                Inventory           = tpl.CloseTemplate();
+            }
+
+            bool added = base.AddToWorld();
+            if (added)
+            {
+                InitializeActiveWeaponFromInventory();
+                AchievementGuardService.Instance.RegisterFairFightNpc(this);
+            }
+            return added;
+        }
+
+        public override bool RemoveFromWorld()
+        {
+            bool removed = base.RemoveFromWorld();
+            if (removed)
+                AchievementGuardService.Instance.UnregisterFairFightNpc(this);
+            return removed;
+        }
+
+        public void RestoreDefaultAppearance()
+        {
+            var tpl = AchievementGuardSolo.BuildDefaultTemplate(Realm, out ushort defaultModel);
+            if (tpl == null) return;
+
+            GuildName = string.Empty;
+            Model     = defaultModel;
+            Inventory = tpl.CloseTemplate();
+            InitializeActiveWeaponFromInventory();
+            UpdateNPCEquipmentAppearance();
+        }
+
+        public override bool Interact(GamePlayer player)
+        {
+            if (!base.Interact(player))
+                return false;
+
+            TurnTo(player, 5000);
+
+            var snap = AchievementGuardService.Instance.GetSnapshot(Realm);
+            string realmName = Realm switch
+            {
+                eRealm.Albion   => "Albion",
+                eRealm.Midgard  => "Midgard",
+                eRealm.Hibernia => "Hibernia",
+                _               => "Unknown",
+            };
+
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"Hail, brave defenders of {realmName}! I bear the image of the warrior who has prevailed most often when fighting Against the Odds.");
+            sb.AppendLine();
+            sb.AppendLine("Against the Odds victories recorded during the past seven days:");
+            sb.AppendLine();
+
+            if (snap.FairFightTop.Count == 0)
+            {
+                sb.AppendLine("No successful Against the Odds victories have been recorded in the past seven days.");
+            }
+            else
+            {
+                for (int i = 0; i < snap.FairFightTop.Count; i++)
+                    sb.AppendLine($"{i + 1}. [{snap.FairFightTop[i].Name}] - {snap.FairFightTop[i].Victories} Against the Odds victories");
             }
 
             sb.AppendLine();

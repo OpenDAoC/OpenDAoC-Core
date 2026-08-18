@@ -1,0 +1,31 @@
+{
+  "id": "midgard_zone_100_vale_of_mularn_09_a",
+  "name": "Names That Do Not Belong to the Snow",
+  "category": "bt_lore",
+  "realm": 2,
+  "storytext": "Smyga and Scout Haurg have been using the upper Vale as a stage for borrowed names and false warnings. Arnkatla says the trick is simple: if enough voices repeat a lie, even a warrior begins to doubt the cairn beneath his own feet.",
+  "summary": "Silence the named deceivers turning Mularn's warnings into lies.",
+  "acceptText": "Arnkatla asks you to answer the voices themselves before their false warnings become part of the Vale's memory.",
+  "finishText": "The false warnings end with their speakers. The snow may still hide danger, but it no longer tells a lie about where that danger came from.",
+  "minLevel": 6,
+  "maxLevel": 14,
+  "recommendedLevel": 9,
+  "moneyReward": 508,
+  "expReward": 0,
+  "repeatable": false,
+  "startNpcIds": ["808bc51c-6f2d-49cc-b607-40e6095e7e7f"],
+  "startNpcNames": ["Arnkatla"],
+  "metadata": {
+    "chain": "Mularn False Warnings",
+    "chapterRole": "false warning",
+    "checklistKey": "midgard_zone_100_vale_of_mularn_09_a",
+    "experienceBrief": "Player fantasy: confront a lie before it becomes ancestral memory. Hook: named voices are planting false warnings in the snow. Gameplay promise: silence the deceivers rather than merely chase their followers. Reveal: repetition can counterfeit a warning's authority. Payoff: danger remains real, but the Vale's memory is no longer being forged.",
+    "dbAnchors": "Production MariaDB verified: Vale of Mularn ZoneID=100, RegionID=240, Realm=2, InGame=1; Arnkatla Mob_ID=808bc51c-6f2d-49cc-b607-40e6095e7e7f, ClassType=DOL.GS.GameNPC, Realm=2, coordinates 806237,701623; Smyga Mob_ID=fa3bc8f2-7bfa-45c1-b880-c08f429a4c8f and Scout Haurg Mob_ID=1f2a0f90-523f-4c21-9364-ad5a72f6a810 are Realm=0, Flags=0, level 9 targets in Region 240; both named anchors are within the Zone 100 validation bounds X=768000-832000, Y=672000-736000."
+  },
+  "steps": [
+    {"stepId": "midgard-zone-100-09-a-smyga", "order": 1, "type": "kill_enemies", "description": "Silence one appearance of Smyga's false warning.", "targetCount": 1, "mobName": "Smyga"},
+    {"stepId": "midgard-zone-100-09-a-haurg", "order": 2, "type": "kill_enemies", "description": "Silence three appearances of Scout Haurg carrying the same lie.", "targetCount": 3, "mobName": "Scout Haurg", "triggerResults": [{"type": "SendMessage", "data": "CT_Important", "data2": "The borrowed names fall silent. A warning is worth hearing only when someone is willing to stand behind it."}]}
+  ],
+  "rewardForLevelXp": 12,
+  "optionalRewardItemIds": ["BT_Whisperwood_Splitter756", "BT_Whiskerstone_Pendant537", "BT_Hillstriders_Embrace828", "BT_Thornblade_Sylphora.304", "BT_Timberbane_Protector124", "BT_Thornweave_Circlet255"]
+}

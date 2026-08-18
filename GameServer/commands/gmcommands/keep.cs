@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.Language;
@@ -22,10 +23,13 @@ namespace DOL.GS.Commands
 		"GMCommands.Keep.Usage.BaseLevel",
 		"/keep move {[x,y,z,h] [amount]} - admin only",
 		"/keep skintype [0 = any, 1 = old, 2 = new] - force keep to use old or new skins",
+		"/keep doorfix - target a keep door, move to its correct location, and accept the dialog",
+		"/keep setup - show loaded guard counts for keeps",
 		//"GMCommands.Keep.Usage.AddComponent",
 		"GMCommands.Keep.Usage.Save",
 		"GMCommands.Keep.Usage.AddTeleporter",
 		"GMCommands.Keep.Usage.AddBanner",
+		"GMCommands.Keep.Usage.RegisterPostern",
 		"GMCommands.Keep.Usage.Realm",
 		"GMCommands.Keep.Usage.Radius")]
 	public class KeepCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -65,6 +69,160 @@ namespace DOL.GS.Commands
 			CKBG40_44 = 28,
 			BG40_44 = 29,
 			TBG40_44 = 30,
+		}
+
+		private static bool ShouldRefreshDoorComponent(GameKeepComponent component, DbKeepPosition position)
+		{
+			if (component == null || position == null || component.Skin != position.ComponentSkin)
+				return false;
+
+			if (component.Skin is (int)GameKeepComponent.eComponentSkin.Keep or
+				(int)GameKeepComponent.eComponentSkin.Tower or
+				(int)GameKeepComponent.eComponentSkin.Gate)
+			{
+				return true;
+			}
+
+			return component.ComponentHeading == position.ComponentRotation;
+		}
+
+		private static void RefreshDoorComponent(GameKeepComponent component)
+		{
+			if (component?.Keep == null)
+				return;
+
+			List<string> doorKeysToRemove = new();
+			List<GameKeepDoor> doorsToRemove = new();
+
+			foreach (KeyValuePair<string, GameKeepDoor> entry in component.Keep.Doors)
+			{
+				GameKeepDoor door = entry.Value;
+				if (door?.Component != component)
+					continue;
+
+				doorKeysToRemove.Add(entry.Key);
+				doorsToRemove.Add(door);
+			}
+
+			foreach (string key in doorKeysToRemove)
+				component.Keep.Doors.Remove(key);
+
+			foreach (GameKeepDoor door in doorsToRemove)
+			{
+				DoorMgr.UnregisterDoor(door.DoorId);
+				door.RemoveFromWorld();
+			}
+
+			component.LoadPositions();
+			component.FillPositions();
+		}
+
+		private static int RefreshKeepDoorPosition(DbKeepPosition position)
+		{
+			if (position == null)
+				return 0;
+
+			int refreshedComponents = 0;
+
+			foreach (AbstractGameKeep keep in GameServer.KeepManager.GetAllKeeps())
+			{
+				foreach (GameKeepComponent component in keep.KeepComponents)
+				{
+					if (!ShouldRefreshDoorComponent(component, position))
+						continue;
+
+					RefreshDoorComponent(component);
+					refreshedComponents++;
+				}
+			}
+
+			return refreshedComponents;
+		}
+
+		private static string FormatTypeName(string typeName)
+		{
+			if (string.IsNullOrEmpty(typeName))
+				return "Unknown";
+
+			StringBuilder builder = new(typeName.Length + 8);
+			for (int i = 0; i < typeName.Length; i++)
+			{
+				char current = typeName[i];
+				if (i > 0 && char.IsUpper(current))
+				{
+					char previous = typeName[i - 1];
+					bool nextIsLower = i + 1 < typeName.Length && char.IsLower(typeName[i + 1]);
+					if (char.IsLower(previous) || nextIsLower)
+						builder.Append(' ');
+				}
+
+				builder.Append(current);
+			}
+
+			return builder.ToString();
+		}
+
+		private static List<string> BuildKeepSetupLines()
+		{
+			List<string> lines = new();
+			List<GameKeep> keeps = new();
+
+			foreach (AbstractGameKeep keep in GameServer.KeepManager.GetAllKeeps())
+			{
+				if (keep is GameKeep gameKeep)
+					keeps.Add(gameKeep);
+			}
+
+			keeps.Sort((left, right) =>
+			{
+				int nameCompare = string.Compare(left?.Name, right?.Name, StringComparison.OrdinalIgnoreCase);
+				if (nameCompare != 0)
+					return nameCompare;
+
+				return left.KeepID.CompareTo(right.KeepID);
+			});
+
+			if (keeps.Count == 0)
+			{
+				lines.Add("No keeps are currently loaded.");
+				return lines;
+			}
+
+			foreach (GameKeep keep in keeps)
+			{
+				SortedDictionary<string, int> guardCounts = new(StringComparer.OrdinalIgnoreCase);
+				int totalGuards = 0;
+
+				foreach (GameKeepGuard guard in keep.Guards.Values)
+				{
+					if (guard == null)
+						continue;
+
+					string guardTypeName = FormatTypeName(guard.GetType().Name);
+					if (!guardCounts.TryGetValue(guardTypeName, out int count))
+						count = 0;
+
+					guardCounts[guardTypeName] = count + 1;
+					totalGuards++;
+				}
+
+				lines.Add($"{keep.Name} (ID {keep.KeepID})");
+				lines.Add($"Total Guards: {totalGuards}");
+
+				if (guardCounts.Count == 0)
+				{
+					lines.Add("No loaded guards.");
+				}
+				else
+				{
+					foreach (KeyValuePair<string, int> entry in guardCounts)
+						lines.Add($"{entry.Key}: {entry.Value}");
+				}
+
+				lines.Add(" ");
+			}
+
+			return lines;
 		}
 
 		public void OnCommand(GameClient client, string[] args)
@@ -2425,6 +2583,81 @@ namespace DOL.GS.Commands
 						break;
 					}
 					#endregion Save
+				case "setup":
+					{
+						client.Out.SendCustomTextWindow("Keep Setup", BuildKeepSetupLines());
+						break;
+					}
+				case "doorfix":
+					{
+						if (client.Player.CurrentRegion.IsInstance)
+						{
+							DisplayMessage(client, "You can't fix keep doors inside an instance.");
+							return;
+						}
+
+						GameKeepDoor keepDoor = client.Player.TargetObject as GameKeepDoor;
+						if (keepDoor != null)
+						{
+							if (keepDoor.Position == null)
+							{
+								DisplayMessage(client, "Target a keep door that was loaded from keepposition.");
+								return;
+							}
+
+							client.Player.TempProperties.RemoveProperty(DoorMgr.WANT_TO_FIX_KEEP_DOORS);
+							PositionMgr.ShowKeepDoorPositionFixDialog(client.Player, keepDoor);
+							return;
+						}
+
+						if (client.Player.TempProperties.GetProperty<bool>(DoorMgr.WANT_TO_FIX_KEEP_DOORS))
+						{
+							client.Player.TempProperties.RemoveProperty(DoorMgr.WANT_TO_FIX_KEEP_DOORS);
+							DisplayMessage(client, "Keep door position fix mode disabled.");
+						}
+						else
+						{
+							client.Player.TempProperties.SetProperty(DoorMgr.WANT_TO_FIX_KEEP_DOORS, true);
+							DisplayMessage(client, "Target a keep door and interact with it to open the position-fix dialog.");
+						}
+
+						break;
+					}
+				case "registerpostern":
+					{
+						GameKeepDoor keepDoor = client.Player.TargetObject as GameKeepDoor;
+						if (keepDoor?.Position == null || keepDoor.Component?.Keep == null)
+						{
+							DisplayMessage(client, "Target a keep door that was loaded from keepposition.");
+							return;
+						}
+
+						int posternState = 1;
+						if (args.Length > 2)
+						{
+							string option = args[2].ToLower();
+							if (option is "clear" or "false" or "off" or "0" or "normal")
+								posternState = 0;
+							else if (option is "2" or "gatehouse")
+								posternState = 2;
+						}
+
+						DbKeepPosition position = GameServer.Database.FindObjectByKey<DbKeepPosition>(keepDoor.KeepPositionID) ?? keepDoor.Position;
+						position.IsPostern = posternState;
+						GameServer.Database.SaveObject(position);
+
+						keepDoor.Position.IsPostern = position.IsPostern;
+
+						int refreshedComponents = RefreshKeepDoorPosition(position);
+						string posternStateName = posternState switch
+						{
+							2 => "gatehouse",
+							1 => "postern",
+							_ => "normal"
+						};
+						DisplayMessage(client, $"KeepPosition {position.ObjectId} saved as {posternStateName}. Refreshed {refreshedComponents} component(s).");
+						break;
+					}
 				#region AddTeleport
 				case "addteleporter":
 					{

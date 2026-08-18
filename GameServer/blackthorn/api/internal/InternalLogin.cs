@@ -24,7 +24,6 @@ namespace DOL.GS
         
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
-            Console.WriteLine($"HandleRequest 1");
 
             if (c.Request.Headers["BTAPI_KEY"] != ServerProperties.Properties.BTAPI_KEY)
             {
@@ -35,7 +34,6 @@ namespace DOL.GS
                 return;
 
             }
-            Console.WriteLine($"HandleRequest 2");
 
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();

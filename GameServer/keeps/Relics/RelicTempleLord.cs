@@ -13,6 +13,7 @@ namespace DOL.GS
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         private const byte TempleLordLevel = 79;
         private const int TempleLordTetherRange = 1000;
+        private const int TempleLordReturnRadius = 25;
         private const int TempleLordAggroLevel = 100;
         private const int TempleLordAggroRange = 500;
         private const int TempleLordRespawnInterval = 10 * 60 * 1000;
@@ -20,6 +21,9 @@ namespace DOL.GS
         private bool _notifyGateOnNextAddToWorld;
 
         public GameRelicPad TemplePad { get; internal set; }
+
+        internal bool IsWalkingBackImmunityActive =>
+            IsImmuneWalkingBack && (!_isReturningFromTether || !IsWithinTempleReturnRadius);
 
         public override int MaxHealth => base.MaxHealth * 5;
 
@@ -47,6 +51,9 @@ namespace DOL.GS
 
                 if (TemplePad == null)
                     ApplyTempleDefaults();
+
+                // Keep the tether invariant across respawns and template reloads.
+                TetherRange = TempleLordTetherRange;
 
                 if (_notifyGateOnNextAddToWorld)
                 {
@@ -137,6 +144,8 @@ namespace DOL.GS
             Health = MaxHealth;
         }
 
+        private bool IsWithinTempleReturnRadius => IsWithinRadius(SpawnPoint, TempleLordReturnRadius);
+
         private void ApplyKeepLordModel()
         {
             Gender = Util.Chance(50) ? eGender.Male : eGender.Female;
@@ -223,12 +232,19 @@ namespace DOL.GS
 
             if (_isReturningFromTether)
             {
-                if (IsNearSpawn)
+                if (IsWithinTempleReturnRadius)
                 {
                     EndTetherReturn();
+                    brain.ClearAggroList();
                     brain.FSM?.SetCurrentState(eFSMStateType.IDLE);
                     TurnTo(SpawnHeading);
                     return true;
+                }
+
+                if (brain.FSM?.GetCurrentState()?.StateType != eFSMStateType.RETURN_TO_SPAWN)
+                {
+                    brain.ClearAggroList();
+                    brain.FSM?.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
                 }
 
                 IsImmuneWalkingBack = true;
@@ -282,6 +298,14 @@ namespace DOL.GS
         {
             public override int ThinkInterval => 500;
 
+            public override void AddToAggroList(GameLiving living, long aggroAmount = 0, bool ignoreConfusion = false)
+            {
+                if (Body is RelicTempleLord lord && lord._isReturningFromTether)
+                    return;
+
+                base.AddToAggroList(living, aggroAmount, ignoreConfusion);
+            }
+
             public void ApplyAggroDefaults()
             {
                 AggroLevel = TempleLordAggroLevel;
@@ -294,9 +318,6 @@ namespace DOL.GS
                     return;
 
                 base.Think();
-
-                if (Body is RelicTempleLord returningLord && returningLord._isReturningFromTether && !returningLord.IsNearSpawn)
-                    returningLord.IsImmuneWalkingBack = true;
             }
         }
     }

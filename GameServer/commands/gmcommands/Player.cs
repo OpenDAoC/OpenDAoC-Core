@@ -324,7 +324,6 @@ namespace DOL.GS.Commands
                             player.Out.SendUpdatePlayer();
                             player.Out.SendUpdatePoints();
                             player.Out.SendCharStatsUpdate();
-                            player.UpdatePlayerStatus();
                             player.SaveIntoDatabase();
                         }
 
@@ -1284,16 +1283,6 @@ namespace DOL.GS.Commands
                                                            eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                                     break;
                                 }
-                            case "dol":
-                                {
-                                    player.RespecAmountDOL += amount;
-                                    player.Client.Out.SendMessage(
-                                        client.Player.Name + "(PrivLevel: " + client.Account.PrivLevel + ") has awarded you " + amount +
-                                        " DOL (full) respec!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                                    client.Out.SendMessage(amount + " DOL (full) respec given successfully to " + player.Name + "!",
-                                                           eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                                    break;
-                                }
                             case "champion":
                                 {
                                     player.RespecAmountChampionSkill += amount;
@@ -1511,7 +1500,6 @@ namespace DOL.GS.Commands
                                 client.Out.SendMessage($"You resurrected {player.Name} successfully!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                                 player.StopReleaseTimer();
                                 player.Out.SendPlayerRevive(player);
-                                player.Out.SendStatusUpdate();
                                 player.Out.SendMessage($"You have been resurrected by {client.Player.GetName(0, false)}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 player.Notify(GamePlayerEvent.Revive, player);
                             }
@@ -1538,7 +1526,6 @@ namespace DOL.GS.Commands
                                                 albPlayer.MoveTo(client.Player.CurrentRegionID, client.Player.X, client.Player.Y, client.Player.Z, client.Player.Heading);
                                                 albPlayer.StopReleaseTimer();
                                                 albPlayer.Out.SendPlayerRevive(albPlayer);
-                                                albPlayer.Out.SendStatusUpdate();
                                                 albPlayer.Out.SendMessage($"You have been resurrected by {client.Player.GetName(0, false)}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                                 albPlayer.Notify(GamePlayerEvent.Revive, albPlayer);
                                             }
@@ -1558,7 +1545,6 @@ namespace DOL.GS.Commands
                                                 hibPlayer.MoveTo(client.Player.CurrentRegionID, client.Player.X, client.Player.Y, client.Player.Z, client.Player.Heading);
                                                 hibPlayer.StopReleaseTimer();
                                                 hibPlayer.Out.SendPlayerRevive(hibPlayer);
-                                                hibPlayer.Out.SendStatusUpdate();
                                                 hibPlayer.Out.SendMessage($"You have been resurrected by {client.Player.GetName(0, false)}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                                 hibPlayer.Notify(GamePlayerEvent.Revive, hibPlayer);
                                             }
@@ -1577,7 +1563,6 @@ namespace DOL.GS.Commands
                                                 midPlayer.MoveTo(client.Player.CurrentRegionID, client.Player.X, client.Player.Y, client.Player.Z, client.Player.Heading);
                                                 midPlayer.StopReleaseTimer();
                                                 midPlayer.Out.SendPlayerRevive(midPlayer);
-                                                midPlayer.Out.SendStatusUpdate();
                                                 midPlayer.Out.SendMessage($"You have been resurrected by {client.Player.GetName(0, false)}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                                 midPlayer.Notify(GamePlayerEvent.Revive, midPlayer);
                                             }
@@ -1598,7 +1583,6 @@ namespace DOL.GS.Commands
                                             self.Out.SendMessage("You revive yourself.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                                             self.StopReleaseTimer();
                                             self.Out.SendPlayerRevive(self);
-                                            self.Out.SendStatusUpdate();
                                             self.Notify(GamePlayerEvent.Revive, self);
                                         }
                                         else
@@ -1619,7 +1603,6 @@ namespace DOL.GS.Commands
                                             otherPlayer.MoveTo(client.Player.CurrentRegionID, client.Player.X, client.Player.Y, client.Player.Z, client.Player.Heading);
                                             otherPlayer.StopReleaseTimer();
                                             otherPlayer.Out.SendPlayerRevive(otherPlayer);
-                                            otherPlayer.Out.SendStatusUpdate();
                                             otherPlayer.Out.SendMessage($"You have been resurrected by {client.Player.GetName(0, false)}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                             otherPlayer.Notify(GamePlayerEvent.Revive, otherPlayer);
                                         }
@@ -2505,8 +2488,7 @@ namespace DOL.GS.Commands
 					 player.GetModified(eProperty.ArmorAbsorption) + " ABS");
 			text.Add(" ");
 			text.Add("SPECCING INFORMATIONS ");
-			text.Add("  - Respecs availables : " + player.RespecAmountDOL + " dol, " + player.RespecAmountSingleSkill +
-					 " single, " + player.RespecAmountAllSkill + " full");
+			text.Add("  - Respecs availables : " + player.RespecAmountSingleSkill + " single, " + player.RespecAmountAllSkill + " full");
 			text.Add("  - Remaining spec. points : " + player.SkillSpecialtyPoints);
 			sTitle = "  - Player specialisations : ";
 			sCurrent = string.Empty;
@@ -2524,6 +2506,7 @@ namespace DOL.GS.Commands
             target.RemoveAllSpecs();
             target.RemoveAllSpellLines();
             target.styleComponent.RemoveAllStyles();
+            target.styleComponent.AutomaticBackupStyleMap?.Clear();
 
             //reset before, and after changing the class.
             target.Reset();
@@ -2541,10 +2524,13 @@ namespace DOL.GS.Commands
             // Reset multi spec settings
             if (target is BTPlayer btTarget)
             {
+                btTarget.DBCharacter.AutomaticBackupStyles = string.Empty;
+
                 foreach (DBSpec spec in btTarget.Specs)
                 {
                     spec.SerializedSpecs = btTarget.DBCharacter.SerializedSpecs;
                     spec.SerializedRealmAbilities = btTarget.DBCharacter.SerializedRealmAbilities;
+                    spec.AutomaticBackupStyles = string.Empty;
                     spec.Dirty = true;
                 }
             }

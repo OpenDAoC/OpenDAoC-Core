@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Net.Http;
 using System.Text;
@@ -23,6 +24,7 @@ namespace DOL.GS.Services
         public static string API_KEY = "BIGB00BS4THEWIN99";
 
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly HttpClient _httpClient = new HttpClient();
         public static readonly ITypesenseClient typesenseClient;
         private static readonly string TYPESENSE_URL;
 
@@ -120,16 +122,12 @@ namespace DOL.GS.Services
 
                 try
                 {
-                    // Use direct HTTP API call to create collection with vector field
-                    var apiKey = TypesenseService.API_KEY;
-
-                    var httpClient = new HttpClient();
                     var url = $"{TYPESENSE_URL}/collections";
-
                     var content = new StringContent(System.Text.Json.JsonSerializer.Serialize(schemaJson), Encoding.UTF8, "application/json");
-                    httpClient.DefaultRequestHeaders.Add("X-TYPESENSE-API-KEY", apiKey);
+                    var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = content };
+                    request.Headers.Add("X-TYPESENSE-API-KEY", API_KEY);
 
-                    var response = await httpClient.PostAsync(url, content);
+                    var response = await _httpClient.SendAsync(request);
                     var responseBody = await response.Content.ReadAsStringAsync();
 
                     if (response.IsSuccessStatusCode)
@@ -235,51 +233,74 @@ namespace DOL.GS.Services
 
             try
             {
-                // Get Typesense connection details
-                var apiKey = TypesenseService.API_KEY;
+                var url = $"{TYPESENSE_URL}/collections/ticketcomments/documents/search?q=*&filter_by=ticket_id:={ticketId}&sort_by=created_at:desc&per_page=100";
+                var request = new HttpRequestMessage(HttpMethod.Get, url);
+                request.Headers.Add("X-TYPESENSE-API-KEY", API_KEY);
 
-                // Create HTTP client
-                using (var httpClient = new HttpClient())
+                var response = await _httpClient.SendAsync(request);
+                var responseBody = await response.Content.ReadAsStringAsync();
+
+                if (response.IsSuccessStatusCode)
                 {
-                    // Set up the request
-                    var url = $"{TYPESENSE_URL}/collections/ticketcomments/documents/search?q=*&filter_by=ticket_id:={ticketId}&sort_by=created_at:desc&per_page=100";
-                    httpClient.DefaultRequestHeaders.Add("X-TYPESENSE-API-KEY", apiKey);
+                    var searchResponse = JsonConvert.DeserializeObject<TypesenseCommentsResponse>(responseBody);
 
-                    // Send the request
-                    var response = await httpClient.GetAsync(url);
-                    var responseBody = await response.Content.ReadAsStringAsync();
-
-                    if (response.IsSuccessStatusCode)
+                    if (searchResponse?.Hits != null)
                     {
-                        // Parse the response
-                        var searchResponse = JsonConvert.DeserializeObject<TypesenseCommentsResponse>(responseBody);
-
-                        if (searchResponse?.Hits != null)
+                        foreach (var hit in searchResponse.Hits)
                         {
-                            foreach (var hit in searchResponse.Hits)
+                            var document = hit.Document;
+                            comments.Add(new CommentData
                             {
-                                var document = hit.Document;
-                                comments.Add(new CommentData
-                                {
-                                    Id = document.Id,
-                                    TicketId = document.TicketId,
-                                    OwnerId = document.OwnerId,
-                                    OwnerName = document.OwnerName,
-                                    Text = document.Text,
-                                    CreatedAt = document.CreatedAt
-                                });
-                            }
+                                Id = document.Id,
+                                TicketId = document.TicketId,
+                                OwnerId = document.OwnerId,
+                                OwnerName = document.OwnerName,
+                                OwnerType = document.OwnerType,
+                                Text = document.Text,
+                                CreatedAt = document.CreatedAt
+                            });
                         }
                     }
-                    else
-                    {
-                        log.Error($"Error fetching comments from Typesense: {responseBody}");
-                    }
+                }
+                else
+                {
+                    log.Error($"Error fetching comments from Typesense: {responseBody}");
                 }
             }
             catch (Exception ex)
             {
                 log.Error($"Exception fetching comments from Typesense: {ex.Message}");
+            }
+
+            return comments;
+        }
+
+        /// <summary>
+        /// Retrieves all comments for a ticket from the database.
+        /// The database is the source of truth; Typesense is only an index.
+        /// </summary>
+        public static List<CommentData> GetCommentsFromDatabase(string ticketId)
+        {
+            var comments = new List<CommentData>();
+            if (string.IsNullOrWhiteSpace(ticketId))
+                return comments;
+
+            var storedComments = GameServer.Database.SelectObjects<DBTicketComment>(
+                DB.Column("TicketID").IsEqualTo(ticketId)
+                    .And(DB.Column("IsInternal").IsEqualTo(false)));
+
+            foreach (DBTicketComment comment in storedComments.OrderByDescending(comment => comment.CreatedAt))
+            {
+                comments.Add(new CommentData
+                {
+                    Id = comment.ObjectId,
+                    TicketId = comment.TicketID,
+                    OwnerId = comment.OwnerID,
+                    OwnerName = comment.OwnerName,
+                    OwnerType = comment.OwnerType,
+                    Text = comment.Text,
+                    CreatedAt = new DateTimeOffset(comment.CreatedAt).ToUnixTimeSeconds()
+                });
             }
 
             return comments;

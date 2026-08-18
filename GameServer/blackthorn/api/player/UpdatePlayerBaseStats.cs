@@ -113,7 +113,6 @@ namespace DOL.GS
                 requestedStats[eStat.PIE],
                 requestedStats[eStat.EMP],
                 requestedStats[eStat.CHR]);
-            Console.WriteLine($"UpdatePlayerBaseStats");
 
             ICharacterClass charClass = ScriptMgr.FindCharacterClass(character.Class);
             for (int i = 6; i <= Player.Level; i++)
@@ -121,7 +120,6 @@ namespace DOL.GS
                 if (charClass.PrimaryStat != eStat.UNDEFINED)
                 {
                     Player.ChangeBaseStat(charClass.PrimaryStat, 1);
-                    Console.WriteLine($"Given priamry stat!");
                 }
                 if (charClass.SecondaryStat != eStat.UNDEFINED && ((i - 6) % 2 == 0))
                 {

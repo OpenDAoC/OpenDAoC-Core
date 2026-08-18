@@ -1,23 +1,17 @@
-using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
-using log4net;
 using Microsoft.AspNetCore.Http;
-using Newtonsoft.Json;
 
 namespace DOL.GS
 {
     [APIRoute(APIMethod.GET, "/enhance/get-players", "Get players for enhancement")]
     public class EnhanceGetPlayers : InGameRouteHandler
     {
-        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-
         public static bool IsBaseEnhancementSkill(eCraftingSkill skill)
         {
             return skill == eCraftingSkill.ArmorCrafting
@@ -43,10 +37,7 @@ namespace DOL.GS
 
             return equippedItems
                 .Concat(backpackItems)
-                .Where(item => item != null &&
-                    (GlobalConstants.IsArmor(item.Object_Type)
-                    || GlobalConstants.IsWeapon(item.Object_Type)
-                    || GlobalConstants.IsInstrument(item.Object_Type)))
+                .Where(AbstractCraftingSkill.IsEnhanceableItemType)
                 .GroupBy(item => item.ObjectId)
                 .Select(group => group.First())
                 .OrderBy(item => item.SlotPosition);
@@ -54,8 +45,6 @@ namespace DOL.GS
 
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
-            using var reader = new StreamReader(c.Request.Body);
-           
             string btToken = c.Request.Headers["BT"];
             if (string.IsNullOrEmpty(btToken))
             {
@@ -86,12 +75,38 @@ namespace DOL.GS
             }
             bool useDarknessFallsSeals = ShouldUseDarknessFallsSeals(c.Request.Query["enhancementMode"]);
 
-            List<DbInventoryItem> enhancerItems = GetEnhanceableInventoryItems(player).ToList();
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            // Built on the game loop because it walks live world structures: the nearby-player scan
+            // enumerates the subzone lists that the game loop mutates every tick, and the previews
+            // read live inventory/crafting state. Doing this off-thread races those mutations.
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (player, selectedSkill, useDarknessFallsSeals, completionSource) = state;
+
+                try
+                {
+                    completionSource.SetResult(BuildResponse(player, selectedSkill, useDarknessFallsSeals));
+                }
+                catch (System.Exception e)
+                {
+                    completionSource.SetException(e);
+                }
+            }, (player, selectedSkill, useDarknessFallsSeals, completionSource));
+
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
+        }
+
+        private static object BuildResponse(BTPlayer player, eCraftingSkill selectedSkill, bool useDarknessFallsSeals)
+        {
             EnhancePlayer enhancer = new EnhancePlayer()
             {
                 Name = player.Name,
                 Id = player.ObjectId,
-                Items = enhancerItems.Select(a => new EnhanceItem(a, player, player, selectedSkill, useDarknessFallsSeals)).ToList()
+                Items = GetEnhanceableInventoryItems(player)
+                    .Select(item => new EnhanceItem(item, player, player, selectedSkill, useDarknessFallsSeals))
+                    .ToList()
             };
 
             List<EnhancePlayer> players = new List<EnhancePlayer>()
@@ -99,31 +114,35 @@ namespace DOL.GS
                 enhancer
             };
 
-            var nearbyPlayers = player.GetPlayersInRadius(250).ToList();
-            if (nearbyPlayers.ToList().Count >= 10)
+            List<GamePlayer> nearbyPlayers = player.GetPlayersInRadius(350);
+            if (nearbyPlayers.Count >= 10)
             {
-                await c.Response.WriteAsJsonAsync(new
+                return new
                 {
                     success = false,
-                    error = $"Too many players nearby, move to somewhere with less players"
-                });
-                return;
+                    error = "Too many players nearby, move to somewhere with less players"
+                };
             }
-            foreach (var near in nearbyPlayers)
+
+            foreach (GamePlayer near in nearbyPlayers)
             {
-                if (near.Name == player.Name) continue;
+                if (near.Name == player.Name)
+                    continue;
                 if (near is not BTPlayer nearBtPlayer)
                     continue;
+                if (!CharacterModeRules.CanInteract(player, nearBtPlayer, true))
+                    continue;
 
-                List<DbInventoryItem> nearItems = GetEnhanceableInventoryItems(nearBtPlayer).ToList();
-                EnhancePlayer nearByEnhance = new EnhancePlayer()
+                players.Add(new EnhancePlayer()
                 {
                     Name = nearBtPlayer.Name,
                     Id = nearBtPlayer.ObjectId,
-                    Items = nearItems.Select(a => new EnhanceItem(a, player, nearBtPlayer, selectedSkill, useDarknessFallsSeals)).ToList()
-                };
-                players.Add(nearByEnhance);
+                    Items = GetEnhanceableInventoryItems(nearBtPlayer)
+                        .Select(item => new EnhanceItem(item, player, nearBtPlayer, selectedSkill, useDarknessFallsSeals))
+                        .ToList()
+                });
             }
+
             string crafterName = AbstractCraftingSkill.IsEnhancementSkill(selectedSkill)
                 ? EnhancementManager.GetCrafterName(selectedSkill)
                 : string.Empty;
@@ -141,13 +160,13 @@ namespace DOL.GS
                 })
                 .ToList();
 
-            await c.Response.WriteAsJsonAsync(new
+            return new
             {
                 success = true,
                 players = players,
                 crafterName,
                 pendingRequests
-            });
+            };
         }
     }
     public class EnhanceItem : AppInventoryItem
@@ -155,6 +174,8 @@ namespace DOL.GS
         private static EnhancementPreviewResponse BuildEnhancementPreview(BTPlayer enhancerPlayer, BTPlayer targetPlayer, DbInventoryItem item, eCraftingSkill craftSkill, bool useDarknessFallsSeals)
         {
             if (item == null || !AbstractCraftingSkill.IsEnhancementSkill(craftSkill))
+                return null;
+            if (!CharacterModeRules.CanInteract(enhancerPlayer, targetPlayer, true))
                 return null;
 
             AbstractCraftingSkill selectedCraftSkill = CraftingMgr.getSkillbyEnum(craftSkill);
@@ -199,7 +220,6 @@ namespace DOL.GS
             response.SealCostName = DarknessFallsSealEnhancementService.GetSealDisplayName(sealId);
             response.SealCostCount = sealCost;
             response.SealCount = sealCount;
-            response.AddsVisualGlow = DarknessFallsSealEnhancementService.CanApplyVisualGlow(item);
 
             if (!DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, item, craftSkill, out string availabilityError))
                 response.Error = availabilityError;
@@ -220,6 +240,19 @@ namespace DOL.GS
                 return eCraftingSkill.NoCrafting;
 
             return itemCraftSkill;
+        }
+
+        private static bool ShouldBuildBaseMaterialPreview(DbInventoryItem item)
+        {
+            if (item?.ItemData?.BaseEnhancementType > 0)
+                return false;
+
+            return GetBaseEnhancementSkill(item) != eCraftingSkill.NoCrafting;
+        }
+
+        private static bool ShouldBuildSpecialMaterialPreview(DbItemData itemData)
+        {
+            return !QualityAssessmentService.HasSpecialEffectEnhancement(itemData);
         }
 
         public EnhancementPreviewResponse baseEnhancementPreview
@@ -279,14 +312,22 @@ namespace DOL.GS
                 spellcraftEnhancement = BuildEnhancementData(item, itemData, eCraftingSkill.SpellCrafting, itemData.SpellcraftEnhancedBy);
             }
 
-            if (!QualityAssessmentService.HasAnyEnhancement(itemData))
-            {
-                eCraftingSkill baseSkill = GetBaseEnhancementSkill(item);
-                if (baseSkill != eCraftingSkill.NoCrafting)
-                    baseEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, baseSkill, useDarknessFallsSeals);
+            bool hasAnyEnhancement = QualityAssessmentService.HasAnyEnhancement(itemData);
+            bool shouldBuildMaterialPreviews = !useDarknessFallsSeals || !hasAnyEnhancement;
 
-                spellcraftEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting, useDarknessFallsSeals);
-                alchemyEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy, useDarknessFallsSeals);
+            if (shouldBuildMaterialPreviews)
+            {
+                if (ShouldBuildBaseMaterialPreview(item))
+                {
+                    eCraftingSkill baseSkill = GetBaseEnhancementSkill(item);
+                    baseEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, baseSkill, useDarknessFallsSeals);
+                }
+
+                if (ShouldBuildSpecialMaterialPreview(itemData))
+                {
+                    spellcraftEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.SpellCrafting, useDarknessFallsSeals);
+                    alchemyEnhancementPreview = BuildEnhancementPreview(player, targetPlayer, item, eCraftingSkill.Alchemy, useDarknessFallsSeals);
+                }
             }
             else if (useDarknessFallsSeals && DarknessFallsSealEnhancementService.CanApplySealRewards(item))
             {

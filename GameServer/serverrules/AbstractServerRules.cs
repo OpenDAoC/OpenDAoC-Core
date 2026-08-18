@@ -62,6 +62,18 @@ namespace DOL.GS.ServerRules
             return Properties.GROUP_MAX_MEMBER;
         }
 
+        private static bool HasActiveBan(IEnumerable<DbBans> bans)
+        {
+            DateTime now = DateTime.Now;
+            foreach (DbBans ban in bans)
+            {
+                if (ban.IsActiveAt(now))
+                    return true;
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Allows or denies a client from connecting to the server ...
         /// NOTE: The client has not been fully initialized when this method is called.
@@ -81,7 +93,7 @@ namespace DOL.GS.ServerRules
             // Ban account
             IList<DbBans> objs;
             objs = DOLDB<DbBans>.SelectObjects(DB.Column("Type").IsEqualTo("A").Or(DB.Column("Type").IsEqualTo("B")).And(DB.Column("Account").IsEqualTo(username)));
-            if (objs.Count > 0)
+            if (HasActiveBan(objs))
             {
                 client.Out.SendLoginDenied(eLoginError.BannedAccount);
 
@@ -94,7 +106,7 @@ namespace DOL.GS.ServerRules
             // Ban IP Address or range (example: 5.5.5.%)
             string accip = client.TcpEndpointAddress;
             objs = DOLDB<DbBans>.SelectObjects(DB.Column("Type").IsEqualTo("I").Or(DB.Column("Type").IsEqualTo("B")).And(DB.Column("Ip").IsLike(accip)));
-            if (objs.Count > 0)
+            if (HasActiveBan(objs))
             {
                 client.Out.SendLoginDenied(eLoginError.BannedAccount);
 
@@ -167,8 +179,8 @@ namespace DOL.GS.ServerRules
 
             DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(username);
 
-            bool bypassQueue = account != null && (account.PrivLevel > 1);
-            if (Properties.MAX_PLAYERS >= 0)
+            bool bypassQueue = LauncherQueueService.IsQueueBypassAccount(account);
+            if (Properties.MAX_PLAYERS >= 0 || Properties.ENABLE_LOGIN_QUEUE)
             {
                 if (!LauncherQueueService.Instance.CanAttemptLogin(username, bypassQueue))
                 {
@@ -325,11 +337,10 @@ namespace DOL.GS.ServerRules
             if (player.ObjectState != GameObject.eObjectState.Active) return;
             if (player.Client.IsPlaying == false) return;
 
-            player.Out.SendMessage("Your temporary invulnerability timer has expired.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage("Your temporary PvP invulnerability timer has expired.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             return;
         }
-
 
         public abstract bool IsSameRealm(GameLiving source, GameLiving target, bool quiet);
         public abstract bool IsAllowedCharsInAllRealms(GameClient client);
@@ -361,92 +372,73 @@ namespace DOL.GS.ServerRules
             if (attacker == null || defender == null)
                 return false;
 
-            //dead things can't attack
             if (!defender.IsAlive || !attacker.IsAlive)
                 return false;
 
             GamePlayer playerAttacker = attacker as GamePlayer;
             GamePlayer playerDefender = defender as GamePlayer;
+            GameNPC npcAttacker = attacker as GameNPC;
+            GameNPC npcDefender = defender as GameNPC;
 
-            if (defender is EchoCampNPC || attacker is EchoCampNPC)
-            {
+            // [BT]
+            if (npcDefender is EchoCampNPC || npcAttacker is EchoCampNPC)
                 return false;
-            }
 
-            //if (defender is GameNPC ff && ff.EchoCamp != null)
-            //{
-            //    var conDifference = ConLevels.GetConColor(attacker.GetCharacterConLevel(defender));
-            //    if (conDifference <= ConColor.GREY)
-            //    {
-            //        if (playerAttacker != null)
-            //        {
-            //            playerAttacker.Out.SendMessage($"This monster echoes your powerful attack", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            //        }
-            //        return false;
-            //    }
-            //
-            //}
+            if (npcDefender != null && npcDefender.Brain is IControlledBrain defenderBrain)
+                playerDefender = defenderBrain.GetPlayerOwner();
 
-            // if Pet, let's define the controller once
-            if (defender is GameNPC)
-                if ((defender as GameNPC).Brain is IControlledBrain)
-                    playerDefender = ((defender as GameNPC).Brain as IControlledBrain).GetPlayerOwner();
+            if (npcAttacker != null && npcAttacker.Brain is IControlledBrain attackerBrain)
+                playerAttacker = attackerBrain.GetPlayerOwner();
 
-            if (attacker is GameNPC)
-                if ((attacker as GameNPC).Brain is IControlledBrain)
-                    playerAttacker = ((attacker as GameNPC).Brain as IControlledBrain).GetPlayerOwner();
-
-            if (defender is GameNPC defenderNpc && defenderNpc.IsImmuneWalkingBack)
+            // [BT]
+            if (npcDefender != null &&
+                npcDefender.IsImmuneWalkingBack &&
+                (npcDefender is not RelicTempleLord templeLord || templeLord.IsWalkingBackImmunityActive))
             {
                 if (quiet == false)
                     MessageToLiving(attacker, $"{defender.Name} is immune while walking back!");
 
-                foreach (GamePlayer player in defenderNpc.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                    player.Out.SendSpellEffectAnimation(defenderNpc, defenderNpc, 11306, 0, false, 1);
+                foreach (GamePlayer player in npcDefender.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    player.Out.SendSpellEffectAnimation(npcDefender, npcDefender, 11306, 0, false, 1);
 
                 return false;
             }
 
-            if (playerDefender != null && (playerDefender.Client.ClientState == GameClient.eClientState.WorldEnter || playerDefender.IsInvulnerableToAttack))
+            // Loading screen protection. Invulnerable to everything.
+            if (playerDefender != null && playerDefender.Client?.ClientState is GameClient.eClientState.WorldEnter)
             {
                 if (!quiet)
-                    MessageToLiving(attacker, defender.Name + " is entering the game and is temporarily immune to PvP attacks!");
+                    MessageToLiving(attacker, $"{defender.Name} is entering the game and cannot be attacked!");
+
                 return false;
             }
 
+            // PvP timer protection.
             if (playerAttacker != null && playerDefender != null)
             {
-                // Attacker immunity
                 if (playerAttacker.IsInvulnerableToAttack)
                 {
-                    if (quiet == false) MessageToLiving(attacker, "You can't attack players until your PvP invulnerability timer wears off!");
+                    if (!quiet)
+                        MessageToLiving(attacker, "You can't attack players until your PvP invulnerability timer wears off!");
+
                     return false;
                 }
 
-                // Defender immunity
                 if (playerDefender.IsInvulnerableToAttack)
                 {
-                    if (quiet == false) MessageToLiving(attacker, defender.Name + " is temporarily immune to PvP attacks!");
+                    if (!quiet)
+                        MessageToLiving(attacker, $"{defender.Name} is temporarily immune to PvP attacks!");
+
                     return false;
                 }
             }
 
-            // PEACE NPCs can't be attacked/attack
-            if (attacker is GameNPC)
-                if ((((GameNPC)attacker).Flags & GameNPC.eFlags.PEACE) != 0)
-                    return false;
-            if (defender is GameNPC)
-                if ((((GameNPC)defender).Flags & GameNPC.eFlags.PEACE) != 0)
-                    return false;
-            // Players can't attack mobs while they have immunity
-            if (playerAttacker != null && defender != null)
-            {
-                if ((defender is GameNPC) && (playerAttacker.IsInvulnerableToAttack))
-                {
-                    if (quiet == false) MessageToLiving(attacker, "You can't attack until your PvP invulnerability timer wears off!");
-                    return false;
-                }
-            }
+            // Peace flag.
+            if (npcAttacker != null && (npcAttacker.Flags & GameNPC.eFlags.PEACE) != 0)
+                return false;
+
+            if (npcDefender != null && (npcDefender.Flags & GameNPC.eFlags.PEACE) != 0)
+                return false;
 
             if (attacker is BattleGuardianNPC)
             {
@@ -510,14 +502,18 @@ namespace DOL.GS.ServerRules
             // 	}
             // }
 
-            if (attacker is GameNPC npcAttacker && defender is GameNPC npcDefender)
+            if (npcAttacker != null && npcDefender != null)
             {
-                // Mobs can't attack keep guards or training dummies.
-                if (npcAttacker.Realm is eRealm.None && npcDefender is GameKeepGuard or GameTrainingDummy)
+                // Only player controlled pets can attack training dummies.
+                if (npcDefender is GameTrainingDummy)
+                    return npcAttacker is GameSummonedPet || npcAttacker.Brain is ControlledMobBrain;
+
+                // Mobs can't attack keep guards.
+                if (npcAttacker.Realm is eRealm.None && npcDefender is GameKeepGuard)
                     return false;
 
-                // Town guards however can attack mobs, but not training dummies.
-                if (npcDefender.Realm is eRealm.None && npcAttacker is GameGuard && npcDefender is not GameTrainingDummy)
+                // Town guards however can attack mobs.
+                if (npcDefender.Realm is eRealm.None && npcAttacker is GameGuard)
                     return true;
 
 
@@ -657,9 +653,6 @@ namespace DOL.GS.ServerRules
         public virtual bool CanTakeFallDamage(GamePlayer player)
         {
             if (player.Client.Account.PrivLevel > 1)
-                return false;
-
-            if (player.IsInvulnerableToAttack)
                 return false;
 
             if (player.CurrentRegion.IsHousing)
@@ -1142,8 +1135,6 @@ namespace DOL.GS.ServerRules
 
             ECS.Debug.Diagnostics.RecordMonsterKilled();
 
-            ProcessBtQuestCredit(killedNpc);
-
             measure?.Start("ProcessXpGainers");
             if (!ProcessXpGainers(killedNpc,
                 out double totalDamage,
@@ -1162,6 +1153,8 @@ namespace DOL.GS.ServerRules
             if (playerCountAndDamage.Count == 0)
                 return;
 
+            ProcessBtQuestCredit(killedNpc);
+
             string killCredit = null;
 
             if (killedNpc.CanAwardKillCredit)
@@ -1169,6 +1162,11 @@ namespace DOL.GS.ServerRules
 
             // Award experience, faction change, and kill credit to every player involved.
             // Let `AwardExperience` fetch players that are in a group or a BG but didn't attack the target, and decide how experience should be shared.
+            // Diagnostic: capture each group member's XP breakdown so they can be compared side by side after the loop.
+            bool auditGroupXp = Properties.LOG_GROUP_XP_AUDIT && groupCountAndDamage != null;
+            List<GroupXpAuditEntry> auditEntries = auditGroupXp ? new() : null;
+            int processingIndex = 0;
+
             measure?.Start($"playerCountAndDamage_{playerCountAndDamage.Count}");
             foreach (var pair in playerCountAndDamage)
             {
@@ -1177,9 +1175,13 @@ namespace DOL.GS.ServerRules
 
                 lock (player.AwardLock)
                 {
-                    AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage);
+                    GroupXpAuditEntry auditEntry = AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage, auditGroupXp, processingIndex);
+
+                    if (auditEntry != null)
+                        auditEntries.Add(auditEntry);
                 }
 
+                processingIndex++;
                 measure?.End("playerCountAndDamage_inner1");
                 measure?.Start("playerCountAndDamage_inner2");
                 killedNpc.Faction?.OnMemberKilled(player);
@@ -1198,6 +1200,10 @@ namespace DOL.GS.ServerRules
                 measure?.End("playerCountAndDamage_inner2");
             }
             measure?.End($"playerCountAndDamage_{playerCountAndDamage.Count}");
+
+            if (auditEntries is {Count: > 0})
+                LogGroupXpAudit(killedNpc, totalDamage, auditEntries);
+
             // Camp bonus drops by 2% per kill.
             if (killedNpc.CampBonus > 0)
                 killedNpc.CampBonus -= 0.02;
@@ -1220,11 +1226,8 @@ namespace DOL.GS.ServerRules
                     itemOwners.Add(mostDamagingPlayer);
 
                 measure?.Start("droploot");
-                List<DbItemTemplate> uniqueItemsForChests = DropLoot(killedNpc, killer, itemOwners, measure);
+                DropLoot(killedNpc, killer, itemOwners, measure);
                 measure?.End("droploot");
-
-                // Spawn exploration chest if eligible (now with unique items)
-                SpawnExplorationChest(killedNpc, killer, uniqueItemsForChests, rewardEligibility);
             }
             measure?.End("loot");
 
@@ -1239,14 +1242,41 @@ namespace DOL.GS.ServerRules
                         continue;
                     }
 
+                    if (!CanReceiveRaceTo50QuestCredit(btPlayer, killedNpc))
+                        continue;
+
                     if (btPlayer.Group != null && btPlayer.Group.Leader == btPlayer)
                     {
                         btPlayer.OnDoAction(EPlayerAction.GroupLeaderKillMob, new EnemyKilledEventArgs(killedNpc));
                     }
 
+                    GameInventoryItem.ApplyMobKillSalvageWear(btPlayer);
                     btPlayer.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(killedNpc));
                     QualityAssessmentService.HandleMobKill(btPlayer, killedNpc);
                 }
+            }
+
+            static bool CanReceiveRaceTo50QuestCredit(BTPlayer player, GameNPC killedNpc)
+            {
+                if (!CharacterModeRules.IsRaceTo50(player))
+                    return true;
+
+                Group playerGroup = player.Group;
+
+                foreach (var pair in killedNpc.XPGainers)
+                {
+                    if (pair.Key is not GamePlayer participant || participant == player
+                        || participant.ObjectState is not GameObject.eObjectState.Active
+                        || !participant.IsWithinRadius(killedNpc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                    {
+                        continue;
+                    }
+
+                    if (participant.Group != playerGroup)
+                        return false;
+                }
+
+                return true;
             }
 
             static void SendNotWorthRewardMessage(GameNPC killedNpc, GameNPC.RewardEligibility rewardEligibility)
@@ -1255,6 +1285,8 @@ namespace DOL.GS.ServerRules
 
                 if (rewardEligibility is GameNPC.RewardEligibility.DeniedRecentlyCharmed)
                     message = "This monster has been charmed recently and is worth no experience.";
+                else if (rewardEligibility is GameNPC.RewardEligibility.DeniedGuardDamaged)
+                    message = "This monster was damaged by a guardian and is worth no rewards.";
                 else
                     message = "You gain no experience from this kill!";
 
@@ -1284,22 +1316,25 @@ namespace DOL.GS.ServerRules
 
                 battlegroupCountAndDamage = null;
                 mostDamagingBattlegroup = null;
+                bool hasRaceTo50Contributor = false;
+                bool hasNonRaceTo50Contributor = false;
 
                 foreach (var pair in killedNpc.XPGainers)
                 {
                     totalDamage += pair.Value; // Should be done before excluding players.
 
                     // If the killed NPC is gray to any of the entities, or if a guard is involved, don't give any XP, drop any loot, change faction relations, etc.
-                    // Check for GameGuard class or any NPC with GuardBrain (includes supply camp guards)
-                    bool isGuardInvolved = pair.Key is GameGuard ||
-                                          (pair.Key is GameNPC npc && npc.Brain is GuardBrain);
-
-                    if (pair.Key.IsObjectGreyCon(killedNpc) || isGuardInvolved)
+                    if (pair.Key.IsObjectGreyCon(killedNpc) || GameNPC.IsProtectiveGuardian(pair.Key))
                         return false;
 
                     // We only care about players in range.
                     if (pair.Key is not GamePlayer player || player.ObjectState is not GameObject.eObjectState.Active || !player.IsWithinRadius(killedNpc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
                         continue;
+
+                    if (CharacterModeRules.IsRaceTo50(player))
+                        hasRaceTo50Contributor = true;
+                    else
+                        hasNonRaceTo50Contributor = true;
 
                     ProcessDamage(player, pair.Value, player, mostDamagingPlayer, playerCountAndDamage);
 
@@ -1322,26 +1357,28 @@ namespace DOL.GS.ServerRules
                     }
                 }
 
+                if (hasRaceTo50Contributor && hasNonRaceTo50Contributor)
+                    return false;
+
                 return true;
 
                 static void ProcessDamage<T>(GamePlayer player, double damage, T entity, ItemOwnerTotalDamagePair mostDamagingEntity, Dictionary<T, EntityCountTotalDamagePair> entityDamage) where T : class, IGameStaticItemOwner
                 {
                     double totalDamage;
+                    int level = player.LevelToUse;
 
                     if (entityDamage.TryGetValue(entity, out EntityCountTotalDamagePair value))
                     {
                         value.Count++;
                         value.Damage += damage;
                         totalDamage = value.Damage;
-                        int level = player.LevelToUse;
-
-                        if (value.HighestLevelPlayer.LevelToUse < level)
-                            value.HighestLevelPlayer = player;
+                        if (value.HighestLevel < level)
+                            value.HighestLevel = level;
                     }
                     else
                     {
                         totalDamage = damage;
-                        entityDamage[entity] = new(1, totalDamage, player);
+                        entityDamage[entity] = new(1, totalDamage, level);
                     }
 
                     if (mostDamagingEntity.Damage == 0 || totalDamage > mostDamagingEntity.Damage)
@@ -1377,7 +1414,7 @@ namespace DOL.GS.ServerRules
             bool anyPurple = false;
             foreach (var kvp in playerConMap)
             {
-                if (kvp.Value >= ConColor.PURPLE)
+                if (kvp.Value >= ConColor.Purple)
                 {
                     anyPurple = true;
                     break;
@@ -1462,513 +1499,100 @@ namespace DOL.GS.ServerRules
             if (uniqueChestRecipients.Count > 0)
             {
                 string recipientNames = string.Join(", ", uniqueChestRecipients.Select(p => p.Name));
-                Console.WriteLine($"[ExplorationChest] Created {uniqueChestRecipients.Count} chests with unique items for: {recipientNames}");
 
                 // Log discarded items if any
                 int discarded = uniqueItems.Count - chestsToCreate;
                 if (discarded > 0)
                 {
-                    Console.WriteLine($"[ExplorationChest] {discarded} unique item(s) discarded (more items than eligible players)");
                 }
             }
 
             if (consolationChestRecipients.Count > 0)
             {
-                Console.WriteLine($"[ExplorationChest] Created {consolationChestRecipients.Count} consolation prize chests");
             }
         }
 
-        private static void AwardPlayerOnNpcKill(GamePlayer playerToAward,
+        private static GroupXpAuditEntry AwardPlayerOnNpcKill(GamePlayer playerToAward,
             double npcTotalDamageReceived,
             GameNPC killedNpc,
             Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
-            Dictionary<BattleGroup, EntityCountTotalDamagePair> battlegroupCountAndDamage)
+            Dictionary<BattleGroup, EntityCountTotalDamagePair> battlegroupCountAndDamage,
+            bool auditGroupXp = false,
+            int processingIndex = 0)
         {
-            // Modify rewards (base XP, RP, BP) based on damage percent inflicted by the battlegroup, group, or player.
-            EntityCountTotalDamagePair entityCountTotalDamagePair;
-            BattleGroup battlegroup = playerToAward.TempProperties.GetProperty<BattleGroup>(BattleGroup.BATTLEGROUP_PROPERTY);
-            long baseXpReward;
+            EntityCountTotalDamagePair entityStats;
+            bool isGrouped = playerToAward.Group != null;
 
-            if (playerToAward.Group != null)
-            {
-                groupCountAndDamage.TryGetValue(playerToAward.Group, out entityCountTotalDamagePair);
-
-                if (entityCountTotalDamagePair == null)
-                    return;
-
-                baseXpReward = CalculateNpcExperienceModifiedByGroupOrBattlegroup(entityCountTotalDamagePair);
-            }
+            if (isGrouped)
+                groupCountAndDamage.TryGetValue(playerToAward.Group, out entityStats);
             else
-            {
-                playerCountAndDamage.TryGetValue(playerToAward, out entityCountTotalDamagePair);
+                playerCountAndDamage.TryGetValue(playerToAward, out entityStats);
 
-                if (entityCountTotalDamagePair == null)
-                    return;
+            if (entityStats == null)
+                return null;
 
-                baseXpReward = CalculateNpcExperience();
-            }
-
-            if (playerToAward.CurrentZone is {IsBG: true})
-            {
-                // Only award mob participation if this isn't a guard (guards have their own participation system)
-                if (!(killedNpc is GameKeepGuard))
+            // Only grouped players are audited, since the point of the audit is to compare members of the same group.
+            GroupXpAuditEntry audit = auditGroupXp && isGrouped
+                ? new GroupXpAuditEntry
                 {
-                    ThidrankiParticipationService.PlayerKillsMob(playerToAward as BTPlayer); //register participation
+                    Player = playerToAward,
+                    Group = playerToAward.Group,
+                    ProcessingIndex = processingIndex,
+                    GroupIndex = playerToAward.GroupIndex
                 }
-            }
-            double damagePercent = CalculateDamagePercent();
-            bool modifiedByDamage = damagePercent < 1.0;
+                : null;
 
-            RewardRealmPoints();
-            RewardBountyPoints();
+            NpcKillRewardProcessor processor = new(
+                playerToAward,
+                killedNpc,
+                entityStats,
+                npcTotalDamageReceived,
+                groupCountAndDamage,
+                isGrouped,
+                audit);
 
-            long xpCap = CalculateXpCap();
-            baseXpReward = Math.Min(baseXpReward, xpCap);
+            processor.ProcessRewards();
+            return audit;
+        }
 
-            if (baseXpReward <= 0)
-                return;
-
-            // This has to be done after capping xp, otherwise a very low level player could simply tag any high level mob and hit the cap.
-            baseXpReward = (long) (baseXpReward * damagePercent);
-
-            // No clue if this is actually used
-            long xpBonus = playerToAward.GetModified(eProperty.XpPoints);
-            if (xpBonus != 0)
-                baseXpReward += baseXpReward * xpBonus / 100;
-
-            // RVR vs PVE overall XP rate. SHOULD NOT BE USED ANYWHERE ELSE
-            if (playerToAward.Level > 4)
+        private static void LogGroupXpAudit(GameNPC killedNpc, double npcTotalDamage, List<GroupXpAuditEntry> auditEntries)
+        {
+            // A single kill can involve more than one group, so emit one block per group.
+            foreach (var group in auditEntries.GroupBy(entry => entry.Group))
             {
-                if (playerToAward.CurrentRegion.IsRvR || playerToAward.CurrentZone.IsRvR)
-                    baseXpReward = (long)(baseXpReward * Properties.RvR_XP_RATE);
-                else
-                    baseXpReward = (long)(baseXpReward * Properties.XP_RATE);
-            }
+                List<GroupXpAuditEntry> entries = group.ToList();
 
-            long campBonus = CalculateCampBonus(out var campBonusPercent);
-            long groupBonus = CalculateGroupBonus(out var groupBonusPercent);
-            long guildBonus = CalculateGuildBonus(out var guildBonusPercent);
-            long bafBonus = CalculateBafBonus(out var bafBonusPercent);
-            long outpostBonus = CalculateOutpostExperienceBonus(playerToAward, baseXpReward, out var outpostBonusPercent);
-            long lfgBufferBonus = CalculateLfgBufferBonus(out var lfgBufferBonusPercent);
-            GainedExperienceEventArgs arguments = new(killedNpc, baseXpReward, campBonus, groupBonus, guildBonus, bafBonus, outpostBonus, true, true, eXPSource.NPC, campBonusPercent, groupBonusPercent, guildBonusPercent, bafBonusPercent, outpostBonusPercent, lfgBufferBonus, lfgBufferBonusPercent);
-            long totalReward = arguments.ExpTotal;
+                if (entries.Count == 0)
+                    continue;
 
-            ShowXpStatsToPlayer();
-            playerToAward.GainExperience(arguments);
-
-            double CalculateDamagePercent()
-            {
-                double damagePercent = entityCountTotalDamagePair.Damage / npcTotalDamageReceived;
-
-                if (damagePercent > 1.0)
-                {
-                    if (log.IsErrorEnabled)
-                        log.Error($"{nameof(damagePercent)} in {nameof(AwardPlayerOnNpcKill)} was superior to 1 ({entityCountTotalDamagePair.Damage} / {npcTotalDamageReceived})");
-
-                    damagePercent = 1.0;
-                }
-
-                return damagePercent;
-            }
-
-            void RewardRealmPoints()
-            {
-                int npcRpValue = killedNpc.RealmPointsValue;
-                int realmPoints;
-
-                // Keeps and tower captures reward full RP and BP.
-                if (killedNpc is GuardLord)
-                    realmPoints = npcRpValue;
-                else
-                {
-                    int rpCap = playerToAward.RealmPointsValue * 2;
-                    realmPoints = Math.Min(rpCap, (int) (npcRpValue * damagePercent));
-                }
-
-                if (realmPoints > 0)
-                    playerToAward.GainRealmPoints(realmPoints);
-            }
-
-            int CalculateFrontierMobBPValue(GameNPC killedNpc)
-            {
-                int bpValue = killedNpc.BountyPointsValue;
-                if (bpValue == 0)
-                {
-                    var playerToUseForCalc = playerToAward;
-                    if (playerToAward.Group != null)
-                        playerToUseForCalc = playerToAward.Group.GetPlayersInTheGroup().OrderByDescending(p => p.Level).FirstOrDefault(); //get highest level member in group
-                    if (playerToUseForCalc == null) 
-                        return bpValue;
-                    
-                    if (playerToUseForCalc.Level < 35)
-                        bpValue = 25 + (killedNpc.Level - playerToUseForCalc.Level);
-                    else if (playerToUseForCalc.Level is >= 35 and < 50)
-                        bpValue = 55 + (killedNpc.Level > playerToUseForCalc.Level ? 2 * (killedNpc.Level - playerToUseForCalc.Level) : (killedNpc.Level - playerToUseForCalc.Level));
-                    else
-                        bpValue = 40 + (killedNpc.Level - playerToUseForCalc.Level);
-                    
-                    var conDifference = ConLevels.GetConColor(playerToAward.GetCharacterConLevel(killedNpc));
-                    if (conDifference == ConColor.BLUE)
-                        bpValue = (int)(bpValue * 0.6);
-                    else if (conDifference == ConColor.GREEN)
-                        bpValue = (int)(bpValue * 0.8);
-                }
-                
-                return bpValue / 3;
-            }
-
-            void RewardBountyPoints()
-            {
-                int npcBpValue = killedNpc.BountyPointsValue;
-
-                // [BT]
-                if (npcBpValue == 0 && (killedNpc.CurrentZone.IsRvR || killedNpc.CurrentZone.ID == 249))
-                    npcBpValue = CalculateFrontierMobBPValue(killedNpc);
-
-                int bpCap = playerToAward.BountyPointsValue * 2;
-                int bountyPoints;
-
-                // [BT]
-                if (killedNpc is GuardLord)
-                {
-                    npcBpValue *= 25;
-                    bpCap *= 25;
-                }
-                else if (killedNpc is GameKeepGuard)
-                    npcBpValue *= 2;
-                else if (killedNpc is FrontierNamedMob)
-                    npcBpValue = (int) (npcBpValue * 7.5);
-
-                // Keep and Tower captures reward full RP and BP value to each player.
-                if (killedNpc is GuardLord)
-                    bountyPoints = npcBpValue;
-                else
-                {
-                    bountyPoints = Math.Min(bpCap, (int) (npcBpValue * damagePercent));
-                }
-
-                // [BT]
-                if (bountyPoints > 0)
-                {
-                    if(playerToAward.Group != null)
-                    {
-                        var splitValue = bountyPoints / playerToAward.Group.MemberCount;
-                        playerToAward.GainBountyPoints(splitValue);
-                    }
-                    else
-                        playerToAward.GainBountyPoints(bountyPoints);
-                }
-            }
-
-            long CalculateNpcExperience()
-            {
-                // [BT] Stuff - IF you're bolstered (real level 10, bolstered to a 35) and kill a blue in Thid, you should be rewarded as if you killed a blue outside of thid
-                if (playerToAward != null && UsesBolsteredExperienceScaling(playerToAward) && (playerToAward.Group == null || playerToAward.Group.MemberCount == 1))
-                {
-                    int conLevel = GameObject.GetCharacterConLevel(playerToAward.LevelToUse, killedNpc.Level);
-                    double doo = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, conLevel);
-                    return playerToAward.GetExperienceValueForLevel((int)doo);
-                }
-                return killedNpc.ExperienceValue;
-            }
-
-            long CalculateNpcExperienceModifiedByGroupOrBattlegroup(EntityCountTotalDamagePair entityCountTotalDamagePair)
-            {
-                // [BT] Stuff - IF you're bolstered (real level 10, bolstered to a 35) and kill a blue in Thid, you should be rewarded as if you killed a blue outside of thid
-                if (playerToAward != null && UsesBolsteredExperienceScaling(playerToAward) && (playerToAward.Group == null || playerToAward.Group.MemberCount == 1))
-                {
-                    int conLevel = GameObject.GetCharacterConLevel(playerToAward.LevelToUse, killedNpc.Level);
-                    double doo = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, conLevel);
-                    return playerToAward.GetExperienceValueForLevel((int)doo);
-                }
-
-                int memberCount = entityCountTotalDamagePair.Count;
-
-                if (memberCount <= 1)
-                    return killedNpc.ExperienceValue;
-
-                GamePlayer highestLevelPlayer = entityCountTotalDamagePair.HighestLevelPlayer;
-
-                /*
-                * http://www.camelotherald.com/more/110.shtml
-                * 
-                * All group experience is divided evenly amongst group members, if they are in the same level range. What's a level range? One color range.
-                * If everyone in the group cons yellow to each other (or high blue, or low orange), experience will be shared out exactly evenly, with no leftover points.
-                * How can you determine a color range? Simple - Level divided by ten plus one. So, to a level 40 player (40/10 + 1), 36-40 is yellow, 31-35 is blue,
-                * 26-30 is green, and 25-less is gray. But for everyone in the group to get the maximum amount of experience possible, the encounter must be a challenge to
-                * the group. If the group has two people, the monster must at least be (con) yellow to the highest level member. If the group has four people, the monster
-                * must at least be orange. If the group has eight, the monster must at least be red.
-                *
-                * If "challenge code" has been activated, then the experience is divided roughly like so in a group of two (adjust the colors up if the group is bigger): If
-                * the monster was blue to the highest level player, each lower level group member will ROUGHLY receive experience as if they soloed a blue monster.
-                * Ditto for green. As everyone knows, a monster that cons gray to the highest level player will result in no exp for anyone. If the monster was high blue,
-                * challenge code may not kick in. It could also kick in if the monster is low yellow to the high level player, depending on the group strength of the pair.
-                */
-
-                // [BT] Stuff
-                //ConColor conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetCharacterConLevel(killedNpc));
-
-
-                long mobExperienceValue = GetMobExperienceValueForGroupChallenge(
-                    highestLevelPlayer,
-                    playerToAward,
-                    killedNpc,
-                    out ConColor conColorForHighestLevelPlayerInGroup);
-
-
-                if (conColorForHighestLevelPlayerInGroup is ConColor.GREY)
-                    return 0;
-
-                if (playerToAward.XPLogState is eXPLogState.Verbose && memberCount > 1)
-                    playerToAward.Out.SendMessage($"Base XP divided among {memberCount} members", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                ConColor conColorThreshold;
-
-                // Thresholds according to the comment above. We use the same one for battlegroups.
-                if (memberCount >= 4)
-                    conColorThreshold = ConColor.ORANGE;
-                else
-                    conColorThreshold = ConColor.YELLOW;
-
-                // If the con color for the highest level player in the group is above the threshold for "challenge code" to be activated.
-                if (conColorForHighestLevelPlayerInGroup >= conColorThreshold)
-                    return (long)Math.Ceiling((double)mobExperienceValue / memberCount);
-
-                // If we're checking the highest level player, or if the npc is of the same or higher con level for us.
-                // We shouldn't try to treat the NPC as if it was of a different con color if it's already of that color to us (this could raise or lower the experience).
-                if (highestLevelPlayer == playerToAward || ConLevels.GetConColor(playerToAward.GetCharacterConLevel(killedNpc)) <= conColorForHighestLevelPlayerInGroup)
-                    return (long)Math.Ceiling((double)mobExperienceValue / memberCount);
-
-                // Find an adequate NPC level so that its con color for the player being handled matches the con color of the highest level player in the group.
-                // If it's below yellow, loop downwards; if it's above yellow, loop upwards; if it's yellow, use our own level.
-                // We have to check every level starting from the player's. This isn't very efficient but there shouldn't be too many iterations.
-                int level = 0;
-                    
-                if (conColorForHighestLevelPlayerInGroup < ConColor.YELLOW)
-                {
-                    // Downwards loop. Return the first level found.
-                    for (int i = playerToAward.LevelToUse - 1; i > 1; i--)
-                    {
-                        if (ConLevels.GetConColor(ConLevels.GetCharacterConLevel(playerToAward.LevelToUse, i)) == conColorForHighestLevelPlayerInGroup)
-                        {
-                            level = i;
-                            break;
-                        }
-                    }
-                }
-                else if (conColorForHighestLevelPlayerInGroup > ConColor.YELLOW)
-                {
-                    level = playerToAward.LevelToUse + 1;
-
-                    for (int i = level; i < 51; i++)
-                    {
-                        // Upwards loop. Continue until we find the highest level matching this color.
-                        ConColor color = ConLevels.GetConColor(ConLevels.GetCharacterConLevel(playerToAward.LevelToUse, i));
-
-                        if (color == conColorForHighestLevelPlayerInGroup)
-                            level = i;
-                        else if (color > conColorForHighestLevelPlayerInGroup)
-                            break;
-                    }
-                }
-                else if (conColorForHighestLevelPlayerInGroup is ConColor.YELLOW)
-                    level = playerToAward.LevelToUse;
-
-                if (playerToAward.XPLogState is eXPLogState.Verbose)
-                    playerToAward.Out.SendMessage($"Base XP set to match the one of a level {level} NPC", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                if (UsesBolsteredFallbackProtection(playerToAward))
-                {
-                    //We really shouldn't go lower than here when bolstered, I don't think we will - i';m returning 1 xp just incase.
-                    string logMsg = $"AwardPlayerOnNPCKill bolstered returning 1 experience; fix me highestLevelPlayer: {highestLevelPlayer.Name} level {highestLevelPlayer.Level}\n";
-                    if (playerToAward.Group == null)
-                    {
-                        logMsg += $"noGroup, realPlayer {playerToAward.Level} conColorForHighest{conColorForHighestLevelPlayerInGroup}";
-                    } else
-                    {
-                        logMsg += $"groupMembers {playerToAward.Group.MemberCount}, conColorForHighest{conColorForHighestLevelPlayerInGroup}\n";
-                        foreach (var member in playerToAward.Group.GetMembersInTheGroup())
-                        {
-                            logMsg += $"{member.Name} level {member.Level}";
-                        }
-
-                    }
-                    log.Info(logMsg);
-                    return 1;
-                }
-                // If level is still 0 here, something might have gone wrong or the player's level is very low.
-                return (long) Math.Ceiling((double) killedNpc.GetExperienceValueForLevel(level) / memberCount);
-            }
-
-            long CalculateLfgBufferBonus(out double lfgBufferBonusPercent)
-            {
-                lfgBufferBonusPercent = 0;
-
-                if (playerToAward.Group == null || playerToAward.Group.MemberCount <= 1)
-                    return 0;
-
-                lfgBufferBonusPercent = LiveGroupFinderService.Instance.GetLfgBufferExperienceBonusPercent(
-                    playerToAward.Group.GetPlayersInTheGroup()
-                        .OfType<GamePlayer>()
-                        .Select(player => player.InternalID));
-
-                return lfgBufferBonusPercent > 0
-                    ? (long)(baseXpReward * lfgBufferBonusPercent)
-                    : 0;
-            }
-
-            long CalculateXpCap()
-            {
-                /*
-                    * http://support.darkageofcamelot.com/kb/article.php?id=438
-                    * 
-                    * Experience clamps have been raised from 1.1x a same level kill to 1.25x a same level kill.
-                    * This change has two effects: it will allow lower level players in a group to gain more experience faster (15% faster),
-                    * and it will also let higher level players (the 35-50s who tend to hit this clamp more often) to gain experience faster.
-                    */
-
-                long xpCap = GameServer.ServerRules.GetExperienceForLiving(playerToAward.Level);
-                return (long) (xpCap * Properties.XP_CAP_PERCENT / 100.0 * killedNpc.ExceedXPCapAmount);
-            }
-
-            long CalculateCampBonus(out double campBonusPerc)
-            {
-                // 1.49 http://news-daoc.goa.com/view_patchnote_archive.php?id_article=2478
-                // "Camp bonuses have been substantially upped in dungeons. Now camp bonuses in dungeons are, on average, 20% higher than outside camp bonuses."
-                // Average outside max camp bonus is somewhere between 50 and 60%.
-                double fullCampBonus = killedNpc.CurrentZone.IsDungeon ? Properties.MAX_DUNGEON_CAMP_BONUS : Properties.MAX_CAMP_BONUS;
-
-                if (GameLoop.GameLoopTime - killedNpc.SpawnTick > 1800000) // Spawn of this NPC was more than 30 minutes ago -> full camp bonus.
-                {
-                    campBonusPerc = fullCampBonus;
-                    killedNpc.CampBonus = 0.98;
-                }
-                else
-                    campBonusPerc = fullCampBonus * killedNpc.CampBonus;
-
-                return (long) (baseXpReward * Math.Max(0, campBonusPerc));
-            }
-
-
-            long CalculateGroupBonus(out double groupBonusPerc)
-            {
-                var groupBonusValues = Properties.GROUP_SIZE_XP_BONUS.Split(',').Select(double.Parse).ToArray();
-                groupBonusPerc = 0;
-                if (playerToAward.Group == null)
-                {
-                    groupBonusPerc = groupBonusValues[0];
-                    return (long)(baseXpReward * groupBonusValues[0]);
-                }
-
-                if (!groupCountAndDamage.TryGetValue(playerToAward.Group, out EntityCountTotalDamagePair value))
-                {
-                    return 0;
-                }
-
-                var uniqueClassCount = playerToAward.Group.GetPlayersInTheGroup()
-                    .Select(p => p.CharacterClass.ID)
-                    .Distinct()
-                    .Count();
-                    
-                var groupBase = playerToAward.Group.MemberCount > 1 && playerToAward.Group.MemberCount <= 8 
-                    ? groupBonusValues[playerToAward.Group.MemberCount - 1] 
-                    : 0.0;
-
-                groupBonusPerc = uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS + groupBase;
-
-                var uniqueBonus = uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS * baseXpReward;
-                var countBonus = groupBase * baseXpReward;
-                return (long) (uniqueBonus + countBonus);
-            }
-
-            long CalculateGuildBonus(out double guildBonusPerc)
-            {
-                guildBonusPerc = 0;
-                if (playerToAward.Guild == null || playerToAward.Guild.BonusType is not Guild.eBonusType.Experience)
-                    return 0;
-
-                guildBonusPerc = Properties.GUILD_BUFF_XP * 0.01;
-                return (long) (baseXpReward * guildBonusPerc);
-            }
-
-            long CalculateBafBonus(out double bafBonusPerc)
-            {
-                bafBonusPerc = 0;
-                if (killedNpc.Brain is not StandardMobBrain brain)
-                    return 0;
-
-                bafBonusPerc = brain.BafAddCount * 0.075;
-                return (long) (baseXpReward * bafBonusPerc);
-            }
-            
-            void ShowXpStatsToPlayer()
-            {
-                if (playerToAward == null || (playerToAward.XPLogState is not eXPLogState.On && playerToAward.XPLogState is not eXPLogState.Verbose))
-                    return;
-
-                System.Globalization.NumberFormatInfo format = System.Globalization.NumberFormatInfo.InvariantInfo;
-
-                playerToAward.Out.SendMessage($"Base XP: {baseXpReward.ToString("N0", format)} | Solo Cap : {xpCap.ToString("N0", format)} | %Cap: {(double) baseXpReward / xpCap * 100:0.##}%", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                if (playerToAward.XPLogState is eXPLogState.Verbose)
-                {
-                    long xpNeededForLevel = playerToAward.ExperienceForNextLevel - playerToAward.ExperienceForCurrentLevel;
-                    double levelPercent = (double) (playerToAward.Experience + totalReward - playerToAward.ExperienceForCurrentLevel) / xpNeededForLevel * 100.0;
-                    double campPercent = (double) campBonus / baseXpReward * 100.0;
-                    double groupPercent = (double) groupBonus / baseXpReward * 100.0;
-                    double guildPercent = (double) guildBonus / baseXpReward * 100.0;
-                    double bafPercent = (double) bafBonus / baseXpReward * 100.0;
-                    double outpostPercent = (double) outpostBonus / baseXpReward * 100.0;
-
-                    playerToAward.Out.SendMessage($"XP needed: {xpNeededForLevel.ToString("N0", format)} | {levelPercent:0.##}% done with current level", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    playerToAward.Out.SendMessage($"# of kills needed to level at this rate: {(double) (playerToAward.ExperienceForNextLevel - playerToAward.Experience) / totalReward:0.##}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                    if (modifiedByDamage && damagePercent < 1.0)
-                        playerToAward.Out.SendMessage($"Damage inflicted: {damagePercent * 100:0.##}%", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                    if (campBonus > 0)
-                        playerToAward.Out.SendMessage($"Camp: {campBonus.ToString("N0", format)} | {campPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                    if (groupBonus > 0)
-                        playerToAward.Out.SendMessage($"Group: {groupBonus.ToString("N0", format)} | {groupPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                    if (guildBonus > 0)
-                        playerToAward.Out.SendMessage($"Guild: {guildBonus.ToString("N0", format)} | {guildPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                    if (bafPercent > 0)
-                        playerToAward.Out.SendMessage($"BaF: {bafBonus.ToString("N0", format)} | {bafPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-                    if (outpostBonus > 0)
-                        playerToAward.Out.SendMessage($"Outpost: {outpostBonus.ToString("N0", format)} | {outpostPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
+                log.Info(GroupXpAudit.Format(killedNpc, npcTotalDamage, entries));
             }
         }
 
-        public static long GetMobExperienceValueForGroupChallenge(GamePlayer highestLevelPlayer, GamePlayer playerToAward, GameNPC killedNpc, out ConColor conColorForHighestLevelPlayerInGroup)
+        public static long GetMobExperienceValueForGroupChallenge(int highestLevel, GamePlayer playerToAward, GameNPC killedNpc, out ConColor conColorForHighestLevelPlayerInGroup)
         {
-            conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestLevelPlayer.GetCharacterConLevel(killedNpc));
+            conColorForHighestLevelPlayerInGroup = CharacterConLevelGrid.GetConColor(CharacterConLevelGrid.GetConLevel(highestLevel, killedNpc.LevelToUse));
             long mobExperienceValue = killedNpc.ExperienceValue;
 
-            if (!UsesBolsteredExperienceScaling(highestLevelPlayer))
+            if (!UsesBolsteredExperienceScaling(playerToAward))
                 return mobExperienceValue;
 
-            if (highestLevelPlayer.BolsterType is EBolsterType.DownLevel)
+            if (playerToAward.BolsterType is EBolsterType.DownLevel)
             {
-                int levelOffsetFromTemporaryLevel = killedNpc.LevelToUse - highestLevelPlayer.LevelToUse;
+                int levelOffsetFromTemporaryLevel = killedNpc.LevelToUse - highestLevel;
                 int scaledLevel = Math.Max(0, playerToAward.Level + levelOffsetFromTemporaryLevel);
                 return killedNpc.GetExperienceValueForLevel(scaledLevel);
             }
 
-            var highestConLvl = ConLevels.GetCharacterConLevel(highestLevelPlayer.LevelToUse, killedNpc.LevelToUse);
-            if (highestConLvl >= (int)ConColor.ORANGE)
+            var highestConLvl = CharacterConLevelGrid.GetConLevel(highestLevel, killedNpc.LevelToUse);
+            if (highestConLvl >= (int)ConColor.Orange)
             {
-                highestConLvl = (int)ConColor.ORANGE;
+                highestConLvl = (int)ConColor.Orange;
             }
 
-            int lvlFromCon = ConLevels.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
-            conColorForHighestLevelPlayerInGroup = ConLevels.GetConColor(highestConLvl);
+            int lvlFromCon = CharacterConLevelGrid.GetLevelFromCharacterConLevel(playerToAward.Level, highestConLvl);
+            conColorForHighestLevelPlayerInGroup = CharacterConLevelGrid.GetConColor(highestConLvl);
 
             return killedNpc.GetExperienceValueForLevel(lvlFromCon);
         }
@@ -1997,7 +1621,6 @@ namespace DOL.GS.ServerRules
             // Check if item is equippable (weapons, armor, jewelry, etc.)
             // Items between MinEquipable (10) and MaxEquipable (37) are equippable
             int itemType = item.Item_Type;
-            Console.WriteLine($"Chest equippable check for item {item?.Name} of type {item?.Object_Type}");
             if (itemType >= (int)eInventorySlot.MinEquipable && itemType <= (int)eInventorySlot.MaxEquipable)
                 return true;
 
@@ -2018,7 +1641,7 @@ namespace DOL.GS.ServerRules
                         player.Client.Account.PrivLevel == (uint)ePrivLevel.Player &&
                         player.IsWithinRadius(mob, WorldMgr.MAX_EXPFORKILL_DISTANCE))
                     {
-                        var color = ConLevels.GetConColor(player.GetCharacterConLevel(mob)); 
+                        var color = CharacterConLevelGrid.GetConColor(player.GetConLevel(mob)); 
                         players.Add(player, color);
                     }
                 }
@@ -2031,47 +1654,23 @@ namespace DOL.GS.ServerRules
             List<GamePlayer> playersInRadius = killedNpc.GetPlayersInRadius(WorldMgr.INFO_DISTANCE);
 
             List<WorldInventoryItem> worldLootDrops = new List<WorldInventoryItem>();
-            List<DbItemTemplate> uniqueItemsForChests = new List<DbItemTemplate>(); // Collect equippable items for chest distribution
-
-            // Only route equippables to chests if this mob spawns exploration chests
-            bool shouldRouteToChests = killedNpc.ShouldSpawnExplorationChest;
-             
             Dictionary<GamePlayer, ConColor> playerConMap = GetAttackersConColorToMob(killedNpc);
 
-            bool anyPurple = false;
-            foreach (var kvp in playerConMap)
-            {
-                if (kvp.Value >= ConColor.PURPLE)
-                {
-                    anyPurple = true;
-                    break;
-                }
-            }
-
-            if (shouldRouteToChests && !anyPurple)
-            {
-                shouldRouteToChests = false;
-            }
-
-            performance?.Start($"getloot");
-            //var lll = LootMgr.GetLoot(killedNpc, killer);
-            performance?.End($"getloot");
+            // Only players who earned kill credit while in range of the mob may take part in a loot roll,
+            // so a group/battlegroup member who was absent or idle never gets a share.
+            ICollection<GamePlayer> lootRollContributors = playerConMap.Keys;
 
             foreach (DbItemTemplate itemTemplate in LootMgr.GetLoot(killedNpc, killer, performance))
             {
                 performance?.Start($"DropLoot loop");
                 if (GameMoney.IsItemMoney(itemTemplate.Name))
                     CreateMoney(killedNpc, itemTemplate, itemOwners, playersInRadius);
-                else if (shouldRouteToChests && IsEquippableOrPattern(itemTemplate))
-                {
-                    // For exploration chest mobs: save equippable items for chest distribution
-                    uniqueItemsForChests.Add(itemTemplate);
-                }
                 else
                 {
-                    // For normal mobs OR non-equippable items: drop to ground as usual
+                    // All item drops remain normal world drops. Eligible high-utility
+                    // drops start a group loot roll before the normal auto-pickup pass.
                     performance?.Start($"DropLoot for item {itemTemplate.Id_nb}");
-                    worldLootDrops.Add(CreateItem(killedNpc, itemTemplate, itemOwners, playersInRadius));
+                    worldLootDrops.Add(CreateItem(killedNpc, itemTemplate, itemOwners, playersInRadius, lootRollContributors));
                     performance?.End($"DropLoot for item {itemTemplate.Id_nb}");
                 }
 
@@ -2093,7 +1692,7 @@ namespace DOL.GS.ServerRules
 
             performance?.End($"DropLoot 2");
 
-            return uniqueItemsForChests;
+            return new List<DbItemTemplate>();
         
 
         static void CreateMoney(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> playersInRadius)
@@ -2123,7 +1722,7 @@ namespace DOL.GS.ServerRules
                 money.AddToWorld();
             }
 
-            static WorldInventoryItem CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers)
+            static WorldInventoryItem CreateItem(GameNPC killedNpc, DbItemTemplate itemTemplate, SortedSet<ItemOwnerTotalDamagePair> itemOwners, List<GamePlayer> nearbyPlayers, ICollection<GamePlayer> lootRollContributors)
             {
                 GameInventoryItem inventoryItem;
 
@@ -2156,12 +1755,25 @@ namespace DOL.GS.ServerRules
                     CurrentRegion = killedNpc.CurrentRegion
                 };
 
-                // NotifyNearbyPlayersOfLoot(killedNpc, item, nearbyPlayers);
+                // Preserve normal ownership before exposing the item to the world. The
+                // item remains available if nobody rolls or the winner is full.
+                foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
+                    item.AddOwner(itemOwner.Owner);
+
+                // [BT] Group loot roll. A group/battlegroup set to NeedGreed rolls for every non-trash drop;
+                // otherwise a Raid roll is started only for qualifying mobs. Only players who earned kill
+                // credit in range take part. The service hands the item to the winner when the roll resolves.
+                // A contested item is deliberately never placed in the world, so nobody can pick the bag up
+                // while the roll is open and be handed a second copy when it resolves. The service grounds the
+                // item itself if the roll ends without delivering it.
+                if (GroupLootRollService.TryStartDropRoll(item, itemOwners, killedNpc.Name, killedNpc.Level, lootRollContributors))
+                    return item;
+
+                item.AddToWorld();
 
                 // Attempt auto pick up.
                 foreach (ItemOwnerTotalDamagePair itemOwner in itemOwners)
                 {
-                    item.AddOwner(itemOwner.Owner);
                     TryPickUpResult result = item.TryAutoPickUp(itemOwner.Owner);
 
                     if (result is TryPickUpResult.Success)
@@ -2178,7 +1790,6 @@ namespace DOL.GS.ServerRules
                         break;
                 }
 
-                item.AddToWorld();
                 return item;
             }
 
@@ -2367,21 +1978,20 @@ namespace DOL.GS.ServerRules
                 static void ProcessDamage<T>(GamePlayer player, double damage, T entity, ItemOwnerTotalDamagePair mostDamagingEntity, Dictionary<T, EntityCountTotalDamagePair> entityDamage) where T : class, IGameStaticItemOwner
                 {
                     double totalDamage;
+                    int level = player.Level;
 
                     if (entityDamage.TryGetValue(entity, out EntityCountTotalDamagePair value))
                     {
                         value.Count++;
                         value.Damage += damage;
                         totalDamage = value.Damage;
-                        int level = player.Level;
-
-                        if (value.HighestLevelPlayer.Level < level)
-                            value.HighestLevelPlayer = player;
+                        if (value.HighestLevel < level)
+                            value.HighestLevel = level;
                     }
                     else
                     {
                         totalDamage = damage;
-                        entityDamage[entity] = new(1, totalDamage, player);
+                        entityDamage[entity] = new(1, totalDamage, level);
                     }
 
                     if (mostDamagingEntity.Damage == 0 || totalDamage > mostDamagingEntity.Damage)
@@ -2397,14 +2007,12 @@ namespace DOL.GS.ServerRules
             void GroupBlackthornStuff(out long stolenBountyDividend)
             {
                 stolenBountyDividend = 0;
-                if (killedPlayer is BTPlayer {FrontierParticipant.StealableBountyPool: > 0} deadguy)
+                if (killedPlayer is BTPlayer deadguy
+                    && deadguy.FrontierParticipant?.TryTakeHalfStealableBounty(out stolenBountyDividend, out long remainingStealableBounty) == true)
                 {
-                    stolenBountyDividend = deadguy.FrontierParticipant.StealableBountyPool / 2;
-                    deadguy.FrontierParticipant.SubtractFromStealableBounty(stolenBountyDividend);
-                    
                     if (deadguy.Settings != null)
                     {
-                        deadguy.Settings.StealableBountyPool = deadguy.FrontierParticipant.StealableBountyPool;
+                        deadguy.Settings.StealableBountyPool = remainingStealableBounty;
                         deadguy.Settings.LastBountyUpdate = DateTime.UtcNow;
                         deadguy.Settings.Dirty = true;
                     }
@@ -2489,6 +2097,32 @@ namespace DOL.GS.ServerRules
             long stolenBountyDividend,
             out int playerRealmPointsEarned)
         {
+            EntityCountTotalDamagePair entityStats;
+
+            if (playerToAward.Group != null)
+                groupCountAndDamage.TryGetValue(playerToAward.Group, out entityStats);
+            else
+                playerCountAndDamage.TryGetValue(playerToAward, out entityStats);
+
+            if (entityStats == null)
+            {
+                isWorthAnything = false;
+                playerRealmPointsEarned = 0;
+                return;
+            }
+
+            PlayerKillRewardProcessor processor = new(
+                playerToAward,
+                killer,
+                killedPlayer,
+                entityStats,
+                playerTotalDamageReceived,
+                groupCountAndDamage,
+                playerCountAndDamage,
+                stolenBountyDividend);
+
+            processor.ProcessRewards(out isWorthAnything, out playerRealmPointsEarned);
+            /* Legacy inline implementation retained in merge history; reward behavior now lives in PlayerKillRewardProcessor.
             playerRealmPointsEarned = 0;
 
             // Modify rewards (base XP, RP, BP) based on damage percent inflicted by the battlegroup, group, or player.
@@ -2511,8 +2145,8 @@ namespace DOL.GS.ServerRules
             bool isGreyCon = false;
             if (playerToAward != null && killedPlayer != null)
             {
-                int conLevel = ConLevels.GetCharacterConLevel(playerToAward.LevelToUse, killedPlayer.LevelToUse);
-                isGreyCon = ConLevels.GetConColor(conLevel) == ConColor.GREY;
+                int conLevel = CharacterConLevelGrid.GetConLevel(playerToAward.LevelToUse, killedPlayer.LevelToUse);
+                isGreyCon = CharacterConLevelGrid.GetConColor(conLevel) == ConColor.Grey;
                 if (isGreyCon)
                 {
                     isWorthAnything = false;
@@ -2532,11 +2166,11 @@ namespace DOL.GS.ServerRules
                 // Players don't drop bags of money, it's immediately split and awarded.
                 CalculateRewardsModifiedByGroup(entityCountTotalDamagePair, out baseRpReward, out baseBpReward, out baseXpReward, out baseMoneyReward);
 
-                // Keep siege pool contribution (before caps and bonuses)
+                ApplyThidrankiPvpRewardReduction(ref baseRpReward, ref baseXpReward, ref baseMoneyReward);
+
+                // Keep siege pool contribution (before caps)
                 if (playerToAward is GamePlayer gp)
                     KeepSiegeService.OnPlayerKilled(gp, killedPlayer, baseRpReward);
-
-                ApplyThidrankiPvpRewardReduction(ref baseRpReward, ref baseXpReward, ref baseMoneyReward);
 
                 baseRpReward = Math.Min(baseRpReward, CalculateRpCap());
                 baseBpReward = Math.Min(baseBpReward, CalculateBpCap());
@@ -2733,10 +2367,13 @@ namespace DOL.GS.ServerRules
             {
                 if (playerToAward is BTPlayer b)
                 {
-                    if (b.CurrentZone.ID == 299)
-                        ThidrankiParticipationService.PlayerKillsPlayer(b); //register rvr participation
-                    else if (b.CurrentZone.IsRvR && !b.CurrentZone.IsBG)
-                        FrontierParticipationService.PlayerKillsPlayer(b, killedPlayer as BTPlayer); //register rvr participation
+                    if (killedPlayer.ReleaseType != eReleaseType.Duel)
+                    {
+                        if (b.CurrentZone.ID == 299)
+                            ThidrankiParticipationService.PlayerKillsPlayer(b); //register rvr participation
+                        else if (b.CurrentZone.IsRvR && !b.CurrentZone.IsBG)
+                            FrontierParticipationService.PlayerKillsPlayer(b, killedPlayer as BTPlayer); //register rvr participation
+                    }
                 }
                 
                 if (killer is GamePlayer p)
@@ -2763,9 +2400,10 @@ namespace DOL.GS.ServerRules
                     }
                 }
             }
+            */
         }
 
-        private static long CalculateOutpostExperienceBonus(GamePlayer playerToAward, long baseXpReward, out double outpostPercentBonus)
+        internal static long CalculateOutpostExperienceBonus(GamePlayer playerToAward, long baseXpReward, out double outpostPercentBonus)
         {
             //outpost XP
             //1.54 http://www.camelotherald.com/more/567.shtml
@@ -3041,6 +2679,14 @@ namespace DOL.GS.ServerRules
             }
             #endregion
             stat.Add(" ");
+            #region Against the Odds
+            if (player.AgainstOddsWins > 0)
+            {
+                stat.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerStatistic.AgainstOdds.Title"));
+                stat.Add(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerStatistic.AgainstOdds.Kills") + ": " + player.AgainstOddsWins.ToString("N0"));
+            }
+            #endregion
+            stat.Add(" ");
             #region Keeps
             //only show if there is a capture [by Suncheck]
             if ((player.CapturedKeeps + player.CapturedRelics) > 0)
@@ -3124,6 +2770,10 @@ namespace DOL.GS.ServerRules
 
             int value = rpBase + (keep.BaseLevel - 50) * rpMultiplier;
             value += (keep.Level - Properties.STARTING_KEEP_LEVEL) * Properties.UPGRADE_MULTIPLIER;
+
+            if (GameServer.KeepManager.GetBattleground(keep.Region) != null)
+                value = Math.Min(value, 250);
+
             return value;
         }
 

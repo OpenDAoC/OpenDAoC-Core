@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.Commands;
 using DOL.GS.Movement;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
@@ -23,6 +24,8 @@ namespace DOL.GS
 		private const short GroupLeaderFlightSpeed = 1500;
 		private const int GroupLeaderArrivalDistance = 180;
 		private const int GroupLeaderFlightTimeout = 30000;
+		private const int TicketPurchaseCooldownMilliseconds = 3 * 1000;
+		private const string NextTicketPurchaseTimeProperty = "STABLE_MASTER_NEXT_TICKET_PURCHASE_TIME";
 
 		/// <summary>
 		/// Constructs a new stable master
@@ -44,13 +47,9 @@ namespace DOL.GS
 		/// <param name="number">Number to be bought</param>
 		public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
 		{
-			// Check if player is in buyback mode - must be handled before normal purchase logic
-			bool inBuybackMode = player.TempProperties.GetProperty<string>(BUYBACK_MODE_PROPERTY, "") == InternalID;
-			if (inBuybackMode)
-			{
-				OnPlayerBuyback(player, item_slot, number);
+			// Buyback must be handled before the stable-master-specific flight logic.
+			if (TryHandleBuybackPurchase(player, item_slot, number))
 				return;
-			}
 
 			//Get the template
 			int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
@@ -69,6 +68,11 @@ namespace DOL.GS
 
 			//Calculate the amout of items
 			int amountToBuy = number;
+
+			// [BT] We dont want more then 1 ticket at a time
+			if (amountToBuy > 1)
+				amountToBuy = 1;
+
 			if (template.PackSize > 0)
 				amountToBuy *= template.PackSize;
 
@@ -81,6 +85,13 @@ namespace DOL.GS
 
 			lock (player.Inventory.Lock)
 			{
+				if ((item.Name.ToUpper().Contains("TICKET TO") || item.Description.ToUpper() == "TICKET") &&
+					GameLoop.GameLoopTime < player.TempProperties.GetProperty<long>(NextTicketPurchaseTimeProperty, 0))
+				{
+					player.Out.SendMessage("Slow down!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return;
+				}
+
 				if (player.GetCurrentMoney() < totalValue)
 				{
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.YouNeed", Money.GetString(totalValue)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -106,6 +117,9 @@ namespace DOL.GS
 					throw new Exception("Money amount changed while adding items.");
 				}
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
+
+				if (item.Name.ToUpper().Contains("TICKET TO") || item.Description.ToUpper() == "TICKET")
+					player.TempProperties.SetProperty(NextTicketPurchaseTimeProperty, GameLoop.GameLoopTime + TicketPurchaseCooldownMilliseconds);
 			}
 
 			if (item.Name.ToUpper().Contains("TICKET TO") || item.Description.ToUpper() == "TICKET")
@@ -227,6 +241,8 @@ namespace DOL.GS
 			mount.AddToWorld();
 			new MountHorseAction(player, mount).Start(400);
 			new GroupLeaderFlightAction(player, mount).Start(1200);
+			if (!player.HideTips)
+			    TipsCommandHandler.SendTipWindow(player, -1);
 		}
 
 		private static int GetGroupLeaderMountTemplate(GamePlayer player)
@@ -265,9 +281,9 @@ namespace DOL.GS
 		{
 			if (source == null || item == null) return false;
 			
-			if (this.DataQuestList.Count > 0)
+			if (RewardQuestTemplates.Count > 0)
 			{
-				foreach (var quest in DataQuestList)
+				foreach (var quest in RewardQuestTemplates)
 				{
 					quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
 				}
@@ -391,6 +407,8 @@ namespace DOL.GS
 						mount.CurrentPathPoint = path;
 						new MountHorseAction(player, mount).Start(400);
 						new HorseRideAction(mount).Start(4000);
+						if (!player.HideTips)
+						    TipsCommandHandler.SendTipWindow(player, -1);
 						return true;
 					}
 				}

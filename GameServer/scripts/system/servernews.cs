@@ -1,3 +1,9 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using BlackthornLauncher;
+using DOL.GS.PacketHandler;
+
 namespace DOL.GS.Commands
 {
     [CmdAttribute(
@@ -12,14 +18,70 @@ namespace DOL.GS.Commands
     {
         public void OnCommand(GameClient client, string[] args)
         {
-            if (client.Account.PrivLevel > 1 && args.Length > 1 && args[1] == "update")
+            if (client?.Player == null)
+                return;
+
+            //if (client.Account.PrivLevel > (uint)ePrivLevel.Player)
             {
-                GameServer.Instance.ReloadPatchNotesFile(out string message);
-                DisplayMessage(client, message);
+                bool loadLocalFile = args.Length > 1 && args[1].Equals("local", StringComparison.OrdinalIgnoreCase);
+
+                if (loadLocalFile)
+                {
+                    GameServer.Instance.ReloadPatchNotesFile(out string message);
+                    DisplayMessage(client, message);
+                    SendPatchNotesWindow(client.Player);
+                }
+                else
+                {
+                    _ = ReloadPatchNotesFromDiscordAsync(client);
+                }
+            }
+        }
+
+        private async Task ReloadPatchNotesFromDiscordAsync(GameClient client)
+        {
+            string message;
+
+            try
+            {
+                message = await GameServer.Instance.ReloadPatchNotesFromDiscordAsync();
+            }
+            catch (Exception exception)
+            {
+                message = $"Could not refresh patch notes: {exception.Message} Showing cached patch notes.";
+            }
+
+            if (client?.Player == null)
+                return;
+
+            DisplayMessage(client, message);
+            SendPatchNotesWindow(client.Player);
+        }
+
+        public static void SendPatchNotesWindow(GamePlayer gamePlayer, bool notifyOnMissingLauncher = true)
+        {
+            if (gamePlayer is not BTPlayer player)
+                return;
+
+            string token = BlackthornWebSocket.GetPlayerToken(player);
+            if (string.IsNullOrEmpty(token))
+            {
+                if (notifyOnMissingLauncher)
+                    player.Out.SendMessage("Please reconnect to the server using the Blackthorn Launcher", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+
+                GameServer.Instance.GetPatchNotesForDisplay(gamePlayer.Client);
                 return;
             }
 
-            GameServer.Instance.SendPatchNotesWindow(client);
+            List<string> patchNotes = GameServer.Instance.GetPatchNotesForDisplay();
+
+            WebSocketMessageDto_OpenPatchNotes dto = new WebSocketMessageDto_OpenPatchNotes()
+            {
+                WindowName = "PatchNotes",
+                PatchNotes = patchNotes,
+            };
+
+            BlackthornWebSocket.PushOpenWindow(token, dto, extraData: new { dto.PatchNotes });
         }
     }
 }

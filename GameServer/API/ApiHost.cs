@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Dynamic;
 using System.IdentityModel.Tokens.Jwt;
@@ -8,12 +9,13 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Security.Cryptography;
 using System.Text.Json.Serialization;
+using System.Threading;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
+using DOL.Database.Diagnostics;
 using DOL.GS.API.Realtime;
 using DOL.GS.API.RateLimiting;
-using DOL.GS.Metrics.Meters;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.GS.SalvageCalc;
 using DOL.GS.ServerProperties;
@@ -70,6 +72,9 @@ namespace DOL.GS.API
         public ApiHost()
 
         {
+            DatabaseDiagnostics.ConfigureGlobalAggregation(
+                static () => Volatile.Read(ref Properties.DATABASE_DIAGNOSTICS_ENABLED));
+
             privRSA = RSA.Create();
             privRSA.ImportFromEncryptedPem("-----BEGIN ENCRYPTED PRIVATE KEY-----\r\nMIIFNTBfBgkqhkiG9w0BBQ0wUjAxBgkqhkiG9w0BBQwwJAQQI8vNjiiIoO2bu50q\r\nHgo+1QICCAAwDAYIKoZIhvcNAgkFADAdBglghkgBZQMEASoEEBkB+AVirGKp2vSq\r\neXp6P0QEggTQhUAIAawwOXnodGHOfRNSfV0rLsJea9ZcGLW3ERBYkkLP7ACt0AW9\r\nZNE+jLynUlXsX/vLpey/3ZXLknLU/KkSV2cWWFneaQzMhxvBMX4KI03SbPBtFqPu\r\n9sz/DmGu16fjIvtQEOTsOEcRdq/RZwK7B89MnSuE9TWlCuw8RFzePf7AWX+zstt5\r\nlDl3dHmwEH2o7kRoRm6QUAZH/Akl7LhnluBldMg6XROYqA0rqGeE1uef7gKaFU/D\r\nH98Vxi1/j+jY9fca9BfGNuzbXemUR3BgGL+UlV21jBswnyetw2SJDvyjpE9JQWON\r\nBi2ME5iKrRy1MzgARFN677FppMSWBVGUYjUYv1jRy+Sxcd+q8n/IoqYYoNEhg5ub\r\nRi0BHJPIMkdNxTEsBn/9vSBPc61rJNd/fLC/s/huDERUjFBjfscQ+Ca7CuDAysib\r\njiiV0c7uBBNMs6280DNtt8epDJY5daQ/WhhBuDwmRUiJS8tMN0abdHmJVt4wbb5v\r\nMxuqyErgeuqEQ/rGk9QYmD1P46jc9y83eo3EQsSkGKw7MMoWtnIrTJmhM9Ei+fPs\r\nA1s1D8FUs+r4nSfrdppMEMtR450NP5CQnMkGvxxTZkqMLBYf4kICzqE8cHu7JyeT\r\nEhwON0YK+bqPsdIDCKpslIil8/B5U9SySjvYiGEVRfizZilBy9hcNz5IUKaorDmp\r\nEHGzBQjE2byLxp1D8e6nQYB5gnUQDup9suf1KA6wBYOxoAjFN7V8M+mAaLyhRre8\r\nMeCHWgUZBgsjn4xrZfOKQhS3rVz0SYdnDNmfGPO7O/PIzRWhwsM50tD3PJZD0lpr\r\n89CgbzwIgXVzdqfbjsVtAGCQkp4yz7Z4MKrekNf0plaRMnkp8c/nkLLVXOKXNmvu\r\n6XOI/7UNwTDAbvABbhr7P5irh7qRxyMAiXfQWTSY3wWEDTFG7hkJmKCLByINFgqf\r\nlrKaPRBRu3hNQnTgtVolXkHYa8XYZE16Wv9aV4soHMvT5Uj0s2WKQeNVbKYDM1oe\r\n+F1EHYfC+Z/R0oDdflZ6duOPZysV34w869wmWnAZ5OzuD7L6EOowP/vpmEh5Jd85\r\nMfWjyl2KNPLOsETmYFhJEl9IXW+E+SXg4cuVD7m/AJwMOW5DhAj3L+xlinEBxp+2\r\njU3YOnO4KdgrM5buN2tsi4mp3q2M3ndNIaatSZ7Q5OG7StTxCLVfEOXZ+qbp9Vn8\r\nMpWkgrsntgq/L7S1du0HmRB+zLTyU5mijxO1A7whwrvFgCnTKZUnoegbMcuZYLGb\r\neWYRDo5esQ13DuZA3ap2o6iK+qXCWIwlHVzit2rK0U6eU1D7jOCYsNOGIpmFNyQx\r\nBGmYSI54WpiZ9i6ncIkJT7V70uZpYj2VU7DPYHvdepUhUWqovyS4WLVwWa/5dqjC\r\noETe+Vsf20m2Mt1rNmJSe/4jY5wblSYtuCgJi1ixyTwTban+EUAEw7YrVcktdMSu\r\nvijd/j5yXa++DOCkT2xI/jdsL2J2DzZb/z5um/heQWFeBy/pQXxbyokM/IT1kKnj\r\nNT0/DPhWJPqdEF6pp2ioS1/jCS0R08jeBxGmtj8TL9PBjqmJKcOB4a96EJPxtBxg\r\n5zt1b3QqArAYwV/dgrgxZI7SJIfgf3WllglPyH9fjnngmgW7msHMzDM=\r\n-----END ENCRYPTED PRIVATE KEY-----\r\n", "blackthorn");
 
@@ -147,6 +152,7 @@ namespace DOL.GS.API
                 options.EndpointLimits["/forgot-password/confirm"] = new EndpointRateLimit(8, 60);
                 options.EndpointLimits["/account/email/start-verification"] = new EndpointRateLimit(5, 60);
                 options.EndpointLimits["/account/email/confirm-verification"] = new EndpointRateLimit(8, 60);
+                options.EndpointLimits["/sort-inventory"] = new EndpointRateLimit(1, 10); // 1 request per 10 seconds
             });
 
             var api = builder.Build();
@@ -161,8 +167,8 @@ namespace DOL.GS.API
 
             api.UseCors("AllowAll");
             
-            // Add API metrics middleware to measure response times
-            api.Use(ApiResponseMeterProvider.MeasureApiResponseTime());
+            // Collect bounded, route-template based endpoint cost metrics.
+            api.Use(ApiEndpointProfiler.MeasureApiRequest());
             
             // Add rate limiting middleware
             api.UseRateLimiting();
@@ -275,8 +281,9 @@ namespace DOL.GS.API
                 });*/
             });
             
-            // Start the API server
-            api.Run();
+            // Start the API server. Run() blocks until the web host shuts down, which would stall the rest of
+            // GameServer.Start(); StartAsync only blocks until Kestrel is listening.
+            api.StartAsync().GetAwaiter().GetResult();
         } 
         public class DelveItemDto
         {
@@ -327,6 +334,334 @@ namespace DOL.GS.API
         {
             get;
             set;
+        }
+    }
+    public class AppQuestRewardItemDto
+    {
+        public string id_nb { get; set; }
+        public int slot { get; set; }
+        public string name { get; set; }
+        public double utility { get; set; }
+        public int model { get; set; }
+        public string objectId { get; set; }
+        public int object_type { get; set; }
+        public int item_type { get; set; }
+        public int hand { get; set; }
+        public bool canUseInLeftHand { get; set; }
+        public int price { get; set; }
+        public int sellPrice { get; set; }
+        public long secondsSinceList { get; set; }
+        public int count { get; set; }
+        public int level { get; set; }
+        public bool isTradable { get; set; }
+        public bool isTrash { get; set; }
+
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus1 { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus2 { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus3 { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus4 { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus5 { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus6 { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus7 { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus8 { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus9 { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus10 { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus1Type { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus2Type { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus3Type { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus4Type { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus5Type { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus6Type { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus7Type { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus8Type { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus9Type { get; set; }
+        [System.Text.Json.Serialization.JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int bonus10Type { get; set; }
+
+        public int damage_type { get; set; }
+        public int dps_af { get; set; }
+        public int spd_abs { get; set; }
+        public int condition { get; set; }
+        public int maxCondition { get; set; }
+        public int conditionPercent { get; set; }
+        public int quality { get; set; }
+        public int enhancePointsNeeded { get; set; }
+        public int ownerLot { get; set; }
+        public string procType { get; set; }
+        public int procValue { get; set; }
+        public string chargeType { get; set; }
+        public int chargeValue { get; set; }
+    }
+
+    public static class AppInventoryItemDtoCache
+    {
+        private static readonly ConcurrentDictionary<string, AppInventoryItemTemplateSnapshot> TemplateSnapshots = new(StringComparer.OrdinalIgnoreCase);
+        private static long _templateVersion = 1;
+
+        public static void InvalidateAll()
+        {
+            Interlocked.Increment(ref _templateVersion);
+            TemplateSnapshots.Clear();
+        }
+
+        public static void ApplyTemplate(AppInventoryItem target, DbItemTemplate template)
+        {
+            if (target == null || template == null)
+            {
+                return;
+            }
+
+            GetTemplateSnapshot(template).CopyTo(target);
+        }
+
+        public static AppQuestRewardItemDto CreateQuestRewardItem(DbItemTemplate template)
+        {
+            return template == null ? null : GetTemplateSnapshot(template).CreateQuestRewardItem();
+        }
+
+        public static long TemplateVersion => Volatile.Read(ref _templateVersion);
+
+        internal static AppInventoryItemTemplateSnapshot GetTemplateSnapshot(DbItemTemplate template)
+        {
+            long version = Volatile.Read(ref _templateVersion);
+            string key = $"{version}:{template.Id_nb}";
+            return TemplateSnapshots.GetOrAdd(key, _ => new AppInventoryItemTemplateSnapshot(template));
+        }
+    }
+
+    internal sealed class AppInventoryItemTemplateSnapshot
+    {
+        private readonly string _idNb;
+        private readonly string _name;
+        private readonly double _utility;
+        private readonly int _model;
+        private readonly int _objectType;
+        private readonly int _itemType;
+        private readonly int _hand;
+        private readonly bool _canUseInLeftHand;
+        private readonly int _price;
+        private readonly int _count;
+        private readonly int _level;
+        private readonly bool _isTradable;
+        private readonly bool _isTrash;
+        private readonly int _bonus1;
+        private readonly int _bonus2;
+        private readonly int _bonus3;
+        private readonly int _bonus4;
+        private readonly int _bonus5;
+        private readonly int _bonus6;
+        private readonly int _bonus7;
+        private readonly int _bonus8;
+        private readonly int _bonus9;
+        private readonly int _bonus10;
+        private readonly int _bonus1Type;
+        private readonly int _bonus2Type;
+        private readonly int _bonus3Type;
+        private readonly int _bonus4Type;
+        private readonly int _bonus5Type;
+        private readonly int _bonus6Type;
+        private readonly int _bonus7Type;
+        private readonly int _bonus8Type;
+        private readonly int _bonus9Type;
+        private readonly int _bonus10Type;
+        private readonly int _damageType;
+        private readonly int _dpsAf;
+        private readonly int _spdAbs;
+        private readonly int _condition;
+        private readonly int _maxCondition;
+        private readonly int _conditionPercent;
+        private readonly int _quality;
+        private readonly int _enhancePointsNeeded;
+        private readonly string _procType;
+        private readonly int _procValue;
+        private readonly string _chargeType;
+        private readonly int _chargeValue;
+        private AppQuestRewardItemDto _questRewardItem;
+
+        public AppInventoryItemTemplateSnapshot(DbItemTemplate template)
+        {
+            _idNb = template.Id_nb;
+            _name = template.Name;
+            _utility = template.Utility > 0 ? template.Utility : ItemUtilityCalculator.GetTotalUtility(template);
+            _model = template.Model;
+            _objectType = template.Object_Type;
+            _itemType = template.Item_Type;
+            _hand = template.Hand;
+            _canUseInLeftHand = template.Hand != 1;
+            _price = AppInventoryItem.CalculateDisplayPrice(template.Price, template.PackSize, template.PackSize);
+            _count = template.PackSize;
+            _level = template.Level;
+            _isTradable = template.IsTradable;
+            _isTrash = template.PackageID?.Contains("trashloot") == true;
+            _bonus1 = template.Bonus1;
+            _bonus2 = template.Bonus2;
+            _bonus3 = template.Bonus3;
+            _bonus4 = template.Bonus4;
+            _bonus5 = template.Bonus5;
+            _bonus6 = template.Bonus6;
+            _bonus7 = template.Bonus7;
+            _bonus8 = template.Bonus8;
+            _bonus9 = template.Bonus9;
+            _bonus10 = template.Bonus10;
+            _bonus1Type = template.Bonus1Type;
+            _bonus2Type = template.Bonus2Type;
+            _bonus3Type = template.Bonus3Type;
+            _bonus4Type = template.Bonus4Type;
+            _bonus5Type = template.Bonus5Type;
+            _bonus6Type = template.Bonus6Type;
+            _bonus7Type = template.Bonus7Type;
+            _bonus8Type = template.Bonus8Type;
+            _bonus9Type = template.Bonus9Type;
+            _bonus10Type = template.Bonus10Type;
+            _damageType = template.Type_Damage;
+            _dpsAf = template.DPS_AF;
+            _spdAbs = template.SPD_ABS;
+            _condition = template.MaxCondition;
+            _maxCondition = template.MaxCondition;
+            _conditionPercent = template.MaxCondition <= 0 ? 0 : 100;
+            _quality = template.Quality;
+            _enhancePointsNeeded = QualityAssessmentService.GetItemThresholds(template.Level).pointsNeeded;
+
+            AppInventoryItem.GetSpellDisplay(template.ProcSpellID, out string procType, out int procValue);
+            _procType = procType;
+            _procValue = procValue;
+
+            AppInventoryItem.GetSpellDisplay(template.SpellID, out string chargeType, out int chargeValue);
+            _chargeType = chargeType;
+            _chargeValue = chargeValue;
+        }
+
+        public void CopyTo(AppInventoryItem target)
+        {
+            target.id_nb = _idNb;
+            target.name = _name;
+            target.utility = _utility;
+            target.model = _model;
+            target.object_type = _objectType;
+            target.item_type = _itemType;
+            target.hand = _hand;
+            target.canUseInLeftHand = _canUseInLeftHand;
+            target.price = _price;
+            target.sellPrice = 0;
+            target.secondsSinceList = -1;
+            target.count = _count;
+            target.level = _level;
+            target.isTradable = _isTradable;
+            target.isTrash = _isTrash;
+            target.bonus1 = _bonus1;
+            target.bonus2 = _bonus2;
+            target.bonus3 = _bonus3;
+            target.bonus4 = _bonus4;
+            target.bonus5 = _bonus5;
+            target.bonus6 = _bonus6;
+            target.bonus7 = _bonus7;
+            target.bonus8 = _bonus8;
+            target.bonus9 = _bonus9;
+            target.bonus10 = _bonus10;
+            target.bonus1Type = _bonus1Type;
+            target.bonus2Type = _bonus2Type;
+            target.bonus3Type = _bonus3Type;
+            target.bonus4Type = _bonus4Type;
+            target.bonus5Type = _bonus5Type;
+            target.bonus6Type = _bonus6Type;
+            target.bonus7Type = _bonus7Type;
+            target.bonus8Type = _bonus8Type;
+            target.bonus9Type = _bonus9Type;
+            target.bonus10Type = _bonus10Type;
+            target.damage_type = _damageType;
+            target.dps_af = _dpsAf;
+            target.spd_abs = _spdAbs;
+            target.condition = _condition;
+            target.maxCondition = _maxCondition;
+            target.conditionPercent = _conditionPercent;
+            target.quality = _quality;
+            target.enhancePointsNeeded = _enhancePointsNeeded;
+            target.ownerLot = 0;
+            target.procType = _procType;
+            target.procValue = _procValue;
+            target.chargeType = _chargeType;
+            target.chargeValue = _chargeValue;
+        }
+
+        public AppQuestRewardItemDto CreateQuestRewardItem()
+        {
+            return LazyInitializer.EnsureInitialized(ref _questRewardItem, CreateQuestRewardItemCore);
+        }
+
+        private AppQuestRewardItemDto CreateQuestRewardItemCore()
+        {
+            return new AppQuestRewardItemDto
+            {
+                id_nb = _idNb,
+                slot = 0,
+                name = _name,
+                utility = _utility,
+                model = _model,
+                objectId = null,
+                object_type = _objectType,
+                item_type = _itemType,
+                hand = _hand,
+                canUseInLeftHand = _canUseInLeftHand,
+                price = _price,
+                sellPrice = 0,
+                secondsSinceList = -1,
+                count = _count,
+                level = _level,
+                isTradable = _isTradable,
+                isTrash = _isTrash,
+                bonus1 = _bonus1,
+                bonus2 = _bonus2,
+                bonus3 = _bonus3,
+                bonus4 = _bonus4,
+                bonus5 = _bonus5,
+                bonus6 = _bonus6,
+                bonus7 = _bonus7,
+                bonus8 = _bonus8,
+                bonus9 = _bonus9,
+                bonus10 = _bonus10,
+                bonus1Type = _bonus1Type,
+                bonus2Type = _bonus2Type,
+                bonus3Type = _bonus3Type,
+                bonus4Type = _bonus4Type,
+                bonus5Type = _bonus5Type,
+                bonus6Type = _bonus6Type,
+                bonus7Type = _bonus7Type,
+                bonus8Type = _bonus8Type,
+                bonus9Type = _bonus9Type,
+                bonus10Type = _bonus10Type,
+                damage_type = _damageType,
+                dps_af = _dpsAf,
+                spd_abs = _spdAbs,
+                condition = _condition,
+                maxCondition = _maxCondition,
+                conditionPercent = _conditionPercent,
+                quality = _quality,
+                enhancePointsNeeded = _enhancePointsNeeded,
+                ownerLot = 0,
+                procType = _procType,
+                procValue = _procValue,
+                chargeType = _chargeType,
+                chargeValue = _chargeValue
+            };
         }
     }
     public class AppInventoryItem
@@ -415,6 +750,11 @@ namespace DOL.GS.API
             set;
         }
         public bool isTrash
+        {
+            get;
+            set;
+        }
+        public bool isLocked
         {
             get;
             set;
@@ -649,21 +989,52 @@ namespace DOL.GS.API
             get;
             set;
         }
+        public static int CalculateDisplayPrice(long itemPrice, int count, int packSize)
+        {
+            int itemCount = Math.Max(1, count);
+            int normalizedPackSize = Math.Max(1, packSize);
+            long val = itemPrice * itemCount / normalizedPackSize * ServerProperties.Properties.ITEM_SELL_RATIO / 100;
+
+            if (itemPrice == 1 && val == 0)
+                val = itemPrice * itemCount / normalizedPackSize;
+
+            return (int)val;
+        }
+
+        public static void GetSpellDisplay(int spellId, out string type, out int value)
+        {
+            type = null;
+            value = 0;
+
+            if (spellId <= 0)
+            {
+                return;
+            }
+
+            Spell spell = SkillBase.GetSpellByID(spellId);
+            if (spell == null)
+            {
+                return;
+            }
+
+            type = SpellTypeFriendlyName(spell.SpellType.ToString());
+            value = spell.Damage != 0 ? (int)spell.Damage : (int)spell.Value;
+        }
+
         public AppInventoryItem(DbInventoryItem item)
         {
+            DbItemTemplate template = item.Template;
+            if (template != null)
+            {
+                AppInventoryItemDtoCache.ApplyTemplate(this, template);
+            }
+
             this.id_nb = item.Id_nb;
             this.slot = item.SlotPosition;
             this.name = item.Name;
-            if (item.Template?.Utility > 0)
+            if (template == null)
             {
-                this.utility = item.Template.Utility;
-            }
-            else if (item.Utility > 0)
-            {
-                this.utility = item.Utility;
-            } else
-            {
-                this.utility = ItemUtilityCalculator.GetTotalUtility(item.Template);
+                this.utility = item.Utility > 0 ? item.Utility : 0;
             }
             this.model = item.Model;
             this.objectId = item.ObjectId;
@@ -701,14 +1072,12 @@ namespace DOL.GS.API
             this.conditionPercent = item.ConditionPercent;
             this.quality = item.Quality;
 
-            int itemCount = Math.Max(1, item.Count);
-            int packSize = Math.Max(1, item.PackSize);
-            long val = item.Price * itemCount / packSize * ServerProperties.Properties.ITEM_SELL_RATIO / 100;
-
-            if (item.Price == 1 && val == 0)
-                val = item.Price * itemCount / packSize;
-
-            this.price = (int)val;
+            // Listed market items carry the seller's ask in SellPrice; show that as the pre-tax price
+            // (sellPrice below is the same ask plus the market fee). Unlisted inventory items have no
+            // ask, so fall back to the vendor buyback value.
+            this.price = item.SellPrice > 0
+                ? item.SellPrice
+                : CalculateDisplayPrice(item.Price, item.Count, item.PackSize);
             this.sellPrice = item.SellPrice;
             sellPrice += sellPrice * ServerProperties.Properties.MARKET_FEE_PERCENT / 100;
             if (item.ListedTime > 0)
@@ -721,7 +1090,8 @@ namespace DOL.GS.API
             this.count = item.Count;
             this.level = item.Level;
             this.isTradable = item.IsTradable;
-            this.isTrash = item.PackageID.Contains("trashloot");
+            this.isTrash = item.PackageID?.Contains("trashloot") == true;
+            this.isLocked = item.IsLocked;
 
             DbItemData itemData = item.ItemData;
             if (itemData != null)
@@ -734,29 +1104,23 @@ namespace DOL.GS.API
                 this.enhancePointsNeeded = QualityAssessmentService.GetItemThresholds(itemData.ItemLevelPreEnhancement).pointsNeeded;
 
             }
-            else
+            else if (template == null)
             {
                 this.enhancePointsNeeded = QualityAssessmentService.GetItemThresholds(item.Level).pointsNeeded;
             }
             this.ownerLot = item.OwnerLot;
 
-            if (item.ProcSpellID > 0)
+            if (template == null || item.ProcSpellID != template.ProcSpellID)
             {
-                Spell procSpell = SkillBase.GetSpellByID(item.ProcSpellID);
-                if (procSpell != null)
-                {
-                    this.procType = SpellTypeFriendlyName(procSpell.SpellType.ToString());
-                    this.procValue = procSpell.Damage != 0 ? (int)procSpell.Damage : (int)procSpell.Value;
-                }
+                GetSpellDisplay(item.ProcSpellID, out string procSpellType, out int procSpellValue);
+                this.procType = procSpellType;
+                this.procValue = procSpellValue;
             }
-            if (item.SpellID > 0)
+            if (template == null || item.SpellID != template.SpellID)
             {
-                Spell chargeSpell = SkillBase.GetSpellByID(item.SpellID);
-                if (chargeSpell != null)
-                {
-                    this.chargeType = SpellTypeFriendlyName(chargeSpell.SpellType.ToString());
-                    this.chargeValue = chargeSpell.Damage != 0 ? (int)chargeSpell.Damage : (int)chargeSpell.Value;
-                }
+                GetSpellDisplay(item.SpellID, out string chargeSpellType, out int chargeSpellValue);
+                this.chargeType = chargeSpellType;
+                this.chargeValue = chargeSpellValue;
             }
         }
 
@@ -773,36 +1137,31 @@ namespace DOL.GS.API
             };
         }
 
-        public AppInventoryItem(DbItemTemplate template) : this(new DbInventoryItem(template))
+        public AppInventoryItem(DbItemTemplate template)
         {
+            AppInventoryItemDtoCache.ApplyTemplate(this, template);
         }
-        public AppInventoryItem(ItemDatabaseItem template, BTPlayer player) : this(new DbInventoryItem(template))
+        public AppInventoryItem(ItemDatabaseItem template, BTPlayer player) : this((DbItemTemplate)template)
         {
-            MobsThatDrop = template.MobsThatDrop.Select(a => new MobThatDropItem(a)).ToList();
-            
-            bool unlocked = false;
-            foreach (var mob in MobsThatDrop)
+            List<MobThatDropItem> drops = template.MobsThatDrop ?? new List<MobThatDropItem>();
+            bool unlocked = player == null;
+            foreach (var mob in drops)
             {
                 string zoneKey = $"zonedb_{mob.ZoneID.ToString()}";
-                if (!player.ExploreList.Contains(zoneKey))
-                {
-                 //   mob.Name = "";
-                  //  mob.ZoneName = "";
-
-                } else
+                if (player?.ExploreList.Contains(zoneKey) == true)
                 {
                     unlocked = true;
+                    break;
                 }
-
             }
             if (!unlocked)
             {
-                if (MobsThatDrop.Count == 0)
+                if (drops.Count == 0)
                 {
                     unlockMessage = "Unlock";
                 } else
                 {
-                    unlockMessage = $"Requires Tome of {MobsThatDrop[0].ZoneName}";
+                    unlockMessage = $"Requires Tome of {drops[0].ZoneName}";
                 }
                 this.locked = true;
                 this.name = "?";
@@ -836,6 +1195,12 @@ namespace DOL.GS.API
                 this.chargeValue = 0;
             } else
             {
+                MobsThatDrop = new List<MobThatDropItem>(drops.Count);
+                foreach (MobThatDropItem drop in drops)
+                {
+                    MobsThatDrop.Add(new MobThatDropItem(drop));
+                }
+
                 this.procType = template.ProcType;
                 this.chargeType = template.ChargeType;
             }

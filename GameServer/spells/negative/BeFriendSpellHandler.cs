@@ -75,7 +75,6 @@ namespace DOL.GS.Spells
 			m_NPCFriendBrain[npcTarget] = friendBrain;
 			
 			npcTarget.AddBrain(friendBrain);
-			friendBrain.Think();
 			
 			// Prevent Aggro on Effect Expires.
 			if (currentBrain != null)
@@ -108,6 +107,8 @@ namespace DOL.GS.Spells
 
 		protected override void OnSpellNegated(GameLiving target, SpellNegatedReason reason)
 		{
+			SendSpellNegatedFloatingUi(reason);
+
 			if (reason is SpellNegatedReason.Resisted)
 			{
 				SendSpellResistAnimation(target);

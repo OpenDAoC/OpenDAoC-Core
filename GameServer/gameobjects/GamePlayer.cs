@@ -1,20 +1,10 @@
-using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
-using System.Reflection;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
 using Core.Database;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
 using DOL.GS.Appeal;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
@@ -32,8 +22,22 @@ using DOL.GS.Spells;
 using DOL.GS.Styles;
 using DOL.Language;
 using DOL.Logging;
+using ECS.Debug;
 using JNogueira.Discord.WebhookClient;
 using Newtonsoft.Json;
+using System;
+using System.Buffers;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using JsonException = System.Text.Json.JsonException;
 
 namespace DOL.GS
@@ -66,6 +70,8 @@ namespace DOL.GS
         }
 
         public byte DownLevelTo = 0;
+        public bool HasActiveDownLevel => DownLevelTo > 0 && EffectListService.GetEffectOnTarget(this, eEffect.DownLevel) != null;
+        public bool IsActivelyDownleveled => DownLevelTo > 0 && DownLevelTo < Level;
         private readonly Dictionary<string, byte> _staticEncounterLevels = new();
 
         public byte StaticEncounterLevel
@@ -127,8 +133,7 @@ namespace DOL.GS
 
                 if (ShouldApplyOFBolster()) return 50; //old frontiers
 
-                var downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
-                if (DownLevelTo > 0 && downLevelEffect != null)
+                if (HasActiveDownLevel)
                 {
                     return DownLevelTo;
                 }
@@ -169,7 +174,6 @@ namespace DOL.GS
         public virtual void Debug(string msg)
         { 
             Out.SendMessage($"[TESTING]: {msg}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
-            //Console.WriteLine(msg);
         }
 
         public override eGameObjectType GameObjectType => eGameObjectType.PLAYER;
@@ -270,39 +274,7 @@ namespace DOL.GS
 
         public override int TargetInViewAlwaysTrueMinRange => (TargetObject is GamePlayer targetPlayer && targetPlayer.IsMoving) ? 100 : 64;
 
-        private Dictionary<RandomDeckEvent, RandomDeck> _randomDecks = new();
-
-        public override bool Chance(RandomDeckEvent deckEvent, int chancePercent)
-        {
-            return !Properties.OVERRIDE_DECK_RNG && _randomDecks.TryGetValue(deckEvent, out RandomDeck deck) ?
-                deck.Draw() < chancePercent :
-                base.Chance(deckEvent, chancePercent);
-        }
-
-        public override bool Chance(RandomDeckEvent deckEvent, double chancePercent)
-        {
-            return GetPseudoDouble(deckEvent) < chancePercent;
-        }
-
-        public override double GetPseudoDouble(RandomDeckEvent deckEvent)
-        {
-            return !Properties.OVERRIDE_DECK_RNG && _randomDecks.TryGetValue(deckEvent, out RandomDeck deck) ?
-                (deck.Draw() + Util.RandomDouble()) / 100.0 :
-                base.GetPseudoDouble(deckEvent);
-        }
-
-        public override double GetPseudoDoubleIncl(RandomDeckEvent deckEvent)
-        {
-            return !Properties.OVERRIDE_DECK_RNG && _randomDecks.TryGetValue(deckEvent, out RandomDeck deck) ?
-                (deck.Draw() + Util.RandomDoubleIncl()) / 100.0 :
-                base.GetPseudoDoubleIncl(deckEvent);
-        }
-
-        public void InitializeRandomDecks()
-        {
-            foreach (RandomDeckEvent deckEvent in Enum.GetValues<RandomDeckEvent>())
-                _randomDecks[deckEvent] = new();
-        }
+        public override IRandomProvider RandomProvider { get; } = RandomProviderFactory.GetDeckRandomProvider();
 
         /// <summary>
         /// Gets or sets the GroundTargetObject's visibility
@@ -421,7 +393,7 @@ namespace DOL.GS
         /// <summary>
         /// The character the player is based on
         /// </summary>
-        internal DbCoreCharacter DBCharacter
+        public DbCoreCharacter DBCharacter
         {
             get { return m_dbCharacter; }
         }
@@ -536,12 +508,44 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Gets or sets whether tips are shown to this player
+        /// (delegate to property on the account)
+        /// </summary>
+        public bool HideTips
+        {
+            get { return Client?.Account == null || Client.Account.HideTips; }
+            set { if (Client?.Account != null) Client.Account.HideTips = value; }
+        }
+
+        /// <summary>
+        /// Gets or sets whether the Blackthorn UI menu is hidden on login for this player
+        /// (delegate to property on the account)
+        /// </summary>
+        public bool HideBtuiMenu
+        {
+            get { return Client?.Account != null && Client.Account.HideBtuiMenu; }
+            set { if (Client?.Account != null) Client.Account.HideBtuiMenu = value; }
+        }
+
+        /// <summary>
+        /// Gets or sets whether game effect icons are suppressed on the game client for this player
+        /// (delegate to property on the account)
+        /// </summary>
+        public bool HideGameEffectIcons
+        {
+            get { return Client?.Account != null && Client.Account.HideGameEffectIcons; }
+            set { if (Client?.Account != null) Client.Account.HideGameEffectIcons = value; }
+        }
+
+        /// <summary>
         /// Gets or sets the gain XP flag for this player
         /// (delegate to property in DBCharacter)
         /// </summary>
+        public bool GainXPPreference => DBCharacter == null || DBCharacter.GainXP;
+
         public bool GainXP
         {
-            get { return DBCharacter != null ? DBCharacter.GainXP : true; }
+            get { return GainXPPreference || IsActivelyDownleveled || Group?.HasActiveDownlevelMember() == true; }
             set { if (DBCharacter != null) DBCharacter.GainXP = value; }
         }
 
@@ -576,6 +580,9 @@ namespace DOL.GS
             set
             {
                 if (DBCharacter == null)
+                    return;
+
+                if (value && HasCharacterMode(CharacterMode.RaceTo50))
                     return;
 
                 DBCharacter.HCFlag = value;
@@ -625,12 +632,30 @@ namespace DOL.GS
         {
             CharacterMode modes = CharacterModes;
 
+            if (mode == CharacterMode.RaceTo50 && !enabled && (modes & CharacterMode.RaceTo50) != CharacterMode.None)
+                return;
+
+            if (enabled && mode == CharacterMode.RaceTo50 && (modes & ~CharacterMode.RaceTo50) != CharacterMode.None)
+                return;
+
+            if (enabled && mode != CharacterMode.RaceTo50 && (modes & CharacterMode.RaceTo50) != CharacterMode.None)
+                return;
+
             if (enabled)
                 modes |= mode;
             else
                 modes &= ~mode;
 
             CharacterModes = modes;
+        }
+
+        internal bool CompleteRaceTo50Mode()
+        {
+            if (Level != 50 || !HasCharacterMode(CharacterMode.RaceTo50))
+                return false;
+
+            CharacterModes &= ~CharacterMode.RaceTo50;
+            return true;
         }
 
         public bool HasPermanentDeathMode
@@ -953,7 +978,9 @@ namespace DOL.GS
 
                 // Players can only quit instantaneously if they aren't in combat.
                 // Don't bother starting the timer if we can quit instantaneously.
-                if (_owner.Client.Account.PrivLevel > 1 || (ServerProperties.Properties.DISABLE_QUIT_TIMER && !_owner.Client.Player.InCombat))
+                if (_owner.Client.Account.PrivLevel > 1 ||
+                    (ServerProperties.Properties.DISABLE_QUIT_TIMER && !_owner.Client.Player.InCombat) ||
+                    (_owner.CurrentRegion.IsCapitalCity && !_owner.Client.Player.InCombat))
                 {
                     Quit();
                     return;
@@ -1041,29 +1068,42 @@ namespace DOL.GS
 
             private void Quit()
             {
+                using SlowOperationTrace trace = SlowOperationTrace.Start(
+                    "timer.trace",
+                    "QuitTimer.OnTick",
+                    $"{_owner.Name}({_owner.ObjectID}) account={_owner.Client?.Account?.Name}");
+
                 if (_owner.CharacterClass is ClassDisciple && _owner.HasShadeModel)
                     _owner.Shade(false);
+                trace?.Mark("remove-shade");
 
                 _owner.Out.SendPlayerQuit(false);
+                trace?.Mark("send-player-quit");
                 _owner.Quit(true);
+                trace?.Mark("player-quit-cleanup");
                 // [BT] Disabled I guess?
                 // CraftingProgressMgr.FlushAndSaveInstance(_owner);
-                AccountFriendService.NotifyFriendsOfPresenceChange(_owner.Client.Account.Name);
+                AccountFriendService.NotifyFriendPresenceChanged(_owner.Client.Account.Name, _owner, false);
+                trace?.Mark("notify-friends");
                 _owner.SaveIntoDatabase();
+                trace?.Mark("save-player");
 
                 // Unload ELO cache
                 if (ServerProperties.Properties.ENABLE_ELO_RATING_SYSTEM)
                 {
                     EloRatingService.Instance.UnloadPlayerElo(_owner);
                 }
+                trace?.Mark("unload-elo");
 
                 if(PredatorService.PlayerIsActive(_owner) || PredatorService.IsPlayerQueued(_owner))
                 {
                     //cooldown penalty for logging out mid-hunt
                     PredatorService.DisqualifyPlayer(_owner);
                 }
+                trace?.Mark("predator-cleanup");
 
                 _onQuitTimerEnd();
+                trace?.Mark("quit-event");
             }
         }
 
@@ -1114,9 +1154,9 @@ namespace DOL.GS
             return false;
         }
 
-        public void OnPositionUpdateFromPacket()
+        public void OnPositionUpdateFromPacket(Vector3 newPosition)
         {
-            movementComponent.OnPositionUpdate();
+            movementComponent.UpdatePosition(newPosition);
         }
 
         public void OnHeadingPacketReceived()
@@ -1143,7 +1183,8 @@ namespace DOL.GS
 
             _linkDeathTimer = new(this); // Keep link-dead characters in game.
             TradeWindow?.CloseTrade();
-            Group?.UpdateMember(this, false, false);
+            GroupMgr.RemovePlayerLooking(this);
+            Group?.UpdateMember(this, false);
 
             // Hard LD only.
             if (Client.ClientState is GameClient.eClientState.Linkdead)
@@ -1194,11 +1235,15 @@ namespace DOL.GS
                 _linkDeathTimer = null;
             }
 
-            if (CraftTimer != null)
+            ECSGameTimer craftTimer = CraftTimer;
+            if (craftTimer != null)
             {
                 EnhanceComplete.TryCancelScheduledEnhancement(this);
-                CraftTimer.Stop();
-                CraftTimer = null;
+                if (ReferenceEquals(CraftTimer, craftTimer))
+                {
+                    craftTimer.Stop();
+                    CraftTimer = null;
+                }
             }
 
             craftComponent?.StopCraft();
@@ -1403,8 +1448,8 @@ namespace DOL.GS
                 {
                     _playerOwner.Client.LinkDeathQuit();
                     // Notify after LinkDeathQuit so the player is already removed from ClientService
-                    // when friends' browsers re-fetch /account/home and check presence.
-                    AccountFriendService.NotifyFriendsOfPresenceChange(linkDeathAccountName);
+                    // when the presence delta is built and sent to friends.
+                    AccountFriendService.NotifyFriendPresenceChanged(linkDeathAccountName, _playerOwner, false);
                 }
 
                 return 0;
@@ -1716,7 +1761,7 @@ namespace DOL.GS
                     releaseCommand = eReleaseType.NewFrontiers;
                 else
                 {
-                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentRegionID);
+                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentZone?.ID == 299 ? (ushort)299 : CurrentRegionID);
 
                     // Battlegrounds caps.
                     if (Properties.BG_RELEASE_TO_PORTAL_KEEP && battleground != null && Level <= battleground.MaxLevel && RealmLevel <= battleground.MaxRealmLevel)
@@ -1860,7 +1905,7 @@ namespace DOL.GS
                 case eReleaseType.Battleground:
                 {
                     bool foundPortalKeep = false;
-                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentRegionID);
+                    DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentZone?.ID == 299 ? (ushort)299 : CurrentRegionID);
 
                     if (battleground != null && Properties.BG_RELEASE_TO_PORTAL_KEEP)
                     {
@@ -1973,7 +2018,6 @@ namespace DOL.GS
             StartPowerRegeneration();
             StartEnduranceRegeneration(); 
             LastDeathPvP = false;
-            UpdatePlayerStatus();
 
             Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.SurroundingChange"), eChatType.CT_YourDeath, eChatLoc.CL_SystemWindow);
 
@@ -2160,7 +2204,6 @@ namespace DOL.GS
             GameEventMgr.RemoveHandler(this, GamePlayerEvent.Revive, new DOLEventHandler(OnRevive));
             m_deathtype = eDeathType.None;
             LastDeathPvP = false;
-            UpdatePlayerStatus();
             Out.SendPlayerRevive(this);
         }
 
@@ -2617,6 +2660,57 @@ namespace DOL.GS
 
         #region Health/Mana/Endurance/Regeneration
 
+        private byte _cachedHealthPercentGroupWindow;
+
+        public void RefreshCachedHealthPercentGroupWindow()
+        {
+            _cachedHealthPercentGroupWindow = CharacterClass.HealthPercentGroupWindow;
+        }
+
+        public bool RefreshCachedHealthPercentGroupWindowAndNotifyGroup()
+        {
+            byte old = _cachedHealthPercentGroupWindow;
+            RefreshCachedHealthPercentGroupWindow();
+
+            if (old == _cachedHealthPercentGroupWindow)
+                return false;
+
+            Group?.UpdateMember(this, false);
+            return true;
+        }
+
+        protected override void OnCachedHealthPercentChanged(byte oldPercent, byte newPercent)
+        {
+            RefreshCachedHealthPercentGroupWindow();
+            RequestResourceStatusUpdate(true);
+        }
+
+        protected override void OnCachedManaPercentChanged(byte oldPercent, byte newPercent)
+        {
+            RequestResourceStatusUpdate(true);
+        }
+
+        protected override void OnCachedEndurancePercentChanged(byte oldPercent, byte newPercent)
+        {
+            RequestResourceStatusUpdate(true);
+        }
+
+        protected override void OnCachedConcentrationPercentChanged(byte oldPercent, byte newPercent)
+        {
+            // Concentration isn't sent to group members.
+            RequestResourceStatusUpdate(false);
+        }
+
+        public override void OnUsedConcentrationChanged()
+        {
+            int maxConcentration = MaxConcentration;
+            byte oldPercent = _cachedConcentrationPercent;
+            UpdateCachedConcentrationPercent(maxConcentration, Concentration);
+
+            if (oldPercent != _cachedConcentrationPercent)
+                OnCachedConcentrationPercentChanged(oldPercent, _cachedConcentrationPercent);
+        }
+
         public override void StartPowerRegeneration()
         {
             if (m_health == 0 || ObjectState is not eObjectState.Active || m_powerRegenerationTimer.IsAlive)
@@ -2649,7 +2743,12 @@ namespace DOL.GS
                 return 0;
             }
 
+            int healthBefore = Health;
+            bool showCampfireHealthMessage = TinderboxCampfireEffect.TryGetActiveRestRegenAmount(this, eProperty.HealthRegenerationAmount, out int campfireHealthRegen);
             ChangeHealth(this, eHealthChangeType.Regenerate, GetModified(eProperty.HealthRegenerationAmount));
+
+            if (showCampfireHealthMessage)
+                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.HealthRegenerationAmount, Math.Min(Health - healthBefore, campfireHealthRegen));
 
             if (InCombat)
                 return HealthRegenerationPeriod * 2;
@@ -2703,8 +2802,14 @@ namespace DOL.GS
                 }
             }
 
+            int enduranceBefore = Endurance;
+            bool showCampfireEnduranceMessage = TinderboxCampfireEffect.TryGetActiveRestRegenAmount(this, eProperty.EnduranceRegenerationAmount, out int campfireEnduranceRegen);
+
             if (regen != 0)
                 ChangeEndurance(this, eEnduranceChangeType.Regenerate, regen);
+
+            if (showCampfireEnduranceMessage)
+                TinderboxCampfireEffect.SendRestRegenMessage(this, eProperty.EnduranceRegenerationAmount, Math.Min(Endurance - enduranceBefore, campfireEnduranceRegen));
 
             if (sprinting)
             {
@@ -2728,7 +2833,7 @@ namespace DOL.GS
             get => DBCharacter != null ? DBCharacter.Health : base.Health;
             set
             {
-                int oldPercent = HealthPercent;
+                byte oldPercent = HealthPercent;
                 base.Health = value;
 
                 if (DBCharacter != null)
@@ -2736,8 +2841,8 @@ namespace DOL.GS
 
                 if (oldPercent != HealthPercent)
                 {
-                    Group?.UpdateMember(this, false, false);
-                    UpdatePlayerStatus();
+                    RefreshCachedHealthPercentGroupWindow();
+                    RequestResourceStatusUpdate(true);
                 }
             }
         }
@@ -2769,7 +2874,7 @@ namespace DOL.GS
             return Math.Max(1, (int)hp4);
         }
 
-        public override byte HealthPercentGroupWindow => CharacterClass.HealthPercentGroupWindow;
+        public override byte HealthPercentGroupWindow => _cachedHealthPercentGroupWindow;
 
         /// <summary>
         /// Calculate max mana for this player based on level and mana stat level
@@ -2821,44 +2926,34 @@ namespace DOL.GS
             get => DBCharacter != null ? DBCharacter.Mana : base.Mana;
             set
             {
-                int oldPercent = ManaPercent;
+                byte oldPercent = ManaPercent;
                 base.Mana = value;
 
                 if (DBCharacter != null)
                     DBCharacter.Mana = base.Mana; // Base clamps between 0 and max value.
 
                 if (oldPercent != ManaPercent)
-                {
-                    Group?.UpdateMember(this, false, false);
-                    UpdatePlayerStatus();
-                }
+                    RequestResourceStatusUpdate(true);
             }
         }
-
-        public override int MaxMana => base.MaxMana;
 
         public override int Endurance
         {
             get => DBCharacter != null ? DBCharacter.Endurance : base.Endurance;
             set
             {
-                int oldPercent = EndurancePercent;
+                byte oldPercent = EndurancePercent;
                 base.Endurance = value;
 
                 if (DBCharacter != null)
                     DBCharacter.Endurance = base.Endurance; // Base clamps between 0 and max value.
 
                 if (oldPercent != EndurancePercent)
-                {
-                    Group?.UpdateMember(this, false, false);
-                    UpdatePlayerStatus();
-                }
+                    RequestResourceStatusUpdate(true);
             }
         }
 
-        public override int MaxEndurance => base.MaxEndurance;
         public override int Concentration => MaxConcentration - effectListComponent.UsedConcentration;
-        public override int MaxConcentration => GetModified(eProperty.MaxConcentration);
 
         #region Calculate Fall Damage
 
@@ -2967,7 +3062,7 @@ namespace DOL.GS
 
             if (Group != null)
             {
-                Group.UpdateMember(this, false, true);
+                Group.UpdateMember(this, true);
             }
             return true;
         }
@@ -3051,16 +3146,6 @@ namespace DOL.GS
         {
             get { return DBCharacter != null ? DBCharacter.RespecAmountRealmSkill : 0; }
             set { if (DBCharacter != null) DBCharacter.RespecAmountRealmSkill = value; }
-        }
-
-        /// <summary>
-        /// Gets/Sets amount of DOL respecs
-        /// (delegate to PlayerCharacter)
-        /// </summary>
-        public virtual int RespecAmountDOL
-        {
-            get { return DBCharacter != null ? DBCharacter.RespecAmountDOL : 0; }
-            set { if (DBCharacter != null) DBCharacter.RespecAmountDOL = value; }
         }
 
         /// <summary>
@@ -3279,7 +3364,7 @@ namespace DOL.GS
             Level = 1;
             Experience = 0;
             RespecAllLines(true);
-            RespecRealm();
+            RespecRealm(false);
 
             if (Level < originalLevel && originalLevel > 5)
             {
@@ -3303,12 +3388,13 @@ namespace DOL.GS
             CharacterClass.OnLevelUp(this, originalLevel);
         }
 
-        public virtual bool RespecAll()
+        public virtual bool RespecAll(bool useRespecPoint = true)
         {
             if (RespecAllLines())
             {
                 // Wipe skills and styles.
-                RespecAmountAllSkill--; // Decriment players respecs available.
+                if (useRespecPoint && !ServerProperties.Properties.FREE_RESPEC)
+                    RespecAmountAllSkill--; // Decriment players respecs available.
                 if (Level == 5)
                     IsLevelRespecUsed = true;
 
@@ -3318,21 +3404,10 @@ namespace DOL.GS
             return false;
         }
 
-        public virtual bool RespecDOL()
-        {
-            if(RespecAllLines()) // Wipe skills and styles.
-            {
-                RespecAmountDOL--; // Decriment players respecs available.
-                return true;
-            }
-
-            return false;
-        }
-
-        public virtual int RespecSingle(Specialization specLine)
+        public virtual int RespecSingle(Specialization specLine, bool useRespecPoint = true)
         {
             int specPoints = RespecSingleLine(specLine); // Wipe skills and styles.
-            if (!ServerProperties.Properties.FREE_RESPEC)
+            if (useRespecPoint && !ServerProperties.Properties.FREE_RESPEC)
                 RespecAmountSingleSkill--; // Decriment players respecs available.
             if (Level == 20 || Level == 40)
             {
@@ -4048,6 +4123,11 @@ namespace DOL.GS
             if (notify)
                 base.GainRealmPoints(finalAmount);
 
+            if (finalAmount > 0 && this is BTPlayer btPlayer)
+            {
+                btPlayer.WebSocket?.SendFloatingUiEvent(API.Realtime.FloatingUiEventType.RealmPointsGained, finalAmount);
+            }
+
             RealmPoints += finalAmount;
             m_statistics.AddToTotalRealmPointsEarned((uint) finalAmount);
 
@@ -4059,7 +4139,8 @@ namespace DOL.GS
 
             if (sendMessage && amount > 0)
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.YouGet", amount.ToString()), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            
+
+            // [BT]
             if (sendMessage && bonusRP > 0)
             {
                 Out.SendMessage($"You receive an additional {bonusRP:N0} realm points from your rested bonus!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -4069,7 +4150,7 @@ namespace DOL.GS
                 }
             }
 
-            while (RealmPoints >= CalculateRPsFromRealmLevel(RealmLevel + 1) && RealmLevel < ( REALMPOINTS_FOR_LEVEL.Length - 1 ) )
+            while (RealmPoints >= CalculateRPsFromRealmLevel(RealmLevel + 1) && RealmLevel < (REALMPOINTS_FOR_LEVEL.Length - 1))
             {
                 if (RealmLevel >= 41)
                 {
@@ -4089,6 +4170,7 @@ namespace DOL.GS
                 RealmLevel++;
                 Out.SendUpdatePlayer();
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.GainedLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
                 if (RealmLevel % 10 == 0)
                 {
                     Out.SendUpdatePlayerSkills(true);
@@ -4096,16 +4178,45 @@ namespace DOL.GS
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.ReachedRank", (RealmLevel / 10) + 1), eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.NewRealmTitle", RealmRankTitle(Client.Account.Language)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.GainBonus", RealmLevel / 10), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
                     foreach (GamePlayer plr in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                         plr.Out.SendLivingDataUpdate(this, true);
+
                     Notify(GamePlayerEvent.RRLevelUp, this);
                 }
                 else
                     Notify(GamePlayerEvent.RLLevelUp, this);
+
                 if (GameServer.ServerRules.CanGenerateNews(this) && ((RealmLevel >= 40 && RealmLevel % 10 == 0) || RealmLevel >= 60))
                 {
                     string newsmessage = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.ReachedRankNews", Name, RealmLevel + 10, LastPositionUpdateZone.Description);
-                    NewsMgr.CreateNews(newsmessage, this.Realm, eNewsType.RvRLocal, true);
+                    NewsMgr.CreateNews(newsmessage, Realm, eNewsType.RvRLocal, true);
+                }
+            }
+
+            if (amount < 0)
+            {
+                int newLevel = CalculateRealmLevelFromRPs(RealmPoints);
+
+                if (newLevel < RealmLevel)
+                {
+                    RealmLevel = newLevel;
+                    RespecRealm(false);
+                    Out.SendUpdatePlayer();
+                    Out.SendUpdatePlayerSkills(true);
+                }
+            }
+
+            if (amount < 0)
+            {
+                int newLevel = CalculateRealmLevelFromRPs(RealmPoints);
+
+                if (newLevel < RealmLevel)
+                {
+                    RealmLevel = newLevel;
+                    RespecRealm(false);
+                    Out.SendUpdatePlayer();
+                    Out.SendUpdatePlayerSkills(true);
                 }
             }
 
@@ -4247,12 +4358,12 @@ namespace DOL.GS
             if (this is BTPlayer btPlayer && btPlayer.FrontierParticipant != null)
             {
                 var BPAmount = (long)Math.Round(finalAmount * 0.25);
-                btPlayer.FrontierParticipant.AddToBountyPools(BPAmount); // when you cash in, this will be reset right after
+                var bountyPools = btPlayer.FrontierParticipant.AddToBountyPools(BPAmount); // when you cash in, this will be reset right after
                 
                 if (btPlayer.Settings != null)
                 {
-                    btPlayer.Settings.PersonalBountyPool = btPlayer.FrontierParticipant.PersonalBountyPool;
-                    btPlayer.Settings.StealableBountyPool = btPlayer.FrontierParticipant.StealableBountyPool;
+                    btPlayer.Settings.PersonalBountyPool = bountyPools.personal;
+                    btPlayer.Settings.StealableBountyPool = bountyPools.stealable;
                     btPlayer.Settings.LastBountyUpdate = DateTime.UtcNow;
                     btPlayer.Settings.Dirty = true;
                 }
@@ -4655,7 +4766,6 @@ namespace DOL.GS
         
         private static readonly long[] XPForLevel =
         {
-
             0, // xp to level 1
             50, // xp to level 2
             250, // xp to level 3
@@ -4670,42 +4780,42 @@ namespace DOL.GS
             844050, // xp to level 12
             1414930, // xp to level 13
             2235610, // xp to level 14
-            3499690, // xp to level 15
-            5398090, // xp to level 16
-            8283410, // xp to level 17
-            12664480, // xp to level 18
-            19168880, // xp to level 19
-            29191630, // xp to level 20
-            44710110, // xp to level 21
-            66459530, // xp to level 22
-            92520229, // xp to level 23
-            133061509, // xp to level 24
-            187940409, // xp to level 25
-            262326489, // xp to level 26
-            363703769, // xp to level 27
-            500807235, // xp to level 28
-            686285391, // xp to level 29
-            934361551, // xp to level 30
-            1270110603, // xp to level 31
-            1719092877, // xp to level 32
-            2314888397, // xp to level 33
-            3098470498, // xp to level 34
-            4135434856, // xp to level 35
-            5505283816, // xp to level 36
-            7215692896, // xp to level 37
-            9283853562, // xp to level 38
-            11906271162, // xp to level 39
-            15128590714, // xp to level 40
-            19176094074, // xp to level 41
-            24054308949, // xp to level 42
-            30114495783, // xp to level 43
-            37743346983, // xp to level 44
-            47183130556, // xp to level 45
-            59011067836, // xp to level 46
-            74043197260, // xp to level 47
-            93413658160, // xp to level 48
-            119662608190, // xp to level 49
-            169999999950, // xp to level 50
+            3449690, // xp to level 15
+            5288090, // xp to level 16
+            8003410, // xp to level 17
+            12014480, // xp to level 18
+            17988880, // xp to level 19
+            26711630, // xp to level 20
+            39630110, // xp to level 21
+            57079530, // xp to level 22
+            77340229, // xp to level 23
+            106881509, // xp to level 24
+            146760409, // xp to level 25
+            199746489, // xp to level 26
+            269523769, // xp to level 27
+            362327235, // xp to level 28
+            486305391, // xp to level 29
+            650381551, // xp to level 30
+            869130603, // xp to level 31
+            1163112877, // xp to level 32
+            1558908397, // xp to level 33
+            2096490498, // xp to level 34
+            2823454856, // xp to level 35
+            3801303816, // xp to level 36
+            4990712896, // xp to level 37
+            6575873562, // xp to level 38
+            8658291162, // xp to level 39
+            11400610714, // xp to level 40
+            14918114074, // xp to level 41
+            19546328949, // xp to level 42
+            25551715783, // xp to level 43
+            33300566983, // xp to level 44
+            43100350556, // xp to level 45
+            55928287836, // xp to level 46
+            72960417260, // xp to level 47
+            97330878160, // xp to level 48
+            130779828190, // xp to level 49
+            179367688340, // xp to level 50
             999999999950, // xp to level 51
         };
 
@@ -4772,6 +4882,9 @@ namespace DOL.GS
 
         public void ForceGainExperience(long expTotal)
         {
+            if (!GainXP && expTotal >= 0)
+                return;
+
             if (IsLevelSecondStage)
             {
                 if (Experience + expTotal < ExperienceForCurrentLevelSecondStage)
@@ -4823,7 +4936,9 @@ namespace DOL.GS
             double zoneXpPercent = 0;
             double relicXpPercent = 0;
 
-            if (!GainXP && expTotal > 0)
+            // Release and other bookkeeping paths can submit zero XP. XP-off must prevent
+            // those calls from leveling a character whose bar is already full.
+            if (!GainXP && expTotal >= 0)
                 return;
 
             if (HCFlag && this.Group != null)
@@ -4874,7 +4989,7 @@ namespace DOL.GS
                     relicXpPercent = relicBonus * 0.01;
                 }
 
-                if (RestedExperience.RestedBuffer > 0)
+                if (!CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0)
                 {
                     bonusXP = expTotal / 2; // 50% bonus
                     long drain = 0;
@@ -4932,6 +5047,7 @@ namespace DOL.GS
                 string expZoneBonusStr = string.Empty;
                 string expRelicBonusStr = string.Empty;
                 string expLfgBufferBonusStr = string.Empty;
+                string expDownlevelPenaltyStr = string.Empty;
                 string expBaseStr = $"{arguments.ExpBase.ToString("N0", format)} base XP";
 
                 if (bonusXP > 0)
@@ -4960,6 +5076,8 @@ namespace DOL.GS
                     expOutpostBonusStr = $" + {arguments.OutputBonusPercent:P0} outpost bonus";
                 if (arguments.ExpLfgBufferBonus > 0)
                     expLfgBufferBonusStr = $" + {arguments.LfgBufferBonusPercent:P0} LFG buffer bonus";
+                if (arguments.DownlevelXpPenaltyPercent > 0)
+                    expDownlevelPenaltyStr = $" - {arguments.DownlevelXpPenaltyPercent}% downlevel camp penalty";
                 if (zoneXpPercent > 0)
                     expZoneBonusStr = $" + {zoneXpPercent:P0} zone bonus";
                 if (relicXpPercent > 0)
@@ -4967,7 +5085,7 @@ namespace DOL.GS
                 //expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
 
                 //string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr + expRestedBonusStr;
-                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expLfgBufferBonusStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr} )";
+                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expLfgBufferBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr} )";
 
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
@@ -5128,6 +5246,10 @@ namespace DOL.GS
                 MaxLevelTime.SecondsToLevel = PlayedTime;
                 MaxLevelTime.HoursToLevel = PlayedTime / 60 / 60;
                 MaxLevelTime.ExperienceSourceData = GetExperienceSourceDataForTimeXLevel();
+                MaxLevelTime.DownlevelExperience = GetDownlevelExperienceForTimeXLevel();
+                MaxLevelTime.AccountName = Client?.Account?.Name ?? string.Empty;
+                MaxLevelTime.CharacterModes = DBCharacter?.CharacterModes ?? 0;
+                MaxLevelTime.RecordedAt = DateTime.UtcNow;
                 GameServer.Database.AddObject(MaxLevelTime);
             }
 
@@ -5259,7 +5381,6 @@ namespace DOL.GS
             Out.SendCharStatsUpdate(); // Update Stats and MaxHitpoints
             Out.SendCharResistsUpdate();
             Out.SendUpdatePoints();
-            UpdatePlayerStatus();
 
             // not sure what package this is, but it triggers the mob color update
             Out.SendLevelUpSound();
@@ -5292,6 +5413,11 @@ namespace DOL.GS
             return "{}";
         }
 
+        protected virtual long GetDownlevelExperienceForTimeXLevel()
+        {
+            return 0;
+        }
+
         /// <summary>
         /// Called when this player reaches second stage of the current level
         /// </summary>
@@ -5320,7 +5446,6 @@ namespace DOL.GS
             Out.SendUpdatePlayer(); // Update player level
             Out.SendCharStatsUpdate(); // Update Stats and MaxHitpoints
             Out.SendUpdatePoints();
-            UpdatePlayerStatus();
             // save player to database
             SaveIntoDatabase();
 
@@ -5666,23 +5791,41 @@ namespace DOL.GS
             {
                 // is done in game living because of guard
                 //case eAttackResult.Blocked : Out.SendMessage(ad.Attacker.GetName(0, true) + " attacks you and you block the blow!", eChatType.CT_Action, eChatLoc.CL_SystemWindow); break;
+                case eAttackResult.Blocked:
+                    if (this is BTPlayer defenderBtPlayer0)
+                    {
+                        defenderBtPlayer0.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.YouBlocked);
+                    }
+                    break;
                 case eAttackResult.Parried:
                     if (ad.Attacker is GameNPC)
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Parry", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + /*GetParryChance()*/ad.ParryChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Parry", ad.Attacker.GetName(0, true)) + " (" + /*GetParryChance()*/ad.ParryChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                    if (this is BTPlayer defenderBtPlayer)
+                    {
+                        defenderBtPlayer.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.YouParried);
+                    }
                     break;
                 case eAttackResult.Evaded:
                     if (ad.Attacker is GameNPC)
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Evade", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + /*GetEvadeChance()*/ad.EvadeChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Evade", ad.Attacker.GetName(0, true)) + " (" + /*GetEvadeChance()*/ad.EvadeChance.ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                    if (this is BTPlayer defenderBtPlayer2)
+                    {
+                        defenderBtPlayer2.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.YouEvaded);
+                    }
                     break;
                 case eAttackResult.Fumbled:
                     if (ad.Attacker is GameNPC)
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Fumbled", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Fumbled", ad.Attacker.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                    if (this is BTPlayer defenderBtPlayer3)
+                    {
+                        defenderBtPlayer3.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.Fumbled);
+                    }
                     break;
                 case eAttackResult.Missed:
                     if (ad.AttackType == AttackData.eAttackType.Spell)
@@ -5691,6 +5834,10 @@ namespace DOL.GS
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Missed", ad.Attacker.GetName(0, true, Client.Account.Language, (ad.Attacker as GameNPC))) + " (" + Math.Min(ad.MissChance, 100).ToString("0.0") + "%)", eChatType.CT_Action, eChatLoc.CL_SystemWindow);
                     else
                         Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.Missed", ad.Attacker.GetName(0, true)), eChatType.CT_Action, eChatLoc.CL_SystemWindow);
+                    if (this is BTPlayer defenderBtPlayer4)
+                    {
+                        defenderBtPlayer4.WebSocket?.SendFloatingUiEvent(DOL.GS.API.Realtime.FloatingUiEventType.Missed);
+                    }
                     break;
                 case eAttackResult.HitStyle:
                 case eAttackResult.HitUnstyled:
@@ -5767,27 +5914,15 @@ namespace DOL.GS
             if (IsSalvagingOrRepairing)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                ECSGameTimer craftTimer = CraftTimer;
                 EnhanceComplete.TryCancelScheduledEnhancement(this);
-                CraftTimer.Stop();
-                CraftTimer = null;
+                if (craftTimer != null && ReferenceEquals(CraftTimer, craftTimer))
+                {
+                    craftTimer.Stop();
+                    CraftTimer = null;
+                }
                 Out.SendCloseTimerWindow();
             }
-        }
-        /// <summary>
-        /// Does needed interrupt checks and interrupts if needed
-        /// </summary>
-        /// <param name="attacker">the attacker that is interrupting</param>
-        /// <param name="attackType">The attack type</param>
-        /// <returns>true if interrupted successfully</returns>
-        protected override bool CheckRangedAttackInterrupt(GameLiving attacker, AttackData.eAttackType attackType)
-        {
-            if (base.CheckRangedAttackInterrupt(attacker, attackType))
-            {
-                attackComponent.attackAction.OnAimInterrupt(attacker);
-                return true;
-            }
-
-            return false;
         }
 
         public override void ModifyAttack(AttackData attackData)
@@ -5886,6 +6021,16 @@ namespace DOL.GS
             }
         }
 
+        private static readonly Dictionary<eArmorSlot, int> _armorHitLocationChances = new()
+        {
+            { eArmorSlot.TORSO, 40 },
+            { eArmorSlot.LEGS, 25 },
+            { eArmorSlot.ARMS, 15 },
+            { eArmorSlot.HEAD, 10 },
+            { eArmorSlot.FEET, 5 },
+            { eArmorSlot.HAND, 5 },
+        };
+
         /// <summary>
         /// Gets the effective AF of this living.  This is used for the overall AF display
         /// on the character but not used in any damage equations.
@@ -5894,147 +6039,100 @@ namespace DOL.GS
         {
             get
             {
-                int eaf = 0;
-                int abs = 0;
+                double armorLevel = 0;
+                double armorAbsorb = 0;
+
                 foreach (DbInventoryItem item in Inventory.VisibleItems)
                 {
-                    double factor = 0;
-                    switch (item.Item_Type)
-                    {
-                        case Slot.TORSO:
-                            factor = 2.2;
-                            break;
-                        case Slot.LEGS:
-                            factor = 1.3;
-                            break;
-                        case Slot.ARMS:
-                            factor = 0.75;
-                            break;
-                        case Slot.HELM:
-                            factor = 0.5;
-                            break;
-                        case Slot.HANDS:
-                            factor = 0.25;
-                            break;
-                        case Slot.FEET:
-                            factor = 0.25;
-                            break;
-                    }
+                    if (!GlobalConstants.IsArmor(item.Object_Type))
+                        continue;
 
-                    int itemAFCap = LevelToUse << 1;
-                    if (RealmLevel > 39)
-                        itemAFCap += 2;
-                    switch ((eObjectType)item.Object_Type)
+                    eArmorSlot armorSlot = item.Item_Type switch
                     {
-                        case eObjectType.Cloth:
-                            abs = 0;
-                            itemAFCap >>= 1;
-                            break;
-                        case eObjectType.Leather:
-                            abs = 10;
-                            break;
-                        case eObjectType.Reinforced:
-                            abs = 19;
-                            break;
-                        case eObjectType.Studded:
-                            abs = 19;
-                            break;
-                        case eObjectType.Scale:
-                            abs = 27;
-                            break;
-                        case eObjectType.Chain:
-                            abs = 27;
-                            break;
-                        case eObjectType.Plate:
-                            abs = 34;
-                            break;
-                    }
+                        Slot.TORSO => eArmorSlot.TORSO,
+                        Slot.LEGS => eArmorSlot.LEGS,
+                        Slot.ARMS => eArmorSlot.ARMS,
+                        Slot.HELM => eArmorSlot.HEAD,
+                        Slot.HANDS => eArmorSlot.HAND,
+                        Slot.FEET => eArmorSlot.FEET,
+                        _ => eArmorSlot.NOTSET,
+                    };
 
-                    if (factor > 0)
-                    {
-                        int af = item.DPS_AF;
-                        if (af > itemAFCap)
-                            af = itemAFCap;
+                    if (!_armorHitLocationChances.TryGetValue(armorSlot, out int hitChancePercent) || hitChancePercent <= 0)
+                        continue;
 
-                        if (Bolstered)
-                        {
-                            af = LevelToUse * 2;
-                            if (item.Object_Type == (int)eObjectType.Cloth)
-                            {
-                                af = LevelToUse;
-                            }
-                        }
-                        double piece_eaf = af * item.Quality / 100.0 * item.ConditionPercent / 100.0 * (1 + abs / 100.0);
-                        eaf += (int)(piece_eaf * factor);
-                    }
+                    eObjectType armorType = (eObjectType) item.Object_Type;
+                    _ = GetArmorFactorCap(armorType, out int itemArmorFactorCap);
+                    double effectiveAF = Math.Min(item.DPS_AF, itemArmorFactorCap) * item.Quality * 0.01 * item.ConditionPercent * 0.01;
+                    double useableItemLevel = effectiveAF * 0.5;
+                    double itemAbsorb = item.SPD_ABS * 0.01;
+
+                    armorLevel += useableItemLevel * hitChancePercent * 0.01;
+                    armorAbsorb += itemAbsorb * hitChancePercent * 0.01;
                 }
 
-                // Overall AF CAP = 10 * level * (1 + abs%/100)
                 int bestLevel = -1;
                 bestLevel = Math.Max(bestLevel, GetAbilityLevel(Abilities.AlbArmor));
                 bestLevel = Math.Max(bestLevel, GetAbilityLevel(Abilities.HibArmor));
                 bestLevel = Math.Max(bestLevel, GetAbilityLevel(Abilities.MidArmor));
-                switch (bestLevel)
+
+                int abs = bestLevel switch
                 {
-                    default: abs = 0; break; // cloth etc
-                    case ArmorLevel.Leather: abs = 10; break;
-                    case ArmorLevel.Studded: abs = 19; break;
-                    case ArmorLevel.Chain: abs = 27; break;
-                    case ArmorLevel.Plate: abs = 34; break;
+                    ArmorLevel.Leather => GetArmorTypeAbsorbPercent(eObjectType.Leather),
+                    ArmorLevel.Studded => GetArmorTypeAbsorbPercent(eObjectType.Studded),
+                    ArmorLevel.Chain => GetArmorTypeAbsorbPercent(eObjectType.Chain),
+                    ArmorLevel.Plate => GetArmorTypeAbsorbPercent(eObjectType.Plate),
+                    _ => 0
+                };
+
+                double eaf = 10 * armorLevel * (1 + armorAbsorb);
+                int eafCap = (int) (10 * LevelToUse * (1 + abs * 0.01));
+
+                eaf += BaseBuffBonusCategory[eProperty.ArmorFactor]; // Base buff before cap.
+                eaf += BlackthornCategory[eProperty.ArmorFactor];
+                eaf = Math.Min(eaf, eafCap);
+                eaf += Math.Min(LevelToUse * 1.875, SpecBuffBonusCategory[eProperty.ArmorFactor]) -
+                    DebuffCategory[eProperty.ArmorFactor] +
+                    OtherBonus[eProperty.ArmorFactor] +
+                    Math.Min(LevelToUse, ItemBonus[eProperty.ArmorFactor]);
+                eaf *= BuffBonusMultCategory1.Get((int) eProperty.ArmorFactor);
+                return (int) eaf;
+
+                static int GetArmorTypeAbsorbPercent(eObjectType armorType)
+                {
+                    return armorType switch
+                    {
+                        eObjectType.Cloth => 0,
+                        eObjectType.Leather => 10,
+                        eObjectType.Studded or eObjectType.Reinforced => 19,
+                        eObjectType.Chain or eObjectType.Scale => 27,
+                        eObjectType.Plate => 34,
+                        _ => 0,
+                    };
                 }
-
-                eaf += BaseBuffBonusCategory[eProperty.ArmorFactor]; // base buff before cap
-                eaf += BlackthornCategory[eProperty.ArmorFactor]; // base buff before cap
-                int eafcap = (int)(10 * LevelToUse * (1 + abs * 0.01));
-                if (eaf > eafcap)
-                    eaf = eafcap;
-                eaf += (int)Math.Min(LevelToUse * 1.875, SpecBuffBonusCategory[eProperty.ArmorFactor])
-                       - DebuffCategory[eProperty.ArmorFactor]
-                       + OtherBonus[eProperty.ArmorFactor]
-                       + Math.Min(Level, ItemBonus[eProperty.ArmorFactor]);
-
-                eaf = (int)(eaf * BuffBonusMultCategory1.Get((int)eProperty.ArmorFactor));
-
-                return eaf;
             }
         }
-        /// <summary>
-        /// Calc Armor hit location when player is hit by enemy
-        /// </summary>
-        /// <returns>slotnumber where enemy hits</returns>
-        /// attackdata(ad) changed
+
         public virtual eArmorSlot CalculateArmorHitLocation(AttackData ad)
         {
             if (ad.Style != null)
             {
-                if (ad.Style.ArmorHitLocation != eArmorSlot.NOTSET)
+                if (ad.Style.ArmorHitLocation is not eArmorSlot.NOTSET)
                     return ad.Style.ArmorHitLocation;
             }
-            int chancehit = Util.Random(1, 100);
-            if (chancehit <= 40)
+
+            int roll = Util.Random(1, 100);
+            int cumulative = 0;
+
+            foreach (var pair in _armorHitLocationChances)
             {
-                return eArmorSlot.TORSO;
+                cumulative += pair.Value;
+
+                if (roll <= cumulative)
+                    return pair.Key;
             }
-            else if (chancehit <= 65)
-            {
-                return eArmorSlot.LEGS;
-            }
-            else if (chancehit <= 80)
-            {
-                return eArmorSlot.ARMS;
-            }
-            else if (chancehit <= 90)
-            {
-                return eArmorSlot.HEAD;
-            }
-            else if (chancehit <= 95)
-            {
-                return eArmorSlot.HAND;
-            }
-            else
-            {
-                return eArmorSlot.FEET;
-            }
+
+            return eArmorSlot.FEET;
         }
 
         public override int WeaponSpecLevel(eObjectType objectType, int slotPosition)
@@ -6064,7 +6162,6 @@ namespace DOL.GS
             {
                 int baseSpecLevel = WeaponSpecLevel((eObjectType)weapon.Object_Type, weapon.SlotPosition);
                 double div = (double)baseSpecLevel / Level;
-                Console.WriteLine($"Level: {Level}. baseSpec: {baseSpecLevel} Div is {div}, returning {(int)Math.Round(div * BolsterLevel)}");
                 return (int)Math.Round(div * BolsterLevel);
             }
             */
@@ -6095,16 +6192,19 @@ namespace DOL.GS
             return WeaponBaseSpecLevel((eObjectType) weapon.Object_Type, weapon.SlotPosition);
         }
 
-        /// <summary>
-        /// Gets the weaponskill of weapon
-        /// </summary>
-        public override double GetWeaponSkill(DbInventoryItem weapon)
+        public override int GetClassBaseWeaponSkill(DbInventoryItem weapon)
         {
             if (weapon == null)
                 return 0;
 
-            int classBaseWeaponSkill = (eInventorySlot) weapon.SlotPosition is eInventorySlot.DistanceWeapon ? CharacterClass.WeaponSkillRangedBase : CharacterClass.WeaponSkillBase;
-            double weaponSkill = LevelToUse * classBaseWeaponSkill / 200.0 * (1 + 0.01 * GetWeaponStat(weapon) / 2) * Effectiveness;
+            return (eInventorySlot) weapon.SlotPosition is eInventorySlot.DistanceWeapon ?
+                CharacterClass.WeaponSkillRangedBase :
+                CharacterClass.WeaponSkillBase;
+        }
+
+        public override double GetWeaponSkill(int weaponStat, int classBaseWeaponSkill)
+        {
+            double weaponSkill = LevelToUse * classBaseWeaponSkill * 0.005 * (1 + weaponStat * 0.005) * Effectiveness;
             return Math.Max(1, weaponSkill * GetModified(eProperty.WeaponSkill) * 0.01);
         }
 
@@ -6381,6 +6481,41 @@ namespace DOL.GS
             base.AddXPGainer(xpGainer, damageAmount);
         }
 
+        private BTPlayer GetParticipationKiller(GameObject killer)
+        {
+            if (killer is BTPlayer player)
+                return player;
+
+            if (killer is GameNPC npc && npc.Brain is IControlledBrain brain && brain.GetLivingOwner() is BTPlayer owner)
+                return owner;
+
+            BTPlayer topPlayer = null;
+            double topDamage = 0;
+            double playerDamage = 0;
+            double totalDamage = 0;
+
+            lock (XpGainersLock)
+            {
+                foreach (var pair in XPGainers)
+                {
+                    totalDamage += pair.Value;
+
+                    if (pair.Key is BTPlayer gainer)
+                    {
+                        playerDamage += pair.Value;
+
+                        if (pair.Value > topDamage)
+                        {
+                            topPlayer = gainer;
+                            topDamage = pair.Value;
+                        }
+                    }
+                }
+            }
+
+            return playerDamage > totalDamage * 0.5 ? topPlayer : null;
+        }
+
         /// <summary>
         /// Called when the player dies
         /// </summary>
@@ -6489,10 +6624,19 @@ namespace DOL.GS
             {
                 ((GamePlayer)killer).Out.SendMessage(LanguageMgr.GetTranslation(((GamePlayer)killer).Client.Account.Language, "GamePlayer.Die.YouKilled", GetName(0, false)), eChatType.CT_OthersDeath, eChatLoc.CL_SystemWindow);
                 ((GamePlayer)killer).Out.SendMessage(playerMessage, messageType, eChatLoc.CL_SystemWindow);
-                if(killer.CurrentZone.ID == 299)
-                    ThidrankiParticipationService.DiesToPlayer(this as BTPlayer);
-                else if (killer.CurrentZone.IsRvR && !killer.CurrentZone.IsBG)
-                    FrontierParticipationService.DiesToPlayer(killer as BTPlayer, this as BTPlayer);
+            }
+
+            if (killer != this && killer is not GameKeepGuard && ReleaseType != eReleaseType.Duel)
+            {
+                BTPlayer participationKiller = GetParticipationKiller(killer);
+
+                if (participationKiller != null)
+                {
+                    if (CurrentZone is { ID: 299 })
+                        ThidrankiParticipationService.DiesToPlayer(this as BTPlayer);
+                    else if (CurrentZone.IsRvR && !CurrentZone.IsBG)
+                        FrontierParticipationService.DiesToPlayer(participationKiller, this as BTPlayer);
+                }
             }
 
             // [BT]
@@ -6787,19 +6931,6 @@ namespace DOL.GS
         #region Spell cast
 
         /// <summary>
-        /// The time someone can not cast
-        /// </summary>
-        protected long m_disabledCastingTimeout = 0;
-        /// <summary>
-        /// Time when casting is allowed again (after interrupt from enemy attack)
-        /// </summary>
-        public long DisabledCastingTimeout
-        {
-            get { return m_disabledCastingTimeout; }
-            set { m_disabledCastingTimeout = value; }
-        }
-
-        /// <summary>
         /// Grey out some skills on client for specified duration
         /// </summary>
         /// <param name="skill">the skill to disable</param>
@@ -6874,9 +7005,13 @@ namespace DOL.GS
             if (IsSalvagingOrRepairing)
             {
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                ECSGameTimer craftTimer = CraftTimer;
                 EnhanceComplete.TryCancelScheduledEnhancement(this);
-                CraftTimer.Stop();
-                CraftTimer = null;
+                if (craftTimer != null && ReferenceEquals(CraftTimer, craftTimer))
+                {
+                    craftTimer.Stop();
+                    CraftTimer = null;
+                }
                 Out.SendCloseTimerWindow();
             }
 
@@ -6969,6 +7104,15 @@ namespace DOL.GS
             if (source == null || item == null || source == this)
                 return false;
 
+            if (!CharacterModeRules.CanInteract(source, this))
+                return false;
+
+            if (CharacterModeRules.IsRaceTo50(this) && IsBuffPotion(item))
+            {
+                source.Out.SendMessage("Buff potions cannot be traded to Race to 50 characters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
             lock (_tradeLock)
             {
                 lock (source)
@@ -7016,6 +7160,22 @@ namespace DOL.GS
             }
         }
 
+        internal static bool IsBuffPotion(DbInventoryItem item)
+        {
+            if (item.Object_Type != (int)eObjectType.Magical
+                || (item.Item_Type != (int)eInventorySlot.FirstBackpack && item.Item_Type != 41)
+                || item.SpellID <= 0)
+            {
+                return false;
+            }
+
+            SpellLine spellLine = SkillBase.GetSpellLine(item.Item_Type == 41
+                ? GlobalSpellsLines.Item_Effects
+                : GlobalSpellsLines.Potions_Effects);
+            Spell spell = spellLine == null ? null : SkillBase.FindSpell(item.SpellID, spellLine);
+            return spell?.IsBuff == true;
+        }
+
         /// <summary>
         /// Called when the player receives trade money
         /// </summary>
@@ -7025,6 +7185,9 @@ namespace DOL.GS
         public virtual bool ReceiveTradeMoney(GamePlayer source, long money)
         {
             if (source == null || source == this || money == 0)
+                return false;
+
+            if (!CharacterModeRules.CanInteract(source, this))
                 return false;
 
             lock (_tradeLock)
@@ -7166,17 +7329,8 @@ namespace DOL.GS
             if (money > 0 && ShouldApplyRelicGoldBonus(source))
                 money = (long)(money * RelicMgr.GetRealmRewardMultiplier(Realm));
 
-            if (GoldEvents == null)
-            {
-                GoldEvents = new List<GoldGeneratingEvent>();
-            }
-            GoldEvents.Add(new GoldGeneratingEvent()
-            {
-                Source = source,
-                Amount = money,
-                Time = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-                ExtraData = sourceData
-            });
+            // Gold event tracking is temporarily disabled. Do not retain transaction
+            // history (or the arbitrary object graph referenced by sourceData).
             long newMoney = GetCurrentMoney() + money;
 
             Copper = Money.GetCopper(newMoney);
@@ -7189,6 +7343,9 @@ namespace DOL.GS
 
             if (messageFormat != null)
                 Out.SendMessage(string.Format(messageFormat, Money.GetString(money)), ct, cl);
+
+            if (this is BTPlayer btp)
+                btp.WebSocket.SendPlayerMoneyWeight();
         }
 
         private static bool ShouldApplyRelicGoldBonus(EMoneySource source)
@@ -7250,6 +7407,8 @@ namespace DOL.GS
             {
                 Out.SendMessage(string.Format(messageFormat, Money.GetString(money)), ct, cl);
             }
+            if (this is BTPlayer btp)
+                btp.WebSocket.SendPlayerMoneyWeight();
             return true;
         }
         #endregion
@@ -7383,25 +7542,7 @@ namespace DOL.GS
                                     this.CastSpell(castSpell, line);
                                     return;
                                 }
-                                
                             }
-
-                            if (IsSummoningMount)
-                            {
-                                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.StopCallingMount"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                StopWhistleTimers();
-                                return;
-                            }
-
-                            Out.SendTimerWindow("Summoning Mount", 5);
-
-                            foreach (GamePlayer plr in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                            {
-                                if (plr == null)
-                                    continue;
-                                plr.Out.SendEmoteAnimation(this, eEmote.Horse_whistle);
-                            }
-                             
                         }
 
                         break;
@@ -7467,7 +7608,7 @@ namespace DOL.GS
                                 }
                                 else
                                 {
-                                    rangeAttackComponent.AutoFireTarget = TargetObject;
+                                    rangeAttackComponent.AutoFireTarget = TargetObject as GameLiving;
                                     rangeAttackComponent.RangedAttackState = eRangedAttackState.AimFire;
                                     Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.AutoReleaseShot"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                 }
@@ -7656,7 +7797,8 @@ namespace DOL.GS
                                                             DecrementPotionCharge(useItem);
                                                         }
 
-                                                        Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.Used", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                                        if (spell.SpellType is not eSpellType.Tinderbox)
+                                                            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.Used", useItem.GetName(0, false)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                                     }
                                                 }
                                                 else
@@ -8709,8 +8851,9 @@ namespace DOL.GS
                 return false;
             }
 
+            RefreshCachedHealthPercentGroupWindow();
+            movementComponent.ForceUpdatePosition();
             m_invulnerabilityTick = 0;
-            craftComponent = new CraftComponent(this);
 
             foreach (GamePlayer playerInRadius in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
@@ -9007,6 +9150,11 @@ namespace DOL.GS
         /// <returns>true if move succeeded, false if failed</returns>
         public override bool MoveTo(ushort regionID, int x, int y, int z, ushort heading)
         {
+            // A dead player must remain in the region where they died. In particular,
+            // do not let a zone point move the corpse into the destination region.
+            if (regionID != CurrentRegionID && !IsAlive)
+                return false;
+
             
             Salvage.StopWork(this);
             this.craftComponent?.StopCraft();
@@ -9026,8 +9174,15 @@ namespace DOL.GS
             if (rgn == null || !GameServer.ServerRules.IsAllowedToZone(this, rgn))
                 return false;
 
-            if (rgn.GetZone(x, y) == null)
+            Zone targetZone = rgn.GetZone(x, y);
+            if (targetZone == null)
                 return false;
+
+            if (targetZone.IsRvR && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(this))
+            {
+                RealmSwitchingTimer.SendBtClientVersionDeniedMessage(this);
+                return false;
+            }
 
             UpdateWaterBreathState(eWaterBreath.None);
             SiegeWeapon?.ReleaseControl();
@@ -9056,7 +9211,7 @@ namespace DOL.GS
             Z = z;
             Heading = heading;
             IsSitting = false;
-            movementComponent.OnTeleportOrRegionChange();
+            movementComponent.ForceUpdatePosition();
 
             if (regionID != CurrentRegionID)
             {
@@ -9083,6 +9238,11 @@ namespace DOL.GS
             GameNPC pet = petBrain.Body;
 
             if (pet.MaxSpeedBase <= 0)
+                return true;
+
+            // MoveTo is also used when a player boards a siege weapon. A pet commanded
+            // to stay must keep its position instead of being teleported beside its owner.
+            if (petBrain.WalkState == eWalkState.Stay)
                 return true;
 
             pet.MoveInRegion(CurrentRegionID, point.X, point.Y, Z + 10, (ushort) ((Heading + 2048) % 4096), false);
@@ -9869,10 +10029,6 @@ namespace DOL.GS
                     m_prayAction.Stop();
             }
 
-            // Update the client.
-            if (sit && !IsSitting)
-                Out.SendStatusUpdate(2);
-
             IsSitting = sit;
             UpdatePlayerStatus();
         }
@@ -9898,9 +10054,12 @@ namespace DOL.GS
         /// <summary>
         /// Updates Health, Mana, Sitting, Endurance, Concentration and Alive status to client
         /// </summary>
-        public void UpdatePlayerStatus()
+        public void UpdatePlayerStatus(bool notifyGroup = false)
         {
             Out.SendStatusUpdate();
+
+            if (notifyGroup)
+                Group?.UpdateMember(this, false);
         }
         #endregion
 
@@ -9966,6 +10125,8 @@ namespace DOL.GS
             _previousInventoryWeight = inventoryWeight;
             _previousMaxCarryingCapacity = maxCarryingCapacity;
             Out.SendEncumbrance();
+            if (this is BTPlayer btp)
+                btp.WebSocket.SendPlayerMoneyWeight();
         }
 
         public void BroadcastEquipmentUpdate()
@@ -9982,7 +10143,6 @@ namespace DOL.GS
             Out.SendCharStatsUpdate();
             Out.SendUpdateWeaponAndArmorStats();
             UpdateEncumbrance();
-            UpdatePlayerStatus();
             base.UpdateHealthManaEndu();
         }
 
@@ -10180,7 +10340,7 @@ namespace DOL.GS
                 bolsterEffect?.RecalculateBonuses();
             }
 
-            _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
+            _statsSenderOnEquipmentChange.Start(0);
             _statsSenderOnEquipmentChange.BroadcastEquipment |= GameLivingInventory.VisibleSlots.Contains((eInventorySlot) item.Template.Item_Type);
         }
 
@@ -10586,36 +10746,59 @@ namespace DOL.GS
                 bolsterEffect?.RecalculateBonuses();
             }
 
-            _statsSenderOnEquipmentChange ??= new(this, OnStatsSendCompletionAfterEquipmentChange);
+            _statsSenderOnEquipmentChange.Start(0);
             _statsSenderOnEquipmentChange.BroadcastEquipment |= GameLivingInventory.VisibleSlots.Contains((eInventorySlot) item.Template.Item_Type);
         }
 
-        private StatsSenderOnEquipmentChange _statsSenderOnEquipmentChange;
-
-        private int OnStatsSendCompletionAfterEquipmentChange()
+        private void RequestResourceStatusUpdate(bool notifyGroup)
         {
-            _statsSenderOnEquipmentChange = null;
-            return 0;
+            if (notifyGroup)
+                _statusSenderOnResourceChange.NotifyGroupOnTick = true;
+
+            _statusSenderOnResourceChange.Start(0);
         }
 
-        public class StatsSenderOnEquipmentChange : ECSGameTimerWrapperBase
+        private StatusSenderOnResourceChange _statusSenderOnResourceChange;
+        private StatsSenderOnEquipmentChange _statsSenderOnEquipmentChange;
+
+        public class StatusSenderOnResourceChange : ECSGameTimerWrapperBase
         {
             private new GamePlayer Owner { get; }
-            private Func<int> _onCompletion;
 
-            public bool BroadcastEquipment { get; set; }
+            public bool NotifyGroupOnTick { get; set; }
 
-            public StatsSenderOnEquipmentChange(GameObject owner, Func<int> OnCompletion) : base(owner)
+            public StatusSenderOnResourceChange(GameObject owner) : base(owner)
             {
                 Owner = owner as GamePlayer;
-                _onCompletion = OnCompletion;
-                Start(0);
             }
 
             protected override int OnTick(ECSGameTimer timer)
             {
                 if (Owner.ObjectState is not eObjectState.Active)
-                    return _onCompletion();
+                    return 0;
+
+                bool notifyGroup = NotifyGroupOnTick;
+                NotifyGroupOnTick = false;
+                Owner.UpdatePlayerStatus(notifyGroup);
+                return 0;
+            }
+        }
+
+        public class StatsSenderOnEquipmentChange : ECSGameTimerWrapperBase
+        {
+            private new GamePlayer Owner { get; }
+
+            public bool BroadcastEquipment { get; set; }
+
+            public StatsSenderOnEquipmentChange(GameObject owner) : base(owner)
+            {
+                Owner = owner as GamePlayer;
+            }
+
+            protected override int OnTick(ECSGameTimer timer)
+            {
+                if (Owner.ObjectState is not eObjectState.Active)
+                    return 0;
 
                 Owner.Out.SendCharStatsUpdate();
                 Owner.Out.SendCharResistsUpdate();
@@ -10623,13 +10806,12 @@ namespace DOL.GS
                 Owner.Out.SendUpdateMaxSpeed();
                 Owner.Out.SendUpdatePlayerSkills(false);
                 Owner.UpdateEncumbrance(); // Currently also sent by GamePlayerInventory.UpdateChangedSlots, but too early.
-                Owner.UpdatePlayerStatus();
 
                 if (BroadcastEquipment)
                     Owner.BroadcastEquipmentUpdate();
 
                 if (!IsAlive)
-                    return _onCompletion();
+                    return 0;
 
                 int maxHealth = Owner.MaxHealth;
 
@@ -10652,7 +10834,7 @@ namespace DOL.GS
                 else if (Owner.Endurance > maxEndurance)
                     Owner.Endurance = maxEndurance;
 
-                return _onCompletion();
+                return 0;
             }
         }
 
@@ -10705,6 +10887,24 @@ namespace DOL.GS
             if (effectsToCancel.Count > 0)
             {
                 Out.SendMessage($"Your active buffs have been cancelled due to your effective level changing.",
+                    eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        public void CancelRaceTo50ActivationBuffs()
+        {
+            var effectsToCancel = effectListComponent.GetSpellEffects()
+                .Where(effect => effect.SpellHandler?.Spell?.IsBuff == true)
+                .ToList();
+
+            foreach (var effect in effectsToCancel)
+                effect.End();
+
+            CancelAllConcentrationEffects();
+
+            if (effectsToCancel.Count > 0)
+            {
+                Out.SendMessage("Your active buffs have been stripped for Race to 50 mode.",
                     eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
         }
@@ -10778,8 +10978,8 @@ namespace DOL.GS
                 }
                 else if (item.IsMagical)
                 {
-                    ConColor itemConLevel = ItemConColorGrid.GetItemConColor(Level, item.Level);
-                    if (itemConLevel >= ConColor.PURPLE && Level < 36)
+                    ConColor itemConLevel = ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(Level, item.Level));
+                    if (itemConLevel >= ConColor.Purple && Level < 36)
                         continue;
 
                     if (item.Bonus1 != 0)
@@ -10848,7 +11048,6 @@ namespace DOL.GS
                 Out.SendUpdateMaxSpeed();
                 Out.SendEncumbrance();
                 // Out.SendUpdatePlayerSkills();
-                UpdatePlayerStatus();
 
                 if (IsAlive)
                 {
@@ -10972,6 +11171,9 @@ namespace DOL.GS
             lock (Inventory.Lock)
             {
                 item = Inventory.GetItem(slot);
+
+                if (ItemLock.IsBlocked(this, item, "dropped"))
+                    return false;
 
                 if (!item.IsDropable)
                 {
@@ -11216,6 +11418,12 @@ namespace DOL.GS
 
                 return TryPickUpResult.DoesNotWant;
             }
+
+            if (!CharacterModeRules.CanPickUpPlayerDiscardedItem(this, item))
+                return TryPickUpResult.Blocked;
+
+            if (!CharacterModeRules.CanPickUpGroundItem(this, item.Item))
+                return TryPickUpResult.Blocked;
 
             if (!GiveItem(this, item.Item))
             {
@@ -11606,7 +11814,7 @@ namespace DOL.GS
             m_previousLoginDate = DBCharacter.LastPlayed;
             DBCharacter.LastPlayed = DateTime.Now; // Has to be updated on load to ensure time offline isn't added to character /played.
             IsMuted = Client.Account.IsMuted; // Account mutes are persistent.
-
+            PlayerSimType = Client.Account.DiscordID == "BlackthornSimulator" ?  ePlayerSimType.WIZARD_PBAOE : ePlayerSimType.NONE;
             // Prepare the tasks.
             var moneyForRealmTask = DOLDB<DbAccountXMoney>.SelectObjectAsync(DB.Column("AccountID").IsEqualTo(Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(Realm)));
             var inventoryTask = Inventory.StartLoadFromDatabaseTask(InternalID);
@@ -11625,7 +11833,7 @@ namespace DOL.GS
             HandleWorldPosition();
             HandleCharacterModel();
             HandleGuild();
-            HandleMoney(await moneyForRealmTask);
+            HandleMoney(CharacterModeRules.IsRaceTo50(this) ? null : await moneyForRealmTask);
             HandleInventory(await inventoryTask);
             HandleCharacterSkills();
             HandleCraftingSkills();
@@ -11640,7 +11848,7 @@ namespace DOL.GS
             HandleMobTypeTaskProgress(await mobTypeTaskProgress);
 
             // No need to do this if the account has already been loaded
-            if (AccountAssistanceCraftingManager.Instance.ContainsAccount(AccountName, (byte)Realm) == false)
+            if (CharacterModeRules.CanUseSharedCrafting(this, true) && AccountAssistanceCraftingManager.Instance.ContainsAccount(AccountName, (byte)Realm) == false)
             {
                 HandleAccountAssistanceCrafting(await accountAssistanceCraftingTask);
             }
@@ -11657,34 +11865,41 @@ namespace DOL.GS
             }
 
             // [BT] Rewritten
-            Task<DQRewardQ[]> LoadDataQuestsAsync()
+            async Task<PlayerRewardQuestProgress[]> LoadDataQuestsAsync()
             {
-                return DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(DB.Column("Character_ID").IsEqualTo(QuestPlayerID)).ContinueWith(task2 =>
-                {
-                    var characterDataQuests = task2.Result.ToList();
-                    RemoveDuplicateActiveTaskmasterQuests(characterDataQuests);
-                    RemoveCompletedRewardQuestActiveDuplicates(characterDataQuests);
-                    return characterDataQuests
-                        .Select(characterQuest =>
-                        {
-                            var baseQuest = FindBaseRewardQuest(characterQuest);
-                            if (baseQuest == null)
-                            {
-                                return null;
-                            }
+                Stopwatch totalLoadWatch = Stopwatch.StartNew();
+                Stopwatch databaseLoadWatch = Stopwatch.StartNew();
+                var loadedDataQuests = await DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(
+                    DB.Column("Character_ID").IsEqualTo(QuestPlayerID));
+                databaseLoadWatch.Stop();
 
-                            return QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.DBDataQuest?.ClassType, characterQuest);
-                        })
-                        .Where(quest => quest != null)
-                        .ToArray();
-                });
+                var characterDataQuests = loadedDataQuests.ToList();
+                RemoveDuplicateActiveTaskmasterQuests(characterDataQuests);
+                RemoveCompletedRewardQuestActiveDuplicates(characterDataQuests);
+                PlayerRewardQuestProgress[] dataQuests = characterDataQuests
+                    .Select(characterQuest =>
+                    {
+                        var baseQuest = FindBaseRewardQuest(characterQuest);
+                        if (baseQuest == null)
+                        {
+                            return null;
+                        }
+
+                        return QuestManager.CreatePlayerRewardQuest(this as BTPlayer, baseQuest, baseQuest.DBDataQuest?.ClassType, characterQuest);
+                    })
+                    .Where(quest => quest != null)
+                    .ToArray();
+
+                totalLoadWatch.Stop();
+                log.Info($"LoadDataQuestsAsync DB load time: {databaseLoadWatch.ElapsedMilliseconds} ms; total load time: {totalLoadWatch.ElapsedMilliseconds} ms; rows: {loadedDataQuests.Count}.");
+                return dataQuests;
             }
 
-            DQRewardQ FindBaseRewardQuest(DbCharacterXRewardQuest characterQuest)
+            RewardQuestTemplate FindBaseRewardQuest(DbCharacterXRewardQuest characterQuest)
             {
                 if (!string.IsNullOrWhiteSpace(characterQuest.DataQuestCode))
                 {
-                    DQRewardQ questByCode = DataQuestCache.FirstOrDefault(quest =>
+                    RewardQuestTemplate questByCode = DataQuestCache.FirstOrDefault(quest =>
                         quest?.DBDataQuest != null &&
                         string.Equals(quest.DBDataQuest.UUID, characterQuest.DataQuestCode, StringComparison.Ordinal));
 
@@ -11697,11 +11912,11 @@ namespace DOL.GS
                 return DataQuestCache.FirstOrDefault(quest => quest != null && quest.ID == characterQuest.DataQuestID);
             }
 
-            string GetRewardQuestRowIdentity(DbCharacterXRewardQuest characterQuest, DQRewardQ baseQuest)
+            string GetRewardQuestRowIdentity(DbCharacterXRewardQuest characterQuest, RewardQuestTemplate baseQuest)
             {
                 string questCode = !string.IsNullOrWhiteSpace(characterQuest.DataQuestCode)
                     ? characterQuest.DataQuestCode.Trim()
-                    : DQRewardQ.GetQuestIdentityCode(baseQuest);
+                    : PlayerRewardQuestProgress.GetQuestIdentityCode(baseQuest);
 
                 return !string.IsNullOrWhiteSpace(questCode)
                     ? $"code:{questCode}"
@@ -11840,6 +12055,16 @@ namespace DOL.GS
 
             void HandleMoney(DbAccountXMoney moneyForRealm)
             {
+                if (CharacterModeRules.IsRaceTo50(this))
+                {
+                    m_Copper = DBCharacter.Copper;
+                    m_Silver = DBCharacter.Silver;
+                    m_Gold = DBCharacter.Gold;
+                    m_Platinum = DBCharacter.Platinum;
+                    m_Mithril = DBCharacter.Mithril;
+                    return;
+                }
+
                 if (moneyForRealm == null)
                 {
                     int realmMithril = 0;
@@ -11890,7 +12115,9 @@ namespace DOL.GS
                     newMoney.Platinum = realmPlatinum;
                     newMoney.Mithril = realmMithril;
 
-                    GameServer.Database.AddObject(newMoney);
+                    if (Client.Account?.DiscordID != "BlackthornSimulator")
+                        GameServer.Database.AddObject(newMoney);
+
                     moneyForRealm = newMoney;
                 }
 
@@ -12105,7 +12332,7 @@ namespace DOL.GS
                     if (skills.ContainsKey(craftingSkill))
                         continue;
 
-                    int skillValue = DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS
+                    int skillValue = DOL.GS.ServerProperties.Properties.CRAFTING_MAX_SKILLS && !CharacterModeRules.IsRaceTo50(this)
                         ? AbstractCraftingSkill.subSkillCap
                         : Convert.ToInt32(values[1]);
 
@@ -12121,17 +12348,28 @@ namespace DOL.GS
                 {
                     m_craftingSkills = new Dictionary<eCraftingSkill, int>();
 
-                    IEnumerable<DbCoreCharacter> accountCharacters = Client?.Account?.Characters?
-                        .Where(character => character != null && character.Realm == DBCharacter.Realm)
-                        ?? Enumerable.Empty<DbCoreCharacter>();
-
-                    foreach (DbCoreCharacter character in accountCharacters)
+                    if (CharacterModeRules.IsRaceTo50(this))
                     {
-                        Dictionary<eCraftingSkill, int> characterSkills = GetCraftDict(character);
-                        foreach (KeyValuePair<eCraftingSkill, int> skill in characterSkills)
+                        m_craftingSkills = GetCraftDict(DBCharacter);
+                    }
+                    else
+                    {
+                        bool includeI50Characters = CharacterModeRules.IsI50(this);
+                        IEnumerable<DbCoreCharacter> accountCharacters = Client?.Account?.Characters?
+                            .Where(character => character != null
+                                && character.Realm == DBCharacter.Realm
+                                && (includeI50Characters
+                                    || ((CharacterMode)character.CharacterModes & CharacterMode.I50) == CharacterMode.None))
+                            ?? Enumerable.Empty<DbCoreCharacter>();
+
+                        foreach (DbCoreCharacter character in accountCharacters)
                         {
-                            if (!m_craftingSkills.TryGetValue(skill.Key, out int currentValue) || skill.Value > currentValue)
-                                m_craftingSkills[skill.Key] = skill.Value;
+                            Dictionary<eCraftingSkill, int> characterSkills = GetCraftDict(character);
+                            foreach (KeyValuePair<eCraftingSkill, int> skill in characterSkills)
+                            {
+                                if (!m_craftingSkills.TryGetValue(skill.Key, out int currentValue) || skill.Value > currentValue)
+                                    m_craftingSkills[skill.Key] = skill.Value;
+                            }
                         }
                     }
 
@@ -12142,38 +12380,46 @@ namespace DOL.GS
                 SetPrimaryCraftingSkill(GetInitialPrimaryCraftingSkill());
             }
 
-        void HandleQuests(IList<DbQuest> scriptedQuests, DQRewardQ[] dataQuests)
+        void HandleQuests(IList<DbQuest> scriptedQuests, PlayerRewardQuestProgress[] dataQuests)
             {
-                AvailableQuestIndexes.Clear();
-                QuestList.Clear();
-                _questListFinished.Clear();
-                int activeQuestCount = 0;
-                DbCharacterXRewardQuest characterQuestInfo = new DbCharacterXRewardQuest()
+                ClearActiveQuests();
+                lock (_questListFinishedLock)
                 {
-                    IsPersisted = false,CustomPropertiesString = "",
-                    Character_ID = this.InternalID
-                };
-                var fakeQuest = new DynamicQuest(this as BTPlayer, characterQuestInfo);
-                fakeQuest.Name = "For a better experience";
-                fakeQuest.Category = $"ingameonly";
-                fakeQuest.QuestLogDescription = $"For a better questing experience please use the /btmap command\n Other commands: /bugs, /craft";
-                DQRQuestGoal step1 = new DQRQuestGoal(this as BTPlayer, null, fakeQuest)
-                {
-                    Description = $"",//For a better questing experience please use the /btmap command.\n Other commands: /bugs, /craft",
-                    Target = 1,
-                    Current = 0,
-                    HideFromJournal = true
-                };
-                fakeQuest.Goals.Add(step1); 
-                 
-
-                var firstUncompleteStep = fakeQuest.Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
-                if (firstUncompleteStep != null)
-                {
-                    fakeQuest.CurrentGoal = firstUncompleteStep;
-                    fakeQuest.CurrentGoal.Load();
+                    _questListFinished.Clear();
+                    _finishedRewardQuestsById.Clear();
+                    _finishedRewardQuestsByIdentity.Clear();
                 }
-                QuestList.TryAdd(fakeQuest, (byte)activeQuestCount++);
+
+                int activeQuestCount = 0;
+                if (Client.Account?.DiscordID != "BlackthornSimulator")
+                {
+                    DbCharacterXRewardQuest characterQuestInfo = new DbCharacterXRewardQuest()
+                    {
+                        IsPersisted = false,
+                        CustomPropertiesString = "",
+                        Character_ID = this.InternalID
+                    };
+                    var fakeQuest = new DynamicQuest(this as BTPlayer, characterQuestInfo);
+                    fakeQuest.Name = "For a better experience";
+                    fakeQuest.Category = $"ingameonly";
+                    fakeQuest.QuestLogDescription = $"For a better questing experience please use the /btmap command\n Other commands: /bugs, /craft";
+                    DQRQuestGoal step1 = new DQRQuestGoal(this as BTPlayer, null, fakeQuest)
+                    {
+                        Description = $"",//For a better questing experience please use the /btmap command.\n Other commands: /bugs, /craft",
+                        Target = 1,
+                        Current = 0,
+                        HideFromJournal = true
+                    };
+                    fakeQuest.Goals.Add(step1);
+
+                    var firstUncompleteStep = fakeQuest.Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
+                    if (firstUncompleteStep != null)
+                    {
+                        fakeQuest.CurrentGoal = firstUncompleteStep;
+                        fakeQuest.CurrentGoal.Load();
+                    }
+                    SetActiveQuest(fakeQuest, (byte)activeQuestCount++);
+                }
 
 
                 //---------
@@ -12187,7 +12433,7 @@ namespace DOL.GS
                     if (quest.Step < 0)
                         AddFinishedQuest(quest);
                     else
-                        QuestList.TryAdd(quest, (byte) activeQuestCount++);
+                        SetActiveQuest(quest, (byte) activeQuestCount++);
 
                     switch (quest)
                     {
@@ -12214,13 +12460,13 @@ namespace DOL.GS
                     }
                 }
 
-                foreach (DQRewardQ dataQuest in dataQuests)
+                foreach (PlayerRewardQuestProgress dataQuest in dataQuests)
                 {
                     if (dataQuest == null) continue;
                     if (dataQuest.Step > 0)
-                        QuestList.TryAdd(dataQuest, (byte) activeQuestCount++);
+                        SetActiveQuest(dataQuest, (byte) activeQuestCount++);
                     else if (dataQuest.Count > 0)
-                        _questListFinished.Add(dataQuest);
+                        AddFinishedQuest(dataQuest);
                 }
 
                 
@@ -12307,6 +12553,18 @@ namespace DOL.GS
                     m_titles.Add(title);
 
                 m_currentTitle = PlayerTitleMgr.GetTitleByTypeName(DBCharacter.CurrentTitleType) ?? PlayerTitleMgr.ClearTitle;
+
+                // Race to 50 is permanent, so the Racer title is always shown.
+                if (CharacterModeRules.IsRaceTo50(this))
+                {
+                    IPlayerTitle racerTitle = PlayerTitleMgr.GetTitleByTypeName(typeof(RacerTitle).FullName);
+
+                    if (racerTitle != null)
+                    {
+                        m_titles.Add(racerTitle);
+                        m_currentTitle = racerTitle;
+                    }
+                }
             }
 
             //bt
@@ -12383,10 +12641,6 @@ namespace DOL.GS
         /// </summary>
         public override void SaveIntoDatabase()
         {
-            // [BT] Temporary logging to track down save issues.
-            if (log.IsDebugEnabled)
-                log.Debug($"Saving player (Player: {this}) (Level: {Level})");
-
             try
             {
                 // [BT] GoldEvents
@@ -12397,36 +12651,39 @@ namespace DOL.GS
                     var recentGoldEvents = GoldEvents.Where(a => a.Time >= tenMinsAgo).ToList();
                     var totalGoldMade = recentGoldEvents.Sum(a => a.Amount);
 
-                    Console.WriteLine($"In past 10mins made {Money.GetShortString(totalGoldMade)} gold");
                     if (totalGoldMade >= Money.GetMoney(0, 0, 0, 0, 10))
                     {
-                        Console.WriteLine($"Over threshold, marking player as dodgy");
                     }
                 }*/
 
-                DbAccountXMoney MoneyForRealm = DOLDB<DbAccountXMoney>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
+                if (!CharacterModeRules.IsRaceTo50(this))
+                {
+                    DbAccountXMoney MoneyForRealm = DOLDB<DbAccountXMoney>.SelectObject(DB.Column("AccountID").IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo(this.Realm)));
 
-                if (MoneyForRealm == null)
-                {
-                    DbAccountXMoney newMoney = new DbAccountXMoney();
-                    newMoney.AccountId = this.Client.Account.ObjectId;
-                    newMoney.Realm = (int)this.Realm;
-                    newMoney.Copper = DBCharacter.Copper;
-                    newMoney.Silver = DBCharacter.Silver;
-                    newMoney.Gold = DBCharacter.Gold;
-                    newMoney.Platinum = DBCharacter.Platinum;
-                    GameServer.Database.AddObject(newMoney);
-                    MoneyForRealm = newMoney;
+                    if (MoneyForRealm == null)
+                    {
+                        DbAccountXMoney newMoney = new DbAccountXMoney();
+                        newMoney.AccountId = this.Client.Account.ObjectId;
+                        newMoney.Realm = (int)this.Realm;
+                        newMoney.Copper = DBCharacter.Copper;
+                        newMoney.Silver = DBCharacter.Silver;
+                        newMoney.Gold = DBCharacter.Gold;
+                        newMoney.Platinum = DBCharacter.Platinum;
+                        GameServer.Database.AddObject(newMoney);
+                    }
+                    else
+                    {
+                        MoneyForRealm.Copper = Copper;
+                        MoneyForRealm.Silver = Silver;
+                        MoneyForRealm.Gold = Gold;
+                        MoneyForRealm.Platinum = Platinum;
+                        MoneyForRealm.Mithril = Mithril;
+                        GameServer.Database.SaveObject(MoneyForRealm);
+                    }
                 }
-                else
-                {
-                    MoneyForRealm.Copper = Copper;
-                    MoneyForRealm.Silver = Silver;
-                    MoneyForRealm.Gold = Gold;
-                    MoneyForRealm.Platinum = Platinum;
-                    MoneyForRealm.Mithril = Mithril;
-                    GameServer.Database.SaveObject(MoneyForRealm);
-                }
+
+                // Must run before `SaveSkillsToCharacter`, which routes the backup style map into the active spec swap row.
+                styleComponent.OnPlayerSaveIntoDatabase();
 
                 SaveSkillsToCharacter();
                 DBCharacter.PlayedTime = PlayedTime;  //We have to set the PlayedTime on the character before setting the LastPlayed
@@ -12435,7 +12692,6 @@ namespace DOL.GS
                 DBCharacter.LastPlayed = DateTime.Now;
                 DBCharacter.ActiveWeaponSlot = (byte)((byte)ActiveWeaponSlot | (byte)rangeAttackComponent.ActiveQuiverSlot);
 
-                styleComponent.OnPlayerSaveIntoDatabase();
                 castingComponent.OnPlayerSaveIntoDatabase();
 
                 SaveCraftingSkills();
@@ -12463,27 +12719,11 @@ namespace DOL.GS
                 if (cachedCharacter != null)
                     cachedCharacter = DBCharacter;
 
-                foreach (AbstractQuest quest in QuestList.Keys)
-                {
-                    if (quest is Quests.DailyQuest dq)
-                        dq.SaveQuestParameters();
-
-                    if (quest is Quests.WeeklyQuest wq)
-                        wq.SaveQuestParameters();
-
-                    if (quest is Quests.MonthlyQuest mq)
-                        mq.SaveQuestParameters();
-
-                    if (quest is Quests.AtlasQuest aq)
-                        aq.SaveQuestParameters();
-
-                    if (quest is DQRewardQ rewardQuest)
-                        rewardQuest.SaveIntoDatabase();
-                }
+                SaveActiveQuestParameters();
 
                 foreach (AbstractQuest quest in GetFinishedQuests())
                 {
-                    if (quest is DQRewardQ rewardQuest)
+                    if (quest is PlayerRewardQuestProgress rewardQuest)
                         rewardQuest.SaveIntoDatabase();
                 }
 
@@ -12492,9 +12732,15 @@ namespace DOL.GS
 
                 if (m_mobTypeTaskProgressDirty)
                 {
-                    m_mobTypeTaskProgress.Progress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
+                    string serializedProgress;
+                    lock (MobTypeTaskProgressLock)
+                    {
+                        serializedProgress = JsonConvert.SerializeObject(MobTypeTaskProgressItems);
+                        m_mobTypeTaskProgressDirty = false;
+                    }
+
+                    m_mobTypeTaskProgress.Progress = serializedProgress;
                     GameServer.Database.SaveObject(m_mobTypeTaskProgress);
-                    m_mobTypeTaskProgressDirty = false;
                 }
 
                 // First Kill kills are stored in Redis and loaded into a per-player cache on login.
@@ -13112,6 +13358,8 @@ namespace DOL.GS
 
         private DbCharacterXTaskProgress m_mobTypeTaskProgress = null;
         private bool m_mobTypeTaskProgressDirty;
+        private Lock m_mobTypeTaskProgressLock = new Lock();
+        public Lock MobTypeTaskProgressLock => LazyInitializer.EnsureInitialized(ref m_mobTypeTaskProgressLock);
         public DbCharacterXTaskProgress MobTypeTaskProgress
         {
             get
@@ -13131,7 +13379,18 @@ namespace DOL.GS
 
         public void MarkMobTypeTaskProgressDirty()
         {
-            m_mobTypeTaskProgressDirty = true;
+            lock (MobTypeTaskProgressLock)
+            {
+                m_mobTypeTaskProgressDirty = true;
+            }
+        }
+
+        public List<TaskCurrentTypeProgressItem> GetMobTypeTaskProgressSnapshot()
+        {
+            lock (MobTypeTaskProgressLock)
+            {
+                return new List<TaskCurrentTypeProgressItem>(MobTypeTaskProgressItems);
+            }
         }
         /// <summary>
         /// Check if this player has killed a mob with the given name before
@@ -13144,6 +13403,14 @@ namespace DOL.GS
             lock (m_mobKillLock)
             {
                 return m_firstTimeMobKills.Contains(name);
+            }
+        }
+
+        public HashSet<string> GetPlayerKilledMobNamesSnapshot()
+        {
+            lock (m_mobKillLock)
+            {
+                return new HashSet<string>(m_firstTimeMobKills);
             }
         }
 
@@ -13198,11 +13465,360 @@ namespace DOL.GS
             get { return InternalID; }
         }
 
+        private readonly Dictionary<AbstractQuest, byte> _questList = new(); // Value is the index to send to clients.
+        private readonly Dictionary<int, PlayerRewardQuestProgress> _activeRewardQuestsById = new();
+        private readonly Dictionary<string, PlayerRewardQuestProgress> _activeRewardQuestsByIdentity = new(StringComparer.Ordinal);
+        private readonly Dictionary<Type, AbstractQuest> _activeQuestsByType = new();
+        private readonly Lock _questListLock = new();
         private List<AbstractQuest> _questListFinished = new();
+        private readonly Dictionary<int, List<PlayerRewardQuestProgress>> _finishedRewardQuestsById = new();
+        private readonly Dictionary<string, List<PlayerRewardQuestProgress>> _finishedRewardQuestsByIdentity = new(StringComparer.Ordinal);
         private readonly Lock _questListFinishedLock = new();
-        public virtual ConcurrentDictionary<AbstractQuest, byte> QuestList { get; } = new(); // Value is the index to send to clients.
-        public ConcurrentQueue<byte> AvailableQuestIndexes { get; } = new(); // If empty, 'QuestList.Count' will be used when adding a quest to 'QuestList'
         public ECSGameTimer QuestActionTimer;
+
+        public virtual Dictionary<AbstractQuest, byte> QuestList
+        {
+            get
+            {
+                lock (_questListLock)
+                {
+                    return new Dictionary<AbstractQuest, byte>(_questList);
+                }
+            }
+        }
+
+        public List<AbstractQuest> GetActiveQuests()
+        {
+            lock (_questListLock)
+            {
+                return _questList.Keys.ToList();
+            }
+        }
+
+        public List<TQuest> GetActiveQuests<TQuest>() where TQuest : AbstractQuest
+        {
+            lock (_questListLock)
+            {
+                return _questList.Keys.OfType<TQuest>().ToList();
+            }
+        }
+
+        public bool TryGetQuestIndex(AbstractQuest quest, out byte index)
+        {
+            lock (_questListLock)
+            {
+                return _questList.TryGetValue(quest, out index);
+            }
+        }
+
+        public AbstractQuest GetQuestByIndex(int index)
+        {
+            lock (_questListLock)
+            {
+                foreach (KeyValuePair<AbstractQuest, byte> entry in _questList)
+                {
+                    if (entry.Value == index)
+                        return entry.Key;
+                }
+            }
+
+            return null;
+        }
+
+        public bool IsQuestActive(AbstractQuest quest)
+        {
+            lock (_questListLock)
+            {
+                return _questList.ContainsKey(quest);
+            }
+        }
+
+        public bool NeedsQuestListRefreshAfterRemove(byte visibleQuestCount)
+        {
+            lock (_questListLock)
+            {
+                if (_questList.Count > visibleQuestCount)
+                    return true;
+
+                foreach (byte questIndex in _questList.Values)
+                {
+                    if (questIndex >= visibleQuestCount)
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        public bool IsDoingDataQuest(int id)
+        {
+            lock (_questListLock)
+            {
+                return _activeRewardQuestsById.ContainsKey(id);
+            }
+        }
+
+        public bool IsDoingDataQuest(int id, int step)
+        {
+            lock (_questListLock)
+            {
+                return _activeRewardQuestsById.TryGetValue(id, out PlayerRewardQuestProgress progress) && progress.Step == step;
+            }
+        }
+
+        public bool HasQuestToFinishAt(GameNPC npc)
+        {
+            lock (_questListLock)
+            {
+                foreach (PlayerRewardQuestProgress quest in _questList.Keys.OfType<PlayerRewardQuestProgress>())
+                {
+                    if (quest.CurrentGoal == null || quest is AreaQuest)
+                        continue;
+
+                    if (quest.CheckGoalsCompleted() && quest.FinisherInternalIDs.Contains(npc.InternalID))
+                        return true;
+
+                    List<DQRQuestGoal> allGoals = quest.Goals.OrderBy(goal => goal.GoalIndex).ToList();
+                    int currentGoalIndex = allGoals.FindIndex(goal => goal.ID == quest.CurrentGoal.ID);
+
+                    if (currentGoalIndex >= 0 && currentGoalIndex == allGoals.Count - 1 && quest.CanFinishQuestAtNPC(npc, this))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        public bool CommandActiveQuests(AbstractQuest.eQuestCommand command, AbstractArea area = null)
+        {
+            bool handled = false;
+            AbstractQuest[] snapshot = RentActiveQuestSnapshot(out int count);
+
+            try
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    if (snapshot[i].Command(this, command, area))
+                        handled = true;
+                }
+            }
+            finally
+            {
+                ReturnActiveQuestSnapshot(snapshot);
+            }
+
+            return handled;
+        }
+
+        public void SendQuestListUpdate(byte indexOffset, int visibleQuestCount, Action<AbstractQuest, byte> sendQuestPacket)
+        {
+            lock (_questListLock)
+            {
+                int lastIndex = visibleQuestCount + indexOffset;
+                Span<bool> sentIndexes = stackalloc bool[visibleQuestCount];
+
+                foreach (KeyValuePair<AbstractQuest, byte> entry in _questList)
+                {
+                    int adjustedQuestIndex = entry.Value + indexOffset;
+
+                    if (adjustedQuestIndex < lastIndex)
+                    {
+                        sendQuestPacket(entry.Key, (byte) adjustedQuestIndex);
+                        sentIndexes[adjustedQuestIndex - indexOffset] = true;
+                    }
+                }
+
+                for (int questIndex = indexOffset; questIndex < lastIndex; questIndex++)
+                {
+                    int sentIndex = questIndex - indexOffset;
+
+                    if (sentIndexes[sentIndex])
+                        continue;
+
+                    AbstractQuest quest = GetFirstQuestAtOrAboveIndexUnsafe(visibleQuestCount);
+
+                    if (quest == null)
+                        continue;
+
+                    _questList[quest] = (byte) sentIndex;
+                    sendQuestPacket(quest, (byte) questIndex);
+                    sentIndexes[sentIndex] = true;
+                }
+
+                for (int questIndex = indexOffset; questIndex < lastIndex; questIndex++)
+                {
+                    if (!sentIndexes[questIndex - indexOffset])
+                        sendQuestPacket(null, (byte) questIndex);
+                }
+            }
+        }
+
+        private void ClearActiveQuests()
+        {
+            lock (_questListLock)
+            {
+                _questList.Clear();
+                _activeRewardQuestsById.Clear();
+                _activeRewardQuestsByIdentity.Clear();
+                _activeQuestsByType.Clear();
+            }
+        }
+
+        private void SetActiveQuest(AbstractQuest quest, byte index)
+        {
+            lock (_questListLock)
+            {
+                _questList[quest] = index;
+                AddActiveQuestIndexesUnsafe(quest);
+            }
+        }
+
+        private AbstractQuest IsDoingQuestUnsafe(AbstractQuest quest)
+        {
+            if (quest is RewardQuestBase rewardQuest)
+            {
+                string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
+                PlayerRewardQuestProgress progress;
+
+                if ((!string.IsNullOrEmpty(identityCode)
+                        ? _activeRewardQuestsByIdentity.TryGetValue(identityCode, out progress)
+                        : _activeRewardQuestsById.TryGetValue(rewardQuest.ID, out progress))
+                    && progress.IsDoingQuest())
+                    return progress;
+            }
+            else if (_activeQuestsByType.TryGetValue(quest.GetType(), out AbstractQuest activeQuest) && activeQuest.IsDoingQuest())
+                return activeQuest;
+
+            return null;
+        }
+
+        private AbstractQuest GetFirstQuestAtOrAboveIndexUnsafe(int index)
+        {
+            foreach (KeyValuePair<AbstractQuest, byte> entry in _questList)
+            {
+                if (entry.Value >= index)
+                    return entry.Key;
+            }
+
+            return null;
+        }
+
+        private void AddActiveQuestIndexesUnsafe(AbstractQuest quest)
+        {
+            if (quest is PlayerRewardQuestProgress rewardQuest)
+            {
+                _activeRewardQuestsById[rewardQuest.ID] = rewardQuest;
+                string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
+
+                if (!string.IsNullOrEmpty(identityCode))
+                    _activeRewardQuestsByIdentity[identityCode] = rewardQuest;
+            }
+            else
+                _activeQuestsByType[quest.GetType()] = quest;
+        }
+
+        private void RemoveActiveQuestIndexesUnsafe(AbstractQuest quest)
+        {
+            if (quest is PlayerRewardQuestProgress rewardQuest)
+            {
+                if (_activeRewardQuestsById.TryGetValue(rewardQuest.ID, out PlayerRewardQuestProgress progressById) && ReferenceEquals(progressById, rewardQuest))
+                    _activeRewardQuestsById.Remove(rewardQuest.ID);
+
+                string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
+
+                if (!string.IsNullOrEmpty(identityCode)
+                    && _activeRewardQuestsByIdentity.TryGetValue(identityCode, out PlayerRewardQuestProgress progressByIdentity)
+                    && ReferenceEquals(progressByIdentity, rewardQuest))
+                    _activeRewardQuestsByIdentity.Remove(identityCode);
+            }
+            else
+            {
+                Type questType = quest.GetType();
+
+                if (_activeQuestsByType.TryGetValue(questType, out AbstractQuest activeQuest) && ReferenceEquals(activeQuest, quest))
+                    _activeQuestsByType.Remove(questType);
+            }
+        }
+
+        private AbstractQuest[] RentActiveQuestSnapshot(out int count)
+        {
+            lock (_questListLock)
+            {
+                count = _questList.Count;
+
+                if (count == 0)
+                    return null;
+
+                AbstractQuest[] snapshot = ArrayPool<AbstractQuest>.Shared.Rent(count);
+                int index = 0;
+
+                foreach (AbstractQuest quest in _questList.Keys)
+                    snapshot[index++] = quest;
+
+                return snapshot;
+            }
+        }
+
+        private static void ReturnActiveQuestSnapshot(AbstractQuest[] snapshot)
+        {
+            if (snapshot == null)
+                return;
+
+            Array.Clear(snapshot, 0, snapshot.Length);
+            ArrayPool<AbstractQuest>.Shared.Return(snapshot);
+        }
+
+        private void SaveActiveQuestParameters()
+        {
+            AbstractQuest[] snapshot = RentActiveQuestSnapshot(out int count);
+
+            try
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    AbstractQuest quest = snapshot[i];
+
+                    if (quest is Quests.DailyQuest dq)
+                        dq.SaveQuestParameters();
+
+                    if (quest is Quests.WeeklyQuest wq)
+                        wq.SaveQuestParameters();
+
+                    if (quest is Quests.MonthlyQuest mq)
+                        mq.SaveQuestParameters();
+
+                    if (quest is Quests.AtlasQuest aq)
+                        aq.SaveQuestParameters();
+
+                    if (quest is PlayerRewardQuestProgress rewardQuest)
+                        rewardQuest.SaveIntoDatabase();
+                }
+            }
+            finally
+            {
+                ReturnActiveQuestSnapshot(snapshot);
+            }
+        }
+
+        private bool TryGetNextQuestIndexUnsafe(out byte index)
+        {
+            Span<bool> usedIndexes = stackalloc bool[byte.MaxValue + 1];
+
+            foreach (byte questIndex in _questList.Values)
+                usedIndexes[questIndex] = true;
+
+            for (int i = byte.MinValue; i <= byte.MaxValue; i++)
+            {
+                if (!usedIndexes[i])
+                {
+                    index = (byte) i;
+                    return true;
+                }
+            }
+
+            index = 0;
+            return false;
+        }
 
         /// <summary>
         /// List of login rewards to be processed when the player enters the world
@@ -13258,6 +13874,7 @@ namespace DOL.GS
             lock (_questListFinishedLock)
             {
                 _questListFinished.Add(quest);
+                AddFinishedRewardQuestIndexesUnsafe(quest);
             }
         }
 
@@ -13265,7 +13882,8 @@ namespace DOL.GS
         {
             lock (_questListFinishedLock)
             {
-                _questListFinished.Remove(quest);
+                if (_questListFinished.Remove(quest))
+                    RemoveFinishedRewardQuestIndexesUnsafe(quest);
             }
         }
 
@@ -13280,6 +13898,7 @@ namespace DOL.GS
                     if (match(quest))
                     {
                         _questListFinished.SwapRemoveAt(i);
+                        RemoveFinishedRewardQuestIndexesUnsafe(quest);
                         quest.DeleteFromDatabase();
                     }
                 }
@@ -13297,6 +13916,7 @@ namespace DOL.GS
                     if (match(quest, state))
                     {
                         _questListFinished.SwapRemoveAt(i);
+                        RemoveFinishedRewardQuestIndexesUnsafe(quest);
                         quest.DeleteFromDatabase();
                     }
                 }
@@ -13323,6 +13943,7 @@ namespace DOL.GS
                     if (quest.GetType().Equals(questType) && quest.Step == -1)
                     {
                         _questListFinished.SwapRemoveAt(i);
+                        RemoveFinishedRewardQuestIndexesUnsafe(quest);
                         quest.DeleteFromDatabase();
                         return true;
                     }
@@ -13330,6 +13951,125 @@ namespace DOL.GS
             }
 
             return false;
+        }
+
+        internal bool HasFinishedRewardQuestAtLimit(RewardQuestBase quest, int maxQuestCount)
+        {
+            if (quest == null)
+                return false;
+
+            lock (_questListFinishedLock)
+            {
+                string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(quest);
+                List<PlayerRewardQuestProgress> finishedQuests;
+
+                if (!string.IsNullOrEmpty(identityCode))
+                {
+                    if (!_finishedRewardQuestsByIdentity.TryGetValue(identityCode, out finishedQuests))
+                        return false;
+                }
+                else if (!_finishedRewardQuestsById.TryGetValue(quest.ID, out finishedQuests))
+                {
+                    return false;
+                }
+
+                foreach (PlayerRewardQuestProgress finishedQuest in finishedQuests)
+                {
+                    if (finishedQuest.IsDoingQuest() || finishedQuest.Count >= maxQuestCount)
+                        return true;
+                }
+
+                return false;
+            }
+        }
+
+        internal bool HasFinishedRewardQuest(int questId)
+        {
+            lock (_questListFinishedLock)
+            {
+                return _finishedRewardQuestsById.ContainsKey(questId);
+            }
+        }
+
+        private void AddFinishedRewardQuestIndexesUnsafe(AbstractQuest quest)
+        {
+            if (quest is not PlayerRewardQuestProgress rewardQuest)
+                return;
+
+            AddFinishedRewardQuestIndexEntry(_finishedRewardQuestsById, rewardQuest.ID, rewardQuest);
+
+            string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
+            if (!string.IsNullOrEmpty(identityCode))
+                AddFinishedRewardQuestIndexEntry(_finishedRewardQuestsByIdentity, identityCode, rewardQuest);
+        }
+
+        private void RemoveFinishedRewardQuestIndexesUnsafe(AbstractQuest quest)
+        {
+            if (quest is not PlayerRewardQuestProgress rewardQuest)
+                return;
+
+            RemoveFinishedRewardQuestIndexEntry(_finishedRewardQuestsById, rewardQuest.ID, rewardQuest);
+
+            string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
+            if (!string.IsNullOrEmpty(identityCode))
+                RemoveFinishedRewardQuestIndexEntry(_finishedRewardQuestsByIdentity, identityCode, rewardQuest);
+        }
+
+        private static void AddFinishedRewardQuestIndexEntry<TKey>(
+            Dictionary<TKey, List<PlayerRewardQuestProgress>> index,
+            TKey key,
+            PlayerRewardQuestProgress quest) where TKey : notnull
+        {
+            if (!index.TryGetValue(key, out List<PlayerRewardQuestProgress> quests))
+            {
+                quests = new List<PlayerRewardQuestProgress>(1);
+                index[key] = quests;
+            }
+
+            quests.Add(quest);
+        }
+
+        private static void RemoveFinishedRewardQuestIndexEntry<TKey>(
+            Dictionary<TKey, List<PlayerRewardQuestProgress>> index,
+            TKey key,
+            PlayerRewardQuestProgress quest) where TKey : notnull
+        {
+            if (!index.TryGetValue(key, out List<PlayerRewardQuestProgress> quests))
+                return;
+
+            quests.Remove(quest);
+            if (quests.Count == 0)
+                index.Remove(key);
+        }
+
+        public bool RemoveQuest(AbstractQuest quest, bool notifyPlayer)
+        {
+            if (quest == null)
+                return false;
+
+            bool removed;
+            byte index;
+
+            lock (_questListLock)
+            {
+                removed = _questList.Remove(quest, out index);
+
+                if (removed)
+                    RemoveActiveQuestIndexesUnsafe(quest);
+            }
+
+            if (!removed)
+                return false;
+
+            if (notifyPlayer)
+            {
+                if (quest is PlayerRewardQuestProgress)
+                    Out.SendQuestListUpdate();
+                else
+                    Out.SendQuestRemove(index);
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -13340,23 +14080,35 @@ namespace DOL.GS
         /// <returns>true if added, false if player is already doing the quest!</returns>
         public virtual bool AddQuest(AbstractQuest quest)
         {
-            if (QuestList.Count > 25)
-
-            if (IsDoingQuest(quest) != null)
-            {
+            if (quest == null)
                 return false;
-            }
 
-            if (!AvailableQuestIndexes.TryDequeue(out byte index))
-                index = (byte) QuestList.Count;
+            bool added;
 
-            log.Info($"Attempting to refresh quest goals");
-            if (quest is DQRewardQ dq && dq.Goals.Count > 0 && dq.Goals.Any(a => !a.IsActive))
+            lock (_questListLock)
             {
-                dq.RefreshActiveGoals();
-                log.Info($"Refreshed active goals for quest");
+                if (IsDoingQuestUnsafe(quest) != null)
+                    return false;
+
+                if (!TryGetNextQuestIndexUnsafe(out byte index))
+                    return false;
+
+                log.Info($"Attempting to refresh quest goals");
+                if (quest is PlayerRewardQuestProgress dq && dq.Goals.Count > 0 && dq.Goals.Any(a => !a.IsActive))
+                {
+                    dq.RefreshActiveGoals();
+                    log.Info($"Refreshed active goals for quest");
+                }
+
+                added = _questList.TryAdd(quest, index);
+
+                if (added)
+                    AddActiveQuestIndexesUnsafe(quest);
             }
-            bool addedq = QuestList.TryAdd(quest, index);
+
+            if (!added)
+                return false;
+
             quest.OnQuestAssigned(this);
             Out.SendQuestUpdate(quest);
             return true;
@@ -13369,26 +14121,10 @@ namespace DOL.GS
         /// <returns>the quest if player is doing the quest or null if not</returns>
         public AbstractQuest IsDoingQuest(AbstractQuest quest)
         {
-            if (QuestList?.Keys == null) return null;
-
-            if (quest is DQRewardQ questReward)
+            lock (_questListLock)
             {
-                foreach (AbstractQuest questInList in QuestList.Keys)
-                {
-                    if (questInList is DQRewardQ qInList)
-                    {
-                        if (qInList.DBDataQuest?.ID == questReward.DBDataQuest?.ID) return qInList;
-                    }
-                }
-                return null;
+                return IsDoingQuestUnsafe(quest);
             }
-            foreach (AbstractQuest questInList in QuestList.Keys)
-            {
-                if (questInList.GetType().Equals(quest.GetType()) && questInList.IsDoingQuest())
-                    return questInList;
-            }
-
-            return null;
         }
 
         /// <summary>
@@ -13399,13 +14135,11 @@ namespace DOL.GS
         /// <returns>the quest if player is doing the quest or null if not</returns>
         public AbstractQuest IsDoingQuest(Type questType)
         {
-            foreach (AbstractQuest quest in QuestList.Keys)
+            lock (_questListLock)
             {
-                if (quest.GetType().Equals(questType))
-                    return quest;
+                _activeQuestsByType.TryGetValue(questType, out AbstractQuest quest);
+                return quest;
             }
-
-            return null;
         }
 
         #endregion
@@ -13421,15 +14155,13 @@ namespace DOL.GS
             {
                 /*
                 QuestRewardChosenEventArgs qargs = args as QuestRewardChosenEventArgs;
-                foreach (DQRewardQ quest in GameObject.DataQuestCache)
+                foreach (PlayerRewardQuestProgress quest in GameObject.DataQuestCache)
                 {
-                    if (quest.Autocomplete && (quest.ID + DQRewardQ.DQREWARDQ_CLIENTOFFSET) == qargs.QuestID && qargs.CountChosen > 0)
+                    if (quest.Autocomplete && (quest.ID + PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET) == qargs.QuestID && qargs.CountChosen > 0)
                     {
 
-                        DbCharacterXRewardQuest charQuest = DQRewardQ.GetCharacterQuest(this, quest.ID, true);
+                        DbCharacterXRewardQuest charQuest = PlayerRewardQuestProgress.GetCharacterQuest(this, quest.ID, true);
                         List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
-                        Console.WriteLine($"Accepted quest, has {steps.Count} steps for quest ID {quest.ID}");
-                        var dq = new DQRewardQ(this, steps, null, quest, charQuest);
                         dq.Step = 1;
                         this.AddQuest(dq);
                 
@@ -13440,10 +14172,19 @@ namespace DOL.GS
                 }*/
             }
 
-            foreach (AbstractQuest quest in QuestList.Keys)
+            AbstractQuest[] activeQuests = RentActiveQuestSnapshot(out int activeQuestCount);
+
+            try
             {
-                // player forwards every single notify message to all active quests
-                quest.Notify(e, sender, args);
+                for (int i = 0; i < activeQuestCount; i++)
+                {
+                    // player forwards every single notify message to all active quests
+                    activeQuests[i].Notify(e, sender, args);
+                }
+            }
+            finally
+            {
+                ReturnActiveQuestSnapshot(activeQuests);
             }
 
             if (GameTask != null)
@@ -13668,6 +14409,64 @@ namespace DOL.GS
             return true;
         }
 
+        public virtual void ResetCraftingSkills(bool sendUpdates = false)
+        {
+            lock (_craftingLock)
+            {
+                for (int skillId = 1; skillId <= (int)eCraftingSkill._Last; skillId++)
+                {
+                    eCraftingSkill skill = (eCraftingSkill)skillId;
+                    if (CraftingMgr.getSkillbyEnum(skill) != null)
+                        m_craftingSkills[skill] = 0;
+                }
+            }
+
+            SetPrimaryCraftingSkill(eCraftingSkill.BasicCrafting);
+
+            if (DBCharacter != null)
+            {
+                DBCharacter.LastPrimaryCraftingSkillChange = DateTime.MinValue;
+                SaveCraftingSkills();
+            }
+
+            if (sendUpdates)
+            {
+                Out.SendUpdatePlayer();
+                Out.SendUpdateCraftingSkills();
+            }
+        }
+
+        public virtual void InitializeRaceTo50FreshStart()
+        {
+            if (DBCharacter == null)
+                return;
+
+            Copper = 0;
+            Silver = 0;
+            Gold = 0;
+            Platinum = 0;
+            Mithril = 0;
+
+            lock (_craftingLock)
+            {
+                m_craftingSkills = new Dictionary<eCraftingSkill, int>();
+
+                for (int skillId = 1; skillId <= (int)eCraftingSkill._Last; skillId++)
+                {
+                    eCraftingSkill skill = (eCraftingSkill)skillId;
+                    if (CraftingMgr.getSkillbyEnum(skill) != null)
+                        m_craftingSkills[skill] = 1;
+                }
+            }
+
+            SetPrimaryCraftingSkill(eCraftingSkill.BasicCrafting);
+            DBCharacter.LastPrimaryCraftingSkillChange = DateTime.MinValue;
+            SaveCraftingSkills();
+
+            Out.SendUpdatePlayer();
+            Out.SendUpdateCraftingSkills();
+        }
+
         /// <summary>
         /// Get the specified player crafting skill value
         /// </summary>
@@ -13747,41 +14546,36 @@ namespace DOL.GS
             get
             {
                 double speed = Properties.CRAFTING_SPEED;
-                var craftSpeedBonus = false;
-                ushort[] keepIDs = {50, 75, 100, 57, 111, 198};
 
                 if (speed <= 0)
-                    speed = 1.0;
+                    speed = 1;
 
-                if (Guild != null && Guild.BonusType == Guild.eBonusType.CraftingHaste)
+                if (Guild != null && Guild.BonusType is Guild.eBonusType.CraftingHaste)
+                    speed *= 1 + Properties.GUILD_BUFF_CRAFTING * 0.01;
+
+                if (CurrentRegion.IsCapitalCity)
                 {
-                    speed *= (1.0 + Properties.GUILD_BUFF_CRAFTING * .01);
+                    if (Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS > 0)
+                        speed *= Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS;
                 }
-
-                if (CurrentRegion.IsCapitalCity && Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS > 0)
-                {
-                    speed *= Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS;
-                } 
                 else if (CurrentZone.IsOF && _currentAreas.Count > 0)
                 {
                     foreach (var area in _currentAreas)
                     {
-                        if (area is KeepArea kA)
+                        if (area is not KeepArea keepArea)
+                            continue;
+
+                        if (keepArea.Keep.KeepID is 50 or 75 or 100 or 57 or 111 or 198 &&
+                            keepArea.Keep.Realm == Realm)
                         {
-                            if (keepIDs.Contains(kA.Keep.KeepID) && kA.Keep.Realm == Realm)
-                            {
-                                craftSpeedBonus = true;
-                                break;
-                            }
+                            speed *= Properties.KEEP_CRAFTING_SPEED_BONUS;
+                            break;
                         }
                     }
-                    if (craftSpeedBonus)
-                    {
-                        speed = speed * Properties.KEEP_CRAFTING_SPEED_BONUS;
-                    }
                 }
-                
-                if (RestedExperience.RestedBuffer > 0)
+
+                // [BT]
+                if (!CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0)
                 {
                     bool hasSub1000Skill = false;
                     foreach (var skill in m_craftingSkills)
@@ -14144,6 +14938,11 @@ namespace DOL.GS
             try
             {
                 CharacterClass.SetControlledBrain(controlledBrain);
+                RefreshCachedHealthPercentGroupWindowAndNotifyGroup();
+
+                if (controlledBrain != null)
+                    SpellCrafting.RefreshEquippedSpellcraftEnhancementBuffs(this);
+
                 return true;
             }
             catch (Exception e)
@@ -14458,15 +15257,7 @@ namespace DOL.GS
             get { return m_siegeWeapon; }
             set { m_siegeWeapon = value; }
         }
-        public void SalvageSiegeWeapon(GameSiegeWeapon siegeWeapon)
-        {
-            if (siegeWeapon.Realm != this.Realm)
-            {
-                this.Out.SendMessage("You cannot salvage another realm's siege weapon!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
-                return;
-            }
-            Salvage.BeginWork(this, siegeWeapon);
-        }
+
         #endregion
 
         #region Invulnerability
@@ -14685,20 +15476,26 @@ namespace DOL.GS
 
         public void Achieve(string achievementName, int count = 1)
         {
-            var achievement = this.Client.Account.FindOrCreateAchievement(
+            var progress = this.Client.Account.AddAchievementProgressAndSnapshot(
                 this.Client.Account.ObjectId,
                 (int)this.Realm,
-                achievementName);
+                achievementName,
+                count);
 
-            int previousCount = achievement.Count;
-            achievement.Count += count;
-            int newCount = achievement.Count;
-
-            CheckBadges(achievementName, previousCount, newCount);
+            CheckBadges(achievementName, progress.PreviousCount, progress.NewCount, progress.ProgressByName);
         }
 
-        public void CheckBadges(string achievementName, int previousCount, int newCount)
+        public void CheckBadges(
+            string achievementName,
+            int previousCount,
+            int newCount,
+            IReadOnlyDictionary<string, int> progressByName = null)
         {
+            progressByName ??= Client.Account.GetAchievementsSnapshot()
+                .Where(a => a.AccountId == Client.Account.ObjectId && a.Realm == (int)Realm && a.AchievementName != null)
+                .GroupBy(a => a.AchievementName)
+                .ToDictionary(g => g.Key, g => g.Sum(a => a.Count), StringComparer.Ordinal);
+
             foreach (var reward in BadgeManager.Rewards)
             {
                 // Check if this badge requires the updated achievement
@@ -14717,7 +15514,7 @@ namespace DOL.GS
                         {
                             if (req.Key == achievementName) continue; // Already checked and we know it's done
 
-                            int currentProgress = GetAchievementProgress(req.Key);
+                            progressByName.TryGetValue(req.Key, out int currentProgress);
                             if (currentProgress < req.Value)
                             {
                                 missingRequirements.Add($"{req.Key} ({currentProgress}/{req.Value})");
@@ -14750,30 +15547,38 @@ namespace DOL.GS
 
         public void SetAchievementTo(string achievementName, int value)
         {
-            var achievement = this.Client.Account.FindOrCreateAchievement(
+            this.Client.Account.SetAchievementCount(
                 this.Client.Account.ObjectId,
                 (int)this.Realm,
-                achievementName);
-
-            achievement.Count = value;
+                achievementName,
+                value);
         }
 
         public int GetAchievementProgress(string achievementName)
         {
 
-            DbAchievement achievement = this.Client.Account.FindAchievement(a => a.AccountId == this.Client.Account.ObjectId && a.Realm == (int)this.Realm && a.AchievementName == achievementName);
+            int achievementProgress = this.Client.Account.GetAchievementProgress(this.Client.Account.ObjectId, (int)this.Realm, achievementName);
             // DbAchievement achievement = DOLDB<DbAchievement>.SelectObject(DB.Column("AccountID")
             //  .IsEqualTo(this.Client.Account.ObjectId).And(DB.Column("Realm").IsEqualTo((int)this.Realm)).And(DB.Column("AchievementName").IsEqualTo(achievementName)));
 
-            if (achievement == null)
-                return 0;
-            else
-                return achievement.Count;
+            return achievementProgress;
         }
 
         #endregion
 
         #region Statistics
+
+        public virtual int AgainstOddsWins
+        {
+            get => DBCharacter != null ? DBCharacter.AgainstOddsWins : 0;
+            set
+            {
+                if (DBCharacter != null)
+                    DBCharacter.AgainstOddsWins = value;
+
+                Notify(GamePlayerEvent.AgainstOddsWinsChanged, this);
+            }
+        }
 
         public virtual int KillsAlbionPlayers
         {
@@ -15533,7 +16338,6 @@ namespace DOL.GS
             Out.SendUpdatePlayer();
             Out.SendUpdatePoints();
             Out.SendUpdatePlayerSkills(true);
-            UpdatePlayerStatus();
         }
 
         /// <summary>
@@ -15567,7 +16371,9 @@ namespace DOL.GS
             Out.SendMessage("You have gained one champion level!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             Out.SendUpdatePlayer();
             Out.SendUpdatePoints();
-            UpdatePlayerStatus();
+            _ = MaxHealth;
+            _ = MaxMana;
+            _ = MaxEndurance;
         }
 
         #endregion
@@ -15863,6 +16669,7 @@ namespace DOL.GS
         {
             movementComponent ??= base.movementComponent as PlayerMovementComponent;
             styleComponent ??= base.styleComponent as PlayerStyleComponent;
+            craftComponent = new(this);
 
             m_steed = new WeakRef(null);
             m_client = client;
@@ -15879,23 +16686,25 @@ namespace DOL.GS
 
             CreateStatistics();
 
-			m_combatTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(_ =>
-			{
-				if (!InCombat)
-					SpellCrafting.RefreshEquippedSpellcraftEnhancementBuffs(this);
+            m_combatTimer = new(this, _ =>
+            {
+                if (!InCombat)
+                    SpellCrafting.RefreshEquippedSpellcraftEnhancementBuffs(this);
 
-				Out.SendUpdateMaxSpeed();
-				return 0;
-			}));
+                Out.SendUpdateMaxSpeed();
+                return 0;
+            });
 
-            m_holdBreathTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(_ =>
+            m_holdBreathTimer = new(this, _ =>
             {
                 UpdateWaterBreathState(eWaterBreath.Drowning);
                 return 0;
-            }));
+            });
 
-            m_drowningTimer = new ECSGameTimer(this, new ECSGameTimer.ECSTimerCallback(DrowningTimerCallback));
-            InitializeRandomDecks();
+            m_drowningTimer = new(this, DrowningTimerCallback);
+
+            _statsSenderOnEquipmentChange = new(this);
+            _statusSenderOnResourceChange = new(this);
         }
 
 		public override void OnZoneChanged(Zone oldZone, Zone newZone)
@@ -15956,7 +16765,6 @@ namespace DOL.GS
         {
             return false;
         }
-
 
         ///// <summary>
         ///// Delve a weapon style for this player
@@ -16036,7 +16844,7 @@ namespace DOL.GS
                 if (StaticEncounterLevel > 0) return EBolsterType.StaticEncounter;
                 if (this.CurrentRegionID == 238) return EBolsterType.Thidranki;
                 if (ShouldApplyOFBolster()) return EBolsterType.OldFrontiers;
-                if (DownLevelTo > 0) return EBolsterType.DownLevel;
+                if (HasActiveDownLevel) return EBolsterType.DownLevel;
                 return EBolsterType.None;
             }
         }
@@ -16104,7 +16912,7 @@ namespace DOL.GS
         private static readonly int[] ShardSkinIDArray = new[] { 62069, 62070, 62071, 62072 };
 
 
-        public virtual void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step) {  }
+        public virtual void OnProgressQuestStep(PlayerRewardQuestProgress quest, DQRQuestGoal step) {  }
 
         public void CheckBadges()
         {

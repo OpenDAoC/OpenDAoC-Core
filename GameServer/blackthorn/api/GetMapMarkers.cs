@@ -108,8 +108,8 @@ namespace DOL.GS
                             if (npc.LevelToUse > player.LevelToUse + 10) continue;
                             if (!validRegionIds.Contains(npc.CurrentRegionID)) continue;
                             if (npc.CurrentZone == null) continue;
-                            ConColor color = (ConColor)GameObject.GetCharacterConLevel(player.LevelToUse, npc.LevelToUse);
-                            if (color < ConColor.GREY) continue;
+                            ConColor color = (ConColor)GameObject.GetConLevel(player.LevelToUse, npc.LevelToUse);
+                            if (color < ConColor.Grey) continue;
                             foreach (var bodytype in npc.BTBodyTypes)
                             {
 
@@ -146,7 +146,7 @@ namespace DOL.GS
                     }
                 case "quest":
                     {
-                        DQRewardQ quest = player.QuestList.Keys.FirstOrDefault(A => A is DQRewardQ dqr && dqr.ID == dto.questId) as DQRewardQ;
+                        PlayerRewardQuestProgress quest = player.QuestList.Keys.FirstOrDefault(A => A is PlayerRewardQuestProgress dqr && dqr.ID == dto.questId) as PlayerRewardQuestProgress;
                         if (quest == null)
                         {
                             await c.Response.WriteAsJsonAsync(new
@@ -170,8 +170,8 @@ namespace DOL.GS
                                 if (npc.CurrentZone == null) continue;
 
 
-                                ConColor color = (ConColor)GameObject.GetCharacterConLevel(player.LevelToUse, npc.LevelToUse);
-                                if (color < ConColor.GREY) continue;
+                                ConColor color = (ConColor)GameObject.GetConLevel(player.LevelToUse, npc.LevelToUse);
+                                if (color < ConColor.Grey) continue;
                                 markers.Add(new BTUIMapMarker()
                                 {
                                     id = $"quest_step_goal_{mobquest?.CurrentGoal.ID}",

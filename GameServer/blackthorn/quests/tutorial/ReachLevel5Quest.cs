@@ -1,4 +1,4 @@
-﻿using DOL.Database;
+using DOL.Database;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.Quests;
@@ -18,12 +18,8 @@ namespace Blackthorn.GS
     public class BecomeAdvancedClassQuest : BlackthornQuest
     {
         //Load from database (on initial server load, player doesnt exist)
-        public BecomeAdvancedClassQuest(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
-            
-        }
-        public BecomeAdvancedClassQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+
+public BecomeAdvancedClassQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
 

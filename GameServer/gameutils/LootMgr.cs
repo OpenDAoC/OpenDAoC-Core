@@ -410,11 +410,13 @@ namespace DOL.GS
 
 		/// <summary>
 		/// Returns the loot for the given Mob
-		/// </summary>		
+		/// </summary>
 		/// <param name="mob"></param>
 		/// <param name="killer"></param>
+		/// <param name="measurer"></param>
+		/// <param name="includeKillTriggeredRewards">Set to false when previewing possible loot without an actual kill.</param>
 		/// <returns></returns>
-		public static List<DbItemTemplate> GetLoot(GameNPC mob, GameObject killer, PerformanceMeasurer measurer = null)
+		public static List<DbItemTemplate> GetLoot(GameNPC mob, GameObject killer, PerformanceMeasurer measurer = null, bool includeKillTriggeredRewards = true)
 		{
 			List<LootList> oldSystemLootLists = new ();
 			List<ILootGenerator> generators = GetLootGenerators(mob);
@@ -442,15 +444,17 @@ namespace DOL.GS
 						log.Error("GetLoot", e);
 				}
             }
-            DbItemTemplate hiddenChestKey = LootChest.TryGetKeyDropForMob(mob, killer);
-            if (hiddenChestKey != null)
+            if (includeKillTriggeredRewards)
             {
-                allLoot.Add(hiddenChestKey);
+                DbItemTemplate hiddenChestKey = LootChest.TryGetKeyDropForMob(mob, killer);
+                if (hiddenChestKey != null)
+                {
+                    allLoot.Add(hiddenChestKey);
+                }
             }
             measurer?.End($"generator.GetLoot");
 			/*
             var chests = mob.GetItemsInRadius(2000);
-			//Console.WriteLine($"{chests.Count} chests");
 			foreach (var chest in chests)
 			{
 				if (chest is LootChest lootChest && lootChest.keyItem != null)
@@ -459,12 +463,9 @@ namespace DOL.GS
                 }
             }*/
 			measurer?.Start($"GetLoot exlpore1"); 
-            if (oldSystemLootLists.Count == 0) 
+            if (oldSystemLootLists.Count == 0)
             {
-                // Add exploration kill items if eligible
-                LootList.AddExplorationKillItems(allLoot, mob, killer);
-                // Add zone tome items
-                LootList.AddZoneTomeItems(allLoot, mob, killer);
+                AddKillTriggeredRewards(allLoot, mob, killer, includeKillTriggeredRewards);
                 return allLoot;
             }
             measurer?.End($"GetLoot exlpore1");
@@ -478,13 +479,23 @@ namespace DOL.GS
             measurer?.End($"GetLoot exlpore1");
             measurer?.Start($"GetLoot exlpore2");
 
-            // Add exploration kill items to the combined loot
-            LootList.AddExplorationKillItems(allLoot, mob, killer);
-            // Add zone tome items
-            LootList.AddZoneTomeItems(allLoot, mob, killer);
+            AddKillTriggeredRewards(allLoot, mob, killer, includeKillTriggeredRewards);
             measurer?.End($"GetLoot exlpore2");
             return allLoot;
 		}
+
+        private static void AddKillTriggeredRewards(List<DbItemTemplate> allLoot, GameNPC mob, GameObject killer, bool includeKillTriggeredRewards)
+        {
+            if (!includeKillTriggeredRewards)
+            {
+                return;
+            }
+
+            // Add exploration kill items if eligible.
+            LootList.AddExplorationKillItems(allLoot, mob, killer);
+            // Add zone tome items.
+            LootList.AddZoneTomeItems(allLoot, mob, killer);
+        }
 
 		/// <summary>
 		/// Returns the ILootGenerators for the given mobs

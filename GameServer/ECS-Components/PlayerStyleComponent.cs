@@ -43,10 +43,25 @@ namespace DOL.GS
         {
             DbCoreCharacter dbCharacter = _playerOwner.DBCharacter;
 
-            if (dbCharacter == null || string.IsNullOrEmpty(dbCharacter.AutomaticBackupStyles))
+            if (dbCharacter == null)
                 return;
 
-            PopulateAutomaticBackupStylesMap(dbCharacter.AutomaticBackupStyles);
+            LoadAutomaticBackupStyles(dbCharacter.AutomaticBackupStyles);
+        }
+
+        public string SerializeAutomaticBackupStyles()
+        {
+            return GenerateAutomaticBackupStylesJSON();
+        }
+
+        public void LoadAutomaticBackupStyles(string json)
+        {
+            _automaticBackupStylesMap.Clear();
+
+            if (string.IsNullOrEmpty(json))
+                return;
+
+            PopulateAutomaticBackupStylesMap(json);
         }
 
         public void OnPlayerSaveIntoDatabase()

@@ -869,7 +869,7 @@
       "subcommands": [
         {
           "name": "account",
-          "example": "/ban account player_name reason",
+          "example": "/ban account player_name reason [days]",
           "parameters": [
             {
               "name": "player_name",
@@ -878,12 +878,16 @@
             {
               "name": "reason",
               "type": "string"
+            },
+            {
+              "name": "days",
+              "type": "number"
             }
           ]
         },
         {
           "name": "ip",
-          "example": "/ban ip player_name reason",
+          "example": "/ban ip player_name reason [days]",
           "parameters": [
             {
               "name": "player_name",
@@ -892,12 +896,16 @@
             {
               "name": "reason",
               "type": "string"
+            },
+            {
+              "name": "days",
+              "type": "number"
             }
           ]
         },
         {
           "name": "both",
-          "example": "/ban both player_name reason",
+          "example": "/ban both player_name reason [days]",
           "parameters": [
             {
               "name": "player_name",
@@ -906,6 +914,10 @@
             {
               "name": "reason",
               "type": "string"
+            },
+            {
+              "name": "days",
+              "type": "number"
             }
           ]
         }
@@ -1680,6 +1692,26 @@
           ]
         },
         {
+          "name": "color",
+          "example": "/downlevel color con_color",
+          "parameters": [
+            {
+              "name": "con_color",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "sync",
+          "example": "/downlevel sync on|off",
+          "parameters": []
+        },
+        {
+          "name": "status",
+          "example": "/downlevel status",
+          "parameters": []
+        },
+        {
           "name": "stop",
           "example": "/downlevel stop",
           "parameters": []
@@ -2234,6 +2266,20 @@
           ]
         },
         {
+          "name": "edit_selfinvite",
+          "example": "/gc edit <ranknum> selfinvite <y/n>",
+          "parameters": [
+            {
+              "name": "ranknum",
+              "type": "number"
+            },
+            {
+              "name": "y/n",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
           "name": "edit_promote",
           "example": "/gc edit <ranknum> promote <y/n>",
           "parameters": [
@@ -2488,6 +2534,16 @@
           "parameters": [
             {
               "name": "source_character",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "kickaccount",
+          "example": "/gc kickaccount [player_name]",
+          "parameters": [
+            {
+              "name": "player_name",
               "type": "string"
             }
           ]

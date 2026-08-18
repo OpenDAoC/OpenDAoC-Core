@@ -81,9 +81,7 @@ namespace DOL.GS
         /// </summary>
         public LootGeneratorTemplateSets()
         {
-            Console.WriteLine($"LootGeneratorTemplateSets - loading");
             PreloadLootTemplates();
-            Console.WriteLine($"LootGeneratorTemplateSets - loaded");
         }
 
         public static List<string> GetLootListIDsForItem(string itemIdnb)
@@ -142,7 +140,6 @@ namespace DOL.GS
 
                         //Chance -999 = disabled
                         dbLootTemplates = GameServer.Database.SelectObjects<DbLootTemplate>(DB.Column("System").IsEqualTo("sets").Or(DB.Column("System").IsEqualTo(""))).ToList().Where(a => a.Chance != -999).ToList();
-                        Console.WriteLine($"dbLootTemplates {dbLootTemplates.Count}");
                         itemtemplates = GameServer.Database.SelectAllObjects<DbItemTemplate>()
                             .ToDictionary(k => k.Id_nb.ToLower());
                     }
@@ -324,7 +321,7 @@ namespace DOL.GS
         public static double GetLootChanceMult(GamePlayer player, GameNPC mob)
         {
             if (player == null) return 0;
-            int con = player.GetCharacterConLevel(mob);
+            int con = player.GetConLevel(mob);
             double chanceMult = 1.0;
            
             switch (con)
@@ -588,7 +585,6 @@ namespace DOL.GS
                         LootListSet set = LootListSets[mob.LootListID.ToLower()];
                         if (set == null)
                         {
-                            Console.WriteLine($"No set for {mob.LootListID} we have {LootListSets.Count} sets");
                             return loot;
                         }
 
@@ -643,7 +639,6 @@ namespace DOL.GS
                                 {
                                     if (drop == null)
                                     {
-                                        Console.WriteLine($"nulleh");
 
                                     }
                                 }

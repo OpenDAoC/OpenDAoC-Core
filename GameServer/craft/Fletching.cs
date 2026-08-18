@@ -45,16 +45,6 @@ namespace DOL.GS
 
         public override EnhancementResult EnhanceItem(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, EnhancementPreview preview, DbItemUnique unique, GameInventoryItem originalItem)
         {
-            if (preview.QualityIncrease > 0)
-            {
-                unique.Quality += preview.QualityIncrease;
-                if (unique.Quality > 100) unique.Quality = 100;
-            }
-            if (preview.LevelIncrease > 0)
-            {
-                unique.Level += preview.LevelIncrease;
-                if (unique.Level > 50) unique.Level = 50;
-            }
             return new EnhancementResult();
         }
 

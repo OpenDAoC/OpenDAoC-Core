@@ -15,10 +15,10 @@ using System.Runtime.InteropServices;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
-    /// <summary>
-    /// delve button shift+i = detail of spell object...
-    /// </summary>
-    [PacketHandlerAttribute(PacketHandlerType.TCP, eClientPackets.DetailRequest, "Handles detail display", eClientStatus.PlayerInGame)]
+	/// <summary>
+	/// delve button shift+i = detail of spell object...
+	/// </summary>
+	[PacketHandlerAttribute(PacketHandlerType.TCP, eClientPackets.DetailRequest, "Handles detail display", eClientStatus.PlayerInGame)]
 	public class DetailDisplayHandler : PacketHandler
 	{
 		protected static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
@@ -198,7 +198,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 						{
 							WriteUsableClasses(objectInfo, invItem, client);
 							WriteMagicalBonuses(objectInfo, invItem, client, false);
-                        WriteClassicWeaponInfos(objectInfo, invItem, client);
+						WriteClassicWeaponInfos(objectInfo, invItem, client);
 						}
 
 						if (invItem.Object_Type >= (int)eObjectType.Cloth && invItem.Object_Type <= (int)eObjectType.Scale)
@@ -387,20 +387,20 @@ namespace DOL.GS.PacketHandler.Client.v168
 							if (questID == 0)
 								return; // questID == 0, wrong ID ?
 							
-							if (questID <= DQRewardQ.DQREWARDQ_CLIENTOFFSET)
+							if (questID <= PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET)
 							{
 								log.Error($"Quest ID below offset... bad! {questID}");
 							}
 							else // Data quest support, check for RewardQuest type
 							{
-							//	DQRewardQ dqrq = GameObject.AllRewardQuests.FirstOrDefault(a => a.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET);
+							//	PlayerRewardQuestProgress dqrq = GameObject.AllRewardQuests.FirstOrDefault(a => a.ID == questID - PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET);
 								/*
                                 foreach (DBRewardQuest d in GameObject.DQRewardCache)
                                 {
-                                    if (d.ID == questID - DQRewardQ.DQREWARDQ_CLIENTOFFSET)
+                                    if (d.ID == questID - PlayerRewardQuestProgress.REWARD_QUEST_CLIENT_OFFSET)
                                     {
                                         List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == d.ID).ToList();
-                                        dqrq = new DQRewardQ(d, steps);
+                                        dqrq = new RewardQuestTemplate(d, steps);
                                         break;
                                     }
                                 }*/
@@ -449,11 +449,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 						}
 
 						if ((item.Object_Type >= (int)eObjectType.GenericWeapon) && (item.Object_Type <= (int)eObjectType.MaulerStaff) ||
-						    item.Object_Type == (int)eObjectType.Instrument)
+							item.Object_Type == (int)eObjectType.Instrument)
 						{
 							WriteUsableClasses(objectInfo, item, client);
 							WriteMagicalBonuses(objectInfo, item, client, false);
-                        WriteClassicWeaponInfos(objectInfo, GameInventoryItem.Create(item), client);
+						WriteClassicWeaponInfos(objectInfo, GameInventoryItem.Create(item), client);
 						}
 
 						if (item.Object_Type >= (int)eObjectType.Cloth && item.Object_Type <= (int)eObjectType.Scale)
@@ -515,16 +515,18 @@ namespace DOL.GS.PacketHandler.Client.v168
                                 client.Out.SendMessage($"You need to target the quest giver", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                                 return;
                             }
-							if (questIndex >= questGiver.DQRewardQList.Count)
+							if (questIndex >= questGiver.RewardQuestTemplates.Count)
 							{
 								log.Info($"Player unable to delve quest item - {questIndex} - {questGiver.Name}");
 								client.Out.SendMessage($"You're unable to delve this item", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
 								return;
 							} 
-							DQRewardQ dqrq = questGiver.DQRewardQList[questIndex];
+							RewardQuestTemplate dqrq = questGiver.RewardQuestTemplates[questIndex];
 							*/
 
-                            DQRewardQ dqrq = client.Player.TempProperties.GetProperty<DQRewardQ>(DQRewardQ.QUEST_ID_PROPERTY_KEY);
+                            PlayerRewardQuestProgress progress = client.Player.TempProperties.GetProperty<PlayerRewardQuestProgress>(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY);
+                            RewardQuestTemplate template = client.Player.TempProperties.GetProperty<RewardQuestTemplate>(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY);
+                            RewardQuestBase dqrq = progress ?? (RewardQuestBase)template;
                             int rewardIndex = objectId % 16;
 //
                         //    ChatUtil.SendDebugMessage(client, $"questIndex: {questIndex}, rewardIndex: {rewardIndex}. extraId: {extraId}, objectId {objectId}");
@@ -613,7 +615,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                             break;
 						}
 
-                        caption = spellEffect.Name;
+						caption = spellEffect.Name;
 						objectInfo.AddRange(spellEffect.SpellHandler.DelveInfo);						
 
 						if (client.Account.PrivLevel > 1 && spellEffect.SpellHandler.Spell != null)
@@ -679,11 +681,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 							objectInfo.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.HandlePacket.ChampionLevel", invItem.Level));
 						}
 						if ((invItem.Object_Type >= (int)eObjectType.GenericWeapon) && (invItem.Object_Type <= (int)eObjectType.MaulerStaff) ||
-						    invItem.Object_Type == (int)eObjectType.Instrument)
+							invItem.Object_Type == (int)eObjectType.Instrument)
 						{
 							WriteUsableClasses(objectInfo, invItem, client);
 							WriteMagicalBonuses(objectInfo, invItem, client, false);
-                        WriteClassicWeaponInfos(objectInfo, GameInventoryItem.Create(invItem), client);
+						WriteClassicWeaponInfos(objectInfo, GameInventoryItem.Create(invItem), client);
 						}
 
 						if (invItem.Object_Type >= (int)eObjectType.Cloth && invItem.Object_Type <= (int)eObjectType.Scale)
@@ -962,40 +964,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				case 24://SpellsNew
 					if (client.CanSendTooltip(24, objectId))
 					{
-						var spell = SkillBase.GetSpellByTooltipID(objectId);
-
-						if (client.Player is BTPlayer btPlayer)
-						{
-							var doublebindSpell = btPlayer.castingComponent.FindVisibleDoublebindSpellByInternalId(objectId);
-							if (doublebindSpell != null)
-								spell = doublebindSpell;
-						}
-
-						if (spell == null)
-						{
-							// Workaround for dynamically created spell that couldn't be retrieved from SkillBase.
-							// Either because AddScriptedSpell wasn't called, or the spell was missing values to be handled by it.
-							// This is the case for most (if not all) spells spawned by RAs.
-							// The only way to retrieve the spell is by iterating the player's effect list.
-
-							// To further complicate things, those spells don't define InternalID, but Icon.
-							// This means that we have to compare objectId against ECSGameSpellEffect.Icon first,
-							// but then reply to the client with the correct value and update Spell.InternalId
-
-							// Note: DbSpell.TooltipId becomes Spell.InternalId when created.
-
-							foreach (ECSGameSpellEffect spellEffect in client.Player.effectListComponent.GetSpellEffects())
-							{
-								if (spellEffect.Icon == objectId)
-								{
-									spell = spellEffect.SpellHandler.Spell;
-									spell.InternalID = objectId;
-									client.Out.SendDelveInfo(DelveSpell(client, spell), "hmmspellsnew");
-									break;
-								}
-							}
-						}
-
+						Spell spell = FindSpellForTooltip(client, objectId, snapSkills, snapLists);
 						client.Out.SendDelveInfo(DelveSpell(client, spell), "hmmspellsnew");
 					}
 					break;
@@ -1006,9 +975,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 				case 26://SongsNew
 					{
 						if (client.CanSendTooltip(26, objectId))
-							client.Out.SendDelveInfo(DelveSong(client, objectId), "hmmsongsnew");
-						var spell = SkillBase.GetSpellByTooltipID(objectId);
-						client.Out.SendDelveInfo(DelveSpell(client, spell), "songsnew");
+						{
+							Spell spell = FindSpellForTooltip(client, objectId, snapSkills, snapLists);
+							client.Out.SendDelveInfo(DelveSong(client, spell), "hmmsongsnew");
+							client.Out.SendDelveInfo(DelveSpell(client, spell), "songsnew");
+						}
 					}
 					break;
 				case 27://RANew
@@ -1078,6 +1049,58 @@ namespace DOL.GS.PacketHandler.Client.v168
 				log.Warn($"DetailDisplayHandler no info for objectID {objectId} of type {objectType}. Item: {item?.Id_nb ?? (invItem?.Id_nb ?? "null")}, client: {client}");
 		}
 
+		private static Spell FindSpellForTooltip(
+			GameClient client,
+			ushort tooltipId,
+			List<(Skill, Skill)> usableSkills,
+			List<(SpellLine, List<Skill>)> usableSpellLists)
+		{
+			if (client.Player is BTPlayer btPlayer)
+			{
+				Spell doublebindSpell = btPlayer.castingComponent.FindVisibleDoublebindSpellByInternalId(tooltipId);
+				if (doublebindSpell != null)
+					return doublebindSpell;
+			}
+
+			foreach (ECSGameSpellEffect spellEffect in client.Player.effectListComponent.GetSpellEffects())
+			{
+				Spell spell = spellEffect.SpellHandler.Spell;
+
+				if (spell.InternalID > 0)
+				{
+					if (spell.InternalID == tooltipId)
+						return spell;
+
+					continue;
+				}
+
+				if (spellEffect.Icon == tooltipId)
+				{
+					spell.InternalID = tooltipId;
+					return spell;
+				}
+			}
+
+			foreach ((SpellLine _, List<Skill> skills) in usableSpellLists)
+			{
+				foreach (Skill skill in skills)
+				{
+					if (skill is Spell spell && spell.InternalID == tooltipId)
+						return spell;
+				}
+			}
+
+			foreach ((Skill skill, Skill _) in usableSkills)
+			{
+				if (skill is Spell spell && spell.InternalID == tooltipId)
+					return spell;
+			}
+
+			// Global spell templates intentionally have level 1. They are only a fallback for
+			// effect and scripted spell tooltips that are not present in the player's skill lists.
+			return SkillBase.GetSpellByTooltipID(tooltipId);
+		}
+
 		public static void WriteStyleInfo(List<string> objectInfo, Style style, GameClient client)
 		{
 			client.Player.styleComponent.DelveWeaponStyle(objectInfo, style);
@@ -1145,9 +1168,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 			}
 		}
 
-        public void WriteTechnicalInfo(IList<string> output, GameClient client, DbInventoryItem item)
+		public void WriteTechnicalInfo(IList<string> output, GameClient client, DbInventoryItem item)
 		{
-            WriteTechnicalInfo(output, client, item, item.Durability, item.Condition);
+			WriteTechnicalInfo(output, client, item, item.Durability, item.Condition);
 		}
 
 		public void WriteTechnicalInfo(IList<string> output, GameClient client, DbInventoryItem item, int dur, int con)
@@ -1242,7 +1265,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			if ((item.Object_Type >= (int)eObjectType.GenericWeapon) && (item.Object_Type <= (int)eObjectType.MaulerStaff))
 			{
 				WriteMagicalBonuses(objectInfo, item, client, true);
-                WriteClassicWeaponInfos(objectInfo, item, client);
+				WriteClassicWeaponInfos(objectInfo, item, client);
 			}
 			if (item.Object_Type >= (int)eObjectType.Cloth && item.Object_Type <= (int)eObjectType.Scale)
 			{
@@ -1255,7 +1278,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				WriteClassicShieldInfos(objectInfo, item, client);
 			}
 			if (item.Object_Type == (int)eObjectType.Magical ||
-			    item.Object_Type == (int)eObjectType.Instrument)
+				item.Object_Type == (int)eObjectType.Instrument)
 			{
 				WriteMagicalBonuses(objectInfo, item, client, true);
 			}
@@ -1324,6 +1347,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 			if (item.Condition != 0)
 				output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicWeaponInfos.Condition", item.ConditionPercent));
 
+			GameInventoryItem.WriteSalvageYieldInfo(output, item);
+
 			output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicWeaponInfos.DamageType", damageType));
 			output.Add(" ");
 			output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicWeaponInfos.EffDamage"));
@@ -1381,6 +1406,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 				output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicShieldInfos.SPD", itemSpd.ToString("0.0")));
 			}
 
+			GameInventoryItem.WriteSalvageYieldInfo(output, item);
+
 			output.Add(" ");
 
 			switch (item.Type_Damage)
@@ -1435,6 +1462,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 			if (item.Condition != 0)
 				output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.Condition", 100 /*item.ConditionPercent*/));
 
+			GameInventoryItem.WriteSalvageYieldInfo(output, item);
+
 			output.Add(" ");
 			output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteClassicArmorInfos.EffArmor"));
 
@@ -1455,16 +1484,16 @@ namespace DOL.GS.PacketHandler.Client.v168
 			int oldCount = output.Count;
 
 			WriteBonusLine(output, client, item.Bonus1Type, item.Bonus1);
-            WriteBonusLine(output, client, item.Bonus2Type, item.Bonus2);
-            WriteBonusLine(output, client, item.Bonus3Type, item.Bonus3);
-            WriteBonusLine(output, client, item.Bonus4Type, item.Bonus4);
-            WriteBonusLine(output, client, item.Bonus5Type, item.Bonus5);
-            WriteBonusLine(output, client, item.Bonus6Type, item.Bonus6);
-            WriteBonusLine(output, client, item.Bonus7Type, item.Bonus7);
-            WriteBonusLine(output, client, item.Bonus8Type, item.Bonus8);
-            WriteBonusLine(output, client, item.Bonus9Type, item.Bonus9);
-            WriteBonusLine(output, client, item.Bonus10Type, item.Bonus10);
-            WriteBonusLine(output, client, item.ExtraBonusType, item.ExtraBonus);
+			WriteBonusLine(output, client, item.Bonus2Type, item.Bonus2);
+			WriteBonusLine(output, client, item.Bonus3Type, item.Bonus3);
+			WriteBonusLine(output, client, item.Bonus4Type, item.Bonus4);
+			WriteBonusLine(output, client, item.Bonus5Type, item.Bonus5);
+			WriteBonusLine(output, client, item.Bonus6Type, item.Bonus6);
+			WriteBonusLine(output, client, item.Bonus7Type, item.Bonus7);
+			WriteBonusLine(output, client, item.Bonus8Type, item.Bonus8);
+			WriteBonusLine(output, client, item.Bonus9Type, item.Bonus9);
+			WriteBonusLine(output, client, item.Bonus10Type, item.Bonus10);
+			WriteBonusLine(output, client, item.ExtraBonusType, item.ExtraBonus);
 
 			if (output.Count > oldCount)
 			{
@@ -1775,7 +1804,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			}
 		}
 
-        protected void WriteBonusLine(IList<string> list, GameClient client, int bonusCat, int bonusValue)
+		protected void WriteBonusLine(IList<string> list, GameClient client, int bonusCat, int bonusValue)
 		{
 			if (bonusCat != 0 && bonusValue != 0 && !SkillBase.CheckPropertyType((eProperty)bonusCat, ePropertyType.Focus))
 			{
@@ -1809,7 +1838,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 						 || bonusCat == (int)eProperty.ArcaneSyphon
 						 || bonusCat == (int)eProperty.BountyPoints
 						 || bonusCat == (int)eProperty.XpPoints)
-                        ? ((bonusCat == (int)eProperty.PowerPool) ? LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteBonusLine.PowerPool") : "%")
+						? ((bonusCat == (int)eProperty.PowerPool) ? LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteBonusLine.PowerPool") : "%")
 						: LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteBonusLine.Points")
 					));
 				}
@@ -2034,42 +2063,44 @@ namespace DOL.GS.PacketHandler.Client.v168
 		}
 
 		 #region v1.110+
-        /** General info @ v1.110:
-         *  - Examples can be found at http://dl.dropbox.com/u/48908369/delve.txt
-         *  - 'Expires' can be left out
-         *  - No idea what 'Fingerprint' does
-         **/
+		/** General info @ v1.110:
+		 *  - Examples can be found at http://dl.dropbox.com/u/48908369/delve.txt
+		 *  - 'Expires' can be left out
+		 *  - No idea what 'Fingerprint' does
+		 **/
 
-        public static string DelveAbility(GameClient client, int id)
-        { /* or skill */
+		public static string DelveAbility(GameClient client, int id)
+		{ /* or skill */
 
-        	Skill sk = client.Player.GetAllUsableSkills().Where(e => e.Item1.InternalID == id).OrderBy(e => e.Item1 is Ability ? 0 : 1).Select(e => e.Item1).FirstOrDefault();
-        	
-        	if(sk == null)
-        		sk = SkillBase.GetAbilityByInternalID(id);
-        	
-        	if(sk == null)
-        		sk = SkillBase.GetSpecializationByInternalID(id);
-        	
-        	MiniDelveWriter dw = new MiniDelveWriter(sk is Ability ? "Ability" : "Skill");
+			Skill sk = client.Player.GetAllUsableSkills().Where(e => e.Item1.InternalID == id).OrderBy(e => e.Item1 is Ability ? 0 : 1).Select(e => e.Item1).FirstOrDefault();
+			
+			if(sk == null)
+				sk = SkillBase.GetAbilityByInternalID(id);
+			
+			if(sk == null)
+				sk = SkillBase.GetSpecializationByInternalID(id);
+			
+			MiniDelveWriter dw = new MiniDelveWriter(sk is Ability ? "Ability" : "Skill");
 
             dw.AddKeyValuePair("Index", unchecked((short)id));
 
-            if (sk != null) 
-            {
-                dw.AddKeyValuePair("Name", sk.Name);
-            }
-            else
-            {
-            	dw.AddKeyValuePair("Name", "(not found)");
-            }
-            
-            return dw.ToString();
-        }
+			if (sk != null) 
+			{
+				dw.AddKeyValuePair("Name", sk.Name);
+			}
+			else
+			{
+				dw.AddKeyValuePair("Name", "(not found)");
+			}
+			
+			return dw.ToString();
+		}
 
-		public static string DelveSong(GameClient client, int id)
+		public static string DelveSong(GameClient client, Spell spell)
 		{
-			Spell spell = SkillBase.GetSpellByTooltipID((ushort) id);
+			if (spell == null)
+				return "(Song (Index \"0\") (Name \"(not found)\"))";
+
 			ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(client.Player, spell, SkillBase.GetSpellLine(GlobalSpellsLines.Reserved_Spells));
 
 			if (spellHandler == null)
@@ -2118,8 +2149,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 		/// <param name="client"></param>
 		/// <param name="id"></param>
 		/// <returns></returns>
-        public static string DelveRealmAbility(GameClient client, int id)
-        {
+		public static string DelveRealmAbility(GameClient client, int id)
+		{
 			
 			Skill ra = client.Player.GetAllUsableSkills().Where(e => e.Item1.InternalID == id && e.Item1 is Ability).Select(e => e.Item1).FirstOrDefault();
 			
@@ -2131,21 +2162,21 @@ namespace DOL.GS.PacketHandler.Client.v168
 			MiniDelveWriter dw = new MiniDelveWriter("RealmAbility");
 			dw.AddKeyValuePair("Index",  unchecked((short)id));
 			
-            if (ra is RealmAbility)
-            {
-           		((RealmAbility)ra).AddDelve(ref dw);
-            }
-            else if (ra != null)
-            {
-                dw.AddKeyValuePair("Name", ra.Name);
-            }
-            else
-            {
-           		dw.AddKeyValuePair("Name", "(not found)");
-            }
-
-            return dw.ToString();
-        }
-        #endregion
-    }
+			if (ra is RealmAbility)
+			{
+				((RealmAbility)ra).AddDelve(ref dw);
+			}
+			else if (ra != null)
+			{
+				dw.AddKeyValuePair("Name", ra.Name);
+			}
+			else
+			{
+				dw.AddKeyValuePair("Name", "(not found)");
+			}
+			
+			return dw.ToString();
+		}
+		#endregion
+	}
 }

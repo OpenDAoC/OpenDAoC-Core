@@ -1,5 +1,7 @@
 using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
+using DOL.AI;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS;
 using DOL.GS.Commands;
@@ -19,12 +21,12 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
 {
     public BtTaskCreatureTypeRuleTests()
     {
-        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(Array.Empty<DbMobCreatureTypeRule>());
+        MobCreatureTypeRuleManager.InitializeCreatureTypeRuleCache(Array.Empty<DbMobCreatureTypeRule>());
     }
 
     public void Dispose()
     {
-        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(Array.Empty<DbMobCreatureTypeRule>());
+        MobCreatureTypeRuleManager.InitializeCreatureTypeRuleCache(Array.Empty<DbMobCreatureTypeRule>());
     }
 
     [Fact]
@@ -34,7 +36,7 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
             name: "forest spider",
             bodyType: NpcTemplateMgr.eBodyType.Insect);
 
-        List<string> types = GroupTaskQuestManager.GetCreatureTypeNames(mob);
+        List<string> types = MobCreatureTypeRuleManager.GetCreatureTypeNames(mob);
 
         Assert.Equal(["insect"], types);
     }
@@ -42,7 +44,7 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
     [Fact]
     public void GetCreatureTypeNames_WhenCustomRuleMatches_DoesNotAddBodyType()
     {
-        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
+        MobCreatureTypeRuleManager.InitializeCreatureTypeRuleCache(
         [
             CreateRule(
                 creatureType: "spider",
@@ -56,7 +58,7 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
             name: "forest spider",
             bodyType: NpcTemplateMgr.eBodyType.Insect);
 
-        List<string> types = GroupTaskQuestManager.GetCreatureTypeNames(mob);
+        List<string> types = MobCreatureTypeRuleManager.GetCreatureTypeNames(mob);
 
         Assert.Equal(["spider"], types);
     }
@@ -68,7 +70,7 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
             name: "widow spider",
             bodyType: NpcTemplateMgr.eBodyType.Insect);
 
-        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
+        MobCreatureTypeRuleManager.InitializeCreatureTypeRuleCache(
         [
             CreateRule(
                 creatureType: "spider",
@@ -90,7 +92,7 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
             CreateMob(name: "garden spider", bodyType: NpcTemplateMgr.eBodyType.Insect)
         ]);
 
-        List<string> types = GroupTaskQuestManager.GetCreatureTypeNames(targetMob);
+        List<string> types = MobCreatureTypeRuleManager.GetCreatureTypeNames(targetMob);
 
         Assert.Equal(["widow"], types);
     }
@@ -102,7 +104,7 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
             name: "stinky pig",
             bodyType: NpcTemplateMgr.eBodyType.Animal);
 
-        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
+        MobCreatureTypeRuleManager.InitializeCreatureTypeRuleCache(
         [
             CreateRule(
                 creatureType: "pig",
@@ -124,7 +126,7 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
             CreateMob(name: "old pig", bodyType: NpcTemplateMgr.eBodyType.Animal)
         ]);
 
-        List<string> types = GroupTaskQuestManager.GetCreatureTypeNames(targetMob);
+        List<string> types = MobCreatureTypeRuleManager.GetCreatureTypeNames(targetMob);
 
         Assert.Equal(["stinky"], types);
     }
@@ -132,7 +134,7 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
     [Fact]
     public void GetCreatureTypeNames_WhenBodyTypeCustomRuleMatches_ReturnsCustomCreatureTypeOnly()
     {
-        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
+        MobCreatureTypeRuleManager.InitializeCreatureTypeRuleCache(
         [
             CreateRule(
                 creatureType: "restless dead",
@@ -146,7 +148,7 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
             name: "restless soldier",
             bodyType: NpcTemplateMgr.eBodyType.Undead);
 
-        List<string> types = GroupTaskQuestManager.GetCreatureTypeNames(mob);
+        List<string> types = MobCreatureTypeRuleManager.GetCreatureTypeNames(mob);
 
         Assert.Equal(["restless dead"], types);
     }
@@ -158,7 +160,7 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
             name: "the moorlich",
             bodyType: NpcTemplateMgr.eBodyType.Undead);
 
-        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
+        MobCreatureTypeRuleManager.InitializeCreatureTypeRuleCache(
         [
             CreateRule(
                 creatureType: "lich",
@@ -180,7 +182,7 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
             CreateMob(name: "forgotten lich", bodyType: NpcTemplateMgr.eBodyType.Undead)
         ]);
 
-        List<string> types = GroupTaskQuestManager.GetCreatureTypeNames(targetMob);
+        List<string> types = MobCreatureTypeRuleManager.GetCreatureTypeNames(targetMob);
 
         Assert.Equal(["lich"], types);
     }
@@ -207,10 +209,10 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
                 priority: 50)
         ];
 
-        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(rules);
+        MobCreatureTypeRuleManager.InitializeCreatureTypeRuleCache(rules);
         Assert.Equal(["pig"], targetMob.BTBodyTypes);
 
-        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
+        MobCreatureTypeRuleManager.InitializeCreatureTypeRuleCache(
             rules,
             [
                 targetMob,
@@ -225,7 +227,7 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
     [Fact]
     public void BTBodyTypes_WhenCachedBodyTypeIsStale_RefreshesFromCustomRules()
     {
-        GroupTaskQuestManager.InitializeCreatureTypeRuleCache(
+        MobCreatureTypeRuleManager.InitializeCreatureTypeRuleCache(
         [
             CreateRule(
                 creatureType: "scorpion",
@@ -337,6 +339,36 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
     }
 
     [Fact]
+    public void GetTargetProgressLabel_WhenMobIsAControlledPet_ReturnsNull()
+    {
+        GamePlayer player = CreatePlayer([], levelToUse: 50);
+        GameNPC mob = CreateMob(
+            name: "underhill companion",
+            bodyType: NpcTemplateMgr.eBodyType.Magical,
+            level: 50);
+        SetMobBrain(mob, new ControlledMobBrain(player));
+
+        string? label = MobTypeTaskHandler.GetTargetProgressLabel(player, mob);
+
+        Assert.Null(label);
+    }
+
+    [Fact]
+    public void GetTargetProgressLabel_WhenMobIsFriendly_ReturnsNull()
+    {
+        GamePlayer player = CreatePlayer([], levelToUse: 50);
+        GameNPC mob = CreateMob(
+            name: "stable horse",
+            bodyType: NpcTemplateMgr.eBodyType.Animal,
+            level: 50);
+        mob.Flags = GameNPC.eFlags.PEACE;
+
+        string? label = MobTypeTaskHandler.GetTargetProgressLabel(player, mob);
+
+        Assert.Null(label);
+    }
+
+    [Fact]
     public void GetWorldMobTasks_WhenMobIsInDungeon_ReturnsDungeonTask()
     {
         IReadOnlyList<WorldMobTaskDefinition> tasks = MobTypeTaskHandler.GetWorldMobTasks(
@@ -437,6 +469,7 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
     private static GameNPC CreateMob(string name, NpcTemplateMgr.eBodyType bodyType, byte level = 0)
     {
         var mob = (GameNPC)RuntimeHelpers.GetUninitializedObject(typeof(GameNPC));
+        SetMobBrainStorage(mob);
         mob.Name = name;
         mob.BodyType = (ushort)bodyType;
         SetObjectLevel(mob, level);
@@ -463,6 +496,20 @@ public sealed class BtTaskCreatureTypeRuleTests : IDisposable
         FieldInfo? field = typeof(GameObject).GetField("m_level", BindingFlags.Instance | BindingFlags.NonPublic);
         Assert.NotNull(field);
         field.SetValue(gameObject, level);
+    }
+
+    private static void SetMobBrain(GameNPC mob, ABrain brain)
+    {
+        FieldInfo? field = typeof(GameNPC).GetField("m_ownBrain", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        field.SetValue(mob, brain);
+    }
+
+    private static void SetMobBrainStorage(GameNPC mob)
+    {
+        FieldInfo? field = typeof(GameNPC).GetField("m_brains", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        field.SetValue(mob, new System.Collections.ArrayList(1));
     }
 
     private static DbMobCreatureTypeRule CreateRule(

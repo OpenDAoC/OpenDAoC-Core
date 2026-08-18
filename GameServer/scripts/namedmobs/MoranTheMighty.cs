@@ -10,8 +10,6 @@ namespace DOL.GS
 {
     public class MoranTheMighty : GameEpicBoss
     {
-        private static new readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-
         public MoranTheMighty()
             : base()
         {
@@ -66,7 +64,6 @@ namespace DOL.GS
             RespawnInterval = ServerProperties.Properties.SET_EPIC_GAME_ENCOUNTER_RESPAWNINTERVAL * 60000;//1min is 60000 miliseconds
 
             MoranBrain sBrain = new MoranBrain();
-            MoranBrain._aggroStart = true;
             SetOwnBrain(sBrain);
             base.AddToWorld();
             return true;
@@ -78,9 +75,14 @@ namespace DOL.AI.Brain
 {
     public class MoranBrain : StandardMobBrain
     {
-        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private const int GustCooldownMinimumMilliseconds = 35000;
+        private const int GustCooldownMaximumMilliseconds = 45000;
+        private const int GustPreparationMilliseconds = 2000;
+        private const int NearbyCampPullLimit = 3;
 
-        public static bool _aggroStart = true;
+        private bool _gustReady = true;
+        private bool _gustInProgress;
+        private GamePlayer _gustTarget;
         
         public MoranBrain()
             : base()
@@ -99,115 +101,102 @@ namespace DOL.AI.Brain
 
         public override void Think()
         {
-            if (Body.InCombatInLast(60 * 1000) == false && Body.InCombatInLast(65 * 1000))
+            if (!Body.InCombatInLast(60 * 1000) && Body.InCombatInLast(65 * 1000))
             {
                 Body.Health = Body.MaxHealth;
                 Body.ReturnToSpawnPoint(NpcMovementComponent.DEFAULT_WALK_SPEED);
+                ResetEncounter();
             }
 
-            if (HasAggro && Body.InCombat)
+            if (HasAggro && Body.InCombat && Body.TargetObject != null)
             {
-                if (Body.TargetObject != null)
-                {
-                    if (_aggroStart)
-                    {
-                        foreach (GameNPC npc in Body.GetNPCsInRadius(1500))
-                        {
-                            foreach (GamePlayer player in Body.GetPlayersInRadius(2250))
-                            {
-                                npc.StartAttack(player);
-                            }
-                        }
-
-                        _aggroStart = false;
-                    }
-                    else
-                    {
-                        // chance to teleport a random player to another mob camp 
-                        if (Util.Chance(5) && Body.HealthPercent <= 50)
-                        {
-                            new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(TeleportPlayerAway), 5000);
-                        }
-                    }
-                }
+                TryPrepareGust();
             }
             else
             {
-                _aggroStart = true;
+                ResetEncounter();
             }
 
             base.Think();
         }
 
-        public int TeleportPlayerAway(ECSGameTimer timer)
+        private void TryPrepareGust()
         {
-            string gender;
+            if (!_gustReady || _gustInProgress || Body.HealthPercent > 50)
+                return;
+
+            List<GamePlayer> candidates = new List<GamePlayer>();
             foreach (GamePlayer player in Body.GetPlayersInRadius(2000))
             {
-                if (player == null)
-                    return 0;
-
-                List<GamePlayer> portPlayer = new List<GamePlayer>();
-                portPlayer.Add(player);
-                int ranPlayer = Util.Random(0, portPlayer.Count - 1);
-                
-                if (player.IsAlive && ranPlayer >= 0)
-                {
-                    switch(portPlayer[ranPlayer].Gender)
-                    {
-                        case eGender.Female:
-                            gender = "her";
-                            break;
-                        case eGender.Male:
-                            gender = "him";
-                            break;
-                        case eGender.Neutral:
-                            gender = "it";
-                            break;
-                        default:
-                            gender = "it";
-                            break;
-                    }
-                    
-                    switch (Util.Random(1, 3))
-                    {
-                        case 1:
-                            BroadcastMessage(String.Format("{0} picked up {1} on gust of winds and tossed {2} away! ", Body.Name, portPlayer[ranPlayer].Name, gender));
-                            portPlayer[ranPlayer].Out.SendSpellEffectAnimation(portPlayer[ranPlayer], portPlayer[ranPlayer], 1735, 0, false, 1);
-                            portPlayer[ranPlayer].MoveTo(1, 401943, 753091, 222, 3499);
-                            foreach (GameNPC npc in portPlayer[ranPlayer].GetNPCsInRadius(2000))
-                            {
-                                npc.StartAttack(portPlayer[ranPlayer]);
-                            }
-                            portPlayer.Clear();
-                            break;
-                        case 2:
-                            BroadcastMessage(String.Format("{0} picked up {1} on gust of winds and tossed {2} away! ", Body.Name, portPlayer[ranPlayer].Name, gender));
-                            portPlayer[ranPlayer].Out.SendSpellEffectAnimation(portPlayer[ranPlayer], portPlayer[ranPlayer], 1735, 0, false, 1);
-                            portPlayer[ranPlayer].MoveTo(1, 406787, 749150, 213, 3926);
-                            foreach (GameNPC npc in portPlayer[ranPlayer].GetNPCsInRadius(2000))
-                            {
-                                npc.StartAttack(portPlayer[ranPlayer]);
-                            }
-                            portPlayer.Clear();
-                            break;
-                        case 3:
-                            BroadcastMessage(String.Format("{0} picked up {1} on gust of winds and tossed {2} away! ", Body.Name, portPlayer[ranPlayer].Name, gender));
-                            portPlayer[ranPlayer].Out.SendSpellEffectAnimation(portPlayer[ranPlayer], portPlayer[ranPlayer], 1735, 0, false, 1);
-                            portPlayer[ranPlayer].MoveTo(1, 401061, 755882, 469, 3050);
-                            foreach (GameNPC npc in portPlayer[ranPlayer].GetNPCsInRadius(2000))
-                            {
-                                npc.StartAttack(portPlayer[ranPlayer]);
-                            }
-                            portPlayer.Clear();
-                            break;
-                        default:
-                            break;
-                    }
-                }
-                portPlayer.Clear();
+                if (player.IsAlive && player != Body.TargetObject)
+                    candidates.Add(player);
             }
+
+            if (candidates.Count == 0)
+                return;
+
+            _gustTarget = candidates[Util.Random(0, candidates.Count - 1)];
+            _gustReady = false;
+            _gustInProgress = true;
+            BroadcastMessage($"{Body.Name} gathers the wind around {_gustTarget.Name}!");
+            new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(TeleportPlayerAway), GustPreparationMilliseconds);
+        }
+
+        private int TeleportPlayerAway(ECSGameTimer timer)
+        {
+            GamePlayer target = _gustTarget;
+            _gustTarget = null;
+            _gustInProgress = false;
+
+            if (target != null && target.IsAlive && Body.InCombat)
+            {
+                string pronoun = target.Gender == eGender.Female ? "her" : target.Gender == eGender.Male ? "him" : "them";
+                BroadcastMessage($"{Body.Name} picked up {target.Name} on gusts of wind and tossed {pronoun} away!");
+                target.Out.SendSpellEffectAnimation(target, target, 1735, 0, false, 1);
+
+                // Nearby granite-giant camps, each within 1,500 units of Moran's mound.
+                switch (Util.Random(1, 2))
+                {
+                    case 1:
+                        target.MoveTo(239, 409687, 756357, 292, 3499);
+                        break;
+                    default:
+                        target.MoveTo(239, 407318, 755413, 441, 3926);
+                        break;
+                }
+
+                PullNearbyCamp(target);
+            }
+
+            new ECSGameTimer(Body, new ECSGameTimer.ECSTimerCallback(ResetGust), Util.Random(GustCooldownMinimumMilliseconds, GustCooldownMaximumMilliseconds));
             return 0;
+        }
+
+        private void PullNearbyCamp(GamePlayer target)
+        {
+            int pulled = 0;
+            foreach (GameNPC npc in target.GetNPCsInRadius(1200))
+            {
+                if (npc == Body || !npc.IsAlive)
+                    continue;
+
+                npc.StartAttack(target);
+                if (++pulled >= NearbyCampPullLimit)
+                    break;
+            }
+        }
+
+        private int ResetGust(ECSGameTimer timer)
+        {
+            _gustReady = true;
+            return 0;
+        }
+
+        private void ResetEncounter()
+        {
+            _gustReady = true;
+            _gustInProgress = false;
+            _gustTarget = null;
         }
 
         public override void Notify(DOLEvent e, object sender, EventArgs args)

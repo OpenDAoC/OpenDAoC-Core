@@ -93,14 +93,14 @@ namespace DOL.GS
         public const int ReforgeHours = ActiveReforgeHours;
         public const int CrafterBountyReward = 500;
         public const int CrafterSkillReward = 5;
+        public const int CrafterMaterialCost = 0;
         public const int InitiationSeconds = 10;
         public const int FrontierResourceCarryCap = 5;
         public const int RealmResourcesPerSet = 5;
+        public const int ResourceBountyRewardPerResource = 10;
         public const int FeedBlocksRequired = 0;
         public const int ResourceTimeReductionSeconds = 15 * 60;
         public const int ResourceContributionPoints = 5;
-        public const int PriorityContractCostBp = 1000;
-        public const int PriorityContractHours = 24;
         private const string StoredItemOwnerPrefix = "keep_reforge:";
         private const string LocalResourceOwnerPrefix = "keep_reforge_resource:";
         public const string SharedResourceMarker = "keep_reforge_resource";
@@ -110,6 +110,9 @@ namespace DOL.GS
         private const string InitiationTimerProperty = "BLACKTHORN_KEEP_REFORGE_INITIATION";
         private const string ResourceTaskProgressKey = "FrontierResourceDelivery";
         private const string FrontierResourceDescription = "These frontier-won supplies are pledged to the keep forge. Use this resource at a keep lord to reforge an item.";
+        private const string KeepReforgeBreadcrumb = "Keep Reforged";
+        private const string KeepReforgeCreatorPrefix = "Reforged at ";
+        private const string KeepReforgeDescriptionPrefix = "Reforged in ";
 
         public static bool IsEnabled => Properties.ENABLE_KEEP_REFORGE;
 
@@ -338,34 +341,6 @@ namespace DOL.GS
             }
         }
 
-        public static IEnumerable<DbInventoryItem> GetEligiblePveDropItems(GamePlayer player)
-        {
-            if (player?.Inventory == null)
-                return Array.Empty<DbInventoryItem>();
-
-            List<DbInventoryItem> items = new();
-            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-            {
-                if (item != null &&
-                    item.Template != null &&
-                    item.Template.DropsInGame &&
-                    !IsFrontierResource(item) &&
-                    !IsEligibleItem(item, out _) &&
-                    item.Object_Type != (int)eObjectType.GenericItem)
-                {
-                    items.Add(item);
-                }
-            }
-
-            items.Sort((left, right) =>
-            {
-                int nameComparison = Comparer<string>.Default.Compare(left.Name, right.Name);
-                return nameComparison != 0 ? nameComparison : left.SlotPosition.CompareTo(right.SlotPosition);
-            });
-
-            return items;
-        }
-
         public static bool TryGiveFrontierResource(GamePlayer player, int amount, out int given)
         {
             eRealm resourceRealm = player?.Realm ?? eRealm.None;
@@ -522,6 +497,11 @@ namespace DOL.GS
         public static AbstractGameKeep GetNearbyFriendlyKeep(GamePlayer player)
         {
             if (player == null)
+                return null;
+
+            // Battleground central keeps use the same keep/lord infrastructure as
+            // frontier keeps, but they are not valid keep-reforge locations.
+            if (GameServer.KeepManager.GetBattleground(player.CurrentRegionID) != null)
                 return null;
 
             AbstractGameKeep keep = GameServer.KeepManager.GetClosestKeepToSpot(
@@ -740,8 +720,7 @@ namespace DOL.GS
 
             if (!(GlobalConstants.IsWeapon(item.Object_Type)
                 || GlobalConstants.IsArmor(item.Object_Type)
-                || GlobalConstants.IsInstrument(item.Object_Type)
-                || IsJewelry(item)))
+                || GlobalConstants.IsInstrument(item.Object_Type)))
             {
                 error = "That item type cannot be reforged";
                 return false;
@@ -890,13 +869,6 @@ namespace DOL.GS
             }
 
             eCraftingSkill craftSkill = GetRequiredCraftSkill(item);
-            SalvageReturn salvage = new SalvageCalculator().GetSalvage(player, item, true);
-            DbItemTemplate material = string.IsNullOrWhiteSpace(salvage?.ID) ? null : StartDbCache.GetItemTemplate(salvage.ID);
-            if (material == null)
-            {
-                error = "This item does not produce a valid salvage material for reforge initiation";
-                return null;
-            }
 
             string orderId = Guid.NewGuid().ToString("N");
             int originalSlot = item.SlotPosition;
@@ -932,10 +904,10 @@ namespace DOL.GS
                 OriginalUtility = Math.Round(GetReforgeUtilityBudget(item), 2),
                 FinalUtility = statValidation.finalUtility,
                 RequiredCraftSkill = (int)craftSkill,
-                RequiredMaterialId = material.Id_nb,
-                RequiredMaterialName = material.Name,
-                MaterialsRequired = Math.Max(1, salvage.Count),
-                MaterialsDeposited = 0,
+                RequiredMaterialId = string.Empty,
+                RequiredMaterialName = string.Empty,
+                MaterialsRequired = CrafterMaterialCost,
+                MaterialsDeposited = CrafterMaterialCost,
                 AlbionResourcesRequired = RealmResourcesPerSet,
                 MidgardResourcesRequired = RealmResourcesPerSet,
                 HiberniaResourcesRequired = RealmResourcesPerSet,
@@ -963,12 +935,12 @@ namespace DOL.GS
                 {
                     id = order.RequiredMaterialId,
                     name = order.RequiredMaterialName,
-                    count = order.MaterialsRequired,
+                    count = CrafterMaterialCost,
                 },
                 requiredResources = SnapshotResourceCounts(order.AlbionResourcesRequired, order.MidgardResourcesRequired, order.HiberniaResourcesRequired),
             });
             SpawnFrontierResourcesForOrder(keep);
-            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. You can keep adjusting the draft stats until a crafter starts the reforge. Add 5 Highland Lumber, 5 Runic Ore, and 5 Verdant Fiber, then a crafter can spend {order.MaterialsRequired} {order.RequiredMaterialName} to begin the reforge. Final stats are chosen after the work completes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. You can keep adjusting the draft stats until a crafter starts the reforge. Add 5 Highland Lumber, 5 Runic Ore, and 5 Verdant Fiber, then a crafter can begin the reforge. Final stats are chosen after the work completes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return order;
         }
 
@@ -1021,7 +993,14 @@ namespace DOL.GS
 
             if (order.Status == (int)KeepReforgeOrderStatus.InProgress)
             {
-                int turnedIn = TakeCarriedResourcesForTimer(player, out int albion, out int midgard, out int hibernia);
+                int resourcesNeeded = GetResourcesNeededToFinish(order);
+                if (resourcesNeeded <= 0)
+                {
+                    error = $"{order.ItemName} has already finished reforging.";
+                    return false;
+                }
+
+                int turnedIn = TakeCarriedResourcesForTimer(player, maxResources: resourcesNeeded, out int albion, out int midgard, out int hibernia);
                 if (turnedIn <= 0)
                 {
                     error = "You are not carrying frontier resources";
@@ -1058,8 +1037,6 @@ namespace DOL.GS
                 return false;
             }
 
-            AwardResourceContribution(player, deposited);
-            AwardResourceTaskCompletions(player, deposited, StorageTypeKeep, order.KeepId);
             AbstractGameKeep currentKeep = GetNearbyFriendlyKeep(player);
             AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesDeposited, new
             {
@@ -1079,8 +1056,8 @@ namespace DOL.GS
             {
                 order.Status = (int)KeepReforgeOrderStatus.ReadyForCrafter;
                 GameServer.Database.SaveObject(order);
-                player.Out.SendMessage($"{order.ItemName} has all frontier resources. A {CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill)} crafter can now start it with {order.MaterialsRequired} {order.RequiredMaterialName}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                NotifyOwnerExcept(order, $"{order.ItemName} is ready for a crafter at {order.KeepName}. Required material: {order.MaterialsRequired} {order.RequiredMaterialName}.", player.ObjectId);
+                player.Out.SendMessage($"{order.ItemName} has all frontier resources. A {CraftingMgr.GetSkillFriendlyName((eCraftingSkill)order.RequiredCraftSkill)} crafter can now start it.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                NotifyOwnerExcept(order, $"{order.ItemName} is ready for a crafter at {order.KeepName}.", player.ObjectId);
                 return true;
             }
 
@@ -1142,11 +1119,6 @@ namespace DOL.GS
 
         public static bool StartCraft(BTPlayer player, string orderId, out string error)
         {
-            return StartCraft(player, orderId, null, out error);
-        }
-
-        public static bool StartCraft(BTPlayer player, string orderId, string pveDropItemId, out string error)
-        {
             error = null;
             if (!IsEnabled)
             {
@@ -1172,42 +1144,17 @@ namespace DOL.GS
                 return false;
             }
 
-            DbInventoryItem pveDrop = FindBackpackItem(player, pveDropItemId);
-            if (!string.IsNullOrWhiteSpace(pveDropItemId) && pveDrop == null)
-            {
-                error = "The optional PvE drop must be in your backpack.";
-                return false;
-            }
-
             AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(order.KeepId);
             if (!EnsureCapacityForStart(player, keep, order, out error))
                 return false;
 
-            if (!HasCraftMaterials(player, order.RequiredMaterialId, order.MaterialsRequired))
-            {
-                error = $"You need {order.MaterialsRequired} {order.RequiredMaterialName} in your backpack to start the craft.";
-                return false;
-            }
-
-            if (!ConsumeCraftMaterials(player, order.RequiredMaterialId, order.MaterialsRequired))
-            {
-                error = $"You need {order.MaterialsRequired} {order.RequiredMaterialName} in your backpack to start the craft.";
-                return false;
-            }
-
-            if (pveDrop != null)
-            {
-                order.PveDropItemId = pveDrop.Id_nb;
-                order.PveDropItemName = pveDrop.Name;
-                order.PveTargetKey = BuildPveTargetKey(pveDrop);
-                player.Inventory.RemoveItem(pveDrop);
-                player.Out.SendMessage($"{pveDrop.Name} is bound into the reforge. The finished item will grow a PvE bonus against matching enemies.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            }
-
             order.Status = (int)KeepReforgeOrderStatus.Initiating;
             order.CrafterPlayerId = player.ObjectId;
             order.CrafterName = player.Name;
-            order.MaterialsDeposited = order.MaterialsRequired;
+            order.RequiredMaterialId = string.Empty;
+            order.RequiredMaterialName = string.Empty;
+            order.MaterialsRequired = CrafterMaterialCost;
+            order.MaterialsDeposited = CrafterMaterialCost;
             GameServer.Database.SaveObject(order);
 
             player.Out.SendMessage($"You begin the 10 second initiation craft for {order.ItemName}. Stand still and keep the forge work steady.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -1220,12 +1167,6 @@ namespace DOL.GS
             timer.Properties.SetProperty("startY", player.Y);
             timer.Properties.SetProperty("startZ", player.Z);
             player.TempProperties.SetProperty(InitiationTimerProperty, timer);
-
-            if (!string.Equals(order.OwnerPlayerId, player.ObjectId, StringComparison.Ordinal))
-            {
-                player.GainBountyPoints(CrafterBountyReward, false, false, true);
-                player.Out.SendMessage($"You earn {CrafterBountyReward} bounty points for starting {order.OwnerName}'s keep reforge.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
 
             return true;
         }
@@ -1288,7 +1229,6 @@ namespace DOL.GS
                 return false;
             }
 
-            ApplyPveReforgeBonus(order, reforgedItem);
             GameServer.Database.DeleteObject(item);
 
             order.ItemObjectId = reforgedItem.ObjectId;
@@ -1306,11 +1246,8 @@ namespace DOL.GS
                 originalUtility = order.OriginalUtility,
                 finalUtility = order.FinalUtility,
                 crafterSignature = reforgedItem.Creator,
-                pveTargetKey = order.PveTargetKey,
             });
             player.Out.SendMessage($"{reforgedItem.Name} has been reforged and returned to you.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            if (!string.IsNullOrWhiteSpace(order.PveTargetKey))
-                player.Out.SendMessage($"{reforgedItem.Name} now carries a growing PvE reforge bonus against {order.PveTargetKey}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             return true;
         }
 
@@ -1953,12 +1890,6 @@ namespace DOL.GS
             return Math.Max(storedUtility, currentStatUtility);
         }
 
-        private static bool IsJewelry(DbInventoryItem item)
-        {
-            return item.Object_Type == (int)eObjectType.Magical
-                || item.Item_Type is >= 23 and <= 26;
-        }
-
         private static bool IsAllowedProperty(eProperty property)
         {
             if (IsUnsupportedKeepReforgeProperty(property))
@@ -2272,12 +2203,12 @@ namespace DOL.GS
             return player.Inventory.AddTemplate(item, count, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
         }
 
-        private static int TakeCarriedResourcesForTimer(BTPlayer player, out int albion, out int midgard, out int hibernia)
+        private static int TakeCarriedResourcesForTimer(BTPlayer player, int maxResources, out int albion, out int midgard, out int hibernia)
         {
             albion = 0;
             midgard = 0;
             hibernia = 0;
-            if (player?.Inventory == null)
+            if (player?.Inventory == null || maxResources <= 0)
                 return 0;
 
             List<DbInventoryItem> resources = new();
@@ -2289,26 +2220,49 @@ namespace DOL.GS
                 }
             }
 
+            int remaining = maxResources;
             foreach (DbInventoryItem item in resources)
             {
+                if (remaining <= 0)
+                    break;
+
                 int count = Math.Max(1, item.Count);
+                int take = Math.Min(count, remaining);
                 switch (GetFrontierResourceRealm(item))
                 {
                     case eRealm.Albion:
-                        albion += count;
+                        albion += take;
                         break;
                     case eRealm.Midgard:
-                        midgard += count;
+                        midgard += take;
                         break;
                     case eRealm.Hibernia:
-                        hibernia += count;
+                        hibernia += take;
                         break;
+                    default:
+                        continue;
                 }
 
-                player.Inventory.RemoveItem(item);
+                remaining -= take;
+                if (take >= count)
+                    player.Inventory.RemoveItem(item);
+                else
+                    player.Inventory.RemoveCountFromStack(item, take);
             }
 
             return albion + midgard + hibernia;
+        }
+
+        private static int GetResourcesNeededToFinish(DbKeepReforgeOrder order)
+        {
+            if (order == null || order.Status != (int)KeepReforgeOrderStatus.InProgress)
+                return 0;
+
+            double remainingSeconds = (order.CompletesAt - DateTime.UtcNow).TotalSeconds;
+            if (remainingSeconds <= 0)
+                return 0;
+
+            return (int)Math.Ceiling(remainingSeconds / ResourceTimeReductionSeconds);
         }
 
         private static bool OrderHasInitialResources(DbKeepReforgeOrder order)
@@ -2324,11 +2278,9 @@ namespace DOL.GS
             if (player?.FrontierParticipant == null || resourceCount <= 0)
                 return;
 
-            int before = player.FrontierParticipant.TotalEffort;
-            player.FrontierParticipant.AddEffort(resourceCount * ResourceContributionPoints);
-            int gained = player.FrontierParticipant.TotalEffort - before;
-            if (gained > 0)
-                player.Out.SendMessage($"You gain {gained} contribution points for frontier resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            var effortResult = player.FrontierParticipant.AddEffortAndGetTotal(resourceCount * ResourceContributionPoints);
+            if (effortResult.gained > 0)
+                player.Out.SendMessage($"You gain {effortResult.gained} contribution points for frontier resources.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         private static void AwardResourceTaskCompletions(BTPlayer player, int resourceCount, string taskType, int locationId)
@@ -2342,14 +2294,19 @@ namespace DOL.GS
                 && string.Equals(task.taskType, taskType, StringComparison.OrdinalIgnoreCase)
                 && task.locationId == locationId;
 
+            // Each delivered frontier resource is worth three yellow-con mob kills.
+            long xp = GameServer.ServerRules.GetExperienceForLiving(player.Level) * resourceCount * 3;
+            long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
+            xp = LevelExperienceRewardCalculator.Apply(xp, currentLevelExp, player.Settings.KeepReforgeExpThisLevel, out bool capReached);
+            if (xp > 0)
+                player.GainExperience(eXPSource.KeepReforge, xp, false);
+            if (capReached)
+                player.Out.SendMessage("You have reached the maximum amount of experience you can gain from keep reforging for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+
             for (int i = 0; i < completions; i++)
             {
                 player.FrontierParticipant?.AddEffort(50);
-                long xp = (long)Math.Max(0, Math.Round((player.ExperienceForNextLevel - player.ExperienceForCurrentLevel) * 0.10 * (1 - player.Level / 100.0)));
-                if (xp > 0)
-                    player.GainExperience(eXPSource.Task, xp, false);
-
-                player.GainBountyPoints(500, false, false, true);
+                player.GainBountyPoints(FrontierResourceCarryCap * ResourceBountyRewardPerResource, false, false, true);
                 player.AddMoney(EMoneySource.QuestReward, Money.GetMoney(0, 0, Math.Max(0, player.Level / 4), 0, 0));
             }
 
@@ -2427,115 +2384,6 @@ namespace DOL.GS
                 && order.HiberniaResourcesStored >= order.HiberniaResourcesRequired;
         }
 
-        private static bool HasCraftMaterials(GamePlayer player, string materialId, int count)
-        {
-            if (player?.Inventory == null || string.IsNullOrWhiteSpace(materialId) || count <= 0)
-                return false;
-
-            int available = 0;
-            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-            {
-                if (item == null || !string.Equals(item.Id_nb, materialId, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                available += Math.Max(1, item.Count);
-                if (available >= count)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static bool ConsumeCraftMaterials(GamePlayer player, string materialId, int count)
-        {
-            return ConsumeItems(player, materialId, count);
-        }
-
-        private static bool ConsumeItems(GamePlayer player, string itemId, int count)
-        {
-            if (count <= 0)
-                return true;
-
-            if (player?.Inventory == null || string.IsNullOrWhiteSpace(itemId))
-                return false;
-
-            List<DbInventoryItem> matching = new();
-            int available = 0;
-            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-            {
-                if (item == null || !string.Equals(item.Id_nb, itemId, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                matching.Add(item);
-                available += Math.Max(1, item.Count);
-            }
-
-            if (available < count)
-                return false;
-
-            int remaining = count;
-            foreach (DbInventoryItem item in matching)
-            {
-                if (remaining <= 0)
-                    break;
-
-                int itemCount = Math.Max(1, item.Count);
-                int take = Math.Min(itemCount, remaining);
-                if (take >= itemCount)
-                    player.Inventory.RemoveItem(item);
-                else
-                    player.Inventory.RemoveCountFromStack(item, take);
-
-                remaining -= take;
-            }
-
-            return true;
-        }
-
-        public static bool BuyPriorityContract(BTPlayer player, string orderId, out string error)
-        {
-            error = null;
-            if (!IsEnabled)
-            {
-                error = "Keep reforging is not enabled.";
-                return false;
-            }
-
-            DbKeepReforgeOrder order = GetOrder(orderId);
-            if (order == null || order.OwnerPlayerId != player?.ObjectId)
-            {
-                error = "That is not your reforge order.";
-                return false;
-            }
-
-            if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials
-                and not (int)KeepReforgeOrderStatus.ReadyForCrafter
-                and not (int)KeepReforgeOrderStatus.Initiating
-                and not (int)KeepReforgeOrderStatus.InProgress)
-            {
-                error = "Only active or pending reforges can receive a priority contract.";
-                return false;
-            }
-
-            if (player.BountyPoints < PriorityContractCostBp)
-            {
-                error = $"You need {PriorityContractCostBp} bounty points for a priority contract.";
-                return false;
-            }
-
-            player.RemoveBountyPoints(PriorityContractCostBp);
-            order.PriorityContractUntil = DateTime.UtcNow.AddHours(PriorityContractHours);
-            GameServer.Database.SaveObject(order);
-            player.Out.SendMessage($"{order.ItemName} now has reforge priority for {PriorityContractHours} hours. It will be fed before lower-priority orders at {order.KeepName}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            return true;
-        }
-
         private static DbInventoryItem FindBackpackItem(GamePlayer player, string itemObjectId)
         {
             if (player?.Inventory == null || string.IsNullOrWhiteSpace(itemObjectId))
@@ -2550,205 +2398,6 @@ namespace DOL.GS
             }
 
             return null;
-        }
-
-        private static string BuildPveTargetKey(DbInventoryItem pveDrop)
-        {
-            List<string> tokens = BuildPveTargetTokens(pveDrop);
-            return tokens.Count > 0 ? tokens[0] : pveDrop?.Name?.Trim() ?? string.Empty;
-        }
-
-        private static List<string> BuildPveTargetTokens(DbInventoryItem pveDrop)
-        {
-            List<string> rawValues =
-            [
-                pveDrop?.PackageID,
-                pveDrop?.Id_nb,
-                pveDrop?.Name,
-            ];
-
-            return BuildPveTargetTokens(rawValues, skipItemsToken: true);
-        }
-
-        private static void ApplyPveReforgeBonus(DbKeepReforgeOrder order, DbInventoryItem item)
-        {
-            if (order == null || item == null || string.IsNullOrWhiteSpace(order.PveTargetKey))
-                return;
-
-            DbKeepReforgePveBonus existing = null;
-            foreach (DbKeepReforgePveBonus bonus in GameServer.Database.SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(item.ObjectId)))
-            {
-                if (bonus != null && string.Equals(bonus.TargetKey, order.PveTargetKey, StringComparison.OrdinalIgnoreCase))
-                {
-                    existing = bonus;
-                    break;
-                }
-            }
-
-            if (existing == null)
-            {
-                existing = new DbKeepReforgePveBonus
-                {
-                    BonusId = Guid.NewGuid().ToString("N"),
-                    ItemObjectId = item.ObjectId,
-                    TargetKey = order.PveTargetKey,
-                    TargetTokensJson = JsonConvert.SerializeObject(BuildPveTargetTokensFromOrder(order)),
-                    SourceItemId = order.PveDropItemId,
-                    SourceItemName = order.PveDropItemName,
-                    CreatedAt = DateTime.UtcNow,
-                };
-                GameServer.Database.AddObject(existing);
-            }
-
-            string line = $"Keep Reforge PvE: grows against {order.PveTargetKey}.";
-            if (string.IsNullOrWhiteSpace(item.Description))
-                item.Description = line;
-            else if (!item.Description.Contains(line, StringComparison.OrdinalIgnoreCase))
-                item.Description = $"{item.Description}\n{line}";
-        }
-
-        public static void ApplyPveBonusToAttack(AttackData ad)
-        {
-            if (ad?.Attacker is not GamePlayer || ad.Target is not GameNPC npc || ad.Weapon == null || ad.Damage <= 0)
-                return;
-
-            List<DbKeepReforgePveBonus> bonuses = new();
-            foreach (DbKeepReforgePveBonus bonus in GameServer.Database.SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(ad.Weapon.ObjectId)))
-            {
-                if (bonus != null)
-                {
-                    bonuses.Add(bonus);
-                }
-            }
-
-            if (bonuses.Count == 0)
-                return;
-
-            foreach (DbKeepReforgePveBonus bonus in bonuses)
-            {
-                if (!PveBonusMatchesTarget(bonus, npc))
-                    continue;
-
-                int percent = GetPveBonusDamagePercent(bonus.Power);
-                int extraDamage = Math.Max(1, ad.Damage * percent / 100);
-                ad.Damage += extraDamage;
-                bonus.Power++;
-                bonus.LastUsedAt = DateTime.UtcNow;
-                GameServer.Database.SaveObject(bonus);
-                if (ad.Attacker is GamePlayer player && ShouldNotifyPveBonusPower(bonus.Power))
-                    player.Out.SendMessage($"{ad.Weapon.Name}'s keep reforge PvE bonus against {bonus.TargetKey} has grown to {bonus.Power} power ({GetPveBonusDamagePercent(bonus.Power)}% damage).", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                break;
-            }
-        }
-
-        private static bool ShouldNotifyPveBonusPower(int power)
-        {
-            return power is 1 or 25 or 50 or 100 || power > 0 && power % 100 == 0;
-        }
-
-        private static List<string> BuildPveTargetTokensFromOrder(DbKeepReforgeOrder order)
-        {
-            List<string> rawValues =
-            [
-                order?.PveTargetKey,
-                order?.PveDropItemId,
-                order?.PveDropItemName,
-            ];
-
-            return BuildPveTargetTokens(rawValues, skipItemsToken: false);
-        }
-
-        private static List<string> BuildPveTargetTokens(List<string> rawValues, bool skipItemsToken)
-        {
-            List<string> tokens = new();
-            HashSet<string> seenTokens = new(StringComparer.OrdinalIgnoreCase);
-            if (rawValues == null)
-            {
-                return tokens;
-            }
-
-            foreach (string rawValue in rawValues)
-            {
-                if (string.IsNullOrWhiteSpace(rawValue) ||
-                    (skipItemsToken && string.Equals(rawValue, "Items", StringComparison.OrdinalIgnoreCase)))
-                {
-                    continue;
-                }
-
-                string[] parts = rawValue.Split([' ', '_', '-', ':', '/', '\\', '[', ']', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
-                foreach (string part in parts)
-                {
-                    string token = part.Trim();
-                    if (token.Length < 4 || int.TryParse(token, out _) || !seenTokens.Add(token))
-                    {
-                        continue;
-                    }
-
-                    tokens.Add(token);
-                    if (tokens.Count == 8)
-                    {
-                        return tokens;
-                    }
-                }
-            }
-
-            return tokens;
-        }
-
-        private static bool PveBonusMatchesTarget(DbKeepReforgePveBonus bonus, GameNPC npc)
-        {
-            if (bonus == null || npc == null)
-                return false;
-
-            List<string> tokens = null;
-            if (!string.IsNullOrWhiteSpace(bonus.TargetTokensJson))
-            {
-                try
-                {
-                    tokens = JsonConvert.DeserializeObject<List<string>>(bonus.TargetTokensJson);
-                }
-                catch
-                {
-                    tokens = null;
-                }
-            }
-
-            tokens ??= [bonus.TargetKey];
-            foreach (string token in tokens)
-            {
-                if (!string.IsNullOrWhiteSpace(token) &&
-                    (npc.Name?.Contains(token, StringComparison.OrdinalIgnoreCase) == true
-                        || npc.GuildName?.Contains(token, StringComparison.OrdinalIgnoreCase) == true
-                        || npc.PackageID?.Contains(token, StringComparison.OrdinalIgnoreCase) == true))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        public static List<DbKeepReforgePveBonus> GetPveBonuses(string itemObjectId)
-        {
-            if (string.IsNullOrWhiteSpace(itemObjectId))
-                return new List<DbKeepReforgePveBonus>();
-
-            List<DbKeepReforgePveBonus> bonuses = new();
-            foreach (DbKeepReforgePveBonus bonus in GameServer.Database.SelectObjects<DbKeepReforgePveBonus>(DB.Column(nameof(DbKeepReforgePveBonus.ItemObjectId)).IsEqualTo(itemObjectId)))
-            {
-                if (bonus != null)
-                {
-                    bonuses.Add(bonus);
-                }
-            }
-
-            bonuses.Sort((left, right) => right.Power.CompareTo(left.Power));
-            return bonuses;
-        }
-
-        public static int GetPveBonusDamagePercent(int power)
-        {
-            return Math.Clamp(1 + (power / 100), 1, 10);
         }
 
         private static bool EnsureCapacityForStart(BTPlayer player, AbstractGameKeep keep, DbKeepReforgeOrder startingOrder, out string error)
@@ -2808,7 +2457,6 @@ namespace DOL.GS
             if (order == null)
                 return 0;
 
-            bool contract = order.PriorityContractUntil > DateTime.UtcNow;
             bool guild = keep?.Guild != null
                 && !string.IsNullOrWhiteSpace(order.OwnerGuildId)
                 && string.Equals(order.OwnerGuildId, keep.Guild.GuildID, StringComparison.Ordinal);
@@ -2818,10 +2466,10 @@ namespace DOL.GS
                 && string.Equals(order.OwnerAllianceName, keep.Guild.alliance.DbAlliance?.AllianceName, StringComparison.Ordinal);
 
             if (guild)
-                return contract ? 600 : 500;
+                return 500;
             if (alliance)
-                return contract ? 400 : 300;
-            return contract ? 200 : 100;
+                return 300;
+            return 100;
         }
 
         private static void FeedKeepReforges(AbstractGameKeep keep)
@@ -3195,7 +2843,7 @@ namespace DOL.GS
                 order.CrafterPlayerId = null;
                 order.CrafterName = null;
                 GameServer.Database.SaveObject(order);
-                player.Out.SendMessage("The initiation craft was interrupted. The consumed crafting materials are lost.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("The initiation craft was interrupted. The reforge is ready for another attempt.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 NotifyOwnerExcept(order, $"{player.Name}'s initiation craft for your {order.ItemName} was interrupted. The reforge is ready for another attempt at {order.KeepName}.", player.ObjectId);
                 return 0;
             }
@@ -3213,6 +2861,12 @@ namespace DOL.GS
 
             eCraftingSkill requiredSkill = (eCraftingSkill)order.RequiredCraftSkill;
             player.GainCraftingSkill(requiredSkill, CrafterSkillReward);
+            if (!string.Equals(order.OwnerPlayerId, player.ObjectId, StringComparison.Ordinal))
+            {
+                player.GainBountyPoints(CrafterBountyReward, false, false, true);
+                player.Out.SendMessage($"You earn {CrafterBountyReward} bounty points for successfully starting {order.OwnerName}'s keep reforge.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
+
             player.Out.SendMessage($"{order.ItemName} is now reforging in {order.KeepName}. It will complete in {durationHours} hours. Each additional frontier resource delivered to this order cuts 15 minutes from the timer.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             NotifyOwnerExcept(order, $"{order.ItemName} is now reforging in {order.KeepName}. Each additional frontier resource cuts 15 minutes from the timer.", player.ObjectId);
             NotifyKeepRealm(keep, (eRealm)order.Realm, $"{order.KeepName} has begun reforging {order.OwnerName}'s {order.ItemName}. Deliver frontier resources to shorten the timer.", eChatType.CT_System);
@@ -3337,6 +2991,7 @@ namespace DOL.GS
 
         private static GameInventoryItem CreateUniqueReforgeItem(DbInventoryItem sourceItem, DbKeepReforgeOrder order, List<KeepReforgeStatLine> stats)
         {
+            bool reforgeProcUpgradeAlreadyApplied = HasReforgeProcUpgradeApplied(sourceItem);
             DbItemUnique unique = new(sourceItem.Template);
             unique.Name = GetReforgedItemName(sourceItem.Name);
             GameInventoryItem reforgedItem = GameInventoryItem.Create(unique);
@@ -3352,10 +3007,10 @@ namespace DOL.GS
             reforgedItem.IsTradable = false;
             PrependReforgeDescription(reforgedItem, order);
             reforgedItem.CopyBreadcrumbsFrom(sourceItem.GetBreadcrumbs());
-            reforgedItem.AddBreadcrumb("Keep Reforged");
+            reforgedItem.AddBreadcrumb(KeepReforgeBreadcrumb);
 
             ApplyStats(reforgedItem, stats);
-            ApplyReforgeProcUpgrade(reforgedItem);
+            ApplyReforgeProcUpgrade(reforgedItem, reforgeProcUpgradeAlreadyApplied);
             reforgedItem.Creator = BuildCrafterSignature(order);
             return reforgedItem;
         }
@@ -3376,7 +3031,7 @@ namespace DOL.GS
             if (item == null || order == null || string.IsNullOrWhiteSpace(order.KeepName))
                 return;
 
-            string line = $"Reforged in {order.KeepName}.";
+            string line = $"{KeepReforgeDescriptionPrefix}{order.KeepName}.";
             if (string.IsNullOrWhiteSpace(item.Description))
             {
                 item.Description = line;
@@ -3407,6 +3062,13 @@ namespace DOL.GS
 
         private static void ApplyStats(DbInventoryItem item, List<KeepReforgeStatLine> stats)
         {
+            AssignStats(item, stats);
+            item.Dirty = true;
+            GameServer.Database.SaveObject(item);
+        }
+
+        private static void AssignStats(DbInventoryItem item, List<KeepReforgeStatLine> stats)
+        {
             int[] properties = new int[10];
             int[] values = new int[10];
             for (int i = 0; i < Math.Min(MaxLines, stats.Count); i++)
@@ -3425,6 +3087,7 @@ namespace DOL.GS
             item.Bonus8Type = properties[7]; item.Bonus8 = values[7];
             item.Bonus9Type = properties[8]; item.Bonus9 = values[8];
             item.Bonus10Type = properties[9]; item.Bonus10 = values[9];
+            item.ExtraBonusType = 0; item.ExtraBonus = 0;
             double utility = 0;
             foreach (KeepReforgeStatLine line in stats)
             {
@@ -3432,8 +3095,6 @@ namespace DOL.GS
             }
 
             item.Utility = Math.Round(utility, 2);
-            item.Dirty = true;
-            GameServer.Database.SaveObject(item);
         }
 
         private static void RefreshOrderStatus(DbKeepReforgeOrder order)
@@ -3454,23 +3115,75 @@ namespace DOL.GS
             }
         }
 
-        private static void ApplyReforgeProcUpgrade(DbInventoryItem item)
+        public static bool HasReforgeProcUpgradeApplied(DbInventoryItem item)
         {
             if (item == null)
+                return false;
+
+            foreach (ItemBreadcrumb breadcrumb in item.GetBreadcrumbs())
+            {
+                if (string.Equals(breadcrumb?.message, KeepReforgeBreadcrumb, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(item.Creator)
+                && item.Creator.StartsWith(KeepReforgeCreatorPrefix, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            return !string.IsNullOrWhiteSpace(item.Description)
+                && item.Description.Contains(KeepReforgeDescriptionPrefix, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static void ApplyReforgeProcUpgrade(DbInventoryItem item, bool alreadyApplied)
+        {
+            if (item == null || alreadyApplied)
                 return;
+
+            ApplyReforgeAmplificationValue(item);
 
             if (item.MaxCharges > 0 || item.Charges > 0 || item.MaxCharges1 > 0 || item.Charges1 > 0)
             {
                 item.MaxCharges = GetUpgradedReforgeMaxCharges(item.MaxCharges);
                 item.MaxCharges1 = GetUpgradedReforgeMaxCharges(item.MaxCharges1);
             }
-            else if (item.ProcSpellID > 0 || item.ProcSpellID1 > 0)
+
+            if (item.ProcSpellID > 0 || item.ProcSpellID1 > 0)
             {
                 item.ProcChance = GetUpgradedReforgeProcChance(item.ProcChance);
             }
 
             item.Dirty = true;
-            GameServer.Database.SaveObject(item);
+        }
+
+        private static void ApplyReforgeAmplificationValue(DbInventoryItem item)
+        {
+            if (TryGetCookedSpellId(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc, item.ProcSpellID, out int procSpellId))
+                item.ProcSpellID = procSpellId;
+            if (TryGetCookedSpellId(item, BlackthornPatternHelper.AmplificationEffectSlot.Proc1, item.ProcSpellID1, out int procSpellId1))
+                item.ProcSpellID1 = procSpellId1;
+            if ((item.MaxCharges > 0 || item.Charges > 0) && TryGetCookedSpellId(item, BlackthornPatternHelper.AmplificationEffectSlot.Charge, item.SpellID, out int spellId))
+                item.SpellID = spellId;
+            if ((item.MaxCharges1 > 0 || item.Charges1 > 0) && TryGetCookedSpellId(item, BlackthornPatternHelper.AmplificationEffectSlot.Charge1, item.SpellID1, out int spellId1))
+                item.SpellID1 = spellId1;
+        }
+
+        private static bool TryGetCookedSpellId(DbInventoryItem item, BlackthornPatternHelper.AmplificationEffectSlot slot, int spellId, out int cookedSpellId)
+        {
+            cookedSpellId = 0;
+            if (spellId <= 0)
+                return false;
+
+            Spell spell = SkillBase.GetSpellByID(spellId);
+            if (!BlackthornPatternHelper.TryGetCookingAmplificationValue(item, slot, spell, out double cookedValue, out double addedValue))
+                return false;
+
+            Spell cookedSpell = BlackthornPatternHelper.GetSpellWithAmplifiedValue(spell, cookedValue);
+            if (cookedSpell == null)
+                return false;
+
+            cookedSpellId = cookedSpell.ID;
+            BlackthornPatternHelper.MarkAmplificationContribution(item, slot, spell, BlackthornPatternHelper.AmplificationMechanic.KeepReforge, addedValue);
+            return true;
         }
     }
 }

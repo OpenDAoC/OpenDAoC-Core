@@ -311,6 +311,8 @@ namespace DOL.GS
 		public virtual void OnPlayerSell(GamePlayer player, DbInventoryItem item)
 		{
 			if (item == null || player == null) return;
+			if (ItemLock.IsBlocked(player, item, "sold"))
+				return;
 			if (!item.IsDropable)
 			{
 				player.Out.SendMessage(
@@ -691,9 +693,9 @@ namespace DOL.GS
 			if (t == null || item == null)
 				return false;
 			
-			if (DataQuestList.Count > 0)
+			if (RewardQuestTemplates.Count > 0)
 			{
-				foreach (var quest in DataQuestList)
+				foreach (var quest in RewardQuestTemplates)
 				{
 					quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(t, this, item));
 					return true;

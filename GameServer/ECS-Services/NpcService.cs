@@ -63,8 +63,14 @@ namespace DOL.GS
                 TickMonitor monitor = new();
                 brain.Think();
 
-                if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                    log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for {npc.Name}({npc.ObjectID}) Interval: {brain.ThinkInterval} BrainType: {brain.GetType()} Time: {elapsedMs}ms");
+                if (monitor.IsLongTick(out long elapsedMs))
+                {
+                    string brainType = brain.GetType().ToString();
+                    Diagnostics.RecordLongOperation("npc", brainType, elapsedMs, $"{npc.Name}({npc.ObjectID}) interval={brain.ThinkInterval}");
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for {npc.Name}({npc.ObjectID}) Interval: {brain.ThinkInterval} BrainType: {brainType} Time: {elapsedMs}ms");
+                }
 
                 brain.NextThinkTick = GameLoop.GameLoopTime + brain.ThinkInterval;
             }

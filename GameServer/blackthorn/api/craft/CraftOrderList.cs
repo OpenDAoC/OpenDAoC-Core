@@ -35,6 +35,7 @@ namespace DOL.GS
             }
 
             int effectiveRealm = (int)player.Realm;
+            eCraftingSkill? requestedCraftSkill = null;
 
             // Optional realm override from body.
             try
@@ -46,6 +47,9 @@ namespace DOL.GS
                     var dto = JsonConvert.DeserializeObject<CraftOrderListDto>(body);
                     if (dto != null && dto.realm >= 1 && dto.realm <= 3)
                         effectiveRealm = dto.realm;
+                    if (dto != null && dto.requiredCraftSkill > (int)eCraftingSkill.NoCrafting &&
+                        dto.requiredCraftSkill <= (int)eCraftingSkill._Last)
+                        requestedCraftSkill = (eCraftingSkill)dto.requiredCraftSkill;
                 }
             }
             catch
@@ -57,11 +61,15 @@ namespace DOL.GS
             {
                 var orders = GameServer.Database.SelectObjects<DbCraftOrder>(
                     DB.Column("RealmId").IsEqualTo(effectiveRealm)
-                    .And(DB.Column("Status").IsEqualTo("open"))
+                    // Bid-locked orders are deliberately hidden: no further bids are accepted.
+                    .And(DB.Column("Status").IsEqualTo(CraftOrderHelper.StatusOpen))
                 );
 
                 // Cap at 500.
-                var capped = orders.Take(500).ToList();
+                var capped = orders
+                    .Where(o => !requestedCraftSkill.HasValue || CraftOrderHelper.IsVisibleForCraftSkill(o.ItemStats, requestedCraftSkill.Value))
+                    .Take(500)
+                    .ToList();
 
                 var grouped = capped
                     .GroupBy(o => o.OrdererName)
@@ -103,6 +111,7 @@ namespace DOL.GS
         public sealed class CraftOrderListDto
         {
             public int realm { get; set; }
+            public int requiredCraftSkill { get; set; }
         }
     }
 }

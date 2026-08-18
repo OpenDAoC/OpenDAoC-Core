@@ -1,0 +1,74 @@
+{
+  "id": "albion_lore_24_no_crown_beneath_the_dust",
+  "name": "No Crown Beneath the Dust",
+  "storytext": "Arisus princeps has mistaken endurance for legitimacy. His legion still stands, his seal still marks wax, and frightened creatures still obey his warrants. Yet no living hand renewed his office. Break the centurions who lend him ceremony, then answer the dead magistrate in the only court he still recognizes.",
+  "summary": "Strip Arisus of his centurions and end the dead magistrate's claim over Cornwall's roads.",
+  "acceptText": "The command tablet is the last prop holding up Arisus's forgotten court. His centurions must fall before the magistrate will face the living claimant before him.",
+  "finishText": "Arisus falls with no emperor to avenge him and no living road to mourn his seal. Cornwall keeps the stones Rome laid, but not the dead man's ownership of everyone who walks them.",
+  "minLevel": 20,
+  "maxLevel": 28,
+  "recommendedLevel": 24,
+  "moneyReward": 0,
+  "expReward": 8500000,
+  "repeatable": false,
+  "category": "lore",
+  "realm": 1,
+  "questDependency": "albion_lore_22_the_legions_empty_signature",
+  "startNpcIds": [
+    "c8a03e0b-cf81-4a84-94dc-f4d551c1e76e"
+  ],
+  "startNpcNames": [
+    "Commander Hayward"
+  ],
+  "metadata": {
+    "chain": "The Dead Magistrate's Road",
+    "chapterRole": "The living verdict",
+    "overarchingStory": "A dead Roman magistrate beneath Castrum Arisus is using muryan couriers, hired hunters, and an undead garrison to resurrect his authority over Cornwall's roads. The player follows his paper empire from tally to writ to command tablet, then proves that Albion's living peace cannot be inherited by a corpse.",
+    "route": "Auto-starts inside Castrum Arisus, exactly where Quest 3 ends. Every objective is within the same ruin; no return trip is required.",
+    "dbAnchors": "Verified in production MariaDB: skeletal centurion Realm=0 Region=239 level 21 inside Castrum Arisus; Arisus princeps Mob_ID=cdb4baf0-970c-49fc-a33c-0fad6593614e Realm=0 ClassType=DOL.GS.GameNPC level 24 Region=239 at 406018,681631."
+  },
+  "steps": [
+    {
+      "stepId": "alb-no-crown-24-centurions",
+      "order": 1,
+      "type": "kill_enemies",
+      "description": "Defeat three skeletal centurions and strip Arisus of his court.",
+      "targetCount": 3,
+      "mobName": "skeletal centurion",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "CustomClass",
+          "data": "TriggerResultHandler_QuestScene",
+          "data2": "[{\"delayMs\":250,\"type\":\"npc_turn_to_player\",\"npcId\":\"cdb4baf0-970c-49fc-a33c-0fad6593614e\",\"npcName\":\"Arisus princeps\",\"radius\":5000},{\"delayMs\":550,\"type\":\"npc_emote\",\"data\":\"Military\",\"npcId\":\"cdb4baf0-970c-49fc-a33c-0fad6593614e\",\"npcName\":\"Arisus princeps\",\"radius\":5000},{\"delayMs\":900,\"type\":\"say_to_player\",\"data\":\"I counted these roads before your kingdom learned its name. Kneel, debtor, and I may yet record you among the governed.\",\"npcId\":\"cdb4baf0-970c-49fc-a33c-0fad6593614e\",\"npcName\":\"Arisus princeps\",\"radius\":5000},{\"delayMs\":1500,\"type\":\"npc_attack_player\",\"data\":\"250\",\"npcId\":\"cdb4baf0-970c-49fc-a33c-0fad6593614e\",\"npcName\":\"Arisus princeps\",\"radius\":5000}]"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The last centurion collapses. Arisus turns from his ruined tribunal, salutes an empire that is no longer there, and advances to collect his final debt."
+        }
+      ]
+    },
+    {
+      "stepId": "alb-no-crown-24-arisus",
+      "order": 2,
+      "type": "kill_enemies",
+      "description": "Defeat Arisus princeps and end the dead magistrate's road law.",
+      "targetCount": 1,
+      "npcId": "cdb4baf0-970c-49fc-a33c-0fad6593614e",
+      "mobName": "Arisus princeps",
+      "regionId": 239,
+      "triggerResults": [
+        {
+          "type": "DestroyItem",
+          "data": "BT_Arisus_Command_Tablet"
+        },
+        {
+          "type": "SendMessage",
+          "data": "CT_Important",
+          "data2": "The bronze tablet splits as Arisus falls. His seal survives as a shape in the dust, but the road beyond the castrum remains open to the living."
+        }
+      ]
+    }
+  ]
+}

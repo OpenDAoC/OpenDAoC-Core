@@ -1,4 +1,4 @@
-﻿using DOL.AI.Brain;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
@@ -31,8 +31,7 @@ namespace Blackthorn.GS
 
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        public Quest_TW_AbolishmentOfSacrifice(DBRewardQuest dataQuest) : base(dataQuest) { }
-        public Quest_TW_AbolishmentOfSacrifice(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
+public Quest_TW_AbolishmentOfSacrifice(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest) : base(questingPlayer, charQuest, baseQuest) { }
         public override string Story
         {
             get
@@ -108,7 +107,7 @@ namespace Blackthorn.GS
                 {
                     log.Info($"{uuid} already exists in database.");
                     if (GameObject.DataQuestCache.Any(q => q.DBDataQuest?.UUID == uuid) == false)
-                        GameObject.AddDataQuestToCache(new Quest_TW_AbolishmentOfSacrifice(existingQuest));
+                        GameObject.AddDataQuestToCache(existingQuest, typeof(Quest_TW_AbolishmentOfSacrifice));
                     return;
                 }
 
@@ -150,7 +149,7 @@ namespace Blackthorn.GS
                 };
 
                 GameServer.Database.AddObject(dbStep);
-                GameObject.AddDataQuestToCache(new Quest_TW_AbolishmentOfSacrifice(dbQuest));
+                GameObject.AddDataQuestToCache(dbQuest, typeof(Quest_TW_AbolishmentOfSacrifice));
 
                 log.Info($"{uuid} initialized in database.");
             }
@@ -510,7 +509,6 @@ namespace Blackthorn.GS
             }
             catch (System.Exception ex)
             {
-                Console.WriteLine($"ERROR killing filidhs: {ex.Message}");
             }
         }
 
@@ -740,7 +738,7 @@ namespace Blackthorn.GS
                 if (existingQuest != null)
                 {
                     if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == Quest_TW_AbolishmentOfSacrifice.uuid) == false)
-                        GameObject.AddDataQuestToCache(new Quest_TW_AbolishmentOfSacrifice(existingQuest));
+                        GameObject.AddDataQuestToCache(existingQuest, typeof(Quest_TW_AbolishmentOfSacrifice));
                     return;
                 }
 
@@ -782,7 +780,7 @@ namespace Blackthorn.GS
                 };
 
                 GameServer.Database.AddObject(dbStep);
-                GameObject.AddDataQuestToCache(new Quest_TW_AbolishmentOfSacrifice(dbQuest));
+                GameObject.AddDataQuestToCache(dbQuest, typeof(Quest_TW_AbolishmentOfSacrifice));
             }
             catch (Exception ex)
             {

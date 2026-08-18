@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Blackthorn.GS;
 using DOL.GS.Commands;
 using DOL.GS.Keeps;
 
@@ -138,6 +139,26 @@ namespace DOL.GS.PacketHandler
             }
         }
 
+        public override void SendWarmapBonuses()
+		{
+			GamePlayer player = m_gameClient.Player;
+			if (player == null)
+				return;
+
+			eRealm darknessFallsOwner = NPCArea_ZonePoint_DF.DarknessFallOwner;
+			int realmKeeps = GameServer.KeepManager.GetKeepCountByRealm(player.Realm);
+			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.WarmapBonuses)))
+			{
+				pak.WriteByte((byte)realmKeeps);
+				byte relics = (byte)((RelicMgr.GetRelicCount(player.Realm, eRelicType.Magic) << 4) | RelicMgr.GetRelicCount(player.Realm, eRelicType.Strength));
+				pak.WriteByte(relics);
+				pak.WriteByte((byte)darknessFallsOwner);
+				pak.WriteByte((byte)0); // unused on BT (RealmTowers)
+				pak.WriteByte((byte)0); // unused on BT (OwnerDFTowers)
+				SendTCP(pak);
+			}
+		}
+
         public override void SendWarmapUpdate(ICollection<IGameKeep> list)
 		{
 			if (m_gameClient.Player == null) return;
@@ -162,7 +183,7 @@ namespace DOL.GS.PacketHandler
 				// Grallarhorn Faste = 1 << 7
 				// Dun Lamfhota      = 1 << 9
 				// Dun Dagda         = 1 << 11
-				pak.WriteShort(0);
+				pak.WriteShort(RelicGateMgr.GetTempleFlameMask());
 
 				pak.WriteByte((byte)KeepCount);
 				pak.WriteByte((byte)TowerCount);
@@ -285,7 +306,8 @@ namespace DOL.GS.PacketHandler
 					{
 						flag |= (byte)eRealmWarmapKeepFlags.Teleportable;
 					}
-					else
+                    // [BT] Players cannot teleport to keeps
+					/*else
 					{
 						if (GameServer.KeepManager.FrontierRegionsList.Contains(m_gameClient.Player.CurrentRegionID) && m_gameClient.Player.Realm == keep.Realm)
 						{
@@ -294,11 +316,11 @@ namespace DOL.GS.PacketHandler
 							{
 								if (theKeep.OwnsAllTowers && !theKeep.InCombat)
 								{
-									flag |= (byte)eRealmWarmapKeepFlags.Teleportable;
+									flag |= (byte)eRealmWarmapKeepFlags.    ;
 								}
 							}
 						}
-					}
+					}*/
 
 					if (keep.InCombat)
 					{

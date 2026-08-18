@@ -38,9 +38,9 @@ namespace DOL.GS.ServerRules
 			if (player.Client.IsPlaying == false) return;
 
 			if (player.Level < m_safetyLevel && player.SafetyFlag)
-				player.Out.SendMessage("Your temporary invulnerability timer has expired, but your /safety flag is still on.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Your temporary PvP invulnerability timer has expired, but your /safety flag is still on.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			else
-				player.Out.SendMessage("Your temporary invulnerability timer has expired.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Your temporary PvP invulnerability timer has expired.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 			return;
 		}
@@ -359,16 +359,19 @@ namespace DOL.GS.ServerRules
 
 		public override bool IsAllowedToGroup(GamePlayer source, GamePlayer target, bool quiet)
 		{
-			return true;
+			return CharacterModeRules.CanInteract(source, target, quiet);
 		}
 
 		public override bool IsAllowedToJoinGuild(GamePlayer source, Guild guild)
 		{
-			return true;
+			return CharacterModeRules.CanUseGuildSystems(source);
 		}
 
 		public override bool IsAllowedToTrade(GameLiving source, GameLiving target, bool quiet)
 		{
+			if (source is GamePlayer sourcePlayer && target is GamePlayer targetPlayer)
+				return CharacterModeRules.CanInteract(sourcePlayer, targetPlayer, quiet);
+
 			return true;
 		}
 

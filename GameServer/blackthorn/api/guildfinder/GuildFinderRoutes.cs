@@ -8,6 +8,7 @@ using DOL.GS.API;
 using DOL.GS.API.Routes;
 using DOL.GS.Scripts;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 
@@ -18,12 +19,16 @@ namespace DOL.GS
 		internal const string OpenAccess = "Open";
 		internal const string PrivateAccess = "Private";
 
+		internal static readonly string[] RvrStyles = { "Small Man", "8v8", "Zerg", "All" };
+		internal static readonly string[] Timezones = { "NA", "EU", "Asia" };
+		internal static readonly string[] Archetypes = { "Tank", "Support", "Caster", "Stealther", "All" };
+
 		internal static GuildFinderListingDto ToDto(DbGuildFinderListing listing, string accountName)
 		{
 			var guild = GuildMgr.GetGuildByGuildID(listing.GuildId);
 			var members = DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("GuildID").IsEqualTo(listing.GuildId));
 			var pendingApplications = StartDbCache.GetPendingGuildFinderApplications(listing.GuildId);
-			var leaderCharacter = DOLDB<DbCoreCharacter>.FindObjectByKey(listing.LeaderCharacterId);
+			var leaderCharacter = BTUtils.GetPlayer(listing.LeaderCharacterId);
 			var isOwnGuild = leaderCharacter?.AccountName == accountName;
 			var hasApplied = pendingApplications.Any(a => a.AccountName == accountName);
 
@@ -39,6 +44,11 @@ namespace DOL.GS
 				emblemTone = GetEmblemTone((int)(guild?.Realm ?? (eRealm)0)),
 				bio = listing.Bio,
 				tags = SplitTags(listing.Tags),
+				rvrStyle = listing.RvrStyle,
+				timezone = listing.Timezone,
+				archetype = listing.Archetype,
+				createdAt = new DateTimeOffset(listing.CreatedAt, TimeSpan.Zero).ToUnixTimeSeconds(),
+				updatedAt = new DateTimeOffset(listing.UpdatedAt, TimeSpan.Zero).ToUnixTimeSeconds(),
 				isOwnGuild = isOwnGuild,
 				hasApplied = hasApplied,
 				pendingApplicants = isOwnGuild
@@ -49,7 +59,7 @@ namespace DOL.GS
 
 		internal static GuildFinderApplicantDto ToApplicantDto(DbGuildFinderApplication application)
 		{
-			var character = DOLDB<DbCoreCharacter>.FindObjectByKey(application.CharacterId);
+			var character = BTUtils.GetPlayer(application.CharacterId);
 			return new GuildFinderApplicantDto
 			{
 				id = application.ObjectId,
@@ -127,6 +137,24 @@ namespace DOL.GS
 				: OpenAccess;
 		}
 
+		internal static string NormalizeRvrStyle(string rvrStyle)
+		{
+			return RvrStyles.FirstOrDefault(style => string.Equals(style, rvrStyle, StringComparison.OrdinalIgnoreCase))
+				?? "All";
+		}
+
+		internal static string NormalizeTimezone(string timezone)
+		{
+			return Timezones.FirstOrDefault(tz => string.Equals(tz, timezone, StringComparison.OrdinalIgnoreCase))
+				?? "NA";
+		}
+
+		internal static string NormalizeArchetype(string archetype)
+		{
+			return Archetypes.FirstOrDefault(a => string.Equals(a, archetype, StringComparison.OrdinalIgnoreCase))
+				?? "All";
+		}
+
 		internal static async Task<T> ReadDto<T>(HttpContext c)
 		{
 			using var reader = new StreamReader(c.Request.Body);
@@ -199,7 +227,7 @@ namespace DOL.GS
 			GameLoopService.Instance.Post(static state =>
 			{
 				var (player, accountName, dto, completionSource) = state;
-				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
+				var character = BTUtils.GetPlayer(dto.characterId);
 				if (character == null || character.AccountName != accountName)
 				{
 					completionSource.SetResult(new { success = false, error = "Character not found" });
@@ -220,7 +248,8 @@ namespace DOL.GS
 					{
 						GuildId = guild.GuildID,
 						GuildName = guild.Name,
-						CreatedAt = now
+						CreatedAt = now,
+						AllowAdd = true
 					};
 				}
 
@@ -230,14 +259,14 @@ namespace DOL.GS
 				listing.Bio = dto.bio.Trim();
 				listing.Access = GuildFinderApi.NormalizeAccess(dto.access);
 				listing.Tags = GuildFinderApi.NormalizeTags(dto.tags);
+				listing.RvrStyle = GuildFinderApi.NormalizeRvrStyle(dto.rvrStyle);
+				listing.Timezone = GuildFinderApi.NormalizeTimezone(dto.timezone);
+				listing.Archetype = GuildFinderApi.NormalizeArchetype(dto.archetype);
 				listing.UpdatedAt = now;
-				if (string.IsNullOrEmpty(listing.ObjectId))
+				if (!GuildFinderListingPersistence.Save(listing))
 				{
-					GameServer.Database.AddObject(listing);
-				}
-				else
-				{
-					GameServer.Database.SaveObject(listing);
+					completionSource.SetResult(new { success = false, error = "Could not save the guild listing" });
+					return;
 				}
 				StartDbCache.AddOrUpdateGuildFinderListing(listing);
 
@@ -275,7 +304,7 @@ namespace DOL.GS
 			{
 				var (accountName, dto, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(dto.guildId);
-				var leader = listing == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(listing.LeaderCharacterId);
+				var leader = listing == null ? null : BTUtils.GetPlayer(listing.LeaderCharacterId);
 				if (listing == null || leader?.AccountName != accountName)
 				{
 					completionSource.SetResult(new { success = false, error = "You are not the leader of this guild listing" });
@@ -323,7 +352,7 @@ namespace DOL.GS
 				var (player, accountName, dto, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(dto.guildId);
 				var guild = GuildMgr.GetGuildByGuildID(dto.guildId);
-				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
+				var character = BTUtils.GetPlayer(dto.characterId);
 				if (listing == null || guild == null || listing.Access != GuildFinderApi.OpenAccess)
 				{
 					completionSource.SetResult(new { success = false, error = "Guild is not open to all" });
@@ -372,7 +401,7 @@ namespace DOL.GS
 			{
 				var (accountName, dto, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(dto.guildId);
-				var character = DOLDB<DbCoreCharacter>.FindObjectByKey(dto.characterId);
+				var character = BTUtils.GetPlayer(dto.characterId);
 				if (listing == null || listing.Access != GuildFinderApi.PrivateAccess)
 				{
 					completionSource.SetResult(new { success = false, error = "Guild is not private" });
@@ -403,6 +432,7 @@ namespace DOL.GS
 				};
 				GameServer.Database.AddObject(application);
 				StartDbCache.AddOrUpdateGuildFinderApplication(application);
+				GuildApplicationNotificationService.NotifyGuildOfApplication(listing, application);
 
 				completionSource.SetResult(new { success = true, applicationId = application.ObjectId });
 			}, (AccountName, dto, completionSource));
@@ -434,7 +464,7 @@ namespace DOL.GS
 			{
 				var (player, accountName, dto, completionSource) = state;
 				var listing = StartDbCache.GetGuildFinderListing(dto.guildId);
-				var leader = listing == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(listing.LeaderCharacterId);
+				var leader = listing == null ? null : BTUtils.GetPlayer(listing.LeaderCharacterId);
 				if (listing == null || leader?.AccountName != accountName)
 				{
 					completionSource.SetResult(new { success = false, error = "You are not the leader of this guild listing" });
@@ -443,7 +473,7 @@ namespace DOL.GS
 
 				var application = StartDbCache.GetGuildFinderApplication(dto.applicationId);
 				var guild = GuildMgr.GetGuildByGuildID(dto.guildId);
-				var character = application == null ? null : DOLDB<DbCoreCharacter>.FindObjectByKey(application.CharacterId);
+				var character = application == null ? null : BTUtils.GetPlayer(application.CharacterId);
 				if (application == null || guild == null || character == null || !application.IsPending)
 				{
 					completionSource.SetResult(new { success = false, error = "Application not found" });
@@ -487,6 +517,11 @@ namespace DOL.GS
 		public string emblemTone { get; set; }
 		public string bio { get; set; }
 		public List<string> tags { get; set; }
+		public string rvrStyle { get; set; }
+		public string timezone { get; set; }
+		public string archetype { get; set; }
+		public long createdAt { get; set; }
+		public long updatedAt { get; set; }
 		public bool isOwnGuild { get; set; }
 		public bool hasApplied { get; set; }
 		public List<GuildFinderApplicantDto> pendingApplicants { get; set; }
@@ -507,6 +542,9 @@ namespace DOL.GS
 		public string access { get; set; }
 		public string bio { get; set; }
 		public List<string> tags { get; set; }
+		public string rvrStyle { get; set; }
+		public string timezone { get; set; }
+		public string archetype { get; set; }
 	}
 
 	public class GuildFinderRemoveListingDto

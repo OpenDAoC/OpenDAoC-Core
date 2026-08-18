@@ -15,7 +15,6 @@ using DOL.Timing;
 using log4net;
 using System;
 using System.Buffers;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -73,14 +72,6 @@ namespace DOL.AI.Brain
     public class StandardMobBrain : APlayerVicinityBrain, IOldAggressiveBrain
     {
         public const int MAX_AGGRO_DISTANCE = 3600;
-        public const int MAX_AGGRO_LIST_DISTANCE = 6000;
-        public const int FORCE_RETURN_WHEN_NOT_DAMAGED_FOR = 30_000;
-        public const int FORCED_RETURN_IMMUNITY_DURATION = 30_000;
-
-      
-        // Effective aggro reduction is calculated using an exponential decay function, starting from the distance threshold. A reduction of 2/3rd is ensured at 1500.
-        private const int EFFECTIVE_AGGRO_DISTANCE_THRESHOLD = 250; // Should be higher than players' melee range.
-        private static readonly double EFFECTIVE_AGGRO_EXPONENT = Math.Log(1 / 3.0) / (1500 - EFFECTIVE_AGGRO_DISTANCE_THRESHOLD);
 
         // Used for AmbientBehaviour "Seeing" - maintains a list of GamePlayer in range
         public List<GamePlayer> PlayersSeen = new();
@@ -100,6 +91,7 @@ namespace DOL.AI.Brain
             FSM.Add(new StandardMobState_ATTACKING_TOWN(this));
             FSM.Add(new StandardMobState_TOWN_DEFENSE(this));
             _aggroLosCheckListener = new(this);
+            _aggroTable = BuildAggroTable();
         }
 
         /// <summary>
@@ -116,29 +108,27 @@ namespace DOL.AI.Brain
             if (!base.Stop())
                 return false;
 
-            EndForcedReturnToSpawn();
             ClearAggroList();
             return true;
         }
 
-        public override void KillFSM()
-        {
-            FSM.KillFSM();
-        }
-
         #region AI
 
+        protected const int MAX_PLAYER_AGGRO_LOS_CHECK_PER_TICK = 5;
+        protected const int MAX_NPC_AGGRO_LOS_CHECK_PER_TICK = 3;
+        protected int _playerAggroLosChecksThisTick;
+        protected int _npcAggroLosChecksThisTick;
+        protected int _playerAggroIndex;
+        protected int _npcAggroIndex;
+
+        // [BT]
         long m_nextTownCraftPromptTick = 0;
         long m_totalThinks = 0;
+
         public override void Think()
         {
             m_totalThinks += 1;
 
-            if (_wasMezzed && !Body.IsMezzed)
-                _lastDamagedTick = GameLoop.GameLoopTime;
-
-            _wasMezzed = Body.IsMezzed;
-            UpdateForcedReturnImmunity();
             FSM.Think();
             ThinkTownCraftPrompt();
 
@@ -157,9 +147,9 @@ namespace DOL.AI.Brain
                 foreach (GamePlayer player in this.Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE * 8))
                 {
                     if (player.CurrentZone.ID != this.Body.CurrentZone.ID) continue;
-                    var conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(this.Body));
-                    if (conDifference <= ConColor.GREEN) continue;
-                    if (conDifference >= ConColor.PURPLE) continue;
+                    var conDifference = CharacterConLevelGrid.GetConColor(player.GetConLevel(this.Body));
+                    if (conDifference <= ConColor.Green) continue;
+                    if (conDifference >= ConColor.Purple) continue;
 
                     var tempPropKey = $"echoshout_{Body.Name}";
                     long lastShoutKey = player.TempProperties.GetProperty<long>(tempPropKey);
@@ -173,60 +163,7 @@ namespace DOL.AI.Brain
                 }
             } */
 
-            if (this.Body.QuestsPartOf.Count > 0 && m_totalThinks % 2 == 0)
-            {
-                foreach (BTPlayer player in Body.GetPlayersInRadius(3000))
-                {
-                    if (player.Level == 50) continue;
-
-                    var conDifference = ConLevels.GetConColor(player.GetCharacterConLevel(this.Body));
-                    if (conDifference >= ConColor.GREEN && (conDifference < ConColor.PURPLE || player.Group != null))
-                    {
-                        foreach (DQRewardQ questTemplate in this.Body.QuestsPartOf)
-                        {
-                            if (!questTemplate.IsActive) continue;
-                            if (!(questTemplate is AreaQuest)) continue;
-                            var tempPropKey = $"objectivee_{questTemplate.Name}";
-
-                            DQRewardQ existingQuest = player.QuestList.Keys
-                                .OfType<DQRewardQ>()
-                                .FirstOrDefault(q => DQRewardQ.IsSameQuestIdentity(q, questTemplate));
-
-                            if (existingQuest is AreaQuest existingAreaQuest)
-                            {
-                                continue;
-                            }
-
-                            if (!questTemplate.CheckQuestQualification(this.Body, player))
-                            {
-                                continue;
-                            }
-                            long lastMessageTime = player.TempProperties.GetProperty<long>(tempPropKey);
-                            if ((lastMessageTime == 0 || GameLoop.GameLoopTime - lastMessageTime > 1000 * 60 * 30))
-                            {
-                                ushort heading = player.GetHeading(this.Body);
-                                //string msg = $"Nearby Quest: {questTemplate.Name}, to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
-                                string msg = $"Nearby Quest Objective: {conDifference.ToString().ToLower()} {this.Body.Name} - to the {EchoService.Instance.GetDirectionFromHeading(heading)}.";
-                                if (!ZoneTaskGen.TryReserveObjectiveAlert(player))
-                                {
-                                    continue;
-                                }
-
-                                player.Out.SendMessage(msg, eChatType.CT_Broadcast, eChatLoc.CL_ChatWindow);
-                                player.TempProperties.SetProperty(tempPropKey, GameLoop.GameLoopTime);
-                            }
-                        }
-                    }
-                }
-            }
-
-            //NPCs should tell players where nearby quest objectives are
-
-
-            if (m_totalThinks % 2 == 0)
-            {
-                ZoneTaskGen.SendNPCDialog(this.Body);
-            }
+            // Quest objective alerts are sent when the NPC is added to a player's object cache.
             #endregion Blackthorn Stuff
         }
 
@@ -246,16 +183,22 @@ namespace DOL.AI.Brain
 
             m_nextTownCraftPromptTick = GameLoop.GameLoopTime + GameNPC.TownCraftPromptInterval;
 
-            if (!Body.IsAlive)
-                return;
+			if (!Body.IsAlive)
+				return;
 
-            foreach (GamePlayer player in Body.GetPlayersInRadius(GameNPC.TownCraftPromptRange))
-                Body.TrySendTownCraftPromptTo(player);
-        }
+			if (!Body.HasTownCraftPromptNeed())
+				return;
+
+			foreach (GamePlayer player in Body.GetPlayersInRadius(GameNPC.TownCraftPromptRange))
+				Body.TrySendTownCraftPromptTo(player);
+		}
 
         public virtual bool CheckProximityAggro()
         {
             FireAmbientSentence();
+
+            _playerAggroLosChecksThisTick = 0;
+            _npcAggroLosChecksThisTick = 0;
 
             // Check aggro only if our aggro list is empty and we're not in combat.
             if (AggroLevel > 0 && AggroRange > 0 && Body.CurrentSpellHandler == null && !HasAggro && !_aggroLosCheckListener.HasPendingLosChecks)
@@ -375,7 +318,7 @@ namespace DOL.AI.Brain
             if (target == null)
                 return false;
 
-            ForceAddToAggroList(target, 10000);
+            AddToAggroList(target, 10000, true);
             return true;
         }
 
@@ -392,13 +335,8 @@ namespace DOL.AI.Brain
                 if (friendly.Brain is not StandardMobBrain friendlyBrain || !friendlyBrain.HasAggro)
                     continue;
 
-                foreach (OrderedAggroListElement aggroEntry in friendlyBrain.GetOrderedAggroList())
+                foreach (GameLiving target in friendlyBrain.GetOrderedAggroList())
                 {
-                    if (aggroEntry == null)
-                        continue;
-
-                    GameLiving target = aggroEntry.Living;
-
                     if (!IsValidTownDefenseTarget(target))
                         continue;
 
@@ -462,7 +400,7 @@ namespace DOL.AI.Brain
 
             if (target != null)
             {
-                ForceAddToAggroList(target, 10000);
+                AddToAggroList(target, 10000, true);
                 return true;
             }
 
@@ -510,14 +448,10 @@ namespace DOL.AI.Brain
 
             return true;
         }
-         
 
-        /// <summary>
-        /// Check for aggro against players
-        /// </summary>
         protected virtual void CheckPlayerAggro()
         {
-            foreach (GamePlayer player in Body.GetPlayersInRadius((ushort) AggroRange))
+            foreach (var player in BuildPlayerAggroCandidateLoop())
             {
                 if (player.IsStealthed)
                     continue;
@@ -532,23 +466,23 @@ namespace DOL.AI.Brain
                     continue;
 
                 if (Properties.CHECK_LOS_BEFORE_AGGRO)
-                    SendAggroLosCheck(player, player);
+                    SendPlayerAggroLosCheck(player, player);
                 else
-                {
                     AddToAggroList(player);
-                    return;
-                }
 
                 // We don't know if the LoS check will be positive, so we have to ask other players
             }
         }
 
-        /// <summary>
-        /// Check for aggro against close NPCs
-        /// </summary>
+        protected AggroCandidateLoop<GamePlayer> BuildPlayerAggroCandidateLoop()
+        {
+            var players = Body.GetPlayersInRadius((ushort) AggroRange);
+            return new(players, MAX_PLAYER_AGGRO_LOS_CHECK_PER_TICK, ref _playerAggroLosChecksThisTick, ref _playerAggroIndex);
+        }
+
         protected virtual void CheckNpcAggro()
         {
-            foreach (GameNPC npc in Body.GetNPCsInRadius((ushort) AggroRange))
+            foreach (var npc in BuildNpcAggroCandidateLoop())
             {
                 if (!CanAggroTarget(npc))
                     continue;
@@ -565,12 +499,12 @@ namespace DOL.AI.Brain
                     // Check LoS if either the target or the current mob is a pet
                     if (npc.Brain is ControlledMobBrain theirControlledNpcBrain && theirControlledNpcBrain.GetPlayerOwner() is GamePlayer theirOwner)
                     {
-                        SendAggroLosCheck(theirOwner, npc);
+                        SendNpcAggroLosCheck(theirOwner, npc);
                         continue;
                     }
                     else if (this is ControlledMobBrain ourControlledNpcBrain && ourControlledNpcBrain.GetPlayerOwner() is GamePlayer ourOwner)
                     {
-                        SendAggroLosCheck(ourOwner, npc);
+                        SendNpcAggroLosCheck(ourOwner, npc);
                         continue;
                     }
                 }
@@ -580,10 +514,30 @@ namespace DOL.AI.Brain
             }
         }
 
-        protected void SendAggroLosCheck(GamePlayer losChecker, GameObject target)
+        protected AggroCandidateLoop<GameNPC> BuildNpcAggroCandidateLoop()
         {
-            if (losChecker.Out.SendLosCheckRequest(Body, target, _aggroLosCheckListener))
-                _aggroLosCheckListener.OnLosCheckStarted();
+            var npcs = Body.GetNPCsInRadius((ushort) AggroRange);
+            return new(npcs, MAX_NPC_AGGRO_LOS_CHECK_PER_TICK, ref _npcAggroLosChecksThisTick, ref _npcAggroIndex);
+        }
+
+        private void SendAggroLosCheck(GamePlayer losChecker, GameLiving target)
+        {
+            if (!losChecker.Out.SendLosCheckRequest(Body, target, _aggroLosCheckListener))
+                return;
+
+            _aggroLosCheckListener.OnLosCheckStarted();
+        }
+
+        protected void SendPlayerAggroLosCheck(GamePlayer losChecker, GamePlayer target)
+        {
+            SendAggroLosCheck(losChecker, target);
+            _playerAggroLosChecksThisTick++;
+        }
+
+        protected void SendNpcAggroLosCheck(GamePlayer losChecker, GameNPC target)
+        {
+            SendAggroLosCheck(losChecker, target);
+            _npcAggroLosChecksThisTick++;
         }
 
         public virtual void FireAmbientSentence()
@@ -683,63 +637,59 @@ namespace DOL.AI.Brain
             }
         }
 
-        private ConcurrentDictionary<GameLiving, AggroAmount> _tempAggroList;
-        protected ConcurrentDictionary<GameLiving, AggroAmount> AggroList { get; private set; } = new();
-        protected List<OrderedAggroListElement> OrderedAggroList { get; private set; } = new();
-        protected readonly Lock _orderedAggroListLock = new();
-        public GameLiving LastHighestThreatInAttackRange { get; private set; }
-        private long _aggroStartTick;
-        private long _lastDamagedTick;
-        private long _forcedReturnImmunityEndTick;
-        private bool _isForcedReturningToSpawn;
-        private bool _wasMezzed;
+        private readonly AggroTable _aggroTable;
 
-        public class AggroAmount
+        public bool HasAggro => !_aggroTable.IsEmpty();
+        public GameLiving LastHighestThreatInAttackRange => _aggroTable.LastHighestThreatInAttackRange;
+
+        protected virtual AggroTable BuildAggroTable()
         {
-            public AggroAmount(long baseAggro = 0)
-            {
-                Base = baseAggro;
-            }
-
-            public long Base { get; set; }
-            public long Effective { get; set; }
+            return new(new ThreatStrategy(this));
         }
 
-        /// <summary>
-        /// Checks whether living has someone on its aggrolist
-        /// </summary>
-        public virtual bool HasAggro => !AggroList.IsEmpty;
-
-        /// <summary>
-        /// Add aggro table of this brain to that of another living.
-        /// </summary>
         public void AddAggroListTo(StandardMobBrain brain)
         {
-            if (!brain.Body.IsAlive)
-                return;
-
-            foreach (var pair in AggroList)
-                brain.AddToAggroList(pair.Key, pair.Value.Base);
+            _aggroTable.AddTo(brain._aggroTable);
         }
 
-        public virtual void AddToAggroList(GameLiving living, long aggroAmount = 0)
+        /// <summary>
+        /// Share our aggro table with every nearby idle NPC sharing the given package ID.
+        /// </summary>
+        /// <returns>The number of friends newly added.</returns>
+        public int PullFriends(string packageId, ushort radius = 1500)
         {
-            if (Body.IsConfused || !Body.IsAlive || living == null)
-                return;
-
-            ForceAddToAggroList(living, aggroAmount);
+            return PullFriends(npc => npc.PackageID == packageId, radius);
         }
 
-        public void ForceAddToAggroList(GameLiving living, long aggroAmount = 0)
+        /// <summary>
+        /// Share our aggro table with every nearby idle NPC matching the given filter.
+        /// </summary>
+        /// <returns>The number of friends newly added.</returns>
+        public int PullFriends(Predicate<GameNPC> filter, ushort radius = 1500)
         {
-            if (IsUnderForcedReturnImmunity)
+            if (!HasAggro || Body.TargetObject == null)
+                return 0;
+
+            int addedCount = 0;
+
+            foreach (GameNPC npc in Body.GetNPCsInRadius(radius))
+            {
+                if (npc.IsAlive && npc != Body && filter(npc) && npc.Brain is StandardMobBrain friend && !friend.HasAggro)
+                {
+                    AddAggroListTo(friend);
+                    addedCount++;
+                }
+            }
+
+            return addedCount;
+        }
+
+        public virtual void AddToAggroList(GameLiving living, long aggroAmount = 0, bool ignoreConfusion = false)
+        {
+            if (living == null || !living.IsAlive || !Body.IsAlive)
                 return;
 
-            if (living is GamePlayer pl && pl.IsRiding && pl.Steed is GameTaxi)
-                return;
-
-            if (living is GameNPC npc && npc.Brain is ControlledMobBrain controlledBrain &&
-                controlledBrain.GetPlayerOwner() is GamePlayer owner && owner.IsRiding && owner.Steed is GameTaxi)
+            if (!ignoreConfusion && Body.IsConfused)
                 return;
 
             if (aggroAmount > 0)
@@ -770,91 +720,66 @@ namespace DOL.AI.Brain
 
                         if (protectSource is GamePlayer playerProtectSource)
                         {
-                            playerProtectSource.Out.SendMessage(LanguageMgr.GetTranslation(playerProtectSource.Client.Account.Language, "AI.Brain.StandardMobBrain.YouProtDist", living.GetName(0, false),
-                                Body.GetName(0, false, playerProtectSource.Client.Account.Language, Body)), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                            string message = LanguageMgr.GetTranslation(
+                                playerProtectSource.Client.Account.Language,
+                                "AI.Brain.StandardMobBrain.YouProtDist",
+                                living.GetName(0, false),
+                                Body.GetName(0, false, playerProtectSource.Client.Account.Language, Body));
+                            playerProtectSource.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         }
 
-                        AggroList.AddOrUpdate(protectSource, Add, Update, protectAmount);
+                        _aggroTable.AddOrUpdate(protectSource, protectAmount);
                     }
                 }
             }
 
-            AggroList.AddOrUpdate(living, Add, Update, aggroAmount);
-
-            // Change state and reschedule the next think tick to improve responsiveness.
-            if (FSM.GetCurrentState() != FSM.GetState(eFSMStateType.AGGRO) && HasAggro)
+            // Reschedule the next think tick to improve responsiveness if this was a pull.
+            if (_aggroTable.AddOrUpdate(living, aggroAmount) is AggroTable.AddResult.First)
             {
                 FSM.SetCurrentState(eFSMStateType.AGGRO);
                 NextThinkTick = GameLoop.GameLoopTime;
             }
-
-            static AggroAmount Add(GameLiving key, long arg)
-            {
-                // Always add at least 1 if the key is not present to ensure the NPC goes to the puller and not a group member.
-                // It's still technically possible for two group members to pull at the exact same time, but this should be fine.
-                return new(Math.Max(1, arg));
-            }
-
-            static AggroAmount Update(GameLiving key, AggroAmount oldValue, long arg)
-            {
-                oldValue.Base = Math.Max(0, oldValue.Base + arg);
-                return oldValue;
-            }
-
-            /*
-            if (HasAggro && FSM.GetCurrentState().StateType != eFSMStateType.AGGRO)
-            {
-                FSM.SetCurrentState(eFSMStateType.AGGRO);
-                FSM.Think();
-            }*/
         }
 
-        public virtual void RemoveFromAggroList(GameLiving living)
+        public virtual bool RemoveFromAggroList(GameLiving living)
         {
-            AggroList.TryRemove(living, out _);
+            return _aggroTable.Remove(living);
         }
 
-        public List<OrderedAggroListElement> GetOrderedAggroList()
+        public virtual bool IsInAggroList(GameLiving living)
         {
-            // Potentially slow, so we cache the result.
-            lock (_orderedAggroListLock)
-            {
-                if (OrderedAggroList.Count == 0)
-                    OrderedAggroList = AggroList.OrderByDescending(x => x.Value.Effective).Select(x => new OrderedAggroListElement(x.Key, x.Value.Effective)).ToList();
+            return _aggroTable.IsIn(living);
+        }
 
-                return OrderedAggroList.ToList();
-            }
+        public List<GameLiving> GetUnorderedAggroList(int skip = 0, int take = int.MaxValue)
+        {
+            return _aggroTable.GetUnordered(skip, take);
+        }
+
+        public List<GameLiving> GetOrderedAggroList(int skip = 0, int take = int.MaxValue)
+        {
+            return _aggroTable.GetOrdered(skip, take);
+        }
+
+        public List<(GameLiving, long)> GetAggroListDebug()
+        {
+            return _aggroTable.GetDebug();
         }
 
         public long GetBaseAggroAmount(GameLiving living)
         {
-            return AggroList.TryGetValue(living, out AggroAmount aggroAmount) ? aggroAmount.Base : 0;
-        }
-
-        public bool HasAggroOn(GameLiving living)
-        {
-            return AggroList.ContainsKey(living);
+            return _aggroTable.GetBaseAggroAmount(living);
         }
 
         public bool SetTemporaryAggroList()
         {
-            if (_tempAggroList != null)
-                return false;
-
-            _tempAggroList = AggroList;
-            AggroList = new();
-            return true;
+            return _aggroTable.SetTemporaryAggroTable();
         }
 
         public bool UnsetTemporaryAggroList()
         {
-            // Keep the current aggro list if the previous one is empty.
-            // This can happen when amnesia is used during confusion.
-            if (_tempAggroList == null || _tempAggroList.IsEmpty)
+            if (!_aggroTable.UnsetTemporaryAggroTable())
                 return false;
-
-            AggroList = _tempAggroList;
-            _tempAggroList = null;
 
             if (HasAggro)
             {
@@ -867,21 +792,12 @@ namespace DOL.AI.Brain
             return true;
         }
 
-        /// <summary>
-        /// Remove all livings from the aggrolist.
-        /// </summary>
         public virtual void ClearAggroList()
         {
             CanBaf = true; // Mobs that drop out of combat can BAF again.
-            AggroList.Clear();
-            _tempAggroList = null;
-
-            lock (_orderedAggroListLock)
-            {
-                OrderedAggroList.Clear();
-            }
-
-            LastHighestThreatInAttackRange = null;
+            _hasCalledForHelp = false;
+            _wasPulledByAoEDot = false;
+            _aggroTable.Clear();
         }
 
         /// <summary>
@@ -899,7 +815,6 @@ namespace DOL.AI.Brain
 
             if (Body.TargetObject == null)
             {
-                BringFriends(newTarget);
                 Body.FireAmbientSentence(GameNPC.eAmbientTrigger.aggroing, newTarget);
 
                 // Don't immediately cast instant harmful spells. It's annoying.
@@ -911,7 +826,7 @@ namespace DOL.AI.Brain
 
             if (CheckSpells(eCheckSpellType.Offensive))
                 Body.StopAttack();
-            else if (!Body.IsCasting)
+            else
                 Body.StartAttack(newTarget);
         }
 
@@ -966,107 +881,9 @@ namespace DOL.AI.Brain
             }
         }
 
-        protected virtual bool ShouldBeRemovedFromAggroList(GameLiving living)
-        {
-            if (IsAttackingTown &&
-                living is GameNPC npc &&
-                npc.Realm != eRealm.None &&
-                npc.IsAlive &&
-                npc.CurrentRegion == Body.CurrentRegion &&
-                TownInvasion?.Town != null &&
-                npc.IsWithinRadius(TownInvasion.Town, TownInvasion.TargetAggroRadius))
-            {
-                return false;
-            }
-
-            // Keep Necromancer shades so that we can attack them if their pets die.
-            return !living.IsAlive ||
-                   living.CurrentRegion != Body.CurrentRegion ||
-                   (!GameServer.ServerRules.IsAllowedToAttack(Body, living, true) && !living.effectListComponent.ContainsEffectForEffectType(eEffect.Shade));
-        }
-
-        protected virtual bool ShouldBeIgnoredFromAggroList(GameLiving living)
-        {
-            // [BT] Ignore stleathed players.
-            if (living.effectListComponent.ContainsEffectForEffectType(eEffect.Stealth))
-                return true;
-
-            // We're keeping shades in the aggro list so that mobs attack them after their pet dies, so they need to be filtered out here.
-            // We also keep entities outside MAX_AGGRO_LIST_DISTANCE in case they come back.
-            return living.effectListComponent.ContainsEffectForEffectType(eEffect.Shade) || !Body.IsWithinRadius(living, MAX_AGGRO_LIST_DISTANCE);
-        }
-
         protected virtual GameLiving CleanUpAggroListAndGetHighestModifiedThreat()
         {
-            // Clear cached ordered aggro list.
-            // It isn't built here because ordering all entities in the aggro list can be expensive, and we typically don't need it.
-            // It's built on demand, when `GetOrderedAggroList` is called.
-            OrderedAggroList.Clear();
-            int attackRange = Body.attackComponent.AttackRange;
-            GameLiving highestThreat = null;
-            KeyValuePair<GameLiving, AggroAmount> currentTarget = default;
-            long highestEffectiveAggro = -1; // Assumes that negative aggro amounts aren't allowed in the list.
-            long highestEffectiveAggroInAttackRange = -1; // Assumes that negative aggro amounts aren't allowed in the list.
-
-            foreach (var pair in AggroList)
-            {
-                GameLiving living = pair.Key;
-
-                if (Body.TargetObject == living)
-                    currentTarget = pair;
-
-                if (ShouldBeRemovedFromAggroList(living))
-                {
-                    AggroList.TryRemove(living, out _);
-                    continue;
-                }
-
-                if (ShouldBeIgnoredFromAggroList(living))
-                    continue;
-
-                // Livings further than `EFFECTIVE_AGGRO_AMOUNT_CALCULATION_DISTANCE_THRESHOLD` units away have a reduced effective aggro amount.
-                // Using `Math.Ceiling` helps differentiate between 0 and 1 base aggro amount.
-                AggroAmount aggroAmount = pair.Value;
-                double distance = Body.GetDistanceTo(living);
-                double distanceOverThreshold = distance - EFFECTIVE_AGGRO_DISTANCE_THRESHOLD;
-
-                if (distanceOverThreshold <= 0)
-                    aggroAmount.Effective = aggroAmount.Base;
-                else
-                    aggroAmount.Effective = (long) Math.Ceiling(aggroAmount.Base * Math.Exp(EFFECTIVE_AGGRO_EXPONENT * distanceOverThreshold));
-
-                if (aggroAmount.Effective > highestEffectiveAggroInAttackRange)
-                {
-                    if (distance <= attackRange)
-                    {
-                        highestEffectiveAggroInAttackRange = aggroAmount.Effective;
-                        LastHighestThreatInAttackRange = living;
-                    }
-
-                    if (aggroAmount.Effective > highestEffectiveAggro)
-                    {
-                        highestEffectiveAggro = aggroAmount.Effective;
-                        highestThreat = living;
-                    }
-                }
-            }
-
-            if (highestThreat != null)
-            {
-                // Don't change target if our new found highest threat has the same effective aggro.
-                // This helps with BAF code to make mobs actually go to their intended target.
-                if (currentTarget.Key != null && currentTarget.Key != highestThreat && currentTarget.Value.Effective >= highestEffectiveAggro)
-                    highestThreat = currentTarget.Key;
-            }
-            else
-            {
-                // The list seems to be full of shades. It could mean we added a shade to the aggro list instead of its pet.
-                // Ideally, this should never happen, but it currently can be caused by the way `AddToAggroList` propagates aggro to group members.
-                // When that happens, don't bother checking aggro amount and simply return the first pet in the list.
-                return AggroList.FirstOrDefault().Key?.ControlledBrain?.Body;
-            }
-
-            return highestThreat;
+            return _aggroTable.UpdateAndGetHighestThreat(Body.attackComponent.AttackRange);
         }
 
         /// <summary>
@@ -1079,9 +896,6 @@ namespace DOL.AI.Brain
 
         public virtual bool CanAggroTarget(GameLiving target)
         {
-            if (IsUnderForcedReturnImmunity)
-                return false;
-
             if (!GameServer.ServerRules.IsAllowedToAttack(Body, target, true))
                 return false;
 
@@ -1104,7 +918,7 @@ namespace DOL.AI.Brain
             if (Body.Faction != null)
             {
                 if (realTarget is GamePlayer realTargetPlayer)
-                    return Body.Faction.GetStandingToFaction(realTargetPlayer) is Faction.Standing.AGGRESIVE;
+                    return Body.Faction.GetStandingToFaction(realTargetPlayer) is Faction.Standing.Aggresive;
                 else if (realTarget is GameNPC realTargetNpc && Body.Faction.EnemyFactions.Contains(realTargetNpc.Faction))
                     return true;
             }
@@ -1115,76 +929,30 @@ namespace DOL.AI.Brain
 
         public virtual void OnAttackedByEnemy(AttackData ad)
         {
-            if (ad != null && ((ad.IsHit && ad.Damage + ad.CriticalDamage > 0) || (ad.CausesCombat && ad.IsSpellResisted)))
-                _lastDamagedTick = GameLoop.GameLoopTime;
+            // Once combat has started, intrinsically non-damaging spells should neither add
+            // threat nor refresh the combat timer. The AGGRO-state check also covers confusion,
+            // which temporarily replaces the visible aggro table while preserving the real one.
+            if (IsNonDamagingSpellAgainstEngagedMob(ad))
+                ad.CausesCombat = false;
 
-            if (IsUnderForcedReturnImmunity)
-                return;
+            if (ad.CausesCombat &&
+                ad.SpellHandler?.Spell is { Radius: > 0 } spell &&
+                spell.SpellType is eSpellType.DamageOverTime or eSpellType.DamageOverTimeNoVariance)
+            {
+                _wasPulledByAoEDot = true;
+            }
 
             ConvertAttackToAggroAmount(ad);
         }
 
         public void OnAggroStateEntered()
         {
-            _aggroStartTick = GameLoop.GameLoopTime;
-        }
+            _hasCalledForHelp = false;
 
-        public bool ShouldForceReturnToSpawnFromNoDamage()
-        {
-            //Npcs which have been damaged are exempt from this mechanic
-            if (Body.Health < Body.MaxHealth)
-            {
-                return false;
-            }
-            if (!_isForcedReturningToSpawn || !IsUnderForcedReturnImmunity)
-                RemoveForcedReturnWalkBackImmunityFlag();
+            GameLiving puller = CalculateNextAttackTarget();
 
-            if (!HasAggro || _isForcedReturningToSpawn || Body.IsMezzed)
-                return false;
-
-            long referenceTick = Math.Max(Math.Max(_aggroStartTick, _lastDamagedTick), Body.LastAttackTick);
-            return referenceTick > 0 && GameLoop.GameLoopTime - referenceTick >= FORCE_RETURN_WHEN_NOT_DAMAGED_FOR;
-        }
-
-        public void BeginForcedReturnToSpawn()
-        {
-            _isForcedReturningToSpawn = true;
-            _forcedReturnImmunityEndTick = GameLoop.GameLoopTime + FORCED_RETURN_IMMUNITY_DURATION;
-            ApplyForcedReturnWalkBackImmunityFlag();
-            Disengage();
-        }
-
-        public void EndForcedReturnToSpawn()
-        {
-            _isForcedReturningToSpawn = false;
-            _forcedReturnImmunityEndTick = 0;
-            RemoveForcedReturnWalkBackImmunityFlag();
-        }
-
-        public bool IsUnderForcedReturnImmunity => _isForcedReturningToSpawn && (Body.IsNearSpawn || GameLoop.GameLoopTime < _forcedReturnImmunityEndTick);
-
-        private void UpdateForcedReturnImmunity()
-        {
-            if (!_isForcedReturningToSpawn)
-            {
-                RemoveForcedReturnWalkBackImmunityFlag();
-                return;
-            }
-
-            if (IsUnderForcedReturnImmunity)
-                ApplyForcedReturnWalkBackImmunityFlag();
-            else
-                RemoveForcedReturnWalkBackImmunityFlag();
-        }
-
-        private void ApplyForcedReturnWalkBackImmunityFlag()
-        {
-            Body.IsImmuneWalkingBack = true;
-        }
-
-        private void RemoveForcedReturnWalkBackImmunityFlag()
-        {
-            Body.IsImmuneWalkingBack = false;
+            if (puller != null)
+                BringFriends(puller);
         }
 
         /// <summary>
@@ -1196,6 +964,11 @@ namespace DOL.AI.Brain
                 return;
 
             int damage = Math.Max(0, ad.Damage + ad.CriticalDamage);
+
+            // Explicit threat mechanics such as taunts add their aggro separately.
+            if (IsNonDamagingSpellAgainstEngagedMob(ad))
+                return;
+
             GameLiving attacker = ad.Attacker;
 
             if (attacker is GameNPC npcAttacker && npcAttacker.Brain is ControlledMobBrain controlledBrain)
@@ -1215,6 +988,18 @@ namespace DOL.AI.Brain
             PropagateAggroToGroupMembers(attacker);
         }
 
+        public bool ShouldIgnoreNonDamagingSpellForCombat(ISpellHandler spellHandler, int damage)
+        {
+            bool isEngaged = HasAggro || FSM.GetCurrentState() == FSM.GetState(eFSMStateType.AGGRO);
+            return isEngaged &&
+                   damage <= 0 &&
+                   spellHandler?.Spell.Damage == 0;
+        }
+
+        private bool IsNonDamagingSpellAgainstEngagedMob(AttackData ad) =>
+            ad.AttackType is AttackData.eAttackType.Spell &&
+            ShouldIgnoreNonDamagingSpellForCombat(ad.SpellHandler, ad.Damage + ad.CriticalDamage);
+
         private void PropagateAggroToGroupMembers(GameLiving attacker)
         {
             // Propagate aggro to group members and pets. This only applies to attacks, not to body pulling.
@@ -1233,9 +1018,7 @@ namespace DOL.AI.Brain
                         if (playerInGroup == attacker)
                             continue;
 
-                        if (!AggroList.ContainsKey(playerInGroup))
-                            AggroList.TryAdd(playerInGroup, new(0));
-
+                        _aggroTable.AddIfAbsent(playerInGroup, 0);
                         AddPetAndSubPetsToAggroList(playerInGroup);
                     }
                 }
@@ -1246,8 +1029,8 @@ namespace DOL.AI.Brain
                 // this prevents both receiving an aggro amount of 1 if the attack is a debuff for example, ensuring the NPC attacks the pet first.
                 GamePlayer owner = brain.GetPlayerOwner();
 
-                if (!AggroList.ContainsKey(owner))
-                    AggroList.TryAdd(owner, new(0));
+                if (owner != null)
+                    _aggroTable.AddIfAbsent(owner, 0);
             }
         }
 
@@ -1258,9 +1041,7 @@ namespace DOL.AI.Brain
             if (pet == null)
                 return;
 
-            if (!AggroList.ContainsKey(pet))
-                AggroList.TryAdd(pet, new(0));
-
+            _aggroTable.AddIfAbsent(pet, 0);
             IControlledBrain[] controlledBrains = pet.ControlledNpcList;
 
             if (controlledBrains == null)
@@ -1276,8 +1057,7 @@ namespace DOL.AI.Brain
                 if (subPet == null)
                     continue;
 
-                if (!AggroList.ContainsKey(subPet))
-                    AggroList.TryAdd(subPet, new(0));
+                _aggroTable.AddIfAbsent(subPet, 0);
             }
         }
 
@@ -1286,11 +1066,14 @@ namespace DOL.AI.Brain
         #region Bring a Friend
 
         private bool _canBaf = true;
+        private bool _hasCalledForHelp;
+        private bool _wasPulledByAoEDot;
 
         public int BafAddCount { get; private set; } // Used for experience bonus. Reset anytime `CanBaf` is modified.
         protected static ushort BAF_MIN_RADIUS => 450; // BaF radius for a solo player (assuming solo players are allowed to trigger BaF).
         protected static ushort BAF_EXTRA_RADIUS_PER_OTHER_PLAYER => 150; // Caps at 8 players.
         protected static double BAF_RADIUS_DUNGEON_MODIFIER => 0.5;
+        private const int BAF_CALL_MAX_DELAY = 10_000;
 
         public virtual bool CanBaf
         {
@@ -1305,17 +1088,46 @@ namespace DOL.AI.Brain
 
         protected virtual void BringFriends(GameLiving puller)
         {
-            // BaF only happens once.
-            if (!CanBaf)
+            // Both social mobs and callers bring friends when combat begins.
+            if (!CanBaf || Body.NPCTemplate?.BAF is not (eBAF.Social or eBAF.Call))
                 return;
 
-            // BaF only happens if the NPC has a faction, and if it was attacked (no BAF on body pull).
-            if (Body.Faction == null || Body.attackComponent.AttackerTracker.Count == 0)
+            TryBringFriends(puller, false);
+        }
+
+        internal void TryCallForHelp(ref long? callForHelpAt)
+        {
+            int callHealthPercent = Properties.BAF_CALL_HEALTH_PERCENT;
+
+            if (_hasCalledForHelp ||
+                Body.NPCTemplate?.BAF != eBAF.Call ||
+                callHealthPercent <= 0 ||
+                GameLoop.GameLoopTime - GameNPC.CHARMED_NOEXP_TIMEOUT < Body.TempProperties.GetProperty<long>(GameNPC.CHARMED_TICK_PROP))
             {
-                _canBaf = false;
                 return;
             }
 
+            if (Body.HealthPercent >= Math.Min(100, callHealthPercent))
+            {
+                callForHelpAt = null;
+                return;
+            }
+
+            callForHelpAt ??= GameLoop.GameLoopTime + Util.Random(0, BAF_CALL_MAX_DELAY);
+
+            if (!GameServiceUtils.ShouldTick(callForHelpAt.Value) || Body.IsCrowdControlled)
+                return;
+
+            GameLiving puller = Body.TargetObject as GameLiving ?? CalculateNextAttackTarget();
+
+            if (puller == null)
+                return;
+
+            TryBringFriends(puller, true);
+        }
+
+        private void TryBringFriends(GameLiving puller, bool isCallForHelp)
+        {
             GamePlayer playerPuller;
 
             // Only BAF on players and pets of players
@@ -1336,9 +1148,42 @@ namespace DOL.AI.Brain
                  return;
 
             _ = new ResetBafPropertyAction(playerPuller);
-            CanBaf = false; // Mobs only BAF once per fight.
+
+            if (isCallForHelp)
+            {
+                _hasCalledForHelp = true; // Consume the call before messaging or recruiting.
+
+                foreach (GamePlayer nearbyPlayer in Body.GetPlayersInRadius(WorldMgr.YELL_DISTANCE))
+                    nearbyPlayer.Out.SendMessage($"{Body.GetName(0, true, nearbyPlayer.Client.Account.Language, Body)} calls for help!", eChatType.CT_Say, eChatLoc.CL_ChatWindow);
+            }
+            else
+                CanBaf = false;
+
             int maxAdds = GetMaxAddsCountFromBaf(playerPuller, out List<GamePlayer> otherTargets, out int attackersCount);
+
+            // Area DoT pulls deliberately put nearby lower-level players at risk. Keep this
+            // separate from ordinary BAF targeting so direct AoE and normal pulls retain
+            // their existing group / battlegroup behavior.
+            if (_wasPulledByAoEDot)
+            {
+                List<GamePlayer> lowerLevelTargets = GetNearbyLowerLevelTargets(playerPuller);
+
+                if (lowerLevelTargets.Count > 0)
+                    otherTargets = lowerLevelTargets;
+            }
+
+            // Calls always recruit at least one friend.
+            if (isCallForHelp)
+                maxAdds = Math.Max(1, maxAdds);
+
+            // Discourage solo mass pulling by making an AoE DoT recruit at least two or three friends.
+            if (_wasPulledByAoEDot && attackersCount == 1)
+                maxAdds = Math.Max(Util.Random(2, 3), maxAdds);
+
             int bafRadius = BAF_MIN_RADIUS + (Math.Min(8, attackersCount) - 1) * BAF_EXTRA_RADIUS_PER_OTHER_PLAYER;
+
+            if (isCallForHelp)
+                bafRadius += 300;
 
             if (Body.CurrentZone.IsDungeon)
                 bafRadius = (int) (bafRadius * BAF_RADIUS_DUNGEON_MODIFIER);
@@ -1354,12 +1199,34 @@ namespace DOL.AI.Brain
                 brain.BafAddCount = addCount;
                 GameLiving target;
 
-                if (otherTargets != null && otherTargets.Count > 1)
+                if (otherTargets != null && otherTargets.Count > 0)
                     target = otherTargets[Util.Random(0, otherTargets.Count - 1)];
                 else
                     target = puller;
 
                 brain.AddToAggroList(target);
+            }
+
+            List<GamePlayer> GetNearbyLowerLevelTargets(GamePlayer puller)
+            {
+                List<GamePlayer> targets = GameLoop.GetListForTick<GamePlayer>();
+
+                foreach (GamePlayer nearbyPlayer in Body.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                {
+                    if (nearbyPlayer == puller ||
+                        !nearbyPlayer.IsAlive ||
+                        nearbyPlayer.ObjectState is not GameObject.eObjectState.Active ||
+                        puller.LevelToUse - nearbyPlayer.LevelToUse <= 10 ||
+                        nearbyPlayer.effectListComponent.ContainsEffectForEffectType(eEffect.Shade) ||
+                        !GameServer.ServerRules.IsAllowedToAttack(Body, nearbyPlayer, true))
+                    {
+                        continue;
+                    }
+
+                    targets.Add(nearbyPlayer);
+                }
+
+                return targets;
             }
 
             static int GetMaxAddsCountFromBaf(GamePlayer puller, out List<GamePlayer> otherTargets, out int attackersCount)
@@ -1630,7 +1497,7 @@ namespace DOL.AI.Brain
             bool isInterruptible = spell.CastTime > 0 && !spell.Uninterruptible;
             blockedBySelfInterrupt = false;
 
-            if (isInterruptible && Body.IsBeingInterruptedByOther)
+            if (isInterruptible && Body.IsInterrupted(out _))
                 return false;
 
             if (spell.HasRecastDelay && Body.GetSkillDisabledDuration(spell) > 0)
@@ -1645,7 +1512,7 @@ namespace DOL.AI.Brain
                     return false;
             }
 
-            if (isInterruptible && Body.IsBeingSelfInterrupted)
+            if (isInterruptible && Body.IsSelfInterrupted())
             {
                 blockedBySelfInterrupt = true;
                 return false;
@@ -1696,7 +1563,7 @@ namespace DOL.AI.Brain
             target = null;
             blockedBySelfInterrupt = false;
 
-            if (isInterruptible && Body.IsBeingInterruptedByOther)
+            if (isInterruptible && Body.IsInterrupted(out _))
                 return false;
 
             if (spell.HasRecastDelay && Body.GetSkillDisabledDuration(spell) > 0)
@@ -1707,7 +1574,7 @@ namespace DOL.AI.Brain
             if (target == null)
                 return false;
 
-            if (isInterruptible && Body.IsBeingSelfInterrupted)
+            if (isInterruptible && Body.IsSelfInterrupted())
             {
                 blockedBySelfInterrupt = true;
                 return false;
@@ -1928,6 +1795,30 @@ namespace DOL.AI.Brain
         protected static SpellLine m_mobSpellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells);
 
         /// <summary>
+        /// Casts a spell at our current target, optionally on a chance and unless the target already has an effect.
+        /// </summary>
+        public bool TryCastSpell(Spell spell, int chancePercent = 100, eEffect? skipIfTargetHas = null)
+        {
+            if (spell == null || Body.IsCasting || !Util.Chance(chancePercent))
+                return false;
+
+            GameLiving target = Body;
+
+            if (spell.Target is not eSpellTarget.SELF)
+            {
+                if (Body.TargetObject is not GameLiving enemy || !enemy.IsAlive)
+                    return false;
+
+                target = enemy;
+            }
+
+            if (skipIfTargetHas.HasValue && target.effectListComponent.ContainsEffectForEffectType(skipIfTargetHas.Value))
+                return false;
+
+            return Body.CastSpell(spell, m_mobSpellLine);
+        }
+
+        /// <summary>
         /// Checks if the living target has a spell effect.
         /// Only to be used for spell casting purposes.
         /// </summary>
@@ -2000,15 +1891,95 @@ namespace DOL.AI.Brain
 
         #endregion
 
-        public class OrderedAggroListElement
+        protected class ThreatStrategy : IThreatStrategy
         {
-            public GameLiving Living { get; }
-            public long AggroAmount { get; }
+            private const int EFFECTIVE_AGGRO_DISTANCE_THRESHOLD = 250; // Should be higher than players' melee range.
+            private static readonly double EFFECTIVE_AGGRO_EXPONENT = Math.Log(1 / 3.0) / (1500 - EFFECTIVE_AGGRO_DISTANCE_THRESHOLD);
 
-            public OrderedAggroListElement(GameLiving living, long aggroAmount)
+            protected readonly StandardMobBrain _owner;
+
+            public ThreatStrategy(StandardMobBrain owner)
             {
-                Living = living;
-                AggroAmount = aggroAmount;
+                _owner = owner;
+            }
+
+            public virtual long CalculateEffectiveAggro(long baseAggro, GameLiving target, out double distance)
+            {
+                // Livings further than EFFECTIVE_AGGRO_AMOUNT_CALCULATION_DISTANCE_THRESHOLD units away have a reduced effective aggro amount.
+                // Using `Math.Ceiling` helps differentiate between 0 and 1 base aggro amount.
+                distance = _owner.Body.GetDistanceTo(target);
+                double distanceOverThreshold = distance - EFFECTIVE_AGGRO_DISTANCE_THRESHOLD;
+                return distanceOverThreshold <= 0 ?
+                    baseAggro :
+                    (long) Math.Ceiling(baseAggro * Math.Exp(EFFECTIVE_AGGRO_EXPONENT * distanceOverThreshold));
+            }
+
+            public virtual bool IsHigherThreat(long incumbentEffectiveAggro, long challengerEffectiveAggro)
+            {
+                return challengerEffectiveAggro > incumbentEffectiveAggro;
+            }
+
+            public virtual GameLiving SelectTarget(ReadOnlySpan<AggroTable.TargetCandidate> candidates)
+            {
+                GameLiving highestThreat = null;
+                long highestEffectiveAggro = -1; // Assumes that negative aggro amounts aren't allowed in the table.
+                long currentTargetEffectiveAggro = -1;
+                GameLiving currentTarget = _owner.Body.TargetObject as GameLiving;
+
+                foreach (var candidate in candidates)
+                {
+                    if (candidate.Living == currentTarget)
+                        currentTargetEffectiveAggro = candidate.EffectiveAggro;
+
+                    if (candidate.EffectiveAggro > highestEffectiveAggro)
+                    {
+                        highestEffectiveAggro = candidate.EffectiveAggro;
+                        highestThreat = candidate.Living;
+                    }
+                }
+
+                // Don't change target if the current one is still at least as threatening as whatever we just found.
+                // Avoids flapping between targets with equal aggro.
+                bool stayOnCurrentTarget = currentTarget != null &&
+                    currentTargetEffectiveAggro > -1 &&
+                    currentTarget != highestThreat &&
+                    currentTargetEffectiveAggro >= highestEffectiveAggro;
+                return stayOnCurrentTarget ? currentTarget : highestThreat;
+            }
+
+            public virtual bool ShouldBeRemoved(GameLiving target)
+            {
+                // [BT]
+                if (_owner is StandardMobBrain brain)
+                {
+                    if (brain.IsAttackingTown &&
+                        target is GameNPC npc &&
+                        npc.Realm != eRealm.None &&
+                        npc.IsAlive &&
+                        npc.CurrentRegion == brain.Body.CurrentRegion &&
+                        brain.TownInvasion?.Town != null &&
+                        npc.IsWithinRadius(brain.TownInvasion.Town, brain.TownInvasion.TargetAggroRadius))
+                    {
+                        return false;
+                    }
+                }
+
+                // Keep Necromancer shades so that we can attack them if their pets die.
+                return !target.IsAlive ||
+                    target.CurrentRegion != _owner.Body.CurrentRegion ||
+                    (!GameServer.ServerRules.IsAllowedToAttack(_owner.Body, target, true) && !target.effectListComponent.ContainsEffectForEffectType(eEffect.Shade));
+            }
+
+            public virtual bool ShouldBeIgnored(GameLiving target)
+            {
+                // [BT]
+                if (target.effectListComponent.ContainsEffectForEffectType(eEffect.Stealth))
+                    return true;
+
+                // We're keeping shades in the aggro list so that mobs attack them after their pet dies, so they need to be filtered out here.
+                // We also keep entities outside MAX_AGGRO_LIST_DISTANCE in case they come back.
+                const int MAX_AGGRO_LIST_DISTANCE = 6000;
+                return target.effectListComponent.ContainsEffectForEffectType(eEffect.Shade) || !_owner.Body.IsWithinRadius(target, MAX_AGGRO_LIST_DISTANCE);
             }
         }
     }

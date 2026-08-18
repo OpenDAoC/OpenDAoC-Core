@@ -1,6 +1,4 @@
 using System;
-using System.Collections;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
@@ -17,25 +15,6 @@ namespace DOL.GS
 	/// <author>Aredhel</author>
 	public class MidgardTeleporter : GameNPC
 	{
-		// Static unlock system reference (read-only access to UnlockTeleporter system)
-		private static readonly ConcurrentDictionary<string, HashSet<UnlockTeleporter>> unLock = 
-			typeof(UnlockTeleporter).GetField("unLock", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
-				?.GetValue(null) as ConcurrentDictionary<string, HashSet<UnlockTeleporter>> ?? new ConcurrentDictionary<string, HashSet<UnlockTeleporter>>();
-
-		// Free teleport locations (always available)
-		private readonly List<string> _freeMidgardLocations = new List<string>
-		{
-			"Svasud Faste", "Vindsaul Faste", "Jordheim", "Gotar"
-		};
-
-		// Unlockable teleport locations (read from UnlockTeleporter system)
-		private readonly List<string> _unlockableMidgardLocations = new List<string>
-		{
-			"Mularn", "Vasudheim", "Fort Atla", "Haggerfel", "Galplen",
-			"Fort Veldon", "Audliten", "Gna Faste", "Huginfel",
-			"West Skona", "Vanern Swamp Encampment", "Raumarik Encampment"
-		};
-
 		/// <summary>
 		/// The type of teleporter; this is used in order to be able to handle
 		/// identical TeleportIDs differently, depending on the actual teleporter.
@@ -61,72 +40,9 @@ namespace DOL.GS
 			get { return true; }
 		}
 
-		/// <summary>
-		/// Checks if a location is unlocked for the player (reads from UnlockTeleporter system)
-		/// </summary>
-		private bool IsLocationUnlocked(GamePlayer player, string location)
-		{
-			// If unlock system is disabled, all locations are available based on level
-			if (!ServerProperties.Properties.ENABLE_UNLOCK_TELEPORTER)
-			{
-				return IsLocationUnlockedByLevel(player, location);
-			}
-
-			// Check if location is actually unlocked via the UnlockTeleporter system
-			if (unLock.TryGetValue(location, out var teleporters))
-			{
-				if (player is BTPlayer btPlayer)
-				{
-					return teleporters.Any(npc => btPlayer.ExploreList.Contains(npc.InternalID));
-				}
-			}
-
-			return false;
-		}
-
-		/// <summary>
-		/// Level-based unlock system (fallback when unlock system is disabled)
-		/// </summary>
-		private bool IsLocationUnlockedByLevel(GamePlayer player, string location)
-		{
-			switch (location.ToLower())
-			{
-				// Midgard - Level 1 locations
-				case "mularn":
-				case "vasudheim":
-				case "fort atla":
-				case "haggerfel":
-				case "galplen":
-					return player.Level >= 1;
-				
-				// Midgard - Level 10 locations
-				case "fort veldon":
-				case "audliten":
-				case "gna faste":
-				case "huginfel":
-					return player.Level >= 10;
-				
-				// Midgard - Level 20 locations
-				case "west skona":
-				case "vanern swamp encampment":
-				case "raumarik encampment":
-					return player.Level >= 20;
-				
-				default:
-					return true;
-			}
-		}
-
-		/// <summary>
-		/// Gets the list of unlocked locations for display (READ-ONLY, no unlocking)
-		/// </summary>
 		private List<string> GetUnlockedLocations(GamePlayer player)
 		{
-			var result = new List<string>(_freeMidgardLocations);
-			result.AddRange(_unlockableMidgardLocations.Where(loc => IsLocationUnlocked(player, loc)));
-			result.Add("Housing");
-			
-			return result;
+			return UnlockTeleporter.GetUnlockedLocations(player, eRealm.Midgard);
 		}
 
 		/// <summary>
@@ -144,18 +60,18 @@ namespace DOL.GS
 
 			// NO UNLOCKING HERE - only display available locations
 			var unlockedLocations = GetUnlockedLocations(player);
+			var freeLocations = UnlockTeleporter.GetFreeLocations(eRealm.Midgard);
 			var message = "Greetings, " + player.Name +
 			              " I am able to channel energy to transport you to distant lands.\n\n" +
 			              "[Svasud Faste] in Vale of Mularn\n" +
 			              "[Vindsaul Faste] in West Svealand\n" +
-			              "Beaches of [Gotar] near Nailiten\n" +
 			              "Our glorious city of [Jordheim]\n\n" +
 			              "[Housing]\n\n";
 
-			if (unlockedLocations.Count > 5)
+			if (unlockedLocations.Count > freeLocations.Count + 1)
 			{
 				message += "Unlocked Ports:\n";
-				var unlocked = unlockedLocations.Except(_freeMidgardLocations).Except(new[] { "Housing" });
+				var unlocked = unlockedLocations.Except(freeLocations).Except(new[] { "Housing" });
 				message += string.Join("\n", unlocked.Select(loc => $"[{loc}]"));
 			}
 

@@ -100,13 +100,13 @@ Blackthorn now handles the actual application of enhancement according to who yo
 | Situation | Application | Material Cost | Craft Skill Rewards | Completion XP |
 | --- | --- | --- | --- | --- |
 | Enhancing another player's items with your primary craft | Blanket application | None | Yes | Yes |
-| Enhancing your own items with your primary craft | Blanket application | Per item | Yes | Yes |
+| Enhancing your own items with your primary craft | Blanket application | None | Yes | Yes |
 | Enhancing another player's items with a non-primary enhancement craft | Blanket application | Per item | No | Yes |
 | Enhancing your own items with a non-primary enhancement craft | One item at a time | Per item | No | No |
 
 All four cases can be done in the field. You do not need a forge, lathe, loom, alchemy table, or any other crafting station to enhance an item.
 
-In practice, this means your primary craft remains the most generous path for enhancement, but off-specialization enhancement is still possible when you have the skill for it.
+In practice, this means your primary craft remains the most generous path for enhancement, including no material cost. Off-specialization enhancement is still possible when you have the skill for it.
 
 ### Primary Enhancement
 

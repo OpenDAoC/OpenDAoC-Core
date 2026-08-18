@@ -428,6 +428,9 @@ namespace DOL.GS
 				LootMgr.Init();
 				GameNPC.InitializeEntityTagCache(GameServer.Database.SelectAllObjects<DbEntityTagMob>());
 
+				_dayNightCycleTimer ??= new(null);
+				_dayNightCycleTimer.Initialize();
+
 				long mobs = 0;
 				long merchants = 0;
 				long items = 0;
@@ -439,7 +442,7 @@ namespace DOL.GS
 						region.LoadFromDatabase(data.Mobs, ref mobs, ref merchants, ref items, ref bindpoints);
 				}
 
-				global::Blackthorn.GS.GroupTaskQuestManager.InitializeCreatureTypeRuleCache(GameServer.Database.SelectAllObjects<DbMobCreatureTypeRule>());
+				global::Blackthorn.GS.MobCreatureTypeRuleManager.InitializeCreatureTypeRuleCache(GameServer.Database.SelectAllObjects<DbMobCreatureTypeRule>());
 
 				if (log.IsInfoEnabled)
 				{
@@ -448,9 +451,6 @@ namespace DOL.GS
 					log.Info("Total Items: " + items);
 					log.Info("Total Bind Points: " + bindpoints);
 				}
-
-				_dayNightCycleTimer ??= new(null);
-				_dayNightCycleTimer.Initialize();
 			}
 			catch (Exception e)
 			{

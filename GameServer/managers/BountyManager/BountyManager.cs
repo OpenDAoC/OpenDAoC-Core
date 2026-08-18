@@ -69,7 +69,7 @@ public class BountyManager
 
         if (player.Realm == killer?.Realm) return;
 
-        if (!(killer?.GetCharacterConLevel(player) <= -3)) return;
+        if (!(killer?.GetConLevel(player) <= -3)) return;
 
         player.TempProperties.SetProperty(KILLEDBY, killer);
         player.Out.SendMessage($"Use /bounty add <amount> if you want to call a bounty for {killer.Name}'s head!",
@@ -153,7 +153,7 @@ public class BountyManager
         var activeBounties = GetActiveBountiesForPlayer(player);
 
         if (activeBounties == null || activeBounties.Count <= 0) return;
-        if (player.GetCharacterConLevel(eArgs.Target as GamePlayer) != 0) return;
+        if (player.GetConLevel(eArgs.Target as GamePlayer) != 0) return;
 
         foreach (BountyPoster activeBounty in activeBounties.ToList())
         {
@@ -259,9 +259,8 @@ public class BountyManager
                         BroadcastExpiration(bP);
                         m_nextPosterToExpire = null;
                     }    
-                } catch (Exception e)
+                } catch (Exception)
                 {
-                    Console.WriteLine($"Error handling bounty expiration: {e}");
                 }
             }
         }
@@ -270,16 +269,6 @@ public class BountyManager
             m_nextPosterToExpire = null;
         }
 
-        //debug
-        // if (m_nextPosterToExpire != null)
-        // {
-        //     Console.WriteLine(
-        //         $"bounty heartbeat {GameLoop.GameLoopTime} - next bounty to expire was posted at {m_nextPosterToExpire?.PostedTime} by {m_nextPosterToExpire?.Ganked.Name} on {m_nextPosterToExpire?.Target.Name} for {m_nextPosterToExpire?.Reward}g and will expire at {expireTime} in {(GameLoop.GameLoopTime - expireTime) / 1000}s");
-        // }
-        // else
-        // {
-        //     Console.WriteLine($"bounty heartbeat {GameLoop.GameLoopTime} - no bounties");
-        // }
     }
 
     private static List<BountyPoster> GetActiveBountiesForPlayer(GamePlayer player)

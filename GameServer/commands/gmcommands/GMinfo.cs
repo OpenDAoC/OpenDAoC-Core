@@ -8,7 +8,6 @@ using DOL.GS.Housing;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.Language;
-using static DOL.AI.Brain.StandardMobBrain;
 
 namespace DOL.GS.Commands
 {
@@ -231,12 +230,6 @@ namespace DOL.GS.Commands
 				*/
 					info.Add("");
 					info.Add(" ------ State ------");
-					if (target.IsReturningToSpawnPoint)
-					{
-						info.Add("IsReturningToSpawnPoint: " + target.IsReturningToSpawnPoint);
-						info.Add("");
-					}
-
 					info.Add("InCombat: " + target.InCombat);
 					info.Add("AttackState: " + target.attackComponent.AttackState);
 					info.Add("LastCombatPVE: " + target.LastCombatTickPvE);
@@ -246,22 +239,22 @@ namespace DOL.GS.Commands
 					info.Add("");
 
 					if (target.TargetObject != null)
-					{
 						info.Add("TargetObject: " + target.TargetObject.Name);
-						info.Add("InView: " + target.TargetInView);
-					}
+
+					if (target.IsInterrupted(out GameLiving lastInterrupter))
+						info.Add("LastInterrupter: " + lastInterrupter.Name);
 
 					if (target.Brain is StandardMobBrain brain)
 					{
-						List<OrderedAggroListElement> aggroList = brain.GetOrderedAggroList();
+						var aggroList = brain.GetAggroListDebug();
 
 						if (aggroList.Count > 0)
 						{
 							info.Add("");
 							info.Add("Aggro List:");
 
-							foreach (OrderedAggroListElement orderedAggroListElement in aggroList)
-								info.Add($"{orderedAggroListElement.Living.Name}: {orderedAggroListElement.AggroAmount}");
+							foreach ((GameLiving living, long amount) in aggroList)
+								info.Add($"{living.Name}: {amount}");
 						}
 					}
 
@@ -328,6 +321,7 @@ namespace DOL.GS.Commands
 					info.Add("  - Remote: " + target.Client.Socket.RemoteEndPoint);
 					info.Add("  - Priv. Level : " + target.Client.Account.PrivLevel);
 					info.Add("  - Client Version: " + target.Client.Account.LastClientVersion);
+					info.Add("  - BT Client Patch Version: " + target.Client.BTClientVersion);
 					info.Add(" ");
 					info.Add("  - Craftingskill : " + target.CraftingPrimarySkill + "");
 					info.Add("  - Model ID : " + target.Model);
@@ -379,7 +373,6 @@ namespace DOL.GS.Commands
 					info.Add(sTitle + sCurrent);
 
 					info.Add(" ");
-					info.Add("  - Respecs dol : " + target.RespecAmountDOL);
 					info.Add("  - Respecs single : " + target.RespecAmountSingleSkill);
 					info.Add("  - Respecs full : " + target.RespecAmountAllSkill);
 					

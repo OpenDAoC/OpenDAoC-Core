@@ -1,4 +1,8 @@
-﻿using Blackthorn.GS;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Reflection;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Behaviour;
@@ -6,11 +10,6 @@ using DOL.GS.Keeps;
 using DOL.GS.PlayerClass;
 using DOL.GS.Quests;
 using DOL.Language;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Reflection;
 
 namespace DOL.GS.PacketHandler
 {
@@ -63,7 +62,18 @@ namespace DOL.GS.PacketHandler
 					items = living.Inventory.VisibleItems;
 
 				pak.WriteShort((ushort)living.ObjectID);
-				pak.WriteByte((byte)living.VisibleActiveWeaponSlots);
+
+				byte visibleSlots = (byte)living.VisibleActiveWeaponSlots;
+				if (living.ActiveWeaponSlot == eActiveWeaponSlot.Distance
+					&& living.ActiveWeapon?.Object_Type == (int)eObjectType.Instrument)
+				{
+					int rightHand = visibleSlots & 0x0F;
+					int leftHand = (visibleSlots & 0xF0) >> 4;
+					if (rightHand == 0x03) rightHand = 0x02;
+					if (leftHand == 0x03) leftHand = 0x02;
+					visibleSlots = (byte)((leftHand << 4) | rightHand);
+				}
+				pak.WriteByte(visibleSlots);
 				pak.WriteByte((byte)living.CurrentSpeed); // new in 189b+, speed
 				pak.WriteByte((byte)((living.IsCloakInvisible ? 0x01 : 0x00) | (living.IsHelmInvisible ? 0x02 : 0x00))); // new in 189b+, cloack/helm visibility
 				pak.WriteByte((byte)((living.IsCloakHoodUp ? 0x01 : 0x00) | (int)living.rangeAttackComponent.ActiveQuiverSlot)); //bit0 is hood up bit4 to 7 is active quiver
@@ -75,6 +85,8 @@ namespace DOL.GS.PacketHandler
 					{
 						ushort model = (ushort)(item.Model & 0x1FFF);
 						int slot = item.SlotPosition;
+						if (slot == (int)eInventorySlot.DistanceWeapon && item.Object_Type == (int)eObjectType.Instrument)
+							slot = (int)eInventorySlot.TwoHandWeapon;
 						//model = GetModifiedModel(model);
 						int texture = item.Emblem != 0 ? item.Emblem : item.Color;
 						if (item.SlotPosition == Slot.LEFTHAND || item.SlotPosition == Slot.CLOAK) // for test only cloack and shield
@@ -329,8 +341,8 @@ namespace DOL.GS.PacketHandler
 
 					// Make the client believe the pet is in the same guild as them.
 					// Use a dummy guild for guildless players.
-					SendObjectGuildID(npc, playerGuild ?? Guild.DummyGuild);
-					SendObjectGuildID(player, playerGuild ?? Guild.DummyGuild);
+					SendObjectGuildID(npc, playerGuild ?? GuildMgr.DummyGuild);
+					SendObjectGuildID(player, playerGuild ?? GuildMgr.DummyGuild);
 				}
 				else if ((npc.Flags & GameNPC.eFlags.PEACE) != 0 || npc.Realm is not eRealm.None)
 				{
@@ -339,8 +351,8 @@ namespace DOL.GS.PacketHandler
 
 					// Make the client believe the NPC is in the same guild as them.
 					// Use a dummy guild for guildless players.
-					SendObjectGuildID(npc, playerGuild ?? Guild.DummyGuild);
-					SendObjectGuildID(player, playerGuild ?? Guild.DummyGuild);
+					SendObjectGuildID(npc, playerGuild ?? GuildMgr.DummyGuild);
+					SendObjectGuildID(player, playerGuild ?? GuildMgr.DummyGuild);
 				}
 			}
 		}
@@ -502,24 +514,27 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
-		public override void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest)
+		public override void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, PlayerRewardQuestProgress quest)
         {
             SendQuestWindow(questGiver, player, quest, false);
         }
 
-        public override void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest)
+        public override void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, RewardQuestTemplate quest)
         {
             SendQuestWindow(questGiver, player, quest, true);
         }
 
 
-        public override void SendQuestWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest, bool offer) // patch 0026
+        public override void SendQuestWindow(GameObject questGiver, GamePlayer player, RewardQuestBase quest, bool offer) // patch 0026
         {
             using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.Dialog)))
             {
                 pak.WriteShort((offer) ? (byte)0x22 : (byte)0x21); // Dialog
-				ushort clientQuestId = 1;// (ushort)(questGiver.DQRewardQList.FindIndex(a => a.ID == quest.ID));
-				player.TempProperties.SetProperty(DQRewardQ.QUEST_ID_PROPERTY_KEY, quest);
+				ushort clientQuestId = 1;
+				if (offer)
+					player.TempProperties.SetProperty(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY, (RewardQuestTemplate)quest);
+				else
+					player.TempProperties.SetProperty(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY, quest);
                 pak.WriteShort(clientQuestId);
                 pak.WriteShort((ushort)questGiver.ObjectID);
                 pak.WriteByte(0x00); // unknown
@@ -606,7 +621,12 @@ namespace DOL.GS.PacketHandler
                 pak.WriteByte((byte)quest.FinalRewards.Count);
                 int rewardLoc = 0;
                 int optionalRewardLoc = 7;
-				int questIndex = questGiver.DQRewardQList.FindIndex(a => a.ID == quest.ID);
+				int questIndex = questGiver.RewardQuestTemplates
+					.Select((questTemplate, index) => (questTemplate, index))
+					.Where(entry => entry.questTemplate.ID == quest.ID)
+					.Select(entry => entry.index)
+					.DefaultIfEmpty(-1)
+					.First();
                 foreach (DbItemTemplate reward in quest.FinalRewards)
                 {
                     //WriteItemData(pak, GameInventoryItem.Create(reward), (quest.ID * 16 + rewardLoc));
@@ -826,9 +846,9 @@ namespace DOL.GS.PacketHandler
 					return;
 				}
 			}
-            else if (quest is DQRewardQ)
+            else if (quest is PlayerRewardQuestProgress)
             {
-                DQRewardQ rquest = quest as DQRewardQ;
+                PlayerRewardQuestProgress rquest = quest as PlayerRewardQuestProgress;
 				if (rquest.HideFromJournal) return;
 				using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.QuestEntry)))
                 {
@@ -1162,7 +1182,7 @@ namespace DOL.GS.PacketHandler
 			}
 		}
 
-		protected virtual void WriteGroupMemberUpdate(GSTCPPacketOut pak, bool updateIcons, bool updateMap, GameLiving living)
+		protected override void WriteGroupMemberUpdate(GSTCPPacketOut pak, GameLiving living)
 		{
 			pak.WriteByte((byte)(living.GroupIndex + 1)); // From 1 to 8
 			if (living.CurrentRegion != m_gameClient.Player.CurrentRegion)
@@ -1171,21 +1191,16 @@ namespace DOL.GS.PacketHandler
 				pak.WriteByte(0x00); // mana
 				pak.WriteByte(0x00); // endu
 				pak.WriteByte(0x20); // player state (0x20 = another region)
-				if (updateIcons)
-				{
-					pak.WriteByte((byte)(0x80 | living.GroupIndex));
-					pak.WriteByte(0);
-				}
 				return;
 			}
 			var player = living as GamePlayer;
 
-			pak.WriteByte(player?.CharacterClass?.HealthPercentGroupWindow ?? living.HealthPercent);
+			pak.WriteByte(player?.HealthPercentGroupWindow ?? living.HealthPercent);
 			pak.WriteByte(living.ManaPercent);
 			pak.WriteByte(living.EndurancePercent); // new in 1.69
 
 			byte playerStatus = 0;
-			if (!living.IsAlive)
+			if (living.Health <=0)
 				playerStatus |= 0x01;
 			if (living.IsMezzed)
 				playerStatus |= 0x02;
@@ -1200,46 +1215,35 @@ namespace DOL.GS.PacketHandler
 			pak.WriteByte(playerStatus);
 			// 0x00 = Normal , 0x01 = Dead , 0x02 = Mezzed , 0x04 = Diseased ,
 			// 0x08 = Poisoned , 0x10 = Link Dead , 0x20 = In Another Region, 0x40 - NS
-
-			if (updateIcons)
-			{
-				pak.WriteByte((byte)(0x80 | living.GroupIndex));
-
-				byte i = 0;
-				var effects = living.effectListComponent.GetSortedEffects();
-				if (living is GamePlayer necro && necro.CharacterClass is ClassDisciple && necro.HasShadeModel)
-					effects.AddRange(necro.ControlledBrain.Body.effectListComponent.GetSortedEffects(static e => e.TriggersImmunity));
-				foreach (var effect in effects)
-				{
-					if (effect is ECSGameEffect && !effect.IsDisabled)
-						i++;
-				}
-				pak.WriteByte(i);
-				foreach (var effect in effects)
-				{
-					if (effect is ECSGameEffect && !effect.IsDisabled)
-					{
-						pak.WriteByte(0);
-						pak.WriteShort(effect.Icon);
-					}
-				}
-			}
-			if (updateMap)
-				WriteGroupMemberMapUpdate(pak, living);
 		}
 
-		protected override void WriteGroupMemberMapUpdate(GSTCPPacketOut pak, GameLiving living)
+		protected override void WriteGroupMemberIconsUpdate(GSTCPPacketOut pak, GameLiving living)
 		{
-			if (living.CurrentSpeed != 0)
+			pak.WriteByte((byte)(0x80 | living.GroupIndex));
+
+			if (living.CurrentRegion != m_gameClient.Player.CurrentRegion)
 			{
-				Zone zone = living.CurrentZone;
-				if (zone == null)
-					return;
-				pak.WriteByte((byte)(0x40 | living.GroupIndex));
-				//Dinberg - ZoneSkinID for group members aswell.
-				pak.WriteShort(zone.ZoneSkinID);
-				pak.WriteShort((ushort)(living.X - zone.XOffset));
-				pak.WriteShort((ushort)(living.Y - zone.YOffset));
+				pak.WriteByte(0);
+				return;
+			}
+
+			byte i = 0;
+			var effects = living.effectListComponent.GetSortedEffects();
+			if (living is GamePlayer necro && necro.CharacterClass is ClassDisciple && necro.HasShadeModel)
+				effects.AddRange(necro.ControlledBrain.Body.effectListComponent.GetSortedEffects(static e => e.TriggersImmunity));
+			foreach (var effect in effects)
+			{
+				if (effect is ECSGameEffect && !effect.IsDisabled)
+					i++;
+			}
+			pak.WriteByte(i);
+			foreach (var effect in effects)
+			{
+				if (effect is ECSGameEffect && !effect.IsDisabled)
+				{
+					pak.WriteByte(0);
+					pak.WriteShort(effect.Icon);
+				}
 			}
 		}
 
@@ -1424,6 +1428,9 @@ namespace DOL.GS.PacketHandler
 					name += "[" + Money.GetString(item.SellPrice) + "]";
 			}
 
+			if (item.Object_Type == (int)eObjectType.Instrument && item.Quality > 0)
+				name += $" ({item.Quality}%)";
+
 			ReadOnlySpan<char> nameSpan = name == null ? [] : name;
 
 			if (nameSpan.Length > MAX_NAME_LENGTH)
@@ -1521,34 +1528,5 @@ namespace DOL.GS.PacketHandler
 				pak.WritePascalString(template.Name);
 		}
 
-		public override void SendGroupMemberUpdate(bool updateIcons, bool updateMap, GameLiving living)
-		{
-			if (m_gameClient.Player?.Group == null)
-				return;
-
-			var group = m_gameClient.Player.Group;
-			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.GroupMemberUpdate)))
-			{
-				if (living.Group != group)
-					return;
-				WriteGroupMemberUpdate(pak, updateIcons, updateMap, living);
-				pak.WriteByte(0x00);
-				SendTCP(pak);
-			}
-		}
-
-		public override void SendGroupMembersUpdate(bool updateIcons, bool updateMap)
-		{
-			if (m_gameClient.Player?.Group == null)
-				return;
-
-			using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(GetPacketCode(eServerPackets.GroupMemberUpdate)))
-			{
-				foreach (var living in m_gameClient.Player.Group.GetMembersInTheGroup())
-					WriteGroupMemberUpdate(pak, updateIcons, updateMap, living);
-				pak.WriteByte(0x00);
-				SendTCP(pak);
-			}
-		}
 	}
 }

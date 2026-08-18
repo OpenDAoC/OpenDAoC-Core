@@ -67,6 +67,13 @@ namespace DOL.Database
 			set { Dirty = true; m_isROG = value; }
 		}
 		
+		protected bool m_isLocked;			// player locked the item against salvage/sell/drop/destroy/trade/consignment/house vault
+		[DataElement(AllowDbNull = false)]
+		public virtual bool IsLocked {
+			get { return m_isLocked; }
+			set { Dirty = true; m_isLocked = value; }
+		}
+
 		protected string m_creator;			// crafter or mob dropping it, but also quest, etc...
 		[DataElement(AllowDbNull = true)]
 		public virtual string Creator
@@ -130,6 +137,14 @@ namespace DOL.Database
 		{
 			get { return m_salvageextension; }
 			set { Dirty = true; m_salvageextension = value; }
+		}
+
+		protected byte m_salvagewornpercent;
+		[DataElement(AllowDbNull = false)]
+		public virtual byte SalvageWornPercent
+		{
+			get { return m_salvagewornpercent; }
+			set { Dirty = true; m_salvagewornpercent = value; }
 		}
 		
 		protected byte m_extension;
@@ -337,9 +352,10 @@ namespace DOL.Database
 			m_item = template;
 			m_color = template.Color;
 			m_emblem = template.Emblem;
-			m_count = template.PackSize;
+			m_count = template.PackSize < 1 ? 1 : template.PackSize;
 			m_extension = template.Extension;
 			m_salvageextension = template.SalvageExtension;
+			m_salvagewornpercent = 0;
 			m_condition = template.MaxCondition;
 			m_durability = template.MaxDurability;
 			m_charges = template.Charges > 0 ? template.Charges : template.MaxCharges;
@@ -362,10 +378,12 @@ namespace DOL.Database
 			m_color = dbInventoryItem.Color;
 			m_extension = dbInventoryItem.Extension;
 			m_salvageextension = dbInventoryItem.SalvageExtension;
+			m_salvagewornpercent = dbInventoryItem.SalvageWornPercent;
 			m_slot_pos = dbInventoryItem.SlotPosition;
 			m_count = dbInventoryItem.Count;
 			m_creator = dbInventoryItem.Creator;
 			m_iscrafted = dbInventoryItem.IsCrafted;
+			m_isLocked = dbInventoryItem.IsLocked;
 			m_sellPrice = dbInventoryItem.SellPrice;
 			m_condition = dbInventoryItem.Condition;
 			m_durability = dbInventoryItem.Durability;
@@ -893,7 +911,7 @@ namespace DOL.Database
 		// We're rounding up so that an item with >0 left still shows as 1%, and to ensure 100% doesn't drop to 99% faster than intended.
 		// Prefer using this method over calculating it yourself. This way the displayed value will match game behavior.
 		//public virtual byte DurabilityPercent => (byte) (Template.MaxDurability <= 0 ? 0 : Math.Clamp(Math.Ceiling((double) Durability / Template.MaxDurability * 100), 0, 100));
-		public virtual byte ConditionPercent => (byte) (Template.MaxCondition <= 0 ? 0 : Math.Clamp(Math.Ceiling((double) Condition / Template.MaxCondition * 100), 0, 100));
+		public virtual byte ConditionPercent => (byte) (Template.MaxCondition <= 0 ? 0 : Math.Clamp(Math.Round((double) Condition / Template.MaxCondition * 100, MidpointRounding.AwayFromZero), 0, 100));
 
 		// Wrapped methods/accessors from ItemTemplate
 

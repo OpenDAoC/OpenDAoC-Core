@@ -12,6 +12,7 @@ using DOL.Events;
 using DOL.GS.Commands;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerRules;
+using DOL.GS.Services;
 using DOL.GS.Spells;
 
 namespace DOL.GS
@@ -147,7 +148,96 @@ namespace DOL.GS
         }
         public static List<GameCommand> GetCommands(string partialSearch, uint maxPrivLevel)
         {
-            return m_gameCommands.Where(a => a.Key.Contains(partialSearch) && a.Value.m_lvl <= maxPrivLevel).Select(a => a.Value).ToList();
+            return m_gameCommands
+                .Where(a => a.Value.m_lvl <= maxPrivLevel && a.Key.Equals(a.Value.m_cmd, StringComparison.InvariantCultureIgnoreCase))
+                .Where(a => CommandMatchesSearch(a.Value, partialSearch))
+                .Select(a => a.Value)
+                .ToList();
+        }
+
+        public static string GetCommandDisplayName(GameCommand command, string partialSearch)
+        {
+            if (command == null)
+                return string.Empty;
+
+            string usageCommand = GetFirstMatchingUsageCommand(command, partialSearch);
+            return FormatCommandName(usageCommand ?? command.m_cmd);
+        }
+
+        private static bool CommandMatchesSearch(GameCommand command, string partialSearch)
+        {
+            if (string.IsNullOrEmpty(partialSearch))
+                return true;
+
+            if (TextMatchesSearch(command.m_cmd, partialSearch))
+                return true;
+
+            return (command.Usage ?? Array.Empty<string>())
+                .SelectMany(GetUsageCommandNames)
+                .Where(usageCommand => !string.IsNullOrEmpty(usageCommand))
+                .Any(usageCommand => TextMatchesSearch(usageCommand, partialSearch));
+        }
+
+        private static string GetFirstMatchingUsageCommand(GameCommand command, string partialSearch)
+        {
+            if (string.IsNullOrEmpty(partialSearch))
+                return null;
+
+            return (command.Usage ?? Array.Empty<string>())
+                .SelectMany(GetUsageCommandNames)
+                .FirstOrDefault(usageCommand => TextMatchesSearch(usageCommand, partialSearch));
+        }
+
+        private static bool TextMatchesSearch(string text, string partialSearch)
+        {
+            return !string.IsNullOrEmpty(text)
+                && text.IndexOf(partialSearch, StringComparison.InvariantCultureIgnoreCase) >= 0;
+        }
+
+        private static IEnumerable<string> GetUsageCommandNames(string usage)
+        {
+            if (string.IsNullOrWhiteSpace(usage))
+                yield break;
+
+            string[] tokens = usage.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            bool foundExplicitCommand = false;
+            foreach (string token in tokens)
+            {
+                string candidate = TrimUsageToken(token);
+                if (candidate.StartsWith("/") || candidate.StartsWith("&"))
+                {
+                    foundExplicitCommand = true;
+                    yield return candidate;
+                }
+            }
+
+            if (foundExplicitCommand)
+                yield break;
+
+            string firstToken = TrimUsageToken(tokens[0]);
+            if (firstToken.Contains(".") || firstToken.Contains(":"))
+                yield break;
+
+            yield return firstToken;
+        }
+
+        private static string TrimUsageToken(string token)
+        {
+            return token.Trim('\'', '"', ',', '.', ';', ':', '[', ']', '(', ')');
+        }
+
+        private static string FormatCommandName(string commandName)
+        {
+            if (string.IsNullOrWhiteSpace(commandName))
+                return string.Empty;
+
+            if (commandName[0] == '&')
+                return "/" + commandName.Substring(1);
+
+            if (commandName[0] == '/')
+                return commandName;
+
+            return "/" + commandName;
         }
 
         /// <summary>
@@ -278,6 +368,7 @@ namespace DOL.GS
                     return true; // Return true to prevent "command not found" message
                 }
 
+                CommandUsageStatsService.IncrementCommand(myCommand.m_cmd);
                 ExecuteCommand(client, myCommand, pars);
             }
             catch (Exception e)
@@ -698,7 +789,7 @@ namespace DOL.GS
                         foreach (CharacterClassAttribute attrib in objs)
                         {
                             if (attrib.ID == id)
-                                return _characterClassConstructorCache.GetOrAdd(id, (key) => CompiledConstructorFactory.CompileConstructor(type, []) as Func<ICharacterClass>)();
+                                return _characterClassConstructorCache.GetOrAdd(id, key => CompiledConstructorFactory.CompileConstructor(type, []) as Func<ICharacterClass>)();
                         }
                     }
                     catch (Exception e)
@@ -723,13 +814,11 @@ namespace DOL.GS
 
             if (charClass == null)
             {
-                Console.WriteLine($"Couldn't find charClass for {id}");
                 return null;
             } 
 
             if (!charClass.HasAdvancedFromBaseClass())
             {
-                Console.WriteLine($"hasnt advanced yet {id}");
                 return charClass;	
             }
 
@@ -744,7 +833,6 @@ namespace DOL.GS
                         if (baseClass != null && !baseClass.HasAdvancedFromBaseClass())
                             return baseClass;
                     } else {
-                        Console.WriteLine($"Nope {attrib.Name} vs  {charClass.BaseName} atttr {attrib.BaseName}");
                     }
                 }
             }
@@ -948,7 +1036,7 @@ namespace DOL.GS
                             {
                                 handlerConstructor = CompiledConstructorFactory.CompileConstructor(type, [typeof(GameLiving), typeof(Spell), typeof(SpellLine)]) as Func<GameLiving, Spell, SpellLine, ISpellHandler>;
                             }
-                            catch (Exception e)
+                            catch (Exception)
                             {
                                 if (log.IsErrorEnabled)
                                     log.Error($"Couldn't find a SpellHandler constructor for {spellType}");

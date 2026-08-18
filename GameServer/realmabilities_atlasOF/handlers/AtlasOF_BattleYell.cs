@@ -13,7 +13,7 @@ namespace DOL.GS.RealmAbilities
         private int m_tauntValue = 0;
 
         public override int MaxLevel { get { return 1; } }
-        public override int CostForUpgrade(int level) { return 14; }
+        public override int CostForUpgrade(int level) { return 10; }
         public override int GetReUseDelay(int level) { return 900; } // 15 mins
 
 
@@ -66,6 +66,17 @@ namespace DOL.GS.RealmAbilities
                         player.Out.SendMessage($"{caster.Name}'s battle yell destroys the {npc.Name}!", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
                     }
                     npc.TakeDamage(null, eDamageType.Natural, npc.Health + 1, 0);
+                    continue;
+                }
+
+                // Instantly kill Bonedancer sub pets (not the commander)
+                if (npc.Brain is BdPetBrain)
+                {
+                    foreach (GamePlayer player in caster.GetPlayersInRadius(4000))
+                    {
+                        player.Out.SendMessage($"{caster.Name}'s battle yell shatters the {npc.Name}!", eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                    }
+                    npc.Die(null);
                     continue;
                 }
 

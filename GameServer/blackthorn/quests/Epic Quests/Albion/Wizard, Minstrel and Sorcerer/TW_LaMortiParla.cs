@@ -1,4 +1,4 @@
-﻿using Discord;
+using Discord;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS;
@@ -29,12 +29,8 @@ namespace Blackthorn.GS
     public class Quest_TW_LaMortiParla : BlackthornQuest
     {
         //Traveler's Way -- La Morti Parla
-        public Quest_TW_LaMortiParla(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
 
-        }
-        public Quest_TW_LaMortiParla(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+public Quest_TW_LaMortiParla(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
 
@@ -72,7 +68,7 @@ namespace Blackthorn.GS
             bool hasCompletedScuraTragedia = false;
             foreach (AbstractQuest q in player.GetFinishedQuests())
             {
-                if (q.Name == "Scura Tragedia (Epic 3)" || (q is DQRewardQ dq && dq.ID == 8005))
+                if (q.Name == "Scura Tragedia (Epic 3)" || (q is PlayerRewardQuestProgress dq && dq.ID == 8005))
                 {
                     hasCompletedScuraTragedia = true;
                     return giver.Name == "Master Vismer" && giver is GameNPC;

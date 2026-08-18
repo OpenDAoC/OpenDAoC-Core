@@ -31,7 +31,7 @@ namespace DOL.GS
         private static bool _isInitialized = false;
         private static CancellationTokenSource _cancellationTokenSource;
         private static readonly HashSet<string> _processedDragonKills = new HashSet<string>();
-        private static readonly HashSet<string> _processedLordKills = new HashSet<string>();
+        private static long _lastDragonKillTime;
         private static readonly object _lockObject = new object();
         private static AbstractGameKeep m_keep;
 
@@ -223,11 +223,15 @@ namespace DOL.GS
                 if (dragon is AlbGolestandt || dragon is HibCuuldurach || dragon is MidGjalpinulva)
                 {
                     string dragonId = dragon.InternalID;
-                        
+
                     bool isNewKill;
                     lock (_lockObject)
                     {
+                        long now = GameLoop.GameLoopTime;
+                        if (now - _lastDragonKillTime > 60000)
+                            _processedDragonKills.Clear();
                         isNewKill = _processedDragonKills.Add(dragonId);
+                        _lastDragonKillTime = now;
                     }
 
                     if (isNewKill)
@@ -497,12 +501,7 @@ namespace DOL.GS
         /// </summary>
         private static async Task MessageReceivedAsync(SocketMessage message)
         {
-            var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-
             if (!DiscordRuntimeSettings.NotificationsEnabled)
-                return;
-
-            if (!Properties.DISCORD_COMMANDS_ENABLED)
                 return;
 
             try
@@ -521,22 +520,6 @@ namespace DOL.GS
                     return;
                 }
 
-                // Check if commands are restricted to a specific channel
-                if (!bypassCommandChannelRestriction && !string.IsNullOrEmpty(Properties.DISCORD_COMMANDS_CHANNEL_ID))
-                {
-                    // If a command channel is specified, only process commands from that channel
-                    if (channelId != Properties.DISCORD_COMMANDS_CHANNEL_ID)
-                    {
-                        // Skip processing if not in the designated command channel
-                        // But still allow link channel and advice channel to work
-                        if (channelId != Properties.DISCORD_LINK_CHANNEL_ID && 
-                            channelId != "1259966168463183893") // advice channel
-                        {
-                            return;
-                        }
-                    }
-                }
-
                 // Get the message content
                 string content = message.Content;
                 if (string.IsNullOrEmpty(content))
@@ -553,7 +536,17 @@ namespace DOL.GS
                 {
                     log.Error("Discord message missing author information");
                     return;
-                } 
+                }
+
+                // Ticket-thread ingestion is independent of Discord command handling.
+                // Command settings must not prevent regular Discord users from having
+                // their ticket-thread messages displayed in the dbeditor.
+                if (message.Channel is SocketThreadChannel threadChannel)
+                {
+                    string threadId = threadChannel.Id.ToString();
+                    await DiscordService.ProcessThreadMessage(threadId, userId, username, content);
+                    return;
+                }
 
                 // Check if this is a message in the Discord link channel
                 if (channelId == Properties.DISCORD_LINK_CHANNEL_ID)
@@ -578,6 +571,9 @@ namespace DOL.GS
                     }
                     return; // Don't process as regular commands
                 }
+
+                if (!Properties.DISCORD_COMMANDS_ENABLED)
+                    return;
 
                 // Only process commands if we're in the allowed channel (unless bypass)
                 if (!bypassCommandChannelRestriction &&
@@ -606,30 +602,9 @@ namespace DOL.GS
                         .AddField("**!connect**", "Get started with all the details you need to connect and play on Blackthorn.", false)
                         .AddField("**!play**", "Step-by-step instructions to download and play Blackthorn.", false)
                         .AddField("**!launcher**", "Download the Blackthorn Launcher to get started.", false)
-                        .AddField("**!online / !serverinfo**", "Shows the number of online players and realm distribution.", false)
                         .AddField("**!player <Name>**", "Shows statistics for the specified player.", false)
+                        .AddField("**!bug**", "Information on how to report a bug.", false)
                         .AddField("\u200B", "For further questions, don't hesitate to ask for help in the #support channel!", false)
-                        .Build();
-
-                    await message.Channel.SendMessageAsync(embed: embed);
-                    return;
-                }
-
-                if (content.Equals("!online", StringComparison.OrdinalIgnoreCase) || content.Equals("!serverinfo", StringComparison.OrdinalIgnoreCase))
-                { 
-                    int albion = ClientService.Instance.GetPlayersOfRealm(eRealm.Albion)?.Count(a => !(a is FakePlayer)) ?? 0;
-                    int midgard = ClientService.Instance.GetPlayersOfRealm(eRealm.Midgard)?.Count(a => !(a is FakePlayer)) ?? 0;
-                    int hibernia = ClientService.Instance.GetPlayersOfRealm(eRealm.Hibernia)?.Count(a => !(a is FakePlayer)) ?? 0;
-                    int total = albion + midgard + hibernia;
-                    var embed = new EmbedBuilder()
-                        .WithTitle("Server Status")
-                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
-                        .WithColor(Color.Gold)
-                        .AddField("Online Players", $"Total Players: {total}", false)
-                        .AddField("Realm Distribution", $"<:albioncup:1377732303178170508> Albion: {albion}\n"+
-                        $"<:midgardhammer:1377732301571489963> Midgard: {midgard}\n"+
-                        $"<:hiberniatree:1377732300137300018> Hibernia: {hibernia}", false)
-                        .AddField("\u200B", $"Last Updated: <t:{timestamp}:F>", true)
                         .Build();
 
                     await message.Channel.SendMessageAsync(embed: embed);
@@ -654,12 +629,34 @@ namespace DOL.GS
                 if (content.Equals("!wiki", StringComparison.OrdinalIgnoreCase))
                 {
                     string wikiLink = Properties.BLACKTHORN_WIKI_LINK;
+                    string uiWikiLink = Properties.BLACKTHORN_UI_WIKI_LINK;
+                    string loyaltyWikiLink = Properties.BLACKTHORN_REALM_LOYALTY_WIKI_LINK;
+                    string craftingWikiLink = Properties.BLACKTHORN_CRAFTING_WIKI_LINK;
+                    string rvrWikiLink = Properties.BLACKTHORN_RVR_WIKI_LINK;
+
                     var embed = new EmbedBuilder()
-                        .WithTitle("Blackthorn Wiki")
+                        .WithTitle("Blackthorn Wiki – Your Guide to Everything")
                         .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
-                        .WithColor(Color.LightOrange)
-                        .AddField("\u200B", "A modern twist on classic DAoC: customized pre‑ToA rules, revamped Old Frontiers & realm abilities, dynamic RvR, crafting, level‑bolstering.", false)
-                        .AddField("Discover detailed info on classes, features, and more.", $"{wikiLink}", false)
+                        .WithColor(Color.DarkBlue)
+                        .AddField("**Blackthorn UI & Features**", 
+                            $"[Explore the BT Map & UI]({uiWikiLink})\n" +
+                            "Learn about the custom interface and map features unique to Blackthorn.", 
+                            false)
+                        .AddField("**Realm Loyalty System**", 
+                            $"[Swear Your Allegiance]({loyaltyWikiLink})\n" +
+                            "Discover rewards for staying loyal to your chosen realm.", 
+                            false)
+                        .AddField("**Crafting & Enhancing**", 
+                            $"[Master Your Skills]({craftingWikiLink})\n" +
+                            "Learn advanced crafting and enhancement mechanics.", 
+                            false)
+                        .AddField("**RvR Systems**", 
+                            $"[Keep Reforging & More]({rvrWikiLink})\n" +
+                            "Discover participation systems, predator mechanics, realm porting, relics, scouts & more.", 
+                            false)
+                        .AddField("\u200B", 
+                            $"Need more help? [Check the full wiki]({wikiLink}) or ask in #support!", 
+                            false)
                         .Build();
 
                     await message.Channel.SendMessageAsync(embed: embed);
@@ -821,12 +818,32 @@ namespace DOL.GS
                     }
                 }
 
-                // Process thread messages
-                if (message.Channel is SocketThreadChannel threadChannel)
+                if (content.Equals("!bug", StringComparison.OrdinalIgnoreCase))
                 {
-                    string threadId = threadChannel.Id.ToString();
-                    await DiscordService.ProcessThreadMessage(threadId, userId, username, content);
+                    var embed = new EmbedBuilder()
+                        .WithTitle("Blackthorn Bug Reports")
+                        .WithThumbnailUrl("https://cdn.discordapp.com/attachments/1121162211453317181/1373389489967206481/Round_background_Tree.png?ex=68322522&is=6830d3a2&hm=86e7bfc8db0c3baf83b65c6d88f40e945f1c0e48ba804b73825951e0e250a697&")
+                        .WithColor(Color.DarkRed)
+                        .AddField("How to Report a Bug", 
+                            "Please log into the game and use the **/bug** window to report issues. Bug reports submitted this way help us track and fix problems more effectively.", 
+                            false)
+                        .AddField("What Makes a Good Bug Report?", 
+                            "To be considered, bug reports must include sufficient detail to allow us to reproduce and verify the problem. This includes, where applicable:\n\n" +
+                            "• **Clear description** of the issue\n" +
+                            "• **Detailed, step-by-step reproduction instructions**\n" +
+                            "• **Expected behavior** versus **actual behavior**\n" +
+                            "• **Relevant screenshots, logs, or videos**\n" +
+                            "• **Supporting sources** or references (such as patch notes, videos, or documentation) when claiming classic behavior or mechanics",
+                            false)
+                        .AddField("Note", 
+                            "Bug reports that lack sufficient detail, are not reproducible, or do not contain adequate supporting information will be closed without investigation.",
+                            false)
+                        .Build();
+
+                    await message.Channel.SendMessageAsync(embed: embed);
+                    return;
                 }
+
             }
             catch (Exception ex)
             {

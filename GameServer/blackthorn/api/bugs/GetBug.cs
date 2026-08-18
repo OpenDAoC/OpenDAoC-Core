@@ -93,8 +93,9 @@ namespace DOL.GS
                // Get the total vote count for this ticket
                var voteCount = GameServer.Database.GetObjectCount<DBTicketVote>($"TicketID = '{GameServer.Database.Escape(bugId)}'");
 
-                // Fetch comments from Typesense
-                var comments = await GetCommentsFromTypesense(bugId);
+                // Read comments from the database so every stored Discord, player,
+                // supporter, admin, and developer message is returned.
+                var comments = TypesenseService.GetCommentsFromDatabase(bugId);
                 DateTimeOffset dto = new DateTimeOffset(bug.CreatedAt);
                 DBTicketMetadata metadata = DBTicketMetadata.FromJson(bug.Metadata);
                 // Return the bug data with comments and vote count
@@ -112,7 +113,7 @@ namespace DOL.GS
                             hasVoted = hasVoted,
                             voteCount = voteCount,
                             comments = comments,
-                            isOwner = bug.OwnerID == player?.InternalID,
+                            isOwner = string.Equals(bug.OwnerID, player?.AccountName, StringComparison.OrdinalIgnoreCase),
                             screenshots = metadata?.Screenshots ?? new List<string>()
                         }
                     }
@@ -127,16 +128,10 @@ namespace DOL.GS
             }
         }
 
-        private static async Task<List<CommentData>> GetCommentsFromTypesense(string ticketId)
-        {
-            return await TypesenseService.GetCommentsForTicket(ticketId);
-        }
-
         /*    IEnumerable<string> ownerIds = comments.Select(a => GameServer.Database.Escape( a.OwnerId));
             if (ownerIds.ToArray().Length > 0)
             {
                 string sql = $"DOLCharacters_ID IN ({string.Join(",", ownerIds.Select(o => "\"" + o + "\"").ToList())})";
-                Console.WriteLine(sql);
                 List<DbCoreCharacter> characters = GameServer.Database.SelectObjectsRaw<DbCoreCharacter>(sql).ToList();
                 foreach (var comment in comments)
                 {
@@ -173,6 +168,9 @@ namespace DOL.GS
         [JsonProperty("owner_name")]
         public string OwnerName { get; set; }
 
+        [JsonProperty("owner_type")]
+        public string OwnerType { get; set; }
+
 
         [JsonProperty("text")]
         public string Text { get; set; }
@@ -189,5 +187,6 @@ namespace DOL.GS
         public string Text { get; set; }
         public long CreatedAt { get; set; }
         public string OwnerName { get; set; }
+        public string OwnerType { get; set; }
     }
 }

@@ -101,7 +101,6 @@ namespace DOL.GS.Commands
                 quest.CurrentGoal = firstUncompleteStep;
                 quest.CurrentGoal.Load();
             }
-            Console.WriteLine($"Step1 id{step1.ID}");
 
 
             // Give quest to player

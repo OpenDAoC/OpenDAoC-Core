@@ -1,16 +1,10 @@
-using System;
-using System.Buffers;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text.RegularExpressions;
-using System.Threading;
-using System.Threading.Tasks;
 using Blackthorn.GS;
-using DOL.GS.Styles;
 using Blackthorn.GS.Tasks;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.API;
+using DOL.GS.API.Realtime;
 using DOL.GS.Commands;
 using DOL.GS.Effects;
 using DOL.GS.Keeps;
@@ -18,7 +12,18 @@ using DOL.GS.PacketHandler;
 using DOL.GS.PropertyCalc;
 using DOL.GS.Quests;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
+using DOL.GS.Styles;
 using Newtonsoft.Json;
+using System;
+using System.Buffers;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using static DOL.GS.GetEntityInfluence;
 
 namespace DOL.GS
@@ -139,6 +144,10 @@ namespace DOL.GS
     }
     public class BTPlayer : GamePlayer
     {
+        public DbAccountRealmLoyalty RealmLoyalty { get; internal set; }
+        internal bool RealmLoyaltyLoaded { get; set; }
+        public DBSpecSwapSettings SpecSwapSettings { get; internal set; }
+
         public bool IsTesting
         {
             get;
@@ -182,6 +191,27 @@ namespace DOL.GS
         public void ResetGroupSizeCache() => GroupSizeCache.Reset(this);
 
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private const ushort THIDRANKI_BATTLEGROUND_ID = 299;
+
+        private DbBattleground GetThidrankiBattleground()
+        {
+            return GameServer.KeepManager?.GetBattleground(THIDRANKI_BATTLEGROUND_ID);
+        }
+
+        private static string GetBattlegroundRealmLevelCapString(DbBattleground battleground)
+        {
+            if (battleground == null)
+                return "unconfigured";
+
+            int maxRealmLevel = battleground.MaxRealmLevel;
+            return $"R{maxRealmLevel / 10 + 1}L{maxRealmLevel % 10}";
+        }
+
+        private bool IsOverThidrankiCap(DbBattleground battleground)
+        {
+            return battleground != null && (Level > battleground.MaxLevel || RealmLevel > battleground.MaxRealmLevel);
+        }
+
         public BTPlayer(GameClient client, DbCoreCharacter dbChar) : base(client, dbChar)
         {
             WebSocket = new PlayerWebSocket(this);
@@ -193,18 +223,18 @@ namespace DOL.GS
             get
             {
                 if (CurrentZone == null) return false;
-                if (CurrentRegionID == 299) return false;
+                if (CurrentRegionID == 238) return false;
                 return CurrentZone.IsRvR;
             }
         }
 
-        public override int GetCharacterConLevel(GameObject compare)
+        public override int GetConLevel(GameObject compare)
         {
             if (Bolstered)
             {
-                return GameObject.GetCharacterConLevel(LevelToUse, compare.LevelToUse);
+                return GameObject.GetConLevel(LevelToUse, compare.LevelToUse);
             }
-            return base.GetCharacterConLevel(compare);
+            return base.GetConLevel(compare);
         }
         protected override void CreateInventory()
         {
@@ -310,7 +340,7 @@ namespace DOL.GS
         {
             get
             {
-                if ((BlackthornUtils.IsTest && this.Level == 50) || this is FakePlayer)
+                if ((BlackthornUtils.IsTest && this.Level == 50) || this is FakePlayer || CharacterModeRules.IsI50(this))
                 {
                     return m_MaxStatsIndexer;
                 }
@@ -347,6 +377,16 @@ namespace DOL.GS
         }
 
         //Info sent to the launcher
+        public object GetBTPlayerMoneyWeightInfo()
+        {
+            return new
+            {
+                money = GetCurrentMoney(),
+                inventoryWeight = Inventory.InventoryWeight,
+                maxCarryingCapacity = MaxCarryingCapacity
+            };
+        }
+
         public object GetBTPlayerInfo()
         {
             var entityInfluences = EntityInfluences;
@@ -396,9 +436,8 @@ namespace DOL.GS
                         Dictionary<ConColor, int> conColorXCount = new Dictionary<ConColor, int>();
                         foreach (GameNPC npc in npcs)
                         {
-                             var color = (ConColor)this.GetCharacterConLevel(npc);
+                             var color = (ConColor)this.GetConLevel(npc);
                             //var color = (ConColor)npc.GetCharacterConLevel(this);
-                            //Console.WriteLine($"{npc.Name} has level {npc.Level} v player {Level}, color is {color}");
                             if (!conColorXCount.ContainsKey(color))
                             {
                                 conColorXCount.Add(color, 0);
@@ -406,7 +445,7 @@ namespace DOL.GS
                             conColorXCount[color] += 1;
                         }
                         var highest = conColorXCount.OrderByDescending(a => a.Value).FirstOrDefault();
-                        if (highest.Key == ConColor.GREY) continue;
+                        if (highest.Key == ConColor.Grey) continue;
                         heatmap.Add(new HeatmapBlob()
                         {
                             X = x,
@@ -415,7 +454,6 @@ namespace DOL.GS
                         });
 
                       //  heatmap[x, y] = (int)highest.Key;
-                        //Console.WriteLine($"At {x}, {y} concolor is {highest.Key}");
                     }
                 }
 
@@ -455,9 +493,20 @@ namespace DOL.GS
                 return fallbackValue;
             }
 
+            var specialisations = GetSpecList()
+                .Where(spec => spec.Trainable)
+                .Select(spec => new
+                {
+                    name = spec.Name,
+                    level = spec.Level,
+                    effectiveLevel = GetModifiedSpecLevel(spec.KeyName)
+                })
+                .ToList();
+
             return new
             {
                 isValid = true,
+                name = Name,
                 privLevel = Client?.Account?.PrivLevel ?? 0,
                 isGm = Client?.Account?.PrivLevel >= (uint)ePrivLevel.GM,
                 guildId = Guild?.GuildID,
@@ -490,6 +539,13 @@ namespace DOL.GS
                 exploreZones = ExploreZones,
                 allCharactersInfo = allCharactersInfo,
                 group = groupInfo,
+                isVeteran = Client.Account.TipsVeteran,
+                isTipsEnabled = !HideTips,
+                isBtuiMenuEnabled = !HideBtuiMenu,
+                isHidingClientEffects = HideGameEffectIcons,
+                playerMoney = GetCurrentMoney(),
+                inventoryWeight = Inventory.InventoryWeight,
+                inventoryWeightMax = MaxCarryingCapacity,
                 startingStats = new
                 {
                     strength = GetStartingStat(eStat.STR, DBCharacter?.Strength ?? GetBaseStat(eStat.STR)),
@@ -511,7 +567,11 @@ namespace DOL.GS
                     piety = DBCharacter?.Piety ?? GetBaseStat(eStat.PIE),
                     empathy = DBCharacter?.Empathy ?? GetBaseStat(eStat.EMP),
                     charisma = DBCharacter?.Charisma ?? GetBaseStat(eStat.CHR)
-                }
+                },
+                activeWeaponSlot = (int) ActiveWeaponSlot,
+                activeSpecSwapId = SpecSwapService.NormalizeSpecSwapId(DBCharacter.SpecSwapId),
+                specialisations,
+                specSwap = SpecSwapService.ToPlayerInfo(this)
             };
         }
 
@@ -536,20 +596,44 @@ namespace DOL.GS
             }
             return false;
         }
+        // Every weapon swap funnels through here - /wepset, macros, the client's own slot use, item moves and the
+        // switch-weapon-slot route alike - so the launcher only has to listen for one event to stay in sync.
+        public override void SwitchWeapon(eActiveWeaponSlot slot)
+        {
+            eActiveWeaponSlot previousSlot = ActiveWeaponSlot;
+
+            base.SwitchWeapon(slot);
+
+            // Equipping an off-hand weapon re-switches to the slot that is already active, which the launcher
+            // doesn't need to hear about.
+            if (ActiveWeaponSlot != previousSlot)
+                WebSocket?.SendActiveWeaponSlot(ActiveWeaponSlot);
+        }
+
         public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
         {
             if (BTPlayerType == BTPlayerType.LoadTestWizard) return;
 
             base.TakeDamage(source, damageType, damageAmount, criticalAmount);
+
+            long totalDamage = (long)damageAmount + criticalAmount;
+            if (totalDamage > 0)
+            {
+                WebSocket?.SendFloatingUiEvent(FloatingUiEventType.DamageTaken, totalDamage, criticalAmount > 0);
+            }
         }
 
-        // this is for the BT Launcher Map, this is updated every 2-3s by the launcher, then we check below if it has been updated in the last 5s, if so we send the players position to the launcher!
+        // Legacy map clients refresh this lease over HTTP. Current launchers report the
+        // map window's lifetime through SignalR instead.
         public long LastTrackPositionChangeTime = 0;
-
         BTUIMapMarker playerMarker = null;
+        private readonly MapMarkerPositionTracker _mapMarkerPositionTracker = new MapMarkerPositionTracker();
+
         public void HandlePlayerPositionChange()
         {
-            if (GameLoop.GameLoopTime < LastTrackPositionChangeTime + 5000 && CurrentZone != null)
+            bool legacyMapLeaseActive = GameLoop.GameLoopTime < LastTrackPositionChangeTime + 5000;
+            bool signalRMapWindowOpen = LauncherHubConnectionStore.HasOpenMapWindowForAccount(Client?.Account?.Name);
+            if ((legacyMapLeaseActive || signalRMapWindowOpen) && CurrentZone != null)
             {
                 List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
                 if (playerMarker == null)
@@ -569,7 +653,6 @@ namespace DOL.GS
                 }
                 playerMarker.x = X - (CurrentZone.XOffset);
                 playerMarker.y = Y - (CurrentZone.YOffset);
-                //Console.WriteLine($"playerMarker {playerMarker.x}, {playerMarker.y}. offsets: {CurrentZone.XOffset}, {CurrentZone.YOffset}");
                 playerMarker.z = Y - Z;
                 playerMarker.heading = Heading;
                 playerMarker.zoneId = CurrentZone.ID;
@@ -602,8 +685,8 @@ namespace DOL.GS
                     }
                 }
 
-                WebSocket.SendUpdateMapObjects(markers);
-                //Console.WriteLine($"Sending {markers.Count} dynamic markers");
+                if (_mapMarkerPositionTracker.HasChanged(markers))
+                    WebSocket.SendUpdateMapObjects(markers);
 
             }
             
@@ -616,35 +699,7 @@ namespace DOL.GS
                 // Fire the OnDoAction event for any listening quest steps
                 this.OnDoAction(EPlayerAction.ChangeZone, changeZoneArgs);
 
-                if (Settings != null)
-                {
-                    DateTime currentDay = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, DateTime.UtcNow.Day, 4, 0, 0, 0, 0, DateTimeKind.Utc);
-                    //Out.SendMessage($"Zone change! Settings.LastFSMReset: {Settings.LastFSMReset} vs {currentDay}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    if (currentDay > Settings.LastFSMReset || Settings.LastFSMReset.Year == 2000)
-                    {
-                        Settings.LastFSMReset = currentDay;
-
-                        // Reset mob type tasks (standalone, no quest system)
-                        var progress = MobTypeTaskProgressItems;
-                        bool resetAny = false;
-                        foreach (var item in progress)
-                        {
-                            if (item.Tier != 1 || item.Current != 0 || item.Max != 10)
-                            {
-                                resetAny = true;
-                            }
-                            item.Tier = 1;
-                            item.Current = 0;
-                            item.Max = 10; // Tier 1 default
-                        }
-                        
-                        if (resetAny)
-                        {
-                            MarkMobTypeTaskProgressDirty();
-                            Out.SendMessage($"Your Frontier Monster Slaying task progress has received a daily reset!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
-                        }
-                    }
-                }
+                ResetDailyMobTypeTasksIfNeeded();
             }
 
             _lastZone = currentZone;
@@ -664,34 +719,44 @@ namespace DOL.GS
 
             if (newZone?.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
-                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
-                if (Level >= 36 || RealmLevel > thidRRCap)
+                DbBattleground thidrankiBattleground = GetThidrankiBattleground();
+                if (IsOverThidrankiCap(thidrankiBattleground))
                 {
-                    string thidCapStr = $"R{thidRRCap / 10 + 1}L{thidRRCap % 10}";
-                    Out.SendMessage($"You have exceeded the maximum allowed level (35) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    string thidCapStr = GetBattlegroundRealmLevelCapString(thidrankiBattleground);
+                    Out.SendMessage($"You have exceeded the maximum allowed level ({thidrankiBattleground.MaxLevel}) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     log.Info($"Player {Name} (ID: {ObjectId}) entered Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
                     MoveToBind();
                 }
             }
 
             if (newZone?.ZoneRegion.ID == 238)
-            { 
-                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
-                if (handler != null)
+            {
+                // Keep an existing Thidranki bolster across zone boundaries. Ending and
+                // recreating it sends unbolstered and bolstered skill lists back-to-back,
+                // which can corrupt the client's index-based quickbars.
+                ECSGameEffect existingBolster = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
+                if (existingBolster == null)
                 {
-                    handler.Execute(null, this);
+                    IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler("Blackthorn_Bolster");
+                    if (handler != null)
+                    {
+                        handler.Execute(null, this);
+                    }
                 }
                 PlayerObjectCache.Clear();
             } else if (oldZone?.ZoneRegion.ID == 238)
             {
-
-                // Remove bolster if not in any bolster zone
+                // HandleZoneChange normally removes this. Keep this fallback for a real
+                // transition out of Thidranki, but retain it when entering eligible OF.
                 ECSGameEffect bolsterEffect2 = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
-                if (bolsterEffect2 != null)
+                if (bolsterEffect2 != null && !ShouldApplyOFBolster())
                     bolsterEffect2.End();
             }
 
             if (Settings == null || !Settings.OFBolsterEnabled)
+                return;
+
+            if (CharacterModeRules.IsRaceTo50(this))
                 return;
 
             if (Level < 10)
@@ -713,8 +778,45 @@ namespace DOL.GS
                 StartOFBolsterEffect();
         }
 
+        private void ResetDailyMobTypeTasksIfNeeded()
+        {
+            if (Settings == null)
+                return;
+
+            DateTime currentDay = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, DateTime.UtcNow.Day, 4, 0, 0, 0, 0, DateTimeKind.Utc);
+            if (currentDay <= Settings.LastFSMReset && Settings.LastFSMReset.Year != 2000)
+                return;
+
+            Settings.LastFSMReset = currentDay;
+
+            // Reset mob type tasks (standalone, no quest system)
+            bool resetAny = false;
+            lock (MobTypeTaskProgressLock)
+            {
+                foreach (var item in MobTypeTaskProgressItems)
+                {
+                    if (item.Tier != 1 || item.Current != 0 || item.Max != 10)
+                    {
+                        resetAny = true;
+                    }
+                    item.Tier = 1;
+                    item.Current = 0;
+                    item.Max = 10; // Tier 1 default
+                }
+            }
+
+            if (resetAny)
+            {
+                MarkMobTypeTaskProgressDirty();
+                Out.SendMessage("Your Frontier Monster Slaying task progress has received a daily reset!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+            }
+        }
+
         public void StartOFBolsterEffect()
         {
+            if (CharacterModeRules.IsRaceTo50(this))
+                return;
+
             // Cancel existing bolster effects first
             ECSGameEffect existingBolster = EffectListService.GetEffectOnTarget(this, eEffect.BGBolster);
             if (existingBolster != null)
@@ -744,6 +846,38 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Refreshes nearby target display levels for this player's client after this player's
+        /// effective level changes. The client derives player con colors from the display level
+        /// in the player-create packet, so changing only the local player's level leaves nearby
+        /// player cons stale.
+        /// </summary>
+        public void RefreshNearbyPlayerDisplayLevels()
+        {
+            foreach (GamePlayer nearbyPlayer in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                if (nearbyPlayer == null || nearbyPlayer == this)
+                    continue;
+
+                Out.SendLivingDataUpdate(nearbyPlayer, false);
+            }
+        }
+
+        /// <summary>
+        /// Refreshes this player's display level for nearby clients after this player's
+        /// effective level changes.
+        /// </summary>
+        public void RefreshPlayerDisplayLevelForNearbyPlayers()
+        {
+            foreach (GamePlayer nearbyPlayer in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+            {
+                if (nearbyPlayer == null || nearbyPlayer == this)
+                    continue;
+
+                nearbyPlayer.Out.SendLivingDataUpdate(this, false);
+            }
+        }
+
+        /// <summary>
         /// Returns the effective group size for intel and gate checks.
         /// See <see cref="GroupSizeCache.GetEffectiveSize"/> for full documentation.
         /// </summary>
@@ -765,7 +899,7 @@ namespace DOL.GS
         public event EventHandler<LevelUpEventArgs> OnLevelUpEvent;*/
 
         public HashSet<int> CurrentQuestStepIDs { get; set; } = new();
-        public List<DQRewardQ> CurrentQuests { get; set; } = new();
+        public List<PlayerRewardQuestProgress> CurrentRewardQuestProgress { get; set; } = new();
 
         public bool OnDoAction(EPlayerAction action, EventArgs eventArgs, PerformanceMeasurer measure = null)
         { 
@@ -782,8 +916,9 @@ namespace DOL.GS
             {
                 measure?.Start($"StaticFunctionsAndQuests");
                 TriggerManager.TryStaticFunctions(action, this, eventArgs);
-                foreach (var quest in CurrentQuests)
+                foreach (PlayerRewardQuestProgress progress in CurrentRewardQuestProgress)
                 {
+                    PlayerRewardQuestProgress quest = progress;
                     if (quest is BlackthornQuest btQuest)
                     {
                         foreach (BlackthornQuestStep btQuestStep in btQuest.Goals)
@@ -838,39 +973,14 @@ namespace DOL.GS
                     {
                         MobTypeTaskHandler.OnMobKilled(this, npc);
 
-                        if (npc.EchoCamp != null)
+                        foreach (RewardQuestTemplate questTemplate in npc.QuestTemplatesTargetingNpc)
                         {
-                            int toKill = 0;
-                            int size = npc.EchoCamp.Members.Count;
-                            EchoCampNPC campNpc = npc.EchoCamp.NPC;
-                            foreach (GameNPC onpc in npc.EchoCamp.Members)
-                            {
-                                if (onpc.IsAlive)
-                                {
-                                    toKill += 1;
-                                }
-                            } 
-                            if (size > 0 && campNpc != null)
-                            {
-                                if (toKill == 0)
-                                {
-                                    Out.SendMessage($"The haunting power binding the curse fades into nothing.", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
-                                    campNpc.NotifyItsOver();
-                                }
-                                else
-                                {
-                                    Out.SendMessage($"The haunting power of the curse diminishes: {(size - toKill)}/{size}", eChatType.CT_ScreenCenter_And_CT_System, eChatLoc.CL_SystemWindow);
-                                }
-                            }
-                        }
-
-                        foreach (DQRewardQ questTemplate in npc.QuestsPartOf)
-                        {
+							RewardQuestTemplate questDefinition = questTemplate;
 
                             if (!questTemplate.IsActive) continue;
-                            if (!(questTemplate is AreaQuest)) continue;
+                            if (!GetQuests.IsAreaQuest(questDefinition)) continue;
 
-                            DQRewardQ existingQuest = FindQuestByIdentity(questTemplate);
+                            PlayerRewardQuestProgress existingQuest = FindQuestByIdentity(questDefinition);
 
                             if (existingQuest is AreaQuest existingAreaQuest)
                             {
@@ -884,7 +994,7 @@ namespace DOL.GS
 
                             this.GiveQuest(questTemplate, isSilent: true);
 
-                            DQRewardQ grantedQuest = FindQuestByIdentity(questTemplate);
+                            PlayerRewardQuestProgress grantedQuest = FindQuestByIdentity(questDefinition);
 
                             if (grantedQuest is AreaQuest grantedAreaQuest)
                             {
@@ -915,7 +1025,7 @@ namespace DOL.GS
 
                 foreach (var bq in QuestList.Keys)
                 {
-                    if (bq is DQRewardQ quest)
+                    if (bq is PlayerRewardQuestProgress quest)
                     {
                         quest.RefreshActiveGoals();
                         foreach (var goal in quest.Goals)
@@ -1103,7 +1213,7 @@ namespace DOL.GS
                 HashSet<int> doneOrInProgressDbQuestIds = new();
                 foreach (AbstractQuest quest in GetFinishedQuests())
                 {
-                    if (quest is DQRewardQ rewardQuest && rewardQuest.DBDataQuest != null)
+                    if (quest is PlayerRewardQuestProgress rewardQuest && rewardQuest.DBDataQuest != null)
                     {
                         doneOrInProgressDbQuestIds.Add(rewardQuest.DBDataQuest.ID);
                     }
@@ -1111,7 +1221,7 @@ namespace DOL.GS
 
                 foreach (var quest in this.QuestList.Keys)
                 {
-                    if (quest is DQRewardQ rquest && rquest.DBDataQuest != null)
+                    if (quest is PlayerRewardQuestProgress rquest && rquest.DBDataQuest != null)
                     {
                         doneOrInProgressDbQuestIds.Add(rquest.DBDataQuest.ID);
                     }
@@ -1120,7 +1230,6 @@ namespace DOL.GS
                 {
                     if (doneOrInProgressDbQuestIds.Contains(questId))
                     {
-                        Console.WriteLine($"Player already doing {questId}");
 
                     }
                     else
@@ -1142,7 +1251,7 @@ namespace DOL.GS
             }
         }
 
-        private DQRewardQ FindQuestByIdentity(DQRewardQ questTemplate)
+        private PlayerRewardQuestProgress FindQuestByIdentity(RewardQuestBase questTemplate)
         {
             if (questTemplate == null)
             {
@@ -1151,7 +1260,7 @@ namespace DOL.GS
 
             foreach (AbstractQuest quest in QuestList.Keys)
             {
-                if (quest is DQRewardQ rewardQuest && DQRewardQ.IsSameQuestIdentity(rewardQuest, questTemplate))
+                if (quest is PlayerRewardQuestProgress rewardQuest && PlayerRewardQuestProgress.IsSameQuestIdentity(rewardQuest, questTemplate))
                 {
                     return rewardQuest;
                 }
@@ -1160,13 +1269,13 @@ namespace DOL.GS
             return null;
         }
 
-        private static DQRewardQ FindDataQuestById(int questId)
+        private static RewardQuestTemplate FindDataQuestById(int questId)
         {
-            foreach (DQRewardQ quest in GameObject.DataQuestCache)
+            foreach (RewardQuestTemplate questTemplate in GameObject.DataQuestCache)
             {
-                if (quest != null && quest.ID == questId)
+                if (questTemplate != null && questTemplate.ID == questId)
                 {
-                    return quest;
+                    return questTemplate;
                 }
             }
 
@@ -1175,29 +1284,30 @@ namespace DOL.GS
 
         public void GiveQuest(int questId, bool isSilent = false, bool isRepeatable = false)
         {
-            DQRewardQ baseQuest = FindDataQuestById(questId);
-            if (baseQuest == null)
+            RewardQuestTemplate questTemplate = FindDataQuestById(questId);
+            if (questTemplate == null)
             {
                 log.Error($"Dynamic quests can't find questId: {questId}");
                 return;
             }
-            if (baseQuest.DBDataQuest == null)
+            if (questTemplate.DBDataQuest == null)
             {
                 log.Error($"GiveQuest - there's no dbdataquest, we need to fix this, we shouldnt reply on the dbquest");
                 return;
             }
-            GiveQuest(baseQuest, isSilent, isRepeatable);
+            GiveQuest(questTemplate, isSilent, isRepeatable);
         }
-        public void GiveQuest(DQRewardQ baseQuest, bool isSilent = false, bool isRepeatable = false)
+        public void GiveQuest(RewardQuestTemplate questTemplate, bool isSilent = false, bool isRepeatable = false)
         {
+            RewardQuestTemplate baseQuest = questTemplate;
 
-            DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest, true) : DQRewardQ.GetCharacterQuest(this, baseQuest, true);
+            DbCharacterXRewardQuest charQuest = isRepeatable ? PlayerRewardQuestProgress.CreateNewCharacterQuest(this, baseQuest, true) : PlayerRewardQuestProgress.GetCharacterQuest(this, baseQuest, true);
             //25th june 2025, this might be wrong? what if the quest has no dbquest..
 
 
 
-            // DQRewardQ dq = new DQRewardQ(this, charQuest, baseQuest);
-            DQRewardQ dq = QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.GetType().FullName, charQuest);
+            PlayerRewardQuestProgress progress = QuestManager.CreatePlayerRewardQuest(this, questTemplate, questTemplate.ProgressType.FullName, charQuest);
+            PlayerRewardQuestProgress dq = progress;
             dq.Step = 1;
             this.AddQuest(dq);
             dq.RefreshActiveGoals();
@@ -1219,22 +1329,24 @@ namespace DOL.GS
         {
             foreach (int questId in questIds)
             {
-                DQRewardQ baseQuest = FindDataQuestById(questId);
-                if (baseQuest == null)
+                RewardQuestTemplate questTemplate = FindDataQuestById(questId);
+                if (questTemplate == null)
                 {
                     log.Error($"Dynamic quests can't find questId: {questId}");
                     return;
                 }
-                if (baseQuest.DBDataQuest == null)
+                if (questTemplate.DBDataQuest == null)
                 {
                     log.Error($"GiveQuest - there's no dbdataquest, we need to fix this, we shouldnt reply on the dbquest");
                     return;
                 }
 
-                DbCharacterXRewardQuest charQuest = isRepeatable ? DQRewardQ.CreateNewCharacterQuest(this, baseQuest, true) : DQRewardQ.GetCharacterQuest(this, baseQuest, true);
+                RewardQuestTemplate baseQuest = questTemplate;
+                DbCharacterXRewardQuest charQuest = isRepeatable ? PlayerRewardQuestProgress.CreateNewCharacterQuest(this, baseQuest, true) : PlayerRewardQuestProgress.GetCharacterQuest(this, baseQuest, true);
 
                
-                DQRewardQ dq = QuestManager.GetDQRewardQ(this as BTPlayer, baseQuest, baseQuest.GetType().FullName, charQuest);
+                PlayerRewardQuestProgress progress = QuestManager.CreatePlayerRewardQuest(this, questTemplate, questTemplate.ProgressType.FullName, charQuest);
+                PlayerRewardQuestProgress dq = progress;
 
                 dq.Step = 1;
                 this.AddQuest(dq);
@@ -1267,20 +1379,36 @@ namespace DOL.GS
             set;
         } = new();*/
         /// <summary>
-        /// Called whenever anything to do with the players quests change (New quest, abandon quest, current goal changes)
+        /// Called when the player's quest collection or other structural quest data changes.
         /// </summary>
         public long QuestStateVersion => Volatile.Read(ref _questStateVersion);
         private long _questStateVersion;
+        public long ExplorationStateVersion => Volatile.Read(ref _explorationStateVersion);
+        private long _explorationStateVersion;
 
         public void OnQuestsChanged()
         {
+            RefreshQuestState(notifyLauncher: true);
+        }
+
+        /// <summary>
+        /// Invalidates the cached quest snapshot after a progress change without asking the
+        /// launcher to refetch it. QuestProgressUpdated carries the corresponding UI delta.
+        /// </summary>
+        public void OnQuestProgressChanged()
+        {
+            RefreshQuestState(notifyLauncher: false);
+        }
+
+        private void RefreshQuestState(bool notifyLauncher)
+        {
             Interlocked.Increment(ref _questStateVersion);
-           // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is DQRewardQ).SelectMany(a => (a as DQRewardQ).Goals.Select(a => a.DBStepID)).ToList();
+           // this.CurrentQuestStepIDs = QuestList.Keys.Where(a => a is PlayerRewardQuestProgress).SelectMany(a => (a as PlayerRewardQuestProgress).Goals.Select(a => a.DBStepID)).ToList();
             HashSet<int> currentQuestStepIds = new();
-            List<DQRewardQ> currentQuests = new();
+            List<PlayerRewardQuestProgress> currentQuests = new();
             foreach (AbstractQuest quest in QuestList.Keys)
             {
-                if (quest is not DQRewardQ rewardQuest)
+                if (quest is not PlayerRewardQuestProgress rewardQuest)
                 {
                     continue;
                 }
@@ -1293,27 +1421,24 @@ namespace DOL.GS
             }
 
             CurrentQuestStepIDs = currentQuestStepIds;
-            CurrentQuests = currentQuests;
+            CurrentRewardQuestProgress = currentQuests;
            // Triggers = TriggerManager.GetTriggers(ETriggerOwnerType.AllPlayers, action).ToList();
 
-            this.WebSocket?.SendRefetchQuests();
+            if (notifyLauncher)
+            {
+                this.WebSocket?.SendRefetchQuests();
+            }
 
         }
+
+        public void OnExplorationChanged()
+        {
+            Interlocked.Increment(ref _explorationStateVersion);
+        }
+
         public override void Die(GameObject killer) 
         {
             base.Die(killer);
-
-            // Check for Sputin's Legacy effect and trigger resurrection buff
-            if (effectListComponent != null)
-            {
-                var sputinsEffect = effectListComponent.GetEffects(eEffect.SputinsLegacy).FirstOrDefault();
-                if (sputinsEffect != null)
-                {
-                    // Remove the 30-second buff and create the 10-minute resurrection effect
-                    sputinsEffect.End();
-                    ECSGameEffectFactory.Create(new(this, 600000, 1), static (in ECSGameEffectInitParams i) => new SputinsLegacyRezzEffect(i));
-                }
-            }
 
             bool killedByPlayer = killer is GamePlayer || killer is GameSummonedPet;
             if (killedByPlayer || true)
@@ -1355,7 +1480,7 @@ namespace DOL.GS
         /// </summary>
         /// <param name="serializedSpec">The serializedSpec to set to default</param>
         /// <returns></returns>
-        private string ResetSerializedSpec(string serializedSpec)
+        internal string ResetSerializedSpec(string serializedSpec)
         {
             // Regex pattern to match the skill levels
             // Pattern machted sample: Light|<number>;Mana|<number>;Void|<number>
@@ -1408,7 +1533,16 @@ namespace DOL.GS
                     break;
                 case EBolsterType.DownLevel:
                     {
-                        StartDownLevelEffect();
+                        ECSGameEffect downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
+                        if (downLevelEffect is DownLevelECSEffect dlEffect)
+                        {
+                            // Recalculate in-place — same pattern as bolster, no destroy/recreate cycle
+                            dlEffect.RecalculateBonuses();
+                        }
+                        else
+                        {
+                            StartDownLevelEffect();
+                        }
                     }
                     break;
             }
@@ -1416,18 +1550,15 @@ namespace DOL.GS
 
         public void StartDownLevelEffect()
         {
-            byte prevDownLevelTo = DownLevelTo;
-            
-            ECSGameEffect bolsterEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
-            if (bolsterEffect != null)
-                bolsterEffect.End();
-             
-
-            DownLevelTo = prevDownLevelTo; 
-            IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Abilities.Blackthorn_DownLevel);
-            if (handler != null)
+            ECSGameEffect downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
+            if (downLevelEffect is DownLevelECSEffect dlEffect)
             {
-                handler.Execute(null, this);
+                dlEffect.RecalculateBonuses();
+            }
+            else
+            {
+                IAbilityActionHandler handler = SkillBase.GetAbilityActionHandler(Abilities.Blackthorn_DownLevel);
+                handler?.Execute(null, this);
             }
             PlayerObjectCache.Clear();
         }
@@ -1457,24 +1588,32 @@ namespace DOL.GS
 
         public override byte GetDisplayLevel(GamePlayer viewer)
         {
-            if (viewer.Bolstered)
-            {
-                //Player lvltouse = 35, this level = 33
-                //diff is 2
-                /*
-                int diff = (int)viewer.LevelToUse - (int)this.Level;
-                int ret = (int)viewer.Level - diff;
-                Console.WriteLine($"GamePlayer GetDisplayLevel {viewer.Name} - {Name} Diff is {diff}  lvl: {this.Level}  lvl:{viewer.LevelToUse} ret:{ret}");
-                */
-
-                if (viewer.Name == this.Name) base.GetDisplayLevel(viewer);
-                return Math.Min((byte)50, viewer.Level);
-
-                /*
+            if (ReferenceEquals(this, viewer))
                 return base.GetDisplayLevel(viewer);
-                return (byte)ret;*/
-            }
-            return base.GetDisplayLevel(viewer);
+
+            bool isEnemyRealmPlayer = viewer.Realm != eRealm.None
+                && Realm != eRealm.None
+                && Realm != viewer.Realm;
+            bool hasEffectiveLevelOverride = BolsterType != EBolsterType.None;
+            bool forceYellow = isEnemyRealmPlayer
+                && IsAlive
+                && LevelToUse >= 36
+                && LevelToUse < viewer.LevelToUse;
+
+            // Unadjusted dead players show their actual level. Adjusted players
+            // must continue using their effective level for the client con.
+            if (!IsAlive && !hasEffectiveLevelOverride)
+                return base.GetDisplayLevel(viewer);
+
+            if (!viewer.Bolstered && !hasEffectiveLevelOverride && !forceYellow)
+                return base.GetDisplayLevel(viewer);
+
+            int conLevel = GameObject.GetConLevel(viewer.LevelToUse, LevelToUse);
+            if (forceYellow)
+                conLevel = (int)ConColor.Yellow;
+
+            int viewerDisplayLevel = viewer.GetDisplayLevel(viewer);
+            return (byte)CharacterConLevelGrid.GetLevelFromCharacterConLevel(viewerDisplayLevel, conLevel);
         }
 
         private ECSGameTimer m_LootObjectTimer;
@@ -1502,21 +1641,21 @@ namespace DOL.GS
             if (HasCompletedDQuest(id)) return false;
             foreach (var quest in this.QuestList.Keys)
             {
-                if (quest is DQRewardQ rquest && rquest.ID == id) return false;
+                if (quest is PlayerRewardQuestProgress rquest && rquest.ID == id) return false;
             }
             return true;
         }
-        public bool HasCompletedDQuest(DQRewardQ quest)
+        public bool HasCompletedDQuest(RewardQuestTemplate questTemplate)
         {
-            return HasCompletedDQuest(quest.ID);
+            return HasCompletedDQuest(questTemplate.ID);
         }
         public bool HasCompletedDQuest(int questId)
         {
             foreach (AbstractQuest q in this.GetFinishedQuests())
             {
-                if (q is DQRewardQ dq && (q as DQRewardQ).ID == questId)
+                if (q is PlayerRewardQuestProgress dq && (q as PlayerRewardQuestProgress).ID == questId)
                 {
-                    if (q.IsDoingQuest() || (q as DQRewardQ).Count >= dq.MaxQuestCount)
+                    if (q.IsDoingQuest() || (q as PlayerRewardQuestProgress).Count >= dq.MaxQuestCount)
                     {
                         return true; // player has done this quest the max number of times
                     }
@@ -1767,6 +1906,7 @@ namespace DOL.GS
                             DOLCharacters_ID = this.DBCharacter.ObjectId,
                             SerializedSpecs = this.DBCharacter.SerializedSpecs,
                             SerializedRealmAbilities = this.DBCharacter.SerializedRealmAbilities,
+                            AutomaticBackupStyles = this.DBCharacter.AutomaticBackupStyles ?? string.Empty,
                             Active = true,
                             SpecId = 1,
                         };
@@ -1778,6 +1918,7 @@ namespace DOL.GS
                             DOLCharacters_ID = this.DBCharacter.ObjectId,
                             SerializedSpecs = resetSerializedSpec,
                             SerializedRealmAbilities = "",
+                            AutomaticBackupStyles = string.Empty,
                             Active = false,
                             SpecId = 2,
                         };
@@ -1785,6 +1926,21 @@ namespace DOL.GS
                         _specs.Add(spec1);
                         _specs.Add(spec2);
                         GameServer.Database.AddObject(_specs);
+                    }
+                    else
+                    {
+                        // Rows written before automatic backup styles became per spec swap have no value yet.
+                        // A null column means "never set", so seed it with the character wide map to avoid losing it.
+                        for (int i = 0; i < _specs.Count; i++)
+                        {
+                            DBSpec spec = _specs[i];
+
+                            if (spec.AutomaticBackupStyles != null)
+                                continue;
+
+                            spec.AutomaticBackupStyles = this.DBCharacter.AutomaticBackupStyles ?? string.Empty;
+                            spec.Dirty = true;
+                        }
                     }
                 }
 
@@ -1818,7 +1974,6 @@ namespace DOL.GS
         }
         public void PurchaseSkill(RealmHonorSkill skill)
         {
-            Console.WriteLine($"PurchaseSkill {skill.ToString()}");
             DBCharacterXRealmHonorSkill existing = null;
             int skillType = (int)skill.Type;
             foreach (DBCharacterXRealmHonorSkill realmHonorSkill in RealmHonorSkills)
@@ -1850,13 +2005,38 @@ namespace DOL.GS
         public override void SaveIntoDatabase()
         {
             base.SaveIntoDatabase();
+
+            AuditLogService.Record(this, AuditLogService.PlayerProgression,
+                AuditLogService.SnapshotPlayerProgression(this));
+
+            ConcurrentDictionary<string, string> explorationsPendingSave = Volatile.Read(ref _explorationsPendingSave);
+            if (explorationsPendingSave != null && !explorationsPendingSave.IsEmpty)
+            {
+                lock (explorationsPendingSave)
+                {
+                    foreach (KeyValuePair<string, string> exploration in explorationsPendingSave)
+                    {
+                        if (ExplorationStorageService.PersistDiscovery(
+                            this,
+                            exploration.Key,
+                            exploration.Value,
+                            accountWide: false,
+                            discoveredAtUtc: DateTime.UtcNow))
+                        {
+                            explorationsPendingSave.TryRemove(exploration);
+                        }
+                    }
+                }
+            }
+
             if (this.Settings != null)
             {
                 if (FrontierParticipant != null)
                 {
-                    Settings.PersonalBountyPool = FrontierParticipant.PersonalBountyPool;
-                    Settings.StealableBountyPool = FrontierParticipant.StealableBountyPool;
-                    Settings.TotalEffort = FrontierParticipant.TotalEffort;
+                    var frontierSnapshot = FrontierParticipant.GetPersistenceSnapshot();
+                    Settings.PersonalBountyPool = frontierSnapshot.personalBountyPool;
+                    Settings.StealableBountyPool = frontierSnapshot.stealableBountyPool;
+                    Settings.TotalEffort = frontierSnapshot.totalEffort;
                     Settings.LastBountyUpdate = DateTime.UtcNow;
                 }
                 
@@ -1885,11 +2065,14 @@ namespace DOL.GS
          */
         public void SaveIntoSpecs(string sp, string sra)
         {
+            string backupStyles = styleComponent is PlayerStyleComponent playerStyleComponent ? playerStyleComponent.SerializeAutomaticBackupStyles() : string.Empty;
+
             DBSpec currentSpec = Specs.FirstOrDefault(s => s.SpecId == SpecIdBeforeSwitching);
             if (currentSpec != null)
             {
                 currentSpec.SerializedSpecs = sp;
                 currentSpec.SerializedRealmAbilities = sra;
+                currentSpec.AutomaticBackupStyles = backupStyles;
                 currentSpec.Dirty = true;
                 GameServer.Database.SaveObject(this.Specs);
 
@@ -1897,6 +2080,7 @@ namespace DOL.GS
                 {
                     DBCharacter.SerializedSpecs = sp;
                     DBCharacter.SerializedRealmAbilities = sra;
+                    DBCharacter.AutomaticBackupStyles = backupStyles;
                     return;
                 }
                 else // we're swapping
@@ -1906,6 +2090,7 @@ namespace DOL.GS
                     {
                         DBCharacter.SerializedSpecs = currentSpec.SerializedSpecs;
                         DBCharacter.SerializedRealmAbilities = currentSpec.SerializedRealmAbilities;
+                        DBCharacter.AutomaticBackupStyles = currentSpec.AutomaticBackupStyles ?? string.Empty;
                     }
 
                     return;
@@ -1915,6 +2100,7 @@ namespace DOL.GS
             // if anything unexpected happens, just save into the DB
             DBCharacter.SerializedSpecs = sp;
             DBCharacter.SerializedRealmAbilities = sra;
+            DBCharacter.AutomaticBackupStyles = backupStyles;
         }
 
         //yesss lets write some lazy code
@@ -1926,16 +2112,29 @@ namespace DOL.GS
             set;
 
         } = new();
+
         public override bool AddToWorld()
         {
             if (base.AddToWorld())
             {
                 LastTrackPositionChangeTime = GameLoop.GameLoopTime;
+                ResetDailyMobTypeTasksIfNeeded();
+
+                //[BT] client patch gate
+                bool inBorderKeepSafeArea = CurrentZone != null && BorderKeeps.IsInBorderKeepSafeArea(CurrentZone.ID, Y);
+
+                if (CurrentZone?.IsRvR == true && !inBorderKeepSafeArea && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(this))
+                {
+                    RealmSwitchingTimer.SendBtClientVersionDeniedMessage(this);
+                    MoveToBind();
+                    return true;
+                }
 
                 //[BT] realmtimer stuff
                 // Check realm switching timer immediately upon login
                 if (ServerProperties.Properties.REALM_SWITCHING_ENABLED &&
                     CurrentZone?.IsRvR == true &&
+                    !inBorderKeepSafeArea &&
                     !RealmSwitchingTimer.CanAccessRvR(this))
                 {
                     // Player is logging in to an RvR zone but has an active realm switching timer
@@ -1969,11 +2168,11 @@ namespace DOL.GS
 
                 if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
                 {
-                    int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
-                    if (Level >= 36 || RealmLevel > thidRRCap)
+                    DbBattleground thidrankiBattleground = GetThidrankiBattleground();
+                    if (IsOverThidrankiCap(thidrankiBattleground))
                     {
-                        string thidCapStr = $"R{thidRRCap / 10 + 1}L{thidRRCap % 10}";
-                        Out.SendMessage($"You have exceeded the maximum allowed level (35) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                        string thidCapStr = GetBattlegroundRealmLevelCapString(thidrankiBattleground);
+                        Out.SendMessage($"You have exceeded the maximum allowed level ({thidrankiBattleground.MaxLevel}) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                         log.Info($"Player {Name} (ID: {ObjectId}) logged in to Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
                         MoveToBind();
                     }
@@ -1982,7 +2181,7 @@ namespace DOL.GS
                 HashSet<int> doneOrInProgressDbQuestIds = new();
                 foreach (AbstractQuest quest in GetFinishedQuests())
                 {
-                    if (quest is DQRewardQ rewardQuest && rewardQuest.DBDataQuest != null)
+                    if (quest is PlayerRewardQuestProgress rewardQuest && rewardQuest.DBDataQuest != null)
                     {
                         doneOrInProgressDbQuestIds.Add(rewardQuest.DBDataQuest.ID);
                     }
@@ -1990,7 +2189,7 @@ namespace DOL.GS
 
                 foreach (var quest in this.QuestList.Keys)
                 {
-                    if (quest is DQRewardQ rquest)
+                    if (quest is PlayerRewardQuestProgress rquest)
                     {
                         doneOrInProgressDbQuestIds.Add(rquest.ID);
                     }
@@ -2054,7 +2253,26 @@ namespace DOL.GS
                 {
                     receivedEntryMessage = true;
 
-                    string message = $"Welcome to the Blackthorn Beta!\n[20th March Patch]: Implemented a new quest system, please test it out and give us feedback!";
+                    DateTime eligibilityCutoffUtc = new(2026, 7, 24, 17, 0, 0, DateTimeKind.Utc);
+                    string eligibilityMessage;
+                    if (CharacterModeRules.IsRaceTo50(this))
+                    {
+                        eligibilityMessage = $"{Name}, you ride in the Race to 50. Even if you do not win, reaching level 50 will grant RR6 to all your characters during the Instant 50 phase.";
+                    }
+                    else
+                    {
+                        DbTimeXLevel levelTwoRecord = GameServer.Database.SelectObject<DbTimeXLevel>(
+                            DB.Column(nameof(DbTimeXLevel.Character_ID)).IsEqualTo(ObjectId)
+                                .And(DB.Column(nameof(DbTimeXLevel.Character_Level)).IsEqualTo(2)));
+                        DateTime levelTwoReachedAtUtc = levelTwoRecord?.RecordedAt.Kind == DateTimeKind.Unspecified
+                            ? DateTime.SpecifyKind(levelTwoRecord.RecordedAt, DateTimeKind.Utc)
+                            : levelTwoRecord?.RecordedAt.ToUniversalTime() ?? DateTime.MinValue;
+                        bool isRaceEligible = levelTwoReachedAtUtc > eligibilityCutoffUtc;
+                        eligibilityMessage = isRaceEligible
+                            ? $"{Name}, your tale is entered in the Trailblazer track. Reach level 50 to earn RR6 for the Instant 50 phase."
+                            : $"{Name}, your tale began before the Trailblazer call. Only characters that reached level 2 after 17:00 UTC on 24 July 2026 can earn its RR6 reward.";
+                    }
+                    string message = $"Race to 50 is live! On a fresh level 1 character, type /race to join. Read #announcements on Discord for details.\nLevel a fresh character to 50 to earn RR6 for the Instant 50 phase.\n{eligibilityMessage}";
                     foreach (string msg in message.Split('\n'))
                     {
                         Out.SendMessage(msg, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
@@ -2072,6 +2290,20 @@ namespace DOL.GS
                         Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestVersionStr}). You are currently using version ({currentVersionStr})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                         Out.SendMessage($"You are using an old version of the Blackthorn Launcher, please head to https://blackthorn-daoc.com/launcher to download the latest version ({latestVersionStr}). You are currently using version ({currentVersionStr})", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     }
+
+                    // Once per login per client opening, so not when you switch characters.
+                    if (Client.HasSeenPatchNotes == false)
+                    {
+                        Client.HasSeenPatchNotes = true;
+                        ServerNewsCommandHandler.SendPatchNotesWindow(this, notifyOnMissingLauncher: false);
+
+                        if (!HideTips)
+                            TipsCommandHandler.SendTipWindow(this, -1);
+                    }
+
+                    // open the mini menu on login
+                    if (!HideBtuiMenu)
+                        BTMiniMenuCommandHandler.OpenMiniMenu(this);
                     //Out.SendMessage($"Launcher Version: {accountVersion}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                 }
 
@@ -2133,6 +2365,9 @@ namespace DOL.GS
 
         public override void GainExperience(GainedExperienceEventArgs arguments, bool notify = true)
         {
+            if (!GainXP && arguments.ExpTotal > 0)
+                return;
+
             base.GainExperience(arguments, notify);
 
             switch (arguments.XPSource)
@@ -2143,21 +2378,28 @@ namespace DOL.GS
                 case eXPSource.Crafting:
                     Settings.CraftExpThisLevel += arguments.ExpTotal;
                     break;
+                case eXPSource.KeepReforge:
+                    Settings.KeepReforgeExpThisLevel += arguments.ExpTotal;
+                    break;
                 case eXPSource.Exploration:
                     Settings.ExplorationExpThisLevel += arguments.ExpTotal;
                     break;
             }
             if (arguments.Source != null && arguments.Source is GameNPC npc && arguments.XPSource == eXPSource.NPC)
             {
-                if (!this.HasPlayerKilledMob(arguments.Source.Name))
+                string firstKillKey = npc.GetFirstKillTrackingKey(this);
+                if (!this.HasPlayerKilledMob(firstKillKey))
                 {
-                    this.AddPlayerKilledMob(arguments.Source.Name);
+                    this.AddPlayerKilledMob(firstKillKey);
+                    if (firstKillKey != arguments.Source.Name)
+                        this.AddPlayerKilledMob(arguments.Source.Name);
                     if (npc.IsNamed && npc.CurrentZone != null)
                     {
                         ExplorationProgressService.TryGrantNamedZoneTome(this, npc);
                     }
 
-                    // Only award First Kill bonus if player has XP gain enabled
+                    // Award First Kill bonus when XP gain is enabled. Players below level 5
+                    // receive half of the normal bonus to avoid overwhelming early progression.
                     if (GainXP)
                     {
                         long expMult = 1;
@@ -2170,6 +2412,10 @@ namespace DOL.GS
 
 
                         long experienceValue = arguments.ExpTotal * expMult;
+                        if (Level < 5)
+                        {
+                            experienceValue /= 2;
+                        }
 
                         Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                         Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
@@ -2198,7 +2444,37 @@ namespace DOL.GS
             breakdown.Sources.TryGetValue(sourceName, out long existing);
             breakdown.Sources[sourceName] = existing + expTotal;
 
-            string groupSize = Math.Max(1, (int)(Group?.MemberCount ?? 1)).ToString();
+            int effectiveGroupSize = 1;
+            string groupSize;
+
+            if (xpSource == eXPSource.NPC && arguments?.Source is GameNPC npc)
+            {
+                (effectiveGroupSize, string groupSignature) = GetEffectiveGroupContextForExperienceTracking(npc);
+                groupSize = effectiveGroupSize.ToString();
+                string mobCon = GetMobConName(CharacterConLevelGrid.GetConColor(GetConLevel(npc)));
+                if (!breakdown.MobCons.TryGetValue(groupSize, out Dictionary<string, long> groupMobCons))
+                {
+                    groupMobCons = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                    breakdown.MobCons[groupSize] = groupMobCons;
+                }
+
+                groupMobCons.TryGetValue(mobCon, out long existingKills);
+                groupMobCons[mobCon] = existingKills + 1;
+
+                string exclusionReason = GetKillPaceExclusionReason(npc);
+                if (exclusionReason == null)
+                    breakdown.KillPace.RecordKill(effectiveGroupSize, mobCon, expTotal, DateTime.UtcNow, groupSignature, npc.CurrentZone?.ID);
+                else
+                    breakdown.KillPace.RecordExcluded(exclusionReason);
+            }
+            else
+            {
+                groupSize = Math.Max(1, (int)(Group?.MemberCount ?? 1)).ToString();
+            }
+
+            if (IsActivelyDownleveled)
+                settings.DownlevelExperienceThisLevel += expTotal;
+
             breakdown.GroupSize.TryGetValue(groupSize, out long existingForGroupSize);
             breakdown.GroupSize[groupSize] = existingForGroupSize + expTotal;
 
@@ -2212,10 +2488,46 @@ namespace DOL.GS
             settings.Dirty = true;
         }
 
+        private (int Size, string Signature) GetEffectiveGroupContextForExperienceTracking(GameNPC npc)
+        {
+            if (Group == null)
+                return (1, ObjectId);
+
+            string[] contributors = npc.XPGainers.Keys
+                .OfType<GamePlayer>()
+                .Where(player => player.Group == Group &&
+                    player.ObjectState == eObjectState.Active &&
+                    player.IsWithinRadius(npc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                .Select(player => player.ObjectId)
+                .Where(id => !string.IsNullOrEmpty(id))
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(id => id, StringComparer.Ordinal)
+                .ToArray();
+
+            return (Math.Clamp(contributors.Length, 1, 8), string.Join("|", contributors));
+        }
+
+        private static string GetKillPaceExclusionReason(GameNPC npc)
+        {
+            if (npc is GameSummonedPet)
+                return "summonedPet";
+            if (npc is GameKeepGuard)
+                return "keepGuard";
+            if (npc.IsNamed)
+                return "named";
+
+            return null;
+        }
+
         protected override string GetExperienceSourceDataForTimeXLevel()
         {
             string data = Settings?.ExperienceSourceDataThisLevel;
             return string.IsNullOrWhiteSpace(data) ? "{}" : data;
+        }
+
+        protected override long GetDownlevelExperienceForTimeXLevel()
+        {
+            return Settings?.DownlevelExperienceThisLevel ?? 0;
         }
 
         private static string GetExperienceSourceName(eXPSource xpSource)
@@ -2236,7 +2548,23 @@ namespace DOL.GS
                 eXPSource.Keep => "keep",
                 eXPSource.FirstKill => "firstKill",
                 eXPSource.BtTask => "bttask",
+                eXPSource.KeepReforge => "keepReforge",
                 _ => "other"
+            };
+        }
+
+        private static string GetMobConName(ConColor conColor)
+        {
+            return conColor switch
+            {
+                ConColor.Grey => "greys",
+                ConColor.Green => "greens",
+                ConColor.Blue => "blues",
+                ConColor.Yellow => "yellows",
+                ConColor.Orange => "oranges",
+                ConColor.Red => "reds",
+                ConColor.Purple => "purples",
+                _ => "unknown"
             };
         }
 
@@ -2266,6 +2594,12 @@ namespace DOL.GS
             [JsonProperty("groupMemberNames")]
             public Dictionary<string, long> GroupMemberNames { get; set; } = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
 
+            [JsonProperty("mobCons")]
+            public Dictionary<string, Dictionary<string, long>> MobCons { get; set; } = new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
+
+            [JsonProperty("killPace")]
+            public global::Blackthorn.GS.Experience.KillPaceBreakdown KillPace { get; set; } = new();
+
             public static ExperienceSourceBreakdown FromJson(string json)
             {
                 if (string.IsNullOrWhiteSpace(json))
@@ -2278,6 +2612,9 @@ namespace DOL.GS
                     breakdown.Sources ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
                     breakdown.GroupSize ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
                     breakdown.GroupMemberNames ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                    breakdown.MobCons ??= new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
+                    breakdown.KillPace ??= new global::Blackthorn.GS.Experience.KillPaceBreakdown();
+                    breakdown.KillPace.Normalize();
                     return breakdown;
                 }
                 catch (JsonException)
@@ -2293,11 +2630,11 @@ namespace DOL.GS
 
             if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
-                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
-                if (Level >= 36 || RealmLevel > thidRRCap)
+                DbBattleground thidrankiBattleground = GetThidrankiBattleground();
+                if (IsOverThidrankiCap(thidrankiBattleground))
                 {
-                    string thidCapStr = $"R{thidRRCap / 10 + 1}L{thidRRCap % 10}";
-                    Out.SendMessage($"You have exceeded the maximum allowed level (35) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    string thidCapStr = GetBattlegroundRealmLevelCapString(thidrankiBattleground);
+                    Out.SendMessage($"You have exceeded the maximum allowed level ({thidrankiBattleground.MaxLevel}) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     log.Info($"Player {Name} (ID: {ObjectId}) revived in Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
                     MoveToBind();
                     return;
@@ -2320,12 +2657,13 @@ namespace DOL.GS
 
             OnDoAction(EPlayerAction.LevelUp, new LevelUpEventArgs(Name, Level, Realm));
             
-            // Check if player is in Thidranki and has reached level 36+
-            if (CurrentZone != null && CurrentZone.ID == 299 && Level >= 36 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
+            DbBattleground thidrankiBattleground = GetThidrankiBattleground();
+            if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player && IsOverThidrankiCap(thidrankiBattleground))
             {
                 if (_thidrankiRemovalTimer == null)
                 {
-                    Out.SendMessage("You have exceeded the maximum level allowed in Thidranki! You will be removed in 30 minutes.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    string thidCapStr = GetBattlegroundRealmLevelCapString(thidrankiBattleground);
+                    Out.SendMessage($"You have exceeded the maximum allowed level ({thidrankiBattleground.MaxLevel}) or realm rank ({thidCapStr}) in Thidranki. You will be removed in 30 minutes.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     log.Info($"Player {Name} (ID: {ObjectId}) reached level {Level} in Thidranki. Starting removal countdown.");
                     _thidrankiRemovalTimer = new ThidrankiRemovalTimer(this);
                 }
@@ -2336,19 +2674,24 @@ namespace DOL.GS
                 RefreshBolsterEffect();
                 PlayerObjectCache.Clear();
             }
+
+            if (Group?.LevelSyncEnabled == true)
+                Group.LevelSync.Recompute();
+
             DBPlayerSettings settings = this.Settings;
             if (settings != null)
             {
                 settings.EnhanceExpThisLevel = 0;
                 settings.CraftExpThisLevel = 0;
+                settings.KeepReforgeExpThisLevel = 0;
                 settings.ExplorationExpThisLevel = 0;
                 settings.ExperienceSourceDataThisLevel = "{}";
+                settings.DownlevelExperienceThisLevel = 0;
                 settings.ExplorationItemsUsedThisLevel = 0;
                 settings.Dirty = true;
             }
             else
             {
-                Console.WriteLine($"This shouldn't be happening");
                 //Out.SendMessage($"Something went wrong regarding leveling up", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
             }
 
@@ -2356,7 +2699,12 @@ namespace DOL.GS
 
             foreach (GameNPC npc in GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
             {
-                Out.SendNPCsQuestEffect(npc, npc.GetQuestIndicator(this));
+                eQuestIndicator indicator = npc.GetQuestIndicator(this);
+
+                if (indicator == eQuestIndicator.None && !npc.HasQuestsToOffer())
+                    continue;
+
+                Out.SendNPCsQuestEffect(npc, indicator);
             }
 
         }
@@ -2387,28 +2735,28 @@ namespace DOL.GS
         {
             OnDoAction(EPlayerAction.RealmRankUp, new RealmRankUpEventArgs(Name, RealmLevel, previousRealmLevel, RealmPoints, Realm));
 
-            var thidCap = Properties.Old_Thid_MaxRealmLevel;
-
             // Check if player is in Thidranki and has exceeded MaxRealmLevel
             if (CurrentZone != null && CurrentZone.ID == 299)
             {
-                CheckBattlegroundRealmLevelCap(thidCap);
+                CheckBattlegroundRealmLevelCap();
             }
         }
 
         /// <summary>
         /// Checks if the player has exceeded the MaxRealmLevel cap for the current battleground
         /// </summary>
-        private void CheckBattlegroundRealmLevelCap(int maxRealmLevel)
+        private void CheckBattlegroundRealmLevelCap()
         {
             if (CurrentRegion == null) return;
             if (Client.Account.PrivLevel > (uint)ePrivLevel.Player) return;
 
-            int capRank = maxRealmLevel / 10 + 1;
-            int capSubLevel = maxRealmLevel % 10;
-            string capRankStr = $"R{capRank}L{capSubLevel}";
+            DbBattleground thidrankiBattleground = GetThidrankiBattleground();
+            if (thidrankiBattleground == null || RealmLevel <= thidrankiBattleground.MaxRealmLevel)
+                return;
 
-            if (RealmLevel > maxRealmLevel)
+            string capRankStr = GetBattlegroundRealmLevelCapString(thidrankiBattleground);
+
+            if (RealmLevel > thidrankiBattleground.MaxRealmLevel)
             {
                 // Check if a timer is already running
                 if (_thidrankiRemovalTimer != null)
@@ -2488,7 +2836,14 @@ namespace DOL.GS
 
         public override void ProcessDeath(GameObject killer, PerformanceMeasurer performanceMeasurer)
         {
+            // Sputin's Legacy: remember whether the buff was up before death processing cancels all effects
+            bool sputinsLegacyActive = effectListComponent.ContainsEffectForEffectType(eEffect.SputinsLegacy);
+
             base.ProcessDeath(killer, performanceMeasurer);
+
+            // Create the 10-minute resurrection effect after the death wipe, so it survives on the corpse
+            if (sputinsLegacyActive)
+                ECSGameEffectFactory.Create(new(this, 600000, 1), static (in ECSGameEffectInitParams i) => new SputinsLegacyRezzEffect(i));
 
             OnDoAction(EPlayerAction.PlayerDeath, new PlayerDeathEventArgs(this, killer));
         }
@@ -2504,8 +2859,8 @@ namespace DOL.GS
 
             if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
-                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
-                if (Level >= 36 || RealmLevel > thidRRCap)
+                DbBattleground thidrankiBattleground = GetThidrankiBattleground();
+                if (IsOverThidrankiCap(thidrankiBattleground))
                 {
                     log.Info($"Player {Name} (ID: {ObjectId}) quit in Thidranki over cap (Level={Level}, RR={RealmLevel}). Setting position to bind point.");
                     DBCharacter.Xpos = BindXpos;
@@ -2524,15 +2879,24 @@ namespace DOL.GS
             // Death + release clears group size memory immediately.
             ResetGroupSizeCache();
 
+            bool inJail = CurrentRegionID == 497 && Client.Account.PrivLevel == (uint)ePrivLevel.Player;
+            int jailX = X;
+            int jailY = Y;
+            int jailZ = Z;
+            ushort jailHeading = Heading;
+
             base.Release(releaseCommand, forced);
+
+            if (inJail)
+                MoveTo(497, jailX, jailY, jailZ, jailHeading);
 
             if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player)
             {
-                int thidRRCap = Properties.Old_Thid_MaxRealmLevel;
-                if (Level >= 36 || RealmLevel > thidRRCap)
+                DbBattleground thidrankiBattleground = GetThidrankiBattleground();
+                if (IsOverThidrankiCap(thidrankiBattleground))
                 {
-                    string thidCapStr = $"R{thidRRCap / 10 + 1}L{thidRRCap % 10}";
-                    Out.SendMessage($"You have exceeded the maximum allowed level (35) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    string thidCapStr = GetBattlegroundRealmLevelCapString(thidrankiBattleground);
+                    Out.SendMessage($"You have exceeded the maximum allowed level ({thidrankiBattleground.MaxLevel}) or realm rank ({thidCapStr}) in Thidranki. You have been moved to your bind point.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                     log.Info($"Player {Name} (ID: {ObjectId}) released in Thidranki over cap (Level={Level}, RR={RealmLevel}). Moving to bind point.");
                     MoveToBind();
                 }
@@ -2562,8 +2926,10 @@ namespace DOL.GS
  
         public override async Task LoadFromDatabaseAsync(DataObject obj)
         {
-
             await base.LoadFromDatabaseAsync(obj);
+
+            RealmLoyaltyService.LoadForPlayer(this);
+            SpecSwapService.LoadForPlayer(this);
 
             OnQuestsChanged();
             Macros = GameServer.Database.SelectObjects<DBMacro>(DB.Column("PlayerID").IsEqualTo(ObjectId)).ToList();
@@ -2571,55 +2937,13 @@ namespace DOL.GS
 
             if (this is FakePlayer == false)
             {
-                ExploreList = new HashSet<string>();
-                foreach (DBPlayerExplored explored in GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("PlayerID").IsEqualTo(this.DBCharacter.ObjectId)))
-                {
-                    if (!string.IsNullOrEmpty(explored?.EntityID))
-                    {
-                        ExploreList.Add(explored.EntityID);
-                    }
-                }
+                ExploreList = new HashSet<string>(StringComparer.Ordinal);
+                ExplorationStorageService.LoadForPlayer(this, ExploreList);
 
-                //Things with AccountName in will be shared across all characters
-                //!!! make sure AccountName is indexed in the database
-                foreach (DBPlayerExplored explored in GameServer.Database.SelectObjects<DBPlayerExplored>(DB.Column("AccountName").IsEqualTo(this.DBCharacter.AccountName)))
-                {
-                    if (!string.IsNullOrEmpty(explored?.EntityID))
-                    {
-                        ExploreList.Add(explored.EntityID);
-                    }
-                }
+                Dictionary<ushort, ExploreZoneProgress> areaProgressByZone =
+                    ExplorationAreaControllerNPC.BuildAreaProgressByZone(ExploreList);
 
-                Dictionary<ushort, ExploreZoneProgress> areaProgressByZone = new();
-                foreach (ExplorationAreaControllerNPC area in ExplorationAreaControllerNPC.Areas)
-                {
-                    if (area?.CurrentZone == null)
-                    {
-                        continue;
-                    }
-
-                    ushort zoneId = area.CurrentZone.ID;
-                    if (!areaProgressByZone.TryGetValue(zoneId, out ExploreZoneProgress progress))
-                    {
-                        progress = new ExploreZoneProgress();
-                        areaProgressByZone[zoneId] = progress;
-                    }
-
-                    progress.max++;
-                    if (!string.IsNullOrEmpty(area.InternalID) && ExploreList.Contains(area.InternalID))
-                    {
-                        progress.current++;
-                    }
-                }
-
-                foreach (KeyValuePair<ushort, ExploreZoneProgress> entry in areaProgressByZone)
-                {
-                    var namedProgress = ExplorationProgressService.GetNamedProgress(this, entry.Key);
-                    entry.Value.current += namedProgress.current;
-                    entry.Value.max += namedProgress.max;
-                    this.ExploreZones[entry.Key] = entry.Value;
-                }
-
+                List<Zone> dungeonZones = [];
                 foreach (Zone dungeonZone in WorldMgr.Zones.Values)
                 {
                     if (dungeonZone == null || !dungeonZone.IsDungeon)
@@ -2627,8 +2951,25 @@ namespace DOL.GS
                         continue;
                     }
 
+                    dungeonZones.Add(dungeonZone);
+                    areaProgressByZone.TryAdd(dungeonZone.ID, new ExploreZoneProgress());
+                }
+
+                Dictionary<ushort, (int current, int max)> namedProgressByZone =
+                    ExplorationProgressService.GetNamedProgressForZones(this, areaProgressByZone.Keys);
+
+                foreach (KeyValuePair<ushort, ExploreZoneProgress> entry in areaProgressByZone)
+                {
+                    namedProgressByZone.TryGetValue(entry.Key, out var namedProgress);
+                    entry.Value.current += namedProgress.current;
+                    entry.Value.max += namedProgress.max;
+                    this.ExploreZones[entry.Key] = entry.Value;
+                }
+
+                foreach (Zone dungeonZone in dungeonZones)
+                {
                     string dungeonZoneKey = DiscoverArea.GetDungeonZoneExploreKey(dungeonZone.ID);
-                    var namedProgress = ExplorationProgressService.GetNamedProgress(this, dungeonZone.ID);
+                    namedProgressByZone.TryGetValue(dungeonZone.ID, out var namedProgress);
                     this.ExploreZones[dungeonZone.ID] = new ExploreZoneProgress()
                     {
                         current = (ExploreList.Contains(dungeonZoneKey) ? 1 : 0) + namedProgress.current,
@@ -2960,10 +3301,13 @@ namespace DOL.GS
             }
             else
             {
-                //Porting out of thid, remove all buffs
+                // Porting out of Thidranki removes ordinary effects. Let the
+                // zone-restricted bolster effect decide whether it remains active
+                // in the destination zone; ending it here happens before the
+                // destination zone is assigned and can corrupt quickbars.
                 if (CurrentRegionID == 238 && newRegionId != 238)
                 {
-                    StopAllEffects(true);
+                    StopAllEffects(false);
                 }
             }
 
@@ -2983,17 +3327,14 @@ namespace DOL.GS
             if (region?.IsRvR != true && zone?.IsRvR != true && zone?.IsOF != true)
                 return;
 
-            DbAccount playerAccount = Client.Account;
-
-            // Only set if no timer is currently active OR if timer expired
-            if (playerAccount.Realm_Timer_Last_Combat != DateTime.MinValue &&
-                playerAccount.Realm_Timer_Realm != 0 &&
-                RealmSwitchingTimer.GetTimeLeftOnTimer(this) > 0)
+            if (zone != null && BorderKeeps.IsInBorderKeepSafeArea(zone.ID, Y))
                 return;
 
-            playerAccount.Realm_Timer_Last_Combat = DateTime.UtcNow;
-            playerAccount.Realm_Timer_Realm = (int)this.Realm;
-            GameServer.Database.SaveObject(playerAccount);
+            if (RealmSwitchingTimer.GetTimeLeftOnTimer(this) > 0)
+                return;
+
+            if (!RealmSwitchingTimer.StartTimer(this))
+                return;
 
             if (ServerProperties.Properties.LOG_REALM_SWITCHING)
             {
@@ -3053,27 +3394,69 @@ namespace DOL.GS
             }
         }
 
+        private StatusEffectPublisher _statusEffectPublisher;
+        public StatusEffectPublisher StatusEffectPublisher => _statusEffectPublisher ??= new StatusEffectPublisher(this);
+
         public PlayerWebSocket WebSocket
         {
             get;
             set;
         }
-        public HashSet<string> ExploreList { get;   set; }
+        public HashSet<string> ExploreList { get; set; }
+
+        private ConcurrentDictionary<string, string> _explorationsPendingSave;
+
+        public bool TryQueueExplorationForSave(string entityId, string type)
+        {
+            lock (ExploreList)
+            {
+                if (ExploreList.Contains(entityId))
+                {
+                    return false;
+                }
+
+                ConcurrentDictionary<string, string> explorationsPendingSave = Volatile.Read(ref _explorationsPendingSave);
+                if (explorationsPendingSave == null)
+                {
+                    var newPendingSave = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
+                    explorationsPendingSave = Interlocked.CompareExchange(
+                        ref _explorationsPendingSave,
+                        newPendingSave,
+                        null) ?? newPendingSave;
+                }
+
+                explorationsPendingSave.TryAdd(entityId, type);
+                ExploreList.Add(entityId);
+                return true;
+            }
+        }
         public List<string> TeleportUnlockList { get;   set; }
         public List<string> TeleportUnlockListID { get;   set; }
 
-        public override void OnProgressQuestStep(DQRewardQ quest, DQRQuestGoal step)
+        public override void OnProgressQuestStep(PlayerRewardQuestProgress quest, DQRQuestGoal step)
         {
             base.OnProgressQuestStep(quest, step);
+            OnQuestProgressChanged();
             if (WebSocket != null)
             {
                 WebSocket.SendUpdateQuestProgress(quest);
+                if (step != null)
+                {
+                    WebSocket.SendFloatingUiEvent(
+                        API.Realtime.FloatingUiEventType.QuestStepProgress,
+                        0,
+                        false,
+                        (int)step.Type,
+                        step.Current,
+                        step.Target,
+                        step.BaseDescription,
+                        step.Description);
+                }
             }
         }
 
         public override bool WhisperReceive(GameLiving source, string str)
         {
-            //Console.WriteLine($"Whisper receive {str}");
             if (source == this) {
                 Dictionary<string, BTDialogMenu> menuActions = this.TempProperties.GetProperty<Dictionary<string, BTDialogMenu>>("currentmenu");
                 if (menuActions != null && menuActions.ContainsKey(str))
@@ -3176,4 +3559,3 @@ namespace DOL.GS
         }
     }
 }
-

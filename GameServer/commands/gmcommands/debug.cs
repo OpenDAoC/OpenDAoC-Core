@@ -144,6 +144,37 @@ namespace DOL.GS.Commands
 						}
 						break;
 					}
+
+					case "ofteleporter":
+					{
+						if (args.Length < 3)
+						{
+							DisplayMessage(client, "Usage: /debug ofteleporter <status|start>");
+							return;
+						}
+
+						if (client.Player.TargetObject is not Scripts.OFCeremonyTeleporter teleporter)
+						{
+							DisplayMessage(client, "You must target an OFCeremonyTeleporter.");
+							return;
+						}
+
+						switch (args[2].ToLower())
+						{
+							case "status":
+								DisplayMessage(client, teleporter.GetCeremonyDebugInfo());
+								break;
+							case "start":
+								teleporter.ForceStartCeremonyCycle();
+								DisplayMessage(client, "Forced OFTeleporter ceremony cycle start.");
+								DisplayMessage(client, teleporter.GetCeremonyDebugInfo());
+								break;
+							default:
+								DisplayMessage(client, "Usage: /debug ofteleporter <status|start>");
+								break;
+						}
+						break;
+					}
 					default:
 						DisplaySyntax(client);
 						break;

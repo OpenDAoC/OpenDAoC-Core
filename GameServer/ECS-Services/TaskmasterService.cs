@@ -65,6 +65,13 @@ namespace DOL.GS
         static TaskmasterService()
         {
             Instance = new();
+            GameEventMgr.AddHandler(GamePlayerEvent.Quit, OnPlayerQuit);
+        }
+
+        private static void OnPlayerQuit(DOLEvent e, object sender, EventArgs args)
+        {
+            if (sender is GamePlayer player)
+                _completedTaskPlayers.TryRemove(player, out _);
         }
 
         public override void Tick()
@@ -314,7 +321,6 @@ namespace DOL.GS
             }
 
             int maxKeeps = realmKeepCounts.Values.Max();
-            Console.WriteLine($"keep check: {realmKeepCounts[eRealm.Albion]} Albion, {realmKeepCounts[eRealm.Midgard]} Midgard, {realmKeepCounts[eRealm.Hibernia]} Hibernia. Max: {maxKeeps}");
             if (maxKeeps == 0)
             {
                 if (IsTaskmasterActive)
@@ -463,7 +469,7 @@ namespace DOL.GS
 
         public static void CreatePlayerTask(BTPlayer player)
         {
-            if (!IsTaskmasterActive) return;
+            if (!IsTaskmasterActive || CharacterModeRules.IsRaceTo50(player)) return;
             
             // Check if player already has a taskmaster quest
             var existingQuest = player.QuestList.Keys.OfType<TaskmasterQuest>().FirstOrDefault();
@@ -475,6 +481,13 @@ namespace DOL.GS
             log.Info($"Giving taskmaster quest to {player.Name}");
             // Give the taskmaster quest
             player.GiveQuest(TaskmasterQuest.TASKMASTER_QUEST_ID, false, false);
+            TaskmasterQuest task = GetPlayerTask(player);
+            if (task != null)
+            {
+                task.ResetForNewAssignment();
+                player.OnQuestsChanged();
+                player.Out.SendQuestListUpdate();
+            }
         }
 
         public static TaskmasterQuest GetPlayerTask(GamePlayer player)
@@ -488,8 +501,18 @@ namespace DOL.GS
 
         public static void CompletePlayerTask(BTPlayer player, Taskmaster_BT npc)
         {
+            if (CharacterModeRules.IsRaceTo50(player)) return;
+
             var task = GetPlayerTask(player);
             if (task == null || task.CurrentTaskPoints < TaskmasterQuest.MAX_TASK_POINTS) return;
+
+            // Finish the quest before paying the dynamic reward. If finishing fails,
+            // leave the task available for a retry without paying anything.
+            if (!task.FinishQuest(npc))
+            {
+                log.Warn($"Could not finish taskmaster quest for {player.Name}; reward was not granted.");
+                return;
+            }
 
             // Main reward: XP equivalent to killing yellow con mobs (same level as player)
             long awardXP = GameServer.ServerRules.GetExperienceForLiving(player.Level) * ServerProperties.Properties.TASKMASTER_XP_MOB_COUNT * 30 / 100;
@@ -536,9 +559,6 @@ namespace DOL.GS
 
             // Add current player to the list of completed players (reset to 0 participation count)
             _completedTaskPlayers[player] = 0;
-
-            // Complete the quest
-            task.FinishQuest();
         }
         
         public static void CancelPlayerTask(BTPlayer player)

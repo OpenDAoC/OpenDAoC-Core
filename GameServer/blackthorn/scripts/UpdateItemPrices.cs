@@ -17,6 +17,7 @@ using Microsoft.Extensions.Primitives;
 using System.IO;
 using Blackthorn.GS;
 using System.Diagnostics;
+using DOL.GS.Scripts;
 
 namespace DOL.GS.GameEvents
 {
@@ -27,6 +28,132 @@ namespace DOL.GS.GameEvents
         /// Declare a logger for this class.
         /// </summary>
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public static bool UpdateSingleItem(string requestedIdNb, out string resultMessage)
+        {
+            string idNb = requestedIdNb?.Trim();
+            if (string.IsNullOrEmpty(idNb))
+            {
+                resultMessage = "An item id_nb is required.";
+                return false;
+            }
+
+            DbItemTemplate item = StartDbCache.Items.FirstOrDefault(candidate =>
+                string.Equals(candidate.Id_nb, idNb, StringComparison.OrdinalIgnoreCase));
+            if (item == null)
+            {
+                resultMessage = $"Item template '{idNb}' was not found.";
+                log.Info($"ItemUpdatesScript: item not found id_nb={idNb}");
+                return false;
+            }
+
+            log.Info($"ItemUpdatesScript: requested id_nb={item.Id_nb}, name='{item.Name}', currentPrice={item.Price}, " +
+                     $"currentMerchantSellPrice={GetItemSellPriceFromPrice(item.Price)}");
+
+            bool typeValid = GlobalConstants.IsArmor(item.Object_Type) ||
+                             GlobalConstants.IsWeapon(item.Object_Type) ||
+                             item.Object_Type == (int)eObjectType.Magical;
+            if (!typeValid)
+            {
+                resultMessage = $"{item.Id_nb} is not an armor, weapon, or magical item; no price was changed.";
+                log.Info($"ItemUpdatesScript: skipped id_nb={item.Id_nb}, reason=unsupported object type, objectType={item.Object_Type}");
+                return false;
+            }
+
+            if (string.Equals(item.PackageID, "darknessfallsmerchants", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(item.PackageID, "trashloot", StringComparison.OrdinalIgnoreCase))
+            {
+                resultMessage = $"{item.Id_nb} belongs to excluded package '{item.PackageID}'; no price was changed.";
+                log.Info($"ItemUpdatesScript: skipped id_nb={item.Id_nb}, reason=excluded package, packageId={item.PackageID}");
+                return false;
+            }
+
+            List<DbCraftedItem> craftedItems = GameServer.Database.SelectAllObjects<DbCraftedItem>().ToList();
+            List<DbCraftedXItem> craftedIngredients = GameServer.Database.SelectAllObjects<DbCraftedXItem>().ToList();
+            DbCraftedItem recipe = craftedItems.FirstOrDefault(candidate =>
+                string.Equals(candidate.Id_nb, item.Id_nb, StringComparison.OrdinalIgnoreCase));
+
+            if (craftedIngredients.Any(ingredient =>
+                    string.Equals(ingredient.IngredientId_nb, item.Id_nb, StringComparison.OrdinalIgnoreCase)))
+            {
+                resultMessage = $"{item.Id_nb} is a crafting material; no price was changed.";
+                log.Info($"ItemUpdatesScript: skipped id_nb={item.Id_nb}, reason=crafting material");
+                return false;
+            }
+
+            long oldPrice = item.Price;
+            long newPrice;
+            string calculationType;
+
+            if (recipe != null)
+            {
+                List<DbCraftedXItem> ingredients = craftedIngredients.Where(ingredient =>
+                    string.Equals(ingredient.CraftedItemId_nb, item.Id_nb, StringComparison.OrdinalIgnoreCase)).ToList();
+                var ingredientLookup = new Dictionary<string, List<DbCraftedXItem>>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [item.Id_nb] = ingredients
+                };
+                var itemLookup = StartDbCache.Items
+                    .GroupBy(template => template.Id_nb, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+
+                long craftCost = 0;
+                foreach (DbCraftedXItem ingredient in ingredients)
+                {
+                    if (itemLookup.TryGetValue(ingredient.IngredientId_nb, out DbItemTemplate ingredientItem))
+                    {
+                        long lineCost = ingredientItem.Price * ingredient.Count;
+                        craftCost += lineCost;
+                        log.Info($"ItemUpdatesScript: ingredient product={item.Id_nb}, ingredient={ingredient.IngredientId_nb}, " +
+                                 $"count={ingredient.Count}, unitPrice={ingredientItem.Price}, lineCost={lineCost}");
+                    }
+                    else
+                    {
+                        log.Info($"ItemUpdatesScript: missing ingredient template product={item.Id_nb}, ingredient={ingredient.IngredientId_nb}");
+                    }
+                }
+
+                newPrice = CalculateCraftPrice(item, recipe, ingredientLookup, StartDbCache.Items, itemLookup);
+                calculationType = "craft";
+                log.Info($"ItemUpdatesScript: craft calculation id_nb={item.Id_nb}, craftingSkillType={recipe.CraftingSkillType}, " +
+                         $"craftCost={craftCost}, craftingSellbackPercent={Properties.CRAFTING_SELLBACK_PERCENT}, " +
+                         $"secondarySellbackPercent={Properties.CRAFTING_SECONDARYCRAFT_SELLBACK_PERCENT}, itemSellRatio={Properties.ITEM_SELL_RATIO}");
+            }
+            else
+            {
+                newPrice = CalculateSalvagePrice(item, new SalvageCalculator(), StartDbCache.Items);
+                calculationType = "salvage";
+                if (newPrice <= 0)
+                {
+                    resultMessage = $"No valid salvage price could be calculated for {item.Id_nb}; no price was changed.";
+                    log.Info($"ItemUpdatesScript: skipped id_nb={item.Id_nb}, reason=invalid salvage calculation, calculatedPrice={newPrice}");
+                    return false;
+                }
+            }
+
+            item.Price = Math.Max(0, newPrice);
+            item.AllowUpdate = true;
+            item.Dirty = true;
+            bool saved = GameServer.Database.SaveObject(item);
+            item.Dirty = false;
+            item.AllowUpdate = false;
+
+            if (!saved)
+            {
+                item.Price = oldPrice;
+            }
+
+            long calculatedPrice = Math.Max(0, newPrice);
+            long merchantSellPrice = GetItemSellPriceFromPrice(calculatedPrice);
+            log.Info($"ItemUpdatesScript: completed id_nb={item.Id_nb}, calculation={calculationType}, oldPrice={oldPrice}, " +
+                     $"newPrice={calculatedPrice}, merchantSellPrice={merchantSellPrice}, saved={saved}");
+
+            resultMessage = saved
+                ? $"Updated {item.Id_nb} via {calculationType}: {Money.GetShortString(oldPrice)} -> {Money.GetShortString(calculatedPrice)}; merchant sell value {Money.GetShortString(merchantSellPrice)}."
+                : $"Calculated {item.Id_nb} as {Money.GetShortString(calculatedPrice)}, but the database save failed.";
+            return saved;
+        }
+
         public static void StartScript(List<DbItemTemplate> allItems)
         {
             //return;
@@ -57,7 +184,8 @@ namespace DOL.GS.GameEvents
 
             List<string> packageIdIgnoreList = new List<string>()
             {
-                "darknessfallsmerchants"
+                "darknessfallsmerchants",
+                "trashloot"
             };
             // Create a dictionary for fast lookup of ingredients by crafted item ID
             var ingredientLookup = allCraftedXItems
@@ -314,7 +442,7 @@ namespace DOL.GS.GameEvents
             int itemCount = 1;
             int packSize = Math.Max(1, item.PackSize);
 
-            long val = (long)(item.Price * itemCount / packSize * (double)(ServerProperties.Properties.ITEM_SELL_RATIO / 100));
+            long val = item.Price * itemCount / packSize * ServerProperties.Properties.ITEM_SELL_RATIO / 100;
 
             if (item.Price == 1 && val == 0)
                 val = item.Price * itemCount / packSize;
@@ -330,7 +458,7 @@ namespace DOL.GS.GameEvents
             int itemCount = 1;
             int packSize = 1;
 
-            long val = (long)(price * itemCount / packSize * (double)(ServerProperties.Properties.ITEM_SELL_RATIO / 100));
+            long val = price * itemCount / packSize * ServerProperties.Properties.ITEM_SELL_RATIO / 100;
 
             if (price == 1 && val == 0)
                 val = price * itemCount / packSize;

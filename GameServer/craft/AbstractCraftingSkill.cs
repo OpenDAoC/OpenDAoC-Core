@@ -669,31 +669,34 @@ namespace DOL.GS
 		#region Calcul functions
 		public virtual int CalculateChanceToMakeItem(GamePlayer player, int craftingLevel)
         {
-			var con = GetItemCon(player.GetCraftingSkillValue(m_eskill), craftingLevel);
+			int playerSkill = player.GetCraftingSkillValue(m_eskill);
+			var con = GetItemCon(playerSkill, craftingLevel);
 			int value = 0;
+
+			if (con == ConColor.Purple && craftingLevel - playerSkill > 200)
+				return 0;
+
 			switch (con)
 			{
 				// Chance to MAKE ! (100 - chance to fail)
-				case ConColor.GREY:
+				case ConColor.Grey:
                     value = 100;
 					break;
-				case ConColor.GREEN:
+				case ConColor.Green:
                     value = 100;
                     break;
-                case ConColor.BLUE:
+                case ConColor.Blue:
                     value = 100;
                     break;
-                case ConColor.YELLOW:
+                case ConColor.Yellow:
                     value = 100 - 8;
                     break;
-                case ConColor.ORANGE:
+                case ConColor.Orange:
                     value = 100 - 16;
                     break;
-                case ConColor.RED:
+                case ConColor.Red:
+                case ConColor.Purple:
                     value = 100 - 32;
-                    break;
-                case ConColor.PURPLE:
-                    value = 0;
                     break;
                 default:
                     value = 0;
@@ -729,25 +732,24 @@ namespace DOL.GS
 
 			switch (con)
 			{
-				case ConColor.GREY:
+				case ConColor.Grey:
 					return 0;
-				case ConColor.GREEN:
+				case ConColor.Green:
 					chance = 15;
 					break;
-				case ConColor.BLUE:
+				case ConColor.Blue:
 					chance = 30;
 					break;
-				case ConColor.YELLOW:
+				case ConColor.Yellow:
 					chance = 45;
 					break;
-				case ConColor.ORANGE:
+				case ConColor.Orange:
 					chance = 55;
 					break;
-				case ConColor.RED:
+				case ConColor.Red:
+				case ConColor.Purple:
 					chance = 65;
 					break;
-				case ConColor.PURPLE:
-					return 0;
 				default:
 					return 0;
 			}
@@ -823,26 +825,26 @@ namespace DOL.GS
 			double mod = 1.0;
 			switch (con)
 			{
-				case ConColor.GREY:
+				case ConColor.Grey:
 					mod = 0.4;
 					break;
-				case ConColor.GREEN:
+				case ConColor.Green:
 					mod = 0.6;
 					break;
-				case ConColor.BLUE:
+				case ConColor.Blue:
 					mod = 0.8;
 					break;
-				case ConColor.YELLOW:
+				case ConColor.Yellow:
 					mod = 1.0;
 					break;
-				case ConColor.ORANGE:
+				case ConColor.Orange:
 					mod = 1.0;
 					break;
-				case ConColor.RED:
+				case ConColor.Red:
 					mod = 1.0;
 					break;
-				case ConColor.PURPLE:
-					mod = 1.0;
+				case ConColor.Purple:
+					mod = 1.5;
 					break;
 			}
 
@@ -900,12 +902,15 @@ namespace DOL.GS
 			}
 
 			var con = GetItemCon(player.GetCraftingSkillValue(m_eskill), recipeLevel);
-			if (con < ConColor.GREEN)
+			if (con < ConColor.Green)
 			{
 				if (Util.Chance(masterpieceChance))
 					return 100; // grey items get 2% chance to be master piece
 				return 96 + Util.Random(3); // handle grey items like legendary
 			}
+
+			if (con == ConColor.Purple)
+				return 96 + Util.Random(2); // 96-98%, no masterpiece
 
 			// this is a type of roulette selection, imagine a roulette wheel where all chances get different sized
 			// fields where the ball can drop, the bigger the field, the bigger the chance
@@ -953,19 +958,19 @@ namespace DOL.GS
 		{
 			int diff = itemCraftingLevel - crafterSkill;
 			if (diff <= -50)
-				return ConColor.GREY; // grey
+				return ConColor.Grey; // grey
 			else if (diff <= -31)
-				return ConColor.GREEN; // green
+				return ConColor.Green; // green
 			else if (diff <= -11)
-				return ConColor.BLUE; // blue
+				return ConColor.Blue; // blue
 			else if (diff <= 0)
-				return ConColor.YELLOW; // yellow
+				return ConColor.Yellow; // yellow
 			else if (diff <= 19)
-				return ConColor.ORANGE; // orange
+				return ConColor.Orange; // orange
 			else if (diff <= 49)
-				return ConColor.RED; // red
+				return ConColor.Red; // red
 			else
-				return ConColor.PURPLE; // impossible
+				return ConColor.Purple; // impossible
 		}
         #endregion
 
@@ -1099,7 +1104,7 @@ namespace DOL.GS
 				*/
 				long xp = 0; //removed xp reward for enhancing
                 int totalMaterials = materialItems.Sum(item => item.Count);
-                int materialsNeeded = salvage.Count;
+                int materialsNeeded = GetEnhancementMaterialCost(salvage.Count);
 
                 preview = new EnhancementPreview()
                 {
@@ -1156,7 +1161,6 @@ namespace DOL.GS
 			response.SealCostName = DarknessFallsSealEnhancementService.GetSealDisplayName(sealId);
 			response.SealCostCount = sealCost;
 			response.SealCount = sealCount;
-			response.AddsVisualGlow = DarknessFallsSealEnhancementService.CanApplyVisualGlow(item);
 
 			if (!DarknessFallsSealEnhancementService.IsAvailable(player, item, skill, out string availabilityError))
 				response.Error = availabilityError;
@@ -1168,62 +1172,71 @@ namespace DOL.GS
 				return true;
 			}
 		}
-		public static List<eCraftingSkill> PrimaryEnhancementSkills
+
+        public static List<eCraftingSkill> PrimaryEnhancementSkills
+        {
+            get
+            {
+                return new()
+                {
+                    eCraftingSkill.ArmorCrafting,
+                    eCraftingSkill.WeaponCrafting,
+                    eCraftingSkill.Tailoring,
+                    eCraftingSkill.Fletching,
+                    eCraftingSkill.Alchemy,
+                    eCraftingSkill.SpellCrafting,
+                };
+            }
+        }
+
+        public static bool IsEnhancementSkill(eCraftingSkill skill)
+        {
+            return PrimaryEnhancementSkills.Contains(skill) || SecondaryEnhancementSkills.Contains(skill);
+        }
+
+        public static bool UsesPrimaryEnhancementBenefits(BTPlayer enhancerPlayer, eCraftingSkill skill)
+        {
+            return enhancerPlayer != null && enhancerPlayer.CraftingPrimarySkill == skill;
+        }
+
+        public static bool AllowsBlanketEnhancement(BTPlayer enhancerPlayer, BTPlayer targetPlayer, eCraftingSkill skill)
+        {
+            if (enhancerPlayer == null || targetPlayer == null)
+                return false;
+
+            return !string.Equals(enhancerPlayer.Name, targetPlayer.Name, StringComparison.Ordinal)
+                   || UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
+        }
+
+		public static bool RequiresEnhancementMaterials(BTPlayer enhancerPlayer, BTPlayer targetPlayer, eCraftingSkill skill)
 		{
-			get
-			{
-				return new()
-				{
-					eCraftingSkill.ArmorCrafting,
-					eCraftingSkill.WeaponCrafting,
-					eCraftingSkill.Tailoring,
-					eCraftingSkill.Fletching,
-					eCraftingSkill.Alchemy,
-					eCraftingSkill.SpellCrafting,
-				};
-			}
+			if (enhancerPlayer == null || targetPlayer == null)
+				return true;
+
+			return !UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
 		}
-				public static bool IsEnhancementSkill(eCraftingSkill skill)
-				{
-			return PrimaryEnhancementSkills.Contains(skill) || SecondaryEnhancementSkills.Contains(skill);
-				}
 
-				public static bool UsesPrimaryEnhancementBenefits(BTPlayer enhancerPlayer, eCraftingSkill skill)
-				{
-			return enhancerPlayer != null && enhancerPlayer.CraftingPrimarySkill == skill;
-				}
+        public static int GetEnhancementMaterialCost(int salvageMaterialCount)
+        {
+            if (salvageMaterialCount <= 0)
+                return 0;
 
-				public static bool AllowsBlanketEnhancement(BTPlayer enhancerPlayer, BTPlayer targetPlayer, eCraftingSkill skill)
-				{
-			if (enhancerPlayer == null || targetPlayer == null)
-				return false;
+            return Math.Max(1, (salvageMaterialCount + 1) / 2);
+        }
 
-			return !string.Equals(enhancerPlayer.Name, targetPlayer.Name, StringComparison.Ordinal)
-				|| UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
-				}
+        public static bool GrantsEnhancementSkillRewards(BTPlayer enhancerPlayer, eCraftingSkill skill)
+        {
+            return UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
+        }
 
-				public static bool RequiresEnhancementMaterials(BTPlayer enhancerPlayer, BTPlayer targetPlayer, eCraftingSkill skill)
-				{
-			if (enhancerPlayer == null || targetPlayer == null)
-				return true;
+        public static bool GrantsEnhancementCompletionXp(BTPlayer enhancerPlayer, BTPlayer targetPlayer, eCraftingSkill skill)
+        {
+            if (enhancerPlayer == null || targetPlayer == null)
+                return true;
 
-			return string.Equals(enhancerPlayer.Name, targetPlayer.Name, StringComparison.Ordinal)
-				|| !UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
-				}
-
-				public static bool GrantsEnhancementSkillRewards(BTPlayer enhancerPlayer, eCraftingSkill skill)
-				{
-			return UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
-				}
-
-				public static bool GrantsEnhancementCompletionXp(BTPlayer enhancerPlayer, BTPlayer targetPlayer, eCraftingSkill skill)
-				{
-			if (enhancerPlayer == null || targetPlayer == null)
-				return true;
-
-			return !string.Equals(enhancerPlayer.Name, targetPlayer.Name, StringComparison.Ordinal)
-				|| UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
-				}
+            return !string.Equals(enhancerPlayer.Name, targetPlayer.Name, StringComparison.Ordinal)
+                   || UsesPrimaryEnhancementBenefits(enhancerPlayer, skill);
+        }
         public static List<eCraftingSkill> SecondaryEnhancementSkills
         {
             get
@@ -1231,12 +1244,24 @@ namespace DOL.GS
 				return new();
             }
         }
+        public static bool IsEnhanceableItemType(DbInventoryItem item)
+        {
+            if (item == null)
+                return false;
+
+            if (!GlobalConstants.IsArmor(item.Object_Type) && !GlobalConstants.IsWeapon(item.Object_Type) && !GlobalConstants.IsInstrument(item.Object_Type))
+                return false;
+
+            // Stackable items (thrown weapons, arrows, ...) share a template and cannot carry per-item state.
+            return !item.IsStackable;
+        }
         public virtual EnhancementError CanEnhanceItem(GamePlayer player, DbInventoryItem item, eCraftingSkill craftSkill, bool silent = false)
         {
-            if (!GlobalConstants.IsArmor(item.Object_Type) && !GlobalConstants.IsWeapon(item.Object_Type) && !GlobalConstants.IsInstrument(item.Object_Type))
+            if (!IsEnhanceableItemType(item))
             {
                 return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
             }
+
             eCraftingSkill itemCraftSkill = CraftingMgr.GetCraftingSkill(item);
 			
 			if (!IsEnhancementSkill(eSkill))
@@ -1256,7 +1281,7 @@ namespace DOL.GS
 				return new EnhancementError(eEnhancementError.AlreadyHasProc);
 			}
 
-			if (QualityAssessmentService.HasAnyEnhancement(item.ItemData)
+			if (HasEnhancementConflictForSkill(item.ItemData, eSkill)
 				&& !(DarknessFallsSealEnhancementService.CanApplySealRewards(item)
 					&& DarknessFallsSealEnhancementService.IsAvailable(player, item, eSkill)))
             {
@@ -1355,6 +1380,17 @@ namespace DOL.GS
 			return MetadataContainsEnhancementSkill(metadata, skill);
 		}
 
+		private static bool HasEnhancementConflictForSkill(DbItemData itemData, eCraftingSkill skill)
+		{
+			if (itemData == null)
+				return false;
+
+			if (HasEnhancementOfSkill(itemData, skill))
+				return true;
+
+			return UsesItemCraftEnhancementSlot(skill) && itemData.BaseEnhancementType > 0;
+		}
+
 		private static bool MetadataContainsEnhancementSkill(ItemMetadata metadata, eCraftingSkill skill)
 		{
 			return metadata?.AdditionalData?.CompletedEnhancementTypes?.Contains((int)skill) == true;
@@ -1418,6 +1454,14 @@ namespace DOL.GS
 
         public virtual EnhancementResult HandleEnhancement(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, bool allowDarknessFallsSeals = true)
         {
+			if (!CharacterModeRules.CanInteract(enhancerPlayer, playerWithItemBeingEnhanced))
+			{
+				return new EnhancementResult()
+				{
+					Error = "Race to 50 characters can only be enhanced by other Race to 50 characters"
+				};
+			}
+
 			if (weapon == null)
 			{
                 return new EnhancementResult()
@@ -1449,10 +1493,10 @@ namespace DOL.GS
 			bool usesDarknessFallsSeals = allowDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, weapon, eSkill);
 			bool requiresMaterials = !usesDarknessFallsSeals && RequiresEnhancementMaterials(enhancerPlayer, playerWithItemBeingEnhanced, eSkill);
 
-			// Calculate materials needed (2x salvage value)
+			// Calculate material cost from the item's salvage value.
             var salvageCalc = new DOL.GS.SalvageCalc.SalvageCalculator();
             var salvageReturn = salvageCalc.GetSalvage(enhancerPlayer, weapon, true);
-			int materialsNeeded = requiresMaterials ? salvageReturn.Count : 0;
+			int materialsNeeded = requiresMaterials ? GetEnhancementMaterialCost(salvageReturn.Count) : 0;
 
 			if (requiresMaterials)
 			{
@@ -1484,12 +1528,12 @@ namespace DOL.GS
 			return CompleteEnhancementInstantly(enhancerPlayer, playerWithItemBeingEnhanced, weapon, secondarySkills, preview, materialsNeeded, requiresMaterials ? salvageReturn.ID : null, usesDarknessFallsSeals);
         }
 
-        private EnhancementResult CompleteEnhancementInstantly(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem weapon, List<eCraftingSkill> secondarySkills, EnhancementPreview preview, int materialsNeeded, string materialId, bool usesDarknessFallsSeals)
+        private EnhancementResult CompleteEnhancementInstantly(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem originalItem, List<eCraftingSkill> secondarySkills, EnhancementPreview preview, int materialsNeeded, string materialId, bool usesDarknessFallsSeals)
         {
 			//TODO: Determine if/when this is actually called.
             try
             {
-				if (!TryGetLiveEnhancementItem(playerWithItemBeingEnhanced, weapon, out GameInventoryItem liveItem, out string liveItemError))
+				if (!TryGetLiveEnhancementItem(playerWithItemBeingEnhanced, originalItem, out GameInventoryItem liveItem, out string liveItemError))
 				{
 					return new EnhancementResult
 					{
@@ -1498,16 +1542,16 @@ namespace DOL.GS
 					};
 				}
 
-				weapon = liveItem;
+                originalItem = liveItem;
 				// Preserve the current slot so items moved during the enhancement timer stay in their new valid location.
-				eInventorySlot originalSlot = (eInventorySlot)weapon.SlotPosition;
+				eInventorySlot originalSlot = (eInventorySlot)originalItem.SlotPosition;
 
                 // Create enhanced version
-                DbItemUnique unique = new DbItemUnique(weapon.Template);
-                DbItemData itemData = weapon.GetItemData();
+                DbItemUnique unique = new DbItemUnique(originalItem.Template);
+                DbItemData itemData = originalItem.GetItemData();
                 
                 // Apply enhancement effects
-                EnhancementResult enhanceResult = EnhanceItem(enhancerPlayer, playerWithItemBeingEnhanced, preview, unique, weapon);
+                EnhancementResult enhanceResult = EnhanceItem(enhancerPlayer, playerWithItemBeingEnhanced, preview, unique, originalItem);
                 if (enhanceResult == null)
                 {
                     return new EnhancementResult
@@ -1522,7 +1566,7 @@ namespace DOL.GS
                     return enhanceResult;
                 }
 
-				if (usesDarknessFallsSeals && !DarknessFallsSealEnhancementService.TryConsumeSeals(enhancerPlayer, weapon, out string sealError))
+				if (usesDarknessFallsSeals && !DarknessFallsSealEnhancementService.TryConsumeSeals(enhancerPlayer, originalItem, out string sealError))
 				{
 					return new EnhancementResult
 					{
@@ -1532,7 +1576,7 @@ namespace DOL.GS
 				}
 
 				// Replace the live item only after the enhanced version is fully prepared.
-				if (!TryRemoveLiveEnhancementItem(playerWithItemBeingEnhanced, weapon, out liveItem, out liveItemError))
+				if (!TryRemoveLiveEnhancementItem(playerWithItemBeingEnhanced, originalItem, out liveItem, out liveItemError))
 				{
 					return new EnhancementResult
 					{
@@ -1541,8 +1585,8 @@ namespace DOL.GS
 					};
 				}
 
-				weapon = liveItem;
-				originalSlot = (eInventorySlot)weapon.SlotPosition;
+                originalItem = liveItem;
+				originalSlot = (eInventorySlot)originalItem.SlotPosition;
 
                 // Remove materials from inventory only after the enhancement step and original item removal succeed.
                 int removedSoFar = 0;
@@ -1576,19 +1620,17 @@ namespace DOL.GS
                 }
 
                 GameInventoryItem newItem = GameInventoryItem.Create(unique);
-				newItem.CopyBreadcrumbsFrom(weapon.GetBreadcrumbs());
+				newItem.CopyBreadcrumbsFrom(originalItem.GetBreadcrumbs());
 				newItem.AddBreadcrumb($"Enhanced");
 
-				Console.WriteLine($"CompleteEnhancement 22");
 
                 // Set up item data for the enhanced item
-				DbItemData newItemData = CreateEnhancedItemData(unique, enhancerPlayer, playerWithItemBeingEnhanced, itemData, newItem);
+				DbItemData newItemData = CreateEnhancedItemData(unique, enhancerPlayer, playerWithItemBeingEnhanced, itemData, newItem, originalItem);
                 newItemData.Dirty = true; // Mark for periodic save
 				newItem.ItemData = newItemData;
 				if (usesDarknessFallsSeals)
 				{
 					DarknessFallsSealEnhancementService.MarkForDoubleRewards(newItem);
-					DarknessFallsSealEnhancementService.ApplyVisuals(playerWithItemBeingEnhanced, newItem);
 				}
 				GameServer.Database.AddObject(newItemData);
 				QualityAssessmentService.ApplyCompletedEnhancementSkillPointsIfNeeded(playerWithItemBeingEnhanced, newItem, newItemData, eSkill);
@@ -1615,7 +1657,7 @@ namespace DOL.GS
 					usesDarknessFallsSeals,
 					materialId,
 					materialsNeeded,
-					originalItem = AuditLogService.SnapshotItem(weapon),
+					originalItem = AuditLogService.SnapshotItem(originalItem),
 					enhancedItem = AuditLogService.SnapshotItem(newItem),
 					preview = new
 					{
@@ -1631,7 +1673,7 @@ namespace DOL.GS
 					}
 				});
 
-                enhancerPlayer.Out.SendMessage($"You have successfully enhanced {weapon.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                enhancerPlayer.Out.SendMessage($"You have successfully enhanced {originalItem.Name}!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 enhanceResult.Success = true;
                 return enhanceResult;
             }
@@ -1716,7 +1758,7 @@ namespace DOL.GS
 			return true;
 		}
 
-		private DbItemData CreateEnhancedItemData(DbItemUnique originalItem, GamePlayer enhancer, GamePlayer targetPlayer, DbItemData itemDataToCopy, GameInventoryItem inventoryItem)
+		private DbItemData CreateEnhancedItemData(DbItemUnique originalItem, GamePlayer enhancer, GamePlayer targetPlayer, DbItemData itemDataToCopy, GameInventoryItem inventoryItem, GameInventoryItem preEnhancementItem)
         {
             // Determine if this is primary or secondary enhancement
 			bool isPrimarySkill = IsPrimaryEnhancementSkill(eSkill);
@@ -1799,6 +1841,18 @@ namespace DOL.GS
 				md.AdditionalData.SpellcraftEnhancementStatProperty = 0;
 				md.AdditionalData.SpellcraftEnhancementStatValue = 0;
 			}
+
+			// The replacement item gets a new ObjectId, and an unpinned spellcraft enhancement is resolved by
+			// hashing that ObjectId. Pin it against the pre-enhancement identity so the buff cannot change here.
+			if (itemData.HasSpellcraftEnhancement || md.AdditionalData.SpellcraftEnhancementTier > 0)
+			{
+				string spellcraftSourceKey = SpellCrafting.GetSpellcraftEnhancementSourceKey(preEnhancementItem);
+				if (string.IsNullOrEmpty(spellcraftSourceKey))
+					spellcraftSourceKey = inventoryItem.ObjectId;
+
+				SpellCrafting.PinSpellcraftEnhancementSelection(md, spellcraftSourceKey);
+			}
+
 			md.OriginalLevel = originalItem.Level;
 			md.OriginalQuality = originalItem.Quality;
 			md.CurrentLevel = originalItem.Level;

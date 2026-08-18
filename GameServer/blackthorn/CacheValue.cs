@@ -21,12 +21,10 @@ namespace DOL.GS
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             if (now <= m_cacheExpiresTime && m_value != null)
             {
-                //Console.WriteLine("Returning cached value");
                 return m_value;
             }
             T response = func();
             Set(response, secondsToCache);
-            //Console.WriteLine("Setting into cache");
             return response;
         }
     }

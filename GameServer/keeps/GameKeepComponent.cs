@@ -254,17 +254,20 @@ namespace DOL.GS.Keeps
 
 			List<string> classTypeIgnoreList = new List<string>()
 			{
-                "DOL.GS.Keeps.GuardLord",
-                "DOL.GS.Keeps.GuardArcher",
-                "DOL.GS.Keeps.GuardFighter",
-                "DOL.GS.Keeps.GuardHealer",
-                "DOL.GS.Keeps.GuardCaster",
-                "DOL.GS.Keeps.Patrol",
-
-            };
+				// Legacy filter disabled so core keep guards from KeepPosition can load again.
+				// "DOL.GS.Keeps.GuardLord",
+				// "DOL.GS.Keeps.GuardArcher",
+				// "DOL.GS.Keeps.GuardFighter",
+				// "DOL.GS.Keeps.GuardHealer",
+				// "DOL.GS.Keeps.GuardCaster",
+				"DOL.GS.Keeps.Patrol",
+			};
 			foreach (DbKeepPosition position in DBPositions)
 			{
 				if (classTypeIgnoreList.Contains(position.ClassType)) continue;
+				if (position.KeepType != (int)AbstractGameKeep.eKeepType.Any
+					&& position.KeepType != (int)Keep.KeepType)
+					continue;
 				DbKeepPosition[] list = this.Positions[position.TemplateID] as DbKeepPosition[];
 				if (list == null)
 				{
@@ -365,7 +368,6 @@ namespace DOL.GS.Keeps
 							//create the object
 							try
 							{
-								//Console.WriteLine($"Creating {position.ClassType}");
 								Assembly asm = Assembly.GetExecutingAssembly();
 								IKeepItem obj = (IKeepItem)asm.CreateInstance(position.ClassType, true);
 								if (obj != null)
@@ -455,7 +457,7 @@ namespace DOL.GS.Keeps
 				obj = new DbKeepComponent();
 				New = true;
 			}
-		//	obj.KeepTemplateID = Keep.t;
+			obj.KeepTemplateID = (int)Keep.KeepType;
 			obj.Heading = ComponentHeading;
 			obj.Health = Health;
 			obj.X = ComponentX;

@@ -93,6 +93,7 @@ namespace DOL.Database
 			this.KillsAlbionDeathBlows = character.KillsAlbionDeathBlows;
 			this.KillsAlbionPlayers = character.KillsAlbionPlayers;
 			this.KillsAlbionSolo = character.KillsAlbionSolo;
+			this.AgainstOddsWins = character.AgainstOddsWins;
 			this.KillsDragon = character.KillsDragon;
 			this.KillsEpicBoss = character.KillsEpicBoss;
 			this.KillsHiberniaDeathBlows = character.KillsHiberniaDeathBlows;
@@ -131,7 +132,6 @@ namespace DOL.Database
 			this.Region = character.Region;
 			this.RespecAmountAllSkill = character.RespecAmountAllSkill;
 			this.RespecAmountChampionSkill = character.RespecAmountChampionSkill;
-			this.RespecAmountDOL = character.RespecAmountDOL;
 			this.RespecAmountRealmSkill = character.RespecAmountRealmSkill;
 			this.RespecAmountSingleSkill = character.RespecAmountSingleSkill;
 			this.RespecBought = character.RespecBought;

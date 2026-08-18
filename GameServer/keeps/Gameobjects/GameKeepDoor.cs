@@ -50,6 +50,26 @@ namespace DOL.GS.Keeps
 
         public bool IsRelic => Component.Keep.IsRelic;
 
+        public bool IsGatehouseDoor => Position?.IsGatehouseDoor == true;
+
+        public override bool IsPostern
+        {
+            get
+            {
+                if (Position != null)
+                    return Position.IsPosternDoor;
+
+                return base.IsPostern;
+            }
+            set
+            {
+                if (Position != null)
+                    Position.IsPostern = value ? 1 : 0;
+                else
+                    base.IsPostern = value;
+            }
+        }
+
         public void UpdateLevel()
         {
             if (MaxHealth != _oldMaxHealth)
@@ -104,7 +124,9 @@ namespace DOL.GS.Keeps
             {
                 string name;
 
-                if (IsAttackableDoor)
+                if (IsGatehouseDoor)
+                    name = "Gatehouse Door";
+                else if (IsAttackableDoor)
                     name = IsRelic ? "Relic Gate" : "Keep Door";
                 else
                     name = "Postern Door";
@@ -314,12 +336,16 @@ namespace DOL.GS.Keeps
                 else
                     distance = 100;
 
+
+                // Posterns and main doors mostly have the same DoorIndex so doesnt make sense
+                distance = 100; // [BT] dont get it why different distance by Tom
+
                 //calculate Z
                 if (Component.Keep is GameKeepTower && !Component.Keep.IsPortalKeep)
                 {
                     //when entering a tower, we need to raise Z
                     //portal keeps are considered towers too, so we check component count
-                    if (IsObjectInFront(player, 180))
+                    if (IsObjectInFront(player, 180, 0))
                     {
                         if (DoorId == 1)
                             keepz = Z + 83;
@@ -330,7 +356,7 @@ namespace DOL.GS.Keeps
                 else
                 {
                     //when entering a keeps inner door, we need to raise Z
-                    if (IsObjectInFront(player, 180))
+                    if (IsObjectInFront(player, 180, 0))
                     {
                         //To find out if a door is the keeps inner door, we compare the distance between
                         //the component for the keep and the component for the gate
@@ -350,55 +376,26 @@ namespace DOL.GS.Keeps
                                 break;
                         }
 
-                        if (DoorIndex == 1 && keepdistance < gatedistance)
-                            keepz = Z + 92;//checked in game with lvl 1 keep
+                        // Dont get that, works better without
+                        //if (DoorIndex == 1 && keepdistance < gatedistance)
+                        //    keepz = Z + 92;//checked in game with lvl 1 keep
                     }
                 }
 
                 Point2D keepPoint;
 
                 //calculate x y
-                if (IsObjectInFront(player, 180))
+                if (IsObjectInFront(player, 180, 0))
                     keepPoint = GetPointFromHeading(Heading, -distance );
                 else
                     keepPoint = GetPointFromHeading(Heading, distance );
 
                 // [BT] Debug
-                player.Debug($"GameKeepDoor {this.DoorId} doorId, keepZ {Z} keepZModified {keepz}, thisZ {Z}, DoorIndex {DoorIndex} infront?: {IsObjectInFront(player, 180)}");
+                player.Debug($"GameKeepDoor {this.DoorId} doorId, keepZ {Z} keepZModified {keepz}, thisZ {Z}, DoorIndex {DoorIndex} infront?: {IsObjectInFront(player, 180, 0)}");
                 player.Debug($"Internal: {this.ObjectID}, PositionID: {this.KeepPositionID}");
                 //move player
 
-                // [BT] sad workaround to fix postern doors in thid
-                switch (this.KeepPositionID)
-                {
-                    case "26d9aca6-66d4-4e38-bbb8-0c1616d41858":
-                        player.MoveTo(CurrentRegionID, 549663, 621610, 4881, 1272);
-                        break;
-                    case "dc0ecde2-705e-4d80-afa6-d38cf4fda09d":
-                        player.MoveTo(CurrentRegionID, 549852, 621632, 4977, 3325);
-                        break;
-                    case "c87d18ea-1bba-431d-b3b0-36b97dcd9ad3":
-                        player.MoveTo(CurrentRegionID, 548895, 621329, 4881, 3308);
-                        break;
-                    case "cb1374a2-8e95-49e8-9bf8-df5209733a0f":
-                        player.MoveTo(CurrentRegionID, 548730, 621224, 4977, 1219);
-                        break;
-
-                    //lower posterns
-                    case "46fb91fe-6fb0-4c23-ba89-f87a2d43815d":
-                        player.MoveTo(CurrentRegionID, 548889, 621329, 4637, 3281);
-                        break;
-                    case "fef14cd3-f5ee-4e91-92e3-06463154a1e9":
-                        player.MoveTo(CurrentRegionID, 549662, 621611, 4637, 1274);
-                        break;
-                    case "db1776bb-1eb2-4849-a815-d6e1b744ec12":
-                        player.MoveTo(CurrentRegionID, 549950, 621672, 4627, 3315);
-                        break;
-
-                    default:
-                        player.MoveTo(CurrentRegionID, keepPoint.X, keepPoint.Y, keepz, player.Heading);
-                        break;
-                }
+                player.MoveTo(CurrentRegionID, keepPoint.X, keepPoint.Y, keepz, player.Heading);
             }
 
             return base.Interact(player);
@@ -518,6 +515,12 @@ namespace DOL.GS.Keeps
                 }
             }
 
+            if (IsPostern)
+            {
+                m_health = 0;
+                UpdateCachedHealthPercent(MaxHealth);
+            }
+
             // HealthPercent relies on MaxHealth, which returns 0 if used before adding the door to the world and setting Component.Keep
             // Keep doors are always closed if they have more than DOOR_CLOSE_THRESHOLD% health. Otherwise the value is retrieved from the DB.
             // Postern doors are always closed.
@@ -544,7 +547,7 @@ namespace DOL.GS.Keeps
             component.Keep.Doors[m_templateID] = this;
 
             _oldMaxHealth = MaxHealth;
-            m_health = MaxHealth;
+            m_health = IsAttackableDoor ? MaxHealth : 0;
             m_name = "Keep Door";
             _oldHealthPercent = HealthPercent;
             DoorId = GenerateDoorID();

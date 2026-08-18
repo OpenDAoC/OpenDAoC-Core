@@ -32,6 +32,76 @@ namespace DOL.GS
 
         public void SendUpdateInventory()
         {
+            // Rides the same queue as the partial pushes so a full-refetch signal can't be overtaken by a
+            // partial update that the client would then apply on top of the refetched state.
+            QueueInventorySend(static token => LauncherSignalRNotifier.NotifyInventoryUpdatedAsync(token));
+        }
+
+        // Both calculators read only static salvage tables and the player's crafting skill, and are now only
+        // touched from the game loop, so one instance per player is enough.
+        SalvageCalculator calc = new SalvageCalculator();
+        TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
+
+        private readonly InventoryRevisionTracker _revisions = new InventoryRevisionTracker();
+
+        public InventoryRevisionTracker Revisions => _revisions;
+
+        public void SendUpdateInventorySlots(ICollection<eInventorySlot> slots)
+        {
+            if (slots == null || slots.Count == 0)
+                return;
+
+            // Built here, on the game loop, so the payload describes the inventory at the moment the change
+            // happened rather than whenever a pool thread got around to reading it.
+            PartialInventoryUpdateMessage message = new PartialInventoryUpdateMessage
+            {
+                Updates = BuildPartialInventorySlotUpdates(slots)
+            };
+
+            StampRevision(message, InventoryContainerKey.CharacterInventory);
+            QueueInventorySend(token => LauncherSignalRNotifier.NotifyPartialInventoryUpdatedAsync(token, message));
+        }
+
+        public void SendAccountVaultUpdate(AccountVault vault, ICollection<int> dbSlots)
+        {
+            if (vault == null || dbSlots == null || dbSlots.Count == 0)
+                return;
+
+            AccountVaultUpdateMessage message = new AccountVaultUpdateMessage
+            {
+                VaultType = "account" + (vault.Index + 1),
+                Updates = BuildVaultSlotUpdates(vault, dbSlots)
+            };
+
+            StampRevision(message, InventoryContainerKey.ForAccountVault(vault.Index));
+            QueueInventorySend(token => LauncherSignalRNotifier.NotifyAccountVaultUpdatedAsync(token, message));
+        }
+
+        public void SendHouseVaultUpdate(GameHouseVault vault, ICollection<int> dbSlots)
+        {
+            if (vault?.CurrentHouse == null || dbSlots == null || dbSlots.Count == 0)
+                return;
+
+            int houseNumber = vault.CurrentHouse.HouseNumber;
+            HouseVaultUpdateMessage message = new HouseVaultUpdateMessage
+            {
+                HouseNumber = houseNumber,
+                VaultIndex = vault.Index,
+                Updates = BuildVaultSlotUpdates(vault, dbSlots)
+            };
+
+            StampRevision(message, InventoryContainerKey.ForHouseVault(houseNumber, vault.Index));
+            QueueInventorySend(token => LauncherSignalRNotifier.NotifyHouseVaultUpdatedAsync(token, message));
+        }
+
+        public void SendHouseVaultSelected(GameHouseVault vault)
+        {
+            if (vault?.CurrentHouse == null)
+                return;
+
+            int houseNumber = vault.CurrentHouse.HouseNumber;
+            int vaultIndex = vault.Index;
+
             Task.Run(() =>
             {
                 try
@@ -39,90 +109,147 @@ namespace DOL.GS
                     string token = BlackthornWebSocket.GetPlayerToken(player);
                     if (string.IsNullOrEmpty(token)) return;
 
-                    _ = LauncherSignalRNotifier.NotifyInventoryUpdatedAsync(token);
+                    _ = LauncherSignalRNotifier.NotifyHouseVaultSelectedAsync(token, houseNumber, vaultIndex);
                 }
                 catch (Exception ex)
                 {
-                    log.Error("WebSocket update failed", ex);
-
+                    log.Error("House vault selected WebSocket update failed", ex);
                 }
             });
-
         }
-        
-        SalvageCalculator calc = new SalvageCalculator();
-        TrashLootSalvageCalculator trashCalc = new TrashLootSalvageCalculator();
-        public void SendUpdateInventorySlots(ICollection<eInventorySlot> slots)
+
+        public void SendConsignmentMerchantUpdate(GameConsignmentMerchant merchant, ICollection<int> dbSlots)
         {
-            if (slots == null || slots.Any() == false)
+            if (merchant == null || dbSlots == null || dbSlots.Count == 0)
                 return;
 
-            var slotsSnapshot = slots.ToList();
-            Task.Run( () =>
+            int houseNumber = merchant.HouseNumber;
+            ConsignmentMerchantUpdateMessage message = new ConsignmentMerchantUpdateMessage
+            {
+                HouseNumber = houseNumber,
+                Updates = BuildVaultSlotUpdates(merchant, dbSlots)
+            };
+
+            StampRevision(message, InventoryContainerKey.ForConsignmentMerchant(houseNumber));
+            QueueInventorySend(token => LauncherSignalRNotifier.NotifyConsignmentMerchantUpdatedAsync(token, message));
+        }
+
+        private void StampRevision(InventoryRevisionUpdateMessage message, in InventoryContainerKey key)
+        {
+            // Bumped whether or not the send below finds a connection: a push the client never received is
+            // then visible to it as a PrevRevision gap on the next update it does receive.
+            message.Revision = _revisions.Next(key, out int previous);
+            message.PrevRevision = previous;
+        }
+
+        private readonly object _inventorySendLock = new object();
+        private Task _inventorySendChain = Task.CompletedTask;
+
+        /// <summary>
+        /// Queues an inventory push behind the player's previous one. Resolving the launcher token can hit the
+        /// database, so the send never runs on the game loop, and chaining keeps the revisions the client sees
+        /// in the order they were stamped.
+        /// </summary>
+        private void QueueInventorySend(Func<string, Task> send)
+        {
+            lock (_inventorySendLock)
+            {
+                _inventorySendChain = SendAfterAsync(_inventorySendChain, send);
+            }
+        }
+
+        private async Task SendAfterAsync(Task previous, Func<string, Task> send)
+        {
+            // Yield before touching anything else so the caller (the game loop) never runs the token lookup.
+            await Task.Yield();
+
+            try
+            {
+                await previous.ConfigureAwait(false);
+            }
+            catch
+            {
+                // A failed predecessor must not stall the rest of the queue; it logged its own error.
+            }
+
+            try
             {
                 string token = BlackthornWebSocket.GetPlayerToken(player);
-                if (string.IsNullOrEmpty(token)) return;
+                if (string.IsNullOrEmpty(token))
+                    return;
 
-                _ = LauncherSignalRNotifier.NotifyPartialInventoryUpdatedAsync(token, BuildPartialInventorySlotUpdates(slotsSnapshot));
+                await send(token).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                log.Error("Inventory WebSocket update failed", ex);
+            }
+        }
+
+        public void SendConsignmentMerchantSelected(GameConsignmentMerchant merchant)
+        {
+            if (merchant == null)
+                return;
+
+            int houseNumber = merchant.HouseNumber;
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyConsignmentMerchantSelectedAsync(token, houseNumber);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("Consignment merchant selected WebSocket update failed", ex);
+                }
             });
+        }
+
+        // Works for any housing-slot inventory object (house/account vaults and consignment merchants):
+        // the cache/state is keyed by client (housing) slot, but the message uses DB slots to match the fetch.
+        private List<PartialInventorySlotUpdateMessage> BuildVaultSlotUpdates(IGameInventoryObject inventoryObject, ICollection<int> dbSlots)
+        {
+            List<PartialInventorySlotUpdateMessage> itemSlots = new List<PartialInventorySlotUpdateMessage>(dbSlots.Count);
+            foreach (int dbSlot in dbSlots)
+            {
+                int clientSlot = dbSlot - inventoryObject.FirstDbSlot + (int)inventoryObject.FirstClientSlot;
+                AppInventoryItem appItem = null;
+
+                if (inventoryObject.TryGetItem(player, clientSlot, out DbInventoryItem item) && item != null)
+                    appItem = AppInventoryItemFactory.Build(player, item, dbSlot, calc, trashCalc, useBaseSellPrice: inventoryObject is GameConsignmentMerchant);
+
+                itemSlots.Add(new PartialInventorySlotUpdateMessage
+                {
+                    Slot = dbSlot,
+                    Item = appItem,
+                });
+            }
+
+            return itemSlots;
         }
 
         public void SendWSSTest(ICollection<eInventorySlot> slots)
         {
-            if (slots == null || slots.Any() == false)
-                return;
-
-            var slotsSnapshot = slots.ToList();
-            Task.Run(() =>
-            {
-                string token = BlackthornWebSocket.GetPlayerToken(player);
-                if (string.IsNullOrEmpty(token)) return;
-
-                _ = LauncherSignalRNotifier.NotifyPartialInventoryUpdatedAsync(token, BuildPartialInventorySlotUpdates(slotsSnapshot));
-            });
+            SendUpdateInventorySlots(slots);
         }
 
+        // Goes through the same factory as the /inventory fetch, so a slot pushed as a delta and the same slot
+        // fetched in full describe the item identically.
         private List<PartialInventorySlotUpdateMessage> BuildPartialInventorySlotUpdates(ICollection<eInventorySlot> slots)
         {
-            List<PartialInventorySlotUpdateMessage> itemSlots = new List<PartialInventorySlotUpdateMessage>();
+            List<PartialInventorySlotUpdateMessage> itemSlots = new List<PartialInventorySlotUpdateMessage>(slots.Count);
             foreach (eInventorySlot slot in slots)
             {
-                var item = player.Inventory.GetItem(slot);
-                AppInventoryItem appItem = null;
-                if (item != null)
-                {
-                    appItem = new AppInventoryItem(item);
-                    appItem.slot = (int)slot;
-
-                    var salvageReturn = calc.GetSalvage(player, item, false);
-                    if (appItem.isTrash)
-                    {
-                        salvageReturn = trashCalc.GetSalvage(player, item);
-                    }
-
-                    if (!string.IsNullOrEmpty(salvageReturn.ID) && salvageReturn.Count >= 1)
-                    {
-                        DbItemTemplate materialItem = StartDbCache.GetItemTemplate(salvageReturn.ID);
-                        if (materialItem == null)
-                        {
-                            continue;
-                        }
-
-                        appItem.salvage = new AppInventoryItemSalvageReturn()
-                        {
-                            count = salvageReturn.Count,
-                            id_nb = salvageReturn.ID,
-                            model = materialItem.Model,
-                            name = materialItem.Name,
-                            craftSkill = CraftingMgr.GetSkillFriendlyName(TrashLootSalvageCalculator.GetCraftSkillForLoot(item))
-                        };
-                    }
-                }
+                DbInventoryItem item = player.Inventory.GetItem(slot);
 
                 itemSlots.Add(new PartialInventorySlotUpdateMessage
                 {
                     Slot = (int)slot,
-                    Item = appItem,
+                    Item = item == null ? null : AppInventoryItemFactory.Build(player, item, (int)slot, calc, trashCalc),
                 });
             }
 
@@ -144,6 +271,101 @@ namespace DOL.GS
                 {
 
                     log.Error("WebSocket update failed", ex);
+                }
+            });
+        }
+
+        public void SendStatusEffects(StatusEffectsUpdateMessage message)
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyStatusEffectsAsync(token, message);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket status effects update failed", ex);
+                }
+            });
+        }
+
+        public void SendStatusEffectsChanged(StatusEffectsChangeMessage message)
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyStatusEffectsChangedAsync(token, message);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket status effects change failed", ex);
+                }
+            });
+        }
+
+        public void SendActiveWeaponSlot(eActiveWeaponSlot slot)
+        {
+            int slotValue = (int) slot;
+
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+
+                    _ = LauncherSignalRNotifier.NotifyActiveWeaponSlotAsync(token, slotValue);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket active weapon slot update failed", ex);
+                }
+            });
+        }
+
+        public void SendFloatingUiEvent(
+            FloatingUiEventType type,
+            long amount = 0,
+            bool crit = false,
+            int goalType = 0,
+            int current = 0,
+            int target = 0,
+            string stepText = null,
+            string stepDisplayText = null)
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token))
+                    {
+                        return;
+                    }
+
+                    _ = LauncherSignalRNotifier.NotifyFloatingUiEventAsync(token, new FloatingUiEventMessage
+                    {
+                        Type = type,
+                        Amount = amount,
+                        Crit = crit,
+                        GoalType = goalType,
+                        Current = current,
+                        Target = target,
+                        StepText = stepText,
+                        StepDisplayText = stepDisplayText,
+                    });
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket floating UI event failed", ex);
                 }
             });
         }
@@ -190,74 +412,55 @@ namespace DOL.GS
                 }
             });
         }
-        public void SendAllMapObjects()
+        public void SendPlayerMoneyWeight()
         {
-            List<BTUIMapMarker> mapMarkers = player.GetMapMarkers().ToList();
-            Task.Run( () =>
-            {
-                try
-                {
-
-                    string token = BlackthornWebSocket.GetPlayerToken(player);
-                    if (token == null) return;
-
-                    dynamic msg = new
-                    {
-                        Type = BTWebSocketMessageType.AllMapObjects,
-                        Data = mapMarkers
-                    };
-                    string str = JsonConvert.SerializeObject(msg);
-                    _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
-                }
-                catch (Exception ex)
-                {
-
-                    log.Error("WebSocket update failed", ex);
-                }
-            });
-        }
-
-        public void SendAllMapObjects(List<BTUIMapMarker> mapMarkers)
-        {
+            var data = player.GetBTPlayerMoneyWeightInfo();
             Task.Run(() =>
             {
                 try
                 {
-
                     string token = BlackthornWebSocket.GetPlayerToken(player);
                     if (token == null) return;
-
                     dynamic msg = new
                     {
-                        Type = BTWebSocketMessageType.AllMapObjects,
-                        Data = mapMarkers
+                        Type = BTWebSocketMessageType.PlayerMoneyWeight,
+                        Data = data
                     };
                     string str = JsonConvert.SerializeObject(msg);
                     _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
                 }
                 catch (Exception ex)
                 {
-
                     log.Error("WebSocket update failed", ex);
                 }
             });
         }
+
+        public void SendAllMapObjects()
+        {
+            List<BTUIMapMarker> mapMarkers = player.GetMapMarkers();
+            SendMapObjects(BTWebSocketMessageType.AllMapObjects, mapMarkers);
+        }
+
+        public void SendAllMapObjects(List<BTUIMapMarker> mapMarkers)
+        {
+            SendMapObjects(BTWebSocketMessageType.AllMapObjects, mapMarkers);
+        }
         public void SendUpdateMapObjects(List<BTUIMapMarker> updatedMarkers)
         {
-            Task.Run( () =>
+            SendMapObjects(BTWebSocketMessageType.UpdateMapObjects, updatedMarkers);
+        }
+
+        private void SendMapObjects(BTWebSocketMessageType messageType, List<BTUIMapMarker> mapMarkers)
+        {
+            Task.Run(async () =>
             {
                 try
                 {
                     string token = BlackthornWebSocket.GetPlayerToken(player);
-                    if (token == null) return;
+                    if (string.IsNullOrEmpty(token)) return;
 
-                    dynamic msg = new
-                    {
-                        Type = BTWebSocketMessageType.UpdateMapObjects,
-                        Data = updatedMarkers
-                    };
-                    string str = JsonConvert.SerializeObject(msg);
-                    _ = BlackthornWebSocket.SendToLauncherAsync(token, str);
+                    await LauncherSignalRNotifier.NotifyMapObjectsAsync(token, messageType, mapMarkers);
                 }
                 catch (Exception ex)
                 {
@@ -266,7 +469,7 @@ namespace DOL.GS
                 }
             });
         }
-        public void  SendUpdateQuestProgress(DQRewardQ quest)
+        public void  SendUpdateQuestProgress(PlayerRewardQuestProgress quest)
         {
             Task.Run( () =>
             {
@@ -284,15 +487,31 @@ namespace DOL.GS
                         Current = a.Current,
                         Max = a.Target,
                         IsActive = a.IsActive,
+                        IsComplete = a.Type == DQRQuestGoal.GoalType.InteractFinish || a.Current >= a.Target,
+                        StepText = a.BaseDescription,
+                        StepDisplayText = a.BTUIStepDescription ?? a.Description ?? a.BaseDescription ?? string.Empty,
                     }).ToList();
+
+                    List<BTUIMapMarker> questMarkers = BTUIQuest.BuildQuestMarkers(quest);
+                    List<MapObjectMessageMarker> markers = new List<MapObjectMessageMarker>(questMarkers.Count);
+                    foreach (BTUIMapMarker questMarker in questMarkers)
+                    {
+                        if (questMarker == null)
+                        {
+                            continue;
+                        }
+
+                        markers.Add(MapObjectMessageMarker.From(questMarker));
+                    }
 
                     _ = LauncherSignalRNotifier.NotifyQuestProgressUpdatedAsync(
                         token,
                         quest.ID,
-                        quest.CurrentGoal.ID,
+                        quest.CurrentGoal?.ID ?? -1,
                         activeStepIds,
                         quest.CheckGoalsCompleted(),
-                        steps);
+                        steps,
+                        markers);
                 }
                 catch (Exception ex)
                 {
@@ -320,6 +539,23 @@ namespace DOL.GS
                 }
             });
 
+        }
+
+        public void SendRefetchExplorationPolygons(ushort zoneId)
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    string token = BlackthornWebSocket.GetPlayerToken(player);
+                    if (string.IsNullOrEmpty(token)) return;
+                    _ = LauncherSignalRNotifier.NotifyRefetchExplorationPolygonsAsync(token, zoneId);
+                }
+                catch (Exception ex)
+                {
+                    log.Error("WebSocket update failed", ex);
+                }
+            });
         }
         
         /// <summary>

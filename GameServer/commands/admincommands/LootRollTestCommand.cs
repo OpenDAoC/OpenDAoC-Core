@@ -10,9 +10,11 @@ namespace DOL.GS.Commands
     [Cmd(
         "&lootrolltest",
         ePrivLevel.Admin,
-        "/lootrolltest [utility] [count], /lootrolltest <mob name>, /lootrolltest pity <value> [utility|item name], /lootrolltest cooldown reset")]
+        "/lootrolltest [utility] [count], /lootrolltest <mob name> [count], /lootrolltest pity <value> [utility|item name], /lootrolltest cooldown reset")]
     public class LootRollTestCommandHandler : AbstractCommandHandler, ICommandHandler
     {
+        private const int MaxMobLootRollTestCount = 100;
+
         public void OnCommand(GameClient client, string[] args)
         {
             if (client?.Player is not BTPlayer player)
@@ -41,7 +43,8 @@ namespace DOL.GS.Commands
 
             if (args.Length >= 2 && !int.TryParse(args[1], out _))
             {
-                StartMobLootRollTest(client, player, string.Join(" ", args.Skip(1)).Trim());
+                MobLootRollRequest request = ParseMobLootRollRequest(args.Skip(1));
+                StartMobLootRollTest(client, player, request.MobName, request.Count);
                 return;
             }
 
@@ -65,18 +68,20 @@ namespace DOL.GS.Commands
                 foreach (GamePlayer eligiblePlayer in eligiblePlayers)
                     worldItem.AddOwner(eligiblePlayer);
 
-                worldItem.AddToWorld();
-                GroupLootRollService.TryStartTestRoll(player, worldItem, eligiblePlayers, "Admin Test");
+                // A contested item stays out of the world until its roll resolves, so only ground the ones that
+                // did not start a roll.
+                if (!GroupLootRollService.TryStartTestRoll(player, worldItem, eligiblePlayers, "Admin Test"))
+                    worldItem.AddToWorld();
             }
 
             DisplayMessage(client, $"Started {count} loot roll test item(s) at utility {utility}.");
         }
 
-        private void StartMobLootRollTest(GameClient client, BTPlayer player, string mobName)
+        private void StartMobLootRollTest(GameClient client, BTPlayer player, string mobName, int requestedCount)
         {
             if (string.IsNullOrWhiteSpace(mobName))
             {
-                DisplayMessage(client, "Usage: /lootrolltest <mob name>");
+                DisplayMessage(client, "Usage: /lootrolltest <mob name> [count]");
                 return;
             }
 
@@ -97,32 +102,41 @@ namespace DOL.GS.Commands
             foreach (GamePlayer eligiblePlayer in eligiblePlayers)
                 targetMob.AddXPGainer(eligiblePlayer, 1);
 
-            LootRollTestOwner rollOwner = new(player, eligiblePlayers, targetMob.Name);
+            LootRollTestOwner rollOwner = new(player, eligiblePlayers, targetMob.Name, requestedCount);
             SortedSet<IGameStaticItemOwner.ItemOwnerTotalDamagePair> itemOwners = [new(rollOwner, 1)];
-            List<DbItemTemplate> chestRoutedLoot = GameServer.ServerRules.DropLoot(targetMob, player, itemOwners, null);
             int chestRoutedRolls = 0;
             int chestRoutedSkipped = 0;
+            int lootPasses = 0;
+            int maxLootPasses = Math.Max(10, requestedCount * 10);
 
-            foreach (DbItemTemplate itemTemplate in chestRoutedLoot)
+            while (rollOwner.StartedRolls + chestRoutedRolls < requestedCount && lootPasses < maxLootPasses)
             {
-                WorldInventoryItem worldItem = CreateMobLootWorldItem(targetMob, itemTemplate);
-                foreach (GamePlayer eligiblePlayer in eligiblePlayers)
-                    worldItem.AddOwner(eligiblePlayer);
+                lootPasses++;
+                List<DbItemTemplate> chestRoutedLoot = GameServer.ServerRules.DropLoot(targetMob, player, itemOwners, null);
 
-                if (GroupLootRollService.TryStartTestRoll(player, worldItem, eligiblePlayers, targetMob.Name))
+                foreach (DbItemTemplate itemTemplate in chestRoutedLoot)
                 {
-                    worldItem.AddToWorld();
-                    chestRoutedRolls++;
-                }
-                else
-                {
-                    chestRoutedSkipped++;
+                    if (rollOwner.StartedRolls + chestRoutedRolls >= requestedCount)
+                        break;
+
+                    WorldInventoryItem worldItem = CreateMobLootWorldItem(targetMob, itemTemplate);
+                    foreach (GamePlayer eligiblePlayer in eligiblePlayers)
+                        worldItem.AddOwner(eligiblePlayer);
+
+                    if (GroupLootRollService.TryStartTestRoll(player, worldItem, eligiblePlayers, targetMob.Name))
+                    {
+                        chestRoutedRolls++;
+                    }
+                    else
+                    {
+                        chestRoutedSkipped++;
+                    }
                 }
             }
 
             DisplayMessage(
                 client,
-                $"Generated loot from {targetMob.Name}: started {rollOwner.StartedRolls + chestRoutedRolls} loot roll(s) ({chestRoutedRolls} chest-routed), skipped {rollOwner.SkippedItems + chestRoutedSkipped} non-qualifying item(s).");
+                $"Generated loot from {targetMob.Name}: started {rollOwner.StartedRolls + chestRoutedRolls}/{requestedCount} loot roll(s) ({chestRoutedRolls} chest-routed) over {lootPasses} loot pass(es), skipped {rollOwner.SkippedItems + chestRoutedSkipped} non-qualifying item(s).");
         }
 
         private static List<GamePlayer> GetEligiblePlayers(BTPlayer player)
@@ -132,13 +146,13 @@ namespace DOL.GS.Commands
             {
                 return battleGroup.Members.Keys
                     .OfType<GamePlayer>()
-                    .Where(member => member.ObjectState is eObjectState.Active && member.CanSeeObject(player))
+                    .Where(member => member.ObjectState is eObjectState.Active)
                     .ToList();
             }
 
             if (player.Group != null)
                 return player.Group.GetPlayersInTheGroup()
-                    .Where(member => member.ObjectState is eObjectState.Active && member.CanSeeObject(player))
+                    .Where(member => member.ObjectState is eObjectState.Active)
                     .ToList();
 
             return new List<GamePlayer>();
@@ -215,6 +229,18 @@ namespace DOL.GS.Commands
             return index == 1 ? $"Admin Test Loot Roll {utility}" : $"Admin Test Loot Roll {utility} #{index}";
         }
 
+        private static MobLootRollRequest ParseMobLootRollRequest(IEnumerable<string> args)
+        {
+            string[] values = args.ToArray();
+            if (values.Length > 1 && int.TryParse(values[^1], out int parsedCount))
+            {
+                int count = Math.Max(1, Math.Min(MaxMobLootRollTestCount, parsedCount));
+                return new MobLootRollRequest(string.Join(" ", values.Take(values.Length - 1)).Trim(), count);
+            }
+
+            return new MobLootRollRequest(string.Join(" ", values).Trim(), 1);
+        }
+
         private static GameNPC FindMob(BTPlayer player, string mobName)
         {
             GameNPC[] nearbyExact = player.GetNPCsInRadius(50000)
@@ -234,17 +260,31 @@ namespace DOL.GS.Commands
                 .FirstOrDefault();
         }
 
+        private readonly struct MobLootRollRequest
+        {
+            public MobLootRollRequest(string mobName, int count)
+            {
+                MobName = mobName;
+                Count = count;
+            }
+
+            public string MobName { get; }
+            public int Count { get; }
+        }
+
         private sealed class LootRollTestOwner : IGameStaticItemOwner
         {
             private readonly BTPlayer m_source;
             private readonly List<GamePlayer> m_eligiblePlayers;
             private readonly string m_sourceName;
+            private readonly int m_maxRolls;
 
-            public LootRollTestOwner(BTPlayer source, List<GamePlayer> eligiblePlayers, string sourceName)
+            public LootRollTestOwner(BTPlayer source, List<GamePlayer> eligiblePlayers, string sourceName, int maxRolls)
             {
                 m_source = source;
                 m_eligiblePlayers = eligiblePlayers;
                 m_sourceName = sourceName;
+                m_maxRolls = maxRolls;
             }
 
             public string Name => "loot roll test";
@@ -259,6 +299,9 @@ namespace DOL.GS.Commands
 
             public TryPickUpResult TryAutoPickUpItem(WorldInventoryItem item)
             {
+                if (StartedRolls >= m_maxRolls)
+                    return TryPickUpResult.Success;
+
                 foreach (GamePlayer eligiblePlayer in m_eligiblePlayers)
                     item.AddOwner(eligiblePlayer);
 

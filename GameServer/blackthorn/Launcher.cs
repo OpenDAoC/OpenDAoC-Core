@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Concurrent;
+using System.IO;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,9 +20,42 @@ namespace DOL.GS
         private static DateTime _cacheExpiry = DateTime.MinValue;
         private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(15);
 
-        private class LauncherManifest
+        private static string ExtractVersionFromLatestManifest(string manifest)
         {
-            public string newVersion { get; set; }
+            if (string.IsNullOrWhiteSpace(manifest)) return null;
+
+            using var reader = new StringReader(manifest);
+            string line;
+            while ((line = reader.ReadLine()) != null)
+            {
+                // A BOM may be present before the first YAML key. Keep indentation
+                // intact so nested version keys are not mistaken for the top-level one.
+                if (line.Length > 0 && line[0] == '\uFEFF')
+                    line = line.Substring(1);
+
+                if (line.Length == 0 || char.IsWhiteSpace(line[0]))
+                    continue;
+
+                int separator = line.IndexOf(':');
+                if (separator <= 0 || !string.Equals(line.Substring(0, separator), "version", StringComparison.Ordinal))
+                    continue;
+
+                string version = line.Substring(separator + 1).Trim();
+                int commentStart = version.IndexOf(" #", StringComparison.Ordinal);
+                if (commentStart >= 0)
+                    version = version.Substring(0, commentStart).Trim();
+
+                if (version.Length >= 2 &&
+                    ((version[0] == '\'' && version[version.Length - 1] == '\'') ||
+                     (version[0] == '"' && version[version.Length - 1] == '"')))
+                {
+                    version = version.Substring(1, version.Length - 2).Trim();
+                }
+
+                return version;
+            }
+
+            return null;
         }
 
         public static void UpdateAccountVersion(string account, int version)
@@ -83,18 +117,24 @@ namespace DOL.GS
                 if (_cachedVersion != 0 && DateTime.UtcNow < _cacheExpiry)
                     return _cachedVersion;
 
-                var result = await _httpClient.GetStringAsync("https://patch.blackthorn-daoc.com/launcher.json");
+                var result = await _httpClient.GetStringAsync("https://patch.blackthorn-daoc.com/latest.yml");
                 log.Info($"Launcher manifest response: {result}");
 
-                var manifest = Newtonsoft.Json.JsonConvert.DeserializeObject<LauncherManifest>(result);
-                if (manifest == null || string.IsNullOrEmpty(manifest.newVersion))
+                string versionString = ExtractVersionFromLatestManifest(result);
+                if (string.IsNullOrEmpty(versionString))
                 {
-                    log.Error($"Launcher manifest missing newVersion field. Response: {result}");
+                    log.Error($"Launcher manifest missing top-level version field. Response: {result}");
                     return _cachedVersion; // return stale value rather than 0
                 }
 
-                int version = ParseVersion(manifest.newVersion);
-                log.Info($"Parsed launcher version: {manifest.newVersion} -> {version}");
+                int version = ParseVersion(versionString);
+                if (version <= 0)
+                {
+                    log.Error($"Launcher manifest contains an invalid version field: {versionString}. Response: {result}");
+                    return _cachedVersion; // return stale value rather than 0
+                }
+
+                log.Info($"Parsed launcher version: {versionString} -> {version}");
                 _cacheExpiry = DateTime.UtcNow.Add(CacheDuration);
                 _cachedVersion = version;
                 return version;

@@ -123,12 +123,13 @@ namespace DOL.GameServerConsole
         public void SendGuildLeaveCommand(GamePlayer invitingPlayer, string inviteMessage) { }
         public void SendGuildInviteCommand(GamePlayer invitingPlayer, string inviteMessage) { }
         public void SendQuestSubscribeCommand(GameNPC invitingNPC, ushort questid, string inviteMessage) { }
-        public void SendQuestOfferWindow(GameObject questNPC, GamePlayer player, DQRewardQ quest) { }
-        public void SendQuestRewardWindow(GameObject questNPC, GamePlayer player, DQRewardQ quest) { }
+        public void SendQuestOfferWindow(GameObject questNPC, GamePlayer player, RewardQuestTemplate quest) { }
+        public void SendQuestRewardWindow(GameObject questNPC, GamePlayer player, PlayerRewardQuestProgress quest) { }
         public void SendQuestAbortCommand(GameNPC abortingNPC, ushort questid, string abortMessage) { }
         public void SendGroupWindowUpdate() { }
-        public void SendGroupMemberUpdate(bool updateIcons, bool updateMap, GameLiving living) { }
-        public void SendGroupMembersUpdate(bool updateIcons, bool updateMap) { }
+        public void SendGroupMembersUpdate(ReadOnlySpan<GameLiving> livings) { }
+        public void SendGroupMembersIconsUpdate(ReadOnlySpan<GameLiving> livings) { }
+        public void SendGroupMembersMapUpdate(ReadOnlySpan<GameLiving> livings) { }
         public void SendInventoryItemsUpdate(List<DbInventoryItem> itemsToUpdate) { }
         public void SendInventorySlotsUpdate(List<eInventorySlot> slots) { }
         public void SendInventoryItemsUpdate(eInventoryWindowType windowType, List<DbInventoryItem> itemsToUpdate) { }
@@ -156,6 +157,7 @@ namespace DOL.GameServerConsole
         public void SendDisableSkill(List<(Skill, int)> skills) { }
         public void SendUpdateIcons(IList changedEffects, ref int lastUpdateEffectsCount) { }
         public void SendUpdateIcons(ref int lastUpdateEffectsCount, bool forced) { }
+        public void SendClearAllIcons(ref int lastUpdateEffectsCount) { }
         public void SendLevelUpSound() { }
         public void SendRegionEnterSound(byte soundId) { }
         public void SendSoundEffect(ushort soundId, ushort zoneId, ushort x, ushort y, ushort z, ushort radius) { }

@@ -1,15 +1,16 @@
+using BlackthornLauncher;
+using DOL.Database;
+using DOL.GS.API;
+using DOL.GS.API.Routes;
+using DOL.GS.PacketHandler;
+using DOL.GS.Services;
+using Microsoft.AspNetCore.Http;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using BlackthornLauncher;
-using DOL.Database;
-using DOL.GS.API;
-using DOL.GS.API.Routes;
-using DOL.GS.Services;
-using Microsoft.AspNetCore.Http;
-using Newtonsoft.Json;
 
 namespace DOL.GS
 {
@@ -76,6 +77,7 @@ namespace DOL.GS
                             success = false,
                             error = "You must be near a merchant to sell items."
                         });
+                        player.Out.SendMessage("You must be near a merchant to sell items.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return;
                     }
 

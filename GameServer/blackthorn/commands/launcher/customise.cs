@@ -37,9 +37,11 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&customise",
-        ePrivLevel.Player,
-        "customise.",
-        "customise"
+        new[] { "&btcustomise", "&btcustomize", "&customize" },
+        ePrivLevel.Admin,
+        "Open character customisation in a capital city.",
+        "customise",
+        "btcustomise"
         )]
     public class customiseWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {
@@ -79,7 +81,6 @@ namespace DOL.GS.Commands
                 WindowName = "Customise",
                 Scale = scale
             };
-            Console.WriteLine($"Sending Customise Window: {JsonConvert.SerializeObject(iii)}");
             BlackthornWebSocket.PushOpenWindow(token, iii);
         }
     }

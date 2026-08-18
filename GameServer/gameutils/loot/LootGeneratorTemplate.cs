@@ -83,7 +83,6 @@ namespace DOL.GS
                     {
                         // TemplateName (typically the mob name), DbItemTemplateID, Chance
                         dbLootTemplates = GameServer.Database.SelectObjects<DbLootTemplate>(DB.Column("System").IsEqualTo("static")).ToList();
-                        Console.WriteLine($"dbLootTemplates {dbLootTemplates.Count} static");
                         itemtemplates = GameServer.Database.SelectAllObjects<DbItemTemplate>()
                             .ToDictionary(k => k.Id_nb.ToLower());
                     }

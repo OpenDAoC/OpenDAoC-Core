@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Blackthorn.GS;
 using DOL.Database;
 using DOL.GS.PacketHandler;
@@ -18,14 +19,19 @@ namespace DOL.GS
         private const string HiberniaFallbackRedeemerId = "83399ca6-2b90-47e0-aceb-cf271c450cab";
 
         private static readonly object TomeRedeemerCacheLock = new();
-        private static readonly Dictionary<ushort, GameNPC> TomeRedeemerByZoneId = new();
+        private static readonly Dictionary<(ushort ZoneId, eRealm Realm, bool PreferRealmFallback), GameNPC> TomeRedeemerByZoneIdAndRealm = new();
         private static readonly object NamedRosterCacheLock = new();
         private static readonly Dictionary<ushort, Dictionary<string, NamedRosterEntry>> NamedRosterByZoneId = new();
+        private static readonly Dictionary<ushort, NamedRosterEntry[]> NamedRosterSnapshotByZoneId = new();
+        private static long _namedRosterVersion = 1;
+
+        public static long NamedRosterVersion => Volatile.Read(ref _namedRosterVersion);
 
         public sealed class NamedRosterEntry
         {
             public string Name { get; set; }
             public string InternalID { get; set; }
+            public string KillExploreKey { get; set; }
             public int X { get; set; }
             public int Y { get; set; }
             public int Z { get; set; }
@@ -64,36 +70,28 @@ namespace DOL.GS
             return player != null && !string.IsNullOrWhiteSpace(key) && player.ExploreList?.Contains(key) == true;
         }
 
+        internal static bool HasAnyExplored(BTPlayer player, IReadOnlyList<string> keys)
+        {
+            if (player?.ExploreList == null || keys == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < keys.Count; i++)
+            {
+                string key = keys[i];
+                if (!string.IsNullOrWhiteSpace(key) && player.ExploreList.Contains(key))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public static bool MarkExplored(BTPlayer player, string key, string type, bool accountWide = false)
         {
-            if (player == null || string.IsNullOrWhiteSpace(key))
-            {
-                return false;
-            }
-
-            player.ExploreList ??= new HashSet<string>();
-            if (player.ExploreList.Contains(key))
-            {
-                return false;
-            }
-
-            var dbEntity = new DBPlayerExplored
-            {
-                PlayerID = player.DBCharacter.ObjectId,
-                EntityID = key,
-                Type = type,
-                Date = DateTime.UtcNow,
-                Dirty = true
-            };
-
-            if (accountWide)
-            {
-                dbEntity.AccountName = player.DBCharacter.AccountName;
-            }
-
-            GameServer.Database.AddObject(dbEntity);
-            player.ExploreList.Add(key);
-            return true;
+            return ExplorationStorageService.TryMarkExplored(player, key, type, accountWide);
         }
 
         public static void MarkNpcSeenIfClose(BTPlayer player, GameObject npc, int range = 6000)
@@ -118,6 +116,7 @@ namespace DOL.GS
 
             if (MarkExplored(btPlayer, GetMobExaminedKey(npc), MobExaminedType))
             {
+                BTUIMapMarkerService.SendNamedNpcMapMarkerUpdate(btPlayer, npc);
                 btPlayer.WebSocket?.SendPlayerInfo();
             }
         }
@@ -125,11 +124,99 @@ namespace DOL.GS
         public static (int current, int max) GetNamedProgress(BTPlayer player, ushort zoneId)
         {
             IReadOnlyList<NamedRosterEntry> named = GetNamedRosterForZone(zoneId);
-            int killed = player == null
-                ? 0
-                : named.Select(entry => entry.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count(name => HasKilledNamed(player, zoneId, name));
+            var distinctNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int killed = 0;
+            int max = 0;
 
-            return (killed, named.Select(entry => entry.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            foreach (NamedRosterEntry entry in named)
+            {
+                if (entry == null || !distinctNames.Add(entry.Name))
+                {
+                    continue;
+                }
+
+                max++;
+                if (player != null && HasKilledNamed(player, entry))
+                {
+                    killed++;
+                }
+            }
+
+            return (killed, max);
+        }
+
+        /// <summary>
+        /// Rebuilds the cached zone progress the launcher receives through SendPlayerInfo.
+        /// Mirrors the login-time rebuild in BTPlayer.LoadFromDatabaseAsync.
+        /// </summary>
+        public static ExploreZoneProgress RefreshZoneExploreProgress(BTPlayer player, Zone zone)
+        {
+            if (player == null || zone == null)
+            {
+                return null;
+            }
+
+            ExploreZoneProgress progress;
+            if (zone.IsDungeon)
+            {
+                progress = new ExploreZoneProgress
+                {
+                    current = HasExplored(player, DiscoverArea.GetDungeonZoneExploreKey(zone.ID)) ? 1 : 0,
+                    max = 1
+                };
+            }
+            else
+            {
+                progress = ExplorationAreaControllerNPC.BuildAreaProgressForZone(zone.ID, player.ExploreList);
+            }
+
+            var namedProgress = GetNamedProgress(player, zone.ID);
+            progress.current += namedProgress.current;
+            progress.max += namedProgress.max;
+            player.ExploreZones[zone.ID] = progress;
+            return progress;
+        }
+
+        public static Dictionary<ushort, (int current, int max)> GetNamedProgressForZones(BTPlayer player, IEnumerable<ushort> zoneIds)
+        {
+            Dictionary<ushort, (int current, int max)> progressByZone = new();
+            if (zoneIds == null)
+            {
+                return progressByZone;
+            }
+
+            HashSet<string> killedMobNames = player?.GetPlayerKilledMobNamesSnapshot();
+            HashSet<string> exploredKeys = player?.ExploreList;
+            foreach (ushort zoneId in new HashSet<ushort>(zoneIds))
+            {
+                progressByZone[zoneId] = CalculateNamedProgress(GetNamedRosterForZone(zoneId), killedMobNames, exploredKeys);
+            }
+
+            return progressByZone;
+        }
+
+        private static (int current, int max) CalculateNamedProgress(IReadOnlyList<NamedRosterEntry> named, ISet<string> killedMobNames, ISet<string> exploredKeys)
+        {
+            var distinctNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            int killed = 0;
+            int max = 0;
+
+            foreach (NamedRosterEntry entry in named)
+            {
+                if (entry == null || !distinctNames.Add(entry.Name))
+                {
+                    continue;
+                }
+
+                max++;
+                if (killedMobNames?.Contains(entry.Name) == true
+                    || (!string.IsNullOrWhiteSpace(entry.KillExploreKey) && exploredKeys?.Contains(entry.KillExploreKey) == true))
+                {
+                    killed++;
+                }
+            }
+
+            return (killed, max);
         }
 
         public static GameNPC GetFirstUnkilledNamed(BTPlayer player, ushort zoneId)
@@ -141,7 +228,7 @@ namespace DOL.GS
 
             RefreshNamedRosterForZone(zoneId);
             return GetNamedRosterForZone(zoneId)
-                .Where(entry => !HasKilledNamed(player, zoneId, entry.Name))
+                .Where(entry => !HasKilledNamed(player, entry))
                 .OrderBy(entry => entry.Name)
                 .Select(entry => entry.Npc ?? NpcMgr.GetNPCByInternalID(entry.InternalID))
                 .FirstOrDefault(IsNamedPortTarget);
@@ -156,9 +243,25 @@ namespace DOL.GS
             }
 
             RegisterNamedRosterMember(killedNamed);
-            if (MarkExplored(player, GetNamedKillKey(zone.ID, killedNamed.Name), NamedKillType))
+
+            // A kill counts as having seen the mob, so a group member who was away when it died still gets its map marker.
+            bool markedExamined = MarkExplored(player, GetMobExaminedKey(killedNamed), MobExaminedType);
+            bool markedKill = MarkExplored(player, GetNamedKillKey(zone.ID, killedNamed.Name), NamedKillType);
+
+            if (markedExamined)
             {
+                BTUIMapMarkerService.SendNamedNpcMapMarkerUpdate(player, killedNamed);
+            }
+
+            if (markedKill)
+            {
+                RefreshZoneExploreProgress(player, zone);
                 SendNamedZoneTomeProgress(player, zone.ID);
+                player.WebSocket?.SendRefetchExplorationPolygons(zone.ID);
+            }
+
+            if (markedExamined || markedKill)
+            {
                 player.WebSocket?.SendPlayerInfo();
             }
         }
@@ -201,7 +304,17 @@ namespace DOL.GS
 
         public static bool HasKilledNamed(BTPlayer player, ushort zoneId, string name)
         {
-            return player != null && (player.HasPlayerKilledMob(name) || HasExplored(player, GetNamedKillKey(zoneId, name)));
+            return HasKilledNamed(player, name, GetNamedKillKey(zoneId, name));
+        }
+
+        public static bool HasKilledNamed(BTPlayer player, NamedRosterEntry named)
+        {
+            return named != null && HasKilledNamed(player, named.Name, named.KillExploreKey);
+        }
+
+        private static bool HasKilledNamed(BTPlayer player, string name, string killExploreKey)
+        {
+            return player != null && (player.HasPlayerKilledMob(name) || HasExplored(player, killExploreKey));
         }
 
         public static void SendNamedZoneTomeProgress(BTPlayer player, ushort zoneId)
@@ -226,7 +339,7 @@ namespace DOL.GS
                     return;
                 }
 
-                TomeRedeemerInfo redeemer = CreateRedeemerInfo(GetNamedTomeRedeemer(zoneId));
+                TomeRedeemerInfo redeemer = CreateRedeemerInfo(GetNamedTomeRedeemer(player, zoneId));
                 if (redeemer != null)
                 {
                     player.Out.SendMessage($"Tome of {zone.Description} progress: {progress.current}/{progress.max}. Speak to {redeemer.name} in {redeemer.zoneName} to claim it.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -256,7 +369,7 @@ namespace DOL.GS
             List<ushort> readyZoneIds = GetRedeemableZoneIdsForRedeemer(player, redeemer);
             if (readyZoneIds.Count == 0)
             {
-                ushort? nearestZoneId = GetNearestTomeZoneIdForRedeemer(redeemer);
+                ushort? nearestZoneId = GetNearestTomeZoneIdForRedeemer(player, redeemer);
                 if (nearestZoneId.HasValue)
                 {
                     Zone nearestZone = WorldMgr.GetZone(nearestZoneId.Value);
@@ -291,7 +404,7 @@ namespace DOL.GS
                 tomeName = $"Tome of {zone?.Description ?? "This Zone"}",
                 current = progress.current,
                 max = progress.max,
-                redeemer = CreateRedeemerInfo(GetNamedTomeRedeemer(zoneId))
+                redeemer = CreateRedeemerInfo(GetNamedTomeRedeemer(player, zoneId))
             };
         }
 
@@ -359,8 +472,8 @@ namespace DOL.GS
                 return false;
             }
 
-            IReadOnlyList<GameNPC> mobs = GetExplorationPolygons.GetHostileMobsInPolygon(zoneId, zoneX, zoneY);
-            return mobs.Any(mob => HasExplored(player, GetMobExaminedKey(mob)));
+            IReadOnlyList<string> mobExaminedKeys = GetExplorationPolygons.GetHostileMobExaminedKeysInPolygon(zoneId, zoneX, zoneY);
+            return HasAnyExplored(player, mobExaminedKeys);
         }
 
         public static IReadOnlyList<NamedRosterEntry> GetNamedRosterForZone(ushort zoneId)
@@ -377,7 +490,13 @@ namespace DOL.GS
                     }
                 }
 
-                return roster.Values.OrderBy(entry => entry.Name).ToList();
+                if (!NamedRosterSnapshotByZoneId.TryGetValue(zoneId, out NamedRosterEntry[] snapshot))
+                {
+                    snapshot = roster.Values.OrderBy(entry => entry.Name).ToArray();
+                    NamedRosterSnapshotByZoneId[zoneId] = snapshot;
+                }
+
+                return snapshot;
             }
         }
 
@@ -433,10 +552,17 @@ namespace DOL.GS
                 return;
             }
 
+            bool changed = !roster.TryGetValue(npc.Name, out NamedRosterEntry existing)
+                || !string.Equals(existing.InternalID, npc.InternalID, StringComparison.Ordinal)
+                || existing.X != npc.X
+                || existing.Y != npc.Y
+                || existing.Z != npc.Z;
+
             roster[npc.Name] = new NamedRosterEntry
             {
                 Name = npc.Name,
                 InternalID = npc.InternalID,
+                KillExploreKey = GetNamedKillKey(npc.CurrentZone.ID, npc.Name),
                 X = npc.X,
                 Y = npc.Y,
                 Z = npc.Z,
@@ -444,6 +570,12 @@ namespace DOL.GS
                 Heading = npc.Heading,
                 Npc = npc
             };
+
+            if (changed)
+            {
+                NamedRosterSnapshotByZoneId.Remove(npc.CurrentZone.ID);
+                Interlocked.Increment(ref _namedRosterVersion);
+            }
         }
 
         private static List<GameNPC> GetCurrentNamedMobsForZone(ushort zoneId)
@@ -458,7 +590,7 @@ namespace DOL.GS
         private static List<ushort> GetRedeemableZoneIdsForRedeemer(BTPlayer player, GameNPC redeemer)
         {
             return WorldMgr.Zones.Values
-                .Where(zone => string.Equals(GetNamedTomeRedeemer(zone.ID)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
+                .Where(zone => string.Equals(GetNamedTomeRedeemer(player, zone.ID)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
                 .Where(zone =>
                 {
                     var progress = GetNamedProgress(player, zone.ID);
@@ -471,10 +603,10 @@ namespace DOL.GS
                 .ToList();
         }
 
-        private static ushort? GetNearestTomeZoneIdForRedeemer(GameNPC redeemer)
+        private static ushort? GetNearestTomeZoneIdForRedeemer(BTPlayer player, GameNPC redeemer)
         {
             return WorldMgr.Zones.Values
-                .Where(zone => string.Equals(GetNamedTomeRedeemer(zone.ID)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
+                .Where(zone => string.Equals(GetNamedTomeRedeemer(player, zone.ID)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
                 .Where(zone => GetNamedProgress(null, zone.ID).max > 0)
                 .OrderBy(zone => zone.ZoneRegion != null && zone.ZoneRegion.ID == redeemer.CurrentRegionID ? 0 : 1)
                 .ThenBy(zone => GetDistanceSquaredToZoneCenter(redeemer, zone))
@@ -482,24 +614,34 @@ namespace DOL.GS
                 .FirstOrDefault();
         }
 
-        private static GameNPC GetNamedTomeRedeemer(ushort zoneId)
+        private static GameNPC GetNamedTomeRedeemer(BTPlayer player, ushort zoneId)
         {
+            Zone zone = WorldMgr.GetZone(zoneId);
+            eRealm? playerRealm = IsPlayerRealm(player?.Realm) ? player.Realm : null;
+            eRealm redeemerRealm = GetTomeRedeemerRealm(playerRealm, zone);
+            bool preferRealmFallback = playerRealm.HasValue;
+            var cacheKey = (zoneId, redeemerRealm, preferRealmFallback);
+
             lock (TomeRedeemerCacheLock)
             {
-                if (TomeRedeemerByZoneId.TryGetValue(zoneId, out GameNPC cached))
+                if (TomeRedeemerByZoneIdAndRealm.TryGetValue(cacheKey, out GameNPC cached))
                 {
                     return cached;
                 }
 
-                GameNPC redeemer = FindNamedTomeRedeemer(zoneId);
-                TomeRedeemerByZoneId[zoneId] = redeemer;
+                GameNPC redeemer = FindNamedTomeRedeemer(zone, redeemerRealm, preferRealmFallback);
+                TomeRedeemerByZoneIdAndRealm[cacheKey] = redeemer;
                 return redeemer;
             }
         }
 
-        private static GameNPC FindNamedTomeRedeemer(ushort zoneId)
+        private static GameNPC FindNamedTomeRedeemer(Zone zone, eRealm redeemerRealm, bool preferRealmFallback)
         {
-            Zone zone = WorldMgr.GetZone(zoneId);
+            if (preferRealmFallback)
+            {
+                return IsPlayerRealm(redeemerRealm) ? GetFallbackRedeemer(redeemerRealm) : null;
+            }
+
             if (zone?.ZoneRegion == null)
             {
                 return null;
@@ -510,7 +652,7 @@ namespace DOL.GS
                 .ToList();
 
             GameNPC local = regionNpcs
-                .Where(npc => npc.CurrentZone?.ID == zoneId)
+                .Where(npc => npc.CurrentZone?.ID == zone.ID)
                 .OrderBy(npc => GetRedeemerScore(npc, zone))
                 .ThenBy(npc => npc.Name)
                 .FirstOrDefault();
@@ -529,7 +671,22 @@ namespace DOL.GS
                 return regional;
             }
 
-            return GetFallbackRedeemer(zone.Realm);
+            return GetFallbackRedeemer(redeemerRealm);
+        }
+
+        private static eRealm GetTomeRedeemerRealm(eRealm? playerRealm, Zone zone)
+        {
+            if (IsPlayerRealm(playerRealm))
+            {
+                return playerRealm.Value;
+            }
+
+            return IsPlayerRealm(zone?.Realm) ? zone.Realm : eRealm.None;
+        }
+
+        private static bool IsPlayerRealm(eRealm? realm)
+        {
+            return realm.HasValue && realm.Value >= eRealm._FirstPlayerRealm && realm.Value <= eRealm._LastPlayerRealm;
         }
 
         private static bool IsPotentialTomeRedeemer(GameNPC npc)
@@ -603,10 +760,16 @@ namespace DOL.GS
         {
             string internalId = realm switch
             {
+                eRealm.Albion => AlbionFallbackRedeemerId,
                 eRealm.Midgard => MidgardFallbackRedeemerId,
                 eRealm.Hibernia => HiberniaFallbackRedeemerId,
-                _ => AlbionFallbackRedeemerId
+                _ => null
             };
+
+            if (string.IsNullOrWhiteSpace(internalId))
+            {
+                return null;
+            }
 
             return WorldMgr.GetNPCByInternalID(internalId);
         }

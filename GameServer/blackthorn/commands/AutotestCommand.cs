@@ -262,11 +262,6 @@ namespace Blackthorn.Commands
                     continue;
                 }
 
-                if (!CanAmplificationItemStillUpgrade(candidate, procSpell, chargeSpell, procMatches, chargeMatches))
-                {
-                    continue;
-                }
-
                 GameInventoryItem candidateItem = GameInventoryItem.Create(candidate);
                 if (candidateItem == null)
                 {
@@ -284,52 +279,6 @@ namespace Blackthorn.Commands
 
             failureReason = $"No equippable item with a matching {patternSpell.SpellType} proc or charge could be found.";
             return false;
-        }
-
-        private static bool CanAmplificationItemStillUpgrade(
-            DbItemTemplate itemTemplate,
-            Spell procSpell,
-            Spell chargeSpell,
-            bool procMatches,
-            bool chargeMatches)
-        {
-            if ((procMatches && itemTemplate.ProcChance < 12) || (chargeMatches && itemTemplate.MaxCharges > 0 && itemTemplate.MaxCharges < 20))
-            {
-                return true;
-            }
-
-            if ((procMatches && SpellHasDamageHeadroom(procSpell)) || (chargeMatches && SpellHasDamageHeadroom(chargeSpell)))
-            {
-                return true;
-            }
-
-            if ((procMatches && SpellHasValueHeadroom(procSpell)) || (chargeMatches && SpellHasValueHeadroom(chargeSpell)))
-            {
-                return true;
-            }
-
-            return false;
-        }
-
-        private static bool SpellHasDamageHeadroom(Spell spell)
-        {
-            if (spell == null || spell.Damage == 0)
-            {
-                return false;
-            }
-
-            return spell.Damage < BlackthornPatternHelper.GetMaxDamageForSpellType(spell.SpellType, spell.Radius > 0);
-        }
-
-        private static bool SpellHasValueHeadroom(Spell spell)
-        {
-            if (spell == null || spell.Value == 0)
-            {
-                return false;
-            }
-
-            double currentValue = spell.SpellType == eSpellType.Lifedrain ? Math.Abs(spell.Value) : spell.Value;
-            return currentValue < BlackthornPatternHelper.GetMaxValueForSpellType(spell.SpellType);
         }
 
         private static GameInventoryItem CreateSpeedTarget(BlackthornPattern_Speed pattern)

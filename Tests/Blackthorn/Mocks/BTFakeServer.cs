@@ -20,12 +20,10 @@ namespace DOL.GS
                     var logger = DOL.Logging.LoggerManager.Create(typeof(GameServer));
                     logField.SetValue(null, logger);
                     log = logger;
-                    Console.WriteLine("Successfully initialized GameServer log field");
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Error initializing GameServer log field: {ex.Message}");
             }
         }
 

@@ -25,7 +25,6 @@ namespace DOL.GS
         
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
-            Console.WriteLine($"GetEchos 0");
             using var reader = new StreamReader(c.Request.Body);
             var body = await reader.ReadToEndAsync();
 
@@ -40,7 +39,6 @@ namespace DOL.GS
                 return;
             }
 
-            Console.WriteLine($"GetEchos 1");
             BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
             if (player == null)
             {

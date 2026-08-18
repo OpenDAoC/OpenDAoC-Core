@@ -1,5 +1,4 @@
-﻿using System.Linq;
-using DOL.AI.Brain;
+﻿using DOL.AI.Brain;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
@@ -55,8 +54,14 @@ namespace DOL.GS
             if (Owner is not GameNPC charmNpc)
                 return;
 
-            foreach (ECSGameSpellEffect effect in charmNpc.effectListComponent.GetSpellEffects().Where(e => e.TriggersImmunity || e is ECSImmunityEffect))
-                effect.End();
+            foreach (ECSGameSpellEffect effect in charmNpc.effectListComponent.GetSpellEffects())
+            {
+                if (effect.EffectType is eEffect.Stun)
+                    continue;
+
+                if (effect.TriggersImmunity || effect is ECSImmunityEffect)
+                    effect.End();
+            }
 
             ControlledMobBrain oldBrain = SpellHandler.Caster.ControlledBrain as ControlledMobBrain;
             SpellHandler.Caster.RemoveControlledBrain(oldBrain);
@@ -65,6 +70,7 @@ namespace DOL.GS
             if (oldBrain != null)
             {
                 oldBrain.ClearAggroList();
+                charmNpc.StopMoving();
                 charmNpc.StopAttack();
                 charmNpc.StopCurrentSpellcast();
                 charmNpc.RemoveBrain(oldBrain);
@@ -125,7 +131,7 @@ namespace DOL.GS
                     if (EffectListService.GetEffectOnTarget(charmNpc, eEffect.SeveringTheTether) is AtlasOF_SeveringTheTetherECSEffect severingEffect)
                     {
                         newBrain.FSM.SetCurrentState(eFSMStateType.AGGRO);
-                        newBrain.ForceAddToAggroList(SpellHandler.Caster, 999999);
+                        newBrain.AddToAggroList(SpellHandler.Caster, 999999, true);
                         charmNpc.StartAttack(SpellHandler.Caster);
                         charmNpc.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
                     }

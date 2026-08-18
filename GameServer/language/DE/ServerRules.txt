@@ -72,8 +72,14 @@ Titles.PrivLevel.Administrator:				Administrator
 Titles.PrivLevel.Gamemaster:				Gamemaster
 
 # /Solokills
-Titles.Solokills.DuelMaster:				Duellmeister
-Titles.Solokills.LoneEnforcer:				Aufstrebender Duellmeister
+Titles.Solokills.LoneEnforcer:				Lone Enforcer
+Titles.Solokills.LoneSlayer:				Lone Slayer
+Titles.Solokills.LoneExecutioner:			Lone Executioner
+Titles.Solokills.LoneAssassin:				Lone Assassin
+
+# /Against the Odds
+PlayerStatistic.AgainstOdds.Title:			Against the Odds
+PlayerStatistic.AgainstOdds.Kills:			Kills
 
 # /Time
 Titles.Time.Account.ElderTitle:				Urgestein

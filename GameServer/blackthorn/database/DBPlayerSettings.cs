@@ -71,6 +71,13 @@ namespace DOL.Database
         }
 
         [DataElement(AllowDbNull = false)]
+        public long KeepReforgeExpThisLevel
+        {
+            get;
+            set;
+        }
+
+        [DataElement(AllowDbNull = false)]
         public long EnhanceExpThisLevel
         {
             get;
@@ -95,6 +102,13 @@ namespace DOL.Database
             get;
             set;
         } = "{}";
+
+        [DataElement(AllowDbNull = false)]
+        public long DownlevelExperienceThisLevel
+        {
+            get;
+            set;
+        }
 
         [DataElement(AllowDbNull = false)]
         public long RealmHonorPoints
@@ -202,7 +216,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBPlayerExplored));
 
-            Console.WriteLine("DBPlayerSettings DB registered!");
         }
 
     }

@@ -17,13 +17,15 @@ namespace DOL.GS.Commands
          "/lfg <message>",
          "/lfg mock <class> <level> - Admin: add a fake player to your group",
          "/lfg mock lfg <class> <level> - Admin: add a fake player to live LFG",
-         "/lfg mock clear - Admin: remove LFG mock players and flags")]
+         "/lfg mockgrp <id> <class> <level> [...] - Admin: create a standalone mock group",
+         "/lfg mockclear - Admin: remove all LFG mock players, groups, and flags")]
     public class LFGCommandHandler : AbstractCommandHandler, ICommandHandler
     {
         private const string LFG_TIMEOUT_KEY = "lastLFGTick";
         private const string MockAccountPrefix = "__lfg_mock__";
         private const string MockFlagNote = "Admin LFG mock";
         private static readonly Dictionary<string, eCharacterClass> ClassAliases = BuildClassAliases();
+        private static readonly Dictionary<int, Group> MockGroups = new();
 
         public void OnCommand(GameClient client, string[] args)
         {
@@ -36,6 +38,18 @@ namespace DOL.GS.Commands
             if (args[1].Equals("mock", StringComparison.OrdinalIgnoreCase))
             {
                 HandleMockCommand(client, args);
+                return;
+            }
+
+            if (args[1].Equals("mockgrp", StringComparison.OrdinalIgnoreCase))
+            {
+                HandleMockGroupCommand(client, args);
+                return;
+            }
+
+            if (args[1].Equals("mockclear", StringComparison.OrdinalIgnoreCase))
+            {
+                HandleMockClearCommand(client);
                 return;
             }
 
@@ -162,6 +176,85 @@ namespace DOL.GS.Commands
                 SendMockMessage(client, "Your group is full.");
         }
 
+        private static void HandleMockGroupCommand(GameClient client, string[] args)
+        {
+            if (!CanManageMocks(client))
+                return;
+
+            if (args.Length < 5 || !int.TryParse(args[2], out int groupId) || groupId < 1 || (args.Length - 3) % 2 != 0)
+            {
+                SendMockMessage(client, "Usage: /lfg mockgrp <id> <class> <level> [<class> <level> ...]");
+                return;
+            }
+
+            if (MockGroups.ContainsKey(groupId))
+            {
+                SendMockMessage(client, $"Mock group {groupId} already exists. Use /lfg mockclear first.");
+                return;
+            }
+
+            List<(eCharacterClass characterClass, int level)> members = new();
+            for (int index = 3; index < args.Length; index += 2)
+            {
+                if (!TryParseClass(args[index], out eCharacterClass characterClass) || !int.TryParse(args[index + 1], out int level))
+                {
+                    SendMockMessage(client, $"Invalid member '{args[index]} {args[index + 1]}'.");
+                    return;
+                }
+
+                members.Add((characterClass, Math.Clamp(level, 1, 50)));
+            }
+
+            if (members.Count > Properties.GROUP_MAX_MEMBER)
+            {
+                SendMockMessage(client, $"A mock group can contain at most {Properties.GROUP_MAX_MEMBER} members.");
+                return;
+            }
+
+            List<FakePlayer> fakePlayers = new();
+            foreach ((eCharacterClass characterClass, int level) in members)
+            {
+                FakePlayer fakePlayer = CreateMockPlayer(client.Player, characterClass, level, groupId);
+                if (fakePlayer == null)
+                {
+                    foreach (FakePlayer createdPlayer in fakePlayers)
+                        createdPlayer.Delete();
+
+                    SendMockMessage(client, "Could not create LFG mock group.");
+                    return;
+                }
+
+                fakePlayers.Add(fakePlayer);
+            }
+
+            Group group = new(fakePlayers[0]);
+            group.AddMember(fakePlayers[0]);
+            for (int index = 1; index < fakePlayers.Count; index++)
+                group.AddMember(fakePlayers[index]);
+
+            GroupMgr.AddGroup(group);
+            MockGroups[groupId] = group;
+            SendMockMessage(client, $"Created mock group {groupId}: {string.Join(", ", fakePlayers.Select(player => $"{player.Level} {player.CharacterClass.Name}"))}.");
+        }
+
+        private static void HandleMockClearCommand(GameClient client)
+        {
+            if (CanManageMocks(client))
+                ClearMocks(client);
+        }
+
+        private static bool CanManageMocks(GameClient client)
+        {
+            if (client?.Player == null)
+                return false;
+
+            if (client.Account?.PrivLevel >= (uint)ePrivLevel.Admin)
+                return true;
+
+            SendMockMessage(client, "Only admins can use LFG mock commands.");
+            return false;
+        }
+
         private static bool AddMockToGroup(GamePlayer leader, GamePlayer fakePlayer)
         {
             if (leader.Group == null)
@@ -178,7 +271,7 @@ namespace DOL.GS.Commands
             return true;
         }
 
-        private static FakePlayer CreateMockPlayer(GamePlayer owner, eCharacterClass characterClass, int level)
+        private static FakePlayer CreateMockPlayer(GamePlayer owner, eCharacterClass characterClass, int level, int? mockGroupId = null)
         {
             ICharacterClass classInfo = ScriptMgr.FindCharacterClass((int)characterClass);
             if (classInfo == null)
@@ -186,7 +279,9 @@ namespace DOL.GS.Commands
 
             string shortId = Guid.NewGuid().ToString("N")[..6];
             string accountName = $"{MockAccountPrefix}{shortId}";
-            string name = $"Mock{classInfo.Name}{shortId[..3]}";
+            string name = mockGroupId.HasValue
+                ? $"MockGrp{mockGroupId.Value}{classInfo.Name}{shortId[..3]}"
+                : $"Mock{classInfo.Name}{shortId[..3]}";
 
             DbAccount account = new()
             {
@@ -229,6 +324,10 @@ namespace DOL.GS.Commands
             fakeClient.Player = fakePlayer;
             fakePlayer.LoadFromDatabase(character);
             fakePlayer.SetCharacterClass((int)characterClass);
+            fakePlayer.X = owner.X;
+            fakePlayer.Y = owner.Y;
+            fakePlayer.Z = owner.Z;
+            fakePlayer.CurrentRegionID = owner.CurrentRegionID;
             fakePlayer.Realm = owner.Realm;
             fakePlayer.Level = (byte)level;
             fakePlayer.Health = fakePlayer.MaxHealth;
@@ -256,12 +355,12 @@ namespace DOL.GS.Commands
                 Note = MockFlagNote
             };
 
-            GameServer.Database.AddObject(flag);
-            GameServer.Database.SaveObject(flag);
+            LiveGroupFinderService.AddFlag(flag);
         }
 
         private static void ClearMocks(GameClient client)
         {
+            MockGroups.Clear();
             int removedPlayers = 0;
             foreach (FakePlayer fakePlayer in FakePlayerService.FakePlayers
                          .Where(IsLfgMockPlayer)
@@ -288,7 +387,7 @@ namespace DOL.GS.Commands
 
             foreach (DbLfgFlag flag in flags)
             {
-                GameServer.Database.DeleteObject(flag);
+                LiveGroupFinderService.DeleteFlag(flag);
             }
 
             SendMockMessage(client, $"Cleared {removedPlayers} LFG mock player(s) and {flags.Count} LFG mock flag(s).");

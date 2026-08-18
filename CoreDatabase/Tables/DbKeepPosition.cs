@@ -19,6 +19,7 @@ namespace DOL.Database
 		private string m_classType;
 		private int m_templateType;
 		private int m_keepType;
+		private int m_isPostern;
 
 		/// <summary>
 		/// Constructor
@@ -26,6 +27,7 @@ namespace DOL.Database
 		public DbKeepPosition()
 		{
 			m_keepType = 0; // default to any keep type
+			m_isPostern = 0;
 		}
 		/// <summary>
 		/// The Skin ID of the Keep Component the Position is assigned to
@@ -214,5 +216,26 @@ namespace DOL.Database
 				m_keepType = value;
 			}
 		}
+
+		/// <summary>
+		/// Keep door behavior: 0 = normal, 1 = postern, 2 = gatehouse.
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int IsPostern
+		{
+			get
+			{
+				return m_isPostern;
+			}
+			set
+			{
+				Dirty = true;
+				m_isPostern = value;
+			}
+		}
+
+		public bool IsPosternDoor => m_isPostern == 1;
+
+		public bool IsGatehouseDoor => m_isPostern == 2;
 	}
 }

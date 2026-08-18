@@ -29,10 +29,7 @@ namespace DOL.AI.Brain
     /// </summary>
     internal class RelicSquadGuardState_IDLE : StandardMobState_IDLE
     {
-        public RelicSquadGuardState_IDLE(RelicSquadGuardBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.IDLE;
-        }
+        public RelicSquadGuardState_IDLE(RelicSquadGuardBrain brain) : base(brain) { }
 
         public override void Think()
         {
@@ -66,10 +63,7 @@ namespace DOL.AI.Brain
         private const int COMBAT_BREAK_DISTANCE = 3500;
         private const float CATCH_UP_SPEED_MULTIPLIER = 1.3f;
 
-        public RelicSquadGuardState_PATROLLING(RelicSquadGuardBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.PATROLLING;
-        }
+        public RelicSquadGuardState_PATROLLING(RelicSquadGuardBrain brain) : base(brain) { }
 
         public override void Enter()
         {

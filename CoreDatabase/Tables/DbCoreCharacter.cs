@@ -132,7 +132,6 @@ namespace DOL.Database
 		private int m_respecAmountAllSkill;  // full Respecs.
 		private int m_respecAmountSingleSkill; // Single-Line Respecs
 		private int m_respecAmountRealmSkill; //realm respecs
-		private int m_respecAmountDOL; // Patch 1.84 /respec Mythic
 		private int m_respecAmountChampionSkill; // CL Respecs
 		private bool m_isLevelRespecUsed;
 		private int m_respecBought; // /respec buy
@@ -1667,24 +1666,7 @@ namespace DOL.Database
 				m_respecAmountRealmSkill = value;
 			}
 		}
-		
-		/// <summary>
-		/// Gets/Sets the characters DOL respecs available
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public int RespecAmountDOL
-		{
-			get
-			{
-				return m_respecAmountDOL;
-			}
-			set
-			{
-				Dirty = true;
-				m_respecAmountDOL = value;
-			}
-		}
-		
+
 		/// <summary>
 		/// Gets/sets the characters single-line respecs available
 		/// </summary>
@@ -1968,6 +1950,7 @@ namespace DOL.Database
 		private int m_killsAlbionSolo;
 		private int m_killsMidgardSolo;
 		private int m_killsHiberniaSolo;
+		private int m_againstOddsWins;
 		private int m_capturedKeeps;
 		private int m_capturedTowers;
 		private int m_capturedRelics;
@@ -2062,6 +2045,16 @@ namespace DOL.Database
 		{
 			get { return m_killsHiberniaSolo; }
 			set { m_killsHiberniaSolo = value; Dirty = true; }
+		}
+
+		/// <summary>
+		/// Amount of Against the Odds victories
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public int AgainstOddsWins
+		{
+			get { return m_againstOddsWins; }
+			set { m_againstOddsWins = value; Dirty = true; }
 		}
 
 		/// <summary>
@@ -2325,7 +2318,7 @@ namespace DOL.Database
 			get { return m_showGuildLogins; }
 			set { Dirty = true; m_showGuildLogins = value; }
 		}
-		
+
 		/// <summary>
 		/// Is Champion level activated
 		/// </summary>

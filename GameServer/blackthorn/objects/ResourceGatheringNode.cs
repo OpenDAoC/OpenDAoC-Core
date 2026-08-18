@@ -7,6 +7,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.GS.Services;
 using DOL.GS.Scripts;
+using OpenDAoC.Pathing;
 
 namespace DOL.GS
 {
@@ -33,7 +34,7 @@ namespace DOL.GS
 
         public ResourceGatheringKind ResourceKind { get; set; } = ResourceGatheringKind.Ore;
         public int ResourceTier { get; set; }
-        public int YieldCountMin { get; set; } = 1;
+        public int YieldCountMin { get; set; } = 2;
         public int YieldCountMax { get; set; } = 3;
         public int GatherSeconds { get; set; } = DefaultGatherSeconds;
         public int RespawnMinSeconds { get; set; } = DefaultRespawnMinSeconds;
@@ -50,7 +51,7 @@ namespace DOL.GS
             SetAppearance();
         }
 
-        public void Configure(ResourceGatheringKind kind, int tier, int yieldMin = 1, int yieldMax = 3, int respawnMinSeconds = DefaultRespawnMinSeconds, int respawnMaxSeconds = DefaultRespawnMaxSeconds)
+        public void Configure(ResourceGatheringKind kind, int tier, int yieldMin = 2, int yieldMax = 3, int respawnMinSeconds = DefaultRespawnMinSeconds, int respawnMaxSeconds = DefaultRespawnMaxSeconds)
         {
             ResourceKind = kind;
             ResourceTier = Math.Clamp(tier, 0, 9);
@@ -72,8 +73,8 @@ namespace DOL.GS
         public void MarkAsKeepReforgeSupplyNode()
         {
             IsKeepReforgeSupplyNode = true;
-            YieldCountMin = 1;
-            YieldCountMax = 1;
+            YieldCountMin = 2;
+            YieldCountMax = 3;
             SetAppearance();
         }
 
@@ -81,8 +82,8 @@ namespace DOL.GS
         {
             IsKeepReforgeSupplyNode = true;
             FrontierResourceRealm = NormalizeFrontierResourceRealm(resourceRealm);
-            YieldCountMin = 1;
-            YieldCountMax = 1;
+            YieldCountMin = 2;
+            YieldCountMax = 3;
             SetAppearance();
         }
 
@@ -96,32 +97,48 @@ namespace DOL.GS
 
             SnapToGround();
             SetAppearance();
-            return base.AddToWorld();
+
+            bool added = base.AddToWorld();
+            if (added)
+                SaveIntoDatabase();
+
+            return added;
         }
 
-        public void SnapToGround(int? hintZ = null)
+        public bool SnapToGround(int? hintZ = null)
         {
             Zone zone = WorldMgr.GetRegion(CurrentRegionID)?.GetZone(X, Y);
             if (zone == null || !zone.IsPathfindingEnabled)
-                return;
+                return false;
 
             int searchZ = hintZ ?? Z;
             EDtPolyFlags[] filters = PathfindingProvider.Instance.DefaultFilters;
+            Vector3 referencePosition = new(X, Y, searchZ);
+
+            // Prefer the navmesh point closest to the intended height. Starting a floor
+            // query several thousand units above the node can select an upper level in
+            // multi-level terrain, leaving the resource visibly nearby but outside the
+            // normal 3D interaction radius.
+            Vector3? fixedPos = PathfindingProvider.Instance.GetClosestPoint(
+                zone,
+                referencePosition,
+                32f,
+                32f,
+                GroundSnapClosestRange,
+                filters);
+
             Vector3 searchFrom = new(X, Y, searchZ + GroundSnapSearchUp);
-            Vector3? fixedPos = PathfindingProvider.Instance.GetFloorBeneath(zone, searchFrom, GroundSnapSearchDown, filters);
+            fixedPos ??= PathfindingProvider.Instance.GetFloorBeneath(zone, searchFrom, GroundSnapSearchDown, filters);
+
+            fixedPos ??= PathfindingProvider.Instance.GetRoofAbove(zone, referencePosition, GroundSnapSearchUp, filters);
 
             if (!fixedPos.HasValue)
-                fixedPos = PathfindingProvider.Instance.GetRoofAbove(zone, new Vector3(X, Y, searchZ), GroundSnapSearchUp, filters);
-
-            if (!fixedPos.HasValue)
-                fixedPos = PathfindingProvider.Instance.GetClosestPoint(zone, new Vector3(X, Y, searchZ), 32f, 32f, GroundSnapClosestRange, filters);
-
-            if (!fixedPos.HasValue)
-                return;
+                return false;
 
             X = (int)Math.Round(fixedPos.Value.X);
             Y = (int)Math.Round(fixedPos.Value.Y);
             Z = (int)Math.Round(fixedPos.Value.Z);
+            return true;
         }
 
         public override bool Interact(GamePlayer player)
@@ -253,7 +270,8 @@ namespace DOL.GS
             if (IsKeepReforgeSupplyNode)
             {
                 FrontierResourceInfo info = GetResolvedFrontierResourceInfo();
-                if (!KeepReforgeService.TryGiveFrontierResource(player, info.realm, 1, out int given))
+                int resourceCount = RollResourceYield();
+                if (!KeepReforgeService.TryGiveFrontierResource(player, info.realm, resourceCount, out int given))
                     return false;
 
                 string supplyLocalText = BoundKeepId > 0 && !string.IsNullOrWhiteSpace(BoundKeepName)
@@ -298,7 +316,7 @@ namespace DOL.GS
             }
 
             GameInventoryItem item = GameInventoryItem.Create(template);
-            item.Count = Math.Max(1, Util.Random(YieldCountMin, YieldCountMax));
+            item.Count = RollResourceYield();
             if (!player.ReceiveItem(null, item))
             {
                 player.Out.SendMessage("Your backpack is full.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -311,6 +329,11 @@ namespace DOL.GS
             player.Out.SendMessage($"You gather {item.Count} {template.Name}{localText}.", eChatType.CT_Items, eChatLoc.CL_SystemWindow);
             AwardGatheringSkill(player);
             return true;
+        }
+
+        private static int RollResourceYield()
+        {
+            return Util.Chance(50) ? 2 : 3;
         }
 
         private DbItemTemplate GetRewardTemplate(eRealm playerRealm)
@@ -515,6 +538,12 @@ namespace DOL.GS
 
             if (parts.Length > 11 && int.TryParse(parts[11], out int resourceRealm))
                 FrontierResourceRealm = NormalizeFrontierResourceRealm((eRealm)resourceRealm);
+
+            if (IsKeepReforgeSupplyNode)
+            {
+                YieldCountMin = 2;
+                YieldCountMax = 3;
+            }
         }
     }
 }

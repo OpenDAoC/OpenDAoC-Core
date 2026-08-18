@@ -306,7 +306,6 @@ namespace DOL.GS
         public string SealCostName { get; set; }
         public int SealCostCount { get; set; }
         public int SealCount { get; set; }
-        public bool AddsVisualGlow { get; set; }
     }
     public class EnhancementPreview
     {

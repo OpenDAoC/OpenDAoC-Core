@@ -16,13 +16,7 @@ namespace Blackthorn.GS
 
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
-        public IntroductionToCraftingQuest(DBRewardQuest dataQuest)
-            : base(dataQuest)
-        {
-            log.Info($"Intro quest {dataQuest.ID}- --- {dataQuest.ObjectId}");
-        }
-
-        public IntroductionToCraftingQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, BlackthornQuest baseQuest)
+        public IntroductionToCraftingQuest(GamePlayer questingPlayer, DbCharacterXRewardQuest charQuest, RewardQuestTemplate baseQuest)
             : base(questingPlayer, charQuest, baseQuest)
         {
         }
@@ -53,6 +47,12 @@ namespace Blackthorn.GS
             return GoalsCompleted() && IsRelevantCraftMaster(npc);
         }
 
+        internal void TryCompleteAtChoosePrimaryCraftStep()
+        {
+            if (CurrentGoal is Step_ChoosePrimaryCraft chooseCraftStep)
+                chooseCraftStep.TryCompleteWithExistingPrimaryCraft(obj: null);
+        }
+
         internal static bool IsRelevantCraftMaster(GameObject target)
         {
             return target is MasterCraftNPC || (target is CraftNPC && target is not BasicCraftingMaster);
@@ -75,7 +75,7 @@ namespace Blackthorn.GS
                 {
                     log.Info($"Exists");
                     if (GameObject.DataQuestCache.Any(q => q.DBDataQuest.UUID == uuid) == false)
-                        GameObject.AddDataQuestToCache(new IntroductionToCraftingQuest(existingQuest));
+                        GameObject.AddDataQuestToCache(existingQuest, typeof(IntroductionToCraftingQuest));
 
                     return;
                 }
@@ -120,7 +120,7 @@ namespace Blackthorn.GS
                 };
 
                 GameServer.Database.AddObject(dbStep);
-                GameObject.AddDataQuestToCache(new IntroductionToCraftingQuest(dbQuest));
+                GameObject.AddDataQuestToCache(dbQuest, typeof(IntroductionToCraftingQuest));
             }
             catch (Exception ex)
             {
@@ -185,19 +185,34 @@ namespace Blackthorn.GS
 
             if (chooseCraftArgs.Skill != Player.CraftingPrimarySkill)
                 return;
-            Console.WriteLine($"Woo");
             Quest.AdvanceQuestStep();
         }
 
-        
+        public override void OnAdvanceToStep(BTPlayer player)
+        {
+            TryCompleteWithExistingPrimaryCraft(obj: null);
+        }
+
         public override void OnInteractWithNPC(InteractWithEventArgs args)
         {
-            /*
-            if (!IntroductionToCraftingQuest.IsRelevantCraftMaster(args.Target))
+            if (!IntroductionToCraftingQuest.IsRelevantCraftMaster(args?.Target))
                 return;
 
-            if (IntroductionToCraftingQuest.HasChosenPrimaryCraft(Player))
-                Quest.AdvanceQuestStep(args.Target);*/
+            TryCompleteWithExistingPrimaryCraft(args.Target);
+        }
+
+        internal void TryCompleteWithExistingPrimaryCraft(GameObject obj)
+        {
+            if (Current >= Target)
+                return;
+
+            if (!IntroductionToCraftingQuest.HasChosenPrimaryCraft(Player))
+                return;
+
+            Advance();
+
+            if (Quest.GoalsCompleted())
+                Quest.FinishQuest(obj);
         }
 
         public override bool ShowQuestInteractIcon(GameObject target, GamePlayer player)
@@ -243,12 +258,22 @@ namespace Blackthorn.GS
             if (player == null || player.Level < 5)
                 return;
 
+            if (player.Client?.Account?.DiscordID == "BlackthornSimulator")
+                return;
+
+            IntroductionToCraftingQuest activeQuest = player.QuestList.Keys.OfType<IntroductionToCraftingQuest>().FirstOrDefault();
+            if (activeQuest != null)
+            {
+                activeQuest.TryCompleteAtChoosePrimaryCraftStep();
+                return;
+            }
+
             if (player.CraftingPrimarySkill != eCraftingSkill.BasicCrafting)
             {
                 log.Info($"Player {player.Name} already has a primary craft");
                 return;
             }
-            DQRewardQ questTemplate = GameObject.DataQuestCache.FirstOrDefault(q => q.DBDataQuest?.UUID == IntroductionToCraftingQuest.uuid);
+            RewardQuestTemplate questTemplate = GameObject.DataQuestCache.FirstOrDefault(q => q.DBDataQuest?.UUID == IntroductionToCraftingQuest.uuid);
             if (questTemplate == null)
             {
                 log.Error($"Missing quest template for IntroductionToCraftingQuest {GameObject.DataQuestCache.Count} quests");
@@ -263,7 +288,7 @@ namespace Blackthorn.GS
             }
             if (!questTemplate.CheckQuestQualification(null, player))
             {
-                log.Error($"Player does not quality for introduction to crafting quest"); 
+                log.Debug($"Player {player.Name} does not qualify for introduction to crafting quest");
                 return;
             }
 

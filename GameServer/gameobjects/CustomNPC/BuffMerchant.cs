@@ -861,6 +861,9 @@ namespace DOL.GS
 
 		public override void OnPlayerBuy(GamePlayer player, int item_slot, int number)
 		{
+			if (TryHandleBuybackPurchase(player, item_slot, number))
+				return;
+
 			if (isBounty == true) //...pay with Bounty Points.
 			{
 				int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;

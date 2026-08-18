@@ -37,9 +37,11 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&realmhonor",
-        ePrivLevel.Player,
-        "realmhonor.",
-        "realmhonor"
+        new[] { "&btrealmhonor" },
+        ePrivLevel.Admin,
+        "Display realm honor information.",
+        "realmhonor",
+        "btrealmhonor"
         )]
     public class RealmHonorWindowCommandHandler : AbstractCommandHandler, ICommandHandler
     {

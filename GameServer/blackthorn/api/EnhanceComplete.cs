@@ -92,6 +92,16 @@ namespace DOL.GS
                 return;
             }
 
+            if (!CharacterModeRules.CanInteract(enhancerPlayer, playerWithItemBeingEnhanced, true))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Race to 50 characters can only be enhanced by other Race to 50 characters"
+                });
+                return;
+            }
+
             eCraftingSkill selectedSkill = dto.craftSkillValue != 0 ? dto.craftSkillValue : enhancerPlayer.CraftingPrimarySkill;
             bool useDarknessFallsSeals = EnhanceGetPlayers.ShouldUseDarknessFallsSeals(dto.enhancementMode);
             if (!AbstractCraftingSkill.IsEnhancementSkill(selectedSkill))
@@ -328,7 +338,6 @@ namespace DOL.GS
                 }
 
                 DarknessFallsSealEnhancementService.MarkForDoubleRewards(item);
-                DarknessFallsSealEnhancementService.ApplyVisuals(targetPlayer, item);
                 if (DarknessFallsSealEnhancementService.CanApplyToCompletedMasterpiece(item))
                     QualityAssessmentService.AwardDarknessFallsSealBonusRewards(targetPlayer, item, item.ItemData);
                 scheduledEnhancement.CompletionSource.TrySetResult(new EnhancementResult

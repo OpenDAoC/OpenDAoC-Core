@@ -10,6 +10,9 @@ namespace DOL.GS.Keeps
 {
     public static class GuardSupplyService
     {
+        // Temporarily disabled after the supplied-guard max-health calculation caused a production stack overflow.
+        public static bool IsEnabled => false;
+
         public const int KeepSupplyDurationMilliseconds = 60 * 60 * 1000;
         public const int KeepGuardHealthBonusPercent = 5;
         public const int KeepCraftRequirement = 300;
@@ -19,6 +22,9 @@ namespace DOL.GS.Keeps
 
         public static int GetHealthBonus(GameKeepGuard guard)
         {
+            if (!IsEnabled)
+                return 0;
+
             if (guard?.Component?.Keep == null)
                 return 0;
 
@@ -39,11 +45,20 @@ namespace DOL.GS.Keeps
 
         public static void ApplySuppliedGuardState(GameKeepGuard guard)
         {
+            if (!IsEnabled)
+                return;
+
             ApplyGuardState(guard);
         }
 
         public static bool TrySupplyKeep(GamePlayer player, AbstractGameKeep keep, out string message)
         {
+            if (!IsEnabled)
+            {
+                message = "Guard supplies are currently disabled.";
+                return false;
+            }
+
             if (player == null || keep == null)
             {
                 message = "No keep could be found nearby.";
@@ -264,7 +279,7 @@ namespace DOL.GS.Keeps
         public static bool TryGetCraftNeedForPlayer(GamePlayer player, int maxCraftLevel, int minCraftLevel, IReadOnlyCollection<eInventorySlot> suppliedSlots, IReadOnlyList<GuardSupplyEquipmentNeed> equipmentNeeds, out GuardCraftNeed need)
         {
             need = null;
-            if (player == null)
+            if (!PlayerHasCraftSkillForNeed(player, maxCraftLevel, minCraftLevel))
                 return false;
 
             List<GuardCraftSkillCandidate> candidates = GetCraftSkillCandidates(player);
@@ -297,6 +312,21 @@ namespace DOL.GS.Keeps
             return false;
         }
 
+        public static bool PlayerHasCraftSkillForNeed(GamePlayer player, int maxCraftLevel, int minCraftLevel = 0)
+        {
+            if (player == null)
+                return false;
+
+            int minimumSkill = Math.Max(1, minCraftLevel);
+            foreach (eCraftingSkill skill in MainCraftSkills)
+            {
+                if (Math.Min(player.GetCraftingSkillValue(skill), maxCraftLevel) >= minimumSkill)
+                    return true;
+            }
+
+            return false;
+        }
+
         public static List<GuardCraftNeed> GetCraftNeedsForPlayer(GamePlayer player, int maxCraftLevel, IReadOnlyCollection<eInventorySlot> suppliedSlots, IReadOnlyList<GuardSupplyEquipmentNeed> equipmentNeeds, int count)
         {
             return GetCraftNeedsForPlayer(player, maxCraftLevel, 0, suppliedSlots, equipmentNeeds, count);
@@ -315,6 +345,59 @@ namespace DOL.GS.Keeps
             for (int i = 0; i < count; i++)
             {
                 if (!TryGetCraftNeedForPlayer(player, maxCraftLevel, minCraftLevel, excludedSlots, equipmentNeeds, out GuardCraftNeed need))
+                    break;
+
+                string displayName = GetCraftNeedDisplayName(need);
+                bool hasExistingNeed = false;
+                foreach (GuardCraftNeed existingNeed in needs)
+                {
+                    if (string.Equals(GetCraftNeedDisplayName(existingNeed), displayName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasExistingNeed = true;
+                        break;
+                    }
+                }
+
+                if (hasExistingNeed)
+                {
+                    excludedSlots.Add(need.Slot);
+                    i--;
+                    continue;
+                }
+
+                needs.Add(need);
+                excludedSlots.Add(need.Slot);
+            }
+
+            return needs;
+        }
+
+        public static List<GuardCraftNeed> GetCraftNeedsForPlayerCraftSkill(GamePlayer player, eCraftingSkill craftSkill, int maxCraftLevel, IReadOnlyCollection<eInventorySlot> suppliedSlots, IReadOnlyList<GuardSupplyEquipmentNeed> equipmentNeeds, int count)
+        {
+            return GetCraftNeedsForPlayerCraftSkill(player, craftSkill, maxCraftLevel, 0, suppliedSlots, equipmentNeeds, count);
+        }
+
+        public static List<GuardCraftNeed> GetCraftNeedsForPlayerCraftSkill(GamePlayer player, eCraftingSkill craftSkill, int maxCraftLevel, int minCraftLevel, IReadOnlyCollection<eInventorySlot> suppliedSlots, IReadOnlyList<GuardSupplyEquipmentNeed> equipmentNeeds, int count)
+        {
+            List<GuardCraftNeed> needs = new();
+            if (player == null || count <= 0)
+                return needs;
+
+            GuardCraftSkillCandidate candidate = new()
+            {
+                Skill = craftSkill,
+                SkillValue = player.GetCraftingSkillValue(craftSkill),
+                IsPrimaryCraft = craftSkill == player.CraftingPrimarySkill,
+                PlayerRealm = (int)player.Realm
+            };
+
+            HashSet<eInventorySlot> excludedSlots = suppliedSlots != null
+                ? new HashSet<eInventorySlot>(suppliedSlots)
+                : new HashSet<eInventorySlot>();
+
+            for (int i = 0; i < count; i++)
+            {
+                if (!TryBuildCraftNeed(candidate, maxCraftLevel, minCraftLevel, excludedSlots, equipmentNeeds, out GuardCraftNeed need))
                     break;
 
                 string displayName = GetCraftNeedDisplayName(need);
@@ -549,7 +632,7 @@ namespace DOL.GS.Keeps
             return builder.ToString();
         }
 
-        private static string GetCraftSkillDisplayName(eCraftingSkill skill)
+        public static string GetCraftSkillDisplayName(eCraftingSkill skill)
         {
             return skill switch
             {
@@ -592,7 +675,8 @@ namespace DOL.GS.Keeps
                 {
                     Skill = skill,
                     SkillValue = player.GetCraftingSkillValue(skill),
-                    IsPrimaryCraft = skill == primarySkill
+                    IsPrimaryCraft = skill == primarySkill,
+                    PlayerRealm = (int)player.Realm
                 });
             }
 
@@ -628,6 +712,9 @@ namespace DOL.GS.Keeps
             {
                 DbItemTemplate candidateItem = StartDbCache.GetItemTemplate(candidateRecipe.Id_nb);
                 if (candidateItem == null)
+                    continue;
+
+                if (candidateItem.Realm != 0 && candidateItem.Realm != candidate.PlayerRealm)
                     continue;
 
                 if (slot != eInventorySlot.Invalid && candidateItem.Item_Type != (int)slot)
@@ -1113,16 +1200,20 @@ namespace DOL.GS.Keeps
             KeepSupplyStates.Remove(keepId);
 
             List<GameKeepGuard> guardsToRestore = new();
+            List<GameKeepGuard> orphanedGuards = new();
             foreach (GameKeepGuard guard in GuardStates.Keys)
             {
-                if (guard?.Component?.Keep?.KeepID == keepId)
+                if (guard?.Component?.Keep == null)
+                    orphanedGuards.Add(guard);
+                else if (guard.Component.Keep.KeepID == keepId)
                     guardsToRestore.Add(guard);
             }
 
             foreach (GameKeepGuard guard in guardsToRestore)
-            {
                 RestoreGuardState(guard);
-            }
+
+            foreach (GameKeepGuard guard in orphanedGuards)
+                GuardStates.Remove(guard);
         }
 
         private static void ApplyGuardState(GameKeepGuard guard)
@@ -1230,6 +1321,7 @@ namespace DOL.GS.Keeps
             public eCraftingSkill Skill { get; set; }
             public int SkillValue { get; set; }
             public bool IsPrimaryCraft { get; set; }
+            public int PlayerRealm { get; set; }
         }
 
         private static readonly eInventorySlot[] GuardSupplySlots =

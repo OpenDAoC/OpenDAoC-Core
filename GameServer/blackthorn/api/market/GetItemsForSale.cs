@@ -44,7 +44,6 @@ namespace DOL.GS
                 return;
             }
 
-            // Console.WriteLine("MarketCache.Items " + MarketCache.Items.Count);
 
             //     List<AppInventoryItem> items = MarketCache.Items.Where(A => A.OwnerID == player.ObjectId + "-forsale").Select(A => new AppInventoryItem(A)).OrderBy(a => a.secondsSinceList).ToList();
 

@@ -57,7 +57,7 @@ namespace DOL.GS
             {
                 OwnerPlayer.Client.Out.SendUpdateMaxSpeed();
                 if (OwnerPlayer.Group != null)
-                    OwnerPlayer.Group.UpdateMember(OwnerPlayer, false, false);
+                    OwnerPlayer.Group.UpdateMember(OwnerPlayer, false);
             }
         }
 
@@ -66,6 +66,15 @@ namespace DOL.GS
             ((SpellHandler)SpellHandler).MessageToLiving(Owner, SpellHandler.Spell.Message1, eChatType.CT_Spell);
             ((SpellHandler)SpellHandler).MessageToCaster(Util.MakeSentence(SpellHandler.Spell.Message2, Owner.GetName(0, true)), eChatType.CT_Spell);
             Message.SystemToArea(Owner, Util.MakeSentence(SpellHandler.Spell.Message2, Owner.GetName(0, true)), eChatType.CT_Spell, Owner, SpellHandler.Caster);
+        }
+
+        protected void TryTrackGroupFightCrowdControl()
+        {
+            if (IsBeingReplaced || SpellHandler?.Spell?.SpellType is eSpellType.StyleStun)
+                return;
+
+            if (SpellHandler?.Caster is GamePlayer caster && Owner is GamePlayer target && caster.Realm != target.Realm)
+                Services.PvPFightTrackingService.OnGroupPvPCrowdControl(caster, target);
         }
     }
 
@@ -89,6 +98,7 @@ namespace DOL.GS
             if(!success) return;
             Owner.IsStunned = true;
             UpdatePlayerStatus();
+            TryTrackGroupFightCrowdControl();
 
             // if (TriggersImmunity && Owner is GameNPC npc && npc is not NecromancerPet && !npc.effectListComponent.ContainsEffectForEffectType(eEffect.NPCStunImmunity))
 
@@ -141,6 +151,7 @@ namespace DOL.GS
             if(!success) return;
             Owner.IsMezzed = true;
             UpdatePlayerStatus();
+            TryTrackGroupFightCrowdControl();
 
             // Immediately start the immunity effect for NPCs. This is used for diminishing returns.
             if (AppliedImmunityType is ImmunityType.Npc && !Owner.effectListComponent.ContainsEffectForEffectType(eEffect.NPCMezImmunity))

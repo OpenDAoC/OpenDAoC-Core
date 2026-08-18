@@ -196,7 +196,6 @@ namespace DOL.GS.Spells
 			{
 				player.StopReleaseTimer();
 				player.Out.SendPlayerRevive(player);
-				player.UpdatePlayerStatus();
 				player.Out.SendMessage("You have been resurrected by " + m_caster.GetName(0, false) + "!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				//player.Notify(GamePlayerEvent.Revive, player, new RevivedEventArgs(Caster, Spell));
 
@@ -259,7 +258,6 @@ namespace DOL.GS.Spells
         {
 			if (target == null && Caster.TargetObject != null && Caster.TargetObject is GameLiving)
 			{
-				Console.WriteLine("Resettingt target to caster target");
 				target = Caster.TargetObject as GameLiving;
 			}
             if (!base.CheckBeginCast(target))

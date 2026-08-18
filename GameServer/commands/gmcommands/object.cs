@@ -358,7 +358,7 @@ namespace DOL.GS.Commands
 								}
 							}
 
-							client.Out.SendMessage(targetObject.DataQuestList.Count + " Data Quests loaded for this object.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							client.Out.SendMessage(targetObject.RewardQuestTemplates.Count + " reward quest templates loaded for this object.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 						}
 						catch (Exception)
 						{

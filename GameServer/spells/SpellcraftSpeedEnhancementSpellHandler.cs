@@ -63,7 +63,7 @@ namespace DOL.GS.Spells
 				if (npc.ObjectState != GameObject.eObjectState.Active || !npc.IsAlive || npc.EchoCamp != null)
 					continue;
 
-				if (npc.Brain is StandardMobBrain brain && brain.HasAggroOn(player))
+				if (npc.Brain is StandardMobBrain brain && brain.IsInAggroList(player))
 					return true;
 			}
 

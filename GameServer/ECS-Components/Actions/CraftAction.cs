@@ -19,7 +19,6 @@ namespace DOL.GS
         public const string CRAFT_QUEUE = "CraftQueue";
         public const string CRAFT_QUEUE_AUTO_RETRY = "CraftQueueAutoRetry";
         public const string CRAFT_QUEUE_DB_ITEMS = "CraftQueueDBItems";
-
         private GamePlayer _owner;
         private Recipe _recipe;
         private AbstractCraftingSkill _skill;
@@ -139,13 +138,15 @@ namespace DOL.GS
                 {
                     xp = CraftingMgr.GetXPGainForRecipe(player, recipe, skill);
                 }
-                //long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
-                /*long maxCraftExpThisLevel = currentLevelExp / 2;
-                if (player.Settings.CraftExpThisLevel + xp > maxCraftExpThisLevel)
+
+                if (xp > 0)
                 {
-                    xp = maxCraftExpThisLevel - player.Settings.CraftExpThisLevel;
-                    player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from crafting for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                }*/
+                    long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
+                    xp = LevelExperienceRewardCalculator.Apply(xp, currentLevelExp, player.Settings.CraftExpThisLevel, out bool capReached);
+                    if (capReached)
+                        player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from crafting for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                }
+
                 if (xp > 0)
                 {
                     player.GainExperience(eXPSource.Crafting, xp);
@@ -214,7 +215,6 @@ namespace DOL.GS
             }
             if (BlackthornUtils.Debug)
             {
-                Console.WriteLine($"MakeItem");
             }
             //player.WebSocket.SendUpdateInventory();
         }

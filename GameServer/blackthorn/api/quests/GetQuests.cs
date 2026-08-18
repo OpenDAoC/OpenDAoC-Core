@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.CodeAnalysis;
 using Newtonsoft.Json;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -25,8 +26,14 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const long AvailableQuestCacheSeconds = 3600;
         private const string PlayerQuestSnapshotCacheKey = "GET_QUESTS_PLAYER_SNAPSHOT";
-        private const int QuestGiverRevealRange = 6000;
+        private const string PlayerAvailableQuestSnapshotCacheKey = "GET_QUESTS_AVAILABLE_SNAPSHOT";
         private static long _availableQuestCatalogVersion = 1;
+        internal static readonly ConcurrentDictionary<QuestRewardListCacheKey, AppQuestRewardItemDto[]> QuestRewardDtoCache = new();
+
+        private readonly record struct AreaQuestPolygonKey(ushort ZoneId, int PolygonIndex);
+        internal readonly record struct QuestRewardListCacheKey(long QuestCatalogVersion, long TemplateVersion, int QuestId, bool Optional, int RewardSignature);
+        internal readonly record struct QuestMapMarkerSummary(int QuestId, ushort ZoneId, int X, int Y, int RecommendedLevel, bool IsAreaQuest);
+        internal static long AvailableQuestCatalogVersion => Volatile.Read(ref _availableQuestCatalogVersion);
 
         public static List<int> INTRODUCTION_QUEST_IDs = new List<int>()
         {
@@ -55,11 +62,21 @@ namespace DOL.GS
                   
                 });
             */
-            List<BTUIQuest> btQuests = new List<BTUIQuest>();
-            foreach (var quest in player.QuestList.Keys.Where(a => a is DQRewardQ).OrderBy(a => a.Name))
+            List<PlayerRewardQuestProgress> rewardQuests = new List<PlayerRewardQuestProgress>(player.QuestList.Keys.Count);
+            foreach (AbstractQuest quest in player.QuestList.Keys)
             {
-                if (quest == null) continue;
-                DQRewardQ dataQuest = quest as DQRewardQ;
+                if (quest is PlayerRewardQuestProgress rewardQuest)
+                {
+                    rewardQuests.Add(rewardQuest);
+                }
+            }
+
+            rewardQuests.Sort((left, right) => string.Compare(left?.Name, right?.Name, StringComparison.Ordinal));
+
+            List<BTUIQuest> btQuests = new List<BTUIQuest>(rewardQuests.Count + 1);
+            foreach (PlayerRewardQuestProgress dataQuest in rewardQuests)
+            {
+                if (dataQuest == null) continue;
                 //if (dataQuest is MobTypeQuest) continue;
 
                 if (dataQuest.Category == "ingameonly") continue;
@@ -71,60 +88,49 @@ namespace DOL.GS
                 //dataQuest.LoadTriggers(); dont do this, bad perf
 
                 BTUIQuest btQuest = new BTUIQuest(dataQuest, player, refreshActiveGoals: false);
-                /*
-                Console.WriteLine("@@@@@@@@@@@@@@@@@@");
-                Console.WriteLine($"allMapMarkers {allMapMarkers.Count}");
-                Console.WriteLine($"{btQuest.Name} dataQuest markers {btQuest.Markers.Count}");
-                Console.WriteLine($"{btQuest.Name} dataQuest markers {btQuest.Markers.Count}");
-                Console.WriteLine($"{btQuest.Name} dataQuest markers {btQuest.Markers.Count}");
-                Console.WriteLine($"dataQuest markers {btQuest.Markers.Count}");*/
-
                 if (btQuest.Markers == null)
                 {
                     btQuest.Markers = new List<BTUIMapMarker>();
                 }
-                foreach (var giver in dataQuest.Givers)
-                {
-                    if (giver.CurrentZone == null) continue;
-                    btQuest.Markers.Add(new BTUIMapMarker()
-                    {
-                        id = $"quest_{dataQuest.ID}_finish",
-                        name = $"{giver.Name}",
-                        type = EMapMarkerType.QuestFinish.GetStringValue(),
-                        x = giver.X - (giver.CurrentZone.XOffset),
-                        y = giver.Y - (giver.CurrentZone.YOffset),
-                        z = giver.Z,
-                        zoneId = giver.CurrentZone.ID,
-                        questId = dataQuest.ID,
-
-                    });
-                }
+                BTUIQuest.AddQuestGiverFinishMarkers(btQuest.Markers, dataQuest);
                 btQuests.Add(btQuest);
 
             }
-            if (true) {
-                BTUIQuest mobTypeContainerQuest = new BTUIQuest()
-                {
-                    ID = 9999990,
-                    Name = $"Mob Slaying Tasks",
-                    CustomDesign = $"mobslaying",
-                    Steps = new List<BTUIQuestStep>(),
-                    Markers = new List<BTUIMapMarker>()
-                };
-                btQuests.Add(mobTypeContainerQuest);
-
-            }
+            // Removed fake quest as this is less applicable now since there are lots of sources that tell players about BT Tasks
+            // if (true) 
+            // {
+            //     BTUIQuest mobTypeContainerQuest = new BTUIQuest()
+            //     {
+            //         ID = 9999990,
+            //         Name = $"Mob Slaying Tasks",
+            //         CustomDesign = $"mobslaying",
+            //         Steps = new List<BTUIQuestStep>(),
+            //         Markers = new List<BTUIMapMarker>()
+            //     };
+            //     btQuests.Add(mobTypeContainerQuest);
+            // }
 
             List<int> questIdsToHide = player.TempProperties.GetProperty<List<int>>("QUEST_IDS_TO_HIDE");
             if (questIdsToHide == null) questIdsToHide = new List<int>();
-            List<BTUIQuest> btFinishedQuests = player.GetFinishedQuests()
-                .Where(a => a is DQRewardQ && a is not GroupTaskQuest)
-                .Select(a => new BTUIQuest(a as DQRewardQ, player, refreshActiveGoals: false))
-                .Where(a =>
-                    questIdsToHide.Contains(a.ID) ||
-                    INTRODUCTION_QUEST_IDs.Contains(a.ID) ||
-                    string.Equals(a.Category, "Introduction", StringComparison.OrdinalIgnoreCase))
-                .ToList();
+            List<BTUIQuest> btFinishedQuests = new List<BTUIQuest>();
+            foreach (AbstractQuest quest in player.GetFinishedQuests())
+            {
+                if (quest is not PlayerRewardQuestProgress rewardQuest)
+                {
+                    continue;
+                }
+
+                bool shouldShow =
+                    questIdsToHide.Contains(rewardQuest.ID) ||
+                    INTRODUCTION_QUEST_IDs.Contains(rewardQuest.ID) ||
+                    string.Equals(rewardQuest.Category, "Introduction", StringComparison.OrdinalIgnoreCase);
+                if (!shouldShow)
+                {
+                    continue;
+                }
+
+                btFinishedQuests.Add(new BTUIQuest(rewardQuest, player, refreshActiveGoals: false));
+            }
 
             foreach (var qq in btFinishedQuests)
             {
@@ -159,31 +165,446 @@ namespace DOL.GS
         public static void InvalidateAvailableQuestCatalog()
         {
             Interlocked.Increment(ref _availableQuestCatalogVersion);
+            QuestRewardDtoCache.Clear();
+        }
+
+        internal static IReadOnlyList<QuestMapMarkerSummary> GetAvailableQuestMarkerSummaries(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel = false)
+        {
+            long version = Volatile.Read(ref _availableQuestCatalogVersion);
+            string cacheKey = $"AVAILABLE_QUEST_MARKERS_{version}_{(int)realm}_{playerLevel}_{capQuestXpToPlayerLevel}";
+            return BTCache.GetOrUpdate(cacheKey, () => BuildAvailableQuestMarkerSummaries(realm, playerLevel, capQuestXpToPlayerLevel), AvailableQuestCacheSeconds);
         }
 
         public static List<BTUIQuest> GetAvailableQuests(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel = false, BTPlayer player = null)
         {
             if (player != null)
             {
-                return BuildAvailableQuests(realm, playerLevel, capQuestXpToPlayerLevel, player);
+                return BuildAvailableQuestsFromCatalog(realm, playerLevel, capQuestXpToPlayerLevel, player, null, null);
             }
 
-            long version = Volatile.Read(ref _availableQuestCatalogVersion);
-            string cacheKey = $"AVAILABLE_QUESTS_CATALOG_{version}_{(int)realm}_{playerLevel}_{capQuestXpToPlayerLevel}";
-            return BTCache.GetOrUpdate(cacheKey, () => BuildAvailableQuests(realm, playerLevel, capQuestXpToPlayerLevel), AvailableQuestCacheSeconds);
+            IReadOnlyList<AvailableQuestCatalogEntry> catalogEntries = GetAvailableQuestCatalogEntries(realm, playerLevel, capQuestXpToPlayerLevel);
+            List<BTUIQuest> availableQuests = new List<BTUIQuest>(catalogEntries.Count);
+            foreach (AvailableQuestCatalogEntry entry in catalogEntries)
+            {
+                if (IsDynamicTimedQuestExpired(entry.QuestType, entry.EndTime))
+                {
+                    continue;
+                }
+
+                availableQuests.Add(entry.Quest);
+            }
+
+            return availableQuests;
         }
 
-        private static List<BTUIQuest> BuildAvailableQuests(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel, BTPlayer player = null)
+        internal static List<BTUIQuest> GetAvailableQuests(
+            eRealm realm,
+            int playerLevel,
+            bool capQuestXpToPlayerLevel,
+            BTPlayer player,
+            HashSet<int> ownedQuestIds,
+            HashSet<int> finishedQuestIds)
         {
+            return GetPlayerAvailableQuestSnapshot(
+                realm,
+                playerLevel,
+                capQuestXpToPlayerLevel,
+                player,
+                ownedQuestIds,
+                finishedQuestIds).AvailableQuests;
+        }
 
-            
-            var validQuests = GameObject.DataQuestCache.ToList();
+        private static IReadOnlyList<QuestMapMarkerSummary> BuildAvailableQuestMarkerSummaries(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel)
+        {
+            var markers = new List<QuestMapMarkerSummary>();
+            HashSet<ushort> validRegionIds = GetValidRegionIds(realm);
+
+            foreach (RewardQuestTemplate questTemplate in GameObject.DataQuestCache)
+            {
+                RewardQuestTemplate quest = questTemplate;
+                int stage = 0;
+                try
+                {
+                    if (quest is RealmWideTask) continue;
+                    if (IsDynamicTimedQuestExpired(quest.Type, quest.EndTime))
+                    {
+                        continue;
+                    }
+                    if (!quest.IsAllowedForRealm(realm))
+                    {
+                        continue;
+                    }
+
+                    stage = 1;
+                    EnsureQuestGiversResolved(quest);
+
+                    float expReward = quest.ExperiencePercent(playerLevel, capQuestXpToPlayerLevel);
+                    if (expReward <= 0 && !string.Equals(quest.RewardQuestType, "task", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    bool isAreaQuest = IsAreaQuest(quest);
+                    int recommendedLevel = quest.DBDataQuest?.RecommendedLevel ?? 0;
+
+                    stage = 3;
+                    foreach (GameObject giver in quest.Givers)
+                    {
+                        if (giver == null)
+                        {
+                            log.Error($"Quest {quest.Name} has null giver?");
+                            continue;
+                        }
+
+                        stage = 4;
+                        if (giver.CurrentZone == null)
+                        {
+                            continue;
+                        }
+
+                        Zone zone = WorldMgr.GetZone(giver.CurrentZone.ID);
+                        if (zone?.ZoneRegion == null || !validRegionIds.Contains(zone.ZoneRegion.ID))
+                        {
+                            continue;
+                        }
+
+                        markers.Add(new QuestMapMarkerSummary(
+                            quest.ID,
+                            giver.CurrentZone.ID,
+                            giver.X - giver.CurrentZone.XOffset,
+                            giver.Y - giver.CurrentZone.YOffset,
+                            recommendedLevel,
+                            isAreaQuest));
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"Error during available quest marker loop: {ex.Message} - {quest.Name}, stage {stage}");
+                }
+            }
+
+            return markers;
+        }
+
+        private static IReadOnlyList<AvailableQuestCatalogEntry> GetAvailableQuestCatalogEntries(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel)
+        {
+            long version = Volatile.Read(ref _availableQuestCatalogVersion);
+            string cacheKey = $"AVAILABLE_QUESTS_CATALOG_ENTRIES_{version}_{(int)realm}_{playerLevel}_{capQuestXpToPlayerLevel}";
+            return BTCache.GetOrUpdate(cacheKey, () => BuildAvailableQuestCatalogEntries(realm, playerLevel, capQuestXpToPlayerLevel), AvailableQuestCacheSeconds);
+        }
+
+        private static IReadOnlyList<AvailableQuestCatalogEntry> BuildAvailableQuestCatalogEntries(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel)
+        {
+            IEnumerable<RewardQuestTemplate> validQuests = GameObject.DataQuestCache;
             //validQuests = validQuests.Where(a => a.Name.Contains("Fallen Kin")).ToList();
-            List<BTUIQuest> availableQuests = new List<BTUIQuest>();
+            List<AvailableQuestCatalogEntry> availableQuests = new List<AvailableQuestCatalogEntry>();
+            HashSet<ushort> validRegionIds = GetValidRegionIds(realm);
 
-           
-            //Console.WriteLine($"{realm} forrr validQuests " + validQuests.Count);
+            foreach (var quest in validQuests)
+            {
+                int stage = 0;
+                try
+                { 
+                    if (quest is RealmWideTask) continue;
+                    if (playerLevel < quest.Level || playerLevel > quest.MaxLevel)
+                        continue;
 
+                    if (IsDynamicTimedQuestExpired(quest.Type, quest.EndTime))
+                    {
+                        continue;
+                    }
+                    if (!quest.IsAllowedForRealm(realm))
+                    {
+                        continue;
+                    }
+                    stage = 1;
+
+                    EnsureQuestGiversResolved(quest);
+
+                    BTUIQuest questTemplate = quest.GetOrBuildBTUIQuestTemplate();
+                    float expReward = quest.ExperiencePercent(playerLevel, capQuestXpToPlayerLevel);
+                    // Currently we don't include rewardless quests, but tasks still need to surface.
+                    if (expReward <= 0 && !string.Equals(questTemplate.Type, "task", StringComparison.OrdinalIgnoreCase)) continue;
+
+                    bool isAreaQuest = IsAreaQuest(quest);
+                    List<AvailableQuestMarker> markers = new List<AvailableQuestMarker>();
+
+                    stage = 3;
+                    foreach (var giver in quest.Givers)
+                    {
+                        if (giver == null)
+                        {
+                            log.Error($"Quest {quest.Name} has null giver?");
+                            continue;
+                        }
+                        stage = 4;
+                        if (giver.CurrentZone == null) continue;
+                        int markerX = giver.X - giver.CurrentZone.XOffset;
+                        int markerY = giver.Y - giver.CurrentZone.YOffset;
+                        Zone giverZone = WorldMgr.GetZone(giver.CurrentZone.ID);
+                        if (giverZone?.ZoneRegion == null || !validRegionIds.Contains(giverZone.ZoneRegion.ID))
+                        {
+                            continue;
+                        }
+
+                        markers.Add(new AvailableQuestMarker(
+                            giver.CurrentZone.ID,
+                            markerX,
+                            markerY,
+                            new BTUIMapMarker()
+                        {
+                            id = $"quest_{quest.ID}",
+                            name = $"{quest.Name}",
+                            type = EMapMarkerType.QuestAccept.GetStringValue(),
+                            x = markerX,
+                            y = markerY,
+                            z = giver.Z,
+                            zoneId = giver.CurrentZone.ID,
+                            questId = quest.ID,
+                            metadata = isAreaQuest ? BTUIQuest.AreaQuestMarkerMetadata : null
+                        }));
+                    }
+                    stage = 6;
+
+                    stage = 8;
+                    stage = 10;
+                    List<BTUIQuestStep> startSteps = BuildAvailableQuestStartSteps(quest, isAreaQuest, out bool skipQuest);
+                    if (skipQuest)
+                    {
+                        continue;
+                    }
+
+                    stage = 11;
+                    BTUIQuest availableQuest = questTemplate.CreateAvailableQuest(
+                        expReward,
+                        quest.EffectiveRewardXPForLevel(playerLevel, capQuestXpToPlayerLevel),
+                        startSteps,
+                        BuildMarkerList(markers));
+
+                    var zone = WorldMgr.GetZone((ushort)availableQuest.ZoneId);
+                    if (zone == null)
+                    {
+                        log.Error($"GetQuests No zone for {quest.Name}");
+                        continue;
+                    }
+                    bool isQuestValid = validRegionIds.Contains(zone.ZoneRegion.ID);
+                    if (!isQuestValid)
+                    {
+
+                        continue;
+                    }
+                    availableQuests.Add(new AvailableQuestCatalogEntry(availableQuest, markers.ToArray(), isAreaQuest, quest.Type, quest.EndTime));
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"Error during GetQuests loop: {ex.Message} - {quest.Name}, stage {stage}");
+                }
+            }
+            return availableQuests;
+        }
+
+        private static List<BTUIQuest> BuildAvailableQuestsFromCatalog(
+            eRealm realm,
+            int playerLevel,
+            bool capQuestXpToPlayerLevel,
+            BTPlayer player,
+            HashSet<int> ownedQuestIds,
+            HashSet<int> finishedQuestIds)
+        {
+            IReadOnlyList<AvailableQuestCatalogEntry> catalogEntries = GetAvailableQuestCatalogEntries(realm, playerLevel, capQuestXpToPlayerLevel);
+            List<BTUIQuest> availableQuests = new List<BTUIQuest>(catalogEntries.Count);
+
+            foreach (AvailableQuestCatalogEntry entry in catalogEntries)
+            {
+                if (IsDynamicTimedQuestExpired(entry.QuestType, entry.EndTime))
+                {
+                    continue;
+                }
+
+                if (ownedQuestIds != null && ownedQuestIds.Contains(entry.Quest.ID))
+                {
+                    continue;
+                }
+
+                if (finishedQuestIds != null && finishedQuestIds.Contains(entry.Quest.ID))
+                {
+                    continue;
+                }
+
+                availableQuests.Add(entry.Quest);
+            }
+
+            return availableQuests;
+        }
+
+        private static AvailableQuestResponseSnapshot GetPlayerAvailableQuestSnapshot(
+            eRealm realm,
+            int playerLevel,
+            bool capQuestXpToPlayerLevel,
+            BTPlayer player,
+            HashSet<int> ownedQuestIds,
+            HashSet<int> finishedQuestIds)
+        {
+            long questStateVersion = player.QuestStateVersion;
+            long explorationStateVersion = player.ExplorationStateVersion;
+            long catalogVersion = Volatile.Read(ref _availableQuestCatalogVersion);
+            ushort currentRegionId = player.CurrentRegionID;
+            int currentX = player.X;
+            int currentY = player.Y;
+            AvailableQuestResponseSnapshot cachedSnapshot = player.TempProperties.GetProperty<AvailableQuestResponseSnapshot>(PlayerAvailableQuestSnapshotCacheKey);
+            if (cachedSnapshot != null
+                && cachedSnapshot.QuestStateVersion == questStateVersion
+                && cachedSnapshot.ExplorationStateVersion == explorationStateVersion
+                && cachedSnapshot.AvailableQuestCatalogVersion == catalogVersion
+                && cachedSnapshot.Realm == realm
+                && cachedSnapshot.PlayerLevel == playerLevel
+                && cachedSnapshot.CapQuestXpToPlayerLevel == capQuestXpToPlayerLevel
+                && cachedSnapshot.CurrentRegionId == currentRegionId
+                && cachedSnapshot.CurrentX == currentX
+                && cachedSnapshot.CurrentY == currentY)
+            {
+                return cachedSnapshot;
+            }
+
+            List<BTUIQuest> availableQuests = BuildAvailableQuestsFromCatalog(
+                realm,
+                playerLevel,
+                capQuestXpToPlayerLevel,
+                player,
+                ownedQuestIds,
+                finishedQuestIds);
+
+            AvailableQuestResponseSnapshot snapshot = new(
+                questStateVersion,
+                explorationStateVersion,
+                catalogVersion,
+                realm,
+                playerLevel,
+                capQuestXpToPlayerLevel,
+                currentRegionId,
+                currentX,
+                currentY,
+                availableQuests);
+
+            if (snapshot.QuestStateVersion == player.QuestStateVersion
+                && snapshot.ExplorationStateVersion == player.ExplorationStateVersion)
+            {
+                player.TempProperties.SetProperty(PlayerAvailableQuestSnapshotCacheKey, snapshot);
+            }
+
+            return snapshot;
+        }
+
+        private static bool IsDynamicTimedQuestExpired(EQuestType questType, DateTime endTime)
+        {
+            return questType == EQuestType.DynamicTimed &&
+                endTime.Year > 1 &&
+                DateTime.UtcNow.AddMinutes(2) > endTime;
+        }
+
+        private static List<BTUIMapMarker> BuildMarkerList(List<AvailableQuestMarker> markers)
+        {
+            if (markers == null || markers.Count == 0)
+            {
+                return BTUIQuest.EmptyMarkers;
+            }
+
+            List<BTUIMapMarker> markerList = new List<BTUIMapMarker>(markers.Count);
+            foreach (AvailableQuestMarker marker in markers)
+            {
+                markerList.Add(marker.Marker);
+            }
+
+            return markerList;
+        }
+
+        private static List<BTUIQuestStep> BuildAvailableQuestStartSteps(RewardQuestBase quest, bool isAreaQuest, out bool skipQuest)
+        {
+            skipQuest = false;
+            if (quest.Givers.Count > 0)
+            {
+                string desc = $"Talk to {quest.Givers[0]?.Name} to start the quest";
+
+                if (isAreaQuest)
+                {
+                    if (quest.Goals.Count > 0)
+                    {
+                        desc = quest.Goals[0].Description;
+                    }
+                    else
+                    {
+                        desc = "Enter the immediate area to start the quest.";
+                    }
+                }
+
+                if (!isAreaQuest && quest.Givers[0] is GameNPC npc && npc.LocalTownController != null)
+                {
+                    desc = $"Talk to {npc.Name} in {npc.LocalTownController.Name} to start the quest";
+                }
+
+                return new List<BTUIQuestStep>(1)
+                {
+                    new BTUIQuestStep()
+                    {
+                        Current = 0,
+                        Description = desc,
+                        isComplete = false,
+                        ID = 9999
+                    }
+                };
+            }
+
+            if (quest is TaskmasterQuest)
+            {
+                skipQuest = true;
+                return BTUIQuest.EmptySteps;
+            }
+
+            string str = "str";
+            if (quest.StartCriteria != null)
+            {
+                foreach (var kvp in quest.StartCriteria)
+                {
+                    str += $"{kvp.Key} {kvp.Value} ";
+                }
+            }
+            log.Error($"{quest.Name} does not have a giver set. {quest.StartCriteria?.Count ?? 0} startcriteria {str}");
+            return BTUIQuest.EmptySteps;
+        }
+
+        private static bool IsAreaQuestMarkerVisible(
+            BTPlayer player,
+            ushort zoneId,
+            int zoneX,
+            int zoneY,
+            Dictionary<AreaQuestPolygonKey, bool> visibilityCache)
+        {
+            if (player == null)
+            {
+                return true;
+            }
+
+            int polygonIndex = GetExplorationPolygons.FindPolygonIndex(zoneId, zoneX, zoneY);
+            if (polygonIndex < 0)
+            {
+                return false;
+            }
+
+            var cacheKey = new AreaQuestPolygonKey(zoneId, polygonIndex);
+            if (visibilityCache != null && visibilityCache.TryGetValue(cacheKey, out bool visible))
+            {
+                return visible;
+            }
+
+            visible = ExplorationProgressService.HasAnyExplored(
+                player,
+                GetExplorationPolygons.GetHostileMobExaminedKeysForPolygon(zoneId, polygonIndex));
+            visibilityCache?.Add(cacheKey, visible);
+            return visible;
+        }
+
+        private static HashSet<ushort> GetValidRegionIds(eRealm realm)
+        {
             ERegion startRegion = 0;
             switch (realm)
             {
@@ -197,228 +618,31 @@ namespace DOL.GS
                     startRegion = ERegion.HiberniaMainland;
                     break;
             }
-            List<ushort> validRegionIds = NPCArea_ZonePoint.AllZonePoints.Where(a => a.CurrentRegionID == (int)startRegion && a.jumpToNPCs != null).SelectMany(a => a.jumpToNPCs).Select(a => a.CurrentRegionID).Distinct().ToList();
-            validRegionIds.Add((ushort)startRegion);
 
-            foreach (var quest in validQuests)
+            HashSet<ushort> validRegionIds = new HashSet<ushort>();
+            foreach (NPCArea_ZonePoint zonePoint in NPCArea_ZonePoint.AllZonePoints)
             {
-                int stage = 0;
-                try
-                { 
-                    if (quest is GroupTaskQuest) continue;
-                    if (quest is RealmWideTask) continue;
-                    if (quest.Type == EQuestType.DynamicTimed && quest.EndTime.Year > 1 && DateTime.UtcNow.AddMinutes(2) > quest.EndTime)
-                    {
-                        continue;
-                    }
-                    if (!quest.IsAllowedForRealm(realm))
-                    {
-                        continue;
-                    }
-                    stage = 1;
-
-                    EnsureQuestGiversResolved(quest);
-
-                    BTUIQuest availableQuest = BuildAvailableQuestSummary(quest, playerLevel, capQuestXpToPlayerLevel);
-                    // Currently we don't include rewardless quests, but tasks still need to surface.
-                    if (availableQuest.ExpReward <= 0 && !string.Equals(availableQuest.Type, "task", StringComparison.OrdinalIgnoreCase)) continue;
-
-                    bool isAreaQuest = quest is AreaQuest || string.Equals(quest.DBDataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal);
-
-                    stage = 3;
-                    foreach (var giver in quest.Givers)
-                    {
-                        if (giver == null)
-                        {
-                            log.Error($"Quest {quest.Name} has null giver?");
-                            continue;
-                        }
-                        stage = 4;
-                        if (giver.CurrentZone == null) continue;
-                        bool revealQuestMarker = IsQuestGiverMarkerVisible(player, giver);
-                        if (isAreaQuest && giver.CurrentZone != null)
-                        {
-                            revealQuestMarker = player == null ||
-                                ExplorationProgressService.HasExaminedMonsterInPolygon(
-                                    player,
-                                    giver.CurrentZone.ID,
-                                    giver.X - giver.CurrentZone.XOffset,
-                                    giver.Y - giver.CurrentZone.YOffset);
-                        }
-
-                        if (!revealQuestMarker)
-                        {
-                            continue;
-                        }
-
-                        availableQuest.Markers.Add(new BTUIMapMarker()
-                        {
-                            id = $"quest_{quest.ID}",
-                            name = $"{quest.Name}",
-                            type = EMapMarkerType.QuestAccept.GetStringValue(),
-                            x = giver.X - (giver.CurrentZone.XOffset),
-                            y = giver.Y - (giver.CurrentZone.YOffset),
-                            z = giver.Z,
-                            zoneId = giver.CurrentZone.ID,
-                            questId = quest.ID,
-                            metadata = isAreaQuest ? new
-                            {
-                                isAreaQuest = true,
-                                questType = "AreaQuest"
-                            } : null
-                        });
-                    }
-                    stage = 6;
-
-                    availableQuest.PlayerHas = false;
-                    availableQuest.Category = availableQuest.Zone;
-                    availableQuest.IsLocked = false;
-
-                    stage = 8;
-                    stage = 10;
-                    if (quest.Givers.Count > 0)
-                    {
-                        string desc = $"Talk to {quest.Givers[0]?.Name} to start the quest";
-
-                        if (isAreaQuest)
-                        {
-                            if (quest.Goals.Count > 0)
-                            {
-                                desc = quest.Goals.FirstOrDefault().Description;
-                            } else
-                            {
-                                desc = "Enter the immediate area to start the quest.";
-                            }
-                        }
-                       /* string desc = isAreaQuest
-                            ? quest.de "Enter the immediate area to start the quest."
-                            : $"Talk to {quest.Givers[0].Name} to start the quest";*/
-                        if (quest.Givers[0] is GameNPC npc)
-                        {
-                            if (!isAreaQuest && npc.LocalTownController != null)
-                            {
-
-                                desc = $"Talk to {npc.Name} in {npc.LocalTownController.Name} to start the quest";
-                            }
-                            else
-                            {
-                            }
-                        }
-
-                        availableQuest.Steps.Insert(0, new BTUIQuestStep()
-                        {
-                            Current = 0,
-                            Description = desc,
-                            isComplete = false,
-                            ID = 9999
-                        });
-                        availableQuest.CurrentStepId = 9999;
-                    }
-                    else if (quest is TaskmasterQuest)
-                    {
-                        continue;
-                    }
-                    else
-                    {
-                        string str = "str";
-                        foreach (var kvp in quest.StartCriteria)
-                        {
-                            str += $"{kvp.Key} {kvp.Value} ";
-                        }
-                        log.Error($"{quest.Name} does not have a giver set. {quest.StartCriteria.Count} startcriteria {str}");
-                    }
-                    stage = 11;
-                    availableQuest.IsComplete = false;
-                    var zone = WorldMgr.GetZone((ushort)availableQuest.ZoneId);
-                    if (zone == null)
-                    {
-                        log.Error($"GetQuests No zone for {quest.Name}");
-                        continue;
-                    }
-                    bool isQuestValid = validRegionIds.Contains(zone.ZoneRegion.ID);
-                    if (!isQuestValid)
-                    {
-
-                        //Console.WriteLine($"{quest.Name} not valid {string.Join(',', validRegionIds)} : needs {zone.ZoneRegion.ID} zoneid: ({availableQuest.ZoneId})");
-                        continue;
-                    }
-                    availableQuests.Add(availableQuest);
-                }
-                catch (Exception ex)
+                if (zonePoint.CurrentRegionID != (int)startRegion || zonePoint.jumpToNPCs == null)
                 {
-                    log.Error($"Error during GetQuests loop: {ex.Message} - {quest.Name}, stage {stage}");
+                    continue;
+                }
+
+                foreach (GameNPC jumpNpc in zonePoint.jumpToNPCs)
+                {
+                    validRegionIds.Add(jumpNpc.CurrentRegionID);
                 }
             }
-            return availableQuests;
+
+            validRegionIds.Add((ushort)startRegion);
+            return validRegionIds;
         }
 
-        private static bool IsQuestGiverMarkerVisible(BTPlayer player, GameObject giver)
+        internal static bool IsAreaQuest(RewardQuestBase quest)
         {
-            if (player == null)
-            {
-                return true;
-            }
-
-            if (ExplorationProgressService.HasExplored(player, ExplorationProgressService.GetNpcSeenKey(giver)))
-            {
-                return true;
-            }
-
-            return IsQuestGiverClose(player, giver);
+            return quest is AreaQuest || string.Equals(quest?.DBDataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal);
         }
 
-        private static bool IsQuestGiverClose(BTPlayer player, GameObject giver)
-        {
-            if (player == null || giver == null || giver.CurrentRegionID != player.CurrentRegionID)
-            {
-                return false;
-            }
-
-            return player.IsWithinRadius(giver, QuestGiverRevealRange) || giver.GetDistanceTo(player) <= QuestGiverRevealRange;
-        }
-
-        private static BTUIQuest BuildAvailableQuestSummary(DQRewardQ quest, int playerLevel, bool capQuestXpToPlayerLevel)
-        {
-            bool isAreaQuest = quest is AreaQuest || string.Equals(quest.DBDataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal);
-
-            return new BTUIQuest
-            {
-                ID = quest.ID,
-                Name = quest.Name,
-                Description = quest.Story,
-                Steps = new List<BTUIQuestStep>(),
-                CurrentStepId = -1,
-                ActiveStepIds = new List<int>(),
-                IsLocked = false,
-                ExpReward = quest.ExperiencePercent(playerLevel, capQuestXpToPlayerLevel),
-                ExperienceReward = quest.EffectiveRewardXPForLevel(playerLevel, capQuestXpToPlayerLevel),
-                MoneyReward = quest.RewardMoney,
-                RewardBP = quest.DBDataQuest.RewardBP,
-                RewardRP = quest.DBDataQuest.RewardRP,
-                RewardCLXP = quest.DBDataQuest.RewardCLXP,
-                FinalRewardCount = quest.FinalRewards.Count,
-                OptionalRewardCount = quest.OptionalRewards.Count,
-                NumOptionalRewardsChoice = quest.NumOptionalRewardsChoice,
-                FinishType = quest.FinishType,
-                IsComplete = false,
-                Position = quest.Position,
-                MinLevel = quest.Level,
-                MaxLevel = quest.MaxLevel,
-                RecommendedLevel = quest.DBDataQuest.RecommendedLevel,
-                CustomDesign = quest.CustomDesign,
-                Type = quest.RewardQuestType,
-                IsAreaQuest = isAreaQuest,
-                PlayerHas = false,
-                Zone = quest.Zone?.Description,
-                ZoneId = quest.Zone?.ID ?? 0,
-                Category = quest.Zone?.Description ?? quest.Category ?? "Blackthorn",
-                Markers = new List<BTUIMapMarker>(),
-                FinalRewards = new List<AppInventoryItem>(),
-                OptionalRewards = new List<AppInventoryItem>()
-            };
-        }
-
-        private static void EnsureQuestGiversResolved(DQRewardQ quest)
+        private static void EnsureQuestGiversResolved(RewardQuestBase quest)
         {
             quest.Givers ??= new List<GameObject>();
             if (quest.Givers.Count > 0 || quest.StartCriteria == null || quest.StartCriteria.Count != 1)
@@ -437,8 +661,15 @@ namespace DOL.GS
                 return;
             }
 
-            foreach (string id in internalId.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()))
+            string[] ids = internalId.Split(',', StringSplitOptions.RemoveEmptyEntries);
+            foreach (string rawId in ids)
             {
+                string id = rawId.Trim();
+                if (id.Length == 0)
+                {
+                    continue;
+                }
+
                 GameNPC npc = WorldMgr.GetNPCByInternalID(id);
                 if (npc == null)
                 {
@@ -449,9 +680,9 @@ namespace DOL.GS
                 {
                     quest.Givers.Add(npc);
                 }
-                if (!npc.DQRewardQList.Contains(quest))
+                if (!npc.RewardQuestTemplates.Contains(quest.Template))
                 {
-                    npc.DQRewardQList.Add(quest);
+                    npc.AddRewardQuestTemplate(quest.Template);
                 }
             }
         }
@@ -488,19 +719,10 @@ namespace DOL.GS
             //player level 21
 
 
-            bool capQuestXpToPlayerLevel = player.BolsterType == EBolsterType.OldFrontiers && player.Level < player.LevelToUse;
-            List<BTUIQuest> availableQuests = GetAvailableQuests(player.Realm, player.Level, capQuestXpToPlayerLevel, player);
-            // availableQuests = availableQuests.Where(a => !playerQuestIds.Contains(a.ID) && player.Level <= a.MaxLevel && (int)Math.Abs(a.MaxLevel - player.Level) <= 5).ToList();
-            availableQuests = availableQuests.Where(a => !snapshot.OwnedQuestIds.Contains(a.ID) && !snapshot.FinishedQuestIds.Contains(a.ID)).ToList();// && player.Level <= a.MaxLevel && player.Level >= a.MinLevel).ToList();
-      
-
-            List<BTUIQuest> newQuestsList = btQuests.ToList();
-            newQuestsList.AddRange(availableQuests);
-            await c.Response.WriteAsJsonAsync(new
+            await c.Response.WriteAsJsonAsync(new GetQuestsResponse
             {
                 success = true,
-                quests = btQuests,
-                allQuests = newQuestsList
+                quests = btQuests
                 /*
                 questsByZone = btQuests.GroupBy(a => a.Zone).Select(a => new ZoneWrapper()
                 {
@@ -525,11 +747,20 @@ namespace DOL.GS
             }
 
             List<BTUIQuest> playerQuests = GetPlayerQuests(player);
-            HashSet<int> ownedQuestIds = playerQuests.Select(a => a.ID).ToHashSet();
-            HashSet<int> finishedQuestIds = player.GetFinishedQuests()
-                .Where(a => a is DQRewardQ)
-                .Select(a => (a as DQRewardQ).ID)
-                .ToHashSet();
+            HashSet<int> ownedQuestIds = new HashSet<int>();
+            foreach (BTUIQuest quest in playerQuests)
+            {
+                ownedQuestIds.Add(quest.ID);
+            }
+
+            HashSet<int> finishedQuestIds = new HashSet<int>();
+            foreach (AbstractQuest quest in player.GetFinishedQuests())
+            {
+                if (quest is PlayerRewardQuestProgress rewardQuest)
+                {
+                    finishedQuestIds.Add(rewardQuest.ID);
+                }
+            }
 
             QuestResponseSnapshot snapshot = new(questStateVersion, playerQuests, ownedQuestIds, finishedQuestIds);
             if (snapshot.QuestStateVersion == player.QuestStateVersion)
@@ -553,6 +784,84 @@ namespace DOL.GS
             public List<BTUIQuest> PlayerQuests { get; }
             public HashSet<int> OwnedQuestIds { get; }
             public HashSet<int> FinishedQuestIds { get; }
+        }
+
+        private sealed class AvailableQuestCatalogEntry
+        {
+            public AvailableQuestCatalogEntry(BTUIQuest quest, AvailableQuestMarker[] markers, bool isAreaQuest, EQuestType questType, DateTime endTime)
+            {
+                Quest = quest;
+                Markers = markers ?? Array.Empty<AvailableQuestMarker>();
+                IsAreaQuest = isAreaQuest;
+                QuestType = questType;
+                EndTime = endTime;
+            }
+
+            public BTUIQuest Quest { get; }
+            public AvailableQuestMarker[] Markers { get; }
+            public bool IsAreaQuest { get; }
+            public EQuestType QuestType { get; }
+            public DateTime EndTime { get; }
+        }
+
+        private sealed class AvailableQuestMarker
+        {
+            public AvailableQuestMarker(ushort zoneId, int x, int y, BTUIMapMarker marker)
+            {
+                ZoneId = zoneId;
+                X = x;
+                Y = y;
+                Marker = marker;
+            }
+
+            public ushort ZoneId { get; }
+            public int X { get; }
+            public int Y { get; }
+            public BTUIMapMarker Marker { get; }
+        }
+
+        private sealed class AvailableQuestResponseSnapshot
+        {
+            public AvailableQuestResponseSnapshot(
+                long questStateVersion,
+                long explorationStateVersion,
+                long availableQuestCatalogVersion,
+                eRealm realm,
+                int playerLevel,
+                bool capQuestXpToPlayerLevel,
+                ushort currentRegionId,
+                int currentX,
+                int currentY,
+                List<BTUIQuest> availableQuests)
+            {
+                QuestStateVersion = questStateVersion;
+                ExplorationStateVersion = explorationStateVersion;
+                AvailableQuestCatalogVersion = availableQuestCatalogVersion;
+                Realm = realm;
+                PlayerLevel = playerLevel;
+                CapQuestXpToPlayerLevel = capQuestXpToPlayerLevel;
+                CurrentRegionId = currentRegionId;
+                CurrentX = currentX;
+                CurrentY = currentY;
+                AvailableQuests = availableQuests;
+            }
+
+            public long QuestStateVersion { get; }
+            public long ExplorationStateVersion { get; }
+            public long AvailableQuestCatalogVersion { get; }
+            public eRealm Realm { get; }
+            public int PlayerLevel { get; }
+            public bool CapQuestXpToPlayerLevel { get; }
+            public ushort CurrentRegionId { get; }
+            public int CurrentX { get; }
+            public int CurrentY { get; }
+            public List<BTUIQuest> AvailableQuests { get; }
+        }
+
+        private sealed class GetQuestsResponse
+        {
+            public bool success { get; set; }
+            public List<BTUIQuest> quests { get; set; }
         }
     }
 
@@ -581,13 +890,148 @@ namespace DOL.GS
             set;
         }
     }
+
+    internal sealed class AreaQuestMarkerMetadata
+    {
+        public bool isAreaQuest { get; set; } = true;
+        public string questType { get; set; } = "AreaQuest";
+    }
+
     public class BTUIQuest
     {
+        internal static readonly AreaQuestMarkerMetadata AreaQuestMarkerMetadata = new();
+        internal static readonly List<int> EmptyActiveStepIds = new(0);
+        internal static readonly List<BTUIQuestStep> EmptySteps = new(0);
+        internal static readonly List<BTUIMapMarker> EmptyMarkers = new(0);
+
         public BTUIQuest()
         {
 
         }
-        public BTUIQuest(DQRewardQ quest, GamePlayer player, bool refreshActiveGoals = true) {
+
+        internal static BTUIQuest CreateCatalogTemplate(RewardQuestBase quest)
+        {
+            DBRewardQuest dbQuest = quest.DBDataQuest;
+            bool isAreaQuest = GetQuests.IsAreaQuest(quest);
+
+            return new BTUIQuest
+            {
+                ID = quest.ID,
+                Name = quest.Name,
+                Description = quest.Story,
+                Steps = EmptySteps,
+                CurrentStepId = -1,
+                ActiveStepIds = EmptyActiveStepIds,
+                IsLocked = false,
+                ExpReward = 0,
+                ExperienceReward = 0,
+                MoneyReward = quest.RewardMoney,
+                RewardBP = dbQuest?.RewardBP ?? 0,
+                RewardRP = dbQuest?.RewardRP ?? 0,
+                RewardCLXP = dbQuest?.RewardCLXP ?? 0,
+                FinalRewardCount = quest.FinalRewards?.Count ?? 0,
+                OptionalRewardCount = quest.OptionalRewards?.Count ?? 0,
+                NumOptionalRewardsChoice = quest.NumOptionalRewardsChoice,
+                FinishType = quest.FinishType,
+                IsComplete = false,
+                Position = quest.Position,
+                MinLevel = quest.Level,
+                MaxLevel = quest.MaxLevel,
+                RecommendedLevel = dbQuest?.RecommendedLevel ?? 0,
+                CustomDesign = quest.CustomDesign,
+                Type = quest.RewardQuestType,
+                IsAreaQuest = isAreaQuest,
+                PlayerHas = false,
+                Zone = quest.Zone?.Description,
+                ZoneId = quest.Zone?.ID ?? 0,
+                Category = quest.Zone?.Description ?? quest.Category ?? "Blackthorn",
+                Markers = EmptyMarkers,
+                FinalRewards = GetCachedQuestRewardItems(quest, optional: false),
+                OptionalRewards = GetCachedQuestRewardItems(quest, optional: true)
+            };
+        }
+
+        internal BTUIQuest CreateAvailableQuest(float expReward, long experienceReward, List<BTUIQuestStep> steps, List<BTUIMapMarker> markers)
+        {
+            return new BTUIQuest
+            {
+                ID = ID,
+                Name = Name,
+                Description = Description,
+                Steps = steps ?? EmptySteps,
+                CurrentStepId = steps != null && steps.Count > 0 ? steps[0].ID : -1,
+                ActiveStepIds = EmptyActiveStepIds,
+                IsLocked = false,
+                ExpReward = expReward,
+                ExperienceReward = experienceReward,
+                MoneyReward = MoneyReward,
+                RewardBP = RewardBP,
+                RewardRP = RewardRP,
+                RewardCLXP = RewardCLXP,
+                FinalRewardCount = FinalRewardCount,
+                OptionalRewardCount = OptionalRewardCount,
+                NumOptionalRewardsChoice = NumOptionalRewardsChoice,
+                FinishType = FinishType,
+                IsComplete = false,
+                Position = Position,
+                MinLevel = MinLevel,
+                MaxLevel = MaxLevel,
+                RecommendedLevel = RecommendedLevel,
+                CustomDesign = CustomDesign,
+                Type = Type,
+                IsAreaQuest = IsAreaQuest,
+                IsFinished = false,
+                PlayerHas = false,
+                Zone = Zone,
+                ZoneId = ZoneId,
+                Category = Zone ?? Category ?? "Blackthorn",
+                Markers = markers ?? EmptyMarkers,
+                FinalRewards = FinalRewards,
+                OptionalRewards = OptionalRewards
+            };
+        }
+
+        internal BTUIQuest CopyWithAvailableMarkers(List<BTUIMapMarker> markers)
+        {
+            return new BTUIQuest
+            {
+                ID = ID,
+                Name = Name,
+                Description = Description,
+                Steps = Steps ?? EmptySteps,
+                CurrentStepId = CurrentStepId,
+                ActiveStepIds = ActiveStepIds ?? EmptyActiveStepIds,
+                IsLocked = IsLocked,
+                ExpReward = ExpReward,
+                ExperienceReward = ExperienceReward,
+                MoneyReward = MoneyReward,
+                RewardBP = RewardBP,
+                RewardRP = RewardRP,
+                RewardCLXP = RewardCLXP,
+                FinalRewardCount = FinalRewardCount,
+                OptionalRewardCount = OptionalRewardCount,
+                NumOptionalRewardsChoice = NumOptionalRewardsChoice,
+                FinishType = FinishType,
+                IsComplete = IsComplete,
+                Position = Position,
+                MinLevel = MinLevel,
+                MaxLevel = MaxLevel,
+                RecommendedLevel = RecommendedLevel,
+                CustomDesign = CustomDesign,
+                Type = Type,
+                IsAreaQuest = IsAreaQuest,
+                IsFinished = IsFinished,
+                PlayerHas = PlayerHas,
+                Zone = Zone,
+                ZoneId = ZoneId,
+                Category = Category,
+                Markers = markers ?? EmptyMarkers,
+                FinalRewards = FinalRewards,
+                OptionalRewards = OptionalRewards
+            };
+        }
+
+        public BTUIQuest(PlayerRewardQuestProgress quest, GamePlayer player, bool refreshActiveGoals = true) {
             if (refreshActiveGoals)
             {
                 quest.RefreshActiveGoals();
@@ -599,7 +1043,11 @@ namespace DOL.GS
             Description = quest.Story;
             Steps = new List<BTUIQuestStep>();
             CurrentStepId = quest.CurrentGoal == null ? -1 :  quest.CurrentGoal.ID;
-            ActiveStepIds = activeGoalIds.ToList();
+            ActiveStepIds = new List<int>(activeGoalIds.Count);
+            foreach (int activeGoalId in activeGoalIds)
+            {
+                ActiveStepIds.Add(activeGoalId);
+            }
             IsLocked = quest.IsLocked; 
             ExpReward = quest.ExperiencePercent(player);
             ExperienceReward = quest.EffectiveRewardXP(player);
@@ -618,14 +1066,14 @@ namespace DOL.GS
             RecommendedLevel = quest.DBDataQuest.RecommendedLevel;
             CustomDesign = quest.CustomDesign; 
             Type = quest.RewardQuestType;
-            IsAreaQuest = quest is AreaQuest || string.Equals(quest.DBDataQuest?.ClassType, typeof(AreaQuest).FullName, StringComparison.Ordinal);
+            IsAreaQuest = GetQuests.IsAreaQuest(quest);
 
             Zone = quest.Zone?.Description;
             ZoneId = quest.Zone?.ID ?? 0;
             Category = quest.Category;
 
-            FinalRewards = quest.FinalRewards.Select(template => new AppInventoryItem(template)).ToList();
-            OptionalRewards = quest.OptionalRewards.Select(template => new AppInventoryItem(template)).ToList();
+            FinalRewards = GetCachedQuestRewardItems(quest, optional: false);
+            OptionalRewards = GetCachedQuestRewardItems(quest, optional: true);
 
             foreach (var goal in quest.Goals)
             {
@@ -640,15 +1088,31 @@ namespace DOL.GS
                     isComplete = goal.Type == DQRQuestGoal.GoalType.InteractFinish ? true : goal.Current >= goal.Target,
                     isActive = activeGoalIds.Contains(goal.ID)
                 };
-                step.TownInfluenceRewards = goal.Triggers.SelectMany(a => a.TriggerResults.Where(b => b.ResultType == ETriggerResult.GiveInfluence)).Select(a =>
+                step.TownInfluenceRewards = new List<TownInfluenceReward>();
+                if (goal.Triggers != null)
                 {
-                    return new TownInfluenceReward()
+                    foreach (Trigger trigger in goal.Triggers)
                     {
-                        Name = a.DBTriggerResult.Data,
-                        Value = int.Parse(a.DBTriggerResult.Data2)
-                    };
-                }).ToList();
+                        if (trigger?.TriggerResults == null)
+                        {
+                            continue;
+                        }
 
+                        foreach (TriggerResult result in trigger.TriggerResults)
+                        {
+                            if (result.ResultType != ETriggerResult.GiveInfluence)
+                            {
+                                continue;
+                            }
+
+                            step.TownInfluenceRewards.Add(new TownInfluenceReward()
+                            {
+                                Name = result.DBTriggerResult.Data,
+                                Value = int.Parse(result.DBTriggerResult.Data2)
+                            });
+                        }
+                    }
+                }
 
                 Steps.Add(step);
             }
@@ -678,36 +1142,170 @@ namespace DOL.GS
                     }
                 }
             }
-            Markers = quest.MarkersForRead.ToList();
-            bool addedActiveMarkers = false;
-            foreach (DQRQuestGoal goal in quest.Goals.Where(g => activeGoalIds.Contains(g.ID)))
+            Markers = BuildQuestMarkers(quest, IsAreaQuest, activeGoalIds);
+        }
+
+        /// <summary>
+        /// Builds the marker set the launcher renders for an owned quest: the quest's own markers plus the
+        /// map markers of every currently active goal. Shared by the quest fetch and the realtime quest
+        /// progress push so advancing a step yields the same markers over either path.
+        /// </summary>
+        internal static List<BTUIMapMarker> BuildQuestMarkers(PlayerRewardQuestProgress quest)
+        {
+            List<BTUIMapMarker> markers = BuildQuestMarkers(quest, GetQuests.IsAreaQuest(quest), GetActiveGoalIdsForRead(quest));
+            AddQuestGiverFinishMarkers(markers, quest);
+            return markers;
+        }
+
+        /// <summary>
+        /// Appends the turn-in markers for a quest's givers. Owned quests carry these on top of their goal
+        /// markers; the quest fetch and the realtime progress push must both include them so either path
+        /// yields the same marker set.
+        /// </summary>
+        internal static void AddQuestGiverFinishMarkers(List<BTUIMapMarker> target, PlayerRewardQuestProgress quest)
+        {
+            if (target == null || quest.Givers == null)
             {
-                if (goal.MapMarkers == null || goal.MapMarkers.Count == 0)
+                return;
+            }
+
+            foreach (GameObject giver in quest.Givers)
+            {
+                if (giver?.CurrentZone == null)
                 {
                     continue;
                 }
 
-                Markers.AddRange(goal.MapMarkers);
-                addedActiveMarkers = true;
-            }
-            if (!addedActiveMarkers && quest.CurrentGoal?.MapMarkers != null)
-            {
-                Markers.AddRange(quest.CurrentGoal.MapMarkers);
-            }
-            if (IsAreaQuest)
-            {
-                foreach (BTUIMapMarker marker in Markers.Where(m => m.type == EMapMarkerType.QuestAccept.GetStringValue()))
+                target.Add(new BTUIMapMarker()
                 {
-                    marker.metadata ??= new
+                    id = $"quest_{quest.ID}_finish",
+                    name = $"{giver.Name}",
+                    type = EMapMarkerType.QuestFinish.GetStringValue(),
+                    x = giver.X - (giver.CurrentZone.XOffset),
+                    y = giver.Y - (giver.CurrentZone.YOffset),
+                    z = giver.Z,
+                    zoneId = giver.CurrentZone.ID,
+                    questId = quest.ID,
+                });
+            }
+        }
+
+        private static List<BTUIMapMarker> BuildQuestMarkers(PlayerRewardQuestProgress quest, bool isAreaQuest, ICollection<int> activeGoalIds)
+        {
+            List<BTUIMapMarker> markers = new List<BTUIMapMarker>();
+            RewardQuestTemplate template = quest.QuestTemplate;
+            if (template == null)
+            {
+                return markers;
+            }
+
+            AddMarkersForRead(markers, template.MarkersForRead, isAreaQuest);
+            bool addedActiveMarkers = false;
+            if (template.Goals != null)
+            {
+                foreach (DQRQuestGoal goal in template.Goals)
+                {
+                    if (!activeGoalIds.Contains(goal.ID))
                     {
-                        isAreaQuest = true,
-                        questType = "AreaQuest"
-                    };
+                        continue;
+                    }
+
+                    if (goal.MapMarkers == null || goal.MapMarkers.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    AddMarkersForRead(markers, goal.MapMarkers, isAreaQuest);
+                    addedActiveMarkers = true;
                 }
             }
 
+            if (!addedActiveMarkers && quest.CurrentGoal != null)
+            {
+                DQRQuestGoal templateGoal = template.GetGoalById(quest.CurrentGoal.ID);
+                if (templateGoal?.MapMarkers != null)
+                {
+                    AddMarkersForRead(markers, templateGoal.MapMarkers, isAreaQuest);
+                }
+            }
+
+            return markers;
         }
-        private static HashSet<int> GetActiveGoalIdsForRead(DQRewardQ quest)
+
+        private static void AddMarkersForRead(List<BTUIMapMarker> target, IEnumerable<BTUIMapMarker> source, bool isAreaQuest)
+        {
+            if (source == null)
+            {
+                return;
+            }
+
+            foreach (BTUIMapMarker marker in source)
+            {
+                target.Add(GetMarkerForRead(marker, isAreaQuest));
+            }
+        }
+
+        private static BTUIMapMarker GetMarkerForRead(BTUIMapMarker marker, bool isAreaQuest)
+        {
+            if (marker == null)
+            {
+                return null;
+            }
+
+            if (!isAreaQuest ||
+                marker.metadata != null ||
+                marker.type != EMapMarkerType.QuestAccept.GetStringValue())
+            {
+                return marker;
+            }
+
+            return marker.CloneWithMetadata(AreaQuestMarkerMetadata);
+        }
+
+        private static IReadOnlyList<AppQuestRewardItemDto> GetCachedQuestRewardItems(RewardQuestBase quest, bool optional)
+        {
+            List<DbItemTemplate> source = optional ? quest.OptionalRewards : quest.FinalRewards;
+            if (source == null || source.Count == 0)
+            {
+                return Array.Empty<AppQuestRewardItemDto>();
+            }
+
+            long catalogVersion = GetQuests.AvailableQuestCatalogVersion;
+            long templateVersion = AppInventoryItemDtoCache.TemplateVersion;
+            var cacheKey = new GetQuests.QuestRewardListCacheKey(catalogVersion, templateVersion, quest.ID, optional, GetRewardSignature(source));
+            return GetQuests.QuestRewardDtoCache.GetOrAdd(cacheKey, _ => BuildQuestRewardItems(source));
+        }
+
+        private static int GetRewardSignature(List<DbItemTemplate> source)
+        {
+            unchecked
+            {
+                int hash = 17;
+                foreach (DbItemTemplate template in source)
+                {
+                    hash = (hash * 31) + StringComparer.OrdinalIgnoreCase.GetHashCode(template?.Id_nb ?? string.Empty);
+                }
+
+                return hash;
+            }
+        }
+
+        private static AppQuestRewardItemDto[] BuildQuestRewardItems(List<DbItemTemplate> source)
+        {
+            var rewards = new List<AppQuestRewardItemDto>(source.Count);
+            foreach (DbItemTemplate template in source)
+            {
+                AppQuestRewardItemDto reward = AppInventoryItemDtoCache.CreateQuestRewardItem(template);
+                if (reward != null)
+                {
+                    rewards.Add(reward);
+                }
+            }
+
+            return rewards.Count == 0 ? Array.Empty<AppQuestRewardItemDto>() : rewards.ToArray();
+        }
+
+        private static HashSet<int> GetActiveGoalIdsForRead(PlayerRewardQuestProgress quest)
         {
             if (quest.Goals == null || quest.Goals.Count == 0)
             {
@@ -721,10 +1319,16 @@ namespace DOL.GS
 
             if (quest.IsInFieldQuest)
             {
-                return quest.Goals
-                    .Where(g => !g.IsAchieved && g.Type != DQRQuestGoal.GoalType.InteractFinish)
-                    .Select(g => g.ID)
-                    .ToHashSet();
+                HashSet<int> activeGoalIds = new HashSet<int>();
+                foreach (DQRQuestGoal goal in quest.Goals)
+                {
+                    if (!goal.IsAchieved && goal.Type != DQRQuestGoal.GoalType.InteractFinish)
+                    {
+                        activeGoalIds.Add(goal.ID);
+                    }
+                }
+
+                return activeGoalIds;
             }
 
             DQRQuestGoal currentGoal = quest.CurrentGoal;
@@ -879,12 +1483,12 @@ namespace DOL.GS
             get;
             set;
         }
-        public List<AppInventoryItem> FinalRewards
+        public IReadOnlyList<AppQuestRewardItemDto> FinalRewards
         {
             get;
             set;
         }
-        public List<AppInventoryItem> OptionalRewards
+        public IReadOnlyList<AppQuestRewardItemDto> OptionalRewards
         {
             get;
             set;

@@ -71,6 +71,16 @@ namespace DOL.GS
                 return;
             }
 
+            if (!CharacterModeRules.CanInteract(enhancerPlayer, playerWithItemBeingEnhanced, true))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Race to 50 characters can only be enhanced by other Race to 50 characters"
+                });
+                return;
+            }
+
             eCraftingSkill selectedSkill = dto.craftSkillValue != 0 ? dto.craftSkillValue : enhancerPlayer.CraftingPrimarySkill;
             bool useDarknessFallsSeals = EnhanceGetPlayers.ShouldUseDarknessFallsSeals(dto.enhancementMode);
             if (!AbstractCraftingSkill.IsEnhancementSkill(selectedSkill))
@@ -106,10 +116,7 @@ namespace DOL.GS
 
             List<string> equippedItemIds = playerWithItemBeingEnhanced.Inventory.EquippedItems
                 .Concat(playerWithItemBeingEnhanced.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
-                .Where(item => item != null &&
-                    (GlobalConstants.IsArmor(item.Object_Type)
-                    || GlobalConstants.IsWeapon(item.Object_Type)
-                    || GlobalConstants.IsInstrument(item.Object_Type)))
+                .Where(AbstractCraftingSkill.IsEnhanceableItemType)
                 .GroupBy(item => item.ObjectId)
                 .Select(group => group.First())
                 .OrderBy(item => item.SlotPosition)

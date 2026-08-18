@@ -1,0 +1,61 @@
+{
+    "id":  "hibernia_zone_200_lough_derg_10_a",
+    "name":  "Hillside Quarrel",
+    "category":  "bt_lore",
+    "realm":  3,
+    "storytext":  "Badgers and lucradans have made the hillside unsafe.",
+    "summary":  "Badgers and lucradans have made the hillside unsafe.",
+    "acceptText":  "Eimhin asks you to deal with this local threat.",
+    "finishText":  "The danger recedes and the local paths are safe again.",
+    "minLevel":  7,
+    "maxLevel":  15,
+    "recommendedLevel":  10,
+    "moneyReward":  1008,
+    "expReward":  0,
+    "repeatable":  false,
+    "startNpcIds":  [
+                        "4b81c03e-c34f-48ea-9f90-b836eae25fa4"
+                    ],
+    "startNpcNames":  [
+                          "Eimhin"
+                      ],
+    "metadata":  {
+                     "chain":  "Independent Lough Derg Tales",
+                     "checklistKey":  "hibernia_zone_200_lough_derg_10_a",
+                     "dbAnchors":  "Verified production: badger and wild lucradan are Realm=0, level 10, populations 43 and 34 inside ZoneID 200."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-200-10-a-badgers",
+                      "order":  1,
+                      "type":  "kill_enemies",
+                      "description":  "Subdue three badgers driven to borrowed fury.",
+                      "targetCount":  3,
+                      "mobName":  "badger"
+                  },
+                  {
+                      "stepId":  "hib-200-10-a-lucradans",
+                      "order":  2,
+                      "type":  "kill_enemies",
+                      "description":  "Drive back three wild lucradans exploiting that fury.",
+                      "targetCount":  3,
+                      "mobName":  "wild lucradan",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The second fight makes the pattern plain: the disturbance is no accident. Someone benefits whenever a living thing mistakes anger for entitlement."
+                                             }
+                                         ]
+                  }
+              ],
+    "rewardForLevelXp":  18,
+    "optionalRewardItemIds":  [
+                                  "BT_Clikkfire_Staff979",
+                                  "BT_Honeyfang_Blade673",
+                                  "BT_Cliks_Shadowblade491",
+                                  "Hunting_Spear",
+                                  "BT_Celestial_Grasp870",
+                                  "BT_Eirebugs_Embrace903"
+                              ]
+}

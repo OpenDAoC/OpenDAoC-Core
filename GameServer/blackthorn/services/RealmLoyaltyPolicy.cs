@@ -52,6 +52,14 @@ namespace DOL.GS
             return isStaff || activeLoyaltyRealm == 0 || activeLoyaltyRealm == characterRealm;
         }
 
+        public static eRealm ResolveSelectedRealm(bool isStaff, int activeLoyaltyRealm, eRealm selectedRealm)
+        {
+            if (isStaff || activeLoyaltyRealm == 0)
+                return selectedRealm;
+
+            return (eRealm)activeLoyaltyRealm;
+        }
+
         public static RealmLoyaltyTierProgress GetTierProgress(bool isActive, int loyaltyPoints)
         {
             if (!isActive)
@@ -101,10 +109,18 @@ namespace DOL.GS
             if (deviceAccountCount < 2 || activeRealmCount < 2)
                 return RealmLoyaltyConflictAction.None;
 
-            if (hasOpenWarning && warningExpiresAt <= now)
+            return hasOpenWarning ? RealmLoyaltyConflictAction.UpdateWarning : RealmLoyaltyConflictAction.CreateWarning;
+        }
+
+        public static RealmLoyaltyConflictAction GetForeignRealmPlayAction(bool hasConflict, bool playCountdownStarted, DateTime warningExpiresAt, DateTime now)
+        {
+            if (!hasConflict)
+                return RealmLoyaltyConflictAction.None;
+
+            if (playCountdownStarted && warningExpiresAt <= now)
                 return RealmLoyaltyConflictAction.Revoke;
 
-            return hasOpenWarning ? RealmLoyaltyConflictAction.UpdateWarning : RealmLoyaltyConflictAction.CreateWarning;
+            return playCountdownStarted ? RealmLoyaltyConflictAction.UpdateWarning : RealmLoyaltyConflictAction.CreateWarning;
         }
     }
 

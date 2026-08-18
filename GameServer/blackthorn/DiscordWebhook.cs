@@ -6,12 +6,11 @@ using System.Threading.Tasks;
 
 public class DiscordWebhook
 {
-    private readonly HttpClient _httpClient;
+    private static readonly HttpClient _httpClient = new HttpClient();
     private readonly string _webhookUrl;
 
     public DiscordWebhook(string webhookUrl)
     {
-        _httpClient = new HttpClient();
         _webhookUrl = webhookUrl;
     }
 
@@ -32,7 +31,6 @@ public class DiscordWebhook
         };
 
         var jsonPayload = JsonConvert.SerializeObject(payload);
-        Console.WriteLine(jsonPayload);
         var httpContent = new StringContent(jsonPayload, Encoding.UTF8,
                                              "application/json");
 
@@ -40,8 +38,6 @@ public class DiscordWebhook
         //   response.EnsureSuccessStatusCode(); // Throws an exception if the status code is not 2xx
 
         var responseBody = await response.Content.ReadAsStringAsync();
-        Console.WriteLine("Message sent successfully!");
-        Console.WriteLine("Response: " + responseBody);
     }
 }
 

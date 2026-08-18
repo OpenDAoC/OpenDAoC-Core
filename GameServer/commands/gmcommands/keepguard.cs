@@ -19,6 +19,7 @@
 
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.Movement;
@@ -43,6 +44,44 @@ namespace DOL.GS.Commands
 		"GMCommands.KeepGuard.Usage.Path.Save")]
 	public class KeepGuardCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
+		private static bool PositionAppliesToComponent(GameKeepComponent component, DbKeepPosition position)
+		{
+			if (component == null || position == null || component.Skin != position.ComponentSkin)
+				return false;
+
+			if (position.KeepType != (int)AbstractGameKeep.eKeepType.Any
+				&& position.KeepType != (int)component.Keep.KeepType)
+				return false;
+
+			if (component.Skin is (int)GameKeepComponent.eComponentSkin.Keep or
+				(int)GameKeepComponent.eComponentSkin.Tower or
+				(int)GameKeepComponent.eComponentSkin.Gate)
+			{
+				return true;
+			}
+
+			return component.ComponentHeading == position.ComponentRotation;
+		}
+
+		private static List<AbstractGameKeep> GetMatchingKeeps(DbKeepPosition position)
+		{
+			List<AbstractGameKeep> matchingKeeps = new();
+
+			foreach (AbstractGameKeep keep in GameServer.KeepManager.GetAllKeeps())
+			{
+				foreach (GameKeepComponent component in keep.KeepComponents)
+				{
+					if (!PositionAppliesToComponent(component, position))
+						continue;
+
+					matchingKeeps.Add(keep);
+					break;
+				}
+			}
+
+			return matchingKeeps;
+		}
+
 		/// <summary>
 		/// The command handler itself
 		/// </summary>
@@ -246,7 +285,8 @@ namespace DOL.GS.Commands
 						}
 
 						GameKeepComponent component = client.Player.TargetObject as GameKeepComponent;
-						/*
+						DbKeepPosition createdPosition = null;
+						List<AbstractGameKeep> matchingKeeps = null;
 						if (component != null)
 						{
 							int height = component.Height;
@@ -254,6 +294,8 @@ namespace DOL.GS.Commands
 								int.TryParse(args[4], out height);
 
 							DbKeepPosition pos = PositionMgr.CreatePosition(guard.GetType(), height, client.Player, Guid.NewGuid().ToString(), component);
+							createdPosition = pos;
+							matchingKeeps = GetMatchingKeeps(pos);
 							//PositionMgr.AddPosition(pos);
 							//PositionMgr.FillPositions();
 							DbKeepPosition[] list = component.Positions[pos.TemplateID] as DbKeepPosition[];
@@ -294,7 +336,8 @@ namespace DOL.GS.Commands
 
 							if (guard.Component != null && guard.Component.Keep != null)
 								guard.Component.Keep.Guards.Add(DOL.Database.UniqueID.IdGenerator.GenerateID(), guard);
-						}*/
+						}
+						/*
 						guard.Component = component;
 
                         guard.CurrentRegion = client.Player.CurrentRegion;
@@ -325,10 +368,26 @@ namespace DOL.GS.Commands
 
                         if (guard.Component != null && guard.Component.Keep != null)
                             guard.Component.Keep.Guards.Add(DOL.Database.UniqueID.IdGenerator.GenerateID(), guard);
+						*/
 
-                        PositionMgr.FillPositions();
+						PositionMgr.FillPositions();
 
 						DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.KeepGuard.Create.GuardAdded"));
+						if (createdPosition != null)
+						{
+							if (matchingKeeps == null || matchingKeeps.Count == 0)
+							{
+								DisplayMessage(client, "This shared guard position does not match any loaded keeps.");
+							}
+							else
+							{
+								DisplayMessage(client, $"This shared guard position matches {matchingKeeps.Count} keep(s):");
+								foreach (AbstractGameKeep keep in matchingKeeps)
+								{
+									DisplayMessage(client, $"[{keep.KeepID}] {keep.Name}");
+								}
+							}
+						}
 						break;
 					}
 				#endregion Create
@@ -428,7 +487,7 @@ namespace DOL.GS.Commands
 								{
 									RemoveAllTempPathObjects(client);
 
-									PathPoint startpoint = new PathPoint(client.Player.X, client.Player.Y, client.Player.Z, short.MaxValue, EPathType.Once);
+									PathPoint startpoint = new PathPoint(client.Player.X, client.Player.Y, client.Player.Z, short.MaxValue, EPathType.Loop);
 									client.Player.TempProperties.SetProperty(TEMP_PATH_FIRST, startpoint);
 									client.Player.TempProperties.SetProperty(TEMP_PATH_LAST, startpoint);
 									client.Player.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.KeepGuard.Path.CreationStarted"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -495,7 +554,6 @@ namespace DOL.GS.Commands
 										return;
 									}
 
-									path.Type = EPathType.Loop;
 									PositionMgr.SavePatrolPath(guard.TemplateID, path, guard.Component);
 									DisplayMessage(client, LanguageMgr.GetTranslation(client.Account.Language, "GMCommands.KeepGuard.Path.Saved"));
 									RemoveAllTempPathObjects(client);

@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Reflection;
 using DOL.GS.Keeps;
 using DOL.Logging;
+using OpenDAoC.Pathing;
 using static DOL.GS.GameNPC;
 
 namespace DOL.GS.Commands
@@ -12,7 +13,7 @@ namespace DOL.GS.Commands
         "&fixnpcspawn",
         ePrivLevel.Admin,
         "Fix NPC positions and spawn points using navmesh.",
-        "/fixnpcspawn [target|zone|region|regionguards|world] <SnapDown> <SnapUp> <DryRun(true(default)/false)>",
+        "/fixnpcspawn [target|visible|zone|region|regionguards|world] <SnapDown> <SnapUp> <DryRun(true(default)/false)>",
         "/fixnpcspawn goto <index> - Teleport to a fixed NPC from the last run",
         "/fixnpcspawn result <page|clear> - Print results (2k per page) or clear memory")]
     public class FixNpcSpawnCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -45,8 +46,8 @@ namespace DOL.GS.Commands
             }
 
             string scope = subCommand;
-            float snapDown = 512f;
-            float snapUp = 512f;
+            float snapDown = 4096f;
+            float snapUp = 4096f;
             bool dryRun = true;
 
             if (args.Length > 2)
@@ -148,31 +149,39 @@ namespace DOL.GS.Commands
 
         private List<GameNPC> GetNpcsByScope(GameClient client, string scope)
         {
+            GamePlayer player = client.Player;
             List<GameNPC> list = GameLoop.GetListForTick<GameNPC>();
 
             switch (scope)
             {
                 case "target":
                 {
-                    if (client.Player.TargetObject is GameNPC targetNpc)
+                    if (player.TargetObject is GameNPC targetNpc)
                         list.Add(targetNpc);
                     else
                         DisplayMessage(client, "Your target is not an NPC.");
 
                     break;
                 }
+                case "visible":
+                {
+                    foreach (GameNPC npc in player.GetNPCsInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                        list.Add(npc);
+
+                    break;
+                }
                 case "zone":
                 {
-                    if (client.Player.CurrentZone != null)
-                        list.AddRange(GetZoneNpcs(client.Player.CurrentZone));
+                    if (player.CurrentZone != null)
+                        list.AddRange(GetZoneNpcs(player.CurrentZone));
 
                     break;
                 }
                 case "region":
                 {
-                    if (client.Player.CurrentRegion != null)
+                    if (player.CurrentRegion != null)
                     {
-                        foreach (Zone zone in client.Player.CurrentRegion.Zones)
+                        foreach (Zone zone in player.CurrentRegion.Zones)
                             list.AddRange(GetZoneNpcs(zone));
                     }
 
@@ -197,7 +206,7 @@ namespace DOL.GS.Commands
                 }
                 default:
                 {
-                    DisplayMessage(client, $"Unknown scope '{scope}'. Use: target, zone, region, regionguards, world.");
+                    DisplayMessage(client, $"Unknown scope '{scope}'.");
                     return null;
                 }
             }
@@ -230,6 +239,7 @@ namespace DOL.GS.Commands
         {
             int processed = 0;
             int fixedCount = 0;
+            bool hasScriptedNpc = false;
 
             foreach (GameNPC npc in npcs)
             {
@@ -247,6 +257,9 @@ namespace DOL.GS.Commands
 
                 if (result != null)
                 {
+                    if (result.IsScripted)
+                        hasScriptedNpc = true;
+
                     if (fixedCount < PAGE_SIZE)
                         DisplayResult(client, fixedCount, result);
 
@@ -259,6 +272,9 @@ namespace DOL.GS.Commands
 
             if (fixedCount > 0)
                 DisplayMessage(client, $"Total results: {_results.Count}. Type '/fixnpcspawn result <page>' to view details or '/fixnpcspawn goto <index>' to teleport.");
+
+            if (hasScriptedNpc)
+                DisplayMessage(client, "Notice: Scripted NPCs will not be moved by this command and must be fixed in the code.");
         }
 
         private static FixResult CheckAndFixNpc(
@@ -282,7 +298,7 @@ namespace DOL.GS.Commands
             if (distance < 16f)
                 return null;
 
-            if (!dryRun)
+            if (!dryRun && !npc.LoadedFromScript)
             {
                 npc.MoveInRegion(
                     zone.ZoneRegion.ID,
@@ -301,13 +317,15 @@ namespace DOL.GS.Commands
                 OriginalPos = pos,
                 NewPos = fixedPos.Value,
                 Zone = zone,
-                Distance = distance
+                Distance = distance,
+                IsScripted = npc.LoadedFromScript
             };
         }
 
         private void DisplayResult(GameClient client, int index, FixResult result)
         {
-            DisplayMessage(client, $"[{index}]: {result.Npc.Name} (Dist: {result.Distance:F1}) in {result.Zone.Description}");
+            string scriptedTag = result.IsScripted ? " [Scripted]" : string.Empty;
+            DisplayMessage(client, $"[{index}]:{scriptedTag} {result.Npc.Name} (Dist: {result.Distance:F1}) in {result.Zone.Description}");
         }
 
         private static Vector3? CalculateFixedPosition(
@@ -317,15 +335,24 @@ namespace DOL.GS.Commands
             float snapMaxDistanceUp,
             EDtPolyFlags[] filters)
         {
-            Vector3? fixedPos = null;
+            Vector3? posDown = null;
+            Vector3? posUp = null;
 
             if (snapMaxDistanceDown > 0)
-                fixedPos = PathfindingProvider.Instance.GetFloorBeneath(zone, pos, snapMaxDistanceDown, filters);
+                posDown = PathfindingProvider.Instance.GetFloorBeneath(zone, pos, snapMaxDistanceDown, filters);
 
-            if (!fixedPos.HasValue && snapMaxDistanceUp > 0)
-                fixedPos = PathfindingProvider.Instance.GetRoofAbove(zone, pos, snapMaxDistanceUp, filters);
+            if (snapMaxDistanceUp > 0)
+                posUp = PathfindingProvider.Instance.GetRoofAbove(zone, pos, snapMaxDistanceUp, filters);
 
-            return fixedPos;
+            if (posDown.HasValue && posUp.HasValue)
+            {
+                float distDown = Vector3.DistanceSquared(pos, posDown.Value);
+                float distUp = Vector3.DistanceSquared(pos, posUp.Value);
+
+                return distDown <= distUp ? posDown : posUp;
+            }
+
+            return posDown ?? posUp;
         }
 
         private static bool ShouldNpcBeExcluded(GameNPC npc)
@@ -352,6 +379,7 @@ namespace DOL.GS.Commands
             public Vector3 NewPos;
             public Zone Zone;
             public float Distance;
+            public bool IsScripted;
         }
     }
 }

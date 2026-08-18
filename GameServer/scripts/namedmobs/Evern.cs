@@ -42,8 +42,7 @@ namespace DOL.GS
         {
             if (IsAlive && keyName == GS.Abilities.CCImmunity)
                 return true;
-            if (IsReturningToSpawnPoint && keyName == GS.Abilities.DamageImmunity)
-                return true;
+
             return base.HasAbility(keyName);
         }
         public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
@@ -81,7 +80,6 @@ namespace DOL.GS
             INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(60160628);
             LoadTemplate(npcTemplate);
             RespawnInterval = ServerProperties.Properties.SET_SI_EPIC_ENCOUNTER_RESPAWNINTERVAL * 60000; //1min is 60000 miliseconds
-            EvernBrain.spawnfairy = false;
             //Idle = false;
             MaxSpeedBase = 300;
 
@@ -140,7 +138,7 @@ namespace DOL.GS
             else
                 log.Warn("Evern exist ingame, remove it and restart server if you want to add by script code.");
         }
-        public override void Die(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
             foreach (GameNPC npc in GetNPCsInRadius(8000))
             {
@@ -151,7 +149,7 @@ namespace DOL.GS
                         npc.Die(npc); //we kill all fairys if boss die
                 }
             }
-            base.Die(killer);
+            base.ProcessDeath(killer, measure);
         }
     }
 }
@@ -168,7 +166,7 @@ namespace DOL.AI.Brain
             AggroRange = 600;
             ThinkInterval = 1500;
         }
-        public static bool spawnfairy = false;
+        public bool spawnfairy = false;
         private bool RemoveAdds = false;
         public override void Think()
         {
@@ -231,7 +229,7 @@ namespace DOL.AI.Brain
         {
             // Get list of players fighting Evern
             var aggroList = GetOrderedAggroList();
-            var playerTargets = aggroList.Where(x => x.Living is GamePlayer).ToList();
+            var playerTargets = aggroList.Where(x => x is GamePlayer).ToList();
 
             for (int i = 0; i < Util.Random(2, 5); i++)
             {
@@ -246,7 +244,7 @@ namespace DOL.AI.Brain
                 // Assign random player targets from Evern's aggro list
                 if (playerTargets.Count > 0 && Add.Brain is EvernFairyBrain fairyBrain)
                 {
-                    var randomTarget = playerTargets[Util.Random(0, playerTargets.Count - 1)].Living;
+                    var randomTarget = playerTargets[Util.Random(0, playerTargets.Count - 1)];
                     fairyBrain.AddToAggroList(randomTarget, 100);
                 }
             }
@@ -326,7 +324,6 @@ namespace DOL.AI.Brain
         {
             Body.MaxSpeedBase = 0;
             Body.MoveTo(Body.CurrentRegionID, target.X, target.Y, target.Z, Body.Heading);
-            Body.CancelReturnToSpawnPoint();
 
             foreach(GameNPC evern in Body.GetNPCsInRadius(2500))
             {

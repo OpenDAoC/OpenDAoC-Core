@@ -86,7 +86,6 @@ namespace DOL.GS.Scripts
         private const string CainID = "druimcain_necklace";
         private const string SnowdoniaID = "snowdonia_necklace";
         private const string HomeID = "home_necklace";
-        private const string HomeRealmID = "home_realm_necklace";
         private const string CityID = "city_necklace";
         private const string KeepID = "keep_necklace";
         private const string AlbionHousingEntID = "housing_entrance_necklace";
@@ -97,6 +96,7 @@ namespace DOL.GS.Scripts
         private const string PersonalHouseID = "personal_house_necklace";
         private const string BattlegroundsID = "battlegrounds_necklace";
         private const string DarknessFallsID = "df_necklace";
+        private const string DarknessSealsPortID = "darkness_seals_port";
 
         private IList<OFAssistant> _assistants;
         private IList<OFAssistant> Assistants
@@ -111,7 +111,6 @@ namespace DOL.GS.Scripts
                         if (assistant is OFAssistant ofAssistant)
                         {
                             _assistants.Add(ofAssistant);
-                            Console.WriteLine($"Adding assistant {assistant}");
                         }
                     }
                 }
@@ -261,13 +260,10 @@ namespace DOL.GS.Scripts
                                     PortLocation = new GameLocation("Emain Alb", (int)ERegion.HiberniaMainland, 475835, 343661, 4080);
                                     break;
                                 case SnowdoniaID:
-                                    PortLocation = new GameLocation("Snowdonia Alb", (int)ERegion.AlbionMainland, 527608, 358918, 3083);
-                                    break;
-                                case HomeRealmID:
-                                    if (player.CurrentRegionID == (int)ERegion.AlbionMainland && (FrontierPortalService.AlbPrimaryActive || FrontierPortalService.AlbSecondaryActive))
-                                        PortLocation = FrontierPortalService.AlbPrimaryActive ? FrontierPortalService.AlbPrimaryLocation : FrontierPortalService.AlbSecondaryLocation;
-                                    else
-                                        PortLocation = new GameLocation("Home Realm Alb", (int)ERegion.AlbionMainland, 604013, 353126, 5080, 2746);
+                                    DbTeleport snowdoniaPort = WorldMgr.GetTeleportLocation(eRealm.Albion, ":Snowdonia Fortress");
+                                    PortLocation = snowdoniaPort != null
+                                        ? new GameLocation("Snowdonia Alb", (ushort) snowdoniaPort.RegionID, snowdoniaPort.X, snowdoniaPort.Y, snowdoniaPort.Z, (ushort) snowdoniaPort.Heading)
+                                        : new GameLocation("Snowdonia Alb", (int)ERegion.AlbionMainland, 527608, 358918, 8320);
                                     break;
                                 case HomeID:
                                     PortLocation = new GameLocation("Home Alb", (int)ERegion.AlbionMainland, 584285, 477200, 2600);
@@ -310,6 +306,7 @@ namespace DOL.GS.Scripts
                                     }
                                     break;
                                 case DarknessFallsID:
+                                case DarknessSealsPortID:
                                     PortLocation = new GameLocation("DF Alb", 249, 31670, 27908, 22893);
                                     break;
                                 case AlbionHousingEntID:
@@ -393,12 +390,6 @@ namespace DOL.GS.Scripts
                                 case VindsaulID:
                                     PortLocation = new GameLocation("Vindsaul Faste Mid", (int)ERegion.MidgardMainland, 704916, 738544, 5704);
                                     break;
-                                case HomeRealmID:
-                                    if (player.CurrentRegionID == (int)ERegion.MidgardMainland && (FrontierPortalService.MidPrimaryActive || FrontierPortalService.MidSecondaryActive))
-                                        PortLocation = FrontierPortalService.MidPrimaryActive ? FrontierPortalService.MidPrimaryLocation : FrontierPortalService.MidSecondaryLocation;
-                                    else
-                                        PortLocation = new GameLocation("Home Realm Mid", (int)ERegion.MidgardMainland, 654627, 623113, 7759, 1386);
-                                    break;
                                 case HomeID:
                                     PortLocation = new GameLocation("Home Mid", (int)ERegion.MidgardMainland, 766811, 669605, 5736);
                                     break;
@@ -439,6 +430,7 @@ namespace DOL.GS.Scripts
                                     }
                                     break;
                                 case DarknessFallsID:
+                                case DarknessSealsPortID:
                                     PortLocation = new GameLocation("DF Mid", 249, 18584, 18887, 22892);
                                     break;
                                 case MidgardHousingEntID:
@@ -522,12 +514,6 @@ namespace DOL.GS.Scripts
                                 case CainID:
                                     PortLocation = new GameLocation("Druim Cain Hib", (int)ERegion.HiberniaMainland, 421788, 486493, 1824);
                                     break;
-                                case HomeRealmID:
-                                    if (player.CurrentRegionID == (int)ERegion.HiberniaMainland && (FrontierPortalService.HibPrimaryActive || FrontierPortalService.HibSecondaryActive))
-                                        PortLocation = FrontierPortalService.HibPrimaryActive ? FrontierPortalService.HibPrimaryLocation : FrontierPortalService.HibSecondaryLocation;
-                                    else
-                                        PortLocation = new GameLocation("Home Realm Hib", (int)ERegion.HiberniaMainland, 426159, 341332, 2406, 2509);
-                                    break;
                                 case HomeID:
                                     PortLocation = new GameLocation("Home Hib", (int)ERegion.HiberniaMainland, 334386, 420071, 5184);
                                     break;
@@ -569,6 +555,7 @@ namespace DOL.GS.Scripts
                                     }
                                     break;
                                 case DarknessFallsID:
+                                case DarknessSealsPortID:
                                     PortLocation = new GameLocation("DF Hib", 249, 46385, 40298, 21357);
                                     break;
                                 case HiberniaHousingEntID:

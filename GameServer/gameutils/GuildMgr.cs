@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Threading;
 using DOL.Database;
 using DOL.GS.Housing;
@@ -14,12 +15,28 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         public const long COST_RE_EMBLEM = 2000000; // 200 gold.
+        public const int GUILD_FORM_COST_GOLD = 10;
+        public static readonly long GuildFormCost = Money.GetMoney(0, 0, GUILD_FORM_COST_GOLD, 0, 0);
+        public const int GUILD_NAME_MAX_LENGTH = 30;
+
+        private static readonly Regex GuildNameRegex = new(@"^[a-zA-Z àâäèéêëîïôœùûüÿçÀÂÄÈÉÊËÎÏÔŒÙÛÜŸÇ]+$");
+
+        public static bool IsValidGuildName(string name)
+        {
+            return !string.IsNullOrWhiteSpace(name)
+                && name.Length <= GUILD_NAME_MAX_LENGTH
+                && GuildNameRegex.IsMatch(name)
+                && !name.Equals("None", StringComparison.OrdinalIgnoreCase);
+        }
 
         private static readonly Lock _lock = new();
         private static readonly Dictionary<string, Guild> _nameToGuilds = new();
         private static readonly Dictionary<string, Guild> _idToGuild = new();
         private static readonly Dictionary<Guild, Dictionary<string, GuildMemberView>> _guildMemberViews = new();
         private static int _lastID;
+
+        // Used by the hack to make pets untargetable with tab on a PvP server. Effectively creates a dummy guild to get a unique ID.
+        public static Guild DummyGuild { get; private set; }
 
         public static void AddPlayerToGuildMemberViews(GamePlayer player)
         {
@@ -245,19 +262,13 @@ namespace DOL.GS
                 {
                     player.RemoveMoney(COST_RE_EMBLEM, null);
                     InventoryLogging.LogInventoryAction(player, $"(GUILD;{guild.Name})", eInventoryActionType.Other, COST_RE_EMBLEM);
+                }
 
-                    // Update guild house emblem.
-                    if (guild.GuildOwnsHouse && guild.GuildHouseNumber > 0)
-                    {
-                        House guildHouse = HouseMgr.GetHouse(guild.GuildHouseNumber);
-
-                        if (guildHouse != null)
-                        {
-                            guildHouse.Emblem = guild.Emblem;
-                            guildHouse.SaveIntoDatabase();
-                            guildHouse.SendUpdate();
-                        }
-                    }
+                // Update guild house emblem.
+                if (guild.GuildOwnsHouse && guild.GuildHouseNumber > 0)
+                {
+                    House guildHouse = HouseMgr.GetHouse(guild.GuildHouseNumber);
+                    guildHouse?.SetEmblem(guild.Emblem);
                 }
 
                 // Update the guild emblem of every personal house.
@@ -289,9 +300,7 @@ namespace DOL.GS
             if (personalHouse == null || personalHouse.Emblem == newEmblem)
                 return;
 
-            personalHouse.Emblem = newEmblem;
-            personalHouse.SaveIntoDatabase();
-            personalHouse.SendUpdate();
+            personalHouse.SetEmblem(newEmblem);
         }
 
         public static Guild GetGuildByName(string guildName)
@@ -364,6 +373,26 @@ namespace DOL.GS
                         guild = new Guild(DOLDB<DbGuild>.SelectObjects(DB.Column("GuildID").IsEqualTo(dbGuild.GuildID)).FirstOrDefault());
                     }
 
+                    // Ensure guild houses have the correct emblem.
+                    House guildHouse = HouseMgr.GetHouse(guild.GuildHouseNumber);
+
+                    if (guildHouse != null)
+                    {
+                        int houseEmblem = guildHouse.Emblem;
+                        int guildEmblem = guild.Emblem;
+
+                        if (houseEmblem != guildEmblem)
+                        {
+                            if (log.IsWarnEnabled)
+                            {
+                                log.Warn($"Guild house emblem for '{guild.Name}' was incorrect. Fixing it. " +
+                                    $"(Previous: {houseEmblem}) (New: {guildEmblem}) (House: {guildHouse.HouseNumber})");
+                            }
+
+                            guildHouse.SetEmblem(houseEmblem);
+                        }
+                    }
+
                     AddGuild(guild);
 
                     static void RepairRanks(Guild guild)
@@ -396,6 +425,9 @@ namespace DOL.GS
                         }
                     }
                 }
+
+                if (GameServer.Instance.Configuration.ServerType is EGameServerType.GST_PvP)
+                    DummyGuild = GetGuildByName("DummyGuildToMakePetsUntargetable") ?? CreateGuild(0, "DummyGuildToMakePetsUntargetable");
             }
 
             static void LoadAlliances()
@@ -547,6 +579,7 @@ namespace DOL.GS
             rank.Alli = true;
             rank.Dues = true;
             rank.Withdraw = true;
+            rank.SelfInvite = true;
             rank.Title = "Guildmaster";
             rank.Buff = true;
             return rank;

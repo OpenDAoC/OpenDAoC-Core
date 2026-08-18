@@ -1,16 +1,12 @@
-﻿using DOL.Events;
-using DOL.GS;
-using DOL.GS.PlayerClass;
+﻿using DOL.GS;
+
 namespace DOL.AI.Brain
 {
     public class ControlledMobState_WAKING_UP : StandardMobState_WAKING_UP
     {
         private bool _abilitiesChecked;
 
-        public ControlledMobState_WAKING_UP(ControlledMobBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.WAKING_UP;
-        }
+        public ControlledMobState_WAKING_UP(ControlledMobBrain brain) : base(brain) { }
 
         public override void Enter()
         {
@@ -32,17 +28,12 @@ namespace DOL.AI.Brain
                 brain.FSM.SetCurrentState(eFSMStateType.IDLE);
             else if (brain.AggressionState is eAggressionState.Passive)
                 brain.FSM.SetCurrentState(eFSMStateType.PASSIVE);
-
-            brain.Think();
         }
     }
 
     public class ControlledMobState_DEFENSIVE : StandardMobState_IDLE
     {
-        public ControlledMobState_DEFENSIVE(ControlledMobBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.IDLE;
-        }
+        public ControlledMobState_DEFENSIVE(ControlledMobBrain brain) : base(brain) { }
 
         public override void Enter()
         {
@@ -67,35 +58,17 @@ namespace DOL.AI.Brain
             else if (brain.AggressionState is eAggressionState.Passive)
                 brain.FSM.SetCurrentState(eFSMStateType.PASSIVE);
 
-            // Handle pet movement.
-            if (brain.WalkState is eWalkState.Follow && brain.Owner != null)
-                brain.Follow(brain.Owner);
+            brain.CheckAbilities();
 
             // Cast defensive spells if applicable.
-            brain.CheckSpells(StandardMobBrain.eCheckSpellType.Defensive);
-            brain.CheckAbilities();
+            if (!brain.CheckSpells(StandardMobBrain.eCheckSpellType.Defensive))
+                brain.ResumeWalkState();
         }
     }
 
     public class ControlledMobState_AGGRO : StandardMobState_AGGRO
     {
-        public ControlledMobState_AGGRO(ControlledMobBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.AGGRO;
-        }
-
-        public override void Exit()
-        {
-            _brain.ClearAggroList();
-
-            if (_brain.Body.IsAttacking)
-                _brain.Body.StopAttack();
-
-            if (_brain.Body.IsCasting)
-                _brain.Body.StopCurrentSpellcast();
-
-            _brain.Body.TargetObject = null;
-        }
+        public ControlledMobState_AGGRO(ControlledMobBrain brain) : base(brain) { }
 
         public override void Think()
         {
@@ -119,58 +92,51 @@ namespace DOL.AI.Brain
             if (brain.AggressionState is eAggressionState.Aggressive)
                 brain.CheckProximityAggro();
 
-            // this was added in 1.88 : https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.88
+            // This was added in 1.88 : https://camelotherald.fandom.com/wiki/Patch_Notes:_Version_1.88
 
+            // [BT]
             // Stop hunting a stealthed player only after they fully drop out of the owner's detection.
             // Check applies regardless of whether the pet is currently attacking or casting - a melee pet that
             // had its attack cancelled by NpcAttackAction is still in AGGRO state and will otherwise continue
             // to follow (and re-attempt to attack) the stealthed target on every subsequent Think tick.
-            if (brain.Body.TargetObject is GamePlayer p && p.IsStealthed)
+            if (brain.Body.TargetObject is GamePlayer playerTarget && playerTarget.IsStealthed)
             {
                 GamePlayer petOwner = brain.GetPlayerOwner();
 
-                if (petOwner == null || (petOwner.CharacterClass.ID != (int)eCharacterClass.Hunter && !petOwner.CanDetect(p)))
+                if (petOwner == null ||
+                    ((eCharacterClass) petOwner.CharacterClass.ID is not eCharacterClass.Hunter && !petOwner.CanDetect(playerTarget)))
                 {
+                    brain.RemoveFromAggroList(playerTarget);
                     brain.OrderedAttackTarget = null;
-                    brain.FSM.SetCurrentState(eFSMStateType.IDLE);
-                }
-            }
-
-            bool hasTarget = brain.HasAggro || brain.OrderedAttackTarget != null;
-
-            // Check for buffs, heals, etc, interrupting melee if not being interrupted.
-            if (!hasTarget)
-            {
-                if (brain.CheckSpells(StandardMobBrain.eCheckSpellType.Defensive))
-                    return;
-
-                // Return to defensive if there's no valid target, unless confused.
-                if (brain.AggressionState is not eAggressionState.Aggressive && !brain.Body.IsConfused)
-                {
-                    brain.FSM.SetCurrentState(eFSMStateType.IDLE);
-                    return;
                 }
             }
 
             brain.AttackMostWanted();
             brain.CheckAbilities();
+
+            if (!brain.HasAggro && brain.OrderedAttackTarget == null)
+            {
+                // Return to defensive if there's no valid target, unless confused.
+
+                if (brain.AggressionState is not eAggressionState.Aggressive && !brain.Body.IsConfused)
+                {
+                    brain.Disengage();
+                    brain.FSM.SetCurrentState(eFSMStateType.IDLE);
+                    return;
+                }
+
+                // Only check defensive spells if there's no target.
+                if (!brain.CheckSpells(StandardMobBrain.eCheckSpellType.Defensive))
+                    brain.ResumeWalkState();
+            }
         }
     }
 
     public class ControlledMobState_PASSIVE : StandardMobState
     {
-        public ControlledMobState_PASSIVE(ControlledMobBrain brain) : base(brain)
-        {
-            StateType = eFSMStateType.PASSIVE;
-        }
+        public override eFSMStateType StateType => eFSMStateType.PASSIVE;
 
-        public override void Enter()
-        {
-            if (_brain.Body.IsCasting)
-                _brain.Body.StopCurrentSpellcast();
-
-            base.Enter();
-        }
+        public ControlledMobState_PASSIVE(ControlledMobBrain brain) : base(brain) { }
 
         public override void Think()
         {
@@ -190,13 +156,11 @@ namespace DOL.AI.Brain
             else if (brain.AggressionState is eAggressionState.Defensive)
                 brain.FSM.SetCurrentState(eFSMStateType.IDLE);
 
-            // Handle pet movement.
-            if (brain.WalkState is eWalkState.Follow && brain.Owner != null)
-                brain.Follow(brain.Owner);
-
-            // Cast defensive spells if applicable.
-            brain.CheckSpells(StandardMobBrain.eCheckSpellType.Defensive);
             brain.CheckAbilities();
+
+            if (!brain.CheckSpells(StandardMobBrain.eCheckSpellType.Defensive))
+                brain.ResumeWalkState();
+
         }
     }
 }

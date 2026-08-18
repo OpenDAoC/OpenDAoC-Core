@@ -651,7 +651,6 @@ namespace DOL.GS
 				SubZoneObject?.InitiateSubZoneTransition(null, null);
 
 			CurrentRegion.RemoveObject(this);
-			ClearObjectsInRadiusCache();
 			return true;
 		}
 
@@ -709,7 +708,6 @@ namespace DOL.GS
 			Notify(GameObjectEvent.Delete, this);
 			RemoveFromWorld();
 			ObjectState = eObjectState.Deleted;
-			ClearObjectsInRadiusCache();
 			GameEventMgr.RemoveAllHandlersForObject(this);
 		}
 
@@ -731,61 +729,99 @@ namespace DOL.GS
 
         #region Quests
 
-        protected static List<DQRewardQ> _dataQuestCache = new();
+        protected static List<RewardQuestTemplate> _dataQuestCache = new();
+		private static RewardQuestTemplate[] _dataQuestCacheSnapshot = Array.Empty<RewardQuestTemplate>();
 		protected static readonly Lock _dataQuestCacheLock = new();
+		private static bool _isDataQuestCacheInitialized;
 		protected static readonly Lock _dqRewardStepsCacheLock = new();
 		protected static readonly Lock _questRewardCacheLock = new();
         protected readonly Lock _dataQuestsLock = new();
 		private bool _isDataQuestsLoaded;
-		protected static List<DBRewardQuestStep> m_dqRewardQStepsCache = null;
+		protected static List<DBRewardQuestStep> m_rewardQuestStepsCache = null;
+		private static DBRewardQuestStep[] _dqRewardStepsCacheSnapshot = Array.Empty<DBRewardQuestStep>();
 
 		protected static List<DBRewardQuestReward> m_questRewardCache = null;
+		private static DBRewardQuestReward[] _questRewardCacheSnapshot = Array.Empty<DBRewardQuestReward>();
 
-		public static List<DBRewardQuestReward> QuestRewardCache
+		public static IReadOnlyList<DBRewardQuestReward> QuestRewardCache
 		{
-			get
-			{
-				lock (_questRewardCacheLock)
-				{
-					return m_questRewardCache?.ToList() ?? new List<DBRewardQuestReward>();
-				}
-			}
+			get { return Volatile.Read(ref _questRewardCacheSnapshot); }
 		}
         /// <summary>
         /// Fill the data quest cache with all DBDataQuest objects
         /// </summary>
         public static void FillDataQuestCache()
 		{
-			log.Info($"FillDataQuestCache called");
+			Stopwatch totalWatch = Stopwatch.StartNew();
+			Stopwatch phaseWatch = Stopwatch.StartNew();
+			log.Info("FillDataQuestCache started");
+			HashSet<int> questIdsPresentAtLoadStart;
+			RewardQuestTemplate[] questsPresentAtLoadStart;
+			lock (_dataQuestCacheLock)
+			{
+				Volatile.Write(ref _isDataQuestCacheInitialized, false);
+				questsPresentAtLoadStart = _dataQuestCache
+					.Where(quest => quest != null)
+					.ToArray();
+				questIdsPresentAtLoadStart = _dataQuestCache
+					.Where(quest => quest != null)
+					.Select(questTemplate => questTemplate.ID)
+					.ToHashSet();
+			}
+
 			Dictionary<string, List<DBRewardQuest>> newCache = new();
 			int count = 0;
-			List<DQRewardQ> newDataQuestCache = new();
+			List<RewardQuestTemplate> newDataQuestCache = new();
 
-			Stopwatch watch = new Stopwatch();
-			watch.Start();
 			List<DBRewardQuestStep> loadedSteps = GameServer.Database.SelectAllObjects<DBRewardQuestStep>().ToList();
 			List<DBRewardQuestReward> loadedRewards = GameServer.Database.SelectAllObjects<DBRewardQuestReward>().ToList();
 			List<DBRewardQuest> loadedQuests = GameServer.Database.SelectAllObjects<DBRewardQuest>().ToList();
+			log.Info($"Data quest database snapshot loaded in {phaseWatch.ElapsedMilliseconds} ms: {loadedQuests.Count} quests, {loadedSteps.Count} steps, {loadedRewards.Count} rewards");
+			phaseWatch.Restart();
+			(HashSet<string> activeQuestCodes, HashSet<int> activeQuestIds) = LoadActiveRewardQuestIdentities();
+			log.Info($"Active reward quest identities loaded in {phaseWatch.ElapsedMilliseconds} ms");
+			phaseWatch.Restart();
+			loadedQuests = loadedQuests
+				.OrderByDescending(quest => IsActiveRewardQuestTemplate(quest, activeQuestCodes, activeQuestIds))
+				.ThenBy(quest => quest.ID)
+				.ToList();
+			log.Info($"Ordered {loadedQuests.Count} quest templates in {phaseWatch.ElapsedMilliseconds} ms");
+			DateTime expiredQuestCacheCutoff = DateTime.UtcNow.AddDays(-7);
+			phaseWatch.Restart();
 			List<JsonQuestLoader.ImportedQuestDefinition> importedQuests = JsonQuestLoader.LoadAllQuests(loadedQuests.Select(quest => quest.ID));
 			loadedSteps.AddRange(importedQuests.SelectMany(quest => quest.Steps));
 			loadedRewards.AddRange(importedQuests.SelectMany(quest => quest.Rewards));
+			log.Info($"JSON quest import completed in {phaseWatch.ElapsedMilliseconds} ms: {importedQuests.Count} quests");
 
 			lock (_dqRewardStepsCacheLock)
 			{
-				m_dqRewardQStepsCache = loadedSteps;
+				m_rewardQuestStepsCache = loadedSteps;
+				PublishDQRewardStepsCacheSnapshotNoLock();
 			}
 		    log.Info($"FillDataQuestCache loaded {loadedSteps.Count} steps");
 			lock (_questRewardCacheLock)
 			{
 				m_questRewardCache = loadedRewards;
+				PublishQuestRewardCacheSnapshotNoLock();
 			}
+			Dictionary<string, List<DBRewardQuestStep>> stepsByQuestCode = loadedSteps
+				.Where(step => step != null && !string.IsNullOrWhiteSpace(step.DataQuestCode))
+				.GroupBy(step => step.DataQuestCode, StringComparer.Ordinal)
+				.ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
+			Dictionary<int, List<DBRewardQuestStep>> legacyStepsByQuestId = loadedSteps
+				.Where(step => step != null && string.IsNullOrWhiteSpace(step.DataQuestCode))
+				.GroupBy(step => step.QuestID)
+				.ToDictionary(group => group.Key, group => group.ToList());
+			phaseWatch.Restart();
 		    foreach (DBRewardQuest quest in loadedQuests.Concat(importedQuests.Select(importedQuest => importedQuest.Quest)))
             {
                 if (count == 0 || count % 100 == 0)
                 {
                     log.Info($"Loading quest {quest.Name}... {count} loaded");
                 }
-				if (quest.EndTime.Year > 2025 && DateTime.UtcNow >= quest.EndTime)
+				if ((EQuestType)quest.Type == EQuestType.DynamicTimed
+					&& quest.EndTime.Year > 2025
+					&& quest.EndTime < expiredQuestCacheCutoff)
 				{
 					continue;
 				}
@@ -801,50 +837,62 @@ namespace DOL.GS
 					newCache[cacheKey] = list;
 				}
 
-                List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(step => IsStepForQuest(step, quest)).ToList();
-				//Console.WriteLine($"FillDataQuestCache 1");
-
-				if (string.IsNullOrEmpty(quest.ClassType))
+				List<DBRewardQuestStep> steps = new();
+				if (!string.IsNullOrWhiteSpace(quest.UUID)
+					&& stepsByQuestCode.TryGetValue(quest.UUID, out List<DBRewardQuestStep> codedSteps))
 				{
-                    DQRewardQ dq = new DQRewardQ(quest, steps);
-                    newDataQuestCache.Add(dq);
-                } else
-				{
-					try
-					{
-						Type questType = Type.GetType(quest.ClassType);
-						if (questType != null)
-						{
-							var questInstance = Activator.CreateInstance(questType, quest) as DQRewardQ;
-							if (questInstance != null)
-							{
-								newDataQuestCache.Add(questInstance);
-							}
-						}
-					}
-					catch (Exception ex)
-					{
-						log.Error($"Failed to create quest {quest.Name} instance for ClassType '{quest.ClassType}': {ex.Message}");
-						// Fallback to default quest type
-						DQRewardQ dq = new DQRewardQ(quest, steps);
-						newDataQuestCache.Add(dq);
-					}
+					steps.AddRange(codedSteps);
 				}
+				if (legacyStepsByQuestId.TryGetValue(quest.ID, out List<DBRewardQuestStep> legacySteps))
+				{
+					steps.AddRange(legacySteps);
+				}
+
+				Type progressType = string.IsNullOrWhiteSpace(quest.ClassType) ? null : Type.GetType(quest.ClassType);
+				newDataQuestCache.Add(new RewardQuestTemplate(quest, steps, progressType));
 
 				list.Add(quest);
 				count++;
 			} 
 			if (log.IsInfoEnabled)
-				log.Info($"Data quest cache initialized with {count} quests");
+				log.Info($"Materialized {count} data quests in {phaseWatch.ElapsedMilliseconds} ms using indexed step association");
 
 			lock (_dataQuestCacheLock)
 			{
+				// RefreshQuest/AddDataQuestToCache may publish quests while this slower database
+				// snapshot is being assembled. Preserve only entries added after the load began;
+				// otherwise assigning the snapshot here silently loses those new quests.
+				HashSet<int> loadedQuestIds = newDataQuestCache
+					.Where(quest => quest != null)
+					.Select(questTemplate => questTemplate.ID)
+					.ToHashSet();
+				foreach (RewardQuestTemplate questTemplate in _dataQuestCache)
+				{
+					if (questTemplate != null
+						&& !questIdsPresentAtLoadStart.Contains(questTemplate.ID)
+						&& loadedQuestIds.Add(questTemplate.ID))
+					{
+						newDataQuestCache.Add(questTemplate);
+					}
+				}
+
 				_dataQuestCache = newDataQuestCache;
+				PublishDataQuestCacheSnapshotNoLock();
+				Volatile.Write(ref _isDataQuestCacheInitialized, true);
 			}
 
+			HashSet<RewardQuestTemplate> retainedQuestInstances = new(
+				newDataQuestCache,
+				ReferenceEqualityComparer.Instance);
+			foreach (RewardQuestTemplate oldQuestTemplate in questsPresentAtLoadStart)
+			{
+				if (!retainedQuestInstances.Contains(oldQuestTemplate))
+					DetachDataQuestFromObjects(oldQuestTemplate);
+			}
+
+			phaseWatch.Restart();
 			log.Info($"Loading static Blackthorn Quests");
             TaskmasterQuest.InitializeTaskmasterQuest();
-            GroupTaskQuest.InitializeGroupTaskQuest();
 			BackupStyleTutorialQuest.InitializeBackupStyleTutorialQuest();
 			log.Info($"Loading crafting quests	");
             EnhancementTutorialQuest.InitializeEnhancementTutorialQuest();
@@ -865,32 +913,76 @@ namespace DOL.GS
 			Quest_TW_PassageToEternityII.InitializeQuest();
 			Quest_TW_PassageToEternityIV.InitializeQuest();
             RealmWideTask.InitializeRealmWideTask();
-            watch.Stop();
-            log.Info($"Loaded static Blackthorn Quests");
+            log.Info($"Loaded static Blackthorn Quests in {phaseWatch.ElapsedMilliseconds} ms");
 
 
-            log.Info($"Loading quests into npcs");
-            foreach (GameNPC npc in NpcMgr.GetNPCs())
-			{
-				npc.LoadDataQuests(null);
-            }
-            log.Info($"Loaded quests into npcs");
+			phaseWatch.Restart();
+			GameNPC[] npcs = NpcMgr.GetNPCs().ToArray();
+			IReadOnlyList<RewardQuestTemplate> questSnapshot = DataQuestCache;
+			log.Info($"Loading {questSnapshot.Count} quests into {npcs.Length} NPCs using indexed start criteria");
+			long npcQuestChecks = LoadDataQuestsIntoNpcs(npcs, questSnapshot);
+			log.Info($"Loaded quests into NPCs in {phaseWatch.ElapsedMilliseconds} ms after {npcQuestChecks:N0} candidate checks");
             GetQuests.InvalidateAvailableQuestCatalog();
+			log.Info($"FillDataQuestCache completed in {totalWatch.ElapsedMilliseconds} ms");
             //  if (!_isDataQuestsLoaded)
             //  LoadDataQuests();
         }
 
+		private static (HashSet<string> QuestCodes, HashSet<int> QuestIds) LoadActiveRewardQuestIdentities()
+		{
+			HashSet<string> questCodes = new(StringComparer.Ordinal);
+			HashSet<int> questIds = new();
+
+			GameServer.Database.ExecuteReader(
+				@"SELECT DataQuestCode, DataQuestID
+				  FROM characterxrewardquest
+				 WHERE Step > 0
+				 GROUP BY DataQuestCode, DataQuestID",
+				Array.Empty<QueryParameter>(),
+				reader =>
+				{
+					while (reader.Read())
+					{
+						if (!reader.IsDBNull(0))
+						{
+							string questCode = reader.GetString(0)?.Trim();
+							if (!string.IsNullOrWhiteSpace(questCode))
+							{
+								questCodes.Add(questCode);
+							}
+						}
+
+						if (!reader.IsDBNull(1))
+						{
+							questIds.Add(Convert.ToInt32(reader.GetValue(1)));
+						}
+					}
+				});
+
+			log.Info($"Prioritizing {questCodes.Count} active quest codes and {questIds.Count} active quest IDs during cache initialization.");
+			return (questCodes, questIds);
+		}
+
+		private static bool IsActiveRewardQuestTemplate(
+			DBRewardQuest quest,
+			ISet<string> activeQuestCodes,
+			ISet<int> activeQuestIds)
+		{
+			if (quest == null)
+			{
+				return false;
+			}
+
+			return (!string.IsNullOrWhiteSpace(quest.UUID) && activeQuestCodes.Contains(quest.UUID.Trim()))
+				|| activeQuestIds.Contains(quest.ID);
+		}
+
         public static bool RefreshQuest(int id)
 		{
-			DQRewardQ existingQuest = null;
+            RewardQuestTemplate existingQuestTemplate = null;
 			lock (_dataQuestCacheLock)
 			{
-				int index = _dataQuestCache.FindIndex(a => a.ID == id);
-				if (index >= 0)
-				{
-					existingQuest = _dataQuestCache[index];
-					_dataQuestCache.RemoveAt(index);
-				}
+				existingQuestTemplate = _dataQuestCache.FirstOrDefault(a => a != null && a.ID == id);
 			}
 
 			var quest = GameServer.Database.SelectObject<DBRewardQuest>(DB.Column("ID").IsEqualTo(id));
@@ -908,14 +1000,14 @@ namespace DOL.GS
 				steps = GameServer.Database.SelectObjects<DBRewardQuestStep>(DB.Column("QuestID").IsEqualTo(id)).ToList();
 			}
 
-			if (existingQuest != null)
+			if (existingQuestTemplate != null)
 			{
 				Dictionary<int, DBRewardQuestStep> stepsById = steps.ToDictionary(step => step.ID, step => step);
-				foreach (var goal in existingQuest.Goals)
+				foreach (var goal in existingQuestTemplate.Goals)
 				{
 					if (stepsById.TryGetValue(goal.ID, out DBRewardQuestStep refreshedStep) && !string.IsNullOrWhiteSpace(refreshedStep.TriggersJson))
 					{
-						goal.Triggers = DQRewardQ.DeserializeStepTriggers(refreshedStep.ID, refreshedStep.TriggersJson);
+						goal.Triggers = PlayerRewardQuestProgress.DeserializeStepTriggers(refreshedStep.ID, refreshedStep.TriggersJson);
 					}
 				}
             }
@@ -933,48 +1025,49 @@ namespace DOL.GS
 				}
 
 				m_questRewardCache.AddRange(rewards);
+				PublishQuestRewardCacheSnapshotNoLock();
 			}
 
 			lock (_dqRewardStepsCacheLock)
 			{
-				m_dqRewardQStepsCache ??= new();
-				m_dqRewardQStepsCache.RemoveAll(a => a == null || IsStepForQuest(a, quest));
+				m_rewardQuestStepsCache ??= new();
+				m_rewardQuestStepsCache.RemoveAll(a => a == null || IsStepForQuest(a, quest));
 
 				// Add the newly loaded steps to the cache so they're available for future lookups.
-				m_dqRewardQStepsCache.AddRange(steps);
+				m_rewardQuestStepsCache.AddRange(steps);
+				PublishDQRewardStepsCacheSnapshotNoLock();
 			}
-			DQRewardQ dq = null;// new DQRewardQ(quest, steps);
-            if (string.IsNullOrEmpty(quest.ClassType))
-            {
-                dq = new DQRewardQ(quest, steps);
-            }
-            else
-            {
-                try
-                {
-                    Type questType = Type.GetType(quest.ClassType);
-                    if (questType != null)
-                    {
-                        var questInstance = Activator.CreateInstance(questType, quest) as DQRewardQ;
-                        if (questInstance != null)
-                        {
-							dq = questInstance;
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    log.Error($"Failed to create quest instance for ClassType '{quest.ClassType}': {ex.Message}");
-                    // Fallback to default quest type
-                    dq = new DQRewardQ(quest, steps);
-                }
-            }
-
+			Type progressType = string.IsNullOrWhiteSpace(quest.ClassType) ? null : Type.GetType(quest.ClassType);
+			RewardQuestTemplate refreshedTemplate = new(quest, steps, progressType);
+			List<RewardQuestTemplate> replacedQuests;
             lock (_dataQuestCacheLock)
 			{
+				replacedQuests = _dataQuestCache
+					.Where(a => a != null && a.ID == id)
+					.ToList();
 				_dataQuestCache.RemoveAll(a => a.ID == id);
-				_dataQuestCache.Add(dq);
+				_dataQuestCache.Add(refreshedTemplate);
+				PublishDataQuestCacheSnapshotNoLock();
 			}
+
+			HashSet<GameObject> previousGivers = new(ReferenceEqualityComparer.Instance);
+			foreach (RewardQuestTemplate replacedQuest in replacedQuests)
+			{
+				if (replacedQuest.Givers != null)
+				{
+					foreach (GameObject giver in replacedQuest.Givers)
+					{
+						if (giver != null)
+							previousGivers.Add(giver);
+					}
+				}
+
+				DetachDataQuestFromObjects(replacedQuest);
+			}
+
+			foreach (GameObject giver in previousGivers)
+				TryAttachDataQuest(giver, refreshedTemplate, null);
+
 			GetQuests.InvalidateAvailableQuestCatalog();
 			return true;
         }
@@ -1012,48 +1105,180 @@ namespace DOL.GS
 		/// <summary>
 		/// Get a preloaded list of all data quests
 		/// </summary>
-		public static IReadOnlyList<DQRewardQ> DataQuestCache
+		public static IReadOnlyList<RewardQuestTemplate> DataQuestCache
 		{
-			get
-			{
-				lock (_dataQuestCacheLock)
-				{
-					return _dataQuestCache.ToArray();
-				}
-			}
+			get { return Volatile.Read(ref _dataQuestCacheSnapshot); }
 		}
 
-		public static void AddDataQuestToCache(DQRewardQ quest)
+		public static bool IsDataQuestCacheInitialized => Volatile.Read(ref _isDataQuestCacheInitialized);
+
+		public static void AddDataQuestToCache(RewardQuestTemplate questTemplate)
 		{
-			if (quest == null)
+			if (questTemplate == null)
 			{
 				return;
 			}
 
 			lock (_dataQuestCacheLock)
 			{
-				_dataQuestCache.Add(quest);
+				_dataQuestCache.Add(questTemplate);
+				PublishDataQuestCacheSnapshotNoLock();
 			}
 			GetQuests.InvalidateAvailableQuestCatalog();
 		}
-        public static IList<DBRewardQuestStep> DQRewardStepsCache
+
+		internal static void AddDataQuestToCache(DBRewardQuest definition, Type progressType = null)
+		{
+			if (definition == null)
+				return;
+
+			List<DBRewardQuestStep> steps = DQRewardStepsCache
+				.Where(step => IsStepForQuest(step, definition))
+				.OrderBy(step => step.Index)
+				.ToList();
+			AddDataQuestToCache(new RewardQuestTemplate(definition, steps, progressType));
+		}
+        public static IReadOnlyList<DBRewardQuestStep> DQRewardStepsCache
         {
-            get
+			get { return Volatile.Read(ref _dqRewardStepsCacheSnapshot); }
+        }
+
+		// These helpers are called only while holding the corresponding writer lock. Readers consume
+		// an immutable-by-convention array and never allocate or contend with another cache reader.
+		private static void PublishDataQuestCacheSnapshotNoLock()
+		{
+			Volatile.Write(ref _dataQuestCacheSnapshot, _dataQuestCache.ToArray());
+		}
+
+		private static void PublishDQRewardStepsCacheSnapshotNoLock()
+		{
+			Volatile.Write(ref _dqRewardStepsCacheSnapshot, m_rewardQuestStepsCache?.ToArray() ?? Array.Empty<DBRewardQuestStep>());
+		}
+
+		private static void PublishQuestRewardCacheSnapshotNoLock()
+		{
+			Volatile.Write(ref _questRewardCacheSnapshot, m_questRewardCache?.ToArray() ?? Array.Empty<DBRewardQuestReward>());
+		}
+
+		private static long LoadDataQuestsIntoNpcs(IReadOnlyCollection<GameNPC> npcs, IReadOnlyList<RewardQuestTemplate> questTemplates)
+		{
+			GameNPC[] validNpcs = npcs.Where(npc => npc != null).ToArray();
+			Dictionary<string, List<GameNPC>> npcsByInternalId = BuildNpcIndex(validNpcs, npc => npc.InternalID);
+			Dictionary<string, List<GameNPC>> npcsByName = BuildNpcIndex(validNpcs, npc => npc.Name);
+			Dictionary<string, List<GameNPC>> npcsByClassType = BuildNpcIndex(validNpcs, npc => npc.GetType().FullName);
+			Dictionary<int, List<GameNPC>> npcsByRegion = validNpcs
+				.GroupBy(npc => npc.CurrentRegionID)
+				.ToDictionary(group => (int)group.Key, group => group.ToList());
+
+			foreach (GameNPC npc in validNpcs)
 			{
-				lock (_dqRewardStepsCacheLock)
+				npc.m_rewardQuestTemplates.Clear();
+			}
+
+			long candidateChecks = 0;
+			foreach (RewardQuestTemplate questTemplate in questTemplates)
+			{
+				IEnumerable<GameNPC> candidates = GetNpcCandidates(
+					questTemplate,
+					validNpcs,
+					npcsByInternalId,
+					npcsByName,
+					npcsByClassType,
+					npcsByRegion);
+
+				foreach (GameNPC npc in candidates)
 				{
-					return m_dqRewardQStepsCache?.ToList() ?? new List<DBRewardQuestStep>();
+					candidateChecks++;
+					TryAttachDataQuest(npc, questTemplate, null);
 				}
 			}
-        }
+
+			foreach (GameNPC npc in validNpcs)
+			{
+				npc._isDataQuestsLoaded = true;
+			}
+
+			return candidateChecks;
+
+			static Dictionary<string, List<GameNPC>> BuildNpcIndex(IEnumerable<GameNPC> source, Func<GameNPC, string> keySelector)
+			{
+				return source
+					.Select(npc => (Npc: npc, Key: keySelector(npc)))
+					.Where(entry => !string.IsNullOrWhiteSpace(entry.Key))
+					.GroupBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
+					.ToDictionary(group => group.Key, group => group.Select(entry => entry.Npc).ToList(), StringComparer.OrdinalIgnoreCase);
+			}
+		}
+
+		private static IEnumerable<GameNPC> GetNpcCandidates(
+			RewardQuestTemplate quest,
+			GameNPC[] allNpcs,
+			IReadOnlyDictionary<string, List<GameNPC>> npcsByInternalId,
+			IReadOnlyDictionary<string, List<GameNPC>> npcsByName,
+			IReadOnlyDictionary<string, List<GameNPC>> npcsByClassType,
+			IReadOnlyDictionary<int, List<GameNPC>> npcsByRegion)
+		{
+			// Custom Blackthorn quests can override CanObjectStartQuest with arbitrary logic,
+			// so only data-driven quests are narrowed by their declarative start criteria.
+			if (typeof(BlackthornQuest).IsAssignableFrom(quest.ProgressType))
+			{
+				return allNpcs;
+			}
+
+			Dictionary<string, object> criteria = quest.StartCriteria;
+			if (criteria == null || criteria.Count == 0)
+			{
+				return Array.Empty<GameNPC>();
+			}
+
+			if (BTUtils.TryGetStartCriteriaValue(criteria, "InternalID", out object internalIdValue)
+				&& !string.IsNullOrWhiteSpace(internalIdValue?.ToString()))
+			{
+				HashSet<GameNPC> matches = new();
+				foreach (string internalId in internalIdValue.ToString()
+					.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+				{
+					if (npcsByInternalId.TryGetValue(internalId, out List<GameNPC> indexedNpcs))
+					{
+						matches.UnionWith(indexedNpcs);
+					}
+				}
+				return matches;
+			}
+
+			if (criteria.TryGetValue("Name", out object nameValue) && !string.IsNullOrWhiteSpace(nameValue?.ToString()))
+			{
+				return npcsByName.TryGetValue(nameValue.ToString(), out List<GameNPC> matches)
+					? matches
+					: Array.Empty<GameNPC>();
+			}
+
+			if (criteria.TryGetValue("ClassType", out object classTypeValue) && !string.IsNullOrWhiteSpace(classTypeValue?.ToString()))
+			{
+				return npcsByClassType.TryGetValue(classTypeValue.ToString(), out List<GameNPC> matches)
+					? matches
+					: Array.Empty<GameNPC>();
+			}
+
+			if (criteria.TryGetValue("RegionID", out object regionValue)
+				&& int.TryParse(regionValue?.ToString(), out int regionId))
+			{
+				return npcsByRegion.TryGetValue(regionId, out List<GameNPC> matches)
+					? matches
+					: Array.Empty<GameNPC>();
+			}
+
+			// AssignableClassType and custom/legacy criteria still require the authoritative matcher.
+			return allNpcs;
+		}
 
         /// <summary>
         /// Load any data driven quests for this object
         /// </summary>
         public void LoadDataQuests(GamePlayer loader = null)
 		{
-            m_dqRewardQs.Clear(); 
-			 IReadOnlyList<DQRewardQ> cacheSnapshot = DataQuestCache;
+            m_rewardQuestTemplates.Clear();
+			 IReadOnlyList<RewardQuestTemplate> cacheSnapshot = DataQuestCache;
 
 			/*// Check global cache for all quests since StartObject is now JSON
 			if (cacheSnapshot.TryGetValue("global", out var allQuests))
@@ -1064,68 +1289,65 @@ namespace DOL.GS
 			*/
 			foreach (var quest in cacheSnapshot)
 			{
-				TryLoadQuest(this, quest, loader);
+				TryAttachDataQuest(this, quest, loader);
 			}
 
             _isDataQuestsLoaded = true;
-
-			static void TryLoadQuest(GameObject obj, DQRewardQ quest, GamePlayer loader)
-			{
-				// Check if this object matches the StartObject criteria
-				if (quest is BlackthornQuest btQuest && btQuest.CanObjectStartQuest(obj))
-				{
-                    obj.AddDQRewardq(quest);
-
-                    if (obj != null && !quest.Givers.Contains(obj))
-                    {
-                        quest.Givers.Add(obj);
-                    } 
-                }
-				else if (obj is GameNPC npc && BTUtils.DoesNPCMatchStartCriteria(quest.StartCriteria, npc.Name, npc.InternalID, npc.GetType().FullName, npc.CurrentRegionID, quest.ID.ToString()))
-                {
-					//List<DBRewardQuestStep> steps = GameObject.DQRewardStepsCache.Where(a => a.QuestID == quest.ID).ToList();
-					//DQRewardQ dq = new DQRewardQ(quest, steps);
-					
-					//DataQuestManager.Quests.AddOrUpdate(quest.ID, key => dq, (key, existingQuest) => dq);
-					obj.AddDQRewardq(quest);
-
-					if (obj != null && !quest.Givers.Contains(obj))
-					{
-						quest.Givers.Add(obj);
-					}
-					
-
-					if (loader != null && !string.IsNullOrEmpty(quest.LastErrorText))
-						ChatUtil.SendErrorMessage(loader, quest.LastErrorText);
-				} 
-				else
-                {
-
-                    //  Console.WriteLine($"Loading quest nahh");
-
-                }
-			}
-        }
-
-		public void AddDataQuest(DQRewardQ quest)
-		{
-			if (m_dqRewardQs.Contains(quest) == false)
-                m_dqRewardQs.Add(quest);
 		}
 
-		public void RemoveDataQuest(DQRewardQ quest)
+		private static void TryAttachDataQuest(GameObject obj, RewardQuestTemplate questTemplate, GamePlayer loader)
 		{
-			if (m_dqRewardQs.Contains(quest))
-                m_dqRewardQs.Remove(quest);
+			RewardQuestTemplate quest = questTemplate;
+			if (obj is GameNPC npc && BTUtils.DoesNPCMatchStartCriteria(quest.StartCriteria, npc.Name, npc.InternalID, npc.GetType().FullName, npc.CurrentRegionID, quest.ID.ToString()))
+			{
+				obj.AddRewardQuestTemplate(questTemplate);
+
+				if (obj != null && !quest.Givers.Contains(obj))
+				{
+					quest.Givers.Add(obj);
+				}
+
+				if (loader != null && !string.IsNullOrEmpty(quest.LastErrorText))
+					ChatUtil.SendErrorMessage(loader, quest.LastErrorText);
+			}
+		}
+
+		private static void DetachDataQuestFromObjects(RewardQuestTemplate questTemplate)
+		{
+			if (questTemplate == null)
+				return;
+
+			RewardQuestTemplate quest = questTemplate;
+
+			quest.DetachFromNPCs();
+
+			if (quest.Givers == null)
+				return;
+
+			foreach (GameObject giver in quest.Givers)
+				giver?.RemoveRewardQuestTemplate(questTemplate);
+
+			quest.Givers.Clear();
+		}
+
+		public void AddRewardQuestTemplate(RewardQuestTemplate questTemplate)
+		{
+			ArgumentNullException.ThrowIfNull(questTemplate);
+			if (!m_rewardQuestTemplates.Contains(questTemplate))
+                m_rewardQuestTemplates.Add(questTemplate);
+		}
+
+		public void RemoveRewardQuestTemplate(RewardQuestTemplate questTemplate)
+		{
+			if (questTemplate != null)
+                m_rewardQuestTemplates.Remove(questTemplate);
 		}
 
 		/// <summary>
-		/// All the data driven quests for this object
+		/// Shared reward-quest templates this object can offer. Player-owned quest
+		/// progress belongs exclusively in GamePlayer.QuestList.
 		/// </summary>
-		public List<DQRewardQ> RewardQuestList
-		{
-			get { return m_dqRewardQs; }
-		}
+		public IReadOnlyList<RewardQuestTemplate> RewardQuestTemplates => m_rewardQuestTemplates;
 
 		#endregion Quests
 
@@ -1157,10 +1379,10 @@ namespace DOL.GS
 			Notify(GameObjectEvent.Interact, this, new InteractEventArgs(player));
 			player.Notify(GameObjectEvent.InteractWith, player, new InteractWithEventArgs(this, player));
 			 
-            foreach (DQRewardQ q in DQRewardQList)
+            foreach (RewardQuestTemplate questTemplate in RewardQuestTemplates)
             {
                 // Notify all our potential quests of the interaction so we can check for quest offers
-                q.Notify(GameObjectEvent.Interact, this, new InteractEventArgs(player));
+                questTemplate.Notify(GameObjectEvent.Interact, this, new InteractEventArgs(player));
             }
 
             return true;
@@ -1196,14 +1418,14 @@ namespace DOL.GS
 
 		#region ConLevel/DurLevel
 
-		public virtual int GetCharacterConLevel(GameObject compare)
+		public virtual int GetConLevel(GameObject compare)
 		{
-			return ConLevels.GetCharacterConLevel(EffectiveLevel, compare.EffectiveLevel);
+			return CharacterConLevelGrid.GetConLevel(EffectiveLevel, compare.EffectiveLevel);
 		}
 
-		public static int GetCharacterConLevel(int level, int compareLevel)
+		public static int GetConLevel(int level, int compareLevel)
 		{
-			return ConLevels.GetCharacterConLevel(level, compareLevel);
+			return CharacterConLevelGrid.GetConLevel(level, compareLevel);
 		}
 
 		#endregion
@@ -1234,67 +1456,15 @@ namespace DOL.GS
 
 		#region ObjectsInRadius
 
-		private readonly Lock _objectInRadiusCachesLock = new();
-		private readonly Dictionary<eGameObjectType, ObjectsInRadiusCache> _objectsInRadiusCaches = new();
-
-		public void ClearObjectsInRadiusCache()
+		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, int radiusToCheck, bool ignoreCache = false) where T : GameObject, IPooledList<T>
 		{
-			lock (_objectInRadiusCachesLock)
-			{
-				_objectsInRadiusCaches.Clear();
-			}
-		}
+			List<T> result = GameLoop.GetListForTick<T>();
 
-    public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, int radiusToCheck, bool ignoreCache = false) where T : GameObject, IPooledList<T>
-        {
 			if (CurrentRegion == null)
-				return new(); // Should never happen.
-
-			lock (_objectInRadiusCachesLock)
-			{
-				if (!_objectsInRadiusCaches.TryGetValue(objectType, out ObjectsInRadiusCache cache))
-				{
-					cache = new(new List<T>(), 0, 0);
-					_objectsInRadiusCaches[objectType] = cache;
-				}
-
-				if (cache.ExpireTime >= GameLoop.GameLoopTime)
-				{
-					// If the radius being checked is smaller than the cached radius, build a filtered list.
-					if (cache.Radius > radiusToCheck)
-					{
-						List<T> filtered = GameLoop.GetListForTick<T>();
-
-						// While this saves a call to `CurrentRegion.GetInRadius<T>`, it could still be a bit slow.
-						// The alternative would be to sort the cached list by distance and use binary search to find the first object within the radius.
-						// But whether that would be faster or not is debatable, and would depend on how often the cache is hit with a smaller radius.
-						for (int i = 0; i < cache.List.Count; i++)
-						{
-							T obj = (T) cache.List[i];
-
-							if (IsWithinRadius(obj, radiusToCheck))
-								filtered.Add(obj);
-						}
-
-						return filtered;
-					}
-					else if (cache.Radius == radiusToCheck)
-					{
-						List<T> copy = GameLoop.GetListForTick<T>();
-						copy.AddRange((List<T>) cache.List);
-						return copy;
-					}
-				}
-
-				// If the cache is no longer valid or if the radius being checked is bigger than the cached radius, refresh the cache.
-				List<T> cachedList = (List<T>) cache.List;
-				cachedList.Clear();
-				CurrentRegion.GetInRadius(this, objectType, (ushort) radiusToCheck, cachedList);
-				cache.Set(cachedList, radiusToCheck, GameLoop.GameLoopTime + 500);
-				List<T> result = GameLoop.GetListForTick<T>();
-				result.AddRange(cachedList);
 				return result;
-			}
+
+			CurrentRegion.GetInRadius(this, objectType, (ushort) radiusToCheck, result);
+			return result;
 		}
 
 		public List<GamePlayer> GetPlayersInRadius(ushort radiusToCheck, bool ignoreCache = false)
@@ -1317,25 +1487,6 @@ namespace DOL.GS
 			return GetObjectsInRadius<GameDoorBase>(eGameObjectType.DOOR, radiusToCheck);
 		}
 
-		private class ObjectsInRadiusCache
-		{
-			public IList List { get; set; }
-			public int Radius { get; set; }
-			public long ExpireTime { get; set; }
-
-			public ObjectsInRadiusCache(IList list, int radius, long expireTime)
-			{
-				Set(list, radius, expireTime);
-			}
-
-			public void Set(IList list, int radius, long expireTime)
-			{
-				List = list;
-				Radius = radius;
-				ExpireTime = expireTime;
-			}
-		}
-
 		#endregion
 
 		#region Item/Money
@@ -1349,7 +1500,7 @@ namespace DOL.GS
 		public virtual bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
 			/*
-			foreach (DataQuest quest in DataQuestList)
+			foreach (DataQuest quest in RewardQuestTemplates)
 			{
 				quest.Notify(GameLivingEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
 			}*/
@@ -1516,19 +1667,19 @@ namespace DOL.GS
         /// <summary>
         /// A cache of every DBDataQuest object
         /// </summary>
-      //  protected static ILookup<ushort, DBRewardQuest> m_dqRewardQCache = null;
-     //   protected static Dictionary<string, List<DBRewardQuest>> m_dqRewardQCache = null;
+      //  protected static ILookup<ushort, DBRewardQuest> m_rewardQuestCache = null;
+     //   protected static Dictionary<string, List<DBRewardQuest>> m_rewardQuestCache = null;
 
 
         /// <summary>
         /// List of DataQuests available for this object
         /// </summary>
-        protected List<DQRewardQ> m_dqRewardQs = new List<DQRewardQ>();
+		protected List<RewardQuestTemplate> m_rewardQuestTemplates = new();
 
         /// <summary>
         /// Flag to prevent loading quests on every respawn
         /// </summary>
-        protected bool m_isDQRewardQsLoaded = false;
+        protected bool m_isRewardQuestsLoaded = false;
 
         /// <summary>
         /// Fill the data quest cache with all DBDataQuest objects
@@ -1541,46 +1692,18 @@ namespace DOL.GS
         /// Load any data driven quests for this object
         /// </summary>
 
-        public void AddDQRewardq(DQRewardQ quest)
-        {
-            if (!m_dqRewardQs.Contains(quest))
-                m_dqRewardQs.Add(quest);
-        }
-
-        public void RemoveDQRewardQ(DQRewardQ quest)
-        {
-            if (m_dqRewardQs.Contains(quest))
-                m_dqRewardQs.Remove(quest);
-        }
-
-
-        /// <summary>
-        /// All the data driven quests for this object
-        /// </summary>
-        public List<DQRewardQ> DQRewardQList
-        {
-            get { return m_dqRewardQs; }
-        }
-		public int DQRewardQ_ActiveCount
+		public int ActiveRewardQuestTemplateCount
 		{
 			get
 			{
 				int count = 0;
-				foreach (var dq in m_dqRewardQs)
+				foreach (RewardQuestTemplate questTemplate in RewardQuestTemplates)
 				{
-					if (dq.IsActive) count += 1;
+					if (questTemplate.IsActive) count += 1;
 				}
 				return count;
 			}
 		}
-
-        public List<DQRewardQ> DataQuestList
-        {
-            get
-            {
-                return DQRewardQList;
-            }
-        }
 
 		public string ClassType
 		{
@@ -1591,34 +1714,17 @@ namespace DOL.GS
 		}
 
 		public virtual void OnUpdateOrCreateForPlayer() { }
-        
+
 		public virtual void OnZoneChanged(Zone oldZone, Zone newZone) { }
 
-		public virtual bool Chance(RandomDeckEvent deckEvent, int chancePercent)
-		{
-			return Util.Chance(chancePercent);
-		}
+		public virtual IRandomProvider RandomProvider => RandomProviderFactory.GetDefaultRandomProvider();
 
-		public virtual bool Chance(RandomDeckEvent deckEvent, double chancePercent)
+		public void ClearChat(GamePlayer player)
 		{
-			return Util.Chance(chancePercent);
+			GameObject obj = player.TargetObject;
+			player.Out.SendChangeTarget(player);
+			player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_PopupWindow);
+			player.Out.SendChangeTarget(obj);
 		}
-
-		public virtual double GetPseudoDouble(RandomDeckEvent deckEvent)
-		{
-			return Util.RandomDouble();
-		}
-
-		public virtual double GetPseudoDoubleIncl(RandomDeckEvent deckEvent)
-		{
-			return Util.RandomDoubleIncl();
-        }
-        public void ClearChat(GamePlayer player)
-        {
-            GameObject obj = player.TargetObject;
-            player.Out.SendChangeTarget(player);
-            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_PopupWindow);
-            player.Out.SendChangeTarget(obj);
-        }
-    }
+	}
 }

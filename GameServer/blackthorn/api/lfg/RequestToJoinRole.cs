@@ -60,10 +60,8 @@ namespace DOL.GS
                 try
                 {
                     // Get the character data from database
-                    if (log.IsWarnEnabled)
-                        log.WarnFormat("[DBTRACE_CONTEXT] LFG request to join: FindObjectByKey<DbCoreCharacter> for requesting character. account={0} postingId={1} roleId={2} characterId={3}", accountName, dto.PostingId, dto.RoleId, dto.CharacterId);
 
-                    var character = GameServer.Database.FindObjectByKey<DbCoreCharacter>(dto.CharacterId);
+                    var character = BTUtils.GetPlayer(dto.CharacterId);
                     if (character == null)
                     {
                         responseCompletionSource.SetResult(new
@@ -94,10 +92,8 @@ namespace DOL.GS
                         });
                         return;
                     }
-                    if (log.IsWarnEnabled)
-                        log.WarnFormat("[DBTRACE_CONTEXT] LFG request to join: FindObjectByKey<DbCoreCharacter> for posting owner. account={0} postingId={1} characterId={2}", accountName, dto.PostingId, posting.DBPosting.CreatorCharacterId);
 
-                    var postingOwner = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
+                    var postingOwner = BTUtils.GetPlayer(posting.DBPosting.CreatorCharacterId);
                     
                     if (posting.DBPosting.CreatorCharacterId == character.ObjectId || postingOwner == null || postingOwner.AccountName == character.AccountName)
                     {
@@ -353,7 +349,7 @@ namespace DOL.GS
         {
             try
             {
-                var leaderCharacter = GameServer.Database.FindObjectByKey<DbCoreCharacter>(posting.DBPosting.CreatorCharacterId);
+                var leaderCharacter = BTUtils.GetPlayer(posting.DBPosting.CreatorCharacterId);
                 if (leaderCharacter == null) return;
 
                 string message = $"[LFG] {requestor.Name} (L{requestor.Level}) has requested to join your group for the {role.DBRole.Role} role.";

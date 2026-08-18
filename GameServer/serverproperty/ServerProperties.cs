@@ -60,6 +60,19 @@ namespace DOL.GS.ServerProperties
 		public static bool ENABLE_DEBUG;
 
 		/// <summary>
+		/// Enable route-scoped API cost profiling and detailed endpoint rankings.
+		/// </summary>
+		[ServerProperty("system", "api_cost_profiling_enabled", "Collect route-scoped API latency, response size, database, game-service, and error cost statistics", true)]
+		public static bool API_COST_PROFILING_ENABLED;
+
+		/// <summary>
+		/// Enable server-wide database diagnostic aggregation independently of route-scoped API costs.
+		/// API cost profiling still observes database work performed inside profiled API requests.
+		/// </summary>
+		[ServerProperty("system", "database_diagnostics_enabled", "Collect server-wide database operation counters and histograms outside route-scoped API profiling", false)]
+		public static bool DATABASE_DIAGNOSTICS_ENABLED;
+
+		/// <summary>
 		/// Use raw RNG instead of Deck of Cards
 		/// </summary>
 		[ServerProperty("system", "override_deck_rng", "Should we use raw RNG instead of Deck-Of-Cards normalization?", false)]
@@ -303,6 +316,12 @@ namespace DOL.GS.ServerProperties
 		public static bool LOG_INVENTORY;
 
 		/// <summary>
+		/// Log a per-kill XP breakdown for every group member, used to diagnose XP differences within a group
+		/// </summary>
+		[ServerProperty("log", "log_group_xp_audit", "Log a per-kill XP breakdown for every group member (diagnostic, verbose)", false)]
+		public static bool LOG_GROUP_XP_AUDIT;
+
+		/// <summary>
 		/// Enable trade logging in inventory log (log_inventory must be enabled)
 		/// </summary>
 		[ServerProperty("log", "log_inventory_trade", "Enable trade logging in inventory log (log_inventory must be enabled)", true)]
@@ -378,6 +397,19 @@ namespace DOL.GS.ServerProperties
 		public static int LOGIN_QUEUE_STALE_SECONDS;
 
 		/// <summary>
+		/// How long an unexpectedly disconnected player keeps their queue admission spot.
+		/// </summary>
+		[ServerProperty("server", "login_queue_reconnect_reservation_seconds", "How many seconds an unexpectedly disconnected player keeps their queue admission spot.", 300)]
+		public static int LOGIN_QUEUE_RECONNECT_RESERVATION_SECONDS;
+
+		/// <summary>
+		/// Maximum number of launcher/game login handshakes processed concurrently.
+		/// Set to -1 or less to disable login throttling. A value of 0 blocks all login admissions for testing.
+		/// </summary>
+		[ServerProperty("server", "login_queue_concurrent_logins", "Maximum number of launcher/game login handshakes processed concurrently. Set to -1 or less to disable login throttling. A value of 0 blocks all login admissions for testing.", 50)]
+		public static int LOGIN_QUEUE_CONCURRENT_LOGINS;
+
+		/// <summary>
 		/// Enable Discord Webhook?
 		/// </summary>
 		[ServerProperty("server", "Discord_Webhook_Active", "Enable Discord webhook?", false)]
@@ -388,6 +420,16 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("server", "Discord_Webhook_ID", "The id of the webhook", "")]
 		public static string DISCORD_WEBHOOK_ID;
+
+		/// <summary>
+		/// Server-owned webhook used for anti-macro alerts.
+		/// </summary>
+		[ServerProperty(
+			"blackthorn",
+			"anti_macro_discord_webhook_url",
+			"Server-owned Discord webhook URL for anti-macro alerts. Leave empty to disable.",
+			"https://discord.com/api/webhooks/1533862633021640835/XWus94H02kyOjk0oWIONknZcujAwXCrrRTw1YkHgINx0XVT6fxRCa9y23bRI7Oe3kh0_")]
+		public static string ANTI_MACRO_DISCORD_WEBHOOK_URL;
 
 		/// <summary>
 		/// Ticket notifications webhook URL
@@ -449,14 +491,20 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// The first factor in the PVE mob damage equation. Lower hits harder.
 		/// </summary>
-		[ServerProperty("atlas", "pve_mob_damage_f1", "The first factor in the PVE mob damage equation. Lower hits harder.", 3.2)]
+		[ServerProperty("atlas", "pve_mob_damage_f1", "The first factor in the PVE mob damage equation. Lower hits harder.", 2.5)]
 		public static double PVE_MOB_DAMAGE_F1;
 
 		/// <summary>
 		/// The second factor in the PVE mob damage equation. Lower hits harder.
 		/// </summary>
-		[ServerProperty("atlas", "pve_mob_damage_f2", "The second factor in the PVE mob damage equation. Lower hits harder.", 150.0)]
+		[ServerProperty("atlas", "pve_mob_damage_f2", "The second factor in the PVE mob damage equation. Lower hits harder.", 120.0)]
 		public static double PVE_MOB_DAMAGE_F2;
+
+		/// <summary>
+		/// A multiplier applied to PVE mob weapon damage after the level-based damage equation.
+		/// </summary>
+		[ServerProperty("atlas", "pve_mob_damage_multiplier", "Global PVE mob weapon damage multiplier. For example, 1.25 increases damage by 25%.", 1.25)]
+		public static double PVE_MOB_DAMAGE_MULTIPLIER;
 
 		/// <summary>
 		/// Enable integrated serverlistupdate script?
@@ -712,6 +760,15 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("server", "exploration_rare_mob_percentile", "Bottom percentile considered rare", 20)]
 		public static int EXPLORATION_RARE_MOB_PERCENTILE;
+
+		[ServerProperty("exploration", "exploration_legacy_write_enabled", "Write discoveries to the legacy player_explored table. Keep enabled until normalized backfill validation is complete.", true)]
+		public static bool EXPLORATION_LEGACY_WRITE_ENABLED;
+
+		[ServerProperty("exploration", "exploration_normalized_write_enabled", "Write discoveries to the normalized exploration tables. Enable before starting the backfill.", false)]
+		public static bool EXPLORATION_NORMALIZED_WRITE_ENABLED;
+
+		[ServerProperty("exploration", "exploration_normalized_read_enabled", "Read discoveries exclusively from the normalized exploration tables after backfill validation.", false)]
+		public static bool EXPLORATION_NORMALIZED_READ_ENABLED;
         #endregion
 
         #region CHAT
@@ -744,6 +801,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("world", "world_item_decay_time", "How long (milliseconds) will an item dropped on the ground stay in the world.", (uint) 180000)]
 		public static uint WORLD_ITEM_DECAY_TIME;
 
+		[ServerProperty("world", "campfire_duration_minutes", "How many minutes a Tinderbox campfire remains in the world before vanishing.", 10)]
+		public static int CAMPFIRE_DURATION_MINUTES;
+
 		[ServerProperty("world", "world_pickup_distance", "How far before you can no longer pick up an object (loot for example).", 256)]
 		public static int WORLD_PICKUP_DISTANCE;
 
@@ -771,20 +831,29 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("world", "check_los_before_aggro", "Should we perform LoS checks before allowing standard NPCs to aggro from proximity.", true)]
 		public static bool CHECK_LOS_BEFORE_AGGRO;
 
-		[ServerProperty("world", "check_los_before_aggro_fnf", "Should we perform LoS checks before allowing FnF turrets to aggro from proximity. If false, they will attempt to cast behind walls.", true)]
+		[ServerProperty("world", "check_los_before_aggro_fnf", "Should we perform LoS checks before allowing FnF turrets to aggro from proximity. If false, they will attempt to cast behind walls.", false)]
 		public static bool CHECK_LOS_BEFORE_AGGRO_FNF;
 
-		[ServerProperty("world", "check_los_before_npc_ranged_attack", "Should we perform LoS checks before allowing archer NPCs to attack.", true)]
-		public static bool CHECK_LOS_BEFORE_NPC_RANGED_ATTACK;
+		[ServerProperty("world", "check_los_during_npc_ranged_attack", "Should NPCs perform LoS checks during ranged attacks.", false)]
+		public static bool CHECK_LOS_DURING_NPC_RANGED_ATTACK;
 
-		[ServerProperty("world", "check_los_during_ranged_attack_minimum_interval", "The minimum interval (milliseconds) between two LoS checks performed during a ranged attack.", 200)]
+		[ServerProperty("world", "check_los_during_ranged_attack_minimum_interval", "The minimum interval (milliseconds) between two LoS checks performed during a ranged attack. Used by NPCs only.", 200)]
 		public static int CHECK_LOS_DURING_RANGED_ATTACK_MINIMUM_INTERVAL;
 
-		[ServerProperty("world", "check_los_during_cast", "Should we perform LoS checks during spell casts.", true)]
-		public static bool CHECK_LOS_DURING_CAST;
+		[ServerProperty("world", "check_range_at_npc_ranged_attack_end", "Should NPCs check range at the end of a ranged attack.", false)]
+		public static bool CHECK_RANGE_AT_NPC_RANGED_ATTACK_END;
+
+		[ServerProperty("world", "check_los_during_player_cast", "Should players perform LoS checks during spell casts.", true)]
+		public static bool CHECK_LOS_DURING_PLAYER_CAST;
+
+		[ServerProperty("world", "check_los_during_npc_cast", "Should NPCs perform LoS checks during spell casts.", false)]
+		public static bool CHECK_LOS_DURING_NPC_CAST;
 
 		[ServerProperty("world", "check_los_during_cast_minimum_interval", "The minimum interval (milliseconds) between two LoS checks performed during a spell cast.", 200)]
 		public static int CHECK_LOS_DURING_CAST_MINIMUM_INTERVAL;
+
+		[ServerProperty("world", "check_range_at_npc_cast_end", "Should NPCs check range at the end of a spell cast.", false)]
+		public static bool CHECK_RANGE_AT_NPC_CAST_END;
 
 		[ServerProperty("world", "los_check_timeout", "After how long (milliseconds) should a los check timeout. If less than 0, the default ECS timer interval will be used.", 1500)]
 		public static int LOS_CHECK_TIMEOUT;
@@ -937,6 +1006,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("rates", "money_drop", "Money Drop Modifier - Edit this to change the amount of money which is dropped e.g 1.5 is 50% more 2.0 is twice the amount (100%) 0.5 is half the amount (50%)", 1.0)]
 		public static double MONEY_DROP;
+		
+		/// <summary>
+		/// Additional money drop modifier for named monsters
+		/// </summary>
+		[ServerProperty("rates", "named_mob_money_drop_multiplier", "Additional money multiplier applied when a named monster is killed", 10.0)]
+		public static double NAMED_MOB_MONEY_DROP_MULTIPLIER;
 		
 		/// <summary>
 		/// The small chest drop chance
@@ -2079,12 +2154,6 @@ namespace DOL.GS.ServerProperties
 		public static int SUPPLY_PLAYER_CAPACITY_BASE;
 
 		/// <summary>
-		/// Supply per relic bonus percentage
-		/// </summary>
-		[ServerProperty("supply", "relic_bonus_percent", "Generation bonus per relic (%)", 5)]
-		public static int SUPPLY_RELIC_BONUS_PERCENT;
-
-		/// <summary>
 		/// Siege mini ram supply cost (level 0)
 		/// </summary>
 		[ServerProperty("supply", "siege_cost_ram_mini", "Mini ram supply cost", 10)]
@@ -2376,6 +2445,12 @@ namespace DOL.GS.ServerProperties
 		public static int BAF_ADDITIONAL_CHANCE;
 
 		/// <summary>
+		/// Health percentage below which an NPC configured to call for help schedules its call.
+		/// </summary>
+		[ServerProperty("pve", "baf_call_health_percent", "Health percentage below which an NPC with BAF set to Call schedules a call to nearby friends within 10 seconds. Set to 0 to disable calls for help.", 50)]
+		public static int BAF_CALL_HEALTH_PERCENT;
+
+		/// <summary>
 		/// Do BAF mobs attack the player who pulled?
 		/// </summary>
 		[ServerProperty("pve", "baf_mobs_attack_puller", "Do mobs brought by friends only attack the character who pulled them?  If false, mobs attack random players near the puller.", false)]
@@ -2430,6 +2505,12 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("pve", "max_dungeon_camp_bonus", "Max camp bonus, 0.55 = 55%", 0.66)]
 		public static double MAX_DUNGEON_CAMP_BONUS;
+
+		/// <summary>
+		/// Minutes an NPC spawn must remain alive and unkilled before its camp bonus fully resets.
+		/// </summary>
+		[ServerProperty("pve", "camp_rest_minutes", "Minutes an NPC spawn must remain alive and unkilled before its camp bonus fully resets. Also forgives the downlevel camp XP penalty.", 30)]
+		public static int CAMP_REST_MINUTES;
 
 		/// <summary>
 		/// Minimum privilege level to be able to enter Atlantis through teleporters.
@@ -2771,11 +2852,14 @@ namespace DOL.GS.ServerProperties
 
 		#region SPELLS
 
-		/// <summary>
-		/// Spells-related properties
-		/// </summary>
-		[ServerProperty("spells", "spell_interrupt_duration", "", 3000)]
+		[ServerProperty("spells", "hard_interrupt_on_attacked", "Should the interrupt mechanic be replaced with immediate interrupts", true)]
+		public static bool HARD_INTERRUPT_ON_ATTACKED;
+
+		[ServerProperty("spells", "spell_interrupt_duration", "How long does an interrupt last", 3000)]
 		public static int SPELL_INTERRUPT_DURATION;
+
+		[ServerProperty("spells", "spell_self_interrupt_duration", "How long does a self interrupt lasts", 2200)]
+		public static int SPELL_SELF_INTERRUPT_DURATION;
 
 		[ServerProperty("spells", "spell_charm_named_check", "Prevents charm spell to work on Named Mobs, 0 = disable, 1 = enable", 1)]
 		public static int SPELL_CHARM_NAMED_CHECK;
@@ -3200,6 +3284,13 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "game_ip", "game_ip", "178.104.43.161")]
         public static string GAME_IP;
 
+        /// <summary>
+        /// Minimum Blackthorn client patch version allowed to enter RvR zones.
+        /// Set to 0 to disable the client-version gate.
+        /// </summary>
+        [ServerProperty("blackthorn", "minimum_btclient_rvr_version", "Minimum Blackthorn client patch version required to enter RvR. Set to 0 to disable the gate.", 3)]
+        public static int MINIMUM_BTCLIENT_RVR_VERSION;
+
         [ServerProperty("blackthorn", "realm_task_reward_scout_area_mult", "realm_task_reward_scout_area_mult", 0.1)]
         public static double REALM_TASK_REWARD_SCOUT_AREA_MULT;
 
@@ -3231,17 +3322,8 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "realm_task_quest_enabled", "realm_task_enabled", false)]
         public static bool REALM_TASK_ENABLED;
 
-        [ServerProperty("blackthorn", "group_task_quest_enabled_accounts", "GROUP_TASK_QUEST_ENABLED_ACCOUNTS", "geshi;zyfrig;nyn;fen;endoria")]
-        public static string GROUP_TASK_QUEST_ENABLED_ACCOUNTS;
-
-        [ServerProperty("blackthorn", "group_task_quest_enabled", "group_task_quest_enabled", false)]
-        public static bool GROUP_TASK_QUEST_ENABLED;
-
-        [ServerProperty("blackthorn", "group_task_quest_reward_yellows_worth", "group_task_quest_reward_yellows_worth", 10)]
-        public static int GROUP_TASK_QUEST_REWARD_YELLOWS_WORTH;
-
-        [ServerProperty("blackthorn", "GROUP_TASK_QUEST_MOB_COUNT", "How many monsters do groups need to kill?", 16)]
-        public static int GROUP_TASK_QUEST_MOB_COUNT;
+        [ServerProperty("blackthorn", "realm_task_reward_yellows_worth", "realm_task_reward_yellows_worth", 10)]
+        public static int REALM_TASK_REWARD_YELLOWS_WORTH;
 
         [ServerProperty("blackthorn", "enable_item_price_update_script", "ENABLE_ITEM_PRICE_UPDATE_SCRIPT", false)]
         public static bool ENABLE_ITEM_PRICE_UPDATE_SCRIPT;
@@ -3291,6 +3373,12 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "require_verified_recovery_email", "Require accounts to verify a recovery email before entering the realm", true)]
         public static bool REQUIRE_VERIFIED_RECOVERY_EMAIL;
 
+        [ServerProperty("blackthorn", "discourse_connect_secret", "Shared DiscourseConnect secret from the forum SSO settings", "")]
+        public static string DISCOURSE_CONNECT_SECRET;
+
+        [ServerProperty("blackthorn", "discourse_forum_url", "Base URL for the Discourse forum", "https://forum.blackthorn-daoc.com")]
+        public static string DISCOURSE_FORUM_URL;
+
         [ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
         public static string DISCORD_BLACKTHORN_ERRORS_WEBHOOK;
 
@@ -3302,7 +3390,9 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "frontier_participation_gold_reward", "How much gold per tick for Frontier participation", 25)]
         public static int FRONTIER_PARTICIPATION_GOLD_REWARD;
-        
+
+        [ServerProperty("blackthorn", "frontier_participation_yellow_mob_worth", "Number of yellow-con mob kills worth of XP per Frontier participation tick", 5)]
+        public static int FRONTIER_PARTICIPATION_YELLOW_MOB_WORTH;
         [ServerProperty("blackthorn", "frontier_primary_port_threshold", "Number of players required for Frontier to close the primary port", 40)]
         public static int FRONTIER_PRIMARY_PORT_THRESHOLD;
         
@@ -3326,7 +3416,10 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "lord_kill_xp_mob_count", "Number of yellow con mobs worth of XP awarded for lord kills", 40)]
         public static int LORD_KILL_XP_MOB_COUNT;
-        
+
+        [ServerProperty("blackthorn", "lord_thidranki_kill_xp_mob_count", "Number of yellow con mobs worth of XP awarded for Thidranki lord kills", 15)]
+        public static int LORD_THIDRANKI_KILL_XP_MOB_COUNT;
+
         [ServerProperty("blackthorn", "player_xp_value_multiplier", "Value multiplied against base experience value for player kills", 5)]
         public static int PLAYER_XP_VALUE_MULTIPLIER;
 
@@ -3353,9 +3446,18 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "unique_class_xp_bonus", "XP bonus for each unique class in the group", 0.05)]
         public static double UNIQUE_CLASS_XP_BONUS;
-        
-        [ServerProperty("blackthorn", "group_size_xp_bonus", "Group bonus values for different member counts (1,2,3,4,5,6,7,8)", "0.5,0.35,0.20,0.10,0.05,0.025,0.01,0.01")]
-        public static string GROUP_SIZE_XP_BONUS;
+
+        [ServerProperty("blackthorn", "group_size_xp_bonus", "Deprecated legacy group-size XP bonuses. Grouped PvE kills now use group_xp_scaling.", "0,0,0,0,0,0,0,0")]
+        public static double[] GROUP_SIZE_XP_BONUS;
+
+        [ServerProperty("blackthorn", "group_xp_scaling", "Per-player mob XP factors for 1-8 eligible contributors. Defaults to a 9% reduction per grouped player.", "1.0,0.82,0.73,0.64,0.55,0.46,0.37,0.28")]
+        public static double[] GROUP_XP_SCALING;
+
+        [ServerProperty("blackthorn", "solo_xp_bonus", "Post-rate PvE XP bonus for solo players. 20% with xp_rate 1.0 preserves the previous 0.8 rate plus 50% solo bonus.", 0.20)]
+        public static double SOLO_XP_BONUS;
+
+        [ServerProperty("blackthorn", "downlevel_camp_xp_penalty_max", "Maximum XP penalty percent applied to downleveled killers on a fully depleted camp. 0 disables the penalty.", 50)]
+        public static int DOWNLEVEL_CAMP_XP_PENALTY_MAX;
 
         /// <summary>
         /// How many minutes a player's recent group size is remembered after leaving a group.
@@ -3470,6 +3572,19 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "discord_bot_token", "Discord bot token for API access", "")]
         public static string DISCORD_BOT_TOKEN;
 
+        // Server property for Discord patch notes sync
+        [ServerProperty("blackthorn", "discord_patch_notes_enabled", "Enable reading /notes text from Discord", true)]
+        public static bool DISCORD_PATCH_NOTES_ENABLED;
+
+        [ServerProperty("blackthorn", "discord_patch_notes_channel_id", "Discord channel ID to read patch notes from. If empty, the server will look for discord_patch_notes_channel_name in discord_guild_id.", "")]
+        public static string DISCORD_PATCH_NOTES_CHANNEL_ID;
+
+        [ServerProperty("blackthorn", "discord_patch_notes_channel_name", "Discord channel name to read patch notes from when discord_patch_notes_channel_id is empty.", "patch-notes")]
+        public static string DISCORD_PATCH_NOTES_CHANNEL_NAME;
+
+        [ServerProperty("blackthorn", "discord_patch_notes_message_limit", "Number of recent Discord patch note messages to read. Discord allows 1 to 100.", 100)]
+        public static int DISCORD_PATCH_NOTES_MESSAGE_LIMIT;
+
         // Server property for Blackthorn Charplaner Link
         [ServerProperty("blackthorn", "blackthorn_charplaner_link", "Blackthorn Charplaner Link for Discord Command", "https://blackthorn-daoc.com/class")]
         public static string BLACKTHORN_CHARPLANER_LINK;
@@ -3502,7 +3617,20 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "blackthorn_net8.0_link", "Net 8.0 Desktop Runtime Download Link for Launcher Installation for Discord Command", "https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-8.0.16-windows-x64-installer")]
         public static string BLACKTHORN_NET8_DOWNLOAD_LINK;
 
- 
+        // Wiki Links for Discord !wiki Command
+        [ServerProperty("blackthorn", "blackthorn_ui_wiki_link", "Blackthorn UI & Features Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/blackthorn-ui")]
+        public static string BLACKTHORN_UI_WIKI_LINK;
+
+        [ServerProperty("blackthorn", "blackthorn_realm_loyalty_wiki_link", "Realm Loyalty System Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/realm-loyalty")]
+        public static string BLACKTHORN_REALM_LOYALTY_WIKI_LINK;
+
+        [ServerProperty("blackthorn", "blackthorn_crafting_wiki_link", "Crafting & Enhancing Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/crafting-enhancing")]
+        public static string BLACKTHORN_CRAFTING_WIKI_LINK;
+
+        [ServerProperty("blackthorn", "blackthorn_rvr_wiki_link", "RvR Systems & Keep Reforging Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/keep-reforging-resource-collection")]
+        public static string BLACKTHORN_RVR_WIKI_LINK;
+
+
         [ServerProperty("blackthorn", "blackthorn_port_loadtest_wizzies", "Should we teleport the load test wizzies around?", false)]
         public static bool BLACKTHORN_PORT_LOADTEST_WIZZIES;
 
@@ -3522,6 +3650,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "enable_btchat", "Enable BTChat launcher relay features after performance testing.", false)]
         public static bool ENABLE_BTCHAT;
 
+        [ServerProperty("blackthorn", "launcher_debug_logging", "Enable verbose launcher command and SignalR routing debug logging.", false)]
+        public static bool LAUNCHER_DEBUG_LOGGING;
+
         [ServerProperty("blackthorn", "enable_keep_reforge", "Enable Keep Reforge item stat rewriting, local resource gathering, and keep forge orders.", false)]
         public static bool ENABLE_KEEP_REFORGE;
 
@@ -3538,9 +3669,6 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "ra_cooldown_max", "The maximum number of minutes it will take an RA to cooldown, even if the player is offline.", 240)]
         public static int RA_COOLDOWN_MAX;
 
-        // Realmlevel / 10 + 1, so realmlevel 20 = RR3L0
-        [ServerProperty("blackthorn", "old_thid_max_realm_level", "The maximum realm level for the Battleground Old Thidranki.", 20)]
-        public static int Old_Thid_MaxRealmLevel;
         // Number of milliseconds between power regen ticks, out of combat, standing
         [ServerProperty("blackthorn", "power_regen_timer", "Number of milliseconds between power regen ticks, out of combat, standing", (ushort)6000)]
         public static ushort POWER_REGEN_TIMER;
@@ -3549,8 +3677,11 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "power_regen_timer_combat", "Number of milliseconds between power regen ticks, in combat, standing", (ushort)10000)]
         public static ushort POWER_REGEN_TIMER_COMBAT;
 
-        [ServerProperty("blackthorn", "feature_echoes", "are echoes enabled?", true)]
+        [ServerProperty("blackthorn", "feature_echoes", "Enable echo camps and their associated world scans, spawns, and broadcasts.", false)]
         public static bool FEATURE_ECHOES;
+
+        [ServerProperty("blackthorn", "objective_alert_global_cooldown_seconds", "How often should mobs tell the player about quests in the zone.", 30)]
+        public static int OBJECTIVE_ALERT_GLOBAL_COOLDOWN_SECONDS;
 
 
         #region ENHANCEMENT
@@ -3704,16 +3835,7 @@ namespace DOL.GS.ServerProperties
 								serverProp.Category = att.Category;
 								serverProp.Key = att.Key;
 								serverProp.Description = att.Description;
-								if (att.DefaultValue is double)
-								{
-									CultureInfo myCIintl = new CultureInfo("en-US", false);
-									IFormatProvider provider = myCIintl.NumberFormat;
-									serverProp.DefaultValue = ((double)att.DefaultValue).ToString(provider);
-								}
-								else
-								{
-									serverProp.DefaultValue = att.DefaultValue.ToString();
-								}
+								serverProp.DefaultValue = FormatServerPropertyValue(att.DefaultValue, att.Separator);
 								serverProp.Value = serverProp.DefaultValue;
 							}
 							
@@ -3753,11 +3875,8 @@ namespace DOL.GS.ServerProperties
 			{
 				if (field.IsInitOnly && log.IsWarnEnabled)
 					log.WarnFormat("Property {0} is ReadOnly, Value won't be changed - {1} !", key, field.GetValue(null));
-				
-				//we do this because we need "1.0" to be considered double sometimes its "1,0" in other countries
-				CultureInfo myCIintl = new CultureInfo("en-US", false);
-				IFormatProvider provider = myCIintl.NumberFormat;
-				field.SetValue(null, Convert.ChangeType(prop.Value, attrib.DefaultValue.GetType(), provider));
+
+				field.SetValue(null, ConvertPropertyValue(prop.Value, attrib, field));
 			}
 			catch (Exception e)
 			{
@@ -3801,10 +3920,8 @@ namespace DOL.GS.ServerProperties
 
 			try
 			{
-				CultureInfo myCIintl = new CultureInfo("en-US", false);
-				IFormatProvider provider = myCIintl.NumberFormat;
-				object convertedValue = Convert.ChangeType(value, attrib.DefaultValue.GetType(), provider);
-				prop.Value = FormatServerPropertyValue(convertedValue);
+				object convertedValue = ConvertPropertyValue(value, attrib, field);
+				prop.Value = FormatServerPropertyValue(convertedValue, attrib.Separator);
 
 				if (!prop.IsPersisted)
 					GameServer.Database.AddObject(prop);
@@ -3829,7 +3946,74 @@ namespace DOL.GS.ServerProperties
 			}
 		}
 
+		/// <summary>
+		/// Culture used for every property conversion, so that "1.0" is always a
+		/// double regardless of the culture the server happens to run under.
+		/// </summary>
+		private static readonly IFormatProvider PROPERTY_PROVIDER = new CultureInfo("en-US", false).NumberFormat;
+
+		/// <summary>
+		/// Converts a raw (database) property value to the type of the backing field.
+		/// Array fields are supported natively: the stored string is split on the
+		/// attribute separator (a comma unless overriden) and each element is
+		/// converted to the array's element type.
+		/// </summary>
+		private static object ConvertPropertyValue(object value, ServerPropertyAttribute attrib, FieldInfo field)
+		{
+			Type targetType = field.FieldType;
+
+			try
+			{
+				return ConvertToType(value, targetType, attrib.Separator);
+			}
+			catch (Exception)
+			{
+				// Fall back to the legacy behaviour (convert to the default value's type
+				// and let reflection widen it) so that a field/default type mismatch keeps
+				// loading the way it used to.
+				Type defaultType = attrib.DefaultValue?.GetType();
+
+				if (defaultType == null || defaultType == targetType)
+					throw;
+
+				return Convert.ChangeType(value, defaultType, PROPERTY_PROVIDER);
+			}
+		}
+
+		private static object ConvertToType(object value, Type targetType, string separator)
+		{
+			if (targetType.IsInstanceOfType(value))
+				return value;
+
+			if (targetType.IsArray)
+			{
+				Type elementType = targetType.GetElementType();
+				string raw = value == null ? string.Empty : FormatServerPropertyValue(value);
+
+				if (string.IsNullOrWhiteSpace(raw))
+					return Array.CreateInstance(elementType, 0);
+
+				string[] parts = raw.Split([string.IsNullOrEmpty(separator) ? "," : separator], StringSplitOptions.None);
+				Array result = Array.CreateInstance(elementType, parts.Length);
+
+				for (int i = 0; i < parts.Length; i++)
+					result.SetValue(ConvertToType(parts[i].Trim(), elementType, separator), i);
+
+				return result;
+			}
+
+			if (targetType == typeof(string))
+				return value == null ? string.Empty : FormatServerPropertyValue(value);
+
+			return Convert.ChangeType(value, targetType, PROPERTY_PROVIDER);
+		}
+
 		private static string FormatServerPropertyValue(object value)
+		{
+			return FormatServerPropertyValue(value, ",");
+		}
+
+		private static string FormatServerPropertyValue(object value, string separator)
 		{
 			if (value == null)
 			{
@@ -3838,8 +4022,27 @@ namespace DOL.GS.ServerProperties
 
 			if (value is double d)
 			{
-				CultureInfo myCIintl = new CultureInfo("en-US", false);
-				return d.ToString(myCIintl.NumberFormat);
+				return d.ToString(PROPERTY_PROVIDER);
+			}
+
+			if (value is float f)
+			{
+				return f.ToString(PROPERTY_PROVIDER);
+			}
+
+			if (value is string s)
+			{
+				return s;
+			}
+
+			if (value is Array array)
+			{
+				string[] parts = new string[array.Length];
+
+				for (int i = 0; i < array.Length; i++)
+					parts[i] = FormatServerPropertyValue(array.GetValue(i), separator);
+
+				return string.Join(string.IsNullOrEmpty(separator) ? "," : separator, parts);
 			}
 
 			return value.ToString();

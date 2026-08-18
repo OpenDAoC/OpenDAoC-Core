@@ -48,7 +48,7 @@ namespace DOL.GS
 
             eCraftingSkill selectedSkill = player.CraftingPrimarySkill;
             AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(selectedSkill);
-            List<DbInventoryItem> enhancerItems = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(a => GlobalConstants.IsArmor(a.Object_Type) || GlobalConstants.IsWeapon(a.Object_Type)||GlobalConstants.IsInstrument(a.Object_Type)).ToList();
+            List<DbInventoryItem> enhancerItems = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack).Where(AbstractCraftingSkill.IsEnhanceableItemType).ToList();
             EnhancePlayer enhancer = new EnhancePlayer()
             {
                 Name = player.Name,
@@ -74,6 +74,17 @@ namespace DOL.GS
                 });
                 return;
             }
+
+            if (!CharacterModeRules.CanInteract(player, playerToEnhance, true))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Race to 50 characters can only be enhanced by other Race to 50 characters"
+                });
+                return;
+            }
+
             GameInventoryItem item = new GameInventoryItem(dbItem);
 
             TaskCompletionSource<EnhancementPreviewResponse> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);

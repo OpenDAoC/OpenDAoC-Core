@@ -36,9 +36,13 @@ namespace DOL.GS
             if (_playerOwner.IsSalvagingOrRepairing)
             {
                 _playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(_playerOwner.Client.Account.Language, "GamePlayer.Attack.InterruptedCrafting"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                ECSGameTimer craftTimer = _playerOwner.CraftTimer;
                 EnhanceComplete.TryCancelScheduledEnhancement(_playerOwner);
-                _playerOwner.CraftTimer.Stop();
-                _playerOwner.CraftTimer = null;
+                if (craftTimer != null && ReferenceEquals(_playerOwner.CraftTimer, craftTimer))
+                {
+                    craftTimer.Stop();
+                    _playerOwner.CraftTimer = null;
+                }
                 _playerOwner.Out.SendCloseTimerWindow();
             }
 
@@ -70,7 +74,7 @@ namespace DOL.GS
                 if (moving)
                     _playerOwner.Out.SendMessage("You move and interrupt your focus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 else
-                    _playerOwner.Out.SendMessage($"You lose your focus on your spell.", eChatType.CT_SpellExpires, eChatLoc.CL_SystemWindow);
+                    _playerOwner.Out.SendMessage("You lose your focus on your spell.", eChatType.CT_SpellExpires, eChatLoc.CL_SystemWindow);
             }
             else if (moving)
                 _playerOwner.Out.SendMessage(LanguageMgr.GetTranslation(_playerOwner.Client, "SpellHandler.CasterMove"), eChatType.CT_Important, eChatLoc.CL_SystemWindow);

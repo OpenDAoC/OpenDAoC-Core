@@ -1,0 +1,62 @@
+{
+    "id":  "hibernia_zone_200_lough_derg_07_a",
+    "name":  "Wolf Path",
+    "category":  "bt_lore",
+    "realm":  3,
+    "storytext":  "Lough wolves press too close to the travelled path.",
+    "summary":  "Lough wolves press too close to the travelled path.",
+    "acceptText":  "Calder asks you to deal with this local threat.",
+    "finishText":  "The danger recedes and the local paths are safe again.",
+    "minLevel":  4,
+    "maxLevel":  12,
+    "recommendedLevel":  7,
+    "moneyReward":  396,
+    "expReward":  0,
+    "repeatable":  false,
+    "startNpcIds":  [
+                        "2f88eb0b-e5db-486b-9e21-2e4ad2b41945"
+                    ],
+    "startNpcNames":  [
+                          "Calder"
+                      ],
+    "metadata":  {
+                     "chain":  "Independent Lough Derg Tales",
+                     "checklistKey":  "hibernia_zone_200_lough_derg_07_a",
+                     "dbAnchors":  "Verified production: Alastriona is Realm=3 DOL.GS.GameNPC in Region 241; lough wolf is Realm=0, level 7, population 30 inside ZoneID 200."
+                 },
+    "steps":  [
+                  {
+                      "stepId":  "hib-200-07-a",
+                      "order":  1,
+                      "type":  "kill_enemies",
+                      "description":  "Drive back three lough wolves hunting beyond measure.",
+                      "targetCount":  3,
+                      "mobName":  "lough wolf",
+                      "triggerResults":  null
+                  },
+                  {
+                      "stepId":  "hibernia-zone-200-07_a-second",
+                      "order":  2,
+                      "type":  "kill_enemies",
+                      "description":  "Disperse three water beetles drawn along the same hunting paths.",
+                      "targetCount":  3,
+                      "mobName":  "water beetle",
+                      "triggerResults":  [
+                                             {
+                                                 "type":  "SendMessage",
+                                                 "data":  "CT_Important",
+                                                 "data2":  "The second pressure breaks as well. Lough Derg gives no answer to a claim made without courtesy."
+                                             }
+                                         ]
+                  }
+              ],
+    "rewardForLevelXp":  18,
+    "optionalRewardItemIds":  [
+                                  "BT_Lugradans_Emberstaff983",
+                                  "BT_Spackits_Thorn419",
+                                  "BT_Eirethorn_Smasher687",
+                                  "BT_Scorching_Glaive116",
+                                  "BT_Eirethorn_Axe558",
+                                  "BT_Soulweave_Cowl453"
+                              ]
+}

@@ -71,7 +71,7 @@ Social.SendMessage.Err.CantMsgYourself:                 You can't message yourse
 Social.SendAdvice.Msg.Channel:				                [ADVICE {0}] {1}: {2}
 Social.ReceiveMessage.Staff.Channel:                                [TEAM] {0}: {1}
 Scripts.Players.Broadcast.Message:			[Broadcast] {0}: {1}
-Scripts.Players.Region.Message:				[Region] {0}: {1}
+Scripts.Players.Region.Message:				[Zone] {0}: {1}
 Scripts.Players.LFG.Message:				[LFG] {0}: {1}
 Scripts.Players.Trade.Message:				[Trade] {0}: {1}
 GamePlayer.Say.YouSay:							You say, "{0}"

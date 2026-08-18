@@ -70,6 +70,42 @@ namespace DOL.GS
             taskCompletionSource.SetResult();
         }
     }
+    [APIRoute(APIMethod.POST, "/cancel-salvage", "Cancel the active salvage")]
+    public class CancelSalvage : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (Player == null) return;
+
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (player, completionSource) = state;
+
+                try
+                {
+                    bool wasSalvaging = player.IsSalvagingOrRepairing;
+                    player.attackComponent.StopSalvagingWhenUnsheathing(player);
+
+                    completionSource.SetResult(new
+                    {
+                        success = true,
+                        cancelled = wasSalvaging
+                    });
+                }
+                catch (Exception e)
+                {
+                    completionSource.SetException(e);
+                }
+            }, (Player, completionSource));
+
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
+        }
+    }
+
     public class SalvageItemsDto
     {
         public List<string> objectIds

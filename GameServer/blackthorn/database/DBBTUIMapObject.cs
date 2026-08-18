@@ -69,7 +69,6 @@ namespace DOL.Database
         {
             GameServer.Database.RegisterDataObject(typeof(DBBTUIMapObject));
 
-            Console.WriteLine("DBBTUIMapObject DB registered!");
         }
 
     }

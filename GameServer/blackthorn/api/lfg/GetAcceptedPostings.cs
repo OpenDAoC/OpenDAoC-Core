@@ -67,8 +67,6 @@ namespace DOL.GS
                 } 
 
                 Dictionary<string, DbCoreCharacter> charactersById = LfgPostingApiMapper.LoadCharactersById(acceptedPostings);
-                if (log.IsWarnEnabled)
-                    log.WarnFormat("[DBTRACE_CONTEXT] LFG accepted postings: resolved characters via batched SelectObjects<DbCoreCharacter>. account={0} postings={1} characters={2}", accountName, acceptedPostings.Count, charactersById.Count);
 
                 // Convert postings to API response format
                 List<object> postingList = new List<object>();

@@ -26,7 +26,8 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (player.CurrentRegion != null)
             {
                 player.CurrentRegion.Notify(RegionEvent.PlayerEnter, player.CurrentRegion, new RegionPlayerEventArgs(player));
-                player.Out.SendPlayerRevive(player);
+                if (player.IsAlive)
+                    player.Out.SendPlayerRevive(player);
             }
 
             player.Out.SendTime();
@@ -63,8 +64,10 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (player.Group != null)
             {
                 player.Group.UpdateGroupWindow();
-                player.Group.UpdateAllToMember(player, true, true);
-                player.Group.UpdateMember(player, true, true);
+                player.Group.UpdateAllToMember(player, true);
+                player.Group.UpdateAllToMemberIcons(player, true);
+                player.Group.UpdateMember(player, true);
+                player.Group.UpdateMemberIcons(player, true);
             }
 
             player.Out.SendPlayerInitFinished(0);
@@ -86,19 +89,29 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (ServerProperties.Properties.ENABLE_DEBUG)
                 player.Out.SendMessage("Server is running in DEBUG mode!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-            if (player.PreviousLoginDate.AddMinutes(ServerProperties.Properties.NEAR_KEEP_RELOG_GRACE_PERIOD) < DateTime.Now)
-                CheckNearbyKeepAndMoveIfUnsafe(player);
+            if ((ePrivLevel) player.Client.Account.PrivLevel < ePrivLevel.GM)
+            {
+                if (player.PreviousLoginDate.AddMinutes(ServerProperties.Properties.NEAR_KEEP_RELOG_GRACE_PERIOD) < DateTime.Now)
+                    CheckNearbyKeepAndMoveIfUnsafe(player);
 
-            if (ServerProperties.Properties.TELEPORT_LOGIN_BG_LEVEL_EXCEEDED)
-                CheckBGLevelCapForPlayerAndMoveIfNecessary(player);
+                if (ServerProperties.Properties.TELEPORT_LOGIN_BG_LEVEL_EXCEEDED)
+                    CheckBGLevelCapForPlayerAndMoveIfNecessary(player);
+            }
 
             //[BT]
-            // Check realm switching timer for RvR zone access
-            if (ServerProperties.Properties.REALM_SWITCHING_ENABLED)
-            {
+            // Check the client patch gate independently of the realm switching timer.
+            bool inBorderKeepSafeArea = player.CurrentZone != null && BorderKeeps.IsInBorderKeepSafeArea(player.CurrentZone.ID, player.Y);
 
+            if (player.CurrentZone?.IsRvR == true && !inBorderKeepSafeArea && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(player))
+            {
+                RealmSwitchingTimer.SendBtClientVersionDeniedMessage(player);
+                player.MoveToBind();
+            }
+            // Check realm switching timer for RvR zone access
+            else if (ServerProperties.Properties.REALM_SWITCHING_ENABLED)
+            {
                 // Check if player is logging into an RvR zone with active timer
-                if (player.CurrentZone?.IsRvR == true && !RealmSwitchingTimer.CanAccessRvR(player))
+                if (player.CurrentZone?.IsRvR == true && !inBorderKeepSafeArea && !RealmSwitchingTimer.CanAccessRvR(player))
                 {
                     double timeLeft = RealmSwitchingTimer.GetTimeLeftOnTimer(player);
                     string message = string.Format(ServerProperties.Properties.REALM_SWITCH_RVR_DENIED_MESSAGE, Math.Ceiling(timeLeft));
@@ -155,18 +168,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                         Log.Debug($"Error in TempPropertiesManager when searching TempProperties to apply: {e}");
                     }
                 }
-            }
-
-            if (updateTempProperties)
-                ShowPatchNotes(player);
-
-            static void ShowPatchNotes(GamePlayer player)
-            {
-                if (player.Client.HasSeenPatchNotes)
-                    return;
-
-                GameServer.Instance.SendPatchNotesWindow(player.Client);
-                player.Client.HasSeenPatchNotes = true;
             }
 
             static void CheckNearbyKeepAndMoveIfUnsafe(GamePlayer player)
@@ -257,6 +258,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                     if (player.Guild.alliance != null && player.GuildRank.AcHear && player.Guild.alliance.DbAlliance.Motd != string.Empty)
                         player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "PlayerInitRequestHandler.AllianceMessage", player.Guild.alliance.DbAlliance.Motd), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                    if (player.GuildRank != null && (player.GuildRank.RankLevel == 0 || player.GuildRank.Invite))
+                    {
+                        var pending = DOL.GS.Scripts.StartDbCache.GetPendingGuildFinderApplications(player.GuildID);
+
+                        if (pending.Count > 0)
+                            player.Out.SendMessage($"Your guild has {pending.Count} pending application{(pending.Count == 1 ? string.Empty : "s")} in the Guild Finder.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    }
                 }
                 catch (Exception ex)
                 {

@@ -322,6 +322,15 @@ namespace DOL.GS
 		{
 			lock(Lock)
 			{
+				if (ItemLock.IsBlocked(m_owner, itemForTrade, "traded"))
+					return false;
+
+				if (CharacterModeRules.IsRaceTo50(Partner) && GamePlayer.IsBuffPotion(itemForTrade))
+				{
+					m_owner.Out.SendMessage("Buff potions cannot be traded to Race to 50 characters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return false;
+				}
+
 				// allow admin and gm account opened windows to trade any item
 				if (this.m_owner.Client.Account.PrivLevel == 1)
 				{

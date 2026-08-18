@@ -31,19 +31,19 @@ namespace DOL.GS
             var yellowToNormalPlayer = new ExperienceTestNpc(level: 40);
 
             long downleveledMobExperience = AbstractServerRules.GetMobExperienceValueForGroupChallenge(
-                downleveledPlayer,
+                downleveledPlayer.LevelToUse,
                 downleveledPlayer,
                 yellowToDownleveledPlayer,
                 out ConColor downleveledConColor);
 
             long normalMobExperience = AbstractServerRules.GetMobExperienceValueForGroupChallenge(
-                normalPlayer,
+                normalPlayer.LevelToUse,
                 normalPlayer,
                 yellowToNormalPlayer,
                 out ConColor normalConColor);
 
-            ClassicAssert.AreEqual(ConColor.YELLOW, downleveledConColor);
-            ClassicAssert.AreEqual(ConColor.YELLOW, normalConColor);
+            ClassicAssert.AreEqual(ConColor.Yellow, downleveledConColor);
+            ClassicAssert.AreEqual(ConColor.Yellow, normalConColor);
             ClassicAssert.AreEqual(normalMobExperience, downleveledMobExperience);
             ClassicAssert.AreNotEqual(yellowToDownleveledPlayer.ExperienceValue, downleveledMobExperience);
         }
@@ -57,6 +57,51 @@ namespace DOL.GS
             ClassicAssert.IsFalse(AbstractServerRules.UsesBolsteredFallbackProtection(downleveledPlayer));
         }
 
+        [Test]
+        public void ActiveDownlevelRequiresTemporaryLevelBelowRealLevel()
+        {
+            var downleveledPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.DownLevel, levelToUse: 20);
+            var normalPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.None, levelToUse: 40);
+            var staleDownlevelPlayer = new ExperienceTestPlayer(realLevel: 40, bolsterType: EBolsterType.DownLevel, levelToUse: 40);
+
+            ClassicAssert.IsTrue(downleveledPlayer.IsActivelyDownleveled);
+            ClassicAssert.IsFalse(normalPlayer.IsActivelyDownleveled);
+            ClassicAssert.IsFalse(staleDownlevelPlayer.IsActivelyDownleveled);
+        }
+
+        [Test]
+        public void CampPenaltyIsZeroOnAFreshSpawn()
+        {
+            ClassicAssert.AreEqual(0, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 1.0, maxPenaltyPercent: 50));
+        }
+
+        [Test]
+        public void CampPenaltyIsOnePercentOnARestedCamp()
+        {
+            ClassicAssert.AreEqual(1, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: true, campBonus: 0.0, maxPenaltyPercent: 50));
+        }
+
+        [Test]
+        public void CampPenaltyReachesMaximumOnADepletedCamp()
+        {
+            ClassicAssert.AreEqual(50, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 0.0, maxPenaltyPercent: 50));
+            ClassicAssert.AreEqual(50, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: -0.5, maxPenaltyPercent: 50));
+        }
+
+        [Test]
+        public void CampPenaltyScalesLinearlyWithCampFreshness()
+        {
+            ClassicAssert.AreEqual(25, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 0.5, maxPenaltyPercent: 50));
+            ClassicAssert.AreEqual(10, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 0.8, maxPenaltyPercent: 50));
+            ClassicAssert.AreEqual(0, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 1.5, maxPenaltyPercent: 50));
+        }
+
+        [Test]
+        public void CampPenaltyIsDisabledWhenMaximumIsZero()
+        {
+            ClassicAssert.AreEqual(0, NpcKillRewardProcessor.GetCampPenaltyPercent(campRested: false, campBonus: 0.0, maxPenaltyPercent: 0));
+        }
+
         private sealed class ExperienceTestPlayer : GamePlayer
         {
             private readonly EBolsterType _bolsterType;
@@ -68,6 +113,7 @@ namespace DOL.GS
                 _bolsterType = bolsterType;
                 _levelToUse = levelToUse;
                 Level = realLevel;
+                DownLevelTo = bolsterType is EBolsterType.DownLevel ? levelToUse : (byte)0;
                 Name = $"Level {realLevel} {bolsterType}";
             }
 

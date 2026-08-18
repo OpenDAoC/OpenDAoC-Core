@@ -140,16 +140,19 @@ namespace DOL.GS.ServerRules
 
 		public override bool IsAllowedToGroup(GamePlayer source, GamePlayer target, bool quiet)
 		{			
-			return true;
+			return CharacterModeRules.CanInteract(source, target, quiet);
 		}
 
 		public override bool IsAllowedToJoinGuild(GamePlayer source, Guild guild)
 		{
-			return true;
+			return CharacterModeRules.CanUseGuildSystems(source);
 		}
 
 		public override bool IsAllowedToTrade(GameLiving source, GameLiving target, bool quiet)
 		{
+			if (source is GamePlayer sourcePlayer && target is GamePlayer targetPlayer)
+				return CharacterModeRules.CanInteract(sourcePlayer, targetPlayer, quiet);
+
 			return true;
 		}
 

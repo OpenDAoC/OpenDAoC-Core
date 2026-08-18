@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.ServerProperties;
@@ -6,78 +7,172 @@ namespace DOL.GS
 {
     public static class KeepSupplyStorage
     {
-        // Returns current supplies stored in keep
-        public static int GetSupplies(AbstractGameKeep keep)
+        private static readonly object CacheLock = new();
+        private static readonly Dictionary<int, StorageEntry> StorageByKeepID = new();
+        private static bool _initialized;
+
+        internal static void Reset()
         {
-            var storage = LoadOrCreateKeepSupplyStorage(keep.DBKeep.KeepID);
-            return storage.CurrentSupplies;
+            lock (CacheLock)
+            {
+                StorageByKeepID.Clear();
+                _initialized = false;
+            }
         }
 
-        // Returns max capacity: base + (per_level * level)
+        public static void Initialize()
+        {
+            lock (CacheLock)
+            {
+                if (_initialized)
+                    return;
+
+                List<DbKeepSupplyStorage> storages = GameServer.Database.SelectAllObjects<DbKeepSupplyStorage>();
+                foreach (DbKeepSupplyStorage storage in storages)
+                {
+                    StorageByKeepID[storage.KeepID] = new StorageEntry(storage.CurrentSupplies, storage.CurrentSupplies, true);
+                }
+
+                _initialized = true;
+            }
+        }
+
+        // Returns current supplies stored in keep.
+        public static int GetSupplies(AbstractGameKeep keep)
+        {
+            StorageEntry storage = GetOrCreateStorage(keep.DBKeep.KeepID, out bool created);
+            if (created)
+                QueuePersistence(keep.DBKeep.KeepID, storage);
+
+            lock (CacheLock)
+                return storage.CurrentSupplies;
+        }
+
+        // Returns max capacity: base + (per_level * level).
         public static int GetCapacity(AbstractGameKeep keep)
         {
             return Properties.SUPPLY_KEEP_CAPACITY_BASE +
                    (Properties.SUPPLY_KEEP_CAPACITY_PER_LEVEL * keep.Level);
         }
 
-        // Adds supplies up to capacity, returns true if all added
+        // Adds supplies up to capacity, returns true if all added.
         public static bool AddSupplies(AbstractGameKeep keep, int amount)
         {
-            if (amount <= 0) return true;
+            if (amount <= 0)
+                return true;
 
-            var storage = LoadOrCreateKeepSupplyStorage(keep.DBKeep.KeepID);
+            int keepID = keep.DBKeep.KeepID;
+            StorageEntry storage = GetOrCreateStorage(keepID, out bool created);
             int capacity = GetCapacity(keep);
-            int newAmount = System.Math.Min(storage.CurrentSupplies + amount, capacity);
+            bool changed;
 
-            storage.CurrentSupplies = newAmount;
-            SaveKeepSupplyStorage(storage);
+            lock (CacheLock)
+            {
+                int newAmount = System.Math.Min(storage.CurrentSupplies + amount, capacity);
+                changed = created || newAmount != storage.CurrentSupplies;
+                if (newAmount != storage.CurrentSupplies)
+                    storage.CurrentSupplies = newAmount;
+            }
 
-            return newAmount == storage.CurrentSupplies - amount + amount;
-        }
+            if (changed)
+                QueuePersistence(keepID, storage);
 
-        // Removes supplies if available, returns true if successful
-        public static bool RemoveSupplies(AbstractGameKeep keep, int amount)
-        {
-            if (amount <= 0) return true;
-
-            var storage = LoadOrCreateKeepSupplyStorage(keep.DBKeep.KeepID);
-
-            if (storage.CurrentSupplies < amount)
-                return false;
-
-            storage.CurrentSupplies -= amount;
-            SaveKeepSupplyStorage(storage);
+            // Preserve the existing return behavior. The previous expression always returned true.
             return true;
         }
 
-        // Loads keep supply storage from database
-        private static DbKeepSupplyStorage LoadKeepSupplyStorage(int keepId)
+        // Removes supplies if available, returns true if successful.
+        public static bool RemoveSupplies(AbstractGameKeep keep, int amount)
         {
-            return GameServer.Database.SelectObject<DbKeepSupplyStorage>(DB.Column("KeepID").IsEqualTo(keepId));
-        }
+            if (amount <= 0)
+                return true;
 
-        // Loads existing or creates new keep supply storage
-        private static DbKeepSupplyStorage LoadOrCreateKeepSupplyStorage(int keepId)
-        {
-            var storage = LoadKeepSupplyStorage(keepId);
+            int keepID = keep.DBKeep.KeepID;
+            StorageEntry storage = GetOrCreateStorage(keepID, out bool created);
+            bool removed = false;
 
-            if (storage == null)
+            lock (CacheLock)
             {
-                storage = new DbKeepSupplyStorage
+                if (storage.CurrentSupplies >= amount)
                 {
-                    KeepID = keepId,
-                    CurrentSupplies = 0
-                };
-                GameServer.Database.AddObject(storage);
+                    storage.CurrentSupplies -= amount;
+                    removed = true;
+                }
             }
 
-            return storage;
+            if (created || removed)
+                QueuePersistence(keepID, storage);
+
+            return removed;
         }
 
-        // Saves keep supply storage to database
-        private static void SaveKeepSupplyStorage(DbKeepSupplyStorage storage)
+        internal static void MarkPersisted(int keepID, int persistedSupplies)
         {
-            GameServer.Database.SaveObject(storage);
+            lock (CacheLock)
+            {
+                if (StorageByKeepID.TryGetValue(keepID, out StorageEntry storage))
+                {
+                    storage.IsPersisted = true;
+                    storage.PersistedSupplies = persistedSupplies;
+                }
+            }
+        }
+
+        private static StorageEntry GetOrCreateStorage(int keepID, out bool created)
+        {
+            EnsureInitialized();
+
+            lock (CacheLock)
+            {
+                if (StorageByKeepID.TryGetValue(keepID, out StorageEntry storage))
+                {
+                    created = false;
+                    return storage;
+                }
+
+                storage = new StorageEntry(0, 0, false);
+                StorageByKeepID[keepID] = storage;
+                created = true;
+                return storage;
+            }
+        }
+
+        private static void EnsureInitialized()
+        {
+            if (_initialized)
+                return;
+
+            Initialize();
+        }
+
+        private static void QueuePersistence(int keepID, StorageEntry storage)
+        {
+            int currentSupplies;
+            int persistedSupplies;
+            bool isPersisted;
+
+            lock (CacheLock)
+            {
+                currentSupplies = storage.CurrentSupplies;
+                persistedSupplies = storage.PersistedSupplies;
+                isPersisted = storage.IsPersisted;
+            }
+
+            SupplyCampService.Instance.QueueKeepStoragePersistence(keepID, currentSupplies, persistedSupplies, !isPersisted);
+        }
+
+        private sealed class StorageEntry
+        {
+            public int CurrentSupplies;
+            public int PersistedSupplies;
+            public bool IsPersisted;
+
+            public StorageEntry(int currentSupplies, int persistedSupplies, bool isPersisted)
+            {
+                CurrentSupplies = currentSupplies;
+                PersistedSupplies = persistedSupplies;
+                IsPersisted = isPersisted;
+            }
         }
     }
 }

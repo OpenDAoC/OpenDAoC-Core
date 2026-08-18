@@ -215,7 +215,7 @@ namespace DOL.GS
                 return;
 
             // Only track XP for green mobs and higher (con level -2 and above)
-            int conLevel = player.GetCharacterConLevel(killedLiving);
+            int conLevel = player.GetConLevel(killedLiving);
             if (conLevel < -2)
                 return;
 
@@ -254,7 +254,7 @@ namespace DOL.GS
         /// </summary>
         private static double CalculateQualityAssessmentXP(BTPlayer player, GameLiving killedLiving)
         {
-            int conLevel = player.GetCharacterConLevel(killedLiving);
+            int conLevel = player.GetConLevel(killedLiving);
             if (killedLiving is GamePlayer p)
             {
                 return 5.0; //very high xp for killing players
@@ -268,7 +268,7 @@ namespace DOL.GS
             long npcExperienceValue = killedLiving.ExperienceValue;
             if (player.Bolstered)
             {
-                int newLevel = ConLevels.GetLevelFromCharacterConLevel(player.LevelToUse, conLevel);
+                int newLevel = CharacterConLevelGrid.GetLevelFromCharacterConLevel(player.LevelToUse, conLevel);
                 npcExperienceValue = player.GetExperienceValueForLevel(newLevel);
             }
             
@@ -355,8 +355,8 @@ namespace DOL.GS
                 return;
 
             // Items that are red or purple to the player should not gain QA experience.
-            ConColor itemConColor = ItemConColorGrid.GetItemConColor(player.Level, item.Level);
-            if (itemConColor >= ConColor.RED)
+            ConColor itemConColor = ItemConLevelGrid.GetConColor(ItemConLevelGrid.GetConLevel(player.Level, item.Level));
+            if (itemConColor >= ConColor.Red)
                 return;
 
             bool awardAsPrimary = itemData.BaseEnhancementType > 0 || !HasSpecialEffectEnhancement(itemData);
@@ -904,12 +904,21 @@ namespace DOL.GS
             if (!string.IsNullOrEmpty(itemData.SpellcraftEnhancedBy))
                 playersToReward.Add(itemData.SpellcraftEnhancedBy);
 
-            if (!string.IsNullOrEmpty(itemData.AccountEnhancedBy))
-                AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountEnhancedBy, player.AccountName, (byte)player.Realm);
-            if (!string.IsNullOrEmpty(itemData.AccountAlchemyEnhancedBy))
-                AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountAlchemyEnhancedBy, player.AccountName, (byte)player.Realm);
-            if (!string.IsNullOrEmpty(itemData.AccountSpellcraftEnhancedBy))
-                AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountSpellcraftEnhancedBy, player.AccountName, (byte)player.Realm);
+            if (CharacterModeRules.IsRaceTo50(player))
+            {
+                playersToReward.Clear();
+                playersToReward.Add(player.Name);
+            }
+
+            if (CharacterModeRules.CanUseSharedCrafting(player, true))
+            {
+                if (!string.IsNullOrEmpty(itemData.AccountEnhancedBy))
+                    AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountEnhancedBy, player.AccountName, (byte)player.Realm);
+                if (!string.IsNullOrEmpty(itemData.AccountAlchemyEnhancedBy))
+                    AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountAlchemyEnhancedBy, player.AccountName, (byte)player.Realm);
+                if (!string.IsNullOrEmpty(itemData.AccountSpellcraftEnhancedBy))
+                    AccountAssistanceCraftingManager.Instance.RecordAssistance(itemData.AccountSpellcraftEnhancedBy, player.AccountName, (byte)player.Realm);
+            }
 
             // Award XP to each unique player
             foreach (string playerName in playersToReward)
@@ -987,7 +996,6 @@ namespace DOL.GS
             }
 
             DarknessFallsSealEnhancementService.MarkBonusRewardsClaimed(item);
-            DarknessFallsSealEnhancementService.ApplyVisuals(player, item);
             player.Out.SendMessage($"{item.Name} drinks in the power of Darkness Falls. Its quality assessment rewards have been doubled.",
                 eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }

@@ -12,9 +12,9 @@ namespace DOL.Database
         private DataObject _snapshot;
         private bool _allowAdd = true;
         private bool _allowDelete = true;
-        private DateTime _lastTimeRowUpdated;
         private string _objectId;
         private int? _cachedHash;
+        private bool _isDatabaseWriteProtected;
 
         public virtual bool UsesPreCaching => AttributeUtil.GetPreCachedFlag(GetType());
 
@@ -23,6 +23,13 @@ namespace DOL.Database
 
         [Browsable(false)]
         public bool IsPersisted { get; set; }
+
+        /// <summary>
+        /// Gets whether this object is prohibited from being added, saved, or deleted through the database.
+        /// Objects loaded without relations are write-protected because they are only partially hydrated.
+        /// </summary>
+        [Browsable(false)]
+        public bool IsDatabaseWriteProtected => _isDatabaseWriteProtected;
 
         [Browsable(false)]
         public virtual bool AllowAdd
@@ -56,11 +63,7 @@ namespace DOL.Database
         public virtual bool IsDeleted { get; set; }
 
         [DataElement(AllowDbNull = false, Index = false)]
-        public DateTime LastTimeRowUpdated
-        {
-            get => Dirty ? DateTime.UtcNow : _lastTimeRowUpdated;
-            set => _lastTimeRowUpdated = value;
-        }
+        public DateTime LastTimeRowUpdated { get; set; }
 
         protected DataObject()
         {
@@ -73,40 +76,55 @@ namespace DOL.Database
 
         public void TakeSnapshot()
         {
-            // Called when an object as been created and its properties initialized.
+            // Called when an object has been created and its properties initialized.
             // Creates a copy of itself to be able to keep track of dirty properties.
             _snapshot = (DataObject) MemberwiseClone();
+            _snapshot._snapshot = null;
             _snapshot.Dirty = false;
+        }
+
+        internal void ProtectFromDatabaseWrites()
+        {
+            _isDatabaseWriteProtected = true;
+        }
+
+        internal DataObject CreateDatabaseWriteProtectedCopy()
+        {
+            var obj = (DataObject) MemberwiseClone();
+            obj._snapshot = null;
+            obj.Dirty = false;
+            obj.ProtectFromDatabaseWrites();
+            obj.TakeSnapshot();
+            return obj;
         }
 
         public List<ElementBinding> GetDirtyBindings(DataTableHandler tableHandler)
         {
             // If there's no snapshot, we can't know what changed.
             if (_snapshot == null)
-                return tableHandler.FieldElementBindings.Where(Predicate).ToList();
+            {
+                LastTimeRowUpdated = DateTime.UtcNow;
+                return tableHandler.UpdateElementBindings.ToList();
+            }
 
             List<ElementBinding> dirtyBindings = new();
 
-            // Iterate through all columns that can be part of an UPDATE statement.
-            foreach (ElementBinding binding in tableHandler.FieldElementBindings.Where(bind => bind.PrimaryKey == null && bind.ReadOnly == null))
+            foreach (ElementBinding binding in tableHandler.UpdateElementBindings)
             {
-                if (!Predicate(binding))
-                    continue;
-
                 object currentValue = binding.GetValue(this);
                 object originalValue = binding.GetValue(_snapshot);
 
-                // If the values are not equal, this property is dirty.
                 if (!Equals(currentValue, originalValue))
                     dirtyBindings.Add(binding);
             }
 
-            return dirtyBindings;
-
-            static bool Predicate(ElementBinding binding)
+            if (dirtyBindings.Count > 0 && tableHandler.LastUpdatedBinding != null)
             {
-                return binding.PrimaryKey == null && binding.ReadOnly == null;
+                LastTimeRowUpdated = DateTime.UtcNow;
+                dirtyBindings.Add(tableHandler.LastUpdatedBinding);
             }
+
+            return dirtyBindings;
         }
 
         public object Clone()

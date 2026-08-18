@@ -7,6 +7,7 @@ using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
+using DOL.GS.Services;
 using DOL.GS.Spells;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
@@ -84,6 +85,36 @@ namespace DOL.GS
         }
     }
 
+    internal static class PatternApplicationPreflight
+    {
+        internal static bool RequiresEmptyBackpackSlot(BlackthornPattern pattern, DbInventoryItem targetItem)
+        {
+            if (pattern == null || targetItem == null)
+                return false;
+
+            if (pattern is BlackthornPattern_Skin or BlackthornPattern_Glow)
+                return !PatternInventoryHelper.IsEquippedItem(targetItem);
+
+            return pattern.Id_nb?.Contains("ethereal", StringComparison.OrdinalIgnoreCase) != true;
+        }
+
+        internal static bool CanApply(GamePlayer player, BlackthornPattern pattern, DbInventoryItem targetItem, out string failureCode, out string failureReason)
+        {
+            failureCode = null;
+            failureReason = null;
+
+            if (!RequiresEmptyBackpackSlot(pattern, targetItem))
+                return true;
+
+            if (player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack) != eInventorySlot.Invalid)
+                return true;
+
+            failureCode = "inventory_full";
+            failureReason = "You need one empty backpack slot to apply this pattern.";
+            return false;
+        }
+    }
+
     [APIRoute(APIMethod.POST, "/patterns/preview", "Preview pattern-compatible items")]
     public class PatternPreviewRoute : InGameRouteHandler
     {
@@ -113,13 +144,90 @@ namespace DOL.GS
             if (pattern is BlackthornPattern_Amplification)
             {
                 Spell patternSpell = SkillBase.GetSpellByID(pattern.SpellID);
+                bool isRare = pattern.Name?.Contains("rare", StringComparison.OrdinalIgnoreCase) == true;
                 if (patternSpell != null)
-                    return $"Improves a matching {patternSpell.SpellType} proc or charge on a compatible item.";
+                {
+                    return isRare
+                        ? $"Improves a matching {patternSpell.SpellType} proc or charge by at least +1 value, with a chance at +2 or +3 value and a one-time proc/charge bonus."
+                        : $"Improves a matching {patternSpell.SpellType} proc or charge by +1 value, up to one tier from that item's original value.";
+                }
 
                 return "Improves a matching proc or charge on a compatible item.";
             }
 
             return "Applies this pattern's modification to a compatible item.";
+        }
+
+        private static string GetUpgradePreviewDescription(BlackthornPattern pattern, DbInventoryItem selectedTarget)
+        {
+            if (pattern is not BlackthornPattern_Amplification || selectedTarget == null)
+                return null;
+
+            Spell patternSpell = SkillBase.GetSpellByID(pattern.SpellID);
+            if (patternSpell == null || !pattern.CanApplyToItem(selectedTarget, out _))
+                return null;
+
+            bool isRare = pattern.Name?.Contains("rare", StringComparison.OrdinalIgnoreCase) == true;
+            Spell procSpell = selectedTarget.ProcSpellID != 0 ? SkillBase.GetSpellByID(selectedTarget.ProcSpellID) : null;
+            Spell chargeSpell = selectedTarget.SpellID != 0 && selectedTarget.MaxCharges > 0 ? SkillBase.GetSpellByID(selectedTarget.SpellID) : null;
+            List<string> parts = new List<string>();
+
+            AddAmplificationPreviewPart(parts, selectedTarget, BlackthornPatternHelper.AmplificationEffectSlot.Proc, "Proc", procSpell, patternSpell.SpellType, isRare);
+            AddAmplificationPreviewPart(parts, selectedTarget, BlackthornPatternHelper.AmplificationEffectSlot.Charge, "Charge", chargeSpell, patternSpell.SpellType, isRare);
+
+            if (isRare && procSpell?.SpellType == patternSpell.SpellType && !BlackthornPatternHelper.HasRareAmplificationProcChanceBonus(selectedTarget))
+            {
+                byte oldProcChance = selectedTarget.ProcChance > 0 ? selectedTarget.ProcChance : (byte)10;
+                byte newProcChance = BlackthornPatternHelper.GetRareAmplificationProcChance(selectedTarget.ProcChance);
+                parts.Add($"proc chance {oldProcChance}% -> {newProcChance}%");
+            }
+
+            if (isRare && chargeSpell?.SpellType == patternSpell.SpellType && !BlackthornPatternHelper.HasRareAmplificationChargeBonus(selectedTarget))
+            {
+                int newMaxCharges = BlackthornPatternHelper.GetRareAmplificationMaxCharges(selectedTarget.MaxCharges);
+                parts.Add($"charges {selectedTarget.MaxCharges} -> {newMaxCharges}");
+            }
+
+            return parts.Count > 0
+                ? $"Selected item: {string.Join("; ", parts)}."
+                : null;
+        }
+
+        private static void AddAmplificationPreviewPart(
+            List<string> parts,
+            DbInventoryItem selectedTarget,
+            BlackthornPatternHelper.AmplificationEffectSlot slot,
+            string effectName,
+            Spell spell,
+            eSpellType patternSpellType,
+            bool isRare)
+        {
+            if (spell == null || spell.SpellType != patternSpellType)
+                return;
+
+            if (!BlackthornPatternHelper.TryGetAmplificationPreviewValues(
+                    selectedTarget,
+                    slot,
+                    spell,
+                    isRare,
+                    out double currentValue,
+                    out double guaranteedValue,
+                    out double rarePlusTwoValue,
+                    out double rarePlusThreeValue))
+            {
+                return;
+            }
+
+            string valueText = $"{effectName.ToLowerInvariant()} value {BlackthornPatternHelper.FormatAmplificationValue(currentValue)} -> {BlackthornPatternHelper.FormatAmplificationValue(guaranteedValue)}";
+            List<string> luckyValues = new List<string>();
+            if (rarePlusTwoValue > 0)
+                luckyValues.Add($"25%: {BlackthornPatternHelper.FormatAmplificationValue(rarePlusTwoValue)}");
+            if (rarePlusThreeValue > 0)
+                luckyValues.Add($"10%: {BlackthornPatternHelper.FormatAmplificationValue(rarePlusThreeValue)}");
+            if (luckyValues.Count > 0)
+                valueText += $" ({string.Join(", ", luckyValues)})";
+
+            parts.Add(valueText);
         }
 
         private static bool IsAllowedSkinRarity(string patternName, int vendorPrice)
@@ -148,44 +256,22 @@ namespace DOL.GS
                 && item.Object_Type != (int)eObjectType.Instrument;
         }
 
-        private static bool IsOneHandedWeaponSkinTarget(DbInventoryItem item)
+        private static bool SkinOptionMatchesTarget(DbSkinVendorItem option, DbInventoryItem targetItem)
         {
-            if (item == null)
+            if (option == null || targetItem == null)
                 return false;
 
-            bool isWeapon = item.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
-            bool isTwoHanded = item.Item_Type == (int)eInventorySlot.TwoHandWeapon && item.Object_Type != (int)eObjectType.Staff;
-            bool isRanged = item.Item_Type == (int)eInventorySlot.DistanceWeapon;
-            bool isShield = item.Object_Type == (int)eObjectType.Shield;
-            bool isStaff = item.Object_Type == (int)eObjectType.Staff;
+            // Shortbows have no eObjectType.Fired entries in the skin catalog. Use the
+            // realm-specific bow entries, matching the fallback used by the reskin vendor.
+            if (targetItem.Item_Type == (int)eInventorySlot.DistanceWeapon
+                && targetItem.Object_Type == (int)eObjectType.Fired)
+            {
+                return option.ObjectType is (int)eObjectType.Longbow
+                    or (int)eObjectType.RecurveBow
+                    or (int)eObjectType.CompositeBow;
+            }
 
-            return isWeapon && !isTwoHanded && !isRanged && !isShield && !isStaff;
-        }
-
-        private static bool IsTwoHandedWeaponSkinTarget(DbInventoryItem item)
-        {
-            if (item == null)
-                return false;
-
-            bool isWeapon = item.Object_Type is >= (int)eObjectType._FirstWeapon and <= (int)eObjectType._LastWeapon;
-            bool isStaff = item.Object_Type == (int)eObjectType.Staff;
-
-            return isWeapon
-                && !isStaff
-                && item.Item_Type == (int)eInventorySlot.TwoHandWeapon;
-        }
-
-        private static bool IsShieldSkinTarget(DbInventoryItem item)
-        {
-            return item?.Object_Type == (int)eObjectType.Shield;
-        }
-
-        private static bool SkinOptionMatchesPatternTarget(DbSkinVendorItem option, BlackthornPattern_Skin pattern, DbInventoryItem targetItem)
-        {
-            if (IsOneHandedWeaponSkinTarget(targetItem) || IsTwoHandedWeaponSkinTarget(targetItem) || IsShieldSkinTarget(targetItem))
-                return option.ObjectType == targetItem.Object_Type;
-
-            return option.ObjectType == pattern.Object_Type;
+            return option.ObjectType == targetItem.Object_Type;
         }
 
         internal static List<DbSkinVendorItem> GetSkinOptions(GamePlayer player, BlackthornPattern_Skin pattern, DbInventoryItem targetItem)
@@ -209,7 +295,7 @@ namespace DOL.GS
                 .createVendorItems()
                 .Where(option => option.Price != 2500 && option.Price != 7)
                 .Where(option => IsAllowedSkinRarity(pattern.Name, option.Price))
-                .Where(option => SkinOptionMatchesPatternTarget(option, pattern, targetItem))
+                .Where(option => SkinOptionMatchesTarget(option, targetItem))
                 .Where(option => targetItem.Item_Type is Slot.RIGHTHAND or Slot.LEFTHAND
                     ? option.ItemType == targetItem.Item_Type || option.ItemType == Slot.RIGHTHAND
                     : option.ItemType == targetItem.Item_Type)
@@ -512,6 +598,12 @@ namespace DOL.GS
                     ? GetGlowOptions(glowPattern, selectedTarget)
                     : null;
 
+                bool compatible = selectedTarget != null && pattern.CanApplyToItem(selectedTarget, out _);
+                string applicationFailureCode = null;
+                string applicationFailureReason = null;
+                bool applicationReady = compatible
+                    && PatternApplicationPreflight.CanApply(player, pattern, selectedTarget, out applicationFailureCode, out applicationFailureReason);
+
                 responseCompletionSource.SetResult(new
                 {
                     success = true,
@@ -520,10 +612,13 @@ namespace DOL.GS
                         slot = pattern.SlotPosition
                     },
                     effectDescription = GetEffectDescription(pattern),
+                    upgradePreviewDescription = GetUpgradePreviewDescription(pattern, selectedTarget),
                     compatibilityDescription = pattern.GetCompatibilityDescription(),
-                    successChance = selectedTarget != null && pattern.CanApplyToItem(selectedTarget, out _)
-                        ? pattern.GetSuccessChance(selectedTarget)
-                        : 100,
+                    compatible,
+                    applicationReady,
+                    applicationFailureCode,
+                    applicationFailureReason,
+                    requiresEmptyBackpackSlot = selectedTarget != null && PatternApplicationPreflight.RequiresEmptyBackpackSlot(pattern, selectedTarget),
                     skinOptions,
                     glowOptions,
                     items = itemCompatibility.Select(item => new
@@ -545,57 +640,31 @@ namespace DOL.GS
     {
         private static DbInventoryItem CreateSkinnedItem(DbInventoryItem sourceItem, int modelId)
         {
-            DbItemUnique unique = new DbItemUnique(sourceItem.Template)
-            {
-                Model = modelId,
-                Color = sourceItem.Color,
-                Effect = sourceItem.Effect,
-                Charges = sourceItem.Charges,
-                MaxCharges = sourceItem.MaxCharges,
-                SpellID = sourceItem.SpellID,
-                ProcSpellID = sourceItem.ProcSpellID,
-                ProcChance = sourceItem.ProcChance,
-                Quality = sourceItem.Quality,
-                Level = sourceItem.Level,
-                SPD_ABS = sourceItem.SPD_ABS,
-                Flags = sourceItem.Flags,
-                Extension = sourceItem.Extension,
-                DPS_AF = sourceItem.DPS_AF
-            };
+            DbItemUnique unique = new DbItemUnique(sourceItem.Template);
+            BlackthornPatternItemCopyHelper.CopyItemProperties(sourceItem, unique);
+            unique.Model = modelId;
 
             DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique);
             newInventoryItem.IsCrafted = sourceItem.IsCrafted;
             newInventoryItem.Creator = sourceItem.Creator;
             newInventoryItem.Color = sourceItem.Color;
             newInventoryItem.Count = 1;
+            BlackthornPatternItemCopyHelper.CopyProgressionData(sourceItem, newInventoryItem);
             return newInventoryItem;
         }
 
         private static DbInventoryItem CreateGlowingItem(DbInventoryItem sourceItem, int effectId)
         {
-            DbItemUnique unique = new DbItemUnique(sourceItem.Template)
-            {
-                Effect = effectId,
-                Model = sourceItem.Model,
-                Color = sourceItem.Color,
-                Charges = sourceItem.Charges,
-                MaxCharges = sourceItem.MaxCharges,
-                SpellID = sourceItem.SpellID,
-                ProcSpellID = sourceItem.ProcSpellID,
-                ProcChance = sourceItem.ProcChance,
-                Quality = sourceItem.Quality,
-                Level = sourceItem.Level,
-                SPD_ABS = sourceItem.SPD_ABS,
-                Flags = sourceItem.Flags,
-                Extension = sourceItem.Extension,
-                DPS_AF = sourceItem.DPS_AF
-            };
+            DbItemUnique unique = new DbItemUnique(sourceItem.Template);
+            BlackthornPatternItemCopyHelper.CopyItemProperties(sourceItem, unique);
+            unique.Effect = effectId;
 
             DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique);
             newInventoryItem.IsCrafted = sourceItem.IsCrafted;
             newInventoryItem.Creator = sourceItem.Creator;
             newInventoryItem.Color = sourceItem.Color;
             newInventoryItem.Count = 1;
+            BlackthornPatternItemCopyHelper.CopyProgressionData(sourceItem, newInventoryItem);
             return newInventoryItem;
         }
 
@@ -719,10 +788,39 @@ namespace DOL.GS
                     return;
                 }
 
+                object patternSnapshot = AuditLogService.SnapshotItem(pattern);
+                object targetItemSnapshot = AuditLogService.SnapshotItem(targetItem);
                 bool applied;
                 string error = null;
                 player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplySuccessProperty);
                 player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyMessageProperty);
+                player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyFailureCodeProperty);
+
+                if (!PatternApplicationPreflight.CanApply(player, pattern, targetItem, out string preflightFailureCode, out string preflightFailureReason))
+                {
+                    AuditLogService.Record(player, AuditLogService.PatternUsedViaApi, new
+                    {
+                        player = AuditLogService.SnapshotPlayer(player),
+                        pattern = patternSnapshot,
+                        targetItem = targetItemSnapshot,
+                        patternType = pattern.GetType().Name,
+                        selectedModelId = selectedModelId > 0 ? (int?)selectedModelId : null,
+                        selectedEffectId = selectedEffectId > 0 ? (int?)selectedEffectId : null,
+                        apiSuccess = false,
+                        patternConsumed = false,
+                        failureCode = preflightFailureCode,
+                        message = (string)null,
+                        error = preflightFailureReason
+                    });
+                    responseCompletionSource.SetResult(new
+                    {
+                        success = false,
+                        patternConsumed = false,
+                        errorCode = preflightFailureCode,
+                        error = preflightFailureReason
+                    });
+                    return;
+                }
 
                 if (pattern is BlackthornPattern_Skin skinPattern)
                 {
@@ -743,15 +841,37 @@ namespace DOL.GS
 
                 bool apiSuccess = player.TempProperties.GetProperty<bool>(BlackthornPattern.LastApiApplySuccessProperty, applied);
                 string apiMessage = player.TempProperties.GetProperty<string>(BlackthornPattern.LastApiApplyMessageProperty, null);
+                string failureCode = player.TempProperties.GetProperty<string>(BlackthornPattern.LastApiApplyFailureCodeProperty, null);
                 player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplySuccessProperty);
                 player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyMessageProperty);
+                player.TempProperties.RemoveProperty(BlackthornPattern.LastApiApplyFailureCodeProperty);
+
+                string message = apiMessage ?? (apiSuccess ? $"Applied {pattern.Name} to {targetItem.Name}." : null);
+                string responseError = apiSuccess ? null : error ?? apiMessage ?? "Pattern could not be applied.";
+                failureCode ??= apiSuccess ? null : error != null ? "application_rejected" : "application_failed";
+
+                AuditLogService.Record(player, AuditLogService.PatternUsedViaApi, new
+                {
+                    player = AuditLogService.SnapshotPlayer(player),
+                    pattern = patternSnapshot,
+                    targetItem = targetItemSnapshot,
+                    patternType = pattern.GetType().Name,
+                    selectedModelId = selectedModelId > 0 ? (int?)selectedModelId : null,
+                    selectedEffectId = selectedEffectId > 0 ? (int?)selectedEffectId : null,
+                    apiSuccess,
+                    patternConsumed = applied,
+                    failureCode,
+                    message,
+                    error = responseError
+                });
 
                 responseCompletionSource.SetResult(new
                 {
                     success = apiSuccess,
                     patternConsumed = applied,
-                    message = apiMessage ?? (apiSuccess ? $"Applied {pattern.Name} to {targetItem.Name}." : null),
-                    error = apiSuccess ? null : error ?? apiMessage ?? "Pattern could not be applied."
+                    errorCode = failureCode,
+                    message,
+                    error = responseError
                 });
             }, (Player, responseCompletionSource, dto.patternObjectId, dto.targetObjectId, dto.selectedModelId, dto.selectedEffectId));
 

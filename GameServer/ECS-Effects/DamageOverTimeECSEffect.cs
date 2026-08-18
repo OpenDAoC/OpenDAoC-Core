@@ -58,9 +58,8 @@ namespace DOL.GS
             else
                 Owner.LastAttackTickPvP = GameLoop.GameLoopTime;
 
-            // NPCs interrupt with every DoT tick.
             // Corporeal Disintegration also interrupts on every tick regardless of caster type.
-            if (SpellHandler.Caster is GameNPC || SpellHandler.Spell.Name == "Corporeal Disintegration")
+            if (SpellHandler.Spell.Name == "Corporeal Disintegration")
                 Owner.StartInterruptTimer(SpellHandler.Caster.SpellInterruptDuration, AttackData.eAttackType.Spell, SpellHandler.Caster);
         }
     }

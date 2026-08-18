@@ -46,29 +46,12 @@ namespace DOL.GS
                 return true;
             }
 
-            DBPlayerExplored dbEntity = new DBPlayerExplored
+            if (!ExplorationProgressService.MarkExplored(player, zoneKey, "dungeonzone"))
             {
-                PlayerID = player.DBCharacter.ObjectId,
-                EntityID = zoneKey,
-                Type = "dungeonzone",
-                Dirty = true
-            };
-            GameServer.Database.AddObject(dbEntity);
+                return false;
+            }
 
-            player.ExploreList ??= new System.Collections.Generic.HashSet<string>();
-            player.ExploreList.Add(zoneKey);
-
-            var namedProgress = ExplorationProgressService.GetNamedProgress(player, zone.ID);
-            int maxProgress = Math.Max(
-                1 + namedProgress.max,
-                player.ExploreZones.TryGetValue(zone.ID, out ExploreZoneProgress progress)
-                    ? progress.max
-                    : 0);
-            player.ExploreZones[zone.ID] = new ExploreZoneProgress
-            {
-                current = 1 + namedProgress.current,
-                max = maxProgress
-            };
+            ExplorationProgressService.RefreshZoneExploreProgress(player, zone);
 
             player.Out.SendMessage(
                 $"You have discovered {zone.Description}.",
@@ -93,6 +76,11 @@ namespace DOL.GS
             var body = await reader.ReadToEndAsync();
             var dto = JsonConvert.DeserializeObject<DiscoverAreaDto>(body);
 
+            if (player.IsRiding || player.IsOnHorse) {
+
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "on horse" });
+                return;
+            }
             if (string.IsNullOrEmpty(dto?.npcId))
             {
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "missing npcId" });

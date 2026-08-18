@@ -54,8 +54,14 @@ namespace DOL.GS
                 TickMonitor monitor = new();
                 timer.Tick();
 
-                if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                    log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for Timer Callback: {timer.CallbackInfo?.DeclaringType}:{timer.CallbackInfo?.Name}  Owner: {timer.Owner?.Name} Time: {elapsedMs}ms");
+                if (monitor.IsLongTick(out long elapsedMs))
+                {
+                    string callback = $"{timer.CallbackInfo?.DeclaringType}:{timer.CallbackInfo?.Name}";
+                    Diagnostics.RecordLongOperation("timer", callback, elapsedMs, timer.Owner?.Name);
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Long {Instance.ServiceName}.{nameof(Tick)} for Timer Callback: {callback}  Owner: {timer.Owner?.Name} Time: {elapsedMs}ms");
+                }
             }
             catch (Exception e)
             {
@@ -70,13 +76,12 @@ namespace DOL.GS
 
         public GameObject Owner { get; }
         public ECSTimerCallback Callback { private get; set; }
-        public MethodInfo CallbackInfo => Callback?.GetMethodInfo();
         public int Interval { get; set; }
         public long NextTick { get; protected set; }
         public bool IsAlive { get; private set; }
-        public int TimeUntilElapsed => (int) (NextTick - GameLoop.GameLoopTime);
         public ServiceObjectId ServiceObjectId { get; } = new(ServiceObjectType.Timer);
-        private PropertyCollection _properties;
+        public int TimeUntilElapsed => (int) (NextTick - GameLoop.GameLoopTime);
+        public MethodInfo CallbackInfo => Callback?.GetMethodInfo();
 
         public ECSGameTimer(GameObject timerOwner)
         {
@@ -136,15 +141,15 @@ namespace DOL.GS
         {
             get
             {
-                if (_properties == null)
+                if (field == null)
                 {
                     lock (this)
                     {
-                        _properties ??= new();
+                        field ??= new();
                     }
                 }
 
-                return _properties;
+                return field;
             }
         }
     }

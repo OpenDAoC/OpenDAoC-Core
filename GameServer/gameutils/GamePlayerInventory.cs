@@ -66,16 +66,6 @@ namespace DOL.GS
             m_player = player;
         }
 
-        public override void CommitChanges()
-        {
-            base.CommitChanges();
-            if (BlackthornUtils.Debug)
-            {
-                Console.WriteLine($"CommitChanges");
-            }
-            (this.m_player as BTPlayer).WebSocket.SendUpdateInventory();
-        }
-
         public override bool LoadFromDatabase(string inventoryId)
         {
             var items = GameLoopAsyncHelper.GetResult(StartLoadFromDatabaseTask(inventoryId));
@@ -135,6 +125,7 @@ namespace DOL.GS
 
                             // Since the `DbInventoryItem` has just been loaded and we had to recreate one because of poo poo design, we need to take a new snapshot.
                             // The snapshot is used to ensure we're not saving every column on the next save.
+                            playerItem.Dirty = false;
                             playerItem.TakeSnapshot();
 
                             if (!playerItem.CheckValid(m_player))
@@ -332,7 +323,12 @@ namespace DOL.GS
             }
 
             if (IsEquippedSlot((eInventorySlot) item.SlotPosition))
+            {
                 m_player.OnItemEquipped(item, eInventorySlot.Invalid);
+
+                if (IsWeaponSlot((eInventorySlot) item.SlotPosition))
+                    m_player.RefreshActiveWeapons();
+            }
 
             m_player.Notify(PlayerInventoryEvent.ItemAdded, this, new ItemAddedArgs(item));
             if (m_player is BTPlayer btp)
@@ -410,7 +406,12 @@ namespace DOL.GS
             if (oldSlot is >= eInventorySlot.FirstQuiver and <= eInventorySlot.FourthQuiver)
                 m_player.SwitchQuiver(eActiveQuiverSlot.None, true);
             else if (IsEquippedSlot(oldSlot))
+            {
                 m_player.OnItemUnequipped(item, oldSlot);
+
+                if (IsWeaponSlot(oldSlot))
+                    m_player.RefreshActiveWeapons();
+            }
 
             (item as IGameInventoryItem)?.OnLose(m_player);
             return true;
@@ -683,26 +684,30 @@ namespace DOL.GS
                     }
                     default:
                     {
+                        // A swap leaves the weapon slot occupied by the item that came from `toSlot`, so the active
+                        // weapon slot must be kept and refreshed to point at the new item instead of being abandoned.
+                        bool weaponSlotStillOccupied = player.Inventory.GetItem(fromSlot) != null;
+
                         switch (fromSlot)
                         {
                             case eInventorySlot.RightHandWeapon:
                             {
                                 if (player.ActiveWeaponSlot is eActiveWeaponSlot.Standard)
-                                    player.SwitchWeapon(eActiveWeaponSlot.TwoHanded);
+                                    player.SwitchWeapon(weaponSlotStillOccupied ? eActiveWeaponSlot.Standard : eActiveWeaponSlot.TwoHanded);
 
                                 break;
                             }
                             case eInventorySlot.TwoHandWeapon:
                             {
                                 if (player.ActiveWeaponSlot is eActiveWeaponSlot.TwoHanded)
-                                    player.SwitchWeapon(eActiveWeaponSlot.Standard);
+                                    player.SwitchWeapon(weaponSlotStillOccupied ? eActiveWeaponSlot.TwoHanded : eActiveWeaponSlot.Standard);
 
                                 break;
                             }
                             case eInventorySlot.DistanceWeapon:
                             {
                                 if (player.ActiveWeaponSlot is eActiveWeaponSlot.Distance)
-                                    player.SwitchWeapon(eActiveWeaponSlot.Standard);
+                                    player.SwitchWeapon(weaponSlotStillOccupied ? eActiveWeaponSlot.Distance : eActiveWeaponSlot.Standard);
 
                                 break;
                             }
@@ -1171,6 +1176,11 @@ namespace DOL.GS
             }
 
             return false;
+        }
+
+        private static bool IsWeaponSlot(eInventorySlot slot)
+        {
+            return slot is >= eInventorySlot.RightHandWeapon and <= eInventorySlot.DistanceWeapon;
         }
 
         #endregion Combine/Exchange/Stack Items

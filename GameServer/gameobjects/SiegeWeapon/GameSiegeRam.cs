@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Numerics;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
@@ -8,8 +7,11 @@ namespace DOL.GS
 {
 	public class GameSiegeRam : GameSiegeWeapon
 	{
+		internal const string RiderMountedAtTickProperty = "GameSiegeRam.RiderMountedAtTick";
+
 		private const int DESTINATION_SNAP_DISTANCE = 500;
 		private const int DESTINATION_DOOR_DISTANCE = 200;
+		private const int KEEP_COMPONENT_CLEARANCE = 150;
 
 		public GameSiegeRam() : base()
 		{
@@ -220,6 +222,7 @@ namespace DOL.GS
 		{
 			if (!base.RiderMount(rider, forced))
 				return false;
+			rider.TempProperties.SetProperty(RiderMountedAtTickProperty, GameLoop.GameLoopTime);
 			UpdateRamStatus();
 			return true;
 		}
@@ -228,6 +231,7 @@ namespace DOL.GS
 		{
 			if (!base.RiderDismount(forced, player))
 				return false;
+			player.TempProperties.RemoveProperty(RiderMountedAtTickProperty);
 			if (player.SiegeWeapon == this)
 				ReleaseControl();
 			UpdateRamStatus();
@@ -339,32 +343,61 @@ namespace DOL.GS
 
 		private bool TryGetDoorDestination(GameKeepDoor door, out Point3D destination)
 		{
+			return TryGetDoorDestination(CurrentZone, X, Y, attackComponent.AttackRange, door, out destination);
+		}
+
+		internal static bool TryGetDoorDestination(Zone zone, int originX, int originY, int attackRange, GameKeepDoor door, out Point3D destination)
+		{
 			destination = null;
+			if (door == null)
+				return false;
 
-			int distance = DESTINATION_DOOR_DISTANCE;
-			Point2D candidateA = door.GetPointFromHeading(door.Heading, distance);
-			Point2D candidateB = door.GetPointFromHeading(door.Heading, -distance);
-			var candidates = new List<Point2D> { candidateA, candidateB };
-			candidates.Sort((left, right) => GetDistanceTo2D(left).CompareTo(GetDistanceTo2D(right)));
+			Point2D candidateA = door.GetPointFromHeading(door.Heading, DESTINATION_DOOR_DISTANCE);
+			Point2D candidateB = door.GetPointFromHeading(door.Heading, -DESTINATION_DOOR_DISTANCE);
 
-			foreach (Point2D candidate in candidates)
+			if (GetDistanceTo2D(originX, originY, candidateA) > GetDistanceTo2D(originX, originY, candidateB))
 			{
-				int candidateZ = door.Z;
-				if (CurrentZone != null && CurrentZone.IsPathfindingEnabled)
-				{
-					Vector3 snapPos = new(candidate.X, candidate.Y, door.Z);
-					if (!PathfindingProvider.Instance.TrySnapToMesh(CurrentZone, ref snapPos, DESTINATION_SNAP_DISTANCE))
-						continue;
+				Point2D swap = candidateA;
+				candidateA = candidateB;
+				candidateB = swap;
+			}
 
-					candidateZ = (int)System.Math.Round(snapPos.Z);
-				}
-
-				Point3D point = new(candidate.X, candidate.Y, candidateZ);
-				if (!door.IsWithinRadius(point, attackComponent.AttackRange))
-					continue;
-
-				destination = point;
+			if (TryGetDoorDestination(zone, attackRange, door, candidateA, out destination))
 				return true;
+
+			return TryGetDoorDestination(zone, attackRange, door, candidateB, out destination);
+		}
+
+		private static bool TryGetDoorDestination(Zone zone, int attackRange, GameKeepDoor door, Point2D candidate, out Point3D destination)
+		{
+			destination = null;
+			int candidateZ = door.Z;
+			if (zone != null && zone.IsPathfindingEnabled)
+			{
+				Vector3 snapPos = new(candidate.X, candidate.Y, door.Z);
+				if (!PathfindingProvider.Instance.TrySnapToMesh(zone, ref snapPos, DESTINATION_SNAP_DISTANCE))
+					return false;
+
+				candidateZ = (int)System.Math.Round(snapPos.Z);
+			}
+
+			Point3D point = new(candidate.X, candidate.Y, candidateZ);
+			if (!door.IsWithinRadius(point, attackRange) || IsTooCloseToKeepComponent(door.Component?.Keep, point))
+				return false;
+
+			destination = point;
+			return true;
+		}
+
+		internal static bool IsTooCloseToKeepComponent(AbstractGameKeep keep, Point3D point)
+		{
+			if (keep?.KeepComponents == null || point == null)
+				return false;
+
+			foreach (GameKeepComponent component in keep.KeepComponents)
+			{
+				if (component != null && component.IsWithinRadius(point, KEEP_COMPONENT_CLEARANCE))
+					return true;
 			}
 
 			return false;
@@ -376,10 +409,10 @@ namespace DOL.GS
 				player.Out.SendSiegeWeaponAnimation(this);
 		}
 
-		private int GetDistanceTo2D(Point2D point)
+		private static int GetDistanceTo2D(int originX, int originY, Point2D point)
 		{
-			int xdiff = point.X - X;
-			int ydiff = point.Y - Y;
+			int xdiff = point.X - originX;
+			int ydiff = point.Y - originY;
 			return xdiff * xdiff + ydiff * ydiff;
 		}
 	}

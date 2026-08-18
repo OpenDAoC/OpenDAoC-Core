@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.Collections.Concurrent;
 using System.Dynamic;
 using System.IO;
 using System.Linq;
@@ -27,8 +26,13 @@ namespace DOL.GS.API.Routes
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const int MinimumVersion = 8002;
         private const int LauncherOtpTtlSeconds = 3 * 60 * 60;
-        private static readonly ConcurrentDictionary<string, object> AccountTokenLocks =
-            new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+        private static readonly object[] _tokenLockStripes = Enumerable.Range(0, 64).Select(_ => new object()).ToArray();
+
+        private static object GetTokenLock(string accountName)
+        {
+            uint hash = (uint)(accountName ?? string.Empty).GetHashCode(StringComparison.OrdinalIgnoreCase);
+            return _tokenLockStripes[hash % (uint)_tokenLockStripes.Length];
+        }
 
         /// <summary>
         /// Handles the login request
@@ -42,15 +46,12 @@ namespace DOL.GS.API.Routes
                     return;
                 }
 
-                string ipAddress = GetIpAddress(c);
-
                 using var reader = new StreamReader(c.Request.Body);
                 var body = await reader.ReadToEndAsync();
                 dynamic request = JsonConvert.DeserializeObject<ExpandoObject>(body);
                 string username = null;
                 string password = null;
                 string accessToken = null;
-                string hwid = null;
                 int number;
                 string version = "";
 
@@ -70,20 +71,13 @@ namespace DOL.GS.API.Routes
                     accessToken = request.accessToken;
                 }
                 catch { }
-                try
-                {
-                    hwid = request.hwid;
-                }
-                catch { }
-
-                if (await TryHandleAccessTokenLoginAsync(c, accessToken, version, hwid, ipAddress, rand))
+                if (await TryHandleAccessTokenLoginAsync(c, accessToken, version, rand))
                 {
                     return;
                 }
 
                 // Normal username/password login
-                username = request.username;
-                username = username.ToLower();
+                username = NormalizeAccountName(request.username);
                 password = request.password;
 
                 if (string.IsNullOrEmpty(version))
@@ -102,39 +96,13 @@ namespace DOL.GS.API.Routes
                     return;
                 }
 
-                if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
+                if (!TryValidateCredentials(username, password, out string validationError))
                 {
-                    log.Info($"API Login Attempt - invalid fields {username}");
+                    log.Info($"API Login Attempt - validation failed for {username}: {validationError}");
                     await c.Response.WriteAsJsonAsync(new
                     {
                         success = false,
-                        error = "Enter a username & password",
-                    });
-                    return;
-
-                }
-                if (password.Length > 20)
-                {
-                    log.Info($"API Login Attempt - password too long");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = "Your password is too long for the game to handle!",
-                    });
-                    return;
-                }
-                List<char> invalidCharacters = new List<char>()
-                {
-                    '@', '~', '%'
-                };
-                char invalidPasswordChar = password.ToCharArray().Where(a => invalidCharacters.Contains(a)).FirstOrDefault();
-                if (invalidPasswordChar != default(char))
-                {
-                    log.Info($"API Login Attempt - invalid character {invalidPasswordChar}");
-                    await c.Response.WriteAsJsonAsync(new
-                    {
-                        success = false,
-                        error = $"Your password contains an invalid character '{invalidPasswordChar}'"
+                        error = validationError
                     });
                     return;
                 }
@@ -158,95 +126,6 @@ namespace DOL.GS.API.Routes
 
                 if (playerAccount == null)
                 {
-                    // Disabled: launcher login should no longer auto-create accounts.
-                    // TimeSpan timeSpan;
-                    // int totalAccount = 0;
-                    // var accountsFromSameIp = await DOLDB<DbAccount>.SelectObjectsAsync(DB.Column("LastLoginIP").IsEqualTo(ipAddress));
-                    //
-                    // foreach (DbAccount ac in accountsFromSameIp)
-                    // {
-                    //     timeSpan = DateTime.Now - ac.CreationDate;
-                    //
-                    //     if (timeSpan.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION_SAMEIP)
-                    //     {
-                    //         if (log.IsWarnEnabled)
-                    //             log.Warn($"Account creation: too many from same IP within set minutes - {username}");
-                    //         await c.Response.WriteAsJsonAsync(new
-                    //         {
-                    //             success = false,
-                    //             error = $"You are making accounts too fast. Please contact support if you believe this is an error."
-                    //         });
-                    //     }
-                    //
-                    //     totalAccount++;
-                    // }
-                    //
-                    // if (totalAccount >= Properties.TOTAL_ACCOUNTS_ALLOWED_SAMEIP)
-                    // {
-                    //     if (log.IsWarnEnabled)
-                    //         log.Warn($"Account creation: too many accounts created from same ip - {username}:{ipAddress}");
-                    //
-                    //     await c.Response.WriteAsJsonAsync(new
-                    //     {
-                    //         success = false,
-                    //         error = $"You have made over {Properties.TOTAL_ACCOUNTS_ALLOWED_SAMEIP} accounts from this IP address. Please contact support if you believe this is an error."
-                    //     });
-                    //
-                    //     return;
-                    // }
-                    //
-                    // if (Properties.TIME_BETWEEN_ACCOUNT_CREATION > 0)
-                    // {
-                    //     timeSpan = DateTime.Now - _lastAccountCreateTime;
-                    //
-                    //     if (timeSpan.TotalMinutes < Properties.TIME_BETWEEN_ACCOUNT_CREATION)
-                    //     {
-                    //         if (log.IsWarnEnabled)
-                    //             log.Warn($"Account creation: time between account creation too small - {username}:{ipAddress}");
-                    //
-                    //         await c.Response.WriteAsJsonAsync(new
-                    //         {
-                    //             success = false
-                    //         });
-                    //         return;
-                    //     }
-                    // }
-                    //
-                    // _lastAccountCreateTime = DateTime.Now;
-                    //
-                    // playerAccount = new DbAccount();
-                    // playerAccount.Name = username;
-                    // playerAccount.Password = LoginRequestHandler.CryptPassword(password);
-                    // playerAccount.Realm = 0;
-                    // playerAccount.CreationDate = DateTime.Now;
-                    // playerAccount.LastLogin = DateTime.Now;
-                    // playerAccount.LastLoginIP = ipAddress;
-                    // playerAccount.LastClientVersion = 1.ToString();
-                    // playerAccount.Language = Properties.SERV_LANGUAGE;
-                    // playerAccount.PrivLevel = 1;
-                    //
-                    // if (log.IsInfoEnabled)
-                    //     log.Info("New account created: " + username);
-                    //
-                    // GameServer.Database.AddObject(playerAccount);
-                    // RealmLoyaltyService.RecordDevice(playerAccount.Name, hwid, ipAddress, version);
-                    //
-                    // log.Info($"API Login Attempt - New account {username}");
-                    //
-                    // string newAccessToken = RotateAccessToken(playerAccount, version, "during account creation");
-                    //
-                    // await c.Response.WriteAsJsonAsync(new
-                    // {
-                    //     success = true,
-                    //     newAcccount = true,
-                    //     token = newAccessToken,
-                    //     accessToken = newAccessToken,
-                    //     accountHome = AccountFriendService.GetAccountHome(playerAccount.Name),
-                    //     otp = number,
-                    //     queue = LauncherQueueService.Instance.GetSnapshot(playerAccount.Name, newAccessToken)
-                    // });
-                    // return;
-
                     log.Info($"API Login Attempt - Account not found {username}");
                     await c.Response.WriteAsJsonAsync(new
                     {
@@ -295,7 +174,6 @@ namespace DOL.GS.API.Routes
 
 
                 string existingAccessToken = GetOrCreateAccessToken(playerAccount, version, "during login");
-                RealmLoyaltyService.RecordDevice(playerAccount.Name, hwid, ipAddress, version);
 
                 await c.Response.WriteAsJsonAsync(new
                 {
@@ -307,8 +185,7 @@ namespace DOL.GS.API.Routes
                     createdCharacterRealm = charCreationCharacter?.Realm,
                     otp = number,
                     privLevel = playerAccount.PrivLevel,
-                    ip = ServerProperties.Properties.GAME_IP,
-                    queue = LauncherQueueService.Instance.GetSnapshot(playerAccount.Name, existingAccessToken)
+                    ip = ServerProperties.Properties.GAME_IP
                 });
             }
             catch (Exception ex)
@@ -333,6 +210,12 @@ namespace DOL.GS.API.Routes
                 return false;
             }
 
+            if (!IsValidAccountName(username))
+            {
+                error = "Account names can only contain letters and numbers.";
+                return false;
+            }
+
             if (password.Length > 20)
             {
                 error = "Your password is too long for the game to handle!";
@@ -352,6 +235,11 @@ namespace DOL.GS.API.Routes
             }
 
             return true;
+        }
+
+        internal static bool IsValidAccountName(string username)
+        {
+            return !string.IsNullOrWhiteSpace(username) && username.All(char.IsLetterOrDigit);
         }
 
         internal static async Task<(bool Success, string Error)> CheckAccountCreationLimitsAsync(string username, string ipAddress)
@@ -402,6 +290,11 @@ namespace DOL.GS.API.Routes
             return playerAccount;
         }
 
+        internal static string NormalizeAccountName(string username)
+        {
+            return string.IsNullOrWhiteSpace(username) ? null : username.Trim().ToLowerInvariant();
+        }
+
         internal static async Task<bool> TryWriteLauncherErrorAsync(HttpContext context)
         {
             if (string.IsNullOrEmpty(ServerProperties.Properties.LAUNCHER_ERROR))
@@ -425,7 +318,7 @@ namespace DOL.GS.API.Routes
                 ?? "unknown";
         }
 
-        private static async Task<bool> TryHandleAccessTokenLoginAsync(HttpContext context, string accessToken, string version, string hwid, string ipAddress, Random rand)
+        private static async Task<bool> TryHandleAccessTokenLoginAsync(HttpContext context, string accessToken, string version, Random rand)
         {
             if (string.IsNullOrEmpty(accessToken))
             {
@@ -448,10 +341,20 @@ namespace DOL.GS.API.Routes
                 return true;
             }
 
+            // Access tokens are intentionally long-lived, but privilege changes
+            // must not leave an old elevated claim active. Rotate the token before
+            // returning it so queue and other privilege-sensitive routes see the
+            // account's current privilege level.
+            if (accessClaims.PrivLevel != (int)account.PrivLevel)
+            {
+                accessToken = RotateAccessToken(account, version, "privilege claim changed");
+                log.Info($"API AccessToken refreshed for {username} because the privilege claim changed");
+            }
+
             int number = rand.Next(1000, 9999);
             BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), LauncherOtpTtlSeconds);
             Launcher.UpdateAccountVersion(username, Launcher.ParseVersion(version));
-            RealmLoyaltyService.RecordDevice(username, hwid, ipAddress, version);
+            BlackthornWebSocket.CacheAccountToken(username, accessToken);
             log.Info($"[LauncherVersion] AccessToken path: stored version '{version}' -> {Launcher.ParseVersion(version)} for {username}");
 
             log.Info($"API Login Attempt - Access token login successful for {username}");
@@ -463,7 +366,7 @@ namespace DOL.GS.API.Routes
                 username = username,
                 accountHome = AccountFriendService.GetAccountHome(username),
                 otp = number,
-                queue = LauncherQueueService.Instance.GetSnapshot(username, accessToken)
+                ip = ServerProperties.Properties.GAME_IP
             });
             return true;
         }
@@ -497,14 +400,14 @@ namespace DOL.GS.API.Routes
 
         private static string RotateAccessToken(DbAccount account, string version, string cleanupReason)
         {
-            object tokenLock = AccountTokenLocks.GetOrAdd(account.Name ?? string.Empty, _ => new object());
-            lock (tokenLock)
+            lock (GetTokenLock(account.Name))
             {
                 string oldAccessToken = account.AccessToken;
                 string newAccessToken = CreateAccessToken(account.Name, version, account.PrivLevel);
 
                 account.AccessToken = newAccessToken;
                 GameServer.Database.SaveObject(account);
+                BlackthornWebSocket.CacheAccountToken(account.Name, newAccessToken);
                 SyncConnectedClientAccessToken(account.Name, newAccessToken);
 
                 if (!string.IsNullOrEmpty(oldAccessToken) && oldAccessToken != newAccessToken)
@@ -519,8 +422,7 @@ namespace DOL.GS.API.Routes
 
         private static string GetOrCreateAccessToken(DbAccount account, string version, string cleanupReason)
         {
-            object tokenLock = AccountTokenLocks.GetOrAdd(account.Name ?? string.Empty, _ => new object());
-            lock (tokenLock)
+            lock (GetTokenLock(account.Name))
             {
                 string existingAccessToken = account.AccessToken;
                 if (IsCurrentAccountAccessToken(account, existingAccessToken))
@@ -534,6 +436,7 @@ namespace DOL.GS.API.Routes
 
                 account.AccessToken = newAccessToken;
                 GameServer.Database.SaveObject(account);
+                BlackthornWebSocket.CacheAccountToken(account.Name, newAccessToken);
                 SyncConnectedClientAccessToken(account.Name, newAccessToken);
 
                 if (!string.IsNullOrEmpty(existingAccessToken) && existingAccessToken != newAccessToken)
@@ -558,7 +461,8 @@ namespace DOL.GS.API.Routes
                 return false;
             }
 
-            return string.Equals(claims.AccountName, account.Name.Trim(), StringComparison.OrdinalIgnoreCase);
+            return string.Equals(claims.AccountName, account.Name.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                claims.PrivLevel == (int)account.PrivLevel;
         }
 
         private static void SyncConnectedClientAccessToken(string accountName, string accessToken)
@@ -598,8 +502,7 @@ namespace DOL.GS.API.Routes
                 var body = await reader.ReadToEndAsync();
                 dynamic request = JsonConvert.DeserializeObject<ExpandoObject>(body);
 
-                string username = request.username;
-                username = username?.ToLower();
+                string username = LoginRouteHandler.NormalizeAccountName(request.username);
                 string password = request.password;
                 string version = "";
                 string hwid = null;
@@ -637,14 +540,14 @@ namespace DOL.GS.API.Routes
                     return;
                 }
 
-                DbAccount existingAccount = GameServer.Database.FindObjectByKey<DbAccount>(username);
+                DbAccount existingAccount = GameServer.Database.FindObjectByKey<DbAccount>(username, false);
                 if (existingAccount != null)
                 {
                     log.Info($"API Account Create Attempt - account already exists {username}");
                     await c.Response.WriteAsJsonAsync(new
                     {
                         success = false,
-                        error = "That account name is already taken."
+                        error = "That username is already taken."
                     });
                     return;
                 }
@@ -666,7 +569,16 @@ namespace DOL.GS.API.Routes
                 if (log.IsInfoEnabled)
                     log.Info("New account created via API: " + username);
 
-                GameServer.Database.AddObject(playerAccount);
+                if (!GameServer.Database.AddObject(playerAccount))
+                {
+                    log.Warn($"API Account Create Attempt - AddObject failed for {username}");
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "Unable to create account right now. Please try again."
+                    });
+                    return;
+                }
 
                 await c.Response.WriteAsJsonAsync(new
                 {

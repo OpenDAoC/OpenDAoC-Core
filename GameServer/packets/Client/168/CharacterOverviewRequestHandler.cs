@@ -28,10 +28,15 @@ namespace DOL.GS.PacketHandler.Client.v168
 			}
 
 			string accountName = packet.ReadString(24);
+			bool hasActiveLoyaltyRealm = TryGetActiveLoyaltyRealm(client, out eRealm loyaltyRealm);
 
-			if(accountName.EndsWith("-X")) 
+			if(accountName.EndsWith("-X"))
 			{
-				if(GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
+				if (hasActiveLoyaltyRealm)
+				{
+					client.Out.SendRealm(loyaltyRealm);
+				}
+				else if(GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
 				{
 					client.Out.SendRealm(eRealm.None);
 				}
@@ -67,7 +72,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 						return;
 					}
 
-					if (client.Account.Realm == (int)eRealm.None && !GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
+					if (client.Account.Realm == (int)eRealm.None && !GameServer.ServerRules.IsAllowedCharsInAllRealms(client) && !hasActiveLoyaltyRealm)
 					{
 						// save the choice
 						client.Account.Realm = (int)chosenRealm;
@@ -82,10 +87,15 @@ namespace DOL.GS.PacketHandler.Client.v168
 					chosenRealm = (eRealm)client.Account.Realm;
 				}
 
-				var loyalty = RealmLoyaltyService.GetState(client);
-				if (loyalty.IsActive && client.Account.PrivLevel == 1)
-					chosenRealm = (eRealm)loyalty.Realm;
+				eRealm requestedRealm = chosenRealm;
+				if (hasActiveLoyaltyRealm)
+				{
+					chosenRealm = RealmLoyaltyPolicy.ResolveSelectedRealm(false, (int)loyaltyRealm, chosenRealm);
+					requestedRealm = chosenRealm;
+					client.Account.Realm = (int)chosenRealm;
+				}
 
+				MapCharacterSelectSlots(client, requestedRealm, chosenRealm);
 				client.Out.SendCharacterOverview(chosenRealm);
 			}
 		}
@@ -100,9 +110,12 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 			//string accountName = packet.Readstring(24);
 			byte realm = (byte)packet.ReadByte();
+			bool hasActiveLoyaltyRealm = TryGetActiveLoyaltyRealm(client, out eRealm loyaltyRealm);
 			if (realm == 0)
 			{
-				if (GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
+				if (hasActiveLoyaltyRealm)
+					client.Out.SendRealm(loyaltyRealm);
+				else if (GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
 					client.Out.SendRealm(eRealm.None);
 				else
 				{
@@ -138,18 +151,72 @@ namespace DOL.GS.PacketHandler.Client.v168
 						return;
 					}
 
-					client.Account.Realm = (int)chosenRealm;
+					if (!hasActiveLoyaltyRealm)
+						client.Account.Realm = (int)chosenRealm;
 				}
 				else
 					// use saved realm ignoring what user has chosen if server rules do not allow to choose the realm
 					chosenRealm = (eRealm)client.Account.Realm;
 
-				var loyalty = RealmLoyaltyService.GetState(client);
-				if (loyalty.IsActive && client.Account.PrivLevel == 1)
-					chosenRealm = (eRealm)loyalty.Realm;
+				eRealm requestedRealm = chosenRealm;
+				if (hasActiveLoyaltyRealm)
+				{
+					chosenRealm = RealmLoyaltyPolicy.ResolveSelectedRealm(false, (int)loyaltyRealm, chosenRealm);
+					requestedRealm = chosenRealm;
+					client.Account.Realm = (int)chosenRealm;
+				}
 
+				MapCharacterSelectSlots(client, requestedRealm, chosenRealm);
 				client.Out.SendCharacterOverview(chosenRealm);
 			}
+		}
+
+		private static bool TryGetActiveLoyaltyRealm(GameClient client, out eRealm realm)
+		{
+			realm = eRealm.None;
+
+			if (client?.Account == null || client.Account.PrivLevel > 1)
+				return false;
+
+			RealmLoyaltyState loyalty = RealmLoyaltyService.GetState(client);
+			if (!loyalty.IsActive)
+				return false;
+
+			realm = (eRealm)loyalty.Realm;
+			return realm >= eRealm._FirstPlayerRealm && realm <= eRealm._LastPlayerRealm;
+		}
+
+		private static void MapCharacterSelectSlots(GameClient client, eRealm requestedRealm, eRealm displayedRealm)
+		{
+			client.ClearCharacterSelectSlotMap();
+
+			int clientFirstSlot = GetClientFirstSlot(requestedRealm);
+			int accountFirstSlot = GetAccountFirstSlot(displayedRealm) + (client.CharacterPage == 2 ? 10 : 0);
+
+			for (int i = 0; i < 10; i++)
+				client.SetCharacterSelectSlot(clientFirstSlot + i, accountFirstSlot + i);
+		}
+
+		private static int GetClientFirstSlot(eRealm realm)
+		{
+			return realm switch
+			{
+				eRealm.Albion => 0,
+				eRealm.Midgard => 10,
+				eRealm.Hibernia => 20,
+				_ => 0,
+			};
+		}
+
+		private static int GetAccountFirstSlot(eRealm realm)
+		{
+			return realm switch
+			{
+				eRealm.Albion => 100,
+				eRealm.Midgard => 200,
+				eRealm.Hibernia => 300,
+				_ => 0,
+			};
 		}
 	}
 }

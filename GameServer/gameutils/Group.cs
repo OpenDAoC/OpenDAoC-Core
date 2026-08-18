@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using DOL.AI.Brain;
@@ -24,8 +25,11 @@ namespace DOL.GS
         private readonly List<GameLiving> _groupMembers;
         private readonly Dictionary<string, DateTime> _realmLoyaltyMemberJoinedAt;
         private readonly Lock _groupMembersLock = new();
+        private GroupMemberPositionUpdateTimer _memberPositionUpdateTimer;
+
+        // [BT]
         private AbstractMission _mission;
-        private GroupTaskQuest _groupTaskQuest;
+        private GroupLevelSync _levelSync;
         private static readonly DOL.Logging.Logger log = DOL.Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public byte MemberCount
@@ -49,31 +53,54 @@ namespace DOL.GS
 
         public bool AutosplitLoot { get; set; } = true;
         public bool AutosplitCoins { get; set; } = true;
+
+        // Loot roll mode for BTUI group loot rolls. Lives only as long as the group; a leader
+        // change does not reset it, and disbanding the group discards it. Ignored while the
+        // group is part of a battlegroup (the battlegroup's mode takes precedence).
+        public LootRollMode LootRollMode { get; set; } = LootRollMode.Raid;
+
+        // Loot roll decision timer (seconds). Same lifetime/precedence rules as LootRollMode.
+        public int LootRollTimerSeconds { get; set; } = GroupLootRollService.DecisionSeconds;
+
+        // Minimum mob level for a drop to be rolled for. Null means "use the current mode's default".
+        public int? LootRollMobMinimumLevel { get; set; }
+
+        // Raid roll quota: max rolls a member may make per quota window. Same lifetime/precedence rules.
+        public int LootRollMaxRolls { get; set; } = GroupLootRollService.RollsPerCooldownWindow;
+
+        // Minimum item utility a Raid drop must have before it is rolled for. Same lifetime/precedence rules.
+        public int LootRollMinUtility { get; set; } = GroupLootRollService.MinimumUtility;
+
+        // True while the leader has paused Raid loot rolls. While paused, qualifying Raid drops are held in
+        // PausedLootRolls instead of dropping/rolling, and released when the leader resumes. Same lifetime rules.
+        public bool LootRollPaused { get; set; }
+        public List<PausedLootRoll> PausedLootRolls { get; } = new();
         public byte Status { get; set; } = 0x0A;
+        public GroupLevelSync LevelSync => LazyInitializer.EnsureInitialized(ref _levelSync, () => new GroupLevelSync(this));
+        public bool LevelSyncEnabled => _levelSync?.Enabled == true;
 
         public AbstractMission Mission
         {
-            get => _mission;
+            get;
             set
             {
-                _mission = value;
+                field = value;
 
                 foreach (GamePlayer groupMember in GetPlayersInTheGroup())
                 {
                     groupMember.Out.SendQuestListUpdate();
 
                     if (value != null)
-                        groupMember.Out.SendMessage(_mission.Description, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        groupMember.Out.SendMessage(field.Description, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
             }
         }
-
-        public Group(GamePlayer leader) : this((GameLiving) leader) { }
 
         public Group(GameLiving leader)
         {
             LivingLeader = leader;
             _groupMembers = new(Properties.GROUP_MAX_MEMBER);
+            _memberPositionUpdateTimer = new(this);
             _realmLoyaltyMemberJoinedAt = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
         }
 
@@ -91,10 +118,17 @@ namespace DOL.GS
 
         public List<GamePlayer> GetPlayersInTheGroup()
         {
+            return GetPlayersInTheGroup(out _);
+        }
+
+        public List<GamePlayer> GetPlayersInTheGroup(out GamePlayer leader)
+        {
             List<GamePlayer> temp = GameLoop.GetListForTick<GamePlayer>();
 
             lock (_groupMembersLock)
             {
+                leader = LivingLeader as GamePlayer;
+
                 foreach (GameLiving groupMember in _groupMembers)
                 {
                     if (groupMember is GamePlayer player)
@@ -103,6 +137,20 @@ namespace DOL.GS
             }
 
             return temp;
+        }
+
+        public bool HasActiveDownlevelMember()
+        {
+            lock (_groupMembersLock)
+            {
+                foreach (GameLiving groupMember in _groupMembers)
+                {
+                    if (groupMember is GamePlayer player && player.IsActivelyDownleveled)
+                        return true;
+                }
+            }
+
+            return false;
         }
 
         public bool AddMember(GameLiving living)
@@ -119,6 +167,18 @@ namespace DOL.GS
             {
                 predatorCandidate.Out.SendMessage("You cannot join a group while you are active or queued in the hunt. Leave the hunt first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
+            }
+
+            if (living is GamePlayer joiningPlayer)
+            {
+                lock (_groupMembersLock)
+                {
+                    foreach (GameLiving member in _groupMembers)
+                    {
+                        if (member is GamePlayer groupPlayer && !CharacterModeRules.CanInteract(joiningPlayer, groupPlayer))
+                            return false;
+                    }
+                }
             }
 
             // // Hardcore check: HC players can only group with other HC players
@@ -165,18 +225,30 @@ namespace DOL.GS
             // If the joining player carries a higher cached size from a previous group, all current
             // members are raised to that size. The timer from the original group is preserved.
             UpdateScoutingGroupSizeCache();
-            int listedSize = living is BTPlayer btJoiner ? btJoiner.HighestRecentGroupSize : memberCount;
+            BTPlayer btJoiner = living as BTPlayer;
+            int listedSize = btJoiner?.HighestRecentGroupSize ?? memberCount;
 
             SendMessageToGroupMembers($"{living.Name} has joined the group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             if (listedSize > memberCount && memberCount > 1)
-                SendMessageToGroupMembers($"Your group size is currently {memberCount}. This group is currently listed as a group of {listedSize}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                SendMessageToGroupMembers($"Your group size is currently {memberCount}. This group is currently listed as a group of {listedSize} ({GroupSizeCache.GetRemainingSeconds(btJoiner)} seconds remaining).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             else
                 SendMessageToGroupMembers($"Your group size is currently {memberCount}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             if (living is GamePlayer player)
             {
+                LiveGroupFinderService.Instance.RemoveFlagsForGroupedPlayer(player);
                 player.Duel?.Stop();
-                player.Out.SendGroupMembersUpdate(true, true);
+                ReadOnlySpan<GameLiving> membersInGroup = CollectionsMarshal.AsSpan(GetMembersInTheGroup());
+                player.Out.SendGroupMembersUpdate(membersInGroup);
+                player.Out.SendGroupMembersIconsUpdate(membersInGroup);
+                AbstractMission groupMission = Mission;
+
+                if (groupMission != null)
+                {
+                    // Quest list updates also carry task/mission text for newer clients.
+                    player.Out.SendQuestListUpdate();
+                    player.Out.SendMessage(groupMission.Description, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
 
                 // Part of the hack to make friendly pets untargetable (or targetable again) with TAB on a PvP server.
                 // We could also check for non controlled pets (turrets for example) around the player, but it isn't very important.
@@ -205,7 +277,7 @@ namespace DOL.GS
                         {
                             // Update how the group member sees the added player's pet and themself.
                             SendControlledBodyGuildID(groupMember, groupMemberGuild, controlledBrain.Body);
-                            groupMember.Out.SendObjectGuildID(groupMember, groupMemberGuild ?? Guild.DummyGuild);
+                            groupMember.Out.SendObjectGuildID(groupMember, groupMemberGuild ?? GuildMgr.DummyGuild);
                         }
 
                         IControlledBrain groupMemberControlledBrain = groupMember.ControlledBrain;
@@ -219,34 +291,51 @@ namespace DOL.GS
                     }
 
                     if (updateOneself)
-                        player.Out.SendObjectGuildID(player, playerGuild ?? Guild.DummyGuild);
+                        player.Out.SendObjectGuildID(player, playerGuild ?? GuildMgr.DummyGuild);
                 }
             }
 
-            // Groups that contain a downleveled player cannot keep XP off enabled.
-            if (GetPlayersInTheGroup().Any(groupMember => EffectListService.GetEffectOnTarget(groupMember, eEffect.DownLevel) != null))
+            // [BT] Groups that contain a downleveled player cannot keep XP off enabled.
+            if (HasActiveDownlevelMember())
             {
                 foreach (GamePlayer groupMember in GetPlayersInTheGroup())
                 {
-                    if (!groupMember.GainXP)
-                    {
-                        groupMember.GainXP = true;
-                        groupMember.Out.SendMessage("XP gain has been enabled because a group member is using /downlevel.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
-                    }
+                    if (!groupMember.GainXPPreference)
+                        groupMember.Out.SendMessage("XP gain is enabled while a group member is using /downlevel. Your /xp off setting will apply again afterwards.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 }
             }
 
-            UpdateMember(living, true, true);
+            UpdateMember(living, true);
+            UpdateMemberIcons(living, true);
             UpdateGroupWindow();
             GameEventMgr.Notify(GroupEvent.MemberJoined, this, new MemberJoinedEventArgs(living));
 
-            // Handle group task quest creation/updating
-            GroupTaskQuestManager.HandleMemberJoin(this, living);
+            // [BT] Cancel any manual downlevel the joining member had active, so a subsequent sync recompute treats them as a fresh activation.
+            if (living is GamePlayer downlevelJoiner)
+            {
+                ECSGameEffect manualDownLevelEffect = EffectListService.GetEffectOnTarget(downlevelJoiner, eEffect.DownLevel);
+
+                if (manualDownLevelEffect != null)
+                {
+                    manualDownLevelEffect.End();
+                    downlevelJoiner.DownLevelTo = 0;
+                    downlevelJoiner.Out.SendMessage("Your manual downlevel has been removed upon joining a group.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                }
+            }
+
+            // [BT] Bring the joining member in line with the group's synced level.
+            if (LevelSyncEnabled)
+            {
+                if (living is GamePlayer joiningSyncedPlayer)
+                    joiningSyncedPlayer.Out.SendMessage("Group level sync is active in this group. Your level will be synced to the group's lowest member.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+
+                _levelSync.Recompute();
+            }
 
             // [BT] Update LFG posting if group leader has one
             LFGPostingService.Instance?.HandleGroupMembershipChange(this);
 
-			AccountFriendService.TrackRecentGroupMembers(GetPlayersInTheGroup());
+			_ = AccountFriendService.TrackRecentGroupMembersAsync(GetPlayersInTheGroup());
             RealmLoyaltyService.TrackSocialContacts(GetPlayersInTheGroup(), GetRealmLoyaltyMemberJoinedAtSnapshot());
 
             return true;
@@ -255,14 +344,14 @@ namespace DOL.GS
         public bool RemoveMember(GameLiving living)
         {
             List<GamePlayer> recentGroupMembers;
+            AbstractMission groupMission;
 
-            // Handle group task quest removal/updating
-            GroupTaskQuestManager.HandleMemberLeave(this, living);
             lock (_groupMembersLock)
             {
                 if (!_groupMembers.Remove(living))
                     return false;
 
+                groupMission = Mission;
                 living.Group = null;
                 living.GroupIndex = 0xFF;
 
@@ -277,7 +366,7 @@ namespace DOL.GS
                 recentGroupMembers.Add(leavingPlayer);
             }
 
-            AccountFriendService.TrackRecentGroupMembers(recentGroupMembers);
+            _ = AccountFriendService.TrackRecentGroupMembersAsync(recentGroupMembers);
             RealmLoyaltyService.TrackSocialContacts(recentGroupMembers, GetRealmLoyaltyMemberJoinedAtSnapshot());
             RemoveRealmLoyaltyMemberJoinedAt(living);
 
@@ -293,7 +382,12 @@ namespace DOL.GS
             if (living is GamePlayer player)
             {
                 player.Out.SendGroupWindowUpdate();
-                player.Out.SendQuestListUpdate();
+
+                if (groupMission != null)
+                {
+                    // Quest list updates also carry task/mission text for newer clients.
+                    player.Out.SendQuestListUpdate();
+                }
 
                 List<ECSGameAbilityEffect> abilityEffects = player.effectListComponent.GetAbilityEffects();
 
@@ -383,10 +477,20 @@ namespace DOL.GS
                     }
 
                     if (updateOneself)
-                        player.Out.SendObjectGuildID(player, playerGuild ?? Guild.DummyGuild);
+                        player.Out.SendObjectGuildID(player, playerGuild ?? GuildMgr.DummyGuild);
                 }
 
                 player.Out.SendMessage("You leave your group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                if (player is BTPlayer btLeaver)
+                {
+                    int effectiveSize = GroupSizeCache.GetEffectiveSize(btLeaver);
+                    int remainingSeconds = GroupSizeCache.GetRemainingSeconds(btLeaver);
+
+                    if (effectiveSize > 1 && remainingSeconds > 0)
+                        player.Out.SendMessage($"Your group size is currently {effectiveSize} ({remainingSeconds} seconds remaining).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+
                 player.Notify(GamePlayerEvent.LeaveGroup, player);
             }
 
@@ -411,6 +515,10 @@ namespace DOL.GS
             UpdateGroupWindow();
             GameEventMgr.Notify(GroupEvent.MemberDisbanded, this, new MemberDisbandedEventArgs(living));
 
+            // [BT] The remaining members may now sync to a different level.
+            if (LevelSyncEnabled)
+                _levelSync.Recompute();
+
             // [BT] Update LFG posting if group leader has one
             LFGPostingService.Instance?.HandleGroupMembershipChange(this);
 
@@ -429,13 +537,24 @@ namespace DOL.GS
                     SendControlledBodyGuildID(player, playerGuild, npcControlledBrain.Body);
             }
 
-            player.Out.SendObjectGuildID(controlledBody, playerGuild ?? Guild.DummyGuild);
+            player.Out.SendObjectGuildID(controlledBody, playerGuild ?? GuildMgr.DummyGuild);
         }
 
         public void DisbandGroup()
         {
             _ = GroupMgr.RemoveGroup(this);
             Mission?.ExpireMission();
+
+            // Drop any Raid loot held while paused back to the ground so it isn't lost with the group.
+            GroupLootRollService.ReleaseHeldDropsToGround(this);
+
+            if (_memberPositionUpdateTimer != null)
+            {
+                _memberPositionUpdateTimer.Stop();
+                _memberPositionUpdateTimer = null;
+            }
+
+            _levelSync?.Stop();
 
             lock (_groupMembersLock)
             {
@@ -481,10 +600,25 @@ namespace DOL.GS
 
         private void UpdateGroupIndexes()
         {
+            var shiftedMembers = GameLoop.GetListForTick<GameLiving>();
+
             lock (_groupMembersLock)
             {
                 for (int i = 0; i < _groupMembers.Count; i++)
+                {
+                    if (_groupMembers[i].GroupIndex == (byte) i)
+                        continue;
+
                     _groupMembers[i].GroupIndex = (byte) i;
+                    shiftedMembers.Add(_groupMembers[i]);
+                }
+            }
+
+            if (shiftedMembers.Count > 0)
+            {
+                ReadOnlySpan<GameLiving> shiftedMembersSpan = CollectionsMarshal.AsSpan(shiftedMembers);
+                UpdateMembers(shiftedMembersSpan, true);
+                UpdateMembersIcons(shiftedMembersSpan, true);
             }
         }
 
@@ -519,7 +653,8 @@ namespace DOL.GS
                 oldLeader.GroupIndex = index;
             }
 
-            UpdateMembers([oldLeader, living], true, true);
+            UpdateMembers([oldLeader, living], true);
+            UpdateMembersIcons([oldLeader, living], true);
             UpdateGroupWindow();
             SendMessageToGroupMembers($"{Leader.Name} is the new group leader.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return true;
@@ -541,7 +676,8 @@ namespace DOL.GS
                 _groupMembers[sourceIndex] = target;
             }
 
-            UpdateMembers([source, target], true, true);
+            UpdateMembers([source, target], true);
+            UpdateMembersIcons([source, target], true);
             UpdateGroupWindow();
             SendMessageToGroupMembers($"Switched group member {source.Name} with {target.Name}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return true;
@@ -571,36 +707,88 @@ namespace DOL.GS
                 player.Out.SendMessage(msg, type, loc);
         }
 
-        public void UpdateMember(GameLiving living, bool updateIcons, bool updateOtherRegions)
+        public void UpdateMember(GameLiving living, bool updateOtherRegions)
         {
-            UpdateMembers([living], updateIcons, updateOtherRegions);
+            UpdateMembers([living], updateOtherRegions);
         }
 
-        public void UpdateMembers(ReadOnlySpan<GameLiving> livings, bool updateIcons, bool updateOtherRegions)
+        public void UpdateMembers(ReadOnlySpan<GameLiving> livings, bool updateOtherRegions)
         {
-            foreach (GameLiving living in livings)
+            foreach (GamePlayer player in GetPlayersInTheGroup())
             {
-                if (living.Group != this)
-                    continue;
+                List<GameLiving> updatesForPlayer = GameLoop.GetListForTick<GameLiving>();
 
-                foreach (GamePlayer player in GetPlayersInTheGroup())
+                foreach (GameLiving living in livings)
                 {
+                    if (living.Group != this)
+                        continue;
+
                     if (updateOtherRegions || player.CurrentRegion == living.CurrentRegion)
-                        player.Out.SendGroupMemberUpdate(updateIcons, true, living);
+                        updatesForPlayer.Add(living);
                 }
+
+                if (updatesForPlayer.Count > 0)
+                    player.Out.SendGroupMembersUpdate(CollectionsMarshal.AsSpan(updatesForPlayer));
             }
         }
 
-        public void UpdateAllToMember(GamePlayer player, bool updateIcons, bool updateOtherRegions)
+        public void UpdateAllToMember(GamePlayer player, bool updateOtherRegions)
         {
             if (player.Group != this)
                 return;
 
+            List<GameLiving> updatesForPlayer = GameLoop.GetListForTick<GameLiving>();
+
             foreach (GameLiving living in GetMembersInTheGroup())
             {
                 if (updateOtherRegions || living.CurrentRegion == player.CurrentRegion)
-                    player.Out.SendGroupMemberUpdate(updateIcons, true, living);
+                    updatesForPlayer.Add(living);
             }
+
+            if (updatesForPlayer.Count > 0)
+                player.Out.SendGroupMembersUpdate(CollectionsMarshal.AsSpan(updatesForPlayer));
+        }
+
+        public void UpdateMemberIcons(GameLiving living, bool updateOtherRegions)
+        {
+            UpdateMembersIcons([living], updateOtherRegions);
+        }
+
+        public void UpdateMembersIcons(ReadOnlySpan<GameLiving> livings, bool updateOtherRegions)
+        {
+            foreach (GamePlayer player in GetPlayersInTheGroup())
+            {
+                List<GameLiving> updatesForPlayer = GameLoop.GetListForTick<GameLiving>();
+
+                foreach (GameLiving living in livings)
+                {
+                    if (living.Group != this)
+                        continue;
+
+                    if (updateOtherRegions || player.CurrentRegion == living.CurrentRegion)
+                        updatesForPlayer.Add(living);
+                }
+
+                if (updatesForPlayer.Count > 0)
+                    player.Out.SendGroupMembersIconsUpdate(CollectionsMarshal.AsSpan(updatesForPlayer));
+            }
+        }
+
+        public void UpdateAllToMemberIcons(GamePlayer player, bool updateOtherRegions)
+        {
+            if (player.Group != this)
+                return;
+
+            List<GameLiving> updatesForPlayer = GameLoop.GetListForTick<GameLiving>();
+
+            foreach (GameLiving living in GetMembersInTheGroup())
+            {
+                if (updateOtherRegions || living.CurrentRegion == player.CurrentRegion)
+                    updatesForPlayer.Add(living);
+            }
+
+            if (updatesForPlayer.Count > 0)
+                player.Out.SendGroupMembersIconsUpdate(CollectionsMarshal.AsSpan(updatesForPlayer));
         }
 
         public void UpdateGroupWindow()
@@ -800,37 +988,30 @@ namespace DOL.GS
             return text.ToString();
         }
 
-        #region Group Task Quest Methods
-
-        /// <summary>
-        /// Gets the current group task quest
-        /// </summary>
-        public GroupTaskQuest GroupTaskQuest
+        private class GroupMemberPositionUpdateTimer : ECSGameTimerWrapperBase
         {
-            get
+            public const int POSITION_UPDATE_INTERVAL = 2500;
+
+            private readonly Group _group;
+
+            public GroupMemberPositionUpdateTimer(Group group) : base(null)
             {
-                return _groupTaskQuest;
+                _group = group;
+                Start(POSITION_UPDATE_INTERVAL);
             }
-            set
+
+            protected override int OnTick(ECSGameTimer timer)
             {
-                _groupTaskQuest = value;
+                if (_group.LivingLeader == null)
+                    return 0;
+
+                var playersInGroup = _group.GetPlayersInTheGroup();
+
+                foreach (GamePlayer player in playersInGroup)
+                    player.Out.SendGroupMembersMapUpdate(CollectionsMarshal.AsSpan(playersInGroup));
+
+                return POSITION_UPDATE_INTERVAL;
             }
         }
-        public long LastGotGroupTaskQuestTime
-        {
-            get;
-            set;
-        }
-
-        /*
-        /// <summary>
-        /// Reroll the group task quest objectives
-        /// </summary>
-        public bool RerollGroupTaskQuest()
-        {
-            return GroupTaskQuestManager.RerollGroupQuest(this);
-        }*/
-
-        #endregion
     }
 }

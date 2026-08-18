@@ -159,13 +159,7 @@ namespace DOL.GS.Keeps
             get { return 50000; }
         }
 
-        public override int MaxHealth
-        {
-            // (base.Level * 4)
-            get { return GetModified(eProperty.MaxHealth) + (base.Level * 2) + GuardSupplyService.GetHealthBonus(this); }
-        }
-
-        private bool m_changingPositions = false;
+		private bool m_changingPositions = false;
 
         /// <summary>
         /// The keep lord is under attack, go help them
@@ -324,7 +318,7 @@ namespace DOL.GS.Keeps
 
         public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
         {
-            if (HandleCraftedKeepGuardSupplyTurnIn(source, item))
+            if (GuardSupplyService.IsEnabled && HandleCraftedKeepGuardSupplyTurnIn(source, item))
                 return true;
 
             return base.ReceiveItem(source, item);
@@ -540,8 +534,6 @@ namespace DOL.GS.Keeps
                 player.Inventory.RemoveCountFromStack(item, 1);
             else
                 player.Inventory.RemoveItem(item);
-
-            player.Inventory.CommitChanges();
         }
 
         private static void AwardGuardSupplyCraftPoint(GamePlayer player, eCraftingSkill skill, int count)
@@ -555,7 +547,7 @@ namespace DOL.GS.Keeps
 
         public override bool Interact(GamePlayer player)
         {
-            if (player.Realm == Realm && Component?.Keep?.Realm == player.Realm)
+            if (GuardSupplyService.IsEnabled && player.Realm == Realm && Component?.Keep?.Realm == player.Realm)
             {
                 List<GuardSupplyService.GuardSupplyEquipmentNeed> equipmentNeeds = GuardSupplyService.GetEquipmentNeedsForNpc(this);
                 List<GuardSupplyService.GuardCraftNeed> craftNeeds = GuardSupplyService.GetCraftNeedsForPlayer(player, int.MaxValue, GuardSupplyService.KeepCraftRequirement, m_suppliedCraftedSlots, equipmentNeeds, 2);

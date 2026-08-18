@@ -680,13 +680,14 @@ namespace DOL.GS.PacketHandler
         bool SendLosCheckRequest(GameObject source, GameObject target, ILosCheckListener listener);
         void SendGuildLeaveCommand(GamePlayer invitingPlayer, string inviteMessage);
         void SendGuildInviteCommand(GamePlayer invitingPlayer, string inviteMessage);
-        void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest); // added as patch 0026
-        void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, DQRewardQ quest); // added as patch 0026
+        void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, RewardQuestTemplate quest); // added as patch 0026
+        void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, PlayerRewardQuestProgress quest); // added as patch 0026
         void SendQuestSubscribeCommand(GameNPC invitingNPC, ushort questid, string inviteMessage);
         void SendQuestAbortCommand(GameNPC abortingNPC, ushort questid, string abortMessage);
         void SendGroupWindowUpdate();
-        void SendGroupMemberUpdate(bool updateIcons, bool updateMap, GameLiving living);
-        void SendGroupMembersUpdate(bool updateIcons, bool updateMap);
+        void SendGroupMembersUpdate(ReadOnlySpan<GameLiving> livings);
+        void SendGroupMembersIconsUpdate(ReadOnlySpan<GameLiving> livings);
+        void SendGroupMembersMapUpdate(ReadOnlySpan<GameLiving> livings);
         void SendInventoryItemsUpdate(List<DbInventoryItem> itemsToUpdate);
         void SendInventorySlotsUpdate(List<eInventorySlot> slots);
         void SendInventoryItemsUpdate(eInventoryWindowType windowType, List<DbInventoryItem> itemsToUpdate);
@@ -716,6 +717,7 @@ namespace DOL.GS.PacketHandler
         void SendDisableSkill(List<(Skill, int)> skills);
         [Obsolete("changedEffects is unused in v1.110+. Previous versions don't handle ECSGameEffect.")] void SendUpdateIcons(IList changedEffects, ref int lastUpdateEffectsCount);
         void SendUpdateIcons(ref int lastUpdateEffectsCount, bool forced = false);
+        void SendClearAllIcons(ref int lastUpdateEffectsCount);
         void SendLevelUpSound();
         void SendRegionEnterSound(byte soundId);
         void SendDebugMessage(string format, params object[] parameters);

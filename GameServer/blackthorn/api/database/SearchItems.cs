@@ -76,7 +76,7 @@ namespace DOL.GS
                     minQual = searchDto.quality > 0 ? searchDto.quality : searchDto.minQuality,
                     priceMin = 0,
                     priceMax = (uint)searchDto.maxPrice,
-                    playerCrafted = 0,
+                    playerCrafted = searchDto.playerCrafted ? (byte)1 : (byte)0,
                     visual = 0,
                     page = (byte)searchDto.page,
                     clientVersion = string.Empty,
@@ -101,8 +101,8 @@ namespace DOL.GS
                     unlockedItems = searchDto.unlockedItems,
 
                     btChargeType = searchDto.btChargeType,
-                    btProcType = searchDto.btProcType
-
+                    btProcType = searchDto.btProcType,
+                    characterClass = searchDto.characterClass
                 };
 
                 if (Player != null && SpellCrafting.HasMobDropVisibilityBonus(Player))
@@ -267,10 +267,7 @@ namespace DOL.GS
             if (string.IsNullOrWhiteSpace(accountName))
                 return new HashSet<string>(StringComparer.Ordinal);
 
-            return GameServer.Database
-                .SelectObjects<DBPlayerExplored>(DB.Column(nameof(DBPlayerExplored.AccountName)).IsEqualTo(accountName))
-                .Select(entry => entry.EntityID)
-                .ToHashSet(StringComparer.Ordinal);
+            return ExplorationStorageService.LoadForAccount(accountName);
         }
 
         private async Task WriteNoPlayerFoundResponse(HttpContext c)

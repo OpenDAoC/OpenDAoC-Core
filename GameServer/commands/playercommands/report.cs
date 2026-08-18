@@ -26,8 +26,8 @@ using DOL.Database;
 namespace DOL.GS.Commands
 {
 	[CmdAttribute(
-		"&report",
-		ePrivLevel.Player,
+		"&disabledreport",
+		ePrivLevel.GM,
 		"'Reports a bug",
 		"'Usage: /report <message>  Please be as detailed as possible.")]
 	public class ReportCommandHandler : AbstractCommandHandler, ICommandHandler

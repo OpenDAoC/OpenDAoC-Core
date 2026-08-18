@@ -1,4 +1,5 @@
 using DOL.Database;
+using DOL.AI.Brain;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.API;
@@ -32,6 +33,16 @@ namespace Blackthorn.GS.Tasks
         public static void OnMobKilled(GamePlayer killer, GameNPC victim)
         {
             if (killer == null || victim == null) return;
+
+            lock (killer.MobTypeTaskProgressLock)
+            {
+                OnMobKilledLocked(killer, victim);
+            }
+        }
+
+        private static void OnMobKilledLocked(GamePlayer killer, GameNPC victim)
+        {
+            if (victim.Brain is IControlledBrain) return;
             if (victim.BTBodyTypes.Count == 0) return;
 
             // Player must be within 3800 units of the dying mob
@@ -87,7 +98,7 @@ namespace Blackthorn.GS.Tasks
             ConColor requiredColor = GetRequiredConColor(taskParticipantCount);
 
             // Check con color based on highest attacker level
-            ConColor color = (ConColor)GameObject.GetCharacterConLevel(highestAttackerLevel, victim.LevelToUse);
+            ConColor color = (ConColor)GameObject.GetConLevel(highestAttackerLevel, victim.LevelToUse);
             if (color < requiredColor) return;
 
             // Check for AoE/DoT abuse
@@ -107,13 +118,20 @@ namespace Blackthorn.GS.Tasks
             ProcessWorldTask(killer, victim);
             ProcessNamedTask(killer, victim);
             ProcessGuardTask(killer, victim);
-            ProcessGroupTask(killer, victim);
         }
 
         public static void GrantTutorialContract(GamePlayer player)
         {
             if (player == null) return;
 
+            lock (player.MobTypeTaskProgressLock)
+            {
+                GrantTutorialContractLocked(player);
+            }
+        }
+
+        private static void GrantTutorialContractLocked(GamePlayer player)
+        {
             const string tutorialTaskType = "training creatures";
             var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, tutorialTaskType);
             if (item == null)
@@ -187,15 +205,15 @@ namespace Blackthorn.GS.Tasks
         {
             if (participantCount >= 5)
             {
-                return ConColor.ORANGE;
+                return ConColor.Orange;
             }
 
             if (participantCount >= 2)
             {
-                return ConColor.YELLOW;
+                return ConColor.Yellow;
             }
 
-            return ConColor.BLUE;
+            return ConColor.Blue;
         }
 
         public static string SelectMobTypeTaskToProgress(IList<TaskCurrentTypeProgressItem> progressItems, IEnumerable<string> mobTypes)
@@ -233,6 +251,14 @@ namespace Blackthorn.GS.Tasks
             if (player?.MobTypeTaskProgressItems == null || mob == null) return null;
             if (!CanPlayerProgressMobTaskFromTarget(player, mob)) return null;
 
+            lock (player.MobTypeTaskProgressLock)
+            {
+                return GetTargetProgressLabelLocked(player, mob);
+            }
+        }
+
+        private static string GetTargetProgressLabelLocked(GamePlayer player, GameNPC mob)
+        {
             string mobType = SelectMobTypeTaskToProgress(player.MobTypeTaskProgressItems, mob.BTBodyTypes);
             if (string.IsNullOrWhiteSpace(mobType)) return null;
 
@@ -245,7 +271,10 @@ namespace Blackthorn.GS.Tasks
 
         private static bool CanPlayerProgressMobTaskFromTarget(GamePlayer player, GameNPC mob)
         {
-            ConColor color = (ConColor)GameObject.GetCharacterConLevel(player.LevelToUse, mob.LevelToUse);
+            if (mob.Brain is IControlledBrain) return false;
+            if (mob.Flags.HasFlag(GameNPC.eFlags.PEACE)) return false;
+
+            ConColor color = (ConColor)GameObject.GetConLevel(player.LevelToUse, mob.LevelToUse);
             return color >= GetRequiredConColor(1);
         }
 
@@ -327,38 +356,6 @@ namespace Blackthorn.GS.Tasks
             player.MarkMobTypeTaskProgressDirty();
         }
 
-
-        public static void ProcessGroupTask(GamePlayer player, GameNPC victim)
-        {
-            if (victim?.CurrentZone == null || victim?.CurrentRegion == null) return;
-            if (player.Group == null) return;
-
-            var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(player, "monsters whilst in a group");
-
-            if (item == null)
-            {
-                item = new TaskCurrentTypeProgressItem
-                {
-                    Type = "monsters whilst in a group",
-                    Current = 0,
-                    Max = CalculateTargetForTier(1),
-                    Tier = 1,
-                    Category = EBlackthornDailyTaskCategory.group
-                };
-                player.MobTypeTaskProgressItems.Add(item);
-            }
-
-            item.Current++;
-            player.Out.SendMessage($"Slay monsters whilst in a group Task: {item.Current}/{item.Max} kills (Tier {item.Tier})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-            if (item.Current >= item.Max)
-            {
-                CompleteTier(player, item);
-            }
-
-            player.MarkMobTypeTaskProgressDirty();
-        }
-
         /// <summary>
         /// Track named monster kills
         /// </summary>
@@ -399,6 +396,15 @@ namespace Blackthorn.GS.Tasks
         {
             if (killer == null || victim == null) return;
             if (killer.Realm == victim.Realm) return; // No credit for same realm
+
+            lock (killer.MobTypeTaskProgressLock)
+            {
+                ProcessRvRTaskLocked(killer, victim);
+            }
+        }
+
+        private static void ProcessRvRTaskLocked(GamePlayer killer, GamePlayer victim)
+        {
             
             var item = TaskProgressManager.GetTaskCurrentTypeProgressItem(killer, "enemy players");
             

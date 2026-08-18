@@ -19,7 +19,10 @@ using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Primitives;
 using System.IO;
+using System.Runtime.CompilerServices;
 using Blackthorn.GS;
+using DOL.GS.Realm;
+using DOL.GS.Spells;
 
 namespace DOL.GS.GameEvents
 {
@@ -36,13 +39,99 @@ namespace DOL.GS.GameEvents
         /// </summary>
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
+        private static readonly HashSet<eCharacterClass> ExcludedClasses = new()
+        {
+            eCharacterClass.Bainshee,
+            eCharacterClass.Warlock,
+            eCharacterClass.Vampiir,
+            eCharacterClass.Valkyrie,
+            eCharacterClass.Heretic,
+            eCharacterClass.MaulerAlb,
+            eCharacterClass.MaulerHib,
+            eCharacterClass.MaulerMid,
+        };
+
+        private static eRealm GetClassRealm(ICharacterClass charClass)
+        {
+            List<PlayerRace> races = charClass.EligibleRaces;
+
+            if (races == null || races.Count == 0)
+                return eRealm.None;
+
+            eRealm realm = races[0].Realm;
+
+            for (int i = 1; i < races.Count; i++)
+            {
+                if (races[i].Realm != realm)
+                    return eRealm.None;
+            }
+
+            return realm;
+        }
+
+        private static void AddRealmBit(Dictionary<eProperty, int> realmMasks, eProperty property, int realmBit)
+        {
+            if (property is eProperty.Undefined)
+                return;
+
+            realmMasks.TryGetValue(property, out int mask);
+            realmMasks[property] = mask | realmBit;
+        }
+
+        /// <summary>
+        /// Maps each spec-backed property to a bitmask of the realms whose playable classes can train it.
+        /// </summary>
+        private static Dictionary<eProperty, int> GetPropertyRealmMasks()
+        {
+            Dictionary<eProperty, int> realmMasks = new();
+
+            foreach (eCharacterClass classVal in Enum.GetValues(typeof(eCharacterClass)))
+            {
+                if (ExcludedClasses.Contains(classVal))
+                    continue;
+
+                ICharacterClass charClass = ScriptMgr.FindCharacterClass((int)classVal);
+
+                if (charClass == null)
+                    continue;
+
+                eRealm realm = GetClassRealm(charClass);
+
+                if (realm is < eRealm._FirstPlayerRealm or > eRealm._LastPlayerRealm)
+                    continue;
+
+                int realmBit = 1 << ((int)realm - 1);
+
+                foreach (Specialization spec in SkillBase.GetSpecializationCareer(charClass.ID).Keys)
+                {
+                    AddRealmBit(realmMasks, SkillBase.SpecToSkill(spec.KeyName), realmBit);
+                    AddRealmBit(realmMasks, SkillBase.SpecToFocus(spec.KeyName), realmBit);
+                }
+            }
+
+            if (realmMasks.Count == 0)
+                log.Warn("GenStaticData found no trainable specs, every skill and focus property will be dropped from property_data.json");
+
+            return realmMasks;
+        }
+
+        private static int RealmMaskToRealm(int realmMask)
+        {
+            return realmMask switch
+            {
+                1 => (int)eRealm.Albion,
+                2 => (int)eRealm.Midgard,
+                4 => (int)eRealm.Hibernia,
+                _ => (int)eRealm.None,
+            };
+        }
+
         public static void FixBrokenWeapons(List<DbItemTemplate> items) {
 
             //disabled 15th april 2026
             return;
 
             List<DbItemTemplate> brokenItems = items.Where(a => a.SPD_ABS == 0 && ((a.Object_Type >= 2 && a.Object_Type <= 28) || a.Object_Type == 42)).ToList();
-            Console.WriteLine($"Fixing {brokenItems.Count} broken weapons");
 
             List<eCharacterClass> allClasses = new List<eCharacterClass>();
             foreach (eCharacterClass eCharacterClass in Enum.GetValues(typeof(eCharacterClass)))
@@ -60,7 +149,6 @@ namespace DOL.GS.GameEvents
                     eCharacterClass randomClass = allClasses.OrderBy(A => System.Guid.NewGuid().ToString()).FirstOrDefault();
                     GeneratedUniqueItem gennedItem = AtlasROGManager.GetROG(false, (byte)brokenItem.Level, (eRealm)brokenItem.Realm, randomClass);
                     if (gennedItem.Object_Type == brokenItem.Object_Type && gennedItem.Item_Type == brokenItem.Item_Type && gennedItem.Hand == brokenItem.Hand) {
-                        Console.WriteLine($"Fixed {brokenItem.Id_nb} after {attempts} attempts");
                         brokenItem.SPD_ABS = gennedItem.SPD_ABS;
                         brokenItem.Dirty = true;
                         GameServer.Database.ExecuteNonQuery($"update ItemTemplate set SPD_ABS = {gennedItem.SPD_ABS} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
@@ -70,11 +158,9 @@ namespace DOL.GS.GameEvents
                     }
 
                     if (attempts % 500 == 0 ){
-                        Console.WriteLine($"spd_abs issue Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
                     }
                     if (attempts >= 500)
                     {
-                        Console.WriteLine($"spd_Abs - Can't fix {brokenItem.Id_nb} sad face, too many attempts");
                         break;
                     }
                 }
@@ -99,7 +185,6 @@ namespace DOL.GS.GameEvents
                     bool inLevelRange = (int)Math.Abs(gennedItem.Level - brokenItem.Level) <= 4;
                     if (gennedItem.Object_Type == brokenItem.Object_Type && gennedItem.Item_Type == brokenItem.Item_Type && gennedItem.Hand == brokenItem.Hand && gennedItem.Realm == brokenItem.Realm && inLevelRange)
                     {
-                        Console.WriteLine($"Updated weight/price of {brokenItem.Id_nb} after {attempts} attempts");
 
                         GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight}, IsTradable = 1 where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                         //GameServer.Database.SaveObject(brokenItem);
@@ -109,12 +194,10 @@ namespace DOL.GS.GameEvents
 
                     if (attempts % 500 == 0)
                     {
-                        Console.WriteLine($"weight/price - Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
                     }
 
                     if (attempts >= 500)
                     {
-                        Console.WriteLine($"weight/price - Can't fix {brokenItem.Id_nb} sad face, too many attempts");
                         break;
                     }
                 }
@@ -138,7 +221,6 @@ namespace DOL.GS.GameEvents
                     bool inLevelRange = (int)Math.Abs(gennedItem.Level - brokenItem.Level) <= 4;
                     if (gennedItem.Object_Type == brokenItem.Object_Type && gennedItem.Item_Type == brokenItem.Item_Type && gennedItem.Hand == brokenItem.Hand && gennedItem.Realm == brokenItem.Realm && inLevelRange)
                     {
-                        Console.WriteLine($"Updated weight/price of {brokenItem.Id_nb} after {attempts} attempts");
 
                         GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight}, Price = {gennedItem.Price}, IsTradable = 1 where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                         //GameServer.Database.SaveObject(brokenItem);
@@ -148,12 +230,10 @@ namespace DOL.GS.GameEvents
 
                     if (attempts % 500 == 0)
                     {
-                        Console.WriteLine($"weight/price - Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
                     }
 
                     if (attempts >= 500)
                     {
-                        Console.WriteLine($"weight/price - Can't fix {brokenItem.Id_nb} sad face, too many attempts");
                         break;
                     }
                 }
@@ -180,7 +260,6 @@ namespace DOL.GS.GameEvents
                     bool inLevelRange = (int)Math.Abs(gennedItem.Level - brokenItem.Level) <= 4;
                     if (gennedItem.Object_Type == brokenItem.Object_Type && gennedItem.Item_Type == brokenItem.Item_Type && gennedItem.Hand == brokenItem.Hand && gennedItem.Realm == brokenItem.Realm && inLevelRange)
                     {
-                        Console.WriteLine($"Updated weight of {brokenItem.Id_nb} after {attempts} attempts");
 
                         GameServer.Database.ExecuteNonQuery($"update itemtemplate set Weight = {gennedItem.Weight} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                         //GameServer.Database.SaveObject(brokenItem);
@@ -190,19 +269,14 @@ namespace DOL.GS.GameEvents
 
                     if (attempts % 500 == 0)
                     {
-                        Console.WriteLine($"weight - Still attempting to fix {brokenItem.Id_nb} after {attempts} attempts fixed {fixeditems}");
                     }
                     if (attempts >= 500)
                     {
-                        Console.WriteLine($"weight - Can't fix {brokenItem.Id_nb} ({brokenItem.Object_Type}) sad face, too many attempts");
                         break;
                     }
                 }
 
             }
-            Console.WriteLine($"Completed weight/price fixes");
-            Console.WriteLine($"Completed weight/price fixes");
-            Console.WriteLine($"Completed weight/price fixes");
 
 
 
@@ -222,7 +296,6 @@ namespace DOL.GS.GameEvents
         { 
 
             List<DbItemTemplate> brokenItems = items.Where(a => a.Object_Type == (int)eObjectType.Staff).ToList();
-            Console.WriteLine($"Going through {brokenItems.Count} staffs");
 
 
             int fixeditems = 0;
@@ -243,7 +316,6 @@ namespace DOL.GS.GameEvents
                         int max = Math.Min(50, brokenItem.Level);
                         if (amount < max)
                         {
-                            Console.WriteLine($"{brokenItem.Name} has {amount} {statType} but needs to be {brokenItem.Level}");
 
                             GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set Bonus{(i + 1)} = {max} where Id_nb = '{GameServer.Database.Escape(brokenItem.Id_nb)}'");
                             fixeditems += 1;
@@ -251,10 +323,196 @@ namespace DOL.GS.GameEvents
                     }
                 }
             }
-            Console.WriteLine($"Fixed {fixeditems} focus staffs");
 
 
         }
+        private static string GetCostTypeName(SpellCostType costType)
+        {
+            switch (costType)
+            {
+                case SpellCostType.Health:
+                    return "health";
+                case SpellCostType.Endurance:
+                    return "endurance";
+                default:
+                    return "power";
+            }
+        }
+
+        /// <summary>
+        /// Dumps every spell's tooltip data so the launcher can render effect mouseovers from a local file instead of
+        /// asking the server. The game client gets the same information as a delve string it caches per session
+        /// (see PacketLib1110.SendUpdateIcons and GameClient.CanSendTooltip); none of it depends on who cast the
+        /// spell, so a snapshot taken at startup stays correct until the spell tables change.
+        /// </summary>
+        private static void GenerateSpellData(GamePlayer player)
+        {
+            Dictionary<int, KeyValuePair<Spell, SpellLine>> spellsById = new();
+
+            // Line spells first. Their Level is the level the spell is actually trained at, while the global spell
+            // index holds every spell at level 1.
+            foreach (SpellLine line in SkillBase.GetAllSpellLines())
+            {
+                foreach (Spell lineSpell in SkillBase.GetSpellList(line.KeyName))
+                {
+                    if (!spellsById.ContainsKey(lineSpell.ID))
+                        spellsById[lineSpell.ID] = new KeyValuePair<Spell, SpellLine>(lineSpell, line);
+                }
+            }
+
+            // Everything that isn't on a line: item procs, charges, mob spells.
+            foreach (Spell indexedSpell in SkillBase.GetAllSpells())
+            {
+                if (!spellsById.ContainsKey(indexedSpell.ID))
+                    spellsById[indexedSpell.ID] = new KeyValuePair<Spell, SpellLine>(indexedSpell, null);
+            }
+
+            List<object> spellData = new(spellsById.Count);
+            HashSet<int> seenTooltipIds = new(spellsById.Count);
+            int sharedTooltipIds = 0;
+            int missingHandlers = 0;
+
+            foreach (var pair in spellsById)
+            {
+                Spell spell = pair.Value.Key;
+
+                // Only spells that can sit on the effect bar are worth shipping. Everything else (direct damage,
+                // heals, teleports) never produces an icon for the launcher to describe.
+                if (spell.Duration <= 0 && spell.Concentration <= 0 && !spell.IsFocus && !spell.IsPulsing)
+                    continue;
+
+                string description = spell.Description;
+                string costType = "power";
+
+                try
+                {
+                    ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, pair.Value.Value);
+
+                    if (spellHandler != null)
+                    {
+                        // The same text that goes to the game client as the delve string.
+                        description = spellHandler.ShortDescription;
+                        costType = GetCostTypeName(spellHandler.CostType);
+                    }
+                    else
+                        missingHandlers++;
+                }
+                catch (Exception e)
+                {
+                    missingHandlers++;
+
+                    if (log.IsDebugEnabled)
+                        log.Debug($"GenStaticData could not build a handler for spell {spell.ID} ({spell.Name})", e);
+                }
+
+                if (spell.InternalID != 0 && !seenTooltipIds.Add(spell.InternalID))
+                    sharedTooltipIds++;
+
+                spellData.Add(new
+                {
+                    tooltipId = spell.InternalID,
+                    spellId = spell.ID,
+                    icon = spell.Icon,
+                    name = spell.Name,
+                    description,
+                    spellType = spell.SpellType.ToString(),
+                    level = spell.Level,
+                    powerCost = spell.Power,
+                    costType,
+                    castTime = spell.CastTime,
+                    isInstant = spell.CastTime == 0,
+                    range = spell.Range,
+                    radius = spell.Radius,
+                    duration = spell.Duration / 1000.0,
+                    recastDelay = spell.RecastDelay / 1000.0,
+                    frequency = spell.Frequency,
+                    concentration = spell.Concentration,
+                    damageType = spell.DamageTypeToString(),
+                    target = spell.Target.ToString(),
+                    isFocus = spell.IsFocus,
+                    isPulsing = spell.IsPulsing
+                });
+            }
+
+            File.WriteAllText("spell_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(spellData));
+            log.Info($"GenStaticData wrote spell_data.json with {spellData.Count} spells ({sharedTooltipIds} sharing a tooltip id with another spell, {missingHandlers} without a spell handler)");
+        }
+
+        /// <summary>
+        /// Dumps the ability table plus the icons the ability-based effects report. Protect, Guard, Intercept and
+        /// friends reach the client through the same icon packet as spells, but they carry no spell, so
+        /// ECSGameEffect.TooltipId falls back to the icon the effect class hardcodes. That icon is the only thing
+        /// tying an effect on the bar back to a row in the ability table.
+        /// </summary>
+        private static void GenerateAbilityData()
+        {
+            List<DbAbility> abilities = GameServer.Database.SelectAllObjects<DbAbility>().ToList();
+            List<object> abilityData = new(abilities.Count);
+
+            foreach (DbAbility ability in abilities)
+            {
+                abilityData.Add(new
+                {
+                    keyName = ability.KeyName,
+                    name = ability.Name,
+                    description = ability.Description,
+                    abilityId = ability.AbilityID,
+                    internalId = ability.InternalID,
+                    icon = ability.IconID,
+                    implementation = ability.Implementation
+                });
+            }
+
+            List<object> effectIcons = new();
+            Type[] types;
+
+            try
+            {
+                types = typeof(ECSGameAbilityEffect).Assembly.GetTypes();
+            }
+            catch (Exception e)
+            {
+                log.Error("GenStaticData could not enumerate ability effect types", e);
+                types = Array.Empty<Type>();
+            }
+
+            foreach (Type type in types)
+            {
+                if (type.IsAbstract || !type.IsSubclassOf(typeof(ECSGameAbilityEffect)))
+                    continue;
+
+                try
+                {
+                    // These icon getters are either constants or only branch on the owner, so an instance that was
+                    // never constructed is enough to read the value a player would see.
+                    ECSGameAbilityEffect effect = (ECSGameAbilityEffect) RuntimeHelpers.GetUninitializedObject(type);
+                    ushort icon = effect.Icon;
+
+                    if (icon == 0)
+                        continue;
+
+                    effectIcons.Add(new
+                    {
+                        effectClass = type.Name,
+                        icon
+                    });
+                }
+                catch (Exception e)
+                {
+                    if (log.IsDebugEnabled)
+                        log.Debug($"GenStaticData could not read the icon of {type.Name}", e);
+                }
+            }
+
+            File.WriteAllText("ability_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(new
+            {
+                abilities = abilityData,
+                effectIcons
+            }));
+
+            log.Info($"GenStaticData wrote ability_data.json with {abilityData.Count} abilities and {effectIcons.Count} ability effect icons");
+        }
+
         /// <summary>
         /// Register Character Creation Events
         /// </summary>
@@ -589,33 +847,40 @@ namespace DOL.GS.GameEvents
             if (System.IO.Directory.Exists("D:\\Projects\\React\\daoc-shard-player-explorer\\data"))
             {
             }
+            Dictionary<eProperty, int> propertyRealmMasks = GetPropertyRealmMasks();
+            HashSet<eProperty> specBackedProperties = new(SkillBase.SpecToSkillTable.Values);
+            specBackedProperties.UnionWith(SkillBase.SpecToFocusTable.Values);
+
             List<object> propertyNames = new List<object>();
             foreach (var kvp in SkillBase.PropertyNames)
             {
+                int realm = (int)eRealm.None;
+
+                if (specBackedProperties.Contains(kvp.Key))
+                {
+                    // No playable class trains the spec behind this property, so it only exists for an excluded class.
+                    if (!propertyRealmMasks.TryGetValue(kvp.Key, out int realmMask))
+                        continue;
+
+                    realm = RealmMaskToRealm(realmMask);
+                }
+
                 propertyNames.Add(new
                 {
                     name = kvp.Key,
                     value = kvp.Value,
+                    realm = realm,
                 });
             }
 
             List<object> classData = new List<object>();
             foreach (eCharacterClass classVal in Enum.GetValues(typeof(eCharacterClass)))
             {
+                if (ExcludedClasses.Contains(classVal)) continue;
+
                 var charClass = ScriptMgr.FindCharacterClass((int)classVal);
                 if (charClass == null) continue;
-                switch (classVal)
-                {
-                    case eCharacterClass.Bainshee:
-                    case eCharacterClass.Warlock:
-                    case eCharacterClass.Vampiir:
-                    case eCharacterClass.Valkyrie:
-                    case eCharacterClass.Heretic:
-                    case eCharacterClass.MaulerAlb:
-                    case eCharacterClass.MaulerHib:
-                    case eCharacterClass.MaulerMid:
-                        continue;
-                }
+
                 List<string> raceNames = charClass.EligibleRaces.Select(a => a.ID.ToString()).ToList();
                 classData.Add(new
                 {
@@ -629,7 +894,7 @@ namespace DOL.GS.GameEvents
                     playableRaces = raceNames
 
                 });
-            } 
+            }
             if (System.IO.Directory.Exists("D:\\Projects\\React\\blackthorn-website\\data"))
             {
                 System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\property_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(propertyNames));
@@ -760,8 +1025,6 @@ namespace DOL.GS.GameEvents
                 {
                     item.Bonus = 4;
                     GameServer.Database.ExecuteNonQuery($"update DbItemTemplate set `Bonus` = {item.Bonus} where Id_nb = '{item.Id_nb}'");
-                    Console.WriteLine($"Item Name '{itemName}'");
-                    Console.WriteLine($"Updated {item.Id_nb} to {item.Bonus}");
                 }
 
             }
@@ -783,6 +1046,11 @@ namespace DOL.GS.GameEvents
             player.AddCraftingSkill(eCraftingSkill.MetalWorking, 500);
             player.AddCraftingSkill(eCraftingSkill.ClothWorking, 500);
             player.AddCraftingSkill(eCraftingSkill.WoodWorking, 500);
+
+            // These will get saved to /Debug/ or whatever your configuration is
+            //GenerateSpellData(player);
+            //GenerateAbilityData();
+
             /*
             foreach (var item in items.OrderByDescending(a => a.Level))
             {
@@ -899,7 +1167,6 @@ namespace DOL.GS.GameEvents
                     Material = response.ID
                 });
 
-                Console.WriteLine($"generated {item.GeneratedSalvage}");
                 if (prior != item.GeneratedSalvage)
                 {
                     item.Dirty = true;
@@ -908,7 +1175,6 @@ namespace DOL.GS.GameEvents
 
                     if (itemsDone % 50 == 0)
                     {
-                        Console.WriteLine($"Doneee {itemsDone}");
                         
                     }
                 }
@@ -940,8 +1206,6 @@ namespace DOL.GS.GameEvents
                 var exists = allItems.Where(a => a.Id_nb == merchantItem.ItemTemplateID).FirstOrDefault();
                 if (exists != null) continue;
 
-                Console.WriteLine(" ");
-                Console.WriteLine($"Trying to fix merchantitem {merchantItem.ItemListID} - {merchantItem.ItemTemplateID}");
 
                 var matchingItems = allItems.Where(item => item.Id_nb.Substring(0, item.Id_nb.Length - 1) == merchantItem.ItemTemplateID).ToList();
                 if (matchingItems.Count == 0)
@@ -950,17 +1214,14 @@ namespace DOL.GS.GameEvents
                 }
                 if (matchingItems.Count == 0)
                 {
-                    Console.WriteLine($"Can't fix it, no matching items");
                     continue;
                 }
                 if (matchingItems.Count > 1)
                 {
-                    Console.WriteLine($"Can't fix it, too many matching items {matchingItems.Count}");
                     continue;
                 }
                 if (matchingItems.Count == 1)
                 {
-                    Console.WriteLine($"Easy fix!");
                     DbItemTemplate item = matchingItems.FirstOrDefault();
                     merchantItem.ItemTemplateID = item.Id_nb;
                     merchantItem.Dirty = true;
@@ -977,13 +1238,11 @@ namespace DOL.GS.GameEvents
                 string key = $"{merchantItem.ItemListID}_{merchantItem.ItemTemplateID}_{merchantItem.PageNumber}_{merchantItem.SlotPosition}";
                 if (doneKeys.Contains(key))
                 {
-                    Console.WriteLine($"Already done key {key}");
                     continue;
                 }
                 var sameSlots = merchantItems.Where(a => a.ItemListID == merchantItem.ItemListID && a.PageNumber == merchantItem.PageNumber && a.SlotPosition == merchantItem.SlotPosition && a.ObjectId != merchantItem.ObjectId).ToList();
                 if (sameSlots.Count > 0)
                 {
-                    Console.WriteLine($"{merchantItem.ObjectId} {merchantItem.ItemListID} has {merchantItem.ItemTemplateID} x{sameSlots.Count}! removing all of them except 1");
                     foreach (var slot in sameSlots)
                     {
                         GameServer.Database.ExecuteNonQuery($"delete from merchantitem where MerchantItem_ID = '{slot.ObjectId}'");

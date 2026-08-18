@@ -49,6 +49,12 @@ namespace DOL.GS
                 return;
             }
 
+            if (!CharacterModeRules.CanInteract(enhancerPlayer, targetPlayer, true))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Race to 50 characters can only be enhanced by other Race to 50 characters" });
+                return;
+            }
+
             AbstractCraftingSkill craftSkill = CraftingMgr.getSkillbyEnum(request.CraftSkill);
             DbInventoryItem dbItem = targetPlayer.Inventory.AllItems.FirstOrDefault(item => item.ObjectId == request.ItemId);
             if (craftSkill == null || dbItem == null)

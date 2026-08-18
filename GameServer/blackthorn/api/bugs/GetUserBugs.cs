@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using BlackthornLauncher;
@@ -48,14 +47,15 @@ namespace DOL.GS
                     return;
                 }
 
-                log.Info($"Fetching bugs for player: {player.Name} (ID: {player.InternalID})");
+                string accountName = player.AccountName;
+                log.Info($"Fetching bugs for player: {player.Name} (Account: {accountName})");
 
-                // Query the tickets table for all bugs owned by this player with type = 1
+                // Query all bugs owned by this account with type = 1.
                 var bugs = GameServer.Database.SelectObjects<DBTicket>(
-                    DB.Column("OwnerID").IsEqualTo(player.InternalID).And(DB.Column("Type").IsEqualTo(1))
+                    DB.Column("OwnerID").IsEqualTo(accountName).And(DB.Column("Type").IsEqualTo(1))
                 );
 
-                if (bugs == null || !bugs.Any())
+                if (bugs == null || bugs.Count == 0)
                 {
                     await c.Response.WriteAsJsonAsync(
                         new { success = true, bugs = new List<object>() }
@@ -64,7 +64,7 @@ namespace DOL.GS
                 }
 
                 // Create a list to hold the formatted bug data
-                var formattedBugs = new List<object>();
+                var formattedBugs = new List<object>(bugs.Count);
 
                 foreach (var bug in bugs)
                 {
@@ -77,8 +77,8 @@ namespace DOL.GS
                     // Get the total vote count for this ticket
                     var voteCount = GameServer.Database.GetObjectCount<DBTicketVote>($"TicketID = '{GameServer.Database.Escape(bug.ID)}'");
 
-                    // Fetch comments from Typesense
-                    var comments = await GetCommentsFromTypesense(bug.ID);
+                    // Read comments from the database so every stored message is returned.
+                    var comments = TypesenseService.GetCommentsFromDatabase(bug.ID);
 
                     DateTimeOffset dto = new DateTimeOffset(bug.CreatedAt);
                     DBTicketMetadata metadata = DBTicketMetadata.FromJson(bug.Metadata);
@@ -115,9 +115,5 @@ namespace DOL.GS
             }
         }
 
-        private static async Task<List<CommentData>> GetCommentsFromTypesense(string ticketId)
-        {
-            return await TypesenseService.GetCommentsForTicket(ticketId);
-        }
     }
 }

@@ -1,15 +1,11 @@
-﻿using DOL.Events;
+﻿using DOL.Database;
+using DOL.Events;
+using DOL.GS.API;
+using DOL.GS.GameEvents;
+using DOL.GS.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using DOL.GS;
-using log4net;
-using System.Reflection;
-using DOL.Database;
-using DOL.GS.GameEvents;
-using DOL.GS.Services;
 
 namespace DOL.GS.Scripts
 {
@@ -280,6 +276,7 @@ namespace DOL.GS.Scripts
                 .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
 
             ItemLookupsBuilt = true;
+            AppInventoryItemDtoCache.InvalidateAll();
         }
 
         private static void RebuildGuildFinderLookups()
@@ -328,6 +325,8 @@ namespace DOL.GS.Scripts
             EnsureGuildFinderCache();
             DumpCraftingData.StartScript(Items);
             UpdateItemPrices.StartScript(Items);
+            TrashlootLootGen.SyncTrashlootPrices(Items);
+            ItemSpellTypeCache.Initialize();
             ItemDatabaseSearch.Initialize(Items);
             GenStaticData.Initialize(Items);
             TestSalvaging.StartScript(Items);

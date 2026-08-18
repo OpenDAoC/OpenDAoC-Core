@@ -107,7 +107,15 @@ namespace DOL.GS.PropertyCalc
             else if (living is GameSummonedPet pet)
                 return CalculateNpcMaxHealth(pet, 17, 0.535, pet.GetBaseStat(eStat.CON), 25, 3, pet.BaseBuffBonusCategory[property]);
             else if (living is GameNPC npc)
-                return CalculateNpcMaxHealth(npc, 11, 0.6, npc.GetBaseStat(eStat.CON), 25, 1.8, npc.BaseBuffBonusCategory[property]);
+            {
+                int maxHealth = CalculateNpcMaxHealth(npc, 11, 0.6, npc.GetBaseStat(eStat.CON), 25, 1.8, npc.BaseBuffBonusCategory[property]);
+
+                // [BT]
+                if (GuardSupplyService.IsEnabled && npc is GameKeepGuard guard)
+                     maxHealth += GuardSupplyService.GetHealthBonus(guard);
+
+                return maxHealth;
+            }
 
             // Old formula. No idea if it's being used by anything. Leaving it here in case some people want to experiment with it.
             if (living.LevelToUse < 10)

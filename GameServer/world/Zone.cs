@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using DOL.Database;
@@ -440,7 +441,7 @@ namespace DOL.GS
                         if (log.IsErrorEnabled)
                             log.Error($"Tried to relocate object to a non-existent zone (Object: {gameObject})");
 
-                        AbortRelocation();
+                        AbortRelocation(gameObject);
                         return;
                     }
 
@@ -451,7 +452,7 @@ namespace DOL.GS
                         if (log.IsErrorEnabled)
                             log.Error($"Tried to relocate object to a non-existent subzone (Object: {gameObject})");
 
-                        AbortRelocation();
+                        AbortRelocation(gameObject);
                         return;
                     }
 
@@ -464,7 +465,7 @@ namespace DOL.GS
             else
                 subZoneObject.InitiateSubZoneTransition(null, null);
 
-            void AbortRelocation()
+            static void AbortRelocation(GameObject gameObject)
             {
                 if (gameObject is GamePlayer player)
                     player.MoveToBind();
@@ -655,7 +656,7 @@ namespace DOL.GS
                                 addToList = true;
 
                                 if (compareLevel > 0 && conLevel > 0)
-                                    addToList = GameObject.GetCharacterConLevel(compareLevel, currentNPC.Level) == conLevel;
+                                    addToList = GameObject.GetConLevel(compareLevel, currentNPC.Level) == conLevel;
                                 else
                                 {
                                     if (minLevel > 0 && currentNPC.Level < minLevel)
@@ -685,6 +686,16 @@ namespace DOL.GS
         }
 
         #endregion
+
+        public bool IsPointInZone(Vector3 position)
+        {
+            return IsPointInZone((int) position.X, (int) position.Y);
+        }
+
+        public bool IsPointInZone(int x, int y)
+        {
+            return XOffset <= x && YOffset <= y && (XOffset + Width) > x && (YOffset + Height) > y;
+        }
 
         public bool IsUnderwater(int x, int y, int z)
         {

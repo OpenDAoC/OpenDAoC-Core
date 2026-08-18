@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using DOL.AI.Brain;
 using DOL.GS;
@@ -30,13 +29,6 @@ namespace DOL.GS
 			LoadedFromScript = true;
 			base.AddToWorld();
 			return true;
-		}
-		public void BroadcastMessage(String message)
-		{
-			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-			{
-				player.Out.SendMessage(message, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
-			}
 		}
 		public override void StartAttack(GameObject target)
 		{
@@ -92,11 +84,6 @@ namespace DOL.AI.Brain
 					CanDD = true;
 				}
 			}
-		}
-
-		public override void KillFSM()
-		{
-			
 		}
 
 		private void HandlePlayerCheck(GamePlayer player)
@@ -227,7 +214,7 @@ namespace DOL.AI.Brain
 			ad.Target = target;
 			ad.DamageType = eDamageType.Heat;
 			ad.IsSpellResisted = false;
-			ad.Damage = Util.Random(100,250);
+			ad.Damage = Util.Random(25,150);
 			ad.CausesCombat = true;
 
 			foreach (GamePlayer p in target.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))

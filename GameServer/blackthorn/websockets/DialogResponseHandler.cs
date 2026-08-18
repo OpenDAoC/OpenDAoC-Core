@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using DOL.Events;
 using Newtonsoft.Json;
 using BlackthornLauncher;
 
@@ -17,9 +18,25 @@ namespace DOL.GS
     /// </summary>
     public static class DialogResponseHandler
     {
-        // Dictionary to store registered callbacks for dialog responses
-        private static ConcurrentDictionary<string, DialogResponseCallback> _callbacks = 
-            new ConcurrentDictionary<string, DialogResponseCallback>();
+        private static readonly ConcurrentDictionary<string, DialogResponseCallback> _callbacks = new();
+
+        static DialogResponseHandler()
+        {
+            GameEventMgr.AddHandler(GamePlayerEvent.Quit, OnPlayerQuit);
+        }
+
+        private static void OnPlayerQuit(DOLEvent e, object sender, EventArgs args)
+        {
+            if (sender is not GamePlayer player)
+                return;
+
+            string suffix = $"_{player.ObjectID}";
+            foreach (var key in _callbacks.Keys)
+            {
+                if (key.EndsWith(suffix))
+                    _callbacks.TryRemove(key, out _);
+            }
+        }
 
         /// <summary>
         /// Handles incoming dialog response messages
@@ -56,9 +73,8 @@ namespace DOL.GS
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Console.WriteLine($"Error handling dialog response: {ex.Message}");
             }
         }
 

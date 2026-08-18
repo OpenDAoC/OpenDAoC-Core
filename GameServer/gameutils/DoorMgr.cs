@@ -20,6 +20,7 @@ namespace DOL.GS
 		private static Dictionary<int, GameDoorBase> m_doors = new();
 
 		public const string WANT_TO_ADD_DOORS = "WantToAddDoors";
+		public const string WANT_TO_FIX_KEEP_DOORS = "WantToFixKeepDoors";
 
 		/// <summary>
 		/// this function load all door from DB

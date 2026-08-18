@@ -49,6 +49,17 @@ namespace DOL.GS
                 return;
             }
 
+            if (!CharacterModeRules.CanUseSharedEconomy(player, true))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    items = new List<AppInventoryItem>(),
+                    error = "Race to 50 characters cannot use the market"
+                });
+                return;
+            }
+
             log.Info($"API search Attempt");
             try
             {

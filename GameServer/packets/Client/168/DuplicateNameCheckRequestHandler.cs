@@ -18,7 +18,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 			// Bad Name check.
 			if (character != null)
 				result = 0x02;
-			else if (GameServer.Instance.PlayerManager.InvalidNames[name])
+			else if (GameServer.Instance.PlayerManager.InvalidNames[name]
+				&& !BoundCharacterNamePolicy.IsAllowed(name, client.Account.Name))
 				result = 0x01;
 
 			client.Out.SendDupNameCheckReply(name, result);

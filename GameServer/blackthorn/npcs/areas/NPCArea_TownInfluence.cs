@@ -45,7 +45,6 @@ namespace Blackthorn.GS
                         };
                         
                         GameServer.Database.AddObject(entityInfluence);
-                        Console.WriteLine($"Created new DBEntityInfluence record for '{_name}'");
                     }
                 }
             }
@@ -76,7 +75,7 @@ namespace Blackthorn.GS
                 log.Info($"{this.Name} picked {echoesNpc.Name} for echoes, {lootRecNPC.Name} for loot recs");
 
                 var gameQuests = GameObject.DataQuestCache.ToList();
-                DQRewardQ quest = gameQuests.FirstOrDefault(a => a.Name == $"Echoes of {this.Name}");
+                PlayerRewardQuestProgress quest = gameQuests.FirstOrDefault(a => a.Name == $"Echoes of {this.Name}");
                 if (quest == null)
                 {
                     log.Info($"echoes quest missing for {Name}, creating");
@@ -94,7 +93,7 @@ namespace Blackthorn.GS
                         AllowAdd = true
                     };
                     GameServer.Database.AddObject(dbQuest);
-                    GameObject.DataQuestCache.Add(new DQRewardQ(dbQuest, new List<DBRewardQuestStep>()));
+                    GameObject.AddDataQuestToCache(dbQuest);
                 }
             }*/
             /*
@@ -128,6 +127,8 @@ namespace Blackthorn.GS
         }
 
         public override string DisplayMessage => $"Town Influence: {Name}";
+
+        protected override bool CountsAsExplorationPoint => false;
 
         public override bool AddToWorld()
         {

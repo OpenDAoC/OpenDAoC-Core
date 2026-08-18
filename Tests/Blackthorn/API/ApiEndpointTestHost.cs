@@ -49,6 +49,7 @@ namespace DOL.GS.Blackthorn.API
             builder.Logging.SetMinimumLevel(LogLevel.Warning);
 
             WebApplication app = builder.Build();
+            app.Use(ApiEndpointProfiler.MeasureApiRequest());
             APIRouteMgr.LoadAPIRoutes();
             APIRouteMgr.RegisterRoutes(app);
             await app.StartAsync();

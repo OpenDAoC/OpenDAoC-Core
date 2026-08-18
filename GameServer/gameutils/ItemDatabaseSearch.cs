@@ -116,14 +116,47 @@ namespace DOL.GS
 
             //[BT]
             if (search.btObjectType > 0)
-                candidates = candidates.Where(item => item.Object_Type == search.btObjectType);
+            {
+                if (search.btObjectType == (int)eObjectType.GenericWeapon)
+                    candidates = candidates.Where(item =>
+                        (item.Object_Type >= (int)eObjectType.GenericWeapon && item.Object_Type <= (int)eObjectType._LastWeapon)
+                        || item.Object_Type == (int)eObjectType.Shield
+                        || item.Object_Type == (int)eObjectType.Instrument);
+                else if (search.btObjectType == (int)eObjectType._FirstArmor)
+                    candidates = candidates.Where(item =>
+                        item.Object_Type >= (int)eObjectType._FirstArmor && item.Object_Type <= (int)eObjectType._LastArmor);
+                else
+                    candidates = candidates.Where(item => item.Object_Type == search.btObjectType);
+            }
             if (search.btItemType > 0)
             {
+                // character class is not the Player, but their search filter.
+                // if a character like Merc or Infil search the two hand slot, it should return right or left hand weapons they can place there
+                // but a Shadowblade is ignored because they can equip two handed weapons.
+                if (search.characterClass != 0 && search.characterClass != (int)eCharacterClass.Shadowblade && search.btItemType == (int)eInventorySlot.TwoHandWeapon &&
+                    BTUtils.IsDualWielder((eCharacterClass)search.characterClass))
+                {
+                    search.btItemType = (int)eInventorySlot.RightHandWeapon;
+                }
+
                 if (search.btItemType == (int)eInventorySlot.LeftHandWeapon)
                 {
                     candidates = candidates.Where(item =>
                         item.Item_Type == search.btItemType ||
-                        (GlobalConstants.IsWeapon(item.Object_Type) && item.Hand != 1));
+                        (GlobalConstants.IsWeapon(item.Object_Type) && item.Hand == 2 && item.Item_Type != (int)eInventorySlot.DistanceWeapon));
+                }
+                else if (search.btItemType == (int)eInventorySlot.RightHandWeapon)
+                {
+                    candidates = candidates.Where(item =>
+                        item.Item_Type == search.btItemType ||
+                        (GlobalConstants.IsWeapon(item.Object_Type) && (item.Hand == 0 || item.Hand == 2 && item.Object_Type != (int)eObjectType.Shield) && item.Item_Type != (int)eInventorySlot.DistanceWeapon));
+                }
+                else if (search.btItemType == (int)eInventorySlot.TwoHandWeapon)
+                {
+                    candidates = candidates.Where(item =>
+                        item.Item_Type == search.btItemType ||
+                        (GlobalConstants.IsWeapon(item.Object_Type) && item.Hand == 1 &&
+                         item.Item_Type != (int)eInventorySlot.DistanceWeapon));
                 }
                 else
                 {
@@ -158,7 +191,7 @@ namespace DOL.GS
                     || (item.Bonus9Type == search.btBonus2Type && item.Bonus9 >= search.btBonus2Value)
                     || (item.Bonus10Type == search.btBonus2Type && item.Bonus10 >= search.btBonus2Value));
             }
-            if (search.btBonus3Type > 0 && search.btBonus1Value > 0) {
+            if (search.btBonus3Type > 0 && search.btBonus3Value > 0) {
                 candidates = candidates.Where(item =>
                     (item.Bonus1Type == search.btBonus3Type && item.Bonus1 >= search.btBonus3Value) 
                     || (item.Bonus2Type == search.btBonus3Type && item.Bonus2 >= search.btBonus3Value)
@@ -179,31 +212,59 @@ namespace DOL.GS
             {
                 candidates = candidates.Where(item => item.MobsThatDrop.Any(m => m.ZoneID == search.btZoneId));
             }
+
             if (search.btUsableOnly)
             {
                 candidates = candidates.Where(item => BTUtils.IsItemGoodForPlayer(player, item));
             }
+            else if (search.characterClass != 0 && search.btObjectType != (int)eObjectType.Instrument)
+            {
+                candidates = candidates.Where(item => BTUtils.IsItemGoodForClass(search.characterClass, item));
+            }
+
+            // HandFilter:
+            // 0 = Any
+            // 1 = Two-Handed
+            // 2 = Left Hand
+            // 3 = Main Hand Only
+
+            // However, in the database:
+            // 0 = Main
+            // 1 = Two-Handed
+            // 2 = Left Hand
             int handFilter = search.btHandFilter;
             if (handFilter == 0 && search.btUseableInLeftHandOnly)
-                handFilter = 1;
+                handFilter = 2;
 
             if (handFilter == 1)
             {
                 candidates = candidates.Where(item =>
-                    GlobalConstants.IsWeapon(item.Object_Type) && item.Hand != 1);
+                    GlobalConstants.IsWeapon(item.Object_Type) && item.Hand == 1);
             }
             else if (handFilter == 2)
             {
                 candidates = candidates.Where(item =>
-                    GlobalConstants.IsWeapon(item.Object_Type) && item.Hand == 1);
+                    GlobalConstants.IsWeapon(item.Object_Type) && item.Hand == 2);
             }
+            else if (handFilter == 3)
+            {
+                candidates = candidates.Where(item =>
+                    GlobalConstants.IsWeapon(item.Object_Type) && item.Hand == 0);
+            }
+
             if (!string.IsNullOrEmpty(search.btProcType))
             {
-                candidates = candidates.Where(item => item.ProcType == search.btProcType);
+                if (ItemSpellTypeCache.TryGetSpellIds(search.btProcType, out IReadOnlySet<int> procSpellIds))
+                    candidates = candidates.Where(item => procSpellIds.Contains(item.ProcSpellID));
+                else
+                    candidates = [];
             }
             if (!string.IsNullOrEmpty(search.btChargeType))
             {
-                candidates = candidates.Where(item => item.ChargeType == search.btChargeType);
+                if (ItemSpellTypeCache.TryGetSpellIds(search.btChargeType, out IReadOnlySet<int> chargeSpellIds))
+                    candidates = candidates.Where(item => chargeSpellIds.Contains(item.SpellID));
+                else
+                    candidates = [];
             }
 
             if (search.unlockedItems)

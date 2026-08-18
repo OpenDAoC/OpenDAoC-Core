@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Reflection;
 using System.Threading;
 using DOL.GS.PacketHandler;
@@ -56,8 +56,13 @@ namespace DOL.GS
                 TickMonitor monitor = new();
                 TickEffect(effect);
 
-                if (monitor.IsLongTick(out long elapsedMs) && log.IsWarnEnabled)
-                    log.Warn($"Long {Instance.ServiceName}.{nameof(TickInternal)} for {effect.Owner.Name}({effect.Owner.ObjectID}) Effect: {effect.EffectType} Time: {elapsedMs}ms");
+                if (monitor.IsLongTick(out long elapsedMs))
+                {
+                    Diagnostics.RecordLongOperation("effect", effect.EffectType.ToString(), elapsedMs, $"{effect.Owner.Name}({effect.Owner.ObjectID})");
+
+                    if (log.IsWarnEnabled)
+                        log.Warn($"Long {Instance.ServiceName}.{nameof(TickInternal)} for {effect.Owner.Name}({effect.Owner.ObjectID}) Effect: {effect.EffectType} Time: {elapsedMs}ms");
+                }
             }
             catch (Exception e)
             {
@@ -67,6 +72,32 @@ namespace DOL.GS
 
         private static void TickEffect(ECSGameEffect effect)
         {
+            if (effect.IsEnded)
+            {
+                // When an effect is requested to end, it's removed immediately from the component and marked as ended,
+                // but it's only removed from ServiceObjectStore on the next tick.
+
+                // Because EffectService ticks before EffectListComponent,
+                // we need to check its state to ensure it wasn't requested to end.
+                // Otherwise, pulsing effects may tick on entities that just died (causing them to die again if the effect is a DoT).
+
+                // Removing effects from the store as soon as they're requested to end was attempted, but caused other issues,
+                // such as double poison application keeping both effect instances alive, and doesn't exempt from performing this check.
+                // See commit 3104fc40059361fcc96d29c4b189770bc6094dad
+
+                ServiceObjectStore.Remove(effect);
+                return;
+            }
+
+            if (effect.Owner.ObjectState is GameObject.eObjectState.Deleted)
+            {
+                if (log.IsDebugEnabled)
+                    log.Debug($"Discarding effect on deleted owner (Effect: {effect}) (Owner: {effect.Owner})");
+
+                ServiceObjectStore.Remove(effect);
+                return;
+            }
+
             if (effect is ECSGameAbilityEffect abilityEffect)
                 TickAbilityEffect(abilityEffect);
             else if (effect is ECSGameSpellEffect spellEffect)
@@ -175,7 +206,7 @@ namespace DOL.GS
                     if (spell.IsHarmful && spell.SpellType is not eSpellType.SpeedDecrease)
                     {
                         if (!pulseEffect.Owner.IsCrowdControlled)
-                            (spellHandler as SpellHandler).SendCastAnimation();
+                            (spellHandler as SpellHandler).SendCastAnimation(0);
                     }
                 }
 

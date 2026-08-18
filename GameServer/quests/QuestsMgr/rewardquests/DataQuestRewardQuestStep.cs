@@ -35,9 +35,9 @@ namespace DOL.GS.Quests
         //PostFinish,
     }
 
-    public interface IDQRewardQStep
+    public interface IRewardQuestStep
     {
-        bool Execute(DQRewardQ dqRewardQ, GamePlayer player, int step, eGoalTypeCheck goalCheckType);
+        bool Execute(PlayerRewardQuestProgress questProgress, GamePlayer player, int step, eGoalTypeCheck goalCheckType);
     }
 
 
@@ -47,7 +47,7 @@ namespace DOL.GS.Quests
     public class DQRQuestGoal
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
-        private DQRewardQ m_quest;
+        private RewardQuestBase m_quest;
         private BTPlayer m_player;
         private string m_description;
         private int m_current;
@@ -65,6 +65,7 @@ namespace DOL.GS.Quests
         private string m_advanceText;
         private string m_collectionItemTemplate;
         private string m_targetText;
+        private ushort m_targetRegionId;
         private int m_zoneID;
         private int m_xOffset;
         private int m_yOffset;
@@ -80,6 +81,11 @@ namespace DOL.GS.Quests
             set;
         }
         public string TriggersJson
+        {
+            get;
+            set;
+        }
+        public ushort TargetRegionID
         {
             get;
             set;
@@ -108,7 +114,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Constructs a new QuestGoal.
         /// </summary>		
-        public DQRQuestGoal(DBRewardQuestStep dbStep, DQRewardQ quest, string description, GoalType type, int index, int target, string questItem, string targetobject)
+        public DQRQuestGoal(DBRewardQuestStep dbStep, RewardQuestBase quest, string description, GoalType type, int index, int target, string questItem, string targetobject)
         {
             m_id = dbStep?.ID ?? 0;
             m_quest = quest;
@@ -140,7 +146,7 @@ namespace DOL.GS.Quests
             }
         }
         
-        public DQRQuestGoal(BTPlayer player, DBRewardQuestStep step, DQRewardQ quest)
+        public DQRQuestGoal(BTPlayer player, DBRewardQuestStep step, RewardQuestBase quest)
         {
             m_player = player;
             m_quest = quest;
@@ -156,6 +162,7 @@ namespace DOL.GS.Quests
                 m_advanceText = step.AdvanceText;
                 m_collectionItemTemplate = step.CollectItemTemplate;
                 m_targetText = step.TargetText;
+                m_targetRegionId = step.TargetRegionID;
                 m_xOffset = step.XOffset;
                 m_yOffset = step.YOffset;
                 m_zoneID = step.ZoneID;
@@ -166,12 +173,6 @@ namespace DOL.GS.Quests
 
             } else
             {
-                /*
-                Stopwatch w2 = Stopwatch.StartNew();
-                m_id = DynamicQuest.GetAvailableID();
-                w2.Stop();
-                Console.WriteLine($"Id grab took {w2.ElapsedMilliseconds}ms");*/
-
                 m_id = quest.Goals.Count + 1;
             }
             
@@ -186,7 +187,7 @@ namespace DOL.GS.Quests
         /// <summary>
         /// Copy constructor that duplicates properties from another DQRQuestGoal.
         /// </summary>
-        public DQRQuestGoal(DQRQuestGoal sourceGoal, DQRewardQ quest)
+        public DQRQuestGoal(DQRQuestGoal sourceGoal, RewardQuestBase quest)
         {
             if (sourceGoal == null)
                 throw new ArgumentNullException(nameof(sourceGoal));
@@ -195,6 +196,7 @@ namespace DOL.GS.Quests
             m_player = sourceGoal.m_player;
             m_description = sourceGoal.m_description;
             m_target = sourceGoal.m_target;
+            m_targetRegionId = sourceGoal.TargetRegionID;
             goalItem = sourceGoal.goalItem;
             m_Requirements = sourceGoal.m_Requirements;
             m_PlayerRequirement = sourceGoal.m_PlayerRequirement;
@@ -216,7 +218,9 @@ namespace DOL.GS.Quests
 
             // Copy collections
             Triggers = new List<Trigger>(sourceGoal.Triggers);
-            MapMarkers = sourceGoal.MapMarkers;
+            // Heatmap data belongs to the world-owned quest template. Player goals
+            // retain only progress and resolve marker metadata through that template.
+            m_mapMarkers = null;
         }
         
         public virtual string BTUIStepDescription
@@ -320,7 +324,6 @@ namespace DOL.GS.Quests
                     long lastTime = player.TempProperties.GetProperty<long>(weirdKey);
                     if (GameLoop.GameLoopTime - lastTime < 10000)
                     {
-                        Console.WriteLine($"no double dipping");
                         return;
                     }
                     player.TempProperties.SetProperty(weirdKey, GameLoop.GameLoopTime);
@@ -364,7 +367,7 @@ namespace DOL.GS.Quests
                     }*/
                     m_quest.ProceedQuest();
                 }
-                Player.OnProgressQuestStep(this.m_quest, this);
+                Player.OnProgressQuestStep((PlayerRewardQuestProgress)this.m_quest, this);
             }
         }
         
@@ -528,7 +531,7 @@ namespace DOL.GS.Quests
             get { return (Current == Target); }
         }
 
-        public DQRewardQ Quest
+        public RewardQuestBase Quest
         {
             get
             {
@@ -611,7 +614,24 @@ namespace DOL.GS.Quests
             get;
             set;
         } = new List<Trigger>();
-        public List<BTUIMapMarker> MapMarkers { get; set; } = new List<BTUIMapMarker>();
+        private BTUIQuestMapMarkerCollection m_mapMarkers;
+
+        public IReadOnlyList<BTUIMapMarker> MapMarkers =>
+            m_mapMarkers != null ? m_mapMarkers : Array.Empty<BTUIMapMarker>();
+
+        internal void ResetMapMarkers()
+        {
+            m_mapMarkers = null;
+        }
+
+        internal void AddMapMarkerGroup(BTUIMapMarker template, BTUIQuestMapPoint[] points)
+        {
+            if (points == null || points.Length == 0)
+                return;
+
+            m_mapMarkers ??= new BTUIQuestMapMarkerCollection();
+            m_mapMarkers.Add(template, points);
+        }
         public virtual string ReceiveStepMessage { get; set; }
         public virtual void OnAdvanceToStep(BTPlayer player)
         {

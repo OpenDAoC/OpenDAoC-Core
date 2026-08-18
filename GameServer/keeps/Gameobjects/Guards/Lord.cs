@@ -21,14 +21,28 @@ namespace DOL.GS.Keeps
         private eRealm m_lastRealm = eRealm.None;
         private long m_lastSpawnTime = 0;
 
-  
+        public override bool IsNamed
+        {
+            get => CurrentZone is { ID: 299 };
+            set { }
+        }
+
+        public override string GetFirstKillTrackingKey(GamePlayer player)
+        {
+            if (!IsNamed)
+                return base.GetFirstKillTrackingKey(player);
+
+            // Treat each Thidranki lord respawn as a new named encounter so the
+            // named XP bonus is awarded on every lord kill.
+            return $"{Name}@{InternalID}@{LastKilledTime}";
+        }
+
+        public override double MaxHealthScalingFactor => 3.0;
 
         public override double GetArmorAbsorb(eArmorSlot slot)
         {
             return base.GetArmorAbsorb(slot) + 0.05;
         }
-
-        public override int MaxHealth => base.MaxHealth * 3;
 
         public override int RespawnInterval { get => 1; set => base.RespawnInterval = value; }
         public override int RealmPointsValue
@@ -245,12 +259,18 @@ namespace DOL.GS.Keeps
                 }
 
             if (CurrentRegion.IsFrontier || CurrentRegion.IsRvR)
+            {
+                int lordKillXpMobCount = CurrentZone is { ID: 299 }
+                    ? ServerProperties.Properties.LORD_THIDRANKI_KILL_XP_MOB_COUNT
+                    : ServerProperties.Properties.LORD_KILL_XP_MOB_COUNT;
+
                 foreach (var player in alliedPlayersInRange)
                 {
                     // Lord kill XP reward based on yellow con mob kills
-                    long awardXP = GameServer.ServerRules.GetExperienceForLiving(player.Level) * ServerProperties.Properties.LORD_KILL_XP_MOB_COUNT;
+                    long awardXP = GameServer.ServerRules.GetExperienceForLiving(player.Level) * lordKillXpMobCount;
                     player.GainExperience(eXPSource.Keep, awardXP, false);
                 }
+            }
 
             // Handle taskmaster quest rewards for allied players in range
             var killArg = new EnemyKilledEventArgs(this);
@@ -421,14 +441,6 @@ namespace DOL.GS.Keeps
             }
 
             base.OnAttackedByEnemy(ad);
-        }
-
-        protected override bool CheckRangedAttackInterrupt(GameLiving attacker, AttackData.eAttackType attackType)
-        {
-            if (ActiveWeaponSlot == eActiveWeaponSlot.Distance)
-                return false;
-
-            return base.CheckRangedAttackInterrupt(attacker, attackType);
         }
 
         /// <summary>
@@ -650,7 +662,7 @@ namespace DOL.GS.Keeps
             }
         }
 
-        private string GetKeepShortName(string KeepName)
+        private static string GetKeepShortName(string KeepName)
         {
             string ShortName;
             if (KeepName.StartsWith("Caer"))//Albion
