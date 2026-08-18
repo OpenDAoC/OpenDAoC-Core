@@ -1130,6 +1130,38 @@ namespace DOL.GS.Quests
 
 
         /// <summary>
+        /// Whether a goal counts as done: either its own progress is met, or a sibling in the same
+        /// alternative goal group met theirs. Goals with GoalGroup 0 are individually required.
+        /// </summary>
+        public bool IsGoalSatisfied(DQRQuestGoal goal)
+        {
+            return AlternativeGoalRule.IsSatisfied(m_goals, goal);
+        }
+
+        /// <summary>
+        /// Whether the goal with the given id belongs to an alternative goal group and is currently
+        /// progressable. Used to route trigger advances to a goal that is active alongside CurrentGoal.
+        /// </summary>
+        public bool IsActiveAlternativeGoal(int stepId)
+        {
+            if (m_goals == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < m_goals.Count; i++)
+            {
+                DQRQuestGoal goal = m_goals[i];
+                if (goal == null || goal.ID != stepId)
+                    continue;
+
+                return goal.GoalGroup > 0 && goal.IsActive && !IsGoalSatisfied(goal);
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// Checks if all the goals for this quest are completed
         /// </summary>
         /// <returns>true if all goals are completed</returns>
@@ -1141,7 +1173,7 @@ namespace DOL.GS.Quests
                 {
                     return true;
                 }
-                if (!goal.IsAchieved)
+                if (!IsGoalSatisfied(goal))
                 {
                     return false;
                 }
@@ -1168,7 +1200,7 @@ namespace DOL.GS.Quests
                 }*/
                 foreach (var goal in Goals)
                 {
-                    if (!goal.IsAchieved)
+                    if (!IsGoalSatisfied(goal))
                     {
                         CurrentGoal = goal;
                     }
@@ -2088,7 +2120,7 @@ namespace DOL.GS.Quests
                 m_questPlayer.Debug($"Going to next step");
                 foreach (var goal in Goals.OrderBy(a => a.GoalIndex))
                 {
-                    if (goal.Current < goal.Target)
+                    if (!IsGoalSatisfied(goal))
                     {
                         CurrentGoal = goal;
                         CurrentGoal.Load();
@@ -2142,7 +2174,7 @@ namespace DOL.GS.Quests
 
                         foreach (var goal in Goals.OrderBy(a => a.GoalIndex))
                         {
-                            if (goal.Current < goal.Target)
+                            if (!IsGoalSatisfied(goal))
                             {
                                 CurrentGoal = goal;
                                 CurrentGoal.OnAdvanceToStep(m_questPlayer as BTPlayer);
@@ -2216,7 +2248,7 @@ namespace DOL.GS.Quests
                     btp2.OnDoAction(EPlayerAction.QuestStepFininshed, new QuestStepFininshedEventArgs(this.ID, goalToAdvance.ID));
                 }
 
-                DQRQuestGoal nextGoal = Goals.OrderBy(a => a.GoalIndex).FirstOrDefault(g => g.Current < g.Target);
+                DQRQuestGoal nextGoal = Goals.OrderBy(a => a.GoalIndex).FirstOrDefault(g => !IsGoalSatisfied(g));
                 if (nextGoal != null)
                 {
                     CurrentGoal = nextGoal;
@@ -2284,16 +2316,31 @@ namespace DOL.GS.Quests
 
             if (IsInFieldQuest)
             {
-                foreach (var goal in Goals.Where(g => !g.IsAchieved && g.Type != DQRQuestGoal.GoalType.InteractFinish))
+                foreach (var goal in Goals)
                 {
-                    goal.IsActive = true;
+                    if (goal.Type != DQRQuestGoal.GoalType.InteractFinish && !IsGoalSatisfied(goal))
+                    {
+                        goal.IsActive = true;
+                    }
                 }
                 return;
             }
 
-            if (CurrentGoal != null && CurrentGoal.Current < CurrentGoal.Target)
+            if (CurrentGoal != null && !IsGoalSatisfied(CurrentGoal))
             {
                 CurrentGoal.IsActive = true;
+
+                // Alternative goals run alongside the current one so the player can progress either path.
+                if (CurrentGoal.GoalGroup > 0)
+                {
+                    foreach (var goal in Goals)
+                    {
+                        if (goal.GoalGroup == CurrentGoal.GoalGroup && !IsGoalSatisfied(goal))
+                        {
+                            goal.IsActive = true;
+                        }
+                    }
+                }
             }
         }
 
@@ -2595,7 +2642,7 @@ namespace DOL.GS.Quests
                 }
 
                 hasNonFinishObjectives = true;
-                if (!goal.IsAchieved)
+                if (!IsGoalSatisfied(goal))
                 {
                     return false;
                 }

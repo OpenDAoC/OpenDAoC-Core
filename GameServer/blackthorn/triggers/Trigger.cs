@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -51,6 +52,18 @@ namespace DOL.GS
         // Static helper functions for common predicate patterns
         private static readonly Dictionary<string, Func<EventArgs, bool>> StaticPredicates = new Dictionary<string, Func<EventArgs, bool>>();
 
+        // Types named by "args.Target is X" predicates, resolved once per name. Unresolvable names
+        // are cached as null so the trigger falls back to dynamic compilation without retrying.
+        private static readonly ConcurrentDictionary<string, Type> TargetTypeCache = new();
+
+        /// <summary>
+        /// Matches "args => args.Target is Some.Type" with an optional "&amp;&amp; args.Target is not Other.Type"
+        /// exclusion. Anchored so anything more involved keeps the dynamic path.
+        /// </summary>
+        private static readonly System.Text.RegularExpressions.Regex TargetTypePattern = new(
+            @"^\s*args\s*=>\s*args\.Target\s+is\s+([A-Za-z_][\w\.]*)\s*(?:&&\s*args\.Target\s+is\s+not\s+([A-Za-z_][\w\.]*)\s*)?$",
+            System.Text.RegularExpressions.RegexOptions.Compiled);
+
         /// <summary>
         /// Creates a static predicate for Target.Name equality check
         /// </summary>
@@ -65,6 +78,42 @@ namespace DOL.GS
                 }
                 return target?.Name == expectedName;
             };
+        }
+
+        /// <summary>
+        /// Creates a static predicate for a Target type check, e.g. every keep guard rather than a
+        /// list of guard names. <paramref name="excludedType"/> is optional and filters out a subtype,
+        /// such as counting keep guards while leaving the lord to his own quest step.
+        /// </summary>
+        private static Func<EventArgs, bool> CreateTargetTypePredicate(Trigger trigger, Type includedType, Type excludedType)
+        {
+            return args =>
+            {
+                GameObject target = GetTargetFromEventArgs(args);
+                if (target == null)
+                {
+                    log.Error($"Failed to find target from eventargs for type check {includedType.FullName} - {trigger.DBTrigger.ObjectId}");
+                    return false;
+                }
+
+                if (!includedType.IsInstanceOfType(target))
+                    return false;
+
+                return excludedType == null || !excludedType.IsInstanceOfType(target);
+            };
+        }
+
+        /// <summary>
+        /// Resolves a type named in a predicate. Returns null when the name does not resolve, which
+        /// leaves the trigger on the dynamic path instead of silently never matching.
+        /// </summary>
+        private static Type ResolveTargetType(string typeName)
+        {
+            if (string.IsNullOrWhiteSpace(typeName))
+                return null;
+
+            return TargetTypeCache.GetOrAdd(typeName, static name =>
+                typeof(BTPlayer).Assembly.GetType(name, throwOnError: false) ?? Type.GetType(name, throwOnError: false));
         }
 
         /// <summary>
@@ -238,6 +287,20 @@ namespace DOL.GS
             {
                 string expectedValue = targetBodyTypeContainsMatch.Groups[1].Value;
                 return CreateTargetBodyTypeContainsPredicate(this, expectedValue);
+            }
+
+            // Check for Target is Some.Type [&& Target is not Other.Type], used to match a whole
+            // family of mobs - keep guards for instance - without listing their names.
+            var targetTypeMatch = TargetTypePattern.Match(predicate);
+            if (targetTypeMatch.Success)
+            {
+                Type includedType = ResolveTargetType(targetTypeMatch.Groups[1].Value);
+                Type excludedType = targetTypeMatch.Groups[2].Success ? ResolveTargetType(targetTypeMatch.Groups[2].Value) : null;
+
+                if (includedType != null && (!targetTypeMatch.Groups[2].Success || excludedType != null))
+                {
+                    return CreateTargetTypePredicate(this, includedType, excludedType);
+                }
             }
 
             // Check for Source.Name == "value" pattern (allowing whitespace around operators)
@@ -872,7 +935,10 @@ namespace DOL.GS
                                             $"Trigger {DBTrigger.ObjectId} advanced quest step for {player.Name}"
                                         );*/
                                     }
-                                    else if (quest.Category == "infield_roaming")
+                                    else if (
+                                        quest.Category == "infield_roaming"
+                                        || quest.IsActiveAlternativeGoal(questStepID)
+                                    )
                                     {
                                         advanced = quest.AdvanceQuestStepById(questStepID, null);
                                     }
