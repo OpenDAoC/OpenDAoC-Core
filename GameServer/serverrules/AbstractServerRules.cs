@@ -3059,8 +3059,8 @@ namespace DOL.GS.ServerRules
                 }
             }
 
-            if (items != null)
-                GameMerchant.OnPlayerBuy(player, slot, count, items);
+			if (items != null)
+				GameMerchant.OnPlayerBuy(player, slot, count, items, auditHousingPurchase: true);
         }
 
         /// <summary>

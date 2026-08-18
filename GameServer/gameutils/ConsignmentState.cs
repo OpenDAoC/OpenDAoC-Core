@@ -3,6 +3,7 @@ using System.Threading;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.Logging;
+using DOL.GS.Services;
 
 namespace DOL.GS
 {
@@ -118,6 +119,15 @@ namespace DOL.GS
                 }
 
                 SetTotalMoney(remaining);
+
+				AuditLogService.Record(player, AuditLogService.ConsignmentMerchantMoneyWithdrawn, new
+				{
+					player = AuditLogService.SnapshotPlayer(player),
+					houseNumber = consignmentMerchant.HouseNumber,
+					amount,
+					remaining,
+					currency = ServerProperties.Properties.CONSIGNMENT_USE_BP ? "BountyPoints" : "Money"
+				});
 
                 if (ServerProperties.Properties.MARKET_ENABLE_LOG && log.IsDebugEnabled)
                     log.DebugFormat($"CM: [{client.Player.Name}:{client.Account.Name}] withdraws {amount} from CM on lot {consignmentMerchant.HouseNumber}.");
