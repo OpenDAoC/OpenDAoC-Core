@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import areDataMid from "../../data/areadata_mid.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
@@ -111,6 +111,36 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   onResetZoom,
 }) => {
   const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
+  const cursorLocFrameRef = useRef<number | null>(null);
+  const pendingCursorLocRef = useRef<CursorLoc | null>(null);
+  const displayedCursorLocRef = useRef<CursorLoc | null>(null);
+
+  const scheduleCursorLoc = (next: CursorLoc | null) => {
+    pendingCursorLocRef.current = next
+      ? { x: Math.round(next.x), y: Math.round(next.y) }
+      : null;
+    if (cursorLocFrameRef.current !== null) return;
+
+    cursorLocFrameRef.current = requestAnimationFrame(() => {
+      cursorLocFrameRef.current = null;
+      const nextLoc = pendingCursorLocRef.current;
+      const previousLoc = displayedCursorLocRef.current;
+      if (previousLoc?.x === nextLoc?.x && previousLoc?.y === nextLoc?.y) {
+        return;
+      }
+      displayedCursorLocRef.current = nextLoc;
+      setCursorLoc(nextLoc);
+    });
+  };
+
+  useEffect(
+    () => () => {
+      if (cursorLocFrameRef.current !== null) {
+        cancelAnimationFrame(cursorLocFrameRef.current);
+      }
+    },
+    [],
+  );
   const [mayPreloadZoneMaps, setMayPreloadZoneMaps] = useState(
     !isLauncherControlledCef,
   );
@@ -264,7 +294,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
         const cssScale = rect.width / event.currentTarget.offsetWidth;
         const localX = (event.clientX - rect.left) / cssScale;
         const localY = (event.clientY - rect.top) / cssScale;
-        setCursorLoc(
+        scheduleCursorLoc(
           getLocFromSingleZonePixel(
             (localX - mapTransform.x) / mapTransform.scale,
             (localY - mapTransform.y) / mapTransform.scale,
@@ -276,7 +306,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
       onMouseUp={handleMouseUp}
       onMouseLeave={() => {
         handleMouseLeave();
-        setCursorLoc(null);
+        scheduleCursorLoc(null);
       }}
       onClick={(event) => {
         // Markers stop their own clicks, so anything reaching here is empty map.

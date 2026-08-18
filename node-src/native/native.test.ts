@@ -383,6 +383,14 @@ test("window helpers preserve unrelated extended styles", () => {
   assert.equal(windows.isProcessForeground(42), true);
 });
 
+test("window helper restores mouse hit-testing without dropping no-activate", () => {
+  const fake = new FakeWin32();
+  fake.style = WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | 0x100n;
+  const windows = new WindowsWindowControl(fake);
+  windows.makeMouseInteractive(7n);
+  assert.equal(fake.style, WS_EX_NOACTIVATE | 0x100n);
+});
+
 test("window helpers permanently combine click-through and no-activate styles", () => {
   const fake = new FakeWin32();
   fake.style = 0x100n;

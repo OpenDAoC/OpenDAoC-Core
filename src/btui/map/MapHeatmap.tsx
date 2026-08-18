@@ -36,7 +36,7 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({ currentMap, markers }) => {
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return;
 
     const pixelData = ctx.getImageData(x, y, 1, 1).data;
@@ -150,7 +150,7 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({ currentMap, markers }) => {
       console.error("[MapHeatmap] No heatmap canvas found");
       return;
     }
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) {
       console.error("[MapHeatmap] No heatmap ctx found");
       return;
@@ -175,7 +175,7 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({ currentMap, markers }) => {
     const offCanvas = document.createElement("canvas");
     offCanvas.width = heatmapWidth;
     offCanvas.height = heatmapHeight;
-    const offCtx = offCanvas.getContext("2d");
+    const offCtx = offCanvas.getContext("2d", { willReadFrequently: true });
     if (!offCtx) {
       console.error("[MapHeatmap] No offscreen ctx found");
       return;

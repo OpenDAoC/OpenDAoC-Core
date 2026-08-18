@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BTWindowShell } from "../design-system";
 import { WindowType } from "../../util";
-import { isCefInGame, isInExecutable } from "../../http/http";
+import {
+  isCefInGame,
+  isCompanionWindow,
+  isInExecutable,
+} from "../../http/http";
 import { invoke } from "../../runtime";
 import { getCurrentWebviewWindow } from "../../runtime";
 import { useListen } from "../../hooks/useListen";
@@ -544,6 +548,21 @@ function FloatingUi() {
   }, [appearance, floatingUiEnabled]);
 
   useEffect(() => {
+    if (isCompanionWindow) {
+      // In companion mode this page is the native click-through Electron
+      // window itself. The shared position store already receives the value
+      // saved by the settings editor; apply it to this window as well.
+      void getCurrentWebviewWindow()
+        .setPosition(position.x, position.y)
+        .catch((error) =>
+          console.warn(
+            "[FloatingUI] failed to apply companion window position",
+            error,
+          ),
+        );
+      return;
+    }
+
     if (!isCefInGame) return;
 
     // Nothing can drag this window — it is click-through so combat text never

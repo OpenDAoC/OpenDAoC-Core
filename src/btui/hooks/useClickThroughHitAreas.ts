@@ -29,7 +29,10 @@ export function useClickThroughHitAreas(
   containerRef: RefObject<HTMLElement | null>,
 ) {
   useEffect(() => {
-    if (!isInExecutable()) return;
+    const isCompanionWindow =
+      new URLSearchParams(window.location.search).get("btuiHost") ===
+      "companion";
+    if (!isInExecutable() || isCompanionWindow) return;
 
     const publishHitAreas = () => {
       const container = containerRef.current;

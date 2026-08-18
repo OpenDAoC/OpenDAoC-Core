@@ -346,6 +346,15 @@ const nativeWindowControl =
     ? new WindowsWindowControl(createKoffiWin32Api())
     : undefined;
 
+function nativeWindowHandle(window: BrowserWindow): bigint | null {
+  if (!nativeWindowControl || process.platform !== "win32") return null;
+
+  const handle = window.getNativeWindowHandle();
+  if (handle.length >= 8) return handle.readBigUInt64LE(0);
+  if (handle.length >= 4) return BigInt(handle.readUInt32LE(0));
+  return null;
+}
+
 function senderWindow(senderId: number): BrowserWindow {
   const window = getAllWindows().find(
     (candidate) => candidate.webContents.id === senderId,
@@ -432,6 +441,13 @@ function descriptorFor(name: string): WindowDescriptor {
   return descriptor;
 }
 
+function descriptorNameForLabel(label: string): string | undefined {
+  const normalized = label.toLowerCase();
+  return Object.entries(descriptors).find(
+    ([, descriptor]) => descriptor.label === normalized,
+  )?.[0];
+}
+
 function sendWindowData(
   window: BrowserWindow,
   descriptor: WindowDescriptor,
@@ -466,7 +482,28 @@ function enforcePermanentClickThrough(window: BrowserWindow): void {
   if (!permanentClickThroughWindows.has(window.id)) return;
   window.setFocusable(false);
   window.setIgnoreMouseEvents(true, { forward: true });
+  const hwnd = nativeWindowHandle(window);
+  if (hwnd !== null) nativeWindowControl?.applyClickThrough(hwnd);
   mouseEnabled.set(window.webContents.id, false);
+}
+
+/**
+ * A hidden companion window can retain Electron's native ignore-mouse state
+ * from the loading/character-select transition. Showing it again does not
+ * recreate the BrowserWindow, so reset that state explicitly before the
+ * renderer gets its force_show event. Passive surfaces remain permanently
+ * click-through; ordinary companion panels must receive real clicks.
+ */
+function restoreCompanionMouseInput(window: BrowserWindow): void {
+  if (permanentClickThroughWindows.has(window.id)) {
+    enforcePermanentClickThrough(window);
+    return;
+  }
+
+  window.setIgnoreMouseEvents(false);
+  const hwnd = nativeWindowHandle(window);
+  if (hwnd !== null) nativeWindowControl?.makeMouseInteractive(hwnd);
+  mouseEnabled.set(window.webContents.id, true);
 }
 
 function registerPermanentClickThrough(window: BrowserWindow): void {
@@ -514,16 +551,35 @@ function raiseCompanionWindowTopmost(window: BrowserWindow): void {
 
 export function showCompanionWindowInactive(window: BrowserWindow): void {
   if (process.platform === "win32") {
-    // Companion windows are created as always-on-top peers. Keep showing them
-    // through Electron so a fullscreen DAoC client cannot stall the main
-    // process with synchronous Win32 style/topmost calls.
+    // Companion windows are created as always-on-top peers. Keep showing
+    // them through Electron so a fullscreen DAoC client cannot stall the
+    // main process with synchronous Win32 style/topmost calls.
     window.showInactive();
-    // Reinsert it within Electron's topmost band without activating it so the
-    // game keeps keyboard focus.
+    // Reinsert it within Electron's topmost band without activating it so
+    // the game keeps keyboard focus.
     raiseCompanionWindowTopmost(window);
+    restoreCompanionMouseInput(window);
     return;
   }
   window.show();
+  restoreCompanionMouseInput(window);
+}
+
+function notifyCompanionWindowShown(window: BrowserWindow): void {
+  const label = getWindowLabel(window);
+  const descriptor = Object.values(descriptors).find(
+    (candidate) => candidate.label === label,
+  );
+  if (!descriptor) return;
+
+  sendRuntimeEvent(
+    "force_show",
+    {
+      url: new URL(descriptor.route, "https://launcher.invalid").pathname,
+      windowName: label,
+    },
+    label,
+  );
 }
 
 function flushPendingFloatingUiEvents(window: BrowserWindow): void {
@@ -616,6 +672,11 @@ async function openWebview(args: Args): Promise<void> {
     thickFrame: process.platform === "win32" ? false : undefined,
     shadow: process.platform !== "win32",
     resizable: process.platform !== "win32",
+    // Companion panels remain visible and useful while DAoC owns the
+    // foreground window. Do not let Chromium classify their renderers as
+    // background pages: that throttles animation frames/timers and makes
+    // transformed content and hover feedback visibly lag behind the mouse.
+    backgroundThrottling: descriptor.backgroundThrottling ?? false,
   });
   registerCompanionWindow(descriptor.label, window, {
     screenSized: descriptor.screenSized,
@@ -681,10 +742,16 @@ export function registerCompatibilityCommands(): void {
     const descriptor = descriptorFor(name);
     const window = getWindow(descriptor.label);
     if (window?.isVisible()) window.hide();
-    else if (window) showCompanionWindowInactive(window);
-    else return openWebview({ dto: { WindowName: name } });
+    else if (window) {
+      showCompanionWindowInactive(window);
+      notifyCompanionWindowShown(window);
+    } else return openWebview({ dto: { WindowName: name } });
   });
-  registerCommand("hide_companion_windows", () => {
+  registerCommand("hide_companion_windows", async () => {
+    // Persist the latest desktop geometry before replacing interactive
+    // BrowserWindows during the region transition.
+    await flushCompanionWindowStates();
+
     const hidden: string[] = [];
     for (const window of getAllWindows()) {
       const label = getWindowLabel(window);
@@ -696,20 +763,39 @@ export function registerCompatibilityCommands(): void {
       )
         continue;
       hidden.push(label);
-      window.hide();
-      sendRuntimeEvent("btui-window-hidden", undefined, label);
+      sendRuntimeEvent("btui-window-hidden", { label }, label);
+      // Electron 22 can leave a reused frameless BrowserWindow with a live
+      // renderer but dead mouse dispatch after hide/show. Passive overlays do
+      // not need DOM input, so only interactive panels are recreated later.
+      if (permanentClickThroughWindows.has(window.id)) window.hide();
+      else window.destroy();
     }
     return hidden;
   });
-  registerCommand("show_companion_windows", (args) => {
+  registerCommand("show_companion_windows", async (args) => {
     if (!Array.isArray(args.labels))
       throw new TypeError("labels must be an array");
 
     for (const value of args.labels) {
       if (typeof value !== "string")
         throw new TypeError("labels must contain only strings");
-      const window = getWindow(value.toLowerCase());
-      if (window) showCompanionWindowInactive(window);
+      const label = value.toLowerCase();
+      const window = getWindow(label);
+      if (window) {
+        showCompanionWindowInactive(window);
+        notifyCompanionWindowShown(window);
+        continue;
+      }
+
+      // Interactive panels destroyed during the transition are recreated from
+      // their descriptor. Their saved position and size are loaded by the
+      // normal companion-window creation path.
+      const requestedName = descriptorNameForLabel(label);
+      if (!requestedName) {
+        console.warn(`[BTUI] Cannot recreate companion window '${label}'`);
+        continue;
+      }
+      await openWebview({ dto: { WindowName: requestedName } });
     }
   });
   registerCommand("hide_btui_window", (args) => {
@@ -720,7 +806,7 @@ export function registerCompatibilityCommands(): void {
     if (!window) return false;
     if (label === "floatingui") pendingFloatingUiEvents.splice(0);
     window.hide();
-    sendRuntimeEvent("btui-window-hidden", undefined, label);
+    sendRuntimeEvent("btui-window-hidden", { label }, label);
     return true;
   });
   registerCommand("show_open_window", (args) => {
@@ -729,6 +815,7 @@ export function registerCompatibilityCommands(): void {
     if (!window) throw new Error(`BTUI window '${label}' does not exist`);
     if (window.isMinimized()) window.restore();
     showCompanionWindowInactive(window);
+    notifyCompanionWindowShown(window);
   });
   registerCommand("set_window_geometry", (args, context) =>
     setWindowBoundsProgrammatically(

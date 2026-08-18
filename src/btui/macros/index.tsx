@@ -1539,7 +1539,7 @@ function Sequences() {
                         className={`w-[52px] h-[52px] rounded-md border transition-all ${
                           isSelected
                             ? "border-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.4)]"
-                            : "border-neutral-700/60 hover:border-amber-400/50 hover:scale-110"
+                            : "border-neutral-700/60 hover:border-amber-400/50 hover:brightness-125"
                         }`}
                         style={{
                           background: iconBackground(

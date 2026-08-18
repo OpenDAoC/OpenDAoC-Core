@@ -173,7 +173,11 @@ export function createLauncherWindow(
   windows.set(options.label, window);
   hardenWindow(window);
   wireWindowEvents(window);
-  window.once("closed", () => windows.delete(options.label));
+  window.once("closed", () => {
+    // A companion window may be replaced before Electron emits `closed`.
+    // Do not let the old window's delayed cleanup remove its replacement.
+    if (windows.get(options.label) === window) windows.delete(options.label);
+  });
   void window.loadURL(rendererUrl(options.route ?? "/", options.label));
   return window;
 }

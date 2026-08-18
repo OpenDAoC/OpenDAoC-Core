@@ -287,7 +287,13 @@ export function registerCompanionWindow(
     "close",
     () => void persistCompanionWindow(label, window).catch(() => undefined),
   );
-  window.once("closed", () => companionWindows.delete(label));
+  window.once("closed", () => {
+    // Interactive companion windows can be recreated during a region
+    // transition before Electron emits `closed` for the old instance.
+    // Preserve the replacement's presentation entry.
+    if (companionWindows.get(label)?.window === window)
+      companionWindows.delete(label);
+  });
 }
 
 function intersects(left: Rectangle, right: Rectangle): boolean {

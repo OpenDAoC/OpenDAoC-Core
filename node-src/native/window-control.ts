@@ -53,6 +53,16 @@ export class WindowsWindowControl {
     );
   }
 
+  /**
+   * Restore mouse hit-testing without changing the overlay's no-activate
+   * policy. Electron's setIgnoreMouseEvents(false) normally does this, but a
+   * hidden frameless window can retain WS_EX_TRANSPARENT on Windows after a
+   * hide/show cycle.
+   */
+  makeMouseInteractive(hwnd: bigint): void {
+    this.updateStyle(hwnd, (style) => style & ~WS_EX_TRANSPARENT);
+  }
+
   enableInput(hwnd: bigint): void {
     this.updateStyle(hwnd, (style) => style & ~WS_EX_NOACTIVATE);
     if (!this.api.setForegroundWindow(hwnd))
