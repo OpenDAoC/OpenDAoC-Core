@@ -39,7 +39,7 @@ import {
   type SavedSearchFilter,
 } from "../auctionhouse/savedFilters";
 import ItemDBSearchResultsPanel from "./ItemDBSearchResultsPanel";
-import { BTSearchField, BTTextButton } from "../design-system";
+import { BTSearchField, BTSelect, BTTextButton } from "../design-system";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
 import zoneCatalog from "../../data/zone_data.json";
@@ -1174,46 +1174,45 @@ function ItemDatabase({
                   <div className="text-sm text-neutral-400 mb-1">
                     Zone Filter
                   </div>
-                  <select
-                    value={searchFilter.zoneId || ""}
-                    onChange={(e) => {
-                      const zoneId = e.target.value
-                        ? parseInt(e.target.value)
-                        : undefined;
-                      if (zoneId) {
-                        const zone = realmScopedZones.find(
-                          (z) => z.id === zoneId,
-                        );
-                        if (zone) {
-                          handleZoneClick(zone.id, zone.name);
-                        }
-                      } else {
-                        const updatedFilter = {
-                          ...searchFilter,
-                          zoneId: undefined,
-                          zoneName: undefined,
-                        };
-                        setSearchFilter(updatedFilter);
-                        setTimeout(() => search(1, updatedFilter), 50);
-                      }
-                    }}
+                  <BTSelect
+                    ariaLabel="Zone Filter"
                     className="bt-field w-full"
-                  >
-                    <option value="">All Zones</option>
-                    {realmScopedZones.map((zone) => (
-                      <option
-                        key={zone.id}
-                        value={zone.id}
-                        className={
-                          zone.unlocked
-                            ? "ysabeauBold text-neutral-200"
-                            : "text-neutral-500"
-                        }
-                      >
-                        {zone.name}
-                      </option>
-                    ))}
-                  </select>
+                    value={searchFilter.zoneId || 0}
+                    options={[
+                      { value: 0, label: "All Zones" },
+                      ...realmScopedZones.map((zone) => ({
+                        value: zone.id,
+                        label: (
+                          <span
+                            className={
+                              zone.unlocked
+                                ? "ysabeauBold text-neutral-200"
+                                : "text-neutral-500"
+                            }
+                          >
+                            {zone.name}
+                          </span>
+                        ),
+                      })),
+                    ]}
+                    onChange={(zoneId) => {
+                      const zone = realmScopedZones.find(
+                        (z) => z.id === zoneId,
+                      );
+                      if (zone) {
+                        handleZoneClick(zone.id, zone.name);
+                        return;
+                      }
+
+                      const updatedFilter = {
+                        ...searchFilter,
+                        zoneId: undefined,
+                        zoneName: undefined,
+                      };
+                      setSearchFilter(updatedFilter);
+                      setTimeout(() => search(1, updatedFilter), 50);
+                    }}
+                  />
                   <DAoCCheckbox
                     containerClassName="mt-2"
                     checked={Boolean(searchFilter.unlockedItems)}

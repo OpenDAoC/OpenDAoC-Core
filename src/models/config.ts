@@ -8,6 +8,10 @@ export type InventoryLayoutMode =
   | "singleColumn"
   | "tall";
 
+/** Where the item actions are offered: the button bar at the window's bottom,
+ *  the right-click context menu, or both. */
+export type InventoryShowActions = "buttonBar" | "contextMenu" | "both";
+
 export enum LogFilter {
   /// A level lower than all log levels.
   Off = "OFF",
@@ -127,6 +131,7 @@ export interface InventoryWindowSettings {
   /** Compare a hovered item against the equipped one in its slot. */
   compareTooltips?: boolean;
   layout?: InventoryLayoutMode;
+  showActions?: InventoryShowActions;
 }
 
 /**

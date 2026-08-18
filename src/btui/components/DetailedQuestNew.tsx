@@ -12,6 +12,11 @@ import { useState } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
 import { usePlayerInfo } from "./PlayerInfoProvider";
 import { useIconVersion } from "../hooks/useIconVersion";
+import {
+  getQuestStepGroup,
+  groupQuestSteps,
+  isQuestStepComplete,
+} from "../questState";
 
 interface Props {
   quest?: Quest;
@@ -28,11 +33,11 @@ export default function DetailedQuestNew({
 }: Props) {
   const { playerInfo } = usePlayerInfo();
   const { iconVersion } = useIconVersion();
-  const currentStep = quest?.steps?.find(
-    (step) => step.id === quest?.currentStepId,
-  );
-  const totalCompleteSteps =
-    quest?.steps?.filter((step) => step.isComplete).length ?? 0;
+  const stepGroups = groupQuestSteps(quest?.steps);
+  const currentGroup = getQuestStepGroup(quest, quest?.currentStepId);
+  const totalCompleteGroups = stepGroups.filter(
+    (group) => group.isComplete,
+  ).length;
   const renderStepDescription = (step: QuestStep) => {
     return (
       <div className="flex mb-4 justify-center items-center gap-1 flex-wrap w-full leading-none text-lg">
@@ -132,8 +137,8 @@ export default function DetailedQuestNew({
     }
   };
   const [showAbandonDialog, setShowAbandonDialog] = useState<boolean>(false);
-  const allStepsComplete = quest?.steps?.every(
-    (step: QuestStep) => step.isComplete,
+  const allStepsComplete = quest?.steps?.every((step: QuestStep) =>
+    isQuestStepComplete(step),
   );
 
   if (!quest) {
@@ -202,33 +207,51 @@ export default function DetailedQuestNew({
         ) : null}
       </div>
       <div className="custom-scrollbar h-[591px] overflow-y-auto bg-neutral-950/90">
-        {currentStep && !allStepsComplete && (
+        {currentGroup && !allStepsComplete && (
           <div>
             <div className="px-2 pt-4">
               <div className="text-center w-full mb-2 ysabeauBold">
-                Step {totalCompleteSteps + 1} of {quest.steps.length}
+                Step {totalCompleteGroups + 1} of {stepGroups.length}
               </div>
-              <div className="whitespace-nowrap h-[300px] flex flex-col justify-center items-center">
-                {renderStepDescription(currentStep)}
-
-                {currentStep.max >= 1 && (
-                  <div className="flex justify-start items-center">
-                    <div className="w-[200px] bg-black border border-neutral-700 h-[15px] relative">
-                      <div
-                        className="redbar h-[15px] absolute top-0 left-0"
-                        style={{
-                          transition: "1s all",
-                          width: 200 * (currentStep.current / currentStep.max),
-                        }}
-                      ></div>
-                    </div>
-                    <div className="ml-1 text-sm leading-none relative">
-                      <div className="absolute left-0 top-0 alignMiddle">
-                        {currentStep.current}/{currentStep.max}
+              <div
+                className={`whitespace-nowrap h-[300px] flex flex-col justify-center items-center ${
+                  currentGroup.isComplete ? "opacity-50" : ""
+                }`}
+              >
+                {currentGroup.steps.map((step, index) => (
+                  <div
+                    key={step.id}
+                    className="flex flex-col justify-center items-center w-full"
+                  >
+                    {index > 0 && (
+                      <div className="mb-4 flex w-[240px] items-center gap-2 text-[11px] uppercase tracking-widest text-neutral-500">
+                        <span className="h-px flex-1 bg-neutral-800" />
+                        or
+                        <span className="h-px flex-1 bg-neutral-800" />
                       </div>
-                    </div>
+                    )}
+                    {renderStepDescription(step)}
+
+                    {step.max >= 1 && (
+                      <div className="flex justify-start items-center">
+                        <div className="w-[200px] bg-black border border-neutral-700 h-[15px] relative">
+                          <div
+                            className="redbar h-[15px] absolute top-0 left-0"
+                            style={{
+                              transition: "1s all",
+                              width: 200 * Math.min(1, step.current / step.max),
+                            }}
+                          ></div>
+                        </div>
+                        <div className="ml-1 text-sm leading-none relative">
+                          <div className="absolute left-0 top-0 alignMiddle">
+                            {step.current}/{step.max}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
+                ))}
               </div>
 
               {!quest.isFinished && (

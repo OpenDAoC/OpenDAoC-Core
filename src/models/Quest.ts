@@ -30,6 +30,10 @@ export class Quest {
   nameColor?: string;
 
   markers: MapMarker[] = [];
+  // Set only by a live QuestProgressUpdated replacement. In particular, an
+  // authoritative empty array means a previous fetched marker cloud must not
+  // be shown while an older request is still in flight.
+  markersAreAuthoritative?: boolean;
 
   // Reward properties
   finalRewards?: InventoryItem[];
@@ -51,6 +55,10 @@ export class QuestStep {
   showProgressBar?: boolean;
   isComplete?: boolean;
   isActive?: boolean;
+  // 0 (or missing) is an ordinary required step. Steps sharing the same
+  // non-zero value are alternatives - completing any one of them satisfies
+  // all of them, and the server then reports isComplete on every member.
+  goalGroup?: number;
   townInfluenceRewards?: { name: string; value: number }[];
 }
 
@@ -60,6 +68,7 @@ export interface QuestProgressStepUpdate {
   max: number;
   isActive: boolean;
   isComplete?: boolean;
+  goalGroup?: number;
   stepText?: string;
   stepDisplayText?: string;
 }

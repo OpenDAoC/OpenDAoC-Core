@@ -7,6 +7,9 @@ import { MapZone } from "../../models/MapZone";
 import { usePlayerInfo } from "./PlayerInfoProvider";
 import { getMapMarkerDrawCoords } from "../map/mapCoordinates";
 import {
+  getDungeonMarkerImage,
+  getDungeonMarkerAspectRatio,
+  getDungeonMarkerScale,
   getKeepMarkerImage,
   getRealmGlow,
   getRelicTempleImage,
@@ -620,11 +623,13 @@ export default function UIMapMarker({
         );
       }
       case MapMarkerType.Dungeon: {
+        const dungeonMarkerWidth = markerWidth * getDungeonMarkerScale(marker);
+        const dungeonMarkerHeight =
+          dungeonMarkerWidth * getDungeonMarkerAspectRatio(marker);
         const dungeonLabelFontSize = Math.max(scaledSize(15), 9);
-        // dungeon_icon.png is a fixed 1024x610, so its height is exactly 0.6w.
         const dungeonLabelAbove = labelOverflowsBottom(
           drawCoords.y,
-          (markerWidth * 0.6) / 2,
+          dungeonMarkerHeight / 2,
           dungeonLabelFontSize,
           labelBottomBound,
         );
@@ -637,12 +642,12 @@ export default function UIMapMarker({
               style={{
                 left: `${drawCoords.x}px`,
                 top: `${drawCoords.y}px`,
-                width: `${markerWidth}px`,
+                width: `${dungeonMarkerWidth}px`,
                 transform: "translateX(-50%) translateY(-50%)",
               }}
             >
               <img
-                src="/client/maps/objects/dungeon_icon.webp"
+                src={getDungeonMarkerImage(marker)}
                 alt="Dungeon"
                 className="h-auto w-full object-contain"
                 draggable={false}

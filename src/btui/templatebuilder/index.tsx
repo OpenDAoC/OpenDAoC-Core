@@ -15,6 +15,7 @@ import {
   BTDataCardHeader,
   BTEmptyState,
   BTIconTextButton,
+  BTSelect,
   BTTabsN,
   BTText,
   BTTextButton,
@@ -4849,43 +4850,41 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                         </span>
 
                         {/* Type */}
-                        <select
+                        <BTSelect
+                          ariaLabel="Category"
                           value={effect.type}
-                          onChange={(e) =>
-                            handleEffectChange(
-                              effect.id,
-                              "type",
-                              e.target.value,
-                            )
+                          options={[
+                            { value: "", label: "Category" },
+                            ...getRowTypeOptions(
+                              effect,
+                              craftSlotIsSpellcrafted,
+                            ).map((t) => ({ value: t.value, label: t.label })),
+                          ]}
+                          onChange={(type) =>
+                            handleEffectChange(effect.id, "type", type)
                           }
                           className="w-28 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 text-neutral-300 focus:outline-none focus:border-amber-500/50 cursor-pointer"
-                        >
-                          <option value="" className="bg-neutral-900">
-                            Category
-                          </option>
-                          {getRowTypeOptions(
-                            effect,
-                            craftSlotIsSpellcrafted,
-                          ).map((t) => (
-                            <option
-                              key={t.value}
-                              value={t.value}
-                              className="bg-neutral-900"
-                            >
-                              {t.label}
-                            </option>
-                          ))}
-                        </select>
+                        />
 
                         {/* Effect */}
-                        <select
+                        <BTSelect
+                          ariaLabel="Effect"
                           value={effect.effect}
-                          onChange={(e) =>
-                            handleEffectChange(
-                              effect.id,
-                              "effect",
-                              parseInt(e.target.value),
+                          options={[
+                            { value: 0, label: "Select Effect" },
+                            ...getRowEffectOptions(
+                              effect,
+                              craftSlotIsSpellcrafted,
                             )
+                              .filter(
+                                (e) =>
+                                  e.value !== eProperty.Acuity ||
+                                  effect.effect === eProperty.Acuity,
+                              )
+                              .map((e) => ({ value: e.value, label: e.label })),
+                          ]}
+                          onChange={(value) =>
+                            handleEffectChange(effect.id, "effect", value)
                           }
                           disabled={!effect.type}
                           className={`flex-1 px-2 py-1.5 text-sm border focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
@@ -4893,26 +4892,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                               ? "bg-red-900/40 border-red-500/60 text-red-300 focus:border-red-400"
                               : "bg-neutral-900/60 border-neutral-700/50 text-neutral-300 focus:border-amber-500/50"
                           }`}
-                        >
-                          <option value={0} className="bg-neutral-900">
-                            Select Effect
-                          </option>
-                          {getRowEffectOptions(effect, craftSlotIsSpellcrafted)
-                            .filter(
-                              (e) =>
-                                e.value !== eProperty.Acuity ||
-                                effect.effect === eProperty.Acuity,
-                            )
-                            .map((e) => (
-                              <option
-                                key={e.value}
-                                value={e.value}
-                                className="bg-neutral-900"
-                              >
-                                {e.label}
-                              </option>
-                            ))}
-                        </select>
+                        />
 
                         {/* Duplicate warning */}
                         {isDuplicate && (
@@ -4935,50 +4915,42 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                         )}
 
                         {/* Value */}
-                        <select
+                        <BTSelect
+                          ariaLabel="Value"
                           value={effect.value}
-                          onChange={(e) =>
-                            handleEffectChange(
-                              effect.id,
-                              "value",
-                              parseInt(e.target.value),
-                            )
+                          options={[
+                            { value: 0, label: "—" },
+                            ...(effect.effect > 0
+                              ? (() => {
+                                  // Only a spellcrafted piece is limited to the
+                                  // values a gem actually comes in.
+                                  const gems = craftSlotIsSpellcrafted
+                                    ? getScGems(effect.effect)
+                                    : [];
+                                  const baseOpts =
+                                    gems.length > 0
+                                      ? gems
+                                          .map((g) => g.bonus)
+                                          .sort((a, b) => a - b)
+                                      : getValueOptions(effect.effect);
+                                  const allOpts =
+                                    effect.value > 0 &&
+                                    !baseOpts.includes(effect.value)
+                                      ? [effect.value, ...baseOpts]
+                                      : baseOpts;
+                                  return allOpts.map((v) => ({
+                                    value: v,
+                                    label: String(v),
+                                  }));
+                                })()
+                              : []),
+                          ]}
+                          onChange={(value) =>
+                            handleEffectChange(effect.id, "value", value)
                           }
                           disabled={!effect.effect}
                           className="w-16 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 text-neutral-300 text-center focus:outline-none focus:border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                        >
-                          <option value={0} className="bg-neutral-900">
-                            —
-                          </option>
-                          {effect.effect > 0 &&
-                            (() => {
-                              // Only a spellcrafted piece is limited to the
-                              // values a gem actually comes in.
-                              const gems = craftSlotIsSpellcrafted
-                                ? getScGems(effect.effect)
-                                : [];
-                              const baseOpts =
-                                gems.length > 0
-                                  ? gems
-                                      .map((g) => g.bonus)
-                                      .sort((a, b) => a - b)
-                                  : getValueOptions(effect.effect);
-                              const allOpts =
-                                effect.value > 0 &&
-                                !baseOpts.includes(effect.value)
-                                  ? [effect.value, ...baseOpts]
-                                  : baseOpts;
-                              return allOpts.map((v) => (
-                                <option
-                                  key={v}
-                                  value={v}
-                                  className="bg-neutral-900"
-                                >
-                                  {v}
-                                </option>
-                              ));
-                            })()}
-                        </select>
+                        />
 
                         {/* Imbue cost badge */}
                         {craftSlotIsSpellcrafted &&

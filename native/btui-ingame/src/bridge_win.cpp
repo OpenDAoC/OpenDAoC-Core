@@ -2912,8 +2912,22 @@ void DrawSurfaces(IDirect3DDevice9* device)
                 }
                 if (viewport.cx > 0 && viewport.cy > 0)
                 {
-                    const auto width = static_cast<std::uint32_t>(viewport.cx);
-                    const auto height = static_cast<std::uint32_t>(viewport.cy);
+                    // A surface cannot be resized past the allocation it was
+                    // created with, and asking for more than that is refused
+                    // outright rather than trimmed - which would leave the
+                    // overlay at whatever it opened at. So a screen larger than
+                    // the allocation is covered as far as it reaches, at the
+                    // game's own scale, rather than not at all.
+                    const auto width = std::min(
+                        static_cast<std::uint32_t>(viewport.cx),
+                        window.state.capacity_width != 0U
+                            ? window.state.capacity_width
+                            : static_cast<std::uint32_t>(viewport.cx));
+                    const auto height = std::min(
+                        static_cast<std::uint32_t>(viewport.cy),
+                        window.state.capacity_height != 0U
+                            ? window.state.capacity_height
+                            : static_cast<std::uint32_t>(viewport.cy));
                     RequestDisplaySize(window, width, height);
                     if (window.state.requested_view_width != width ||
                         window.state.requested_view_height != height)
@@ -3072,10 +3086,23 @@ void DrawSurfaces(IDirect3DDevice9* device)
 
     for (WindowRenderState* window : ordered)
     {
+        // An overlay is the screen rather than a window drawn onto it: its CSS
+        // pixels are the game's pixels, which is what lets a tooltip be placed
+        // at a viewport coordinate and land there. So it is drawn at the size
+        // it was painted at and never stretched into a rectangle its frame has
+        // not caught up with - a resolution change still in flight, or a
+        // surface whose allocation cannot reach the screen at all. It then
+        // covers less of the screen for a moment instead of magnifying and
+        // displacing everything it draws.
+        const bool overlay = IsOverlayWindow(*window);
+        const std::uint32_t draw_width = overlay && window->frame_width != 0U
+            ? window->frame_width : DisplayWidth(*window);
+        const std::uint32_t draw_height = overlay && window->frame_height != 0U
+            ? window->frame_height : DisplayHeight(*window);
         const float left = static_cast<float>(window->state.x) - 0.5f;
         const float top = static_cast<float>(window->state.y) - 0.5f;
-        const float right = left + static_cast<float>(DisplayWidth(*window));
-        const float bottom = top + static_cast<float>(DisplayHeight(*window));
+        const float right = left + static_cast<float>(draw_width);
+        const float bottom = top + static_cast<float>(draw_height);
         const std::array<OverlayVertex, 4> vertices{{
             {left, top, 0.0f, 1.0f, 0xFFFFFFFFU, 0.0f, 0.0f},
             {right, top, 0.0f, 1.0f, 0xFFFFFFFFU,

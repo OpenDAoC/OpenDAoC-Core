@@ -238,6 +238,32 @@ std::string UrlOrigin(const std::string& url)
     return scheme + "://" + host + ":" + port;
 }
 
+/**
+ * The whole desktop, which no game viewport can be larger than.
+ *
+ * An overlay surface is allocated once and can never be resized past that
+ * allocation, so the screen it may one day have to cover - the player changing
+ * resolution, or a bridge that had not reported one yet when the surface was
+ * created - is reserved from the start rather than guessed from the viewport of
+ * the moment. Zero when it cannot be determined, which leaves the caller's own
+ * fallback in place.
+ */
+std::pair<std::uint32_t, std::uint32_t> DesktopSize()
+{
+#ifdef _WIN32
+    const int width = GetSystemMetrics(SM_CXVIRTUALSCREEN);
+    const int height = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+    if (width > 0 && height > 0)
+    {
+        return {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)};
+    }
+    return {static_cast<std::uint32_t>(std::max(0, GetSystemMetrics(SM_CXSCREEN))),
+        static_cast<std::uint32_t>(std::max(0, GetSystemMetrics(SM_CYSCREEN)))};
+#else
+    return {0U, 0U};
+#endif
+}
+
 void OpenExternalUrl(const std::string& url)
 {
 #ifdef _WIN32
@@ -550,20 +576,38 @@ public:
         }
         if (IsOverlay())
         {
-            // An overlay spans the game viewport, so it is created at the size
-            // the bridge has already published into a sibling surface. Before
-            // any bridge has reported one - a preloaded overlay, or a host
-            // started without the game - a common desktop resolution is
-            // reserved instead, which the surface can be resized down to but
-            // never up beyond.
+            // An overlay spans the game viewport, so it opens at the size the
+            // bridge has already published into a sibling surface, or at the
+            // desktop's size before any bridge has reported one - a host
+            // started without the game, or a tooltip asked for in the moment
+            // between injections.
+            //
+            // Its capacity is the whole desktop whatever it opened at, because
+            // that allocation is fixed for the life of the surface while the
+            // viewport is not. A view the surface has no room for is refused,
+            // and the bridge is then left stretching a frame that can never
+            // grow into the screen it is drawn across: tooltips came out
+            // magnified, distorted and away from what they described, for the
+            // rest of the session.
             const auto [viewport_width, viewport_height] =
                 coordinator_->ObservedViewportSize();
+            const auto [desktop_width, desktop_height] = DesktopSize();
+            const auto initial_width =
+                viewport_width != 0U ? viewport_width : desktop_width;
+            const auto initial_height =
+                viewport_height != 0U ? viewport_height : desktop_height;
+            options_.width = std::clamp(
+                initial_width != 0U ? initial_width : 1920u, 640u, 3840u);
+            options_.height = std::clamp(
+                initial_height != 0U ? initial_height : 1080u, 480u, 2160u);
             capacity_width = std::clamp(
-                viewport_width != 0U ? viewport_width : 1920u, 640u, 3840u);
+                std::max({viewport_width, desktop_width, options_.width}),
+                640u,
+                3840u);
             capacity_height = std::clamp(
-                viewport_height != 0U ? viewport_height : 1080u, 480u, 2160u);
-            options_.width = capacity_width;
-            options_.height = capacity_height;
+                std::max({viewport_height, desktop_height, options_.height}),
+                480u,
+                2160u);
         }
         physical_width_ = options_.width;
         physical_height_ = options_.height;

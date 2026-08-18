@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { mkdtemp, mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
@@ -162,6 +169,48 @@ test("CEF runtime installer downloads, validates and atomically activates cache"
   assert.equal(
     (await stat(path.join(runtime, "btui_cef_host.exe"))).isFile(),
     true,
+  );
+});
+
+test("CEF runtime installer bypasses an invalid runtime locked by another process", async () => {
+  const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-locked-"));
+  const runtimeId = `1.2.3-${"a".repeat(12)}`;
+  const lockedRuntime = path.join(cache, runtimeId);
+  await writeRuntime(lockedRuntime);
+  let removalAttempts = 0;
+  const installer = new CefRuntimeInstaller(
+    cache,
+    "https://example.test/manifest.json",
+    {
+      async fetchManifest() {
+        return runtimeManifest;
+      },
+      async downloadArchive(_manifest, destination) {
+        await writeFile(destination, "zip");
+      },
+      async extractArchive(_archive, destination) {
+        await writeRuntime(destination);
+      },
+      async removePath(target, options) {
+        if (target === lockedRuntime) {
+          removalAttempts++;
+          throw Object.assign(new Error("operation not permitted"), {
+            code: "EPERM",
+          });
+        }
+        await rm(target, options);
+      },
+    },
+  );
+
+  const installed = await installer.ensure();
+  assert.equal(removalAttempts, 5);
+  assert.match(path.basename(installed), new RegExp(`^${runtimeId}-`));
+  assert.notEqual(installed, lockedRuntime);
+  assert.equal(await isValidCefRuntime(installed), true);
+  assert.equal(
+    await readFile(path.join(cache, "active-version.txt"), "utf8"),
+    path.basename(installed),
   );
 });
 

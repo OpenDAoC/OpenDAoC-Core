@@ -5,7 +5,7 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 import { FaSyncAlt } from "react-icons/fa";
 import DAoCButton from "../components/DAoCButton";
-import { BTIconTextButton } from "../design-system";
+import { BTIconTextButton, BTSelect } from "../design-system";
 import "react-toastify/dist/ReactToastify.css";
 import { PlayerInfo } from "../api/player";
 import { httpGet, httpPost } from "../../http/http";
@@ -2374,28 +2374,26 @@ function LFGWindow({ playerInfo, authStatus }: Props) {
                     placeholder="Search listings..."
                     className="lfg-reference-search"
                   />
-                  <select
+                  <BTSelect
+                    ariaLabel="Activity"
+                    className="lfg-reference-select"
                     value={activityFilter}
-                    onChange={(e) => setActivityFilter(e.target.value)}
+                    options={activityOptions.map((option) => ({
+                      value: option,
+                      label: option === "All" ? "Activity" : option,
+                    }))}
+                    onChange={setActivityFilter}
+                  />
+                  <BTSelect
+                    ariaLabel="Role"
                     className="lfg-reference-select"
-                  >
-                    {activityOptions.map((option) => (
-                      <option key={option} value={option}>
-                        {option === "All" ? "Activity" : option}
-                      </option>
-                    ))}
-                  </select>
-                  <select
                     value={roleFilter}
-                    onChange={(e) => setRoleFilter(e.target.value)}
-                    className="lfg-reference-select"
-                  >
-                    {roleOptions.map((option) => (
-                      <option key={option} value={option}>
-                        {option === "All" ? "Role" : option}
-                      </option>
-                    ))}
-                  </select>
+                    options={roleOptions.map((option) => ({
+                      value: option,
+                      label: option === "All" ? "Role" : option,
+                    }))}
+                    onChange={setRoleFilter}
+                  />
                   <div className="lfg-timing-segment">
                     {["All", "Now", "Upcoming"].map((option) => (
                       <button

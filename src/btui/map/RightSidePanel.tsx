@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { MapZone } from "../../models/MapZone";
 import regionData from "../../data/region_data.json";
 import { BTTooltip } from "../design-system";
+import { getDungeonMarkerImage } from "./markerArt";
 
 interface RightSidePanelProps {
   customRightSide: string;
@@ -207,6 +208,10 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
   const getMarkerIcon = (marker: MapMarker, type: MapMarkerType) => {
     if (marker.metadata?.isAreaTask) {
       return "/client/maps/objects/area_task_icon.webp";
+    }
+
+    if (type === MapMarkerType.Dungeon) {
+      return getDungeonMarkerImage(marker);
     }
 
     if (marker.imagePath) {

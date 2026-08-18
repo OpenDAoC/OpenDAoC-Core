@@ -1,6 +1,7 @@
 import { EntityInfluence } from "../api/player";
 import { MapMarker } from "../../models/Quest";
 import { MapMarkerType } from "./MapMarker";
+import { getDungeonMarkerImage } from "../map/markerArt";
 
 /*
 interface ReputationTier {
@@ -578,7 +579,7 @@ export default function SelectedMapMarker({
         <div className="border border-neutral-800 bg-neutral-950 p-3 text-sm text-neutral-200">
           <div className="mb-3 flex items-center gap-3 border-b border-neutral-800 pb-2">
             <img
-              src="/client/maps/objects/dungeon_icon.webp"
+              src={getDungeonMarkerImage(mapMarker)}
               alt=""
               className="h-[56px] w-[64px] object-contain"
               draggable={false}

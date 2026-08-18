@@ -133,5 +133,59 @@
     "Region": 240,
     "ZoneID": 100,
     "Info": "The central lair of the aggressive Vendo clan, these caverns serve as lodging, shelter, and thanks to the occasional careless adventurer, sport."
+  },
+  {
+    "Name": "Darkness Falls",
+    "X": 50866,
+    "Y": 52827,
+    "Z": 3654,
+    "Region": 239,
+    "ZoneID": 0,
+    "Info": "Darkness Falls is the demonic domain of Legion and his vast array of servants and followers.  Legion feeds on the warfare, bloodshed, strife, and misery.  Baited promises of power and riches lead many mortals astray and, inevitably, to their doom."
+  },
+  {
+    "Name": "Darkness Falls",
+    "X": 38620,
+    "Y": 16173,
+    "Z": 6982,
+    "Region": 241,
+    "ZoneID": 207,
+    "Info": "Darkness Falls is the demonic domain of Legion and his vast array of servants and followers.  Legion feeds on the warfare, bloodshed, strife, and misery.  Baited promises of power and riches lead many mortals astray and, inevitably, to their doom."
+  },
+  {
+    "Name": "Darkness Falls",
+    "X": 6894,
+    "Y": 28746,
+    "Z": 6955,
+    "Region": 240,
+    "ZoneID": 100,
+    "Info": "Darkness Falls is the demonic domain of Legion and his vast array of servants and followers.  Legion feeds on the warfare, bloodshed, strife, and misery.  Baited promises of power and riches lead many mortals astray and, inevitably, to their doom."
+  },
+  {
+    "Name": "Dodens Gruva",
+    "X": 63134,
+    "Y": 48611,
+    "Z": 6618,
+    "Region": 240,
+    "ZoneID": 113,
+    "Info": ""
+  },
+  {
+    "Name": "Hall of the Corrupt",
+    "X": 33373,
+    "Y": 9534,
+    "Z": 3802,
+    "Region": 239,
+    "ZoneID": 14,
+    "Info": ""
+  },
+  {
+    "Name": "Marfach Cavern",
+    "X": 60976,
+    "Y": 40280,
+    "Z": 6642,
+    "Region": 241,
+    "ZoneID": 212,
+    "Info": ""
   }
 ]

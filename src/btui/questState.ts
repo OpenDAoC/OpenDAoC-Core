@@ -1,4 +1,4 @@
-import { MapMarker, Quest } from "../models/Quest";
+import { MapMarker, Quest, QuestStep } from "../models/Quest";
 import { MapMarkerType } from "./components/MapMarker";
 
 export const ButtonQuestFinishType = 1;
@@ -36,32 +36,96 @@ export const isAreaTaskQuest = (quest: Quest | undefined) => {
 };
 
 /**
- * Which step of a multi-step quest the player is on, for a "2/3" hint in the
- * quest lists. Single-step quests return null - the hint would say nothing.
- * The active step is authoritative; a quest that is finished or has none marked
- * active falls back to how many of its steps are done, so an untouched quest
- * reads as step 1 and a completed one as its last step.
+ * A goal group is a set of alternative steps that are OR'd together: the server
+ * marks every member complete as soon as one of them is done, so a member can
+ * report isComplete with current still below max. Steps carrying goalGroup 0
+ * (or no goalGroup at all) are ordinary required steps and form a group of one.
+ */
+export interface QuestStepGroup {
+  goalGroup: number;
+  steps: QuestStep[];
+  isComplete: boolean;
+  isActive: boolean;
+}
+
+/**
+ * Completion comes from the server, never from current >= max - an alternative
+ * that was satisfied by its sibling is complete while its own counter is still
+ * short. The counter is only a fallback for ungrouped steps on payloads that
+ * predate the flag.
+ */
+export const isQuestStepComplete = (step: QuestStep) =>
+  step.isComplete === true ||
+  (!(step.goalGroup ?? 0) && step.current >= step.max);
+
+/**
+ * Folds consecutive steps sharing a non-zero goalGroup into one objective, so
+ * an OR group is counted and rendered as a single entry rather than as several
+ * steps the player has to do all of.
+ */
+export const groupQuestSteps = (
+  steps: QuestStep[] | undefined,
+): QuestStepGroup[] => {
+  const groups: QuestStepGroup[] = [];
+
+  for (const step of steps ?? []) {
+    const goalGroup = step.goalGroup ?? 0;
+    const previous = groups[groups.length - 1];
+
+    if (goalGroup > 0 && previous?.goalGroup === goalGroup) {
+      previous.steps.push(step);
+      previous.isComplete = previous.isComplete || isQuestStepComplete(step);
+      previous.isActive = previous.isActive || step.isActive === true;
+      continue;
+    }
+
+    groups.push({
+      goalGroup,
+      steps: [step],
+      isComplete: isQuestStepComplete(step),
+      isActive: step.isActive === true,
+    });
+  }
+
+  return groups;
+};
+
+/** The objective a step belongs to, including its OR alternatives. */
+export const getQuestStepGroup = (
+  quest: Quest | undefined,
+  stepId: number | undefined,
+) =>
+  groupQuestSteps(quest?.steps).find((group) =>
+    group.steps.some((step) => step.id === stepId),
+  );
+
+/**
+ * Which objective of a multi-objective quest the player is on, for a "2/3" hint
+ * in the quest lists. Single-objective quests return null - the hint would say
+ * nothing. The active objective is authoritative; a quest that is finished or
+ * has none marked active falls back to how many of its objectives are done, so
+ * an untouched quest reads as objective 1 and a completed one as its last.
  */
 export const getQuestStepProgress = (quest: Quest | undefined) => {
-  const steps = quest?.steps ?? [];
-  if (steps.length < 2) {
+  const groups = groupQuestSteps(quest?.steps);
+  if (groups.length < 2) {
     return null;
   }
 
-  const activeIndex = steps.findIndex(
-    (step) => step.isActive || step.id === quest?.currentStepId,
+  const activeIndex = groups.findIndex(
+    (group) =>
+      group.isActive ||
+      group.steps.some((step) => step.id === quest?.currentStepId),
   );
   if (activeIndex !== -1) {
-    return { current: activeIndex + 1, total: steps.length };
+    return { current: activeIndex + 1, total: groups.length };
   }
 
-  const completedCount = steps.filter(
-    (step) => step.isComplete || step.current >= step.max,
-  ).length;
+  const completedCount = groups.filter((group) => group.isComplete).length;
 
   return {
-    current: Math.min(completedCount + 1, steps.length),
-    total: steps.length,
+    current: Math.min(completedCount + 1, groups.length),
+    total: groups.length,
   };
 };
 
@@ -78,7 +142,5 @@ export const isQuestReadyToFinish = (quest: Quest | undefined) => {
     return false;
   }
 
-  return quest.steps.every(
-    (step) => step.isComplete || step.current >= step.max,
-  );
+  return groupQuestSteps(quest.steps).every((group) => group.isComplete);
 };

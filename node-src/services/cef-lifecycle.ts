@@ -143,6 +143,31 @@ export interface CefRuntimeInstallerDependencies {
     destination: string,
     signal?: AbortSignal,
   ): Promise<void>;
+  removePath?(
+    target: string,
+    options: { recursive?: boolean; force?: boolean },
+  ): Promise<void>;
+  renamePath?(oldPath: string, newPath: string): Promise<void>;
+}
+
+const CEF_FILE_OPERATION_RETRY_DELAYS_MS = [100, 250, 500, 1_000] as const;
+
+function isTransientFileAccessError(error: unknown): boolean {
+  if (error === null || typeof error !== "object" || !("code" in error))
+    return false;
+  return ["EACCES", "EBUSY", "EPERM"].includes(String(error.code));
+}
+
+async function retryFileOperation<T>(operation: () => Promise<T>): Promise<T> {
+  for (const delayMs of CEF_FILE_OPERATION_RETRY_DELAYS_MS) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (!isTransientFileAccessError(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  return operation();
 }
 
 export class CefRuntimeInstaller {
@@ -446,24 +471,44 @@ export class CefRuntimeInstaller {
           "CEF runtime archive is missing required runtime files.",
         );
       await this.writeRuntimeReceipt(staging, manifest);
-      // The directory name includes the archive hash. Removing an invalid
-      // collision cannot affect a different known-good runtime.
-      await rm(runtime, { recursive: true, force: true });
-      await rename(staging, runtime);
+      // A stale CEF host or antivirus scanner can keep an invalid cached
+      // executable locked on Windows. Prefer the stable hash-based directory,
+      // but never make a successful update depend on deleting that old cache.
+      let installedRuntimeId = runtimeId;
+      let installedRuntime = runtime;
+      try {
+        await retryFileOperation(() =>
+          (this.dependencies.removePath ?? rm)(runtime, {
+            recursive: true,
+            force: true,
+          }),
+        );
+      } catch (error) {
+        if (!isTransientFileAccessError(error)) throw error;
+        installedRuntimeId = `${runtimeId}-${randomUUID()}`;
+        installedRuntime = path.join(this.cacheRoot, installedRuntimeId);
+        this.logger?.warn(
+          "[CEF installer] cached runtime is locked; installing a new generation",
+          { runtime, installedRuntime, error },
+        );
+      }
+      await retryFileOperation(() =>
+        (this.dependencies.renamePath ?? rename)(staging, installedRuntime),
+      );
       if (this.target === "linux-x64") {
         await Promise.all(
           ["btui_cef_host", "btui_window_control"].map((file) =>
-            chmod(path.join(runtime, file), 0o755),
+            chmod(path.join(installedRuntime, file), 0o755),
           ),
         );
       }
-      await this.activate(runtimeId);
+      await this.activate(installedRuntimeId);
       this.onProgress?.({
         phase: "ready",
         percent: 100,
         version: manifest.version,
       });
-      return runtime;
+      return installedRuntime;
     } finally {
       await rm(archive, { force: true });
       await rm(staging, { recursive: true, force: true });
