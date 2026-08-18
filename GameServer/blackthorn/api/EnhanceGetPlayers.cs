@@ -209,9 +209,7 @@ namespace DOL.GS
                 return response;
             }
 
-            int sealCount = enhancerPlayer?.Inventory?.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                .Where(backpackItem => backpackItem != null && string.Equals(backpackItem.Id_nb, sealId, System.StringComparison.Ordinal))
-                .Sum(backpackItem => backpackItem.Count) ?? 0;
+            int sealCount = DarknessFallsSealEnhancementService.CountSeals(enhancerPlayer, sealId);
 
             response.DarknessFallsSealEnhancement = true;
             response.CompletedMasterpieceBonus = DarknessFallsSealEnhancementService.CanApplyToCompletedMasterpiece(item);
