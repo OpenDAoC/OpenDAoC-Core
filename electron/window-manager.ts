@@ -26,6 +26,7 @@ export interface LauncherWindowOptions {
   focusable?: boolean;
   backgroundThrottling?: boolean;
   frame?: boolean;
+  thickFrame?: boolean;
   shadow?: boolean;
 }
 
@@ -154,6 +155,7 @@ export function createLauncherWindow(
     show: options.show ?? false,
     skipTaskbar: options.skipTaskbar ?? false,
     backgroundColor: options.transparent ? "#00000000" : "#0c0a12",
+    thickFrame: options.thickFrame,
     webPreferences: {
       preload,
       contextIsolation: true,

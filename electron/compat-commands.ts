@@ -608,6 +608,12 @@ async function openWebview(args: Args): Promise<void> {
     skipTaskbar: process.platform === "win32",
     alwaysOnTop: process.platform === "win32",
     frame: process.platform !== "win32",
+    // `frame:false` alone leaves Electron's Windows thick-frame/non-client
+    // style enabled by default. Windows then contributes a native caption /
+    // sizing border around the renderer, which appears as pale hairlines in
+    // companion panels. Companion windows draw their own BTUI chrome, so the
+    // native frame must be disabled as well.
+    thickFrame: process.platform === "win32" ? false : undefined,
     shadow: process.platform !== "win32",
     resizable: process.platform !== "win32",
   });
