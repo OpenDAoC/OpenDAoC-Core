@@ -22,6 +22,11 @@ const REALM_RELIC_TEMPLE_IMAGE: Record<number, string> = {
   3: `${OBJECTS}/hibernia_relic_temple.webp`,
 };
 
+const DARKNESS_FALLS_IMAGE = `${OBJECTS}/DarknessFalls.png`;
+
+const isDarknessFalls = (marker: MapMarker) =>
+  marker.name.trim().toLowerCase() === "darkness falls";
+
 export const REALM_GLOW: Record<number, string> = {
   1: "rgba(248,113,113,0.9)",
   2: "rgba(125,211,252,0.9)",
@@ -41,6 +46,22 @@ export const getKeepMarkerImage = (marker: MapMarker) =>
 
 export const getRelicTempleImage = (realm: unknown) =>
   REALM_RELIC_TEMPLE_IMAGE[Number(realm)] ?? REALM_KEEP_IMAGE[0];
+
+/** Darkness Falls uses one shared portrait asset; all other dungeons keep generic art. */
+export const getDungeonMarkerImage = (marker: MapMarker) => {
+  if (isDarknessFalls(marker)) return DARKNESS_FALLS_IMAGE;
+
+  return marker.imagePath
+    ? `${OBJECTS}/${marker.imagePath}`
+    : `${OBJECTS}/dungeon_icon.webp`;
+};
+
+/** DarknessFalls.png is portrait-oriented and should use the compact map size. */
+export const getDungeonMarkerScale = (marker: MapMarker) =>
+  isDarknessFalls(marker) ? 0.7 : 1;
+
+export const getDungeonMarkerAspectRatio = (marker: MapMarker) =>
+  isDarknessFalls(marker) ? 666 / 522 : 610 / 1024;
 
 export interface MarkerArt {
   src: string;
@@ -72,7 +93,7 @@ export const getMarkerArt = (marker: MapMarker): MarkerArt | null => {
       return { src: `${OBJECTS}/named_icon.webp`, alt: "Named monster" };
     case MapMarkerType.Dungeon:
       return {
-        src: `${OBJECTS}/dungeon_icon.webp`,
+        src: getDungeonMarkerImage(marker),
         alt: "Dungeon",
         glow: "rgba(148,163,184,0.75)",
       };
