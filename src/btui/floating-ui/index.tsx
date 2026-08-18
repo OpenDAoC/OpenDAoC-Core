@@ -808,7 +808,10 @@ function FloatingUi() {
       <style>{`
         @keyframes floating-ui-pop {
           0% {
-            opacity: 0;
+            /* The number must be visible on the first painted frame. A 0 -> 1
+               fade over the first 10% of this 1600 ms animation made every
+               combat event look delayed by roughly 160 ms. */
+            opacity: 1;
             transform: translate3d(
               -50%,
               calc(var(--floating-start-y) + (var(--floating-direction) * 2px)),

@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { replaceBTStoreState } from "../hooks/useBTStore";
 import {
+  DEFAULT_FLOATING_UI_STAGGER_MS,
   FLOATING_UI_SIZE,
   getDefaultFloatingUiPosition,
   normalizeFloatingUiPosition,
   readFloatingUiPosition,
+  readFloatingUiStaggerMs,
   writeFloatingUiPosition,
 } from "./settings";
 
@@ -36,6 +38,11 @@ function withScreenSize(width: number, height: number, run: () => void) {
 describe("where the floating combat text is drawn", () => {
   beforeEach(() => {
     replaceBTStoreState({});
+  });
+
+  it("does not add a default delay before combat text appears", () => {
+    expect(DEFAULT_FLOATING_UI_STAGGER_MS).toBe(0);
+    expect(readFloatingUiStaggerMs()).toBe(0);
   });
 
   // Nothing has been chosen until the player drags the box, and combat text

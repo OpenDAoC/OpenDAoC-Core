@@ -136,7 +136,7 @@ export class SignalRService {
    *  known non-world state in `checkAlreadyInGame`. */
   private lastClientState: number | undefined;
   private floatingUiBatch: FloatingUiEventData[] = [];
-  private floatingUiFlushTimer: ReturnType<typeof setTimeout> | null = null;
+  private floatingUiFlushQueued = false;
   /** The first native open also creates the window when a launch raced it.
    *  Later combat batches use the global runtime event instead of reopening
    *  the Electron window for every hit. */
@@ -498,10 +498,7 @@ export class SignalRService {
     this.floatingUiOpenRequested = false;
     this.floatingUiInitialWindowPromise = null;
     this.floatingUiBatch = [];
-    if (this.floatingUiFlushTimer) {
-      clearTimeout(this.floatingUiFlushTimer);
-      this.floatingUiFlushTimer = null;
-    }
+    this.floatingUiFlushQueued = false;
   }
 
   /**
@@ -1556,14 +1553,20 @@ export class SignalRService {
 
     this.floatingUiBatch.push(data);
 
-    if (this.floatingUiFlushTimer) {
+    if (this.floatingUiFlushQueued) {
       return;
     }
 
-    this.floatingUiFlushTimer = setTimeout(() => {
+    // Coalesce events that arrive in the same turn without using a timer. The
+    // launcher renderer is often backgrounded while DAoC is active, so even a
+    // zero-delay timer can be throttled by Chromium and make combat text late.
+    this.floatingUiFlushQueued = true;
+    queueMicrotask(() => {
       const events = [...this.floatingUiBatch];
       this.floatingUiBatch = [];
-      this.floatingUiFlushTimer = null;
+      this.floatingUiFlushQueued = false;
+
+      if (events.length === 0) return;
 
       if (!this.floatingUiInitialWindowPromise) {
         this.ensureCompanionFloatingUiWindow();
@@ -1587,7 +1590,7 @@ export class SignalRService {
           this.floatingUiOpenRequested = false;
           this.floatingUiInitialWindowPromise = null;
         });
-    }, 24);
+    });
   }
 
   // Pushes sent while the hub was away are gone, and the revisions on either
