@@ -34,6 +34,12 @@ namespace DOL.GS
                 return false;
             }
 
+            // Instant-50 characters are intentionally unrestricted across realms.
+            // Do not persist a timer for them, including when a realm switch is
+            // initiated through a path that otherwise records the current realm.
+            if (CharacterModeRules.IsI50(player))
+                return true;
+
             if (!Properties.REALM_SWITCHING_ENABLED)
             {
                 if (Properties.LOG_REALM_SWITCHING)
@@ -78,6 +84,9 @@ namespace DOL.GS
             if (player?.Client?.Account == null)
                 return 0;
 
+            if (CharacterModeRules.IsI50(player))
+                return 0;
+
             RealmTimerSnapshot timer = GetEffectiveTimer(player);
             return RealmSwitchingPolicy.GetTimeLeftOnTimer(timer, DateTime.UtcNow, Properties.REALM_SWITCH_RVR_TIMER_MINUTES);
         }
@@ -90,6 +99,9 @@ namespace DOL.GS
         public static bool IsMainRealm(GamePlayer player)
         {
             if (player?.Client?.Account == null)
+                return true;
+
+            if (CharacterModeRules.IsI50(player))
                 return true;
 
             RealmTimerSnapshot timer = GetEffectiveTimer(player);
@@ -166,6 +178,10 @@ namespace DOL.GS
                 }
                 return false;
             }
+
+            // i50 characters do not participate in the realm timer system.
+            if (CharacterModeRules.IsI50(player))
+                return true;
 
             if (!Properties.REALM_SWITCHING_ENABLED)
             {
@@ -324,6 +340,9 @@ namespace DOL.GS
         private static bool StartTimer(GamePlayer player, eRealm realmToRecord)
         {
             if (player?.Client?.Account == null || realmToRecord == eRealm.None)
+                return false;
+
+            if (CharacterModeRules.IsI50(player))
                 return false;
 
             if (!Properties.REALM_SWITCHING_ENABLED)
