@@ -342,8 +342,19 @@ export function installCompanionDisplayListeners(): () => void {
 }
 
 export function setCompanionWindowsAlwaysOnTop(enabled: boolean): void {
-  for (const { window } of companionWindows.values()) {
-    if (!window.isDestroyed()) window.setAlwaysOnTop(enabled);
+  const entries = [...companionWindows.entries()];
+  const orderedEntries = [
+    ...entries.filter(([label]) => label === "floatingui"),
+    ...entries.filter(([label]) => label === "tooltip-overlay"),
+    ...entries.filter(
+      ([label]) => label !== "floatingui" && label !== "tooltip-overlay",
+    ),
+  ];
+
+  for (const [, { window }] of orderedEntries) {
+    if (window.isDestroyed()) continue;
+    window.setAlwaysOnTop(enabled, enabled ? "screen-saver" : "normal");
+    if (enabled) window.moveTop();
   }
 }
 

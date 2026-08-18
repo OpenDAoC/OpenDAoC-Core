@@ -24,6 +24,7 @@ export interface LauncherWindowOptions {
   y?: number;
   alwaysOnTop?: boolean;
   focusable?: boolean;
+  backgroundThrottling?: boolean;
   frame?: boolean;
   shadow?: boolean;
 }
@@ -161,7 +162,7 @@ export function createLauncherWindow(
       webSecurity: true,
       // Keep hidden launcher renderers throttled so they do not compete with
       // the game for CPU/GPU time on lower-end machines.
-      backgroundThrottling: true,
+      backgroundThrottling: options.backgroundThrottling ?? true,
       allowRunningInsecureContent: false,
       spellcheck: false,
     },

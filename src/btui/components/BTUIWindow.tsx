@@ -378,8 +378,12 @@ export default function BTUIWindow({
   // const [number, setNumber] = useState<number>(0);
   const navigate = useNavigate();
   const windowsOverlayFocus = supportsWindowsOverlayFocus();
-  const isCompanionWindow =
-    new URLSearchParams(window.location.search).get("btuiHost") === "companion";
+  const companionQuery = new URLSearchParams(window.location.search);
+  const isCompanionWindow = companionQuery.get("btuiHost") === "companion";
+  const isClickThroughCompanionWindow =
+    isCompanionWindow &&
+    (companionQuery.get("btuiClickThrough") === "1" ||
+      window.location.pathname === "/btui/floating-ui");
 
   useEffect(() => {
     if (!isCompanionWindow) return;
@@ -862,7 +866,7 @@ export default function BTUIWindow({
           }
           // Only show() on first open — skipping it during resize avoids an
           // extra round-trip IPC call on every drag frame.
-          if (!initialised) {
+          if (!initialised && !isCompanionWindow) {
             await getCurrentWebviewWindow().show();
             setIsClosed(false);
             setIsBTUIWindowActive(true);
@@ -877,6 +881,19 @@ export default function BTUIWindow({
                 })}`,
               );
             }
+          } else if (!initialised && isCompanionWindow) {
+            // Electron shows companion windows from the host's
+            // ready-to-show event. Do not show them a second time from the
+            // renderer: that creates a z-order/focus race during startup.
+            setIsClosed(false);
+            setIsBTUIWindowActive(true);
+            setIsIngame(true);
+            console.info(
+              "[BTUIWindow] companion initial show handled by host",
+              {
+                type: WindowType[type],
+              },
+            );
           }
           // Mark content as visible (removes opacity-0 placeholder class).
           setInitialised(true);
@@ -946,7 +963,7 @@ export default function BTUIWindow({
           // moveTop() and WS_EX_NOACTIVATE; that made a newly opened window
           // flash once and then become a fully transparent native window.
           getCurrentWebviewWindow().setIgnoreCursorEvents(
-            isClosed || !isIngame,
+            isClickThroughCompanionWindow || isClosed || !isIngame,
           );
           return;
         }
@@ -980,6 +997,7 @@ export default function BTUIWindow({
     isBTUIWindowActive,
     isClosed,
     isCompanionWindow,
+    isClickThroughCompanionWindow,
     isIngame,
     keepVisibleOnBlur,
     windowsOverlayFocus,
@@ -1470,6 +1488,7 @@ export default function BTUIWindow({
         id="mainBTUI"
         className={`btui-window-surface ${containerClassName} relative ${
           isCefInGame ||
+          (isCompanionWindow && isIngame) ||
           alwaysShow ||
           alwaysShowContent ||
           ((isGameWindowActive || isBTUIWindowActive) && isIngame)

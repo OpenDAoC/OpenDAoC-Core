@@ -378,7 +378,9 @@ export const openWindow = async (
   }
 
   const launcherBackend = isTauri
-    ? await getLauncherWindowBackend()
+    ? dto.WindowName === "FloatingUI" && !isLauncherCefMode
+      ? "companion"
+      : await getLauncherWindowBackend()
     : isLauncherCefMode
       ? "cef"
       : "companion";
@@ -484,16 +486,38 @@ export const openWindow = async (
  * window they had already opened themselves.
  */
 export const showWindowIfInGame = (windowName: string) => {
-  if (!isCefInGame) return;
+  const show = () =>
+    openWindow({ WindowName: windowName }, undefined, {
+      forceShow: true,
+    }).catch((error) =>
+      console.warn("[WindowHandler] failed to show window", {
+        windowName,
+        error,
+      }),
+    );
 
-  void openWindow({ WindowName: windowName }, undefined, {
-    forceShow: true,
-  }).catch((error) =>
-    console.warn("[WindowHandler] failed to show window", {
-      windowName,
-      error,
-    }),
-  );
+  if (isCefInGame) {
+    void show();
+    return;
+  }
+
+  // Launcher settings can be opened from the tray while DAoC is already
+  // running. In companion mode there is no in-game CEF surface to report this
+  // through, so ask the Electron host whether the game is running before
+  // creating a desktop window. This keeps the setting inert on the login
+  // screen while allowing Floating UI and auto-open windows to appear when
+  // enabled mid-session.
+  if (!isTauri) return;
+  void invoke<boolean>("is_game_running")
+    .then((running) => {
+      if (running) return show();
+    })
+    .catch((error) =>
+      console.debug("[WindowHandler] could not check game activity", {
+        windowName,
+        error,
+      }),
+    );
 };
 
 export const setCefWindowVisibility = async (

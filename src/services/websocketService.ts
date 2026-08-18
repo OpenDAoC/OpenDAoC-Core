@@ -125,6 +125,28 @@ export class WebSocketService {
           this.gotTyping = false;
         }, 2500);
       }).then((unlisten) => this.eventUnlisteners.push(unlisten));
+      listen<{
+        windowName?: unknown;
+        isOpen?: unknown;
+      }>("companion-window-open-state", (event) => {
+        const windowName = event.payload?.windowName;
+        const isOpen = event.payload?.isOpen;
+        if (typeof windowName !== "string" || typeof isOpen !== "boolean") {
+          console.warn(
+            "[WS Svc] ignored malformed companion window state",
+            event.payload,
+          );
+          return;
+        }
+
+        void signalRService.setWindowOpen(windowName, isOpen).catch((error) =>
+          console.warn("[WS Svc] failed to forward companion window state", {
+            windowName,
+            isOpen,
+            error,
+          }),
+        );
+      }).then((unlisten) => this.eventUnlisteners.push(unlisten));
     } else {
       console.info(
         "[WS Svc] skipped host event listeners outside the launcher",

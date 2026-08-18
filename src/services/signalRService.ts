@@ -128,8 +128,19 @@ export class SignalRService {
   /** Manifest keys that were up when BTUI was swept away for character select,
    *  bottom of the stack first. See `restoreWindowsForInGameState`. */
   private windowsToRestoreOnNextWorld: string[] = [];
+  /** Companion labels that were visible when the desktop surfaces were swept.
+   *  Electron owns these separately from the CEF manifest. */
+  private companionWindowsToRestoreOnNextWorld: string[] = [];
+  /** Last server client state seen by this connection. PlayerInfo can retain a
+   *  zone while character select is on screen, so it must not override a
+   *  known non-world state in `checkAlreadyInGame`. */
+  private lastClientState: number | undefined;
   private floatingUiBatch: FloatingUiEventData[] = [];
   private floatingUiFlushTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The first native open also creates the window when a launch raced it.
+   *  Later combat batches use the global runtime event instead of reopening
+   *  the Electron window for every hit. */
+  private floatingUiInitialWindowPromise: Promise<void> | null = null;
 
   async connect(token?: string): Promise<void> {
     if (shouldProxyCefRealtime) {
@@ -223,12 +234,9 @@ export class SignalRService {
     this.connection = null;
     this.token = undefined;
     this.refreshQueueOnNextConnect = false;
-    this.floatingUiOpenRequested = false;
-    this.floatingUiBatch = [];
-    if (this.floatingUiFlushTimer) {
-      clearTimeout(this.floatingUiFlushTimer);
-      this.floatingUiFlushTimer = null;
-    }
+    this.resetFloatingUiTransport();
+    this.lastClientState = undefined;
+    this.companionWindowsToRestoreOnNextWorld = [];
 
     if (connection && connection.state !== HubConnectionState.Disconnected) {
       await connection.stop();
@@ -297,6 +305,18 @@ export class SignalRService {
   }
 
   async setWindowOpen(windowName: string, isOpen: boolean): Promise<void> {
+    // Companion surfaces share the launcher's realtime session. Opening a
+    // second Electron window must not create a second hub connection whose
+    // SetWindowOpen state can replace the launcher's Floating UI subscription.
+    // The native host forwards this small state change to the launcher service.
+    if (isCompanionWindow) {
+      await invoke("set_companion_window_open", {
+        windowName,
+        isOpen,
+      });
+      return;
+    }
+
     if (shouldProxyCefRealtime) {
       await relayCefRealtimeCommand("SetWindowOpen", {
         windowName,
@@ -474,6 +494,95 @@ export class SignalRService {
       );
   }
 
+  private resetFloatingUiTransport(): void {
+    this.floatingUiOpenRequested = false;
+    this.floatingUiInitialWindowPromise = null;
+    this.floatingUiBatch = [];
+    if (this.floatingUiFlushTimer) {
+      clearTimeout(this.floatingUiFlushTimer);
+      this.floatingUiFlushTimer = null;
+    }
+  }
+
+  /**
+   * Release the launcher's server-side Floating UI holder when leaving the
+   * world. Resetting only the local batch state leaves the hub subscribed and
+   * allows a late combat event to recreate the companion surface during
+   * character select.
+   */
+  private async releaseCompanionFloatingUiWindow(): Promise<void> {
+    if (!isTauri || isCompanionWindow || isLauncherCefMode) return;
+
+    const wasRegistered = this.openWindows.has("FloatingUI");
+    this.resetFloatingUiTransport();
+    if (wasRegistered) await this.setWindowOpen("FloatingUI", false);
+  }
+
+  /**
+   * Create the companion combat-text surface before the first hit. Opening it
+   * lazily from pushFloatingUiEvent made the first message wait for the hub
+   * round trip and Electron page creation.
+   */
+  private ensureCompanionFloatingUiWindow(): void {
+    if (
+      !isTauri ||
+      isCompanionWindow ||
+      isLauncherCefMode ||
+      !this.inWorld ||
+      !readFloatingUiEnabled() ||
+      !hasEnabledFloatingUiAppearance(readFloatingUiAppearanceSettings()) ||
+      this.floatingUiOpenRequested
+    ) {
+      return;
+    }
+
+    this.floatingUiOpenRequested = true;
+    if (!this.openWindows.has("FloatingUI")) {
+      void this.setWindowOpen("FloatingUI", true).catch((error) =>
+        console.warn(
+          "[FloatingUI] failed to register companion surface",
+          error,
+        ),
+      );
+    }
+
+    this.floatingUiInitialWindowPromise = openWindow(
+      { WindowName: "FloatingUI" },
+      undefined,
+      { forceShow: true },
+    ).catch((error) => {
+      this.floatingUiOpenRequested = false;
+      this.floatingUiInitialWindowPromise = null;
+      throw error;
+    });
+    void this.floatingUiInitialWindowPromise.catch(() => undefined);
+  }
+
+  /**
+   * Enable Floating UI from launcher settings while a companion session is
+   * already in the world. The normal client-state path calls the private
+   * helper directly; this entry point preserves the same game/world guards
+   * for a setting changed after login.
+   */
+  async ensureFloatingUiForCurrentGame(): Promise<void> {
+    if (!isTauri || isCompanionWindow || isLauncherCefMode || !this.inWorld) {
+      return;
+    }
+
+    if (!(await invoke<boolean>("is_game_running"))) return;
+    this.ensureCompanionFloatingUiWindow();
+  }
+
+  async disableFloatingUi(): Promise<void> {
+    if (!isTauri || isCompanionWindow || isLauncherCefMode) return;
+
+    // The native surface stays alive so it can be re-enabled without another
+    // renderer startup, but its transport state must be reset. Otherwise a
+    // later enable sees the old open-request flag and never registers the feed
+    // again.
+    await this.releaseCompanionFloatingUiWindow();
+  }
+
   /** Opens BTMenu and the AUTO_OPEN_WINDOWS entries for this session, once.
    *  Called both from the ClientStateUpdated(4) push and, for a client that
    *  connects while already in-game, from checkAlreadyInGame. */
@@ -538,11 +647,22 @@ export class SignalRService {
    */
   private async sweepWindowsForCharacterSelect(): Promise<void> {
     const hidden = await hideAllCefWindows();
+    let hiddenCompanion: string[] = [];
+    if (isTauri && !isLauncherCefMode) {
+      try {
+        hiddenCompanion = await invoke<string[]>("hide_companion_windows");
+      } catch (error) {
+        console.warn("[SignalR] failed to hide companion BTUI windows", error);
+      }
+    }
     console.info("[SignalR] hid BTUI windows", {
       hidden,
+      hiddenCompanion,
       pendingRestore: this.windowsToRestoreOnNextWorld,
     });
     if (hidden.length > 0) this.windowsToRestoreOnNextWorld = hidden;
+    if (hiddenCompanion.length > 0)
+      this.companionWindowsToRestoreOnNextWorld = hiddenCompanion;
   }
 
   /**
@@ -557,13 +677,31 @@ export class SignalRService {
   private async restoreWindowsForInGameState(): Promise<void> {
     const restore = this.windowsToRestoreOnNextWorld;
     this.windowsToRestoreOnNextWorld = [];
-    console.info("[SignalR] restoring BTUI windows", { windows: restore });
-    if (restore.length === 0) return;
+    const companionRestore = this.companionWindowsToRestoreOnNextWorld;
+    this.companionWindowsToRestoreOnNextWorld = [];
+    console.info("[SignalR] restoring BTUI windows", {
+      windows: restore,
+      companionWindows: companionRestore,
+    });
+    if (restore.length === 0 && companionRestore.length === 0) return;
 
-    try {
-      await showCefWindows(restore);
-    } catch (error) {
-      console.warn("[SignalR] failed to restore BTUI windows", error);
+    if (restore.length > 0) {
+      try {
+        await showCefWindows(restore);
+      } catch (error) {
+        console.warn("[SignalR] failed to restore BTUI windows", error);
+      }
+    }
+
+    if (companionRestore.length > 0 && isTauri && !isLauncherCefMode) {
+      try {
+        await invoke("show_companion_windows", { labels: companionRestore });
+      } catch (error) {
+        console.warn(
+          "[SignalR] failed to restore companion BTUI windows",
+          error,
+        );
+      }
     }
   }
 
@@ -581,6 +719,30 @@ export class SignalRService {
     }
 
     try {
+      // Companion-mode SignalR connects before `run_command` launches DAoC.
+      // PlayerInfo can still contain the last character's zone at that point,
+      // so a zone-only check would open BTUI during character selection. The
+      // Electron process monitor is the authoritative launch/session gate for
+      // this backend; ClientStateUpdated(4) handles the later transition.
+      if (isTauri && !isLauncherCefMode) {
+        const gameRunning = await invoke<boolean>("is_game_running");
+        if (!gameRunning) {
+          console.info(
+            "[SignalR] DAoC is not running on connect; skipping auto-open",
+          );
+          this.autoOpenArmed = true;
+          return;
+        }
+      }
+
+      if (this.lastClientState !== undefined && this.lastClientState !== 4) {
+        console.info(
+          "[SignalR] client state is not in-world on connect; skipping auto-open",
+          { clientState: this.lastClientState },
+        );
+        return;
+      }
+
       const info = await fetchSharedPlayerInfo();
       // `isValid` only says the server knows this character, which it still
       // does while the player sits on the character select screen — and the
@@ -603,6 +765,7 @@ export class SignalRService {
         "[SignalR] character already in game on connect; running auto-open",
       );
       this.inWorld = true;
+      this.ensureCompanionFloatingUiWindow();
       // The launcher was started or reconnected mid-session, so this stands in
       // for the login it never saw.
       this.autoOpenArmed = true;
@@ -680,15 +843,14 @@ export class SignalRService {
 
     connection.on("ClientStateUpdated", (message: { State: number }) => {
       const clientState = Number(message.State);
+      this.lastClientState = clientState;
       this.inWorld = clientState === 4;
 
       if (clientState === 4 && !isCompanionWindow) {
         if (isTauri) {
           // Retire a stale legacy B button left over from an earlier client
           // session before opening the BT menu.
-          void invoke("hide_btui_window", { label: "minimenutoggle" }).catch(
-            () => {},
-          );
+          void invoke("hide_btui_window", { label: "btmenu" }).catch(() => {});
         }
         if (
           isLauncherCefMode &&
@@ -707,9 +869,7 @@ export class SignalRService {
             ),
           );
         } else {
-          // Legacy native windows are still opened lazily by their first
-          // renderable event.
-          this.floatingUiOpenRequested = false;
+          this.ensureCompanionFloatingUiWindow();
         }
 
         this.queueWindowTransition(() => this.autoOpenForInGameState());
@@ -724,17 +884,13 @@ export class SignalRService {
         // was open still on top of it. What was up is remembered here and put
         // back on the way into the next world, alongside the auto-open windows
         // the flags reset above bring in.
-        this.queueWindowTransition(() => this.sweepWindowsForCharacterSelect());
-        if (isTauri) {
-          void invoke("hide_btui_window", { label: "btmenu" }).catch(
-            (error) => {
-              console.warn("[SignalR] failed to hide BTMenu", error);
-            },
-          );
-          void invoke("hide_btui_window", { label: "minimenutoggle" }).catch(
-            () => {},
-          );
-        }
+        this.queueWindowTransition(async () => {
+          // A fast state 3 -> 4 transition can overtake this queued work. Do
+          // not release or hide a surface after the player is back in-world.
+          if (this.inWorld) return;
+          await this.releaseCompanionFloatingUiWindow();
+          await this.sweepWindowsForCharacterSelect();
+        });
       }
 
       handleServerMessage({
@@ -1379,7 +1535,7 @@ export class SignalRService {
     stepText?: string;
     stepDisplayText?: string;
   }): void {
-    if (!isTauri || isCompanionWindow) {
+    if (!isTauri || isCompanionWindow || !this.inWorld) {
       return;
     }
 
@@ -1392,12 +1548,11 @@ export class SignalRService {
       return;
     }
 
-    if (!this.floatingUiOpenRequested) {
-      this.floatingUiOpenRequested = true;
-      void this.setWindowOpen("FloatingUI", true).catch(() => {
-        this.floatingUiOpenRequested = false;
-      });
+    if (!readFloatingUiEnabled()) {
+      return;
     }
+
+    this.ensureCompanionFloatingUiWindow();
 
     this.floatingUiBatch.push(data);
 
@@ -1410,13 +1565,28 @@ export class SignalRService {
       this.floatingUiBatch = [];
       this.floatingUiFlushTimer = null;
 
-      void openWindow(
-        { WindowName: "FloatingUI" },
-        { events },
-        { forceShow: true },
-      ).catch(() => {
-        this.floatingUiOpenRequested = false;
-      });
+      if (!this.floatingUiInitialWindowPromise) {
+        this.ensureCompanionFloatingUiWindow();
+      }
+
+      if (!this.floatingUiInitialWindowPromise) return;
+
+      // Once the persistent surface exists, do not route combat text through
+      // OpenWindow. That path performs native window/z-order work and used to
+      // add a backend lookup and visible delay to every hit. Targeting the
+      // floating window also prevents a newly opened BTUI renderer from
+      // participating in the high-frequency event fan-out.
+      void this.floatingUiInitialWindowPromise
+        .then(async () => {
+          const delivered = await invoke<boolean>("send_floating_ui_batch", {
+            events,
+          });
+          if (!delivered) throw new Error("Floating UI window is unavailable");
+        })
+        .catch(() => {
+          this.floatingUiOpenRequested = false;
+          this.floatingUiInitialWindowPromise = null;
+        });
     }, 24);
   }
 

@@ -2,7 +2,13 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { invoke } from "../runtime";
 import { ask as confirm } from "../runtime/dialog";
-import { httpGet, httpPost, isCefInGame, isTauri } from "../http/http";
+import {
+  httpGet,
+  httpPost,
+  isCefInGame,
+  isLauncherCefMode,
+  isTauri,
+} from "../http/http";
 import {
   BtuiMenuOrientation,
   BtuiDisplayPreference,
@@ -66,6 +72,7 @@ import {
   type AutoOpenWindow,
 } from "../btui/autoOpenWindows";
 import { writeFloatingUiEnabled } from "../btui/floating-ui/settings";
+import { signalRService } from "../services/signalRService";
 import { showWindowIfInGame } from "../websockets/handlers/OpenWindowHandler";
 import { requestBTUIWindowAction } from "../btui/runtime/windowControl";
 import {
@@ -135,7 +142,27 @@ function FloatingUiPanel({ config, onConfigChange }: ConfigPanelProps) {
             ariaLabel="Floating UI"
             onChange={(next) => {
               writeFloatingUiEnabled(next);
-              if (next) {
+              if (isTauri && !isCefInGame && !isLauncherCefMode) {
+                if (next) {
+                  void signalRService
+                    .ensureFloatingUiForCurrentGame()
+                    .catch((error) =>
+                      console.warn(
+                        "[Settings] Failed to enable companion Floating UI",
+                        error,
+                      ),
+                    );
+                } else {
+                  void signalRService
+                    .disableFloatingUi()
+                    .catch((error) =>
+                      console.warn(
+                        "[Settings] Failed to disable companion Floating UI feed",
+                        error,
+                      ),
+                    );
+                }
+              } else if (next) {
                 // An in-game CEF settings surface can create the overlay now.
                 // Launcher settings may be changed before DAoC exists; the
                 // client-state handler creates it on entering the world.

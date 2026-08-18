@@ -6,6 +6,7 @@ import { invoke } from "../../runtime";
 import { getCurrentWebviewWindow } from "../../runtime";
 import { useListen } from "../../hooks/useListen";
 import { useBTStore } from "../hooks/useBTStore";
+import { readWindowExtraData } from "../windowExtraData";
 import {
   DEFAULT_FLOATING_UI_STAGGER_MS,
   FLOATING_UI_STORE_KEYS,
@@ -92,6 +93,8 @@ const MESSAGE_LIFETIME_MS = 1600;
 const MESSAGE_START_OFFSET_Y = 100;
 const MESSAGE_END_OFFSET_Y = 0;
 const MAX_ACTIVE_MESSAGES = 1000;
+const MAX_FLOATING_UI_QUEUE_DELAY_MS = 180;
+const OVERLOADED_FLOATING_UI_STAGGER_MS = 50;
 const DAMAGE_DONE_COLOR = "#FFA500";
 const DAMAGE_TAKEN_COLOR = "#FF0000";
 const HEALING_DONE_COLOR = "#32CD32";
@@ -466,6 +469,9 @@ function FloatingUi() {
   const removalTimersRef = useRef<number[]>([]);
   const [messages, setMessages] = useState<FloatingMessage[]>([]);
   const messagesRef = useRef<FloatingMessage[]>(messages);
+  const isClickThroughCompanionWindow =
+    new URLSearchParams(window.location.search).get("btuiClickThrough") ===
+      "1" || window.location.pathname === "/btui/floating-ui";
   const storedAppearance = useBTStore(
     (state) => state[FLOATING_UI_STORE_KEYS.appearance],
   );
@@ -489,7 +495,8 @@ function FloatingUi() {
       ),
     [storedPosition],
   );
-  const [isGameWindowActive, setIsGameWindowActive] = useState(true);
+  const [isGameRunning, setIsGameRunning] = useState(true);
+  const [isInWorld, setIsInWorld] = useState(true);
   const appearanceRef = useRef<FloatingUiAppearanceMap>(appearance);
   const enabledRef = useRef(floatingUiEnabled);
   const storedStaggerMs = useBTStore(
@@ -587,9 +594,22 @@ function FloatingUi() {
     }
 
     const createdMessages = nextMessages.map((message) => {
-      const startAt = Math.max(laneNextFree[message.direction] ?? now, now);
-      const delayMs = startAt - now;
-      laneNextFree[message.direction] = startAt + staggerMsRef.current;
+      const requestedStartAt = Math.max(
+        laneNextFree[message.direction] ?? now,
+        now,
+      );
+      const requestedDelayMs = requestedStartAt - now;
+      // Do not let a burst of combat events build a multi-second queue. Once
+      // the lane is backed up, show current events promptly and use a short
+      // spacing instead of displaying stale damage long after it happened.
+      const overloaded = requestedDelayMs > MAX_FLOATING_UI_QUEUE_DELAY_MS;
+      const delayMs = overloaded
+        ? 0
+        : Math.min(requestedDelayMs, MAX_FLOATING_UI_QUEUE_DELAY_MS);
+      const startAt = now + delayMs;
+      laneNextFree[message.direction] =
+        startAt +
+        (overloaded ? OVERLOADED_FLOATING_UI_STAGGER_MS : staggerMsRef.current);
 
       return {
         ...message,
@@ -632,9 +652,11 @@ function FloatingUi() {
     void overlayWindow.setIgnoreCursorEvents(true);
 
     return () => {
-      void overlayWindow.setIgnoreCursorEvents(false);
+      if (!isClickThroughCompanionWindow) {
+        void overlayWindow.setIgnoreCursorEvents(false);
+      }
     };
-  }, []);
+  }, [isClickThroughCompanionWindow]);
 
   useEffect(() => {
     if (!isInExecutable()) {
@@ -642,36 +664,32 @@ function FloatingUi() {
     }
 
     let cancelled = false;
-    let syncInFlight = false;
-
-    const syncGameActive = async () => {
-      if (syncInFlight) {
-        return;
-      }
-
-      syncInFlight = true;
+    const syncGameRunning = async () => {
       try {
-        const active = await invoke<boolean>("is_daoc_foreground");
+        const running = await invoke<boolean>("is_game_running");
         if (!cancelled) {
-          setIsGameWindowActive(active);
+          setIsGameRunning(running);
         }
       } catch {
-        // The overlay can disappear while an active-state check is pending.
-      } finally {
-        syncInFlight = false;
+        // The overlay can disappear while a game-state check is pending.
       }
     };
 
-    void syncGameActive();
+    void syncGameRunning();
     const intervalId = window.setInterval(() => {
-      void syncGameActive();
-    }, 250);
+      void syncGameRunning();
+    }, 1_000);
 
     return () => {
       cancelled = true;
       window.clearInterval(intervalId);
     };
   }, []);
+
+  useListen("clientstateupdate", (event: any) => {
+    const state = Number(event?.payload?.payload);
+    setIsInWorld(state === 4);
+  });
 
   useEffect(() => {
     if (!isInExecutable()) {
@@ -681,8 +699,8 @@ function FloatingUi() {
     const overlayWindow = getCurrentWebviewWindow();
     const shouldHide =
       !floatingUiEnabled ||
-      !isGameWindowActive ||
-      messages.length === 0 ||
+      !isGameRunning ||
+      !isInWorld ||
       !hasEnabledFloatingUiAppearance(appearance);
 
     if (shouldHide) {
@@ -691,8 +709,12 @@ function FloatingUi() {
     }
 
     void overlayWindow.show();
+    // Showing a transparent BrowserWindow can reinsert it at the top of the
+    // topmost peer group. Reapply the companion ordering so interactive panels
+    // remain above this passive combat-text surface.
+    void invoke("raise_window_topmost");
     void overlayWindow.setIgnoreCursorEvents(true);
-  }, [appearance, floatingUiEnabled, isGameWindowActive, messages.length]);
+  }, [appearance, floatingUiEnabled, isGameRunning, isInWorld]);
 
   useEffect(() => {
     const handleFloatingUiPayload = (payload: unknown) => {
@@ -711,12 +733,25 @@ function FloatingUi() {
       );
     };
 
+    const handleWindowExtraData = (event: Event) => {
+      handleFloatingUiPayload(
+        (event as CustomEvent<FloatingUiPayload | FloatingUiBatchPayload>)
+          .detail ?? readWindowExtraData(),
+      );
+    };
+
     window.addEventListener("floating-ui-batch", handleFloatingUiBatchEvent);
+    window.addEventListener("btui-window-extra-data", handleWindowExtraData);
+    handleFloatingUiPayload(readWindowExtraData());
 
     return () => {
       window.removeEventListener(
         "floating-ui-batch",
         handleFloatingUiBatchEvent,
+      );
+      window.removeEventListener(
+        "btui-window-extra-data",
+        handleWindowExtraData,
       );
       clearTimers();
     };
@@ -739,6 +774,34 @@ function FloatingUi() {
 
     appendMessages(entries);
   });
+
+  useListen("floating-ui-batch", (event: any) => {
+    // Companion batches are emitted globally by the launcher after the native
+    // surface has been created. Keeping this separate from the browser event
+    // above avoids routing every combat hit through OpenWindow.
+    if (!isInExecutable()) {
+      return;
+    }
+
+    const entries = normalizeFloatingUiPayloads(event?.payload);
+    if (entries.length === 0) {
+      return;
+    }
+
+    appendMessages(entries);
+  });
+
+  useEffect(() => {
+    if (!isInExecutable() || isCefInGame) return;
+
+    // The Electron main process queues combat batches until this renderer has
+    // installed its listeners. Without an explicit ready point, a batch that
+    // arrives while another companion BTUI is being created can be sent before
+    // this page has subscribed and disappear silently.
+    void invoke("floating_ui_ready").catch((error) =>
+      console.warn("[FloatingUI] failed to announce renderer readiness", error),
+    );
+  }, []);
 
   return (
     <>

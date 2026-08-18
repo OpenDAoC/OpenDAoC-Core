@@ -36,6 +36,7 @@ interface WindowDescriptor {
   title?: string;
   screenSized?: boolean;
   clickThrough?: boolean;
+  backgroundThrottling?: boolean;
 }
 
 const descriptors: Record<string, WindowDescriptor> = {
@@ -225,12 +226,16 @@ const descriptors: Record<string, WindowDescriptor> = {
     label: "floatingui",
     width: 520,
     height: 256,
+    clickThrough: true,
+    backgroundThrottling: false,
   },
   FloatingUi: {
     route: "/btui/floating-ui",
     label: "floatingui",
     width: 520,
     height: 256,
+    clickThrough: true,
+    backgroundThrottling: false,
   },
   FloatingUiPositionEditor: {
     route: "/btui/floating-ui-position-editor",
@@ -332,18 +337,14 @@ const toggleNames = new Set([
 ]);
 const mouseEnabled = new Map<number, boolean>();
 const permanentClickThroughWindows = new Set<number>();
+const floatingUiReadyWindows = new Set<number>();
+const pendingFloatingUiEvents: unknown[] = [];
+const MAX_PENDING_FLOATING_UI_EVENTS = 1000;
 let launcherAccountName = "";
 const nativeWindowControl =
   process.platform === "win32"
     ? new WindowsWindowControl(createKoffiWin32Api())
     : undefined;
-
-function nativeWindowHandle(window: BrowserWindow): bigint {
-  const bytes = window.getNativeWindowHandle();
-  if (bytes.length === 8) return bytes.readBigUInt64LE();
-  if (bytes.length === 4) return BigInt(bytes.readUInt32LE());
-  throw new Error(`Unsupported native window handle size: ${bytes.length}.`);
-}
 
 function senderWindow(senderId: number): BrowserWindow {
   const window = getAllWindows().find(
@@ -468,21 +469,46 @@ function enforcePermanentClickThrough(window: BrowserWindow): void {
   mouseEnabled.set(window.webContents.id, false);
 }
 
-function raiseCompanionWindowTopmost(window: BrowserWindow): void {
-  if (nativeWindowControl) {
-    try {
-      // Electron's setAlwaysOnTop() does not consistently reinsert a
-      // frameless, no-activate window above a fullscreen game. Use the small
-      // native z-order operation here, after showing and without activating
-      // the window, so the game keeps keyboard focus.
-      nativeWindowControl.makeTopmostNoActivate(nativeWindowHandle(window));
-      enforcePermanentClickThrough(window);
-      return;
-    } catch (error) {
-      console.warn("[BTUI] Could not reassert native topmost position", error);
-    }
+function registerPermanentClickThrough(window: BrowserWindow): void {
+  if (!permanentClickThroughWindows.has(window.id)) {
+    permanentClickThroughWindows.add(window.id);
+    window.once("closed", () => permanentClickThroughWindows.delete(window.id));
   }
-  window.setAlwaysOnTop(true);
+  enforcePermanentClickThrough(window);
+}
+
+function keepFloatingUiBelowCompanionWindows(
+  floatingWindow: BrowserWindow,
+): void {
+  if (floatingWindow.isDestroyed()) return;
+
+  floatingWindow.setAlwaysOnTop(true, "screen-saver");
+  floatingWindow.moveTop();
+
+  // All companion windows are topmost peers on Windows. Put the passive
+  // floating surface at the bottom of that peer group, leaving every visible
+  // interactive companion panel above it while keeping both above DAoC.
+  for (const candidate of getAllWindows()) {
+    if (
+      candidate === floatingWindow ||
+      !candidate.isVisible() ||
+      getWindowLabel(candidate) === "launcher" ||
+      getWindowLabel(candidate) === "splashscreen"
+    )
+      continue;
+    candidate.setAlwaysOnTop(true, "screen-saver");
+    candidate.moveTop();
+  }
+}
+
+function raiseCompanionWindowTopmost(window: BrowserWindow): void {
+  // Keep z-order changes inside Electron. Synchronous Koffi/Win32 calls here
+  // run on Electron's main thread and can block Chromium while a companion
+  // renderer is starting, which makes the whole launcher stop responding.
+  window.setAlwaysOnTop(true, "screen-saver");
+  if (getWindowLabel(window) === "floatingui")
+    keepFloatingUiBelowCompanionWindows(window);
+  else window.moveTop();
   enforcePermanentClickThrough(window);
 }
 
@@ -492,13 +518,25 @@ export function showCompanionWindowInactive(window: BrowserWindow): void {
     // through Electron so a fullscreen DAoC client cannot stall the main
     // process with synchronous Win32 style/topmost calls.
     window.showInactive();
-    // Electron can drop the topmost style when a hidden frameless window is
-    // shown without activation. Reassert it after the show so the companion
-    // surface is actually above a fullscreen DAoC window.
+    // Reinsert it within Electron's topmost band without activating it so the
+    // game keeps keyboard focus.
     raiseCompanionWindowTopmost(window);
     return;
   }
   window.show();
+}
+
+function flushPendingFloatingUiEvents(window: BrowserWindow): void {
+  if (
+    window.isDestroyed() ||
+    getWindowLabel(window) !== "floatingui" ||
+    pendingFloatingUiEvents.length === 0
+  ) {
+    return;
+  }
+
+  const events = pendingFloatingUiEvents.splice(0);
+  sendRuntimeEvent("floating-ui-batch", { events }, "floatingui");
 }
 
 async function openWebview(args: Args): Promise<void> {
@@ -534,6 +572,7 @@ async function openWebview(args: Args): Promise<void> {
       );
       sendRuntimeEvent("update-scale", { scale: scaleValue }, descriptor.label);
     }
+    if (descriptor.clickThrough) registerPermanentClickThrough(existing);
     sendWindowData(existing, descriptor, requestedName, extra);
     showCompanionWindowInactive(existing);
     sendRuntimeEvent(
@@ -554,13 +593,18 @@ async function openWebview(args: Args): Promise<void> {
     : await companionInitialBounds(descriptor.label, width, height);
   const window = createLauncherWindow({
     ...descriptor,
-    route: `${descriptor.route}${descriptor.route.includes("?") ? "&" : "?"}windowScale=${scaleValue}&btuiHost=companion`,
+    route: `${descriptor.route}${descriptor.route.includes("?") ? "&" : "?"}windowScale=${scaleValue}&btuiHost=companion${descriptor.clickThrough ? "&btuiClickThrough=1" : ""}`,
     width: bounds.width,
     height: bounds.height,
     x: bounds.x,
     y: bounds.y,
     show: false,
-    transparent: process.platform === "win32",
+    // Normal companion panels paint a complete rectangular surface. Keeping
+    // them as layered transparent windows makes Windows' compositor produce
+    // thin seams/lines around transformed BTUI content. Only the full-screen
+    // click-through tooltip needs a transparent native surface.
+    transparent:
+      process.platform === "win32" && Boolean(descriptor.clickThrough),
     skipTaskbar: process.platform === "win32",
     alwaysOnTop: process.platform === "win32",
     frame: process.platform !== "win32",
@@ -570,14 +614,23 @@ async function openWebview(args: Args): Promise<void> {
   registerCompanionWindow(descriptor.label, window, {
     screenSized: descriptor.screenSized,
   });
+  if (descriptor.label === "floatingui") {
+    floatingUiReadyWindows.delete(window.id);
+    window.webContents.on("did-start-loading", () =>
+      floatingUiReadyWindows.delete(window.id),
+    );
+    window.once("closed", () => {
+      floatingUiReadyWindows.delete(window.id);
+      pendingFloatingUiEvents.splice(0);
+    });
+  }
   if (descriptor.clickThrough) {
-    permanentClickThroughWindows.add(window.id);
-    window.once("closed", () => permanentClickThroughWindows.delete(window.id));
-    enforcePermanentClickThrough(window);
+    registerPermanentClickThrough(window);
   }
   // Newly-created BTUI windows start hidden so they do not flash before their
-  // route is ready. Existing windows are shown above, but the first instance
-  // also needs an explicit show once Electron has finished creating it.
+  // route is ready. The renderer's ready-to-show sizing path handles the
+  // first companion surface; the host listener is also the fallback for
+  // routes such as the transparent tooltip surface that have no BTUIWindow.
   window.once("ready-to-show", () => showCompanionWindowInactive(window));
   window.webContents.once("did-finish-load", () =>
     sendWindowData(window, descriptor, requestedName, extra),
@@ -625,12 +678,44 @@ export function registerCompatibilityCommands(): void {
     else if (window) showCompanionWindowInactive(window);
     else return openWebview({ dto: { WindowName: name } });
   });
+  registerCommand("hide_companion_windows", () => {
+    const hidden: string[] = [];
+    for (const window of getAllWindows()) {
+      const label = getWindowLabel(window);
+      if (label === "floatingui") pendingFloatingUiEvents.splice(0);
+      if (
+        label === "launcher" ||
+        label === "splashscreen" ||
+        !window.isVisible()
+      )
+        continue;
+      hidden.push(label);
+      window.hide();
+      sendRuntimeEvent("btui-window-hidden", undefined, label);
+    }
+    return hidden;
+  });
+  registerCommand("show_companion_windows", (args) => {
+    if (!Array.isArray(args.labels))
+      throw new TypeError("labels must be an array");
+
+    for (const value of args.labels) {
+      if (typeof value !== "string")
+        throw new TypeError("labels must contain only strings");
+      const window = getWindow(value.toLowerCase());
+      if (window) showCompanionWindowInactive(window);
+    }
+  });
   registerCommand("hide_btui_window", (args) => {
     const label = stringArg(args, "label").toLowerCase();
     const window = getWindow(label);
-    if (!window) throw new Error(`BTUI window '${label}' does not exist`);
+    // Hiding a surface is intentionally idempotent. The login transition can
+    // retire a legacy window before it was ever created.
+    if (!window) return false;
+    if (label === "floatingui") pendingFloatingUiEvents.splice(0);
     window.hide();
     sendRuntimeEvent("btui-window-hidden", undefined, label);
+    return true;
   });
   registerCommand("show_open_window", (args) => {
     const label = stringArg(args, "label").toLowerCase();
@@ -733,27 +818,52 @@ export function registerCompatibilityCommands(): void {
       getGameActivity() === "running" &&
       !getAllWindows().some((window) => window.isFocused()),
   );
-  registerCommand(
-    "is_daoc_foreground",
-    () =>
-      getGameActivity() === "running" &&
-      !getAllWindows().some((window) => window.isFocused()),
-  );
+  registerCommand("is_game_running", () => getGameActivity() === "running");
+  registerCommand("set_companion_window_open", (args) => {
+    const windowName = stringArg(args, "windowName");
+    if (typeof args.isOpen !== "boolean")
+      throw new TypeError("isOpen must be a boolean");
+
+    const launcher = getWindow("launcher");
+    if (!launcher) throw new Error("Launcher window is unavailable");
+
+    // Keep one authoritative SignalR connection in the launcher renderer.
+    // Companion renderers only announce their holder changes through this
+    // targeted event; they never subscribe to the hub themselves.
+    sendRuntimeEvent(
+      "companion-window-open-state",
+      { windowName, isOpen: args.isOpen },
+      "launcher",
+    );
+    return true;
+  });
   registerCommand("apply_btui_noactivate", (_args, context) => {
     const window = senderWindow(context.senderId);
     window.setFocusable(false);
-    showCompanionWindowInactive(window);
+    enforcePermanentClickThrough(window);
+    // Companion windows are already shown by the host's ready-to-show path.
+    // Showing them again here re-enters the z-order path during initial
+    // renderer setup and was the source of the startup hang/flicker. Keep the
+    // legacy show behavior for non-companion hosts.
+    if (!window.webContents.getURL().includes("btuiHost=companion"))
+      showCompanionWindowInactive(window);
   });
   registerCommand("set_btui_input_focus", async (args, context) => {
     const window = senderWindow(context.senderId);
     if (typeof args.focused !== "boolean")
       throw new TypeError("focused must be a boolean");
+    if (permanentClickThroughWindows.has(window.id)) {
+      enforcePermanentClickThrough(window);
+      return;
+    }
     window.setFocusable(args.focused);
     if (args.focused) {
       window.focus();
       return;
     }
-    showCompanionWindowInactive(window);
+    if (window.webContents.getURL().includes("btuiHost=companion"))
+      window.showInactive();
+    else showCompanionWindowInactive(window);
   });
   registerCommand(
     "set_current_window_clickthrough_title_region",
@@ -804,6 +914,40 @@ export function registerCompatibilityCommands(): void {
   registerCommand("raise_window_topmost", (_args, context) => {
     const window = senderWindow(context.senderId);
     raiseCompanionWindowTopmost(window);
+  });
+  registerCommand("floating_ui_ready", (_args, context) => {
+    const window = senderWindow(context.senderId);
+    if (getWindowLabel(window) !== "floatingui")
+      throw new Error("Only the FloatingUI window can become ready.");
+
+    floatingUiReadyWindows.add(window.id);
+    flushPendingFloatingUiEvents(window);
+    return true;
+  });
+  registerCommand("send_floating_ui_batch", (args) => {
+    if (!Array.isArray(args.events))
+      throw new TypeError("events must be an array");
+
+    const floatingWindow = getWindow("floatingui");
+    if (!floatingWindow || floatingWindow.isDestroyed()) return false;
+
+    if (!floatingUiReadyWindows.has(floatingWindow.id)) {
+      pendingFloatingUiEvents.push(...args.events);
+      if (pendingFloatingUiEvents.length > MAX_PENDING_FLOATING_UI_EVENTS) {
+        pendingFloatingUiEvents.splice(
+          0,
+          pendingFloatingUiEvents.length - MAX_PENDING_FLOATING_UI_EVENTS,
+        );
+      }
+      return true;
+    }
+
+    sendRuntimeEvent(
+      "floating-ui-batch",
+      { events: args.events },
+      "floatingui",
+    );
+    return true;
   });
   registerCommand("get_windows_text_scale_factor", (_args, context) => {
     if (process.platform !== "win32") return 1;
