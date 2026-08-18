@@ -21,6 +21,9 @@ namespace DOL.GS.Services
 		public const string MarketItemListed = "MarketItemListed";
 		public const string MarketItemUnlisted = "MarketItemUnlisted";
 		public const string MarketItemBought = "MarketItemBought";
+		public const string HousingItemBought = "HousingItemBought";
+		public const string VaultItemWithdrawn = "VaultItemWithdrawn";
+		public const string ConsignmentMerchantMoneyWithdrawn = "ConsignmentMerchantMoneyWithdrawn";
 		public const string MarketMailClaimed = "MarketMailClaimed";
 		public const string HighUtilityItemSalvaged = "HighUtilityItemSalvaged";
 		public const string LootRollResolved = "LootRollResolved";
