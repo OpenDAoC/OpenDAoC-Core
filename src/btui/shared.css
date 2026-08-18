@@ -5812,6 +5812,14 @@ button.guild-stat.is-active {
   color: rgba(255, 255, 255, 0.68);
 }
 
+.quest-log-step-or {
+  padding-left: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 .quest-log-bullet {
   width: 4px;
   height: 4px;

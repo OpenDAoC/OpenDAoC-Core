@@ -54,8 +54,15 @@ export function applyQuestProgressUpdate(
           current: updatedStep.current,
           max: updatedStep.max,
           isActive: updatedStep.isActive,
+          goalGroup: updatedStep.goalGroup ?? step.goalGroup,
+          // An OR'd alternative is complete the moment a sibling is done, with
+          // its own counter still short, so the server flag wins outright.
+          // current >= max only stands in for ungrouped steps on payloads that
+          // predate the flag.
           isComplete:
-            updatedStep.isComplete ?? updatedStep.current >= updatedStep.max,
+            updatedStep.isComplete ??
+            (!(updatedStep.goalGroup ?? step.goalGroup ?? 0) &&
+              updatedStep.current >= updatedStep.max),
         };
       }),
     };

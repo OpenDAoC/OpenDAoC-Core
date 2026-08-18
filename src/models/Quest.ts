@@ -51,6 +51,10 @@ export class QuestStep {
   showProgressBar?: boolean;
   isComplete?: boolean;
   isActive?: boolean;
+  // 0 (or missing) is an ordinary required step. Steps sharing the same
+  // non-zero value are alternatives - completing any one of them satisfies
+  // all of them, and the server then reports isComplete on every member.
+  goalGroup?: number;
   townInfluenceRewards?: { name: string; value: number }[];
 }
 
@@ -60,6 +64,7 @@ export interface QuestProgressStepUpdate {
   max: number;
   isActive: boolean;
   isComplete?: boolean;
+  goalGroup?: number;
   stepText?: string;
   stepDisplayText?: string;
 }
