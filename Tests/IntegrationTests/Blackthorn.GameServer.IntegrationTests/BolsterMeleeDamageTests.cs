@@ -323,12 +323,12 @@ public sealed class BolsterMeleeDamageTests
 
         public override bool IsInvulnerableToAttack => false;
 
-        public override double GetWeaponSkill(DbInventoryItem weapon)
+        /*public override double GetWeaponSkill(DbInventoryItem weapon)
         {
             return LevelToUse * 18 + WeaponSpecLevel(weapon) * 8;
         }
 
-        /*public override double GetPseudoDouble(RandomDeckEvent deckEvent)
+        public override double GetPseudoDouble(RandomDeckEvent deckEvent)
         {
             return 0.99;
         }

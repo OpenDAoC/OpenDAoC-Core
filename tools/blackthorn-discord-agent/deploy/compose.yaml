@@ -1,0 +1,38 @@
+services:
+  blackthorn-discord-agent:
+    image: ghcr.io/${GHCR_OWNER}/${GHCR_IMAGE}:${IMAGE_TAG:-latest}
+    container_name: blackthorn-discord-agent
+    restart: unless-stopped
+    env_file:
+      - ./.env
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+      BLACKTHORN_DATA_ROOT: /data
+    volumes:
+      - ./data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/eve/v1/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15m
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik-proxy"
+      - "traefik.http.routers.blackthorn-discord-agent.rule=Host(`${BLACKTHORN_DISCORD_AGENT_DOMAIN}`)"
+      - "traefik.http.routers.blackthorn-discord-agent.entrypoints=https"
+      - "traefik.http.routers.blackthorn-discord-agent.tls=true"
+      - "traefik.http.routers.blackthorn-discord-agent.tls.certresolver=cloudflare"
+      - "traefik.http.services.blackthorn-discord-agent.loadbalancer.server.port=3000"
+      - "traefik.http.services.blackthorn-discord-agent.loadbalancer.passhostheader=true"
+      - "dockhand.enable=true"
+    networks:
+      - traefik-proxy
+
+networks:
+  traefik-proxy:
+    external: true

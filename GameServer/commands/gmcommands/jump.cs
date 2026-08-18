@@ -296,7 +296,14 @@ namespace DOL.GS.Commands
 					}
 					if (CheckExpansion(targetPlayer.Client, targetPlayer.Client, 249))
 					{
-						targetPlayer.MoveTo(497, 33278, 35168, 16220, 2056);
+						if (targetPlayer.MoveTo(497, 33278, 35168, 16220, 2056))
+						{
+							targetPlayer.BindRegion = targetPlayer.CurrentRegionID;
+							targetPlayer.BindXpos = targetPlayer.X;
+							targetPlayer.BindYpos = targetPlayer.Y;
+							targetPlayer.BindZpos = targetPlayer.Z;
+							targetPlayer.BindHeading = targetPlayer.Heading;
+						}
 						return;
 					}
 					return;

@@ -1,10 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest id="kebap-lover-quest" version="1" name="Love Kebap" startNpcId="kebaplover" minLevel="1" maxLevel="5" repeatLimit="1">
-  <summary></summary>
-  <story>Find the kebap lover, then bring him some kebap</story>
+<quest id="kebap-lover-quest" version="1" name="The Great Fort Atla Snack Heist" startNpcId="kebaplover" minLevel="1" maxLevel="3" repeatLimit="1">
+  <summary>Help Fort Atla recover a suspicious trophy stolen by nearby hobgoblin pranksters before someone tries to eat it.</summary>
+  <story>Several monsters nearby have stolen Fort Atla's official emergency snack trophy. Four locals have four contradictory explanations, but they all agree on one thing: retrieve the loot before it becomes lunch.</story>
   <steps>
     <step id="begin">
-      <description>Describe the first thing the player should do.</description>
+      <description>Step into Fort Atla and listen to the locals argue about the missing snack trophy.</description>
+      <npc-behaviors>
+        <npc npcId="ce6b21a1-19af-4162-aef6-7f85991ed936">
+          <on-interact>
+            <actions>
+              <say-to-player target="event-player">The hobgoblins stole Fort Atla's official emergency snack trophy! Retrieve it before someone mistakes it for lunch. It is probably sticky.</say-to-player>
+            </actions>
+          </on-interact>
+        </npc>
+        <npc npcId="2b1a54d0-9fb5-4933-b5e6-39fdb70ceb1b">
+          <on-interact>
+            <actions>
+              <say-to-player target="event-player">Those monsters hide loot because they have better pockets than we do. Find the pranksters nearby and check their pockets. Politely, if possible.</say-to-player>
+            </actions>
+          </on-interact>
+        </npc>
+        <npc npcId="33758459-00ca-4bda-a6b5-a701448369f8">
+          <on-interact>
+            <actions>
+              <say-to-player target="event-player">Every proper treasure hunt needs a ridiculous trophy. Recover ours, and please do not give it a name. Someone always gives it a name.</say-to-player>
+            </actions>
+          </on-interact>
+        </npc>
+        <npc npcId="39bd138c-e0b5-4601-9fbf-530d25b0fc7a">
+          <on-interact>
+            <actions>
+              <say-to-player target="event-player">The hobgoblins may defend the loot with dramatic insults. Ignore them. If they call you a turnip, you are winning.</say-to-player>
+            </actions>
+          </on-interact>
+        </npc>
+      </npc-behaviors>
+      <objectives>
+        <enter-area areaId="5783ee28-0d53-4381-a848-5f7178ca3e83" />
+      </objectives>
+    </step>
+    <step id="take">
+      <description>The hobgoblin pranksters nearby have the trophy. Recover it from five of them before their pockets get any more suspicious.</description>
+      <objectives>
+        <kill mobId="58496972-be5e-4197-b452-5a9512b3b52b" count="5" />
+      </objectives>
+    </step>
+    <step id="get">
+      <description>Search the defeated pranksters for the Exploration Trophy. It may be treasure, or it may be an extremely judgmental potato. Either way, bring it back.</description>
+      <objectives>
+        <collect-item itemId="exploration_kill_item_base" count="1" />
+      </objectives>
+    </step>
+    <step id="return">
+      <description>Show Barkeep Tesin that the fort's emergency snack trophy has been recovered.</description>
+      <objectives>
+        <interact-npc npcId="ce6b21a1-19af-4162-aef6-7f85991ed936" />
+      </objectives>
+      <on-complete>
+        <complete-quest />
+      </on-complete>
     </step>
   </steps>
   <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
