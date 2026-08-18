@@ -72,7 +72,7 @@ namespace DOL.GS
                 }
 
                 // Check if the player is the owner of the bug
-                if (bug.OwnerID != player.InternalID)
+                if (!string.Equals(bug.OwnerID, player.AccountName, StringComparison.OrdinalIgnoreCase))
                 {
                     await c.Response.WriteAsJsonAsync(
                         new { success = false, error = "You can only edit your own bug reports" }
