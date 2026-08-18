@@ -383,15 +383,40 @@ converted, and the remaining windows should follow.
 ## Text boxes
 
 `bt-field` is the shared text box — the keep reforge stat assignments look (Value /
-Util). Use it for every `<input>`, `<select>`, and read-only value box so a row
+Util). Use it for every `<input>`, `BTSelect`, and read-only value box so a row
 of them lines up: it carries the 38px height, the square grey edge, the dark
 fill, and the 15px text. Only width belongs at the call site, and a numeric box
 that has to match keep reforge's Value column takes `w-[52px]`:
 
 ```tsx
 <BTInput className="bt-field w-[52px] text-center" type="number" />
-<select className="bt-field px-[10px]">…</select>
+<BTSelect className="bt-field px-[10px]" value={…} options={…} onChange={…} />
 <div className="bt-field flex items-center justify-center">{utility}</div>
+```
+
+## Drop-downs
+
+`BTSelect` is the drop-down, and **BTUI must never use a native `<select>`**.
+In game the page is painted offscreen by CEF into the game's back buffer, and
+the platform's own option popup is a separate window with no surface to appear
+on. It still takes the clicks, so a native list is fully operable and completely
+invisible — the worst way for a control to fail.
+
+It takes `value` / `options` / `onChange` and stays typed on the option value,
+so a numeric field hands back a number and no call site parses strings. Give
+`className` whatever the field it sits beside wears — the trigger takes the
+layout slot directly, so widths and grid placement carry over unchanged. The
+list is anchored and portalled, which keeps it clear of the scrolling panes and
+fixed-size windows these fields live in.
+
+```tsx
+<BTSelect
+  ariaLabel="Stat"
+  className="bt-field px-[8px]"
+  value={line.property}
+  options={properties.map((p) => ({ value: p.name, label: p.value }))}
+  onChange={(property) => updateLine(index, { property })}
+/>
 ```
 
 `BTSearchField` is the shared search box — a `bt-field` with the magnifier

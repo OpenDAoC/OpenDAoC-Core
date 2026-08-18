@@ -24,7 +24,7 @@ import {
   upsertGuildPinnedMessage,
 } from "../api/guild";
 import GuildEmblem from "../components/GuildEmblem";
-import { BTTooltip } from "../design-system";
+import { BTSelect, BTTooltip } from "../design-system";
 
 interface Props {
   playerInfo?: PlayerInfo;
@@ -1227,30 +1227,22 @@ function GuildWindow({ playerInfo, authStatus }: Props) {
                   {showRankTools && (
                     <div className={guildClasses.rankControl}>
                       <label className={guildClasses.kicker}>Assign Rank</label>
-                      <select
+                      <BTSelect
+                        ariaLabel="Assign Rank"
                         className={guildClasses.select}
-                        value={selectedMember?.rankLevel ?? ""}
+                        value={selectedMember?.rankLevel ?? -1}
                         disabled={
                           !selectedMember || assignableRanks.length === 0
                         }
-                        onChange={(event) =>
-                          handleRankChange(Number(event.target.value))
-                        }
-                      >
-                        {(snapshot.ranks || []).map((rank) => (
-                          <option
-                            key={rank.level}
-                            value={rank.level}
-                            disabled={
-                              !assignableRanks.some(
-                                (allowed) => allowed.level === rank.level,
-                              )
-                            }
-                          >
-                            {rank.level} - {rank.title}
-                          </option>
-                        ))}
-                      </select>
+                        options={(snapshot.ranks || []).map((rank) => ({
+                          value: rank.level,
+                          label: `${rank.level} - ${rank.title}`,
+                          disabled: !assignableRanks.some(
+                            (allowed) => allowed.level === rank.level,
+                          ),
+                        }))}
+                        onChange={handleRankChange}
+                      />
                     </div>
                   )}
 
