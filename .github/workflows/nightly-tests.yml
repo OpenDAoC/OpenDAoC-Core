@@ -16,7 +16,7 @@ concurrency:
 jobs:
   activity:
     name: Check previous UK day for main commits
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     outputs:
       should_run: ${{ steps.activity.outputs.should_run }}
       commit_count: ${{ steps.activity.outputs.commit_count }}
@@ -43,7 +43,7 @@ jobs:
     name: Frontend, Node, and browser harness
     needs: activity
     if: needs.activity.outputs.should_run == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -88,7 +88,7 @@ jobs:
     name: Packaged Electron smoke
     needs: activity
     if: needs.activity.outputs.should_run == 'true'
-    runs-on: windows-latest
+    runs-on: blacksmith-4vcpu-windows-2025
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -112,7 +112,7 @@ jobs:
     name: Native BTUI protocol
     needs: activity
     if: needs.activity.outputs.should_run == 'true'
-    runs-on: windows-latest
+    runs-on: blacksmith-4vcpu-windows-2025
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

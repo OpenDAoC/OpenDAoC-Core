@@ -11,6 +11,7 @@ import type {
   TextareaHTMLAttributes,
 } from "react";
 import { forwardRef } from "react";
+import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import Tooltip from "rc-tooltip";
 import "../components/tooltip.css";
 import type { AuthStatus } from "../../hooks/usePlayerInfo";
@@ -1723,6 +1724,105 @@ export function BTMenuItemButton({
     >
       {children}
     </button>
+  );
+}
+
+export interface BTSelectOption<T> {
+  value: T;
+  label: ReactNode;
+  disabled?: boolean;
+}
+
+export interface BTSelectProps<T> {
+  value: T;
+  options: ReadonlyArray<BTSelectOption<T>>;
+  onChange: (value: T) => void;
+  disabled?: boolean;
+  /** Shown when `value` matches no option. */
+  placeholder?: ReactNode;
+  /** Trigger classes. Pass whatever the field it replaces wore. */
+  className?: string;
+  menuClassName?: string;
+  ariaLabel?: string;
+}
+
+/**
+ * A drop-down list, and the only kind BTUI may use.
+ *
+ * A native `<select>` is not an option in any screen that can be opened in
+ * game: CEF paints the page offscreen into the game's back buffer, and the
+ * platform's own option popup is a separate window with no surface to appear
+ * on. It still receives the clicks, so such a list is fully operable and
+ * completely invisible — the worst way for a control to fail. This one is
+ * ordinary markup and therefore renders wherever the page does.
+ *
+ * The list is anchored rather than absolutely positioned, so a trigger inside a
+ * scrolling pane or a fixed-size window does not clip it.
+ */
+export function BTSelect<T extends string | number>({
+  value,
+  options,
+  onChange,
+  disabled = false,
+  placeholder,
+  className,
+  menuClassName,
+  ariaLabel,
+}: BTSelectProps<T>) {
+  const selected = options.find((option) => option.value === value);
+
+  return (
+    // Menu renders no element of its own, so the trigger takes the layout slot
+    // its call site laid out for the field it replaces. Nothing here has to be
+    // a containing block either: an anchored list is positioned against the
+    // trigger and portalled out, which is what keeps it clear of the scrolling
+    // panes and fixed-size windows these fields sit in.
+    <Menu>
+      <MenuButton
+        aria-label={ariaLabel}
+        disabled={disabled}
+        className={cx(
+          "flex min-w-0 items-center justify-between gap-[6px] text-left disabled:cursor-not-allowed disabled:opacity-50",
+          className,
+        )}
+      >
+        <span className="min-w-0 flex-1 truncate">
+          {selected ? selected.label : placeholder}
+        </span>
+        <span aria-hidden="true" className="shrink-0 text-[11px] opacity-70">
+          ▾
+        </span>
+      </MenuButton>
+      <MenuItems
+        as={BTMenuItems}
+        surface="flat"
+        anchor={{ to: "bottom start", gap: 2 }}
+        className={cx(
+          // Above the z-[99990] modals windows portal over their own content,
+          // and below the toasts at 999999.
+          "custom-scrollbar z-[99999] max-h-[260px] w-(--button-width) min-w-[150px] overflow-y-auto p-[2px]",
+          menuClassName,
+        )}
+      >
+        {options.map((option) => (
+          <MenuItem key={String(option.value)} disabled={option.disabled}>
+            {({ focus }) => (
+              <BTMenuItemButton
+                data-focus={focus ? "" : undefined}
+                disabled={option.disabled}
+                className={cx(
+                  "justify-start text-left",
+                  option.value === value && "text-btgold",
+                )}
+                onClick={() => onChange(option.value)}
+              >
+                {option.label}
+              </BTMenuItemButton>
+            )}
+          </MenuItem>
+        ))}
+      </MenuItems>
+    </Menu>
   );
 }
 

@@ -17,10 +17,10 @@ jobs:
       matrix:
         include:
           - platform: windows
-            runner: windows-latest
+              runner: blacksmith-4vcpu-windows-2025
             command: npm run electron:dist:windows
           - platform: linux
-            runner: ubuntu-latest
+              runner: blacksmith-4vcpu-ubuntu-2404
             command: npm run electron:dist:linux
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45

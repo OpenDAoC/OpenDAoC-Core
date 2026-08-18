@@ -34,9 +34,9 @@
   }
 
   /* Shared BTUI text box: the keep reforge stat Assignments look (Value / Util).
-     One height and one edge for every <input>, <select>, and read-only value
-     box, so a row of them lines up. Width stays with the call site — a numeric
-     box matching keep reforge's Value column takes w-[52px].
+     One height and one edge for every <input>, <BTSelect> trigger, and
+     read-only value box, so a row of them lines up. Width stays with the call
+     site — a numeric box matching keep reforge's Value column takes w-[52px].
 
      Prefer this over `.lfg-field`, which is unlayered and therefore silently
      beats the utilities a call site sets beside it: `.lfg-field rounded-none`
@@ -63,17 +63,6 @@
 
   .bt-field::placeholder {
     color: rgba(163, 163, 163, 0.5);
-  }
-
-  /* The native option popup ignores the translucent field background, and
-     renders light without an explicit dark scheme. */
-  select.bt-field {
-    color-scheme: dark;
-  }
-
-  select.bt-field option {
-    background-color: #0a0a0a;
-    color: #e5e5e5;
   }
 }
 
@@ -3881,7 +3870,7 @@ input[type="number"] {
 }
 
 .lfg-window-shell .lfg-subpanel .lfg-mini-label + .lfg-field,
-.lfg-window-shell .lfg-subpanel .lfg-mini-label + select,
+.lfg-window-shell .lfg-subpanel .lfg-mini-label + button,
 .lfg-window-shell .lfg-subpanel .lfg-mini-label + input {
   margin-top: 0;
 }
@@ -4013,19 +4002,10 @@ input[type="number"] {
   color-scheme: dark;
 }
 
-select.lfg-field {
+/* The drop-down triggers, which are buttons rather than the inputs sharing
+   this class. */
+button.lfg-field {
   background-color: rgba(12, 8, 5, 0.96);
-}
-
-select.lfg-field option {
-  background-color: #160f0a;
-  color: #fff3d7;
-}
-
-select.lfg-field option:checked,
-select.lfg-field option:hover {
-  background-color: #4a3018;
-  color: #fff8e8;
 }
 
 .lfg-action-button {
@@ -5835,6 +5815,14 @@ button.guild-stat.is-active {
 
 .quest-log-step.is-complete {
   color: rgba(255, 255, 255, 0.68);
+}
+
+.quest-log-step-or {
+  padding-left: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .quest-log-bullet {

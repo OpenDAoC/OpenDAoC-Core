@@ -1,5 +1,5 @@
 import { MapZone } from "../../models/MapZone";
-import { MapMarker } from "../../models/Quest";
+import { MapMarker, Quest } from "../../models/Quest";
 import RealmOverviewMap from "./RealmOverviewMap";
 import SingleZoneMap from "./SingleZoneMap";
 import { TownCluster } from "./townClustering";
@@ -35,6 +35,7 @@ interface MapRendererProps {
   showKeepNames: boolean;
   showDungeonNames: boolean;
   heatmapMarkers: MapMarker[];
+  heatmapQuests: Quest[];
   focusedMarkerId?: string | null;
   connectedZones: {
     north: MapZone[];
@@ -85,6 +86,7 @@ const MapRenderer: React.FC<MapRendererProps> = ({
   showKeepNames,
   showDungeonNames,
   heatmapMarkers,
+  heatmapQuests,
   focusedMarkerId,
   connectedZones,
   onPingToGroup,
@@ -136,6 +138,7 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       mapMarkersToDraw={mapMarkersToDraw}
       onSelectMarker={onSelectMarker}
       heatmapMarkers={heatmapMarkers}
+      heatmapQuests={heatmapQuests}
       focusedMarkerId={focusedMarkerId}
       connectedZones={connectedZones}
       onSelectMap={onSelectMap}

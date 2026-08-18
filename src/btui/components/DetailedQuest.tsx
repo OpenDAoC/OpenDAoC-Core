@@ -1,10 +1,8 @@
 import Tooltip from "rc-tooltip";
 import { InventoryItem } from "../auctionhouse";
-import BoringCheckbox from "./BoringCheckbox";
 import DAoCGold from "./DAoCGold";
 import QuestExperienceReward from "./QuestExperienceReward";
 import { getItemImageUrl2 } from "../../util";
-import ItemTooltip from "./ItemTooltip";
 import DAoCButton from "./DAoCButton";
 import { completeQuest } from "../api/player";
 import { abandonQuestAndSync } from "../abandonedQuests";
@@ -12,12 +10,14 @@ import ConfirmDialog from "./ConfirmDialog";
 import { useState, useEffect } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
 import { usePlayerInfo } from "./PlayerInfoProvider";
+import QuestObjectiveGroup from "./QuestObjectiveGroup";
 import QuestStepCount from "./QuestStepCount";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
 import QuestRewardTooltip from "./QuestRewardTooltip";
 import { isBTUIRuntime } from "../../http/http";
 import { HEATMAP_ACTIVE_ICON_FILTER } from "../map/QuestPanel";
+import { getQuestStepGroup, isQuestStepComplete } from "../questState";
 
 interface Props {
   quest?: Quest;
@@ -39,69 +39,6 @@ export default function DetailedQuest({
   const { playerInfo } = usePlayerInfo();
   const { iconVersion } = useIconVersion();
   const getCompareItems = useTooltipCompareItems(isBTUIRuntime);
-  const renderStepDescription = (step: QuestStep) => {
-    if (true) {
-      return (
-        <div className="flex justify-start items-center gap-1 flex-wrap w-full leading-none">
-          {step.description.split(" ").map((word) => {
-            if (word === "{trashloot}") {
-              const trashloot = inventoryItems.find((item) => item.isTrash);
-              if (trashloot) {
-                return (
-                  <Tooltip
-                    overlayClassName="pop-in pointer-events-none"
-                    destroyTooltipOnHide={true}
-                    placement="top"
-                    trigger={["hover"]}
-                    overlay={
-                      <ItemTooltip
-                        playerLevel={playerInfo ? playerInfo.level : 12}
-                        showIcon={false}
-                        item={trashloot}
-                      />
-                    }
-                  >
-                    <div className="flex justify-start items-center">
-                      <div
-                        style={{
-                          background: getItemImageUrl2(
-                            trashloot.model,
-                            1,
-                            iconVersion,
-                          ),
-                        }}
-                        className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"
-                      ></div>
-                      <div>{trashloot.name}</div>
-                    </div>
-                  </Tooltip>
-                );
-              }
-              return <div>you need to find some trash loot</div>;
-            }
-            return <div>{word}</div>;
-          })}
-        </div>
-      );
-    }
-
-    return step.description; /*
-    return (
-      <div className="flex justify-start items-center gap-1">
-        <div>Salvage the </div>
-        <div className=''>
-          <Tooltip overlayClassName='pop-in pointer-events-none' destroyTooltipOnHide={true} placement="top" trigger={['hover']} overlay={<ItemTooltip playerLevel={12} showIcon={false} item={item} />}>
-            <div  className="flex justify-start items-center">
-              <div style={{ background: getItemImageUrl2(113, 1) }} className="mr-1 rounded-lg cursor-pointer border border-transparent w-[33px] h-[32px]"></div>
-              <div>{item.name}</div>
-            </div>
-          </Tooltip>
-        </div>
-        <div>in your inventory</div>
-      </div >
-    )*/
-  };
-
   const tryAbandonQuest = () => {
     setShowAbandonDialog(true);
   };
@@ -118,8 +55,8 @@ export default function DetailedQuest({
   const [selectedOptionalRewards, setSelectedOptionalRewards] = useState<
     string[]
   >([]);
-  const allStepsComplete = quest?.steps?.every(
-    (step: QuestStep) => step.isComplete,
+  const allStepsComplete = quest?.steps?.every((step: QuestStep) =>
+    isQuestStepComplete(step),
   );
 
   // Reset selected rewards when quest changes
@@ -183,9 +120,7 @@ export default function DetailedQuest({
     );
   }
 
-  const currentStep = quest?.steps?.find(
-    (step) => step.id === quest?.currentStepId,
-  );
+  const currentGroup = getQuestStepGroup(quest, quest?.currentStepId);
   const showAbandonButton =
     quest.finishType === 1 && !allStepsComplete && !quest.isFinished;
   const showHeatmapToggle =
@@ -319,49 +254,16 @@ export default function DetailedQuest({
                         </div>
 
                     </div>*/}
-            {currentStep && (
+            {currentGroup && (
               <div className="mb-3 border-b border-neutral-700 border-opacity-80 pb-4">
-                <div
-                  className={`flex justify-start items-center gap-2 ${
-                    currentStep?.id !== quest?.currentStepId &&
-                    currentStep?.current < currentStep?.max
-                      ? "opacity-20"
-                      : ""
-                  }`}
-                >
-                  <BoringCheckbox
-                    defaultValue={currentStep?.isComplete}
-                    onToggled={() => {}}
-                  />
-                  <div className="whitespace-nowrap">
-                    <div className="mb-2 text-sm">
-                      {renderStepDescription(currentStep)}
-                    </div>
-
-                    {currentStep?.max > 1 && (
-                      <div className="flex justify-start items-center">
-                        <div className="w-[200px] bg-black border border-neutral-800 h-[5px] relative">
-                          <div
-                            className="redbar h-[5px] absolute top-0 left-0"
-                            style={{
-                              transition: "1s all",
-                              width:
-                                200 * (currentStep?.current / currentStep?.max),
-                            }}
-                          ></div>
-                        </div>
-                        <div className="ml-1 text-sm leading-none relative">
-                          <div className="absolute left-0 top-0 alignMiddle">
-                            {currentStep?.current}/{currentStep?.max}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
+                <QuestObjectiveGroup
+                  group={currentGroup}
+                  inventoryItems={inventoryItems}
+                  playerLevel={playerInfo?.level}
+                />
               </div>
             )}
-            {!currentStep && <div>Quest Finished</div>}
+            {!currentGroup && <div>Quest Finished</div>}
           </div>
         )}
         {!quest.isFinished && (

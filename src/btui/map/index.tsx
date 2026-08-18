@@ -589,6 +589,7 @@ function Map() {
     setSelectedQuestId,
     questMapMarkers,
     heatmapMarkers,
+    heatmapQuests,
     heatmapQuestIds,
     toggleQuestHeatmap,
     clearQuestHeatmaps,
@@ -1314,6 +1315,7 @@ function Map() {
                           showKeepNames={showKeepNames}
                           showDungeonNames={showDungeonNames}
                           heatmapMarkers={heatmapMarkers}
+                          heatmapQuests={heatmapQuests}
                           focusedMarkerId={focusedMarkerId}
                           connectedZones={connectedZones}
                           highlightedNamedPolygonIds={

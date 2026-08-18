@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import BTInput from "./BTInput";
 import DAoCButton from "./DAoCButton";
+import { BTSelect } from "../design-system";
 
 export type BTFormValue = string | number | boolean;
 
@@ -219,25 +220,18 @@ export default function BTForm({ form, onSubmit, disabled }: Props) {
                 <div className="daoc-yellow mb-[4px] text-xs">
                   {fieldLabel(element)}
                 </div>
-                <select
+                <BTSelect
+                  ariaLabel={fieldLabel(element)}
                   value={String(values[element.id] ?? "")}
-                  required={element.required}
                   disabled={disabled || element.disabled}
-                  onChange={(event) =>
-                    updateValue(element.id, event.target.value)
-                  }
+                  options={(element.options ?? []).map((option) => ({
+                    value: String(option.value),
+                    label: option.label,
+                    disabled: option.disabled,
+                  }))}
+                  onChange={(value) => updateValue(element.id, value)}
                   className="h-[30px] w-full border border-[#5b5244] bg-black/80 px-[8px] text-sm text-white outline-none focus:border-[#b3a16c]"
-                >
-                  {(element.options ?? []).map((option) => (
-                    <option
-                      key={String(option.value)}
-                      value={String(option.value)}
-                      disabled={option.disabled}
-                    >
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                />
               </label>
             );
           })}

@@ -1,5 +1,7 @@
 import { execFileSync, spawn } from "node:child_process";
+import { rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 import waitOn from "wait-on";
@@ -106,16 +108,62 @@ function powershellLiteral(value) {
 }
 
 function spawnElevatedWindowsElectron(electronPath, cwd, env) {
-  const command = [
-    `$child = Start-Process -Verb RunAs -FilePath ${powershellLiteral(electronPath)} -ArgumentList ${powershellLiteral(".")} -WorkingDirectory ${powershellLiteral(cwd)} -PassThru`,
-    "$child.WaitForExit()",
-    "exit $child.ExitCode",
+  // ShellExecute-based elevation starts the child with a fresh environment
+  // block, so the development variables (renderer URL, CEF bridge, VITE_*)
+  // have to be handed over out of band and re-applied inside the elevated
+  // process before Electron starts.
+  const envFile = path.join(
+    os.tmpdir(),
+    `bt-launcher-dev-env-${process.pid}-${Date.now()}.json`,
+  );
+  const forwardedEnv = Object.fromEntries(
+    Object.entries(env).filter(
+      ([, value]) => typeof value === "string" && value !== "",
+    ),
+  );
+  writeFileSync(envFile, JSON.stringify(forwardedEnv), "utf8");
+  const removeEnvFile = () => {
+    try {
+      rmSync(envFile, { force: true });
+    } catch {
+      // The elevated process usually removes it first.
+    }
+  };
+  // The elevated shell owns Electron directly, so it holds a usable process
+  // handle and can stop Electron when this dev script goes away. A medium
+  // integrity process cannot kill the elevated tree itself.
+  const elevatedScript = [
+    `$envFile = ${powershellLiteral(envFile)}`,
+    "(Get-Content -Raw -LiteralPath $envFile | ConvertFrom-Json).PSObject.Properties | ForEach-Object { Set-Item -Path ('Env:' + $_.Name) -Value $_.Value }",
+    "Remove-Item -LiteralPath $envFile -Force -ErrorAction SilentlyContinue",
+    `Set-Location -LiteralPath ${powershellLiteral(cwd)}`,
+    `$app = Start-Process -FilePath ${powershellLiteral(electronPath)} -ArgumentList '.' -WorkingDirectory ${powershellLiteral(cwd)} -PassThru`,
+    `$devPid = ${process.pid}`,
+    "while (-not $app.HasExited) { if (-not (Get-Process -Id $devPid -ErrorAction SilentlyContinue)) { try { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue } catch { } ; break } ; Start-Sleep -Milliseconds 500 }",
+    "exit 0",
   ].join("; ");
-  return spawn(
+  const encodedScript = Buffer.from(elevatedScript, "utf16le").toString(
+    "base64",
+  );
+  // Waiting on the elevated process by handle is unreliable from a medium
+  // integrity shell, so poll for the process instead.
+  const command = [
+    `$child = Start-Process -Verb RunAs -WindowStyle Hidden -FilePath 'powershell.exe' -ArgumentList '-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',${powershellLiteral(encodedScript)} -WorkingDirectory ${powershellLiteral(cwd)} -PassThru`,
+    "if (-not $child) { exit 1 }",
+    "while (Get-Process -Id $child.Id -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 500 }",
+    "exit 0",
+  ].join("; ");
+  console.log(
+    "[Electron dev] Requesting administrator rights for the launcher. Electron output goes to the launcher log; run this terminal as administrator to keep it inline.",
+  );
+  const child = spawn(
     "powershell.exe",
     ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command],
     { stdio: "inherit", env, windowsHide: true },
   );
+  child.once("exit", removeEnvFile);
+  child.once("error", removeEnvFile);
+  return child;
 }
 
 function waitForExit(child, timeout = 2_000) {
