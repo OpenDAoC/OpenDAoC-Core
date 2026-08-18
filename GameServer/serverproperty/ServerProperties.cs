@@ -3795,6 +3795,12 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("automation", "auto_start_game_password", "Enter the password to your account to automatically start the client upon server load.", "")]
         public static string AUTO_START_GAME_PASSWORD;
         #endregion AUTOMATION
+
+        #region EVENTS
+        [ServerProperty("events", "i50_event_active", "Enable the i50 event - all players will auto-spawn at i50 GLOCs with i50 mode enabled", false)]
+        public static bool I50_EVENT_ACTIVE;
+        #endregion EVENTS
+
         public static IDictionary<string, object> AllCurrentProperties { get; private set; }
 
 		/// <summary>
