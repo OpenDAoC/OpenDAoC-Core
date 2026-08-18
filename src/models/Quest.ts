@@ -30,6 +30,10 @@ export class Quest {
   nameColor?: string;
 
   markers: MapMarker[] = [];
+  // Set only by a live QuestProgressUpdated replacement. In particular, an
+  // authoritative empty array means a previous fetched marker cloud must not
+  // be shown while an older request is still in flight.
+  markersAreAuthoritative?: boolean;
 
   // Reward properties
   finalRewards?: InventoryItem[];
