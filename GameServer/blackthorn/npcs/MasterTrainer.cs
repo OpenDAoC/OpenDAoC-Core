@@ -155,8 +155,15 @@ namespace Blackthorn.GS
 
             if (player.HasCharacterMode(CharacterMode.I50))
             {
-                if (player.Level == 5 && GetAvailablePromotions(player).Count > 0)
+                List<ClassChoice> availablePromotions = GetAvailablePromotions(player);
+                if (availablePromotions.Count > 0)
                 {
+                    // Recover characters incorrectly finalized at level 50 in their base
+                    // class by returning them to the level 5 promotion stage.
+                    player.Level = 5;
+                    player.Out.SendUpdatePlayer();
+                    player.SaveIntoDatabase();
+
                     ClearChat(player);
                     ShowClassChoices(player);
                     return true;
@@ -186,7 +193,7 @@ namespace Blackthorn.GS
             if (source is not GamePlayer player)
                 return false;
 
-            if (!player.HasCharacterMode(CharacterMode.I50))
+            if (!player.HasCharacterMode(CharacterMode.I50) || !IsAwaitingAdvancedClass(player))
                 return false;
 
             var availablePromotions = GetAvailablePromotions(player);
@@ -220,12 +227,14 @@ namespace Blackthorn.GS
             }
 
             player.SetCharacterMode(CharacterMode.I50, true);
+            // Grant these once at activation so completing or recovering class selection
+            // cannot duplicate the money award.
+            GrantI50Resources(player);
+            player.Level = 5;
 
-            if (GetAvailablePromotions(player).Count > 0)
+            if (IsAwaitingAdvancedClass(player))
             {
-                player.Level = 5;
-                player.Out.SendUpdatePlayer();
-                player.SaveIntoDatabase();
+                SendI50UpdatesAndSave(player);
 
                 player.Out.SendMessage("i50 mode is now active. Choose the calling you wish to embrace:", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 ShowClassChoices(player);
@@ -248,12 +257,12 @@ namespace Blackthorn.GS
 
         private static void ShowClassChoices(GamePlayer player)
         {
+            if (player.Level != 5)
+                return;
+
             var availablePromotions = GetAvailablePromotions(player);
             if (availablePromotions.Count == 0)
-            {
-                CompleteI50Onboarding(player);
                 return;
-            }
 
             string msg = "Choose your class by clicking a link or whispering the name:\n\n";
             foreach (var choice in availablePromotions)
@@ -275,17 +284,32 @@ namespace Blackthorn.GS
             return true;
         }
 
-        private static void CompleteI50Onboarding(GamePlayer player)
+        private static bool IsAwaitingAdvancedClass(GamePlayer player)
+        {
+            return player.Level == 5 && GetAvailablePromotions(player).Count > 0;
+        }
+
+        private static void PrepareI50Player(GamePlayer player)
         {
             player.Level = 50;
             GrantRealmRank5(player);
             player.RefreshSpecDependantSkills(false);
             player.Health = player.MaxHealth;
             player.Mana = player.MaxMana;
+        }
 
-            GrantI50Resources(player);
+        private static void CompleteI50Onboarding(GamePlayer player)
+        {
+            PrepareI50Player(player);
             GrantCraftedEquipment(player);
 
+            SendI50UpdatesAndSave(player);
+
+            player.Out.SendMessage($"You have embraced i50 as a level 50 {player.CharacterClass.Name} with at least realm rank 5, 100 platinum, and 1300 skill in every craft.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+        }
+
+        private static void SendI50UpdatesAndSave(GamePlayer player)
+        {
             player.Out.SendUpdatePlayer();
             player.Out.SendUpdatePoints();
             player.Out.SendUpdatePlayerSkills(true);
@@ -294,8 +318,6 @@ namespace Blackthorn.GS
             player.BroadcastLivingEquipmentUpdate();
             player.UpdatePlayerStatus();
             player.SaveIntoDatabase();
-
-            player.Out.SendMessage($"You have embraced i50 as a level 50 {player.CharacterClass.Name} with at least realm rank 5, 100 platinum, and 1300 skill in every craft.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
         }
 
         private static void GrantI50Resources(GamePlayer player)
