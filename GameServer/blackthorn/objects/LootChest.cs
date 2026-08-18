@@ -16,7 +16,8 @@ namespace DOL.GS
 {
     public class LootChest : GameStaticItem
     {
-        private const int HiddenChestSpawnChance = 25;
+        private const int HiddenChestUnexploredSpawnChance = 25;
+        private const int HiddenChestExploredSpawnChance = 5;
         private const int HiddenChestKeyDropChance = 7;
         private const int HiddenChestLowLevelKeyDropChance = 20;
         private const int HiddenChestMobRadius = 12000;
@@ -499,9 +500,13 @@ namespace DOL.GS
             return char.ToUpperInvariant(lower[0]) + lower.Substring(1);
         }
 
-        public static void TrySpawnForDiscoveredArea(ExplorationAreaControllerNPC area, BTPlayer player)
+        public static void TrySpawnForDiscoveredArea(ExplorationAreaControllerNPC area, BTPlayer player, bool alreadyExplored)
         {
-            if (TrySpawnForArea(area, player, false, out LootChest chest, out _))
+            int spawnChance = alreadyExplored
+                ? HiddenChestExploredSpawnChance
+                : HiddenChestUnexploredSpawnChance;
+
+            if (TrySpawnForArea(area, player, false, spawnChance, out LootChest chest, out _))
             {
                 player.Out.SendMessage($"You notice signs of a hidden treasure near {area.Name}. Nearby creatures may carry its key.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
@@ -514,7 +519,7 @@ namespace DOL.GS
 
         public static bool TryForceSpawnForArea(ExplorationAreaControllerNPC area, BTPlayer player, out LootChest chest, out string message)
         {
-            bool spawned = TrySpawnForArea(area, player, true, out chest, out message);
+            bool spawned = TrySpawnForArea(area, player, true, 0, out chest, out message);
             if (spawned)
             {
                 message = $"Spawned {chest.Name} near {area.Name}. Key: {chest.keyItem?.Name ?? chest.KeyItemId}";
@@ -523,7 +528,7 @@ namespace DOL.GS
             return spawned;
         }
 
-        private static bool TrySpawnForArea(ExplorationAreaControllerNPC area, BTPlayer player, bool force, out LootChest spawnedChest, out string message)
+        private static bool TrySpawnForArea(ExplorationAreaControllerNPC area, BTPlayer player, bool force, int spawnChance, out LootChest spawnedChest, out string message)
         {
             spawnedChest = null;
             message = null;
@@ -540,7 +545,7 @@ namespace DOL.GS
                 return false;
             }
 
-            if (!force && !Util.Chance(HiddenChestSpawnChance))
+            if (!force && !Util.Chance(spawnChance))
             {
                 message = "The hidden chest spawn roll failed.";
                 return false;
