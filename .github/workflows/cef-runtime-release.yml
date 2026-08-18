@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: blacksmith-4vcpu-windows-2025
     timeout-minutes: 45
     env:
       CEF_VERSION: 150.0.11+gb887805+chromium-150.0.7871.115
