@@ -346,6 +346,28 @@ const nativeWindowControl =
     ? new WindowsWindowControl(createKoffiWin32Api())
     : undefined;
 
+const isLinuxWaylandSession =
+  process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
+
+function setCompanionAlwaysOnTop(
+  window: BrowserWindow,
+  enabled: boolean,
+): void {
+  if (process.platform === "win32") {
+    window.setAlwaysOnTop(enabled, enabled ? "screen-saver" : "normal");
+  } else if (process.platform === "linux") {
+    window.setAlwaysOnTop(enabled);
+  } else {
+    window.setAlwaysOnTop(enabled, enabled ? "screen-saver" : "normal");
+  }
+}
+
+function moveCompanionTop(window: BrowserWindow): void {
+  // Native Wayland does not support programmatic z-order changes. The
+  // always-on-top state remains valid, but moveTop must be skipped there.
+  if (!isLinuxWaylandSession) window.moveTop();
+}
+
 function nativeWindowHandle(window: BrowserWindow): bigint | null {
   if (!nativeWindowControl || process.platform !== "win32") return null;
 
@@ -519,8 +541,8 @@ function keepFloatingUiBelowCompanionWindows(
 ): void {
   if (floatingWindow.isDestroyed()) return;
 
-  floatingWindow.setAlwaysOnTop(true, "screen-saver");
-  floatingWindow.moveTop();
+  setCompanionAlwaysOnTop(floatingWindow, true);
+  moveCompanionTop(floatingWindow);
 
   // All companion windows are topmost peers on Windows. Put the passive
   // floating surface at the bottom of that peer group, leaving every visible
@@ -533,8 +555,8 @@ function keepFloatingUiBelowCompanionWindows(
       getWindowLabel(candidate) === "splashscreen"
     )
       continue;
-    candidate.setAlwaysOnTop(true, "screen-saver");
-    candidate.moveTop();
+    setCompanionAlwaysOnTop(candidate, true);
+    moveCompanionTop(candidate);
   }
 }
 
@@ -542,21 +564,21 @@ function raiseCompanionWindowTopmost(window: BrowserWindow): void {
   // Keep z-order changes inside Electron. Synchronous Koffi/Win32 calls here
   // run on Electron's main thread and can block Chromium while a companion
   // renderer is starting, which makes the whole launcher stop responding.
-  window.setAlwaysOnTop(true, "screen-saver");
+  setCompanionAlwaysOnTop(window, true);
   if (getWindowLabel(window) === "floatingui")
     keepFloatingUiBelowCompanionWindows(window);
-  else window.moveTop();
+  else moveCompanionTop(window);
   enforcePermanentClickThrough(window);
 }
 
 export function showCompanionWindowInactive(window: BrowserWindow): void {
-  if (process.platform === "win32") {
-    // Companion windows are created as always-on-top peers. Keep showing
-    // them through Electron so a fullscreen DAoC client cannot stall the
-    // main process with synchronous Win32 style/topmost calls.
-    window.showInactive();
-    // Reinsert it within Electron's topmost band without activating it so
-    // the game keeps keyboard focus.
+  if (process.platform === "win32" || process.platform === "linux") {
+    // showInactive preserves the game's focus on Linux/X11 as well as
+    // Windows. Electron cannot provide that operation on native Wayland, so
+    // use show there and still keep the companion above the game.
+    if (process.platform !== "linux" || !isLinuxWaylandSession)
+      window.showInactive();
+    else window.show();
     raiseCompanionWindowTopmost(window);
     restoreCompanionMouseInput(window);
     return;
@@ -657,21 +679,34 @@ async function openWebview(args: Args): Promise<void> {
     show: false,
     // Normal companion panels paint a complete rectangular surface. Keeping
     // them as layered transparent windows makes Windows' compositor produce
-    // thin seams/lines around transformed BTUI content. Only the full-screen
-    // click-through tooltip needs a transparent native surface.
+    // thin seams/lines around transformed BTUI content. Click-through
+    // surfaces, however, must be transparent on every native desktop host.
     transparent:
-      process.platform === "win32" && Boolean(descriptor.clickThrough),
+      (process.platform === "win32" || process.platform === "linux") &&
+      Boolean(descriptor.clickThrough),
     skipTaskbar: process.platform === "win32",
-    alwaysOnTop: process.platform === "win32",
-    frame: process.platform !== "win32",
+    alwaysOnTop: process.platform === "win32" || process.platform === "linux",
+    frame:
+      (process.platform === "win32" || process.platform === "linux") &&
+      descriptor.clickThrough
+        ? false
+        : process.platform !== "win32",
     // `frame:false` alone leaves Electron's Windows thick-frame/non-client
     // style enabled by default. Windows then contributes a native caption /
     // sizing border around the renderer, which appears as pale hairlines in
     // companion panels. Companion windows draw their own BTUI chrome, so the
     // native frame must be disabled as well.
     thickFrame: process.platform === "win32" ? false : undefined,
-    shadow: process.platform !== "win32",
-    resizable: process.platform !== "win32",
+    shadow:
+      (process.platform === "win32" || process.platform === "linux") &&
+      descriptor.clickThrough
+        ? false
+        : process.platform !== "win32",
+    resizable:
+      (process.platform === "win32" || process.platform === "linux") &&
+      descriptor.clickThrough
+        ? false
+        : process.platform !== "win32",
     // Companion panels remain visible and useful while DAoC owns the
     // foreground window. Do not let Chromium classify their renderers as
     // background pages: that throttles animation frames/timers and makes

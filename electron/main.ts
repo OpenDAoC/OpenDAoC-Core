@@ -322,7 +322,7 @@ function installIpc(): void {
         break;
       case "show":
         if (
-          process.platform === "win32" &&
+          (process.platform === "win32" || process.platform === "linux") &&
           getBtuiPresentationMode() === "companion" &&
           getWindowLabel(window) !== "launcher"
         )

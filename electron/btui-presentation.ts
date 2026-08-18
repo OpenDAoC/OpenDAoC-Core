@@ -359,8 +359,18 @@ export function setCompanionWindowsAlwaysOnTop(enabled: boolean): void {
 
   for (const [, { window }] of orderedEntries) {
     if (window.isDestroyed()) continue;
-    window.setAlwaysOnTop(enabled, enabled ? "screen-saver" : "normal");
-    if (enabled) window.moveTop();
+    if (process.platform === "win32") {
+      window.setAlwaysOnTop(enabled, enabled ? "screen-saver" : "normal");
+    } else if (process.platform === "linux") {
+      window.setAlwaysOnTop(enabled);
+    } else {
+      window.setAlwaysOnTop(enabled, enabled ? "screen-saver" : "normal");
+    }
+    if (
+      enabled &&
+      !(process.platform === "linux" && process.env.WAYLAND_DISPLAY)
+    )
+      window.moveTop();
   }
 }
 
