@@ -1085,8 +1085,9 @@ namespace DOL.GS
                     Description = btuiDescription ?? goal.Description ?? goal.BaseDescription ?? "",
                     Current = goal.Current,
                     Max = goal.Target,
-                    isComplete = goal.Type == DQRQuestGoal.GoalType.InteractFinish ? true : goal.Current >= goal.Target,
-                    isActive = activeGoalIds.Contains(goal.ID)
+                    isComplete = goal.Type == DQRQuestGoal.GoalType.InteractFinish ? true : quest.IsGoalSatisfied(goal),
+                    isActive = activeGoalIds.Contains(goal.ID),
+                    GoalGroup = goal.GoalGroup
                 };
                 step.TownInfluenceRewards = new List<TownInfluenceReward>();
                 if (goal.Triggers != null)
@@ -1322,7 +1323,7 @@ namespace DOL.GS
                 HashSet<int> activeGoalIds = new HashSet<int>();
                 foreach (DQRQuestGoal goal in quest.Goals)
                 {
-                    if (!goal.IsAchieved && goal.Type != DQRQuestGoal.GoalType.InteractFinish)
+                    if (goal.Type != DQRQuestGoal.GoalType.InteractFinish && !quest.IsGoalSatisfied(goal))
                     {
                         activeGoalIds.Add(goal.ID);
                     }
@@ -1332,12 +1333,26 @@ namespace DOL.GS
             }
 
             DQRQuestGoal currentGoal = quest.CurrentGoal;
-            if (currentGoal != null && currentGoal.Current < currentGoal.Target)
+            if (currentGoal == null || quest.IsGoalSatisfied(currentGoal))
             {
-                return new HashSet<int> { currentGoal.ID };
+                return new HashSet<int>();
             }
 
-            return new HashSet<int>();
+            HashSet<int> currentGoalIds = new HashSet<int> { currentGoal.ID };
+
+            // Alternative goals run alongside the current one so the player can progress either path.
+            if (currentGoal.GoalGroup > 0)
+            {
+                foreach (DQRQuestGoal goal in quest.Goals)
+                {
+                    if (goal.GoalGroup == currentGoal.GoalGroup && !quest.IsGoalSatisfied(goal))
+                    {
+                        currentGoalIds.Add(goal.ID);
+                    }
+                }
+            }
+
+            return currentGoalIds;
         }
         public int ID
         {
@@ -1522,6 +1537,15 @@ namespace DOL.GS
             set;
         }
         public bool isActive
+        {
+            get;
+            set;
+        }
+        /// <summary>
+        /// Alternative goal group. 0 = individually required. Steps sharing a non-zero group are
+        /// alternatives - completing any one of them satisfies all of them.
+        /// </summary>
+        public int GoalGroup
         {
             get;
             set;

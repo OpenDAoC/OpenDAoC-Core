@@ -212,6 +212,10 @@ namespace DOL.GS.API.Realtime
         public bool IsComplete { get; set; }
         public string StepText { get; set; }
         public string StepDisplayText { get; set; }
+
+        // Alternative goal group. 0 = individually required. Steps sharing a non-zero group are
+        // alternatives - completing any one of them satisfies all of them.
+        public int GoalGroup { get; set; }
     }
 
     public sealed class QuestProgressUpdateMessage

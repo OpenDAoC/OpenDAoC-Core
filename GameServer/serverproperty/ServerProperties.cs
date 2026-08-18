@@ -3325,6 +3325,18 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "realm_task_reward_yellows_worth", "realm_task_reward_yellows_worth", 10)]
         public static int REALM_TASK_REWARD_YELLOWS_WORTH;
 
+        [ServerProperty("blackthorn", "daily_quest_rotation_enabled", "Enable the daily rotating realm quests. One quest per realm is offerable at a time.", true)]
+        public static bool DAILY_QUEST_ROTATION_ENABLED;
+
+        [ServerProperty("blackthorn", "daily_quest_rotation_hour", "Local hour of day (0-23) at which the daily quest rotates.", 20)]
+        public static int DAILY_QUEST_ROTATION_HOUR;
+
+        [ServerProperty("blackthorn", "daily_quest_rotation_utc_offset_hours", "Fixed UTC offset in hours used to resolve the rotation hour. -5 is US Eastern with no daylight saving.", -5)]
+        public static int DAILY_QUEST_ROTATION_UTC_OFFSET_HOURS;
+
+        [ServerProperty("blackthorn", "daily_quest_rotation_categories", "; delimited list of RewardQuest.Category values that form the daily rotation pools. Each category rotates its own quest per realm, and a player may complete one quest from each category per rotation.", "Daily;Daily_Group")]
+        public static string DAILY_QUEST_ROTATION_CATEGORIES;
+
         [ServerProperty("blackthorn", "enable_item_price_update_script", "ENABLE_ITEM_PRICE_UPDATE_SCRIPT", false)]
         public static bool ENABLE_ITEM_PRICE_UPDATE_SCRIPT;
 

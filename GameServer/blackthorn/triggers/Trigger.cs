@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -51,6 +52,18 @@ namespace DOL.GS
         // Static helper functions for common predicate patterns
         private static readonly Dictionary<string, Func<EventArgs, bool>> StaticPredicates = new Dictionary<string, Func<EventArgs, bool>>();
 
+        // Types named by "args.Target is X" predicates, resolved once per name. Unresolvable names
+        // are cached as null so the trigger falls back to dynamic compilation without retrying.
+        private static readonly ConcurrentDictionary<string, Type> TargetTypeCache = new();
+
+        /// <summary>
+        /// Matches "args => args.Target is Some.Type" with an optional "&amp;&amp; args.Target is not Other.Type"
+        /// exclusion. Anchored so anything more involved keeps the dynamic path.
+        /// </summary>
+        private static readonly System.Text.RegularExpressions.Regex TargetTypePattern = new(
+            @"^\s*args\s*=>\s*args\.Target\s+is\s+([A-Za-z_][\w\.]*)\s*(?:&&\s*args\.Target\s+is\s+not\s+([A-Za-z_][\w\.]*)\s*)?$",
+            System.Text.RegularExpressions.RegexOptions.Compiled);
+
         /// <summary>
         /// Creates a static predicate for Target.Name equality check
         /// </summary>
@@ -65,6 +78,42 @@ namespace DOL.GS
                 }
                 return target?.Name == expectedName;
             };
+        }
+
+        /// <summary>
+        /// Creates a static predicate for a Target type check, e.g. every keep guard rather than a
+        /// list of guard names. <paramref name="excludedType"/> is optional and filters out a subtype,
+        /// such as counting keep guards while leaving the lord to his own quest step.
+        /// </summary>
+        private static Func<EventArgs, bool> CreateTargetTypePredicate(Trigger trigger, Type includedType, Type excludedType)
+        {
+            return args =>
+            {
+                GameObject target = GetTargetFromEventArgs(args);
+                if (target == null)
+                {
+                    log.Error($"Failed to find target from eventargs for type check {includedType.FullName} - {trigger.DBTrigger.ObjectId}");
+                    return false;
+                }
+
+                if (!includedType.IsInstanceOfType(target))
+                    return false;
+
+                return excludedType == null || !excludedType.IsInstanceOfType(target);
+            };
+        }
+
+        /// <summary>
+        /// Resolves a type named in a predicate. Returns null when the name does not resolve, which
+        /// leaves the trigger on the dynamic path instead of silently never matching.
+        /// </summary>
+        private static Type ResolveTargetType(string typeName)
+        {
+            if (string.IsNullOrWhiteSpace(typeName))
+                return null;
+
+            return TargetTypeCache.GetOrAdd(typeName, static name =>
+                typeof(BTPlayer).Assembly.GetType(name, throwOnError: false) ?? Type.GetType(name, throwOnError: false));
         }
 
         /// <summary>
@@ -153,6 +202,7 @@ namespace DOL.GS
                 InteractWithEventArgs interactArgs => interactArgs.Target,
                 DamageEnemyEventArgs damageArgs => damageArgs.Target,
                 EnemyKilledEventArgs killArgs => killArgs.Target,
+                ScoutCampCapturedEventArgs scoutCampArgs => scoutCampArgs.Target,
                 _ => null
             };
         }
@@ -239,6 +289,20 @@ namespace DOL.GS
                 return CreateTargetBodyTypeContainsPredicate(this, expectedValue);
             }
 
+            // Check for Target is Some.Type [&& Target is not Other.Type], used to match a whole
+            // family of mobs - keep guards for instance - without listing their names.
+            var targetTypeMatch = TargetTypePattern.Match(predicate);
+            if (targetTypeMatch.Success)
+            {
+                Type includedType = ResolveTargetType(targetTypeMatch.Groups[1].Value);
+                Type excludedType = targetTypeMatch.Groups[2].Success ? ResolveTargetType(targetTypeMatch.Groups[2].Value) : null;
+
+                if (includedType != null && (!targetTypeMatch.Groups[2].Success || excludedType != null))
+                {
+                    return CreateTargetTypePredicate(this, includedType, excludedType);
+                }
+            }
+
             // Check for Source.Name == "value" pattern (allowing whitespace around operators)
             var sourceNameMatch = System.Text.RegularExpressions.Regex.Match(predicate, @"args\s*=>\s*args\.Source\.Name\s*==\s*""([^""]+)""");
             if (sourceNameMatch.Success)
@@ -288,6 +352,46 @@ namespace DOL.GS
         }
 
         public List<TriggerResult> TriggerResults { get; set; }
+
+        /// <summary>
+        /// Set from the owning quest step: only kills of a qualifying named mob may fire this trigger.
+        /// </summary>
+        public bool RequiresNamedTarget { get; private set; }
+
+        /// <summary>
+        /// Set from the owning quest step: this trigger belongs to a plain Kill goal that opted into
+        /// the frontier requirement. Unlike a KillNamed goal the target need not be named, and
+        /// neither the minimum level nor the step's TargetRegionID is enforced, so quests that never
+        /// set isFrontier are unaffected.
+        /// </summary>
+        public bool AppliesKillGoalMetadata { get; private set; }
+
+        /// <summary>
+        /// Minimum level the named mob must have, read from the trigger metadata.
+        /// </summary>
+        public int NamedKillMinLevel { get; private set; }
+
+        /// <summary>
+        /// Whether the named mob must be killed in a frontier zone, read from the trigger metadata.
+        /// </summary>
+        public bool NamedKillRequiresFrontier { get; private set; }
+
+        /// <summary>
+        /// Region the named mob must be killed in - or, on a capture goal, the region the objective
+        /// must sit in - taken from the owning quest step. 0 means any region.
+        /// </summary>
+        public ushort NamedKillRegionID { get; private set; }
+
+        /// <summary>
+        /// Set from the owning quest step: this trigger belongs to a capture goal, so captures are
+        /// qualified by <see cref="CaptureGoalRule"/> before the trigger fires.
+        /// </summary>
+        public bool AppliesCaptureGoalConstraints { get; private set; }
+
+        /// <summary>
+        /// Minimum level the captured keep must have, read from the trigger metadata.
+        /// </summary>
+        public int CaptureMinKeepLevel { get; private set; }
 
         //Mostly used for conditionals
         public List<Trigger> Children { get; set; }
@@ -360,7 +464,71 @@ namespace DOL.GS
             OwnerIDInt = ownerIDInt;
 
             PrerequisiteFailMessage = TryGetMetadataValue("prerequisiteFailMessage");
+            NamedKillMinLevel = TryGetMetadataInt(NamedKillGoalRule.MinLevelMetadataKey);
+            NamedKillRequiresFrontier = TryGetMetadataBool(NamedKillGoalRule.FrontierMetadataKey);
+            CaptureMinKeepLevel = TryGetMetadataInt(CaptureGoalRule.MinKeepLevelMetadataKey);
+        }
 
+        /// <summary>
+        /// Applies the constraints owned by the quest step this trigger belongs to.
+        /// </summary>
+        public void ApplyQuestStepConstraints(DQRQuestGoal goal)
+        {
+            if (goal == null)
+                return;
+
+            RequiresNamedTarget = goal.Type == DQRQuestGoal.GoalType.KillNamed;
+            NamedKillRegionID = goal.TargetRegionID;
+
+            // A plain Kill goal opts in by setting isFrontier on the trigger metadata.
+            // Without that key it keeps its original unfiltered behaviour.
+            AppliesKillGoalMetadata = goal.Type == DQRQuestGoal.GoalType.Kill && NamedKillRequiresFrontier;
+
+            AppliesCaptureGoalConstraints = goal.Type is DQRQuestGoal.GoalType.CaptureScoutCamp or DQRQuestGoal.GoalType.CaptureKeep;
+        }
+
+        private bool CaptureQualifies(EventArgs eventArgs)
+        {
+            if (!AppliesCaptureGoalConstraints)
+                return true;
+
+            if (PlayerAction is not EPlayerAction.CaptureScoutCamp and not EPlayerAction.CaptureKeep)
+                return true;
+
+            return CaptureGoalRule.Qualifies(
+                eventArgs as ICapturedObjectiveEventArgs,
+                requiredRegionId: NamedKillRegionID,
+                requireFrontier: NamedKillRequiresFrontier,
+                minLevel: CaptureMinKeepLevel);
+        }
+
+        private bool NamedTargetQualifies(EventArgs eventArgs)
+        {
+            if (!RequiresNamedTarget && !AppliesKillGoalMetadata)
+                return true;
+
+            if (PlayerAction is not EPlayerAction.KillMob and not EPlayerAction.GroupLeaderKillMob)
+                return true;
+
+            // Minimum level and the step region are KillNamed constraints. A plain kill goal only
+            // honours isFrontier: it commonly sets TargetRegionID purely to place the map marker,
+            // so enforcing either here would retroactively narrow existing quests.
+            return NamedKillGoalRule.Qualifies(
+                GetTargetFromEventArgs(eventArgs),
+                RequiresNamedTarget ? NamedKillMinLevel : 0,
+                NamedKillRequiresFrontier,
+                RequiresNamedTarget ? NamedKillRegionID : (ushort)0,
+                requireNamed: RequiresNamedTarget);
+        }
+
+        private int TryGetMetadataInt(string key)
+        {
+            return int.TryParse(TryGetMetadataValue(key), out int value) ? value : 0;
+        }
+
+        private bool TryGetMetadataBool(string key)
+        {
+            return bool.TryParse(TryGetMetadataValue(key), out bool value) && value;
         }
 
         private string TryGetMetadataValue(string key)
@@ -500,6 +668,14 @@ namespace DOL.GS
                 log.Info(
                     $"Trigger {DBTrigger.ObjectId} has no triggerResults"
                 );
+                return false;
+            }
+            if (!NamedTargetQualifies(eventArgs))
+            {
+                return false;
+            }
+            if (!CaptureQualifies(eventArgs))
+            {
                 return false;
             }
 //log.Info($"TryTrigger - {DBTrigger.ObjectId}");
@@ -759,7 +935,10 @@ namespace DOL.GS
                                             $"Trigger {DBTrigger.ObjectId} advanced quest step for {player.Name}"
                                         );*/
                                     }
-                                    else if (quest.Category == "infield_roaming")
+                                    else if (
+                                        quest.Category == "infield_roaming"
+                                        || quest.IsActiveAlternativeGoal(questStepID)
+                                    )
                                     {
                                         advanced = quest.AdvanceQuestStepById(questStepID, null);
                                     }

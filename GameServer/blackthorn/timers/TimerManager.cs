@@ -17,6 +17,7 @@ namespace Blackthorn.GS
             QuestGenTimer.Init();
             RealmTaskTimer.Init();
             InFieldQuestGenTimer.Init();
+            DailyQuestRotationTimer.Init();
             BlackthornLauncher.BlackthornWebSocket.InitializeCleanup();
         }
         public static void Init() { } // Dummy call to trigger constructor
