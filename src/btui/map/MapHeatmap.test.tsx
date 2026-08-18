@@ -122,6 +122,20 @@ describe("MapHeatmap shared hover surface", () => {
     );
 
     const tooltip = screen.getByTestId("quest-heatmap-tooltip");
+    expect(tooltip).toHaveClass(
+      "ysabeau",
+      "text-[13px]",
+      "leading-[16px]",
+      "text-neutral-300",
+    );
+    expect(tooltip).not.toHaveClass("font-mono", "text-xs");
+    expect(screen.getByText("Quest objectives")).toHaveClass(
+      "uppercase",
+      "leading-none",
+      "tracking-[0.14em]",
+      "text-neutral-500",
+    );
+    expect(screen.getByText("2/3")).toHaveClass("text-neutral-400");
     expect(tooltip.style.left).toBe("110px");
     const rasterReadsBeforeHover = getImageData.mock.calls.length;
     fireEvent.mouseMove(screen.getByTestId("fog-polygon"), {

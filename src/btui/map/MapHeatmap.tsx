@@ -351,9 +351,9 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
               top: tooltipPosition.top,
               zIndex: 99999,
             }}
-            className={`${BT_TOOLTIP_SURFACE_CLASS} w-max max-w-[calc(100vw-16px)] max-h-[calc(100vh-16px)] overflow-y-auto overscroll-contain font-mono text-xs`}
+            className={`${BT_TOOLTIP_SURFACE_CLASS} ysabeau w-max max-w-[calc(100vw-16px)] max-h-[calc(100vh-16px)] overflow-y-auto overscroll-contain`}
           >
-            <div className="mb-1 text-[10px] uppercase tracking-[0.12em] text-red-300">
+            <div className="mb-1 text-[10px] uppercase leading-none tracking-[0.14em] text-neutral-500">
               Quest objectives
             </div>
             <ul className="space-y-1">
