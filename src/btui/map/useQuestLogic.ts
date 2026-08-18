@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Quest, MapMarker } from "../../models/Quest";
 import { QuestCategory } from "../journal";
 import { MapZone } from "../../models/MapZone";
@@ -18,6 +25,7 @@ interface UseQuestLogicProps {
   playerInfo: any;
   playerMarker: MapMarker | undefined;
   realmXZones: MapZone[];
+  currentMapZoneId?: number;
   setOverrideMapZone: (zone: MapZone | undefined) => void;
 }
 
@@ -136,6 +144,7 @@ export const useQuestLogic = ({
   playerInfo,
   playerMarker,
   realmXZones,
+  currentMapZoneId,
   setOverrideMapZone,
 }: UseQuestLogicProps) => {
   const [selectedQuestId, setSelectedQuestId] = useState<number>(-1);
@@ -146,6 +155,9 @@ export const useQuestLogic = ({
     Record<number, MapMarker[]>
   >({});
   const [heatmapQuestIds, setHeatmapQuestIds] = useState<number[]>([]);
+  // Previewing is deliberately separate from selected/toggled state: list
+  // hover must neither navigate the map nor change a player's enabled clouds.
+  const [hoveredQuestId, setHoveredQuestId] = useState<number | undefined>();
   const [selectedMarker, setSelectedMarker] = useState<MapMarker | undefined>(
     undefined,
   );
@@ -410,8 +422,11 @@ export const useQuestLogic = ({
         ids.add(questId);
       }
     }
+    if (hoveredQuestId && hoveredQuestId > 0) {
+      ids.add(hoveredQuestId);
+    }
     return [...ids];
-  }, [heatmapQuestIds, selectedQuestId]);
+  }, [heatmapQuestIds, hoveredQuestId, selectedQuestId]);
 
   // Markers describe the objectives of the step a quest is on, so a cached set
   // is only good until the player advances that quest. A live progress update
@@ -585,59 +600,80 @@ export const useQuestLogic = ({
     setOverrideMapZone(realmXZones.find((a) => a.ZoneID === marker.zoneId));
   }, [questMapMarkers, realmXZones, selectedQuestId, setOverrideMapZone]);
 
-  const heatmapMarkers = useMemo(() => {
-    const markers: MapMarker[] = [];
-
-    for (const questId of heatmapQuestIds) {
-      const quest = quests?.find((a) => a.id === questId);
-      const questScopedMarkers = (quest?.markers ?? []).filter(
-        (marker) => marker.type === MapMarkerType.QuestStepGoal,
-      );
-      if (quest?.markersAreAuthoritative) {
-        // QuestProgressUpdated replaces markers wholesale. In particular, an
-        // empty live set means this quest currently has no red zone.
-        markers.push(
-          ...questScopedMarkers.map((marker) => ({ ...marker, questId })),
-        );
-        continue;
-      }
-
-      if (questScopedMarkers.length > 0) {
-        markers.push(
-          ...questScopedMarkers.map((marker) => ({ ...marker, questId })),
-        );
-        continue;
-      }
-
-      // Hide an old fetched cloud while the current quest state is being
-      // resolved instead of briefly drawing a previous objective's heatmap.
-      if (pendingMarkerRequestVersionByQuestId[questId] !== undefined) {
-        continue;
-      }
-
-      const fetchedMarkers = questMarkersByQuestId[questId];
-      if (fetchedMarkers && fetchedMarkers.length > 0) {
-        markers.push(
-          ...fetchedMarkers.map((marker) => ({ ...marker, questId })),
-        );
-      }
+  const getHeatmapMarkersForQuest = (questId: number) => {
+    const quest = quests?.find((candidate) => candidate.id === questId);
+    const questScopedMarkers = (quest?.markers ?? []).filter(
+      (marker) => marker.type === MapMarkerType.QuestStepGoal,
+    );
+    if (quest?.markersAreAuthoritative || questScopedMarkers.length > 0) {
+      // QuestProgressUpdated replaces markers wholesale. In particular, an
+      // empty live set means this quest currently has no red zone.
+      return questScopedMarkers.map((marker) => ({ ...marker, questId }));
     }
 
-    return markers;
-  }, [
-    heatmapQuestIds,
-    pendingMarkerRequestVersionByQuestId,
-    questMarkersByQuestId,
-    quests,
-  ]);
+    // Hide an old fetched cloud while the current quest state is being
+    // resolved instead of briefly drawing a previous objective's heatmap.
+    if (pendingMarkerRequestVersionByQuestId[questId] !== undefined) {
+      return [];
+    }
+
+    return (questMarkersByQuestId[questId] ?? []).map((marker) => ({
+      ...marker,
+      questId,
+    }));
+  };
+
+  const displayedHeatmapQuestIds = useMemo(
+    () =>
+      hoveredQuestId && !heatmapQuestIds.includes(hoveredQuestId)
+        ? [...heatmapQuestIds, hoveredQuestId]
+        : heatmapQuestIds,
+    [heatmapQuestIds, hoveredQuestId],
+  );
+
+  const heatmapMarkers = useMemo(
+    () =>
+      displayedHeatmapQuestIds
+        .flatMap((questId) => getHeatmapMarkersForQuest(questId))
+        // MapHeatmap already applies this filter, but keeping it here makes an
+        // out-of-zone list hover a true no-op for every map renderer.
+        .filter((marker) => marker.zoneId === currentMapZoneId),
+    [
+      currentMapZoneId,
+      displayedHeatmapQuestIds,
+      pendingMarkerRequestVersionByQuestId,
+      questMarkersByQuestId,
+      quests,
+    ],
+  );
+
+  // Avoid styling changes for a quest with no objective cloud on this map;
+  // hovering an out-of-zone row is visually a no-op.
+  const hoveredHeatmapQuestId = useMemo(
+    () =>
+      hoveredQuestId &&
+      currentMapZoneId != null &&
+      getHeatmapMarkersForQuest(hoveredQuestId).some(
+        (marker) => marker.zoneId === currentMapZoneId,
+      )
+        ? hoveredQuestId
+        : undefined,
+    [
+      currentMapZoneId,
+      hoveredQuestId,
+      pendingMarkerRequestVersionByQuestId,
+      questMarkersByQuestId,
+      quests,
+    ],
+  );
 
   const heatmapQuests = useMemo(
     () =>
-      heatmapQuestIds.flatMap((questId) => {
+      displayedHeatmapQuestIds.flatMap((questId) => {
         const quest = quests?.find((candidate) => candidate.id === questId);
         return quest ? [quest] : [];
       }),
-    [heatmapQuestIds, quests],
+    [displayedHeatmapQuestIds, quests],
   );
 
   // Heatmaps only belong to quests the player is currently on, so a quest that
@@ -669,6 +705,10 @@ export const useQuestLogic = ({
   const clearQuestHeatmaps = () => {
     setHeatmapQuestIds([]);
   };
+
+  const previewQuestHeatmap = useCallback((quest: Quest | undefined) => {
+    setHoveredQuestId(quest?.id);
+  }, []);
 
   const onSelectQuest = (quest: Quest) => {
     setSelectedMarker(undefined);
@@ -707,6 +747,8 @@ export const useQuestLogic = ({
     heatmapMarkers,
     heatmapQuests,
     heatmapQuestIds,
+    hoveredHeatmapQuestId,
+    previewQuestHeatmap,
     toggleQuestHeatmap,
     clearQuestHeatmaps,
     selectedMarker,

@@ -180,6 +180,46 @@ describe("MapHeatmap shared hover surface", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("emphasizes a preview cloud while retaining other enabled clouds", () => {
+    const addColorStops: string[] = [];
+    const context = {
+      createRadialGradient: () => ({
+        addColorStop: (_position: number, color: string) =>
+          addColorStops.push(color),
+      }),
+      clearRect: vi.fn(),
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      fill: vi.fn(),
+      getImageData: (_x: number, _y: number, width: number, height: number) =>
+        alphaImageData(width, height),
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      () => context as unknown as CanvasRenderingContext2D,
+    );
+
+    render(
+      <div>
+        <MapHeatmap
+          currentMap={currentMap}
+          markers={[marker, { ...marker, id: "other", questId: 8, x: 200 }]}
+          quests={[quest, { ...quest, id: 8, name: "Other objective" }]}
+          highlightedQuestId={8}
+        />
+      </div>,
+    );
+
+    expect(addColorStops).toEqual(
+      expect.arrayContaining([
+        "rgba(155, 0, 0, 0.28)",
+        "rgba(185, 28, 28, 0.72)",
+      ]),
+    );
+    expect(document.querySelector("canvas")?.dataset.highlightedQuestId).toBe(
+      "8",
+    );
+  });
+
   it("reclamps a frozen portal when same-count quest text becomes wider", async () => {
     const getImageData = vi.fn(
       (_x: number, _y: number, width: number, height: number) =>

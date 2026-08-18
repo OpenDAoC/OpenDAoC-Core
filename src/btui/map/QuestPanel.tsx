@@ -1,5 +1,5 @@
 import Tooltip from "rc-tooltip";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useLocalStorage } from "@uidotdev/usehooks";
 import BoringCheckbox from "../components/BoringCheckbox";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -41,6 +41,7 @@ interface QuestPanelProps {
   questCategories: QuestCategory[];
   selectedQuestId: number;
   onSelectQuest: (quest: Quest) => void;
+  onPreviewQuestHeatmap: (quest: Quest | undefined) => void;
   heatmapQuestIds: number[];
   onToggleQuestHeatmap: (quest: Quest) => void;
   onClearQuestHeatmaps: () => void;
@@ -84,6 +85,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   questCategories,
   selectedQuestId,
   onSelectQuest,
+  onPreviewQuestHeatmap,
   heatmapQuestIds,
   onToggleQuestHeatmap,
   onClearQuestHeatmaps,
@@ -99,6 +101,13 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   const [expandedCategories, setExpandedCategories] = useLocalStorage<
     Record<string, boolean>
   >("mapQuestPanelExpandedCategories", {});
+
+  // A panel can be replaced by detail/NPC views while the pointer remains
+  // stationary, so explicitly restore the ordinary heatmap on unmount.
+  useEffect(
+    () => () => onPreviewQuestHeatmap(undefined),
+    [onPreviewQuestHeatmap],
+  );
 
   const isCategoryExpanded = (categoryName: string) => {
     return expandedCategories?.[categoryName] ?? true;
@@ -475,7 +484,13 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                               <span className="h-px flex-1 bg-neutral-800" />
                             </div>
                           )}
-                          <div className="flex w-full items-center gap-1.5 border-b border-neutral-900 bg-black/55 pr-2 transition-colors last:border-b-0 hover:bg-neutral-900">
+                          <div
+                            className="flex w-full items-center gap-1.5 border-b border-neutral-900 bg-black/55 pr-2 transition-colors last:border-b-0 hover:bg-neutral-900"
+                            onMouseEnter={() => onPreviewQuestHeatmap(quest)}
+                            onMouseLeave={() =>
+                              onPreviewQuestHeatmap(undefined)
+                            }
+                          >
                             <div
                               className={`flex min-h-[34px] min-w-0 flex-1 items-center gap-2 py-1 pl-3 pr-1 text-left text-sm ${
                                 selectedQuestId === quest.id

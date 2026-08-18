@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { MapMarker, Quest } from "../../models/Quest";
 import { getQuestMapMarkers } from "../api/player";
+import { MapMarkerType } from "../components/MapMarker";
 import { useQuestLogic } from "./useQuestLogic";
 
 vi.mock("../api/player", () => ({
@@ -48,9 +49,91 @@ const marker = (id: string): MapMarker =>
     y: 20,
   }) as MapMarker;
 
+const liveQuest = (id: number, markers: MapMarker[]): Quest =>
+  ({
+    ...quest(),
+    id,
+    playerHas: true,
+    markers,
+    markersAreAuthoritative: true,
+  }) as Quest;
+
+const heatmapMarker = (
+  id: string,
+  questId: number,
+  zoneId: number,
+): MapMarker =>
+  ({
+    ...marker(id),
+    questId,
+    zoneId,
+    type: MapMarkerType.QuestStepGoal,
+  }) as MapMarker;
+
 describe("useQuestLogic marker login lifecycle", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("previews an in-zone quest without changing enabled heatmaps and restores on leave", async () => {
+    const enabledQuest = liveQuest(7, [heatmapMarker("enabled", 7, 1)]);
+    const previewQuest = liveQuest(8, [heatmapMarker("preview", 8, 1)]);
+    const props = {
+      quests: [enabledQuest, previewQuest],
+      onlyShowMyQuests: false,
+      playerInfo: { name: "preview-character" },
+      playerMarker: undefined,
+      realmXZones: [],
+      currentMapZoneId: 1,
+      setOverrideMapZone: vi.fn(),
+    };
+    const { result } = renderHook(() => useQuestLogic(props));
+
+    act(() => result.current.toggleQuestHeatmap(enabledQuest));
+    await waitFor(() =>
+      expect(
+        result.current.heatmapMarkers.map((candidate) => candidate.questId),
+      ).toEqual([7]),
+    );
+
+    act(() => result.current.previewQuestHeatmap(previewQuest));
+    await waitFor(() => {
+      expect(result.current.heatmapQuestIds).toEqual([7]);
+      expect(result.current.hoveredHeatmapQuestId).toBe(8);
+      expect(
+        result.current.heatmapMarkers.map((candidate) => candidate.questId),
+      ).toEqual([7, 8]);
+    });
+
+    act(() => result.current.previewQuestHeatmap(undefined));
+    await waitFor(() => {
+      expect(result.current.hoveredHeatmapQuestId).toBeUndefined();
+      expect(result.current.heatmapQuestIds).toEqual([7]);
+      expect(
+        result.current.heatmapMarkers.map((candidate) => candidate.questId),
+      ).toEqual([7]);
+    });
+  });
+
+  it("does not preview an out-of-zone quest", async () => {
+    const previewQuest = liveQuest(8, [heatmapMarker("elsewhere", 8, 2)]);
+    const props = {
+      quests: [previewQuest],
+      onlyShowMyQuests: false,
+      playerInfo: { name: "preview-character" },
+      playerMarker: undefined,
+      realmXZones: [],
+      currentMapZoneId: 1,
+      setOverrideMapZone: vi.fn(),
+    };
+    const { result } = renderHook(() => useQuestLogic(props));
+
+    act(() => result.current.previewQuestHeatmap(previewQuest));
+    await waitFor(() =>
+      expect(result.current.hoveredHeatmapQuestId).toBeUndefined(),
+    );
+    expect(result.current.heatmapQuestIds).toEqual([]);
+    expect(result.current.heatmapMarkers).toEqual([]);
   });
 
   it("rejects a deferred old response on an authoritative same-name login", async () => {

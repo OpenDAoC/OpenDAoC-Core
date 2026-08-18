@@ -46,6 +46,7 @@ interface SingleZoneMapProps {
   onSelectMarker: (marker: MapMarker) => void;
   heatmapMarkers: MapMarker[];
   heatmapQuests: Quest[];
+  hoveredHeatmapQuestId?: number;
   focusedMarkerId?: string | null;
   connectedZones: {
     north: MapZone[];
@@ -93,6 +94,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   onSelectMarker,
   heatmapMarkers,
   heatmapQuests,
+  hoveredHeatmapQuestId,
   focusedMarkerId,
   connectedZones,
   onSelectMap,
@@ -398,6 +400,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
           currentMap={currentMap}
           markers={heatmapMarkers}
           quests={heatmapQuests}
+          highlightedQuestId={hoveredHeatmapQuestId}
         />
         <FogOfWarOverlay
           key={`fog-of-war-${currentMap?.ZoneID ?? "none"}`}

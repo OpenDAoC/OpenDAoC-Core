@@ -23,6 +23,8 @@ interface MapHeatmapProps {
   currentMap: MapZone | undefined;
   markers: MapMarker[];
   quests: Quest[];
+  // A list-row preview is rendered without altering the enabled quest ids.
+  highlightedQuestId?: number;
 }
 
 interface HeatmapHover {
@@ -53,9 +55,11 @@ const drawHeatmapPoint = (
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
+  intensity = HEATMAP_INTENSITY,
+  color = "155, 0, 0",
 ) => {
   const gradient = ctx.createRadialGradient(x, y, 0, x, y, HEATMAP_RADIUS);
-  gradient.addColorStop(0, `rgba(155, 0, 0, ${HEATMAP_INTENSITY})`);
+  gradient.addColorStop(0, `rgba(${color}, ${intensity})`);
   gradient.addColorStop(1, "rgba(155, 0, 0, 0)");
   ctx.fillStyle = gradient;
   ctx.beginPath();
@@ -75,6 +79,7 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
   currentMap,
   markers,
   quests,
+  highlightedQuestId,
 }) => {
   const heatmapCanvas = useRef<HTMLCanvasElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
@@ -284,8 +289,28 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const markerPointsByQuestId = new Map<number, typeof markerPoints>();
-    for (const point of markerPoints) {
-      drawHeatmapPoint(ctx, point.x, point.y);
+    // Keep normal rendering byte-for-byte equivalent when there is no preview.
+    // During preview, draw the focused cloud last and stronger so overlapping
+    // enabled objectives stay available but no longer compete for attention.
+    const displayPoints = highlightedQuestId
+      ? [
+          ...markerPoints.filter(
+            (point) => point.marker.questId !== highlightedQuestId,
+          ),
+          ...markerPoints.filter(
+            (point) => point.marker.questId === highlightedQuestId,
+          ),
+        ]
+      : markerPoints;
+    for (const point of displayPoints) {
+      const isHighlighted = point.marker.questId === highlightedQuestId;
+      drawHeatmapPoint(
+        ctx,
+        point.x,
+        point.y,
+        highlightedQuestId ? (isHighlighted ? 0.72 : 0.28) : HEATMAP_INTENSITY,
+        isHighlighted ? "185, 28, 28" : "155, 0, 0",
+      );
 
       const questId = point.marker.questId;
       if (questId == null) continue;
@@ -313,7 +338,18 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
       for (const [questId, points] of markerPointsByQuestId) {
         scratch.context.clearRect(0, 0, HEATMAP_WIDTH, HEATMAP_HEIGHT);
         for (const point of points) {
-          drawHeatmapPoint(scratch.context, point.x, point.y);
+          const isHighlighted = questId === highlightedQuestId;
+          drawHeatmapPoint(
+            scratch.context,
+            point.x,
+            point.y,
+            highlightedQuestId
+              ? isHighlighted
+                ? 0.72
+                : 0.28
+              : HEATMAP_INTENSITY,
+            isHighlighted ? "185, 28, 28" : "155, 0, 0",
+          );
         }
         contributorAlphaByQuestId.set(
           questId,
@@ -330,7 +366,7 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
       contributorAlphaByQuestId,
     };
     setHeatmapRasterVersion((version) => version + 1);
-  }, [markerPoints]);
+  }, [highlightedQuestId, markerPoints]);
 
   const tooltip =
     heatmapHover && tooltipEntries.length > 0 && typeof document !== "undefined"
@@ -383,6 +419,7 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
         width={HEATMAP_WIDTH}
         height={HEATMAP_HEIGHT}
         className="heatmap-canvas"
+        data-highlighted-quest-id={highlightedQuestId}
       />
       {tooltip}
     </>

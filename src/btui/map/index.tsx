@@ -592,6 +592,8 @@ function Map() {
     heatmapMarkers,
     heatmapQuests,
     heatmapQuestIds,
+    hoveredHeatmapQuestId,
+    previewQuestHeatmap,
     toggleQuestHeatmap,
     clearQuestHeatmaps,
     selectedMarker,
@@ -609,6 +611,7 @@ function Map() {
     playerInfo,
     playerMarker,
     realmXZones,
+    currentMapZoneId: currentMap?.ZoneID,
     setOverrideMapZone,
   });
 
@@ -1319,6 +1322,7 @@ function Map() {
                           showDungeonNames={showDungeonNames}
                           heatmapMarkers={heatmapMarkers}
                           heatmapQuests={heatmapQuests}
+                          hoveredHeatmapQuestId={hoveredHeatmapQuestId}
                           focusedMarkerId={focusedMarkerId}
                           connectedZones={connectedZones}
                           highlightedNamedPolygonIds={
@@ -1371,6 +1375,7 @@ function Map() {
                         npcName={npcQuestMarker?.name || "Quests"}
                         quests={npcOfferedQuests}
                         onSelectQuest={onSelectQuest}
+                        onPreviewQuestHeatmap={previewQuestHeatmap}
                         onClickBack={closeNpcQuestList}
                       />
                     </Suspense>
@@ -1395,6 +1400,7 @@ function Map() {
                           questCategories={questCategories}
                           selectedQuestId={selectedQuestId}
                           onSelectQuest={onSelectQuestFromPanel}
+                          onPreviewQuestHeatmap={previewQuestHeatmap}
                           heatmapQuestIds={heatmapQuestIds}
                           onToggleQuestHeatmap={toggleQuestHeatmap}
                           onClearQuestHeatmaps={clearQuestHeatmaps}
