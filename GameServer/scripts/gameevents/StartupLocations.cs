@@ -362,10 +362,9 @@ namespace DOL.GS.GameEvents
 				StartLocation loc = null;
 				GameClient client = chArgs.GameClient;
 
-				// During i50 event: auto-set i50 mode if not already set and apply i50 spawn location
-				if (Properties.I50_EVENT_ACTIVE && ((CharacterMode)ch.CharacterModes & CharacterMode.I50) != CharacterMode.I50)
+				// During i50 event: apply i50 spawn location
+				if (Properties.I50_EVENT_ACTIVE)
 				{
-					ch.CharacterModes = (int)CharacterMode.I50;
 					loc = GetI50SpawnLocation(ch.Realm);
 				}
 				else if (ch.Region == 27) // tutorial all realms use the same region
@@ -477,10 +476,9 @@ namespace DOL.GS.GameEvents
 
 			DbCoreCharacter ch = chArgs.Character;
 
-				// During i50 event: auto-set i50 mode if not already set and apply i50 spawn location
-				if (Properties.I50_EVENT_ACTIVE && ((CharacterMode)ch.CharacterModes & CharacterMode.I50) != CharacterMode.I50)
+				// During i50 event: apply i50 spawn location
+				if (Properties.I50_EVENT_ACTIVE)
 				{
-					ch.CharacterModes = (int)CharacterMode.I50;
 					StartLocation i50Loc = GetI50SpawnLocation(ch.Realm);
 					if (i50Loc != null)
 					{
