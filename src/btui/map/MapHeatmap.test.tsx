@@ -180,7 +180,7 @@ describe("MapHeatmap shared hover surface", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("emphasizes a preview cloud while retaining other enabled clouds", () => {
+  it("keeps normal heatmaps red, previews in cool blue, and restores red on leave", () => {
     const addColorStops: string[] = [];
     const context = {
       createRadialGradient: () => ({
@@ -198,12 +198,25 @@ describe("MapHeatmap shared hover surface", () => {
       () => context as unknown as CanvasRenderingContext2D,
     );
 
-    render(
+    const markers = [marker, { ...marker, id: "other", questId: 8, x: 200 }];
+    const quests = [quest, { ...quest, id: 8, name: "Other objective" }];
+    const redStops = ["rgba(155, 0, 0, 0.5)", "rgba(155, 0, 0, 0)"];
+    const { rerender } = render(
+      <div>
+        <MapHeatmap currentMap={currentMap} markers={markers} quests={quests} />
+      </div>,
+    );
+
+    expect(addColorStops.length).toBeGreaterThan(0);
+    expect(addColorStops.every((color) => redStops.includes(color))).toBe(true);
+
+    addColorStops.length = 0;
+    rerender(
       <div>
         <MapHeatmap
           currentMap={currentMap}
-          markers={[marker, { ...marker, id: "other", questId: 8, x: 200 }]}
-          quests={[quest, { ...quest, id: 8, name: "Other objective" }]}
+          markers={markers}
+          quests={quests}
           highlightedQuestId={8}
         />
       </div>,
@@ -212,11 +225,27 @@ describe("MapHeatmap shared hover surface", () => {
     expect(addColorStops).toEqual(
       expect.arrayContaining([
         "rgba(155, 0, 0, 0.28)",
-        "rgba(185, 28, 28, 0.72)",
+        "rgba(155, 0, 0, 0)",
+        "rgba(104, 196, 220, 0.72)",
+        "rgba(104, 196, 220, 0)",
       ]),
     );
+    expect(addColorStops).not.toContain("rgba(185, 28, 28, 0.72)");
     expect(document.querySelector("canvas")?.dataset.highlightedQuestId).toBe(
       "8",
+    );
+
+    addColorStops.length = 0;
+    rerender(
+      <div>
+        <MapHeatmap currentMap={currentMap} markers={markers} quests={quests} />
+      </div>,
+    );
+
+    expect(addColorStops.length).toBeGreaterThan(0);
+    expect(addColorStops.every((color) => redStops.includes(color))).toBe(true);
+    expect(document.querySelector("canvas")?.dataset.highlightedQuestId).toBe(
+      undefined,
     );
   });
 

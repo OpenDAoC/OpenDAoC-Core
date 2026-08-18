@@ -43,6 +43,10 @@ interface HeatmapRaster {
 const HEATMAP_WIDTH = 588;
 const HEATMAP_HEIGHT = 588;
 const HOVER_DISMISS_DELAY_MS = 300;
+const HEATMAP_RED = "155, 0, 0";
+// Keep the temporary list preview visibly separate from the persistent red
+// heatmap, including where the two clouds overlap.
+const HEATMAP_HOVER_BLUE = "104, 196, 220";
 
 // A body portal remains a child of this component in React's event tree. Keep
 // its interaction events from reaching the map while preserving native defaults
@@ -56,11 +60,11 @@ const drawHeatmapPoint = (
   x: number,
   y: number,
   intensity = HEATMAP_INTENSITY,
-  color = "155, 0, 0",
+  color = HEATMAP_RED,
 ) => {
   const gradient = ctx.createRadialGradient(x, y, 0, x, y, HEATMAP_RADIUS);
   gradient.addColorStop(0, `rgba(${color}, ${intensity})`);
-  gradient.addColorStop(1, "rgba(155, 0, 0, 0)");
+  gradient.addColorStop(1, `rgba(${color}, 0)`);
   ctx.fillStyle = gradient;
   ctx.beginPath();
   ctx.arc(x, y, HEATMAP_RADIUS, 0, Math.PI * 2);
@@ -309,7 +313,7 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
         point.x,
         point.y,
         highlightedQuestId ? (isHighlighted ? 0.72 : 0.28) : HEATMAP_INTENSITY,
-        isHighlighted ? "185, 28, 28" : "155, 0, 0",
+        isHighlighted ? HEATMAP_HOVER_BLUE : HEATMAP_RED,
       );
 
       const questId = point.marker.questId;
@@ -348,7 +352,7 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
                 ? 0.72
                 : 0.28
               : HEATMAP_INTENSITY,
-            isHighlighted ? "185, 28, 28" : "155, 0, 0",
+            isHighlighted ? HEATMAP_HOVER_BLUE : HEATMAP_RED,
           );
         }
         contributorAlphaByQuestId.set(
