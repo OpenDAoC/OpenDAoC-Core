@@ -1,4 +1,5 @@
 import DAoCButton from "../components/DAoCButton";
+import { BTSelect } from "../design-system";
 import { sum } from "../../util";
 import { PlayerInfo } from "../api/player";
 import { eCharacterClass } from "../../utils/eCharacterClass";
@@ -261,24 +262,25 @@ function LFGForm({
             <div className="space-y-4">
               <div className="lfg-subpanel p-3">
                 <div className="lfg-mini-label">Character to lead</div>
-                <select
-                  value={formData.characterId || ""}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      characterId: e.target.value,
-                    })
-                  }
+                <BTSelect
+                  ariaLabel="Character to lead"
                   className="lfg-field"
-                >
-                  <option value="">Select a character...</option>
-                  {playerInfo?.allCharactersInfo?.map((character) => (
-                    <option key={character.id} value={character.id}>
-                      Level {character.level} {character.name} (
-                      {eCharacterClass[character.classId]})
-                    </option>
-                  ))}
-                </select>
+                  value={formData.characterId || ""}
+                  options={[
+                    { value: "", label: "Select a character..." },
+                    ...(playerInfo?.allCharactersInfo ?? []).map(
+                      (character) => ({
+                        value: character.id,
+                        label: `Level ${character.level} ${character.name} (${
+                          eCharacterClass[character.classId]
+                        })`,
+                      }),
+                    ),
+                  ]}
+                  onChange={(characterId) =>
+                    setFormData({ ...formData, characterId })
+                  }
+                />
                 {selectedCharacter && (
                   <div className="mt-2 text-left text-xs text-neutral-400">
                     Level {selectedCharacter.level}{" "}
@@ -369,33 +371,35 @@ function LFGForm({
             <div className="space-y-4">
               <div className="lfg-subpanel p-3">
                 <div className="lfg-mini-label">Activity</div>
-                <select
-                  value={formData.activityType}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      activityType: parseInt(
-                        e.target.value,
-                      ) as eLFGActivityType,
-                    })
-                  }
+                <BTSelect
+                  ariaLabel="Activity"
                   className="lfg-field"
-                >
-                  <option value={eLFGActivityType.RvR}>RvR</option>
-                  <option value={eLFGActivityType.PvELeveling}>Leveling</option>
-                  <option value={eLFGActivityType.DragonRaid}>
-                    Dragon Raid
-                  </option>
-                  <option value={eLFGActivityType.DarknessFalls}>
-                    Darkness Falls
-                  </option>
-                  {canCreateServerEvents && (
-                    <option value={eLFGActivityType.ServerEvent}>
-                      Server Event
-                    </option>
-                  )}
-                  <option value={eLFGActivityType.Any}>Any</option>
-                </select>
+                  value={formData.activityType}
+                  options={[
+                    { value: eLFGActivityType.RvR, label: "RvR" },
+                    { value: eLFGActivityType.PvELeveling, label: "Leveling" },
+                    {
+                      value: eLFGActivityType.DragonRaid,
+                      label: "Dragon Raid",
+                    },
+                    {
+                      value: eLFGActivityType.DarknessFalls,
+                      label: "Darkness Falls",
+                    },
+                    ...(canCreateServerEvents
+                      ? [
+                          {
+                            value: eLFGActivityType.ServerEvent,
+                            label: "Server Event",
+                          },
+                        ]
+                      : []),
+                    { value: eLFGActivityType.Any, label: "Any" },
+                  ]}
+                  onChange={(activityType) =>
+                    setFormData({ ...formData, activityType })
+                  }
+                />
               </div>
 
               <div className="lfg-subpanel p-3">

@@ -1,9 +1,11 @@
+import { useState } from "react";
 import Tooltip from "rc-tooltip";
 import { ActivePosting, ActivePostingsResponse } from "./index";
 import { PlayerInfo } from "../api/player";
 import { eCharacterClass } from "../../utils/eCharacterClass";
 import { getClassBonus } from "./classBonuses";
 import DAoCButton from "../components/DAoCButton";
+import { BTSelect } from "../design-system";
 
 interface Props {
   activePostings?: ActivePostingsResponse;
@@ -37,6 +39,7 @@ function MemberCard({
 }
 
 export default function GroupPage({ activePostings, onJoin }: Props) {
+  const [security, setSecurity] = useState("Open to All");
   const myGroupPosting = activePostings?.postings.find((posting) =>
     posting.groupMembers.some((member) => member.isMe),
   );
@@ -66,10 +69,16 @@ export default function GroupPage({ activePostings, onJoin }: Props) {
                 <span className="text-[11px] text-slate-300 font-bold uppercase">
                   Security
                 </span>
-                <select className="rounded border border-neutral-600/80 bg-black/30 px-2 py-1 text-xs text-white outline-none focus:border-slate-400/60">
-                  <option>Open to All</option>
-                  <option>Private</option>
-                </select>
+                <BTSelect
+                  ariaLabel="Security"
+                  className="rounded border border-neutral-600/80 bg-black/30 px-2 py-1 text-xs text-white outline-none focus:border-slate-400/60"
+                  value={security}
+                  options={[
+                    { value: "Open to All", label: "Open to All" },
+                    { value: "Private", label: "Private" },
+                  ]}
+                  onChange={setSecurity}
+                />
               </div>
             )}
           </div>

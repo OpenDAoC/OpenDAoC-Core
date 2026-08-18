@@ -22,6 +22,7 @@ import {
   BTListRow,
   BTListRowButton,
   BTPanel,
+  BTSelect,
   BTTabsN,
   BTTextButton,
   BTTextField,
@@ -907,24 +908,21 @@ export default function KeepReforgePanel() {
                   <div className="bt-field flex items-center justify-center px-0 text-neutral-300">
                     {index + 1}
                   </div>
-                  <select
+                  <BTSelect
+                    ariaLabel="Stat"
                     className="bt-field px-[8px]"
+                    menuClassName="min-w-[190px]"
                     value={line.property}
+                    options={withCurrentProperty(
+                      propertyOptions,
+                      line.property,
+                    ).map((property) => ({
+                      value: property.name,
+                      label: property.value,
+                    }))}
                     disabled={!canEditStats || !!line.locked}
-                    onChange={(event) =>
-                      updateLine(index, {
-                        property: Number(event.target.value),
-                      })
-                    }
-                  >
-                    {withCurrentProperty(propertyOptions, line.property).map(
-                      (property) => (
-                        <option key={property.name} value={property.name}>
-                          {property.value}
-                        </option>
-                      ),
-                    )}
-                  </select>
+                    onChange={(property) => updateLine(index, { property })}
+                  />
                   <BTTextField
                     className="bt-field w-full px-[6px] text-center"
                     inputMode="numeric"
