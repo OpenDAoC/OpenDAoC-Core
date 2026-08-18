@@ -338,6 +338,13 @@ const nativeWindowControl =
     ? new WindowsWindowControl(createKoffiWin32Api())
     : undefined;
 
+function nativeWindowHandle(window: BrowserWindow): bigint {
+  const bytes = window.getNativeWindowHandle();
+  if (bytes.length === 8) return bytes.readBigUInt64LE();
+  if (bytes.length === 4) return BigInt(bytes.readUInt32LE());
+  throw new Error(`Unsupported native window handle size: ${bytes.length}.`);
+}
+
 function senderWindow(senderId: number): BrowserWindow {
   const window = getAllWindows().find(
     (candidate) => candidate.webContents.id === senderId,
@@ -462,6 +469,19 @@ function enforcePermanentClickThrough(window: BrowserWindow): void {
 }
 
 function raiseCompanionWindowTopmost(window: BrowserWindow): void {
+  if (nativeWindowControl) {
+    try {
+      // Electron's setAlwaysOnTop() does not consistently reinsert a
+      // frameless, no-activate window above a fullscreen game. Use the small
+      // native z-order operation here, after showing and without activating
+      // the window, so the game keeps keyboard focus.
+      nativeWindowControl.makeTopmostNoActivate(nativeWindowHandle(window));
+      enforcePermanentClickThrough(window);
+      return;
+    } catch (error) {
+      console.warn("[BTUI] Could not reassert native topmost position", error);
+    }
+  }
   window.setAlwaysOnTop(true);
   enforcePermanentClickThrough(window);
 }
@@ -472,6 +492,10 @@ export function showCompanionWindowInactive(window: BrowserWindow): void {
     // through Electron so a fullscreen DAoC client cannot stall the main
     // process with synchronous Win32 style/topmost calls.
     window.showInactive();
+    // Electron can drop the topmost style when a hidden frameless window is
+    // shown without activation. Reassert it after the show so the companion
+    // surface is actually above a fullscreen DAoC window.
+    raiseCompanionWindowTopmost(window);
     return;
   }
   window.show();
