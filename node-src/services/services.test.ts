@@ -442,6 +442,23 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
   assert.match(await readFile(store.file, "utf8"), /"gamePath"/);
 });
 
+test("config normalization migrates the legacy companion mode when the new mode is absent", () => {
+  const config = normalizeLauncherConfig({
+    uiOptions: { btuiWindowMode: "companion" },
+  });
+  assert.deepEqual(config.uiOptions.btuiPresentation, { mode: "companion" });
+});
+
+test("an explicit presentation mode takes precedence over the legacy mode", () => {
+  const config = normalizeLauncherConfig({
+    uiOptions: {
+      btuiWindowMode: "companion",
+      btuiPresentation: { mode: "inGame" },
+    },
+  });
+  assert.deepEqual(config.uiOptions.btuiPresentation, { mode: "inGame" });
+});
+
 test("config normalization keeps renderer-owned settings the launcher never reads", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "bt-config-ui-"));
   const store = new ConfigStore(path.join(directory, "config.json"));
@@ -673,7 +690,7 @@ test("CEF manifests and command specs retain the native host protocol", () => {
           version: "1.0.8",
           platform: "linux",
           architecture: "x64",
-          protocolVersion: 3,
+          protocolVersion: 4,
           registryVersion: 5,
           archiveUrl: "https://example.test/cef.zip",
           sha256: "a".repeat(64),

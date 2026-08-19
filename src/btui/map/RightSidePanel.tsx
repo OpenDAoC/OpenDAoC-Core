@@ -7,6 +7,7 @@ import { MapZone } from "../../models/MapZone";
 import regionData from "../../data/region_data.json";
 import { BTTooltip } from "../design-system";
 import { getDungeonMarkerImage } from "./markerArt";
+import { isCompanionWindow } from "../../http/http";
 
 interface RightSidePanelProps {
   customRightSide: string;
@@ -403,7 +404,11 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
   if (selectedMarker) {
     return (
-      <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+      <div
+        className={`w-full ${
+          isCompanionWindow ? "" : "border border-[#4a4540]/45"
+        } bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]`}
+      >
         <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
           <BTTooltip tooltip="Back">
             <button
@@ -539,7 +544,11 @@ const RightSidePanel: React.FC<RightSidePanelProps> = ({
 
   if (customRightSide === "markers") {
     return (
-      <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+      <div
+        className={`w-full ${
+          isCompanionWindow ? "" : "border border-[#4a4540]/45"
+        } bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]`}
+      >
         <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
           <BTTooltip tooltip="Back">
             <button

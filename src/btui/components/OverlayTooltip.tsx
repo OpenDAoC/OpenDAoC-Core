@@ -9,7 +9,11 @@ import {
 } from "react";
 import Tooltip from "rc-tooltip";
 import { emit, getCurrentWebviewWindow, invoke } from "../../runtime";
-import { isCefInGame, isInExecutable } from "../../http/http";
+import {
+  isCefInGame,
+  isCompanionWindow,
+  isInExecutable,
+} from "../../http/http";
 import {
   getCefSurfaceGeometry,
   getGameScreenProjection,
@@ -166,8 +170,17 @@ export default function OverlayTooltip({
     return subscribeCefSurfaceGeometry(() => setHasCefGeometry(true));
   }, [hasCefGeometry]);
 
+  // The Electron companion tooltip is a full-screen click-through window. On
+  // hover it is raised above the interactive window, which makes Chromium's
+  // mouse hit testing flicker around small transparent surfaces such as the
+  // Mini Menu. Plain text hints do not need that extra window: use the native
+  // title tooltip for them in companion mode. Rich item/effect tooltips still
+  // use the overlay because they cannot fit inside their source window.
+  const useNativeCompanionTitle = isCompanionWindow && content.kind === "text";
   const useOverlay =
-    (isInExecutable() || (isCefInGame && hasCefGeometry)) && extra == null;
+    !useNativeCompanionTitle &&
+    (isInExecutable() || (isCefInGame && hasCefGeometry)) &&
+    extra == null;
   const activeRef = useRef(false);
 
   useEffect(() => {
@@ -257,6 +270,12 @@ export default function OverlayTooltip({
       hide();
     };
   }, [useOverlay]);
+
+  if (useNativeCompanionTitle) {
+    return cloneElement(children as ReactElement<any>, {
+      title: content.kind === "text" ? content.text : undefined,
+    });
+  }
 
   if (!useOverlay) {
     return (

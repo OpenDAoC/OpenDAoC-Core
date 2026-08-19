@@ -16,6 +16,7 @@ import Tooltip from "rc-tooltip";
 import "../components/tooltip.css";
 import type { AuthStatus } from "../../hooks/usePlayerInfo";
 import type { WindowType } from "../../util";
+import { isCompanionWindow } from "../../http/http";
 import BTUIWindow from "../components/BTUIWindow";
 import BTInput from "../components/BTInput";
 
@@ -211,7 +212,8 @@ export interface BTPanelProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const framedSurfaceClasses = cx(
-  "rounded-none border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)] backdrop-blur-0",
+  "rounded-none bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)] backdrop-blur-0",
+  !isCompanionWindow && "border border-[#4a4540]/45",
 );
 
 const embeddedSurfaceClasses = cx(
@@ -262,7 +264,8 @@ export function BTHeaderBar({
     <div
       {...props}
       className={cx(
-        "flex h-[34px] shrink-0 items-center justify-between border-b border-neutral-800 px-3",
+        "flex h-[34px] shrink-0 items-center justify-between px-3",
+        !isCompanionWindow && "border-b border-neutral-800",
         surface === "solid" ? "bg-black" : "bg-transparent",
         className,
       )}
@@ -603,7 +606,9 @@ export function BTIconButton({
       className={cx(
         "inline-grid h-[28px] w-[30px] place-items-center rounded-none text-neutral-400 transition-colors focus:outline-none focus-visible:shadow-[inset_0_0_0_1px_rgba(226,191,129,0.78)] disabled:cursor-default disabled:opacity-45",
         surface === "flat"
-          ? "border-0 border-l border-neutral-700/90 bg-black/75 hover:bg-neutral-900 hover:text-white"
+          ? isCompanionWindow
+            ? "border-0 bg-black/75 hover:bg-neutral-900 hover:text-white"
+            : "border-0 border-l border-neutral-700/90 bg-black/75 hover:bg-neutral-900 hover:text-white"
           : "border-0 bg-transparent hover:text-white",
         selected && "bg-neutral-900 text-white",
         className,
@@ -628,7 +633,8 @@ export function BTContentWell({
     <div
       {...props}
       className={cx(
-        "min-h-0 overflow-hidden border text-left",
+        "min-h-0 overflow-hidden text-left",
+        !isCompanionWindow && "border",
         surface === "solid"
           ? "border-neutral-900 bg-neutral-950/90"
           : "border-[#262626]/70 bg-black/10",
@@ -648,7 +654,11 @@ export function BTDataCard({
   return (
     <div
       {...props}
-      className={cx("border border-neutral-900/95 bg-black/55", className)}
+      className={cx(
+        !isCompanionWindow && "border",
+        "border-neutral-900/95 bg-black/55",
+        className,
+      )}
     >
       {children}
     </div>
@@ -664,7 +674,8 @@ export function BTDataCardHeader({
     <div
       {...props}
       className={cx(
-        "flex items-start justify-between border-b border-neutral-900/95 bg-neutral-900/70 px-3 pb-1.5 pt-2.5",
+        "flex items-start justify-between bg-neutral-900/70 px-3 pb-1.5 pt-2.5",
+        !isCompanionWindow && "border-b border-neutral-900/95",
         className,
       )}
     >
@@ -764,7 +775,9 @@ export function BTButton({
             : "min-h-[24px] min-w-[64px] px-[10px]",
           surface === "ghost"
             ? "border-0 bg-transparent text-neutral-300 hover:text-white"
-            : "border border-neutral-700/90 bg-black/80 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900",
+            : isCompanionWindow
+              ? "border border-[#242424] bg-black/80 text-neutral-200 hover:border-[#3a3a3a] hover:bg-neutral-900"
+              : "border border-neutral-700/90 bg-black/80 text-neutral-200 hover:border-neutral-500 hover:bg-neutral-900",
           variant === "primary" &&
             surface !== "ghost" &&
             "border-[#6d5740]/90 text-btgold hover:border-[#9a7b48]",
@@ -1163,6 +1176,7 @@ export function BTTabs({
         size === "compact" && "btui-tabs-compact",
         `btui-tabs-${barLength}`,
         fill && "btui-tabs-fill",
+        isCompanionWindow && "btui-tabs-companion",
         className,
       )}
     >
@@ -1282,6 +1296,7 @@ export function BTTabsN({
         "btui-tabs-n",
         bare && "btui-tabs-n-bare",
         fill && "btui-tabs-n-fill",
+        isCompanionWindow && "btui-tabs-n-companion",
         className,
       )}
     >
@@ -1340,6 +1355,7 @@ export function BTVerticalTabs({
         "btui-vertical-tabs",
         size === "compact" && "btui-tabs-compact btui-vertical-tabs-compact",
         fill && "btui-vertical-tabs-fill",
+        isCompanionWindow && "btui-vertical-tabs-companion",
         className,
       )}
     >
@@ -1456,7 +1472,8 @@ export function BTListRow({
       <div
         {...props}
         className={cx(
-          "flex w-full items-center gap-2 border-b text-left transition-colors last:border-b-0",
+          "flex w-full items-center gap-2 text-left transition-colors",
+          !isCompanionWindow && "border-b last:border-b-0",
           compact
             ? "min-h-[27px] px-2 py-[3px] text-[13px]"
             : "min-h-[34px] px-3 py-2 text-sm",
@@ -1508,7 +1525,8 @@ export function BTListRowButton({
       <button
         {...props}
         className={cx(
-          "flex w-full items-center gap-2 border-b text-left transition-colors last:border-b-0 disabled:cursor-not-allowed disabled:opacity-45",
+          "flex w-full items-center gap-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+          !isCompanionWindow && "border-b last:border-b-0",
           compact
             ? "min-h-[27px] px-2 py-[3px] text-[13px]"
             : "min-h-[34px] px-3 py-2 text-sm",
@@ -1560,7 +1578,10 @@ export function BTItemSlot({
       className={cx(
         "bt-item-slot",
         surface === "flat" &&
-          "rounded-none border-neutral-700/90 bg-black/70 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.8)]",
+          cx(
+            "rounded-none bg-black/70 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.8)]",
+            isCompanionWindow ? "border-[#242424]" : "border-neutral-700/90",
+          ),
         className,
       )}
       style={{
@@ -1663,7 +1684,9 @@ function BTMenuButtonBase(
           compact ? "min-h-[24px] px-[7px]" : "min-h-[28px] px-[9px]",
           surface === "ghost"
             ? "border-0 bg-transparent"
-            : "border border-neutral-700/90 bg-black/80 hover:border-neutral-500 hover:bg-neutral-900",
+            : isCompanionWindow
+              ? "border border-[#242424] bg-black/80 hover:border-[#3a3a3a] hover:bg-neutral-900"
+              : "border border-neutral-700/90 bg-black/80 hover:border-neutral-500 hover:bg-neutral-900",
           surface === "embedded" &&
             "border-[#4a4540]/70 bg-black/35 hover:bg-black/50",
           className,

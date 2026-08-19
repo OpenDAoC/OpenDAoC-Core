@@ -44,6 +44,23 @@ export type BtuiMenuOrientation = "horizontal" | "vertical";
 
 export type BtuiPresentationMode = "inGame" | "companion";
 
+/**
+ * Resolve the presentation mode while reading configs written by older
+ * launcher builds. Those builds persisted `btuiWindowMode` but did not always
+ * write the newer `btuiPresentation` object. An absent/invalid new value must
+ * therefore fall back to the legacy mode instead of silently becoming
+ * in-game.
+ */
+export function resolveBtuiPresentationMode(options?: {
+  btuiPresentation?: { mode?: unknown } | null;
+  btuiWindowMode?: unknown;
+}): BtuiPresentationMode {
+  const explicitMode = options?.btuiPresentation?.mode;
+  if (explicitMode === "companion" || explicitMode === "inGame")
+    return explicitMode;
+  return options?.btuiWindowMode === "companion" ? "companion" : "inGame";
+}
+
 /** A monitor identity that can survive ordinary Windows display reordering.
  * `id` is preferred while it remains valid; the descriptive fields provide a
  * fallback after docking, driver updates, or a display topology rebuild. */

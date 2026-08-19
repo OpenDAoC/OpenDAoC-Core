@@ -26,7 +26,7 @@ const runtimeManifest = {
   version: "1.2.3",
   platform: "windows" as const,
   architecture: "x86" as const,
-  protocolVersion: 3,
+  protocolVersion: 4,
   registryVersion: 6,
   archiveUrl: "https://example.test/cef.zip",
   sha256: "a".repeat(64),

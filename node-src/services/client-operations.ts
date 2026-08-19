@@ -19,6 +19,7 @@ import {
   type LiveClientUpdatePlan,
   type LiveClientVerificationProgress,
 } from "./live-client.ts";
+import { patchCustomUiRegions } from "./regions-dat-patcher.ts";
 import type { ConfigStore } from "./config.ts";
 import { resolveLinuxGameRunner } from "./platform-runtime.ts";
 import type { Environment, Platform, ProcessAdapter } from "./types.ts";
@@ -217,15 +218,26 @@ export class ClientOperations {
     if (mode === "repairing") {
       const cached = this.preparedLiveRepair;
       if (
-        !cached ||
-        cached.gamePath !== gamePath ||
-        cached.disableMapPatching !== disableMapPatching
+        cached &&
+        cached.gamePath === gamePath &&
+        cached.disableMapPatching === disableMapPatching
       ) {
-        throw new Error(
-          "Live client repair requires a completed file verification. Please verify the game files first.",
-        );
+        prepared = cached;
+      } else {
+        // The preflight is an optimization, not a prerequisite. It can be
+        // missing after a launcher restart, a renderer reload, or a config
+        // change between the check and the repair click. Rebuild the plan so
+        // Repair Game Files remains a complete, user-triggered operation.
+        this.preparedLiveRepair = undefined;
+        this.completedLiveRepair = undefined;
+        prepared = await this.prepareClientUpdate({
+          gamePath,
+          disableMapPatching,
+          signal: options.signal,
+          onProgress: (progress) =>
+            options.onProgress?.({ event: "verification", ...progress }),
+        });
       }
-      prepared = cached;
     } else if (mode === "entering-realm") {
       const cached = this.completedLiveRepair;
       if (
@@ -283,6 +295,16 @@ export class ClientOperations {
       });
     }
 
+    const patchCustomUi = async () => {
+      if (mode === "repairing") return;
+      const result = await patchCustomUiRegions(gamePath, options.signal);
+      if (result.changed.length > 0) {
+        console.info("[ClientPatcher] patched custom UI regions.dat files", {
+          files: result.changed,
+        });
+      }
+    };
+
     // Repair Game Files is deliberately live-client-only. The preflight plan
     // already excludes Blackthorn-owned paths and delete.json paths from its
     // live download list. Do not apply delete.json or invoke the Blackthorn
@@ -308,6 +330,7 @@ export class ClientOperations {
       livePlan.deletePendingFiles === 0
     ) {
       if (skipLiveClientUpdate) this.completedLiveRepair = undefined;
+      await patchCustomUi();
       return {
         downloaded: [],
         unchanged: [],
@@ -332,6 +355,7 @@ export class ClientOperations {
       onProgress: (progress) => options.onProgress?.(progress),
     });
     if (skipLiveClientUpdate) this.completedLiveRepair = undefined;
+    await patchCustomUi();
     return result;
   }
 

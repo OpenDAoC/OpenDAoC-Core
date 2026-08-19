@@ -46,6 +46,8 @@ interface WindowProfile {
 interface WindowStateFile {
   version: 1;
   profiles: Record<string, WindowProfile>;
+  /** The profile used most recently by this window. */
+  lastProfileKey?: string;
 }
 
 let presentation: BtuiPresentationOptions = { mode: "inGame" };
@@ -81,13 +83,7 @@ export function listBtuiDisplays(): BtuiDisplayOption[] {
 }
 
 export function preferredCompanionWorkArea(): Rectangle {
-  return {
-    ...resolvePreferredDisplay(
-      screen.getAllDisplays(),
-      presentation.display,
-      screen.getPrimaryDisplay(),
-    ).workArea,
-  };
+  return { ...screen.getPrimaryDisplay().workArea };
 }
 
 function statePath(label: string): string {
@@ -140,7 +136,16 @@ async function loadState(label: string): Promise<WindowStateFile> {
           ];
         }),
       );
-      return { version: 1, profiles };
+      const lastProfileKey =
+        typeof parsed.lastProfileKey === "string" &&
+        Object.hasOwn(profiles, parsed.lastProfileKey)
+          ? parsed.lastProfileKey
+          : undefined;
+      return {
+        version: 1,
+        profiles,
+        ...(lastProfileKey ? { lastProfileKey } : {}),
+      };
     }
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT")
@@ -162,34 +167,23 @@ export async function companionInitialBounds(
   height: number,
 ): Promise<Rectangle> {
   const displays = screen.getAllDisplays();
-  const display = resolvePreferredDisplay(
-    displays,
-    presentation.display,
-    screen.getPrimaryDisplay(),
-  );
   const state = await loadState(label);
-  const profile = state.profiles[displayFingerprint(display)];
-  const profiles = Object.values(state.profiles);
-  const fallbackProfile =
-    profiles.find((candidate) => candidate.display?.id === display.id) ??
-    profiles.find(
-      (candidate) =>
-        candidate.display?.bounds.x === display.bounds.x &&
-        candidate.display?.bounds.y === display.bounds.y &&
-        candidate.display?.bounds.width === display.bounds.width &&
-        candidate.display?.bounds.height === display.bounds.height,
-    ) ??
-    (() => {
-      const matches = profiles.filter(
-        (candidate) =>
-          Boolean(display.label) &&
-          candidate.display?.label === display.label &&
-          candidate.display?.bounds.width === display.bounds.width &&
-          candidate.display?.bounds.height === display.bounds.height,
-      );
-      return matches.length === 1 ? matches[0] : undefined;
-    })();
-  const resolvedProfile = profile ?? fallbackProfile;
+  const profiles = Object.entries(state.profiles);
+  // New state files identify the exact profile that was last used. For old
+  // files, there is no recency marker, so use the last serialized profile as
+  // a one-time compatibility fallback and record the correct marker on the
+  // next move/resize/close.
+  const lastProfile = state.lastProfileKey
+    ? state.profiles[state.lastProfileKey]
+    : profiles.at(-1)?.[1];
+  const display = lastProfile?.display
+    ? resolvePreferredDisplay(
+        displays,
+        lastProfile.display,
+        screen.getPrimaryDisplay(),
+      )
+    : screen.getPrimaryDisplay();
+  const resolvedProfile = lastProfile;
   if (resolvedProfile) {
     return clampToWorkArea(
       {
@@ -227,13 +221,15 @@ async function writeCompanionWindow(
   const bounds = window.getBounds();
   const display = screen.getDisplayMatching(bounds);
   const state = await loadState(label);
-  state.profiles[displayFingerprint(display)] = {
+  const profileKey = displayFingerprint(display);
+  state.profiles[profileKey] = {
     display: displayPreference(display),
     x: bounds.x - display.workArea.x,
     y: bounds.y - display.workArea.y,
     width: bounds.width,
     height: bounds.height,
   };
+  state.lastProfileKey = profileKey;
   const destination = statePath(label);
   await mkdir(path.dirname(destination), { recursive: true });
   const temporary = `${destination}.${process.pid}.tmp`;

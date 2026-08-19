@@ -1,11 +1,12 @@
-import { type MouseEvent, useState } from "react";
-import { invoke } from "../../runtime";
+import { type MouseEvent, type PointerEvent, useRef, useState } from "react";
+import { getCurrentWebviewWindow, invoke } from "../../runtime";
+import { LogicalPosition } from "../../runtime/geometry";
 import { flushWindowGeometry } from "../windowState";
 import { useSearchParams } from "react-router-dom";
 
 import "./../shared.css";
 
-import { isTauri } from "../../http/http";
+import { isCompanionWindow } from "../../http/http";
 import { useListen } from "../../hooks/useListen";
 import { WindowType } from "../../util";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
@@ -21,6 +22,7 @@ import { useCraftOrderBadges } from "../hooks/useCraftOrderBadges";
 import { useGroupPendingBadge } from "../hooks/useGroupPendingBadge";
 import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 import OverlayTooltip from "../components/OverlayTooltip";
+import { supportsWindowsOverlayFocus } from "../../platform";
 
 // One menu entry: the icon circle, then the gap under it and the name chip,
 // which come out again when the labels are hidden. The entry is exactly as wide
@@ -46,6 +48,20 @@ const CONTEXT_MENU_WIDTH = 148;
 const CONTEXT_MENU_ITEM_HEIGHT = 31;
 // 1px top + bottom border, which the window has to make room for as well.
 const CONTEXT_MENU_BORDER = 2;
+const DRAG_THRESHOLD_PX = 4;
+const DRAG_CLICK_SUPPRESSION_MS = 700;
+
+interface CompanionMenuDragState {
+  pointerId: number;
+  startScreenX: number;
+  startScreenY: number;
+  startWindowX: number;
+  startWindowY: number;
+  ready: boolean;
+  dragging: boolean;
+  nativeDragRequested: boolean;
+  nativeDragFailed: boolean;
+}
 
 function BTUIMenu() {
   const [searchParams] = useSearchParams();
@@ -60,6 +76,26 @@ function BTUIMenu() {
   const isVertical = (orientationOverride ?? layout.orientation) === "vertical";
 
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
+  const companionDragRef = useRef<CompanionMenuDragState | null>(null);
+  const companionMoveFrameRef = useRef<number | null>(null);
+  const pendingCompanionPositionRef = useRef<{
+    x: number;
+    y: number;
+  } | null>(null);
+  const pendingCompanionShiftDragRef = useRef<Promise<boolean> | null>(null);
+  const suppressNextClickRef = useRef(false);
+  const suppressClearTimeoutRef = useRef<number | null>(null);
+
+  const suppressNextClick = () => {
+    suppressNextClickRef.current = true;
+    if (suppressClearTimeoutRef.current !== null) {
+      window.clearTimeout(suppressClearTimeoutRef.current);
+    }
+    suppressClearTimeoutRef.current = window.setTimeout(() => {
+      suppressNextClickRef.current = false;
+      suppressClearTimeoutRef.current = null;
+    }, DRAG_CLICK_SUPPRESSION_MS);
+  };
 
   const menuItems = getEnabledMenuItems(layout.items);
   // Craft order bids are reviewed in the craft window's template builder tab, so
@@ -102,31 +138,197 @@ function BTUIMenu() {
   // The menu is a native window sized exactly to its content, so orientation,
   // spacing and scale all have to swap the window frame too — BTUIWindow does
   // that for us whenever these props change. Sizing off the item count also
-  // keeps the transparent window from covering game pixels it draws nothing
-  // into.
+  // keeps the native companion surface limited to the menu it draws.
   const barSize = {
     Width: Math.round(baseSize.Width * renderedScale),
     Height: Math.round(baseSize.Height * renderedScale),
   };
 
-  const startShiftDrag = async (event: MouseEvent<HTMLDivElement>) => {
-    if (!isTauri || event.button !== 0) return;
-
-    // Keep this mousedown away from BTUIWindow's own Shift-drag handler. Both
-    // would ask Windows to start a drag on the same click, and the second
-    // WM_NCLBUTTONDOWN re-enters the modal move loop the first one opened, so
-    // the window ends up not moving at all.
-    event.stopPropagation();
-    event.nativeEvent.stopImmediatePropagation();
-
-    // BTUI overlays deliberately leave keyboard focus with DAoC, so React's
-    // event.shiftKey is not reliable. The native command checks Windows'
-    // physical Shift key state and starts a drag only when it is held.
-    try {
-      await invoke("start_shift_drag");
-    } catch (error) {
-      console.warn("[BTUIMenu] Failed to start Shift-drag", error);
+  const clearSuppressedClick = () => {
+    suppressNextClickRef.current = false;
+    if (suppressClearTimeoutRef.current !== null) {
+      window.clearTimeout(suppressClearTimeoutRef.current);
+      suppressClearTimeoutRef.current = null;
     }
+  };
+
+  const consumeSuppressedClick = (event: MouseEvent<HTMLButtonElement>) => {
+    if (!suppressNextClickRef.current) return false;
+
+    event.preventDefault();
+    event.stopPropagation();
+    clearSuppressedClick();
+    return true;
+  };
+
+  const requestCompanionShiftDrag = (): Promise<boolean> => {
+    const request = invoke<boolean>("start_shift_drag")
+      .then(Boolean)
+      .catch((error) => {
+        console.warn("[BTUIMenu] Failed to start Shift-drag", error);
+        return false;
+      });
+
+    pendingCompanionShiftDragRef.current = request;
+    void request.then((started) => {
+      if (started) suppressNextClick();
+      if (pendingCompanionShiftDragRef.current === request) {
+        pendingCompanionShiftDragRef.current = null;
+      }
+    });
+    return request;
+  };
+
+  const startShiftDrag = (event: MouseEvent<HTMLDivElement>) => {
+    if (!isCompanionWindow || event.button !== 0) return;
+
+    // Keep BTUIWindow's generic Shift handler from starting a second drag. The
+    // actual native probe is deliberately deferred until pointer movement so a
+    // normal button press is never routed through the drag IPC path.
+    if (event.shiftKey) {
+      event.stopPropagation();
+    }
+  };
+
+  const scheduleCompanionPosition = (x: number, y: number) => {
+    pendingCompanionPositionRef.current = { x, y };
+    if (companionMoveFrameRef.current !== null) return;
+
+    companionMoveFrameRef.current = window.requestAnimationFrame(() => {
+      companionMoveFrameRef.current = null;
+      const next = pendingCompanionPositionRef.current;
+      pendingCompanionPositionRef.current = null;
+      if (!next) return;
+
+      void getCurrentWebviewWindow().setPosition(
+        new LogicalPosition(next.x, next.y),
+      );
+    });
+  };
+
+  const clearCompanionDrag = (event?: PointerEvent<HTMLDivElement>) => {
+    const drag = companionDragRef.current;
+    companionDragRef.current = null;
+    pendingCompanionPositionRef.current = null;
+    if (companionMoveFrameRef.current !== null) {
+      window.cancelAnimationFrame(companionMoveFrameRef.current);
+      companionMoveFrameRef.current = null;
+    }
+
+    if (drag?.dragging) {
+      event?.preventDefault();
+      suppressNextClick();
+    }
+
+    if (event) {
+      try {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      } catch {}
+    }
+  };
+
+  const startCompanionPointerDrag = (event: PointerEvent<HTMLDivElement>) => {
+    // Arm every left press. Windows may need to read the physical Shift key
+    // after movement because this renderer can be unfocused; Linux uses the
+    // same state as a renderer-side fallback. Do not capture or stop the
+    // initial pointer event so native button clicks retain their normal path.
+    if (!isCompanionWindow || event.button !== 0) return;
+
+    const pointerId = event.pointerId;
+    companionDragRef.current = {
+      pointerId,
+      startScreenX: event.screenX,
+      startScreenY: event.screenY,
+      startWindowX: 0,
+      startWindowY: 0,
+      ready: false,
+      dragging: false,
+      nativeDragRequested: false,
+      nativeDragFailed: false,
+    };
+
+    void (async () => {
+      try {
+        const currentWindow = getCurrentWebviewWindow();
+        const position = await currentWindow.outerPosition();
+        const drag = companionDragRef.current;
+        if (!drag || drag.pointerId !== pointerId) return;
+
+        // Electron reports BrowserWindow positions and Chromium pointer
+        // screen coordinates in the same logical desktop pixels. Dividing the
+        // native position by the monitor scale factor moves the origin on
+        // high-DPI displays and makes the drag appear stuck or jumpy.
+        drag.startWindowX = position.x;
+        drag.startWindowY = position.y;
+        drag.ready = true;
+      } catch {
+        companionDragRef.current = null;
+      }
+    })();
+  };
+
+  const moveCompanionPointerDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = companionDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId || event.buttons !== 1) {
+      return;
+    }
+
+    const movedX = event.screenX - drag.startScreenX;
+    const movedY = event.screenY - drag.startScreenY;
+    if (!drag.dragging && Math.hypot(movedX, movedY) < DRAG_THRESHOLD_PX) {
+      return;
+    }
+
+    if (supportsWindowsOverlayFocus() && !drag.nativeDragFailed) {
+      // Electron's native tracker checks the physical Shift key. Starting it
+      // only after movement leaves ordinary clicks completely untouched, while
+      // still working when the game owns keyboard focus and Chromium reports a
+      // stale modifier on the original mousedown.
+      if (!drag.nativeDragRequested) {
+        drag.nativeDragRequested = true;
+        const pointerId = drag.pointerId;
+        const shiftWasReported = event.shiftKey;
+        const request = requestCompanionShiftDrag();
+        void request.then((started) => {
+          if (started) return;
+
+          // Keep a renderer fallback for hosts where the native command is
+          // unavailable or the physical-key probe is temporarily inconclusive.
+          // It is only allowed when this pointer event reported Shift, so a
+          // failed probe can never turn an ordinary click into a drag.
+          const current = companionDragRef.current;
+          if (!shiftWasReported || !current || current.pointerId !== pointerId)
+            return;
+
+          current.nativeDragFailed = true;
+          if (!current.ready) return;
+          current.dragging = true;
+          suppressNextClick();
+          scheduleCompanionPosition(
+            Math.round(current.startWindowX + movedX),
+            Math.round(current.startWindowY + movedY),
+          );
+        });
+      }
+      return;
+    }
+
+    // If the native tracker is unavailable, use the renderer pointer stream as
+    // a fallback. The modifier is checked at movement time rather than on
+    // pointer-down because the game may own keyboard focus.
+    if (!event.shiftKey || !drag.ready) return;
+
+    drag.dragging = true;
+    suppressNextClick();
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {}
+    scheduleCompanionPosition(
+      Math.round(drag.startWindowX + movedX),
+      Math.round(drag.startWindowY + movedY),
+    );
   };
 
   // Captured so BTUIWindow's own right-click menu never opens on top of ours.
@@ -194,7 +396,7 @@ function BTUIMenu() {
     <BTUIWindow
       width={barSize.Width}
       height={barSize.Height}
-      containerClassName={`w-[${barSize.Width}px] h-[${barSize.Height}px]`}
+      containerClassName={`w-[${barSize.Width}px] h-[${barSize.Height}px] bg-transparent`}
       showDefaultCloseButton={false}
       showDragHandle={false}
       showResizeHandle={false}
@@ -202,10 +404,15 @@ function BTUIMenu() {
       type={windowType}
     >
       <div
-        className="relative h-full w-full select-none overflow-hidden text-white"
+        className="pointer-events-auto relative h-full w-full select-none overflow-hidden text-white"
         aria-label="Blackthorn menu"
         onContextMenuCapture={openContextMenu}
         onClick={() => isContextMenuOpen && setIsContextMenuOpen(false)}
+        onMouseDownCapture={startShiftDrag}
+        onPointerDownCapture={startCompanionPointerDrag}
+        onPointerMove={moveCompanionPointerDrag}
+        onPointerUp={clearCompanionDrag}
+        onPointerCancel={clearCompanionDrag}
       >
         <div
           className={`relative flex ${
@@ -220,7 +427,6 @@ function BTUIMenu() {
             transform: `scale(${renderedScale})`,
             transformOrigin: "top left",
           }}
-          onMouseDownCapture={startShiftDrag}
         >
           {menuItems.map((item) => {
             const isCraft = item.id === CRAFT_ITEM_ID;
@@ -249,10 +455,30 @@ function BTUIMenu() {
                   aria-label={`${item.label}${
                     badgeLabels.length ? ` — ${badgeLabels.join(", ")}` : ""
                   }`}
-                  onClick={() => void activateMenuItem(item)}
+                  onClick={async (event) => {
+                    const pendingDrag = pendingCompanionShiftDragRef.current;
+                    if (pendingDrag) {
+                      const started = await pendingDrag;
+                      if (started) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        clearSuppressedClick();
+                        return;
+                      }
+                    }
+
+                    if (consumeSuppressedClick(event)) return;
+                    await activateMenuItem(item);
+                  }}
                   className="group flex w-[50px] flex-col items-center focus:outline-none"
                 >
-                  <span className="relative grid h-[50px] w-[50px] place-items-center rounded-full border border-white/10 bg-black/35 shadow-[inset_0_1px_2px_rgba(255,255,255,0.12),0_3px_8px_rgba(0,0,0,0.45)] transition-[filter,transform,background-color,border-color] group-hover:-translate-y-px group-hover:border-[#c9b65f]/65 group-hover:bg-black/55 group-hover:brightness-125 group-focus-visible:border-[#e4d783] group-active:translate-y-0">
+                  <span
+                    className={`relative grid h-[50px] w-[50px] place-items-center rounded-full border border-white/10 bg-black/35 shadow-[inset_0_1px_2px_rgba(255,255,255,0.12),0_3px_8px_rgba(0,0,0,0.45)] group-focus-visible:border-[#e4d783] group-active:translate-y-0 ${
+                      isCompanionWindow
+                        ? "transition-[background-color,border-color] group-hover:border-[#c9b65f]/65 group-hover:bg-black/55"
+                        : "transition-[filter,transform,background-color,border-color] group-hover:-translate-y-px group-hover:border-[#c9b65f]/65 group-hover:bg-black/55 group-hover:brightness-125"
+                    }`}
+                  >
                     <img
                       src={useBTIconVariant ? item.btIcon : item.icon}
                       alt=""
@@ -267,7 +493,7 @@ function BTUIMenu() {
                     )}
                   </span>
                   {!hideLabels && (
-                    <span className="mt-[4px] inline-flex min-h-[16px] max-w-[50px] items-center justify-center truncate rounded-[3px] border border-neutral-700/80 bg-black/55 px-[5px] text-[9px] font-semibold uppercase leading-none text-neutral-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_3px_rgba(0,0,0,0.55)]">
+                    <span className="mt-[4px] inline-flex min-h-[16px] max-w-[50px] items-center justify-center truncate rounded-[3px] border border-neutral-700/80 bg-black/55 px-[5px] text-[9px] font-semibold uppercase leading-none text-neutral-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_3px_rgba(0,0,0,0.55)]">
                       {item.id === "keepReforge" ? "Reforge" : item.label}
                     </span>
                   )}
@@ -298,7 +524,7 @@ function BTUIMenu() {
                   height: `${contextMenuItemHeight}px`,
                   fontSize: `${contextMenuFontSize}px`,
                 }}
-                onMouseDown={(event) => {
+                onClick={(event) => {
                   event.preventDefault();
                   event.stopPropagation();
                   item.onClick();

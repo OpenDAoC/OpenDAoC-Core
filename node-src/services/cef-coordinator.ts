@@ -121,7 +121,7 @@ export function validateCefRuntimeManifest(
       throw new Error(
         `CEF runtime manifest targets ${manifest.platform ?? "unknown"}/${manifest.architecture ?? "unknown"}, expected ${expectedTarget}.`,
       );
-    if (manifest.protocolVersion !== 3 || manifest.registryVersion !== 6) {
+    if (manifest.protocolVersion !== 4 || manifest.registryVersion !== 6) {
       const actualProtocol = manifest.protocolVersion ?? "missing";
       const actualRegistry = manifest.registryVersion ?? "missing";
       throw new Error(

@@ -80,6 +80,19 @@ test("client operations compose bootstrap install, patch launch, update progress
   await mkdir(game, { recursive: true });
   await writeFile(path.join(game, "btui_game_bridge.dll"), "development");
   await writeFile(path.join(game, "obsolete.dat"), "obsolete");
+  const customRegionsPath = path.join(
+    game,
+    "ui",
+    "custom",
+    "ArbitraryUI",
+    "Maps",
+    "regions.dat",
+  );
+  await mkdir(path.dirname(customRegionsPath), { recursive: true });
+  await writeFile(
+    customRegionsPath,
+    "[region001]\nzone_count=1\nzone0_number=0\n[region239]\nzone_count=1\nzone0_number=239\n",
+  );
   const spawns: string[] = [];
   const spawnOptions: Array<Parameters<ProcessAdapter["spawn"]>[2]> = [];
   const child = Object.assign(new EventEmitter(), {
@@ -227,6 +240,15 @@ test("client operations compose bootstrap install, patch launch, update progress
     await readFile(path.join(game, "btui_game_bridge.dll"), "utf8"),
     "development",
   );
+  const patchedCustomRegions = await readFile(customRegionsPath, "utf8");
+  assert.match(
+    patchedCustomRegions,
+    /\[region239\]\nzone_count=1\nzone0_number=0/,
+  );
+  assert.match(
+    patchedCustomRegions,
+    /;\[region239\]\n;zone_count=1\n;zone0_number=239/,
+  );
   await assert.rejects(() => readFile(path.join(game, "obsolete.dat")), {
     code: "ENOENT",
   });
@@ -328,6 +350,18 @@ test("repairing reuses the live preflight and leaves Blackthorn files untouched"
   const progress: ClientOperationProgress[] = [];
 
   failLiveDownloads = true;
+  const coldOperations = new ClientOperations({
+    config: store,
+    bootstrap: new ClientBootstrapInstaller(resources),
+    processes,
+    patcher,
+    fetch: fetcher,
+  });
+  await assert.rejects(
+    () => coldOperations.clientUpdate({ mode: "repairing" }),
+    /fetch failed/,
+    "repair should rebuild a missing preflight plan instead of requiring a prior check",
+  );
   await assert.rejects(
     () => operations.clientUpdate({ mode: "repairing" }),
     /fetch failed/,

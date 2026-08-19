@@ -10,6 +10,7 @@ import { QuestCategory } from "../journal";
 import { Quest, QuestStep } from "../../models/Quest";
 import { isQuestReadyToFinish } from "../questState";
 import { abandonQuestAndSync } from "../abandonedQuests";
+import { isCompanionWindow } from "../../http/http";
 
 // Tints the eye icon to match the red the heatmap draws with.
 export const HEATMAP_ACTIVE_ICON_FILTER =
@@ -215,7 +216,11 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   }
 
   return (
-    <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+    <div
+      className={`w-full ${
+        isCompanionWindow ? "" : "border border-[#4a4540]/45"
+      } bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]`}
+    >
       {questPendingAbandon && (
         <ConfirmDialog
           title="Abandon Quest"

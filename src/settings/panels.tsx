@@ -11,7 +11,6 @@ import {
 } from "../http/http";
 import {
   BtuiMenuOrientation,
-  BtuiDisplayPreference,
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
   StatusEffectsOrientation,
@@ -398,30 +397,6 @@ function InterfacePanel({ config, onConfigChange }: ConfigPanelProps) {
   const presentation = config.uiOptions.btuiPresentation ?? {
     mode: "inGame" as const,
   };
-  const [displays, setDisplays] = useState<
-    Array<BtuiDisplayPreference & { displayLabel: string; primary: boolean }>
-  >([]);
-
-  useEffect(() => {
-    if (!isTauri && !isCefInGame) return;
-    void invoke<
-      Array<BtuiDisplayPreference & { displayLabel: string; primary: boolean }>
-    >("list_btui_displays")
-      .then(setDisplays)
-      .catch((error) =>
-        console.warn("[Settings] Failed to enumerate displays", error),
-      );
-  }, []);
-
-  const selectedDisplay =
-    displays.find((display) => display.id === presentation.display?.id) ??
-    displays.find(
-      (display) =>
-        presentation.display?.label &&
-        display.label === presentation.display.label,
-    ) ??
-    displays.find((display) => display.primary) ??
-    displays[0];
 
   return (
     <>
@@ -439,7 +414,6 @@ function InterfacePanel({ config, onConfigChange }: ConfigPanelProps) {
             ]}
             onChange={(value) =>
               setUiOption("btuiPresentation", {
-                ...presentation,
                 mode: value === "companion" ? "companion" : "inGame",
               })
             }
@@ -448,41 +422,10 @@ function InterfacePanel({ config, onConfigChange }: ConfigPanelProps) {
       />
       {presentation.mode === "companion" && (
         <>
-          <SettingRow
-            title="Companion display"
-            description="New BTUI windows open here. Each window remembers its position separately for each monitor."
-            control={
-              <SettingsSelect
-                value={selectedDisplay ? String(selectedDisplay.id) : ""}
-                ariaLabel="Companion display"
-                options={
-                  displays.length > 0
-                    ? displays.map((display) => ({
-                        value: String(display.id),
-                        label: display.displayLabel,
-                      }))
-                    : [{ value: "", label: "Primary display" }]
-                }
-                onChange={(value) => {
-                  const display = displays.find(
-                    (candidate) => String(candidate.id) === value,
-                  );
-                  if (display)
-                    setUiOption("btuiPresentation", {
-                      mode: "companion",
-                      display: {
-                        id: display.id,
-                        ...(display.label ? { label: display.label } : {}),
-                        bounds: { ...display.bounds },
-                      },
-                    });
-                }}
-              />
-            }
-          />
           <SettingsText tone="muted">
-            Windowed or borderless DAoC is recommended. Exclusive fullscreen may
-            minimize when a BTUI text field takes keyboard focus.
+            Companion windows remember the monitor and position where you last
+            placed them. Windowed or borderless DAoC is recommended. Exclusive
+            fullscreen may minimize when a BTUI text field takes keyboard focus.
           </SettingsText>
         </>
       )}

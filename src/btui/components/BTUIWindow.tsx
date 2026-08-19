@@ -1462,7 +1462,9 @@ export default function BTUIWindow({
         onMouseUp={mouseup}
         onMouseDown={onMainMouseDown}
         id="mainBTUI"
-        className={`btui-window-surface ${containerClassName} relative ${
+        className={`btui-window-surface ${
+          isCompanionWindow ? "btui-companion-window" : ""
+        } ${containerClassName} relative ${
           isCefInGame ||
           (isCompanionWindow && isIngame) ||
           alwaysShow ||

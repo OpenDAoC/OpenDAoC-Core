@@ -9,6 +9,7 @@ import { abandonQuestAndSync } from "../abandonedQuests";
 import ConfirmDialog from "./ConfirmDialog";
 import { useState, useEffect } from "react";
 import { Quest, QuestStep } from "../../models/Quest";
+import { isCompanionWindow } from "../../http/http";
 import { usePlayerInfo } from "./PlayerInfoProvider";
 import QuestObjectiveGroup from "./QuestObjectiveGroup";
 import QuestStepCount from "./QuestStepCount";
@@ -126,7 +127,11 @@ export default function DetailedQuest({
   const showHeatmapToggle =
     !!onToggleHeatmap && !!quest.playerHas && !quest.isFinished;
   return (
-    <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+    <div
+      className={`w-full ${
+        isCompanionWindow ? "" : "border border-[#4a4540]/45"
+      } bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]`}
+    >
       {showAbandonDialog && (
         <ConfirmDialog
           title="Abandon Quest"

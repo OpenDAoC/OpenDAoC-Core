@@ -7,6 +7,7 @@ import {
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
   LogFilter,
+  resolveBtuiPresentationMode,
 } from "../models/config";
 import { isTauri, setLauncherBtuiPresentation } from "../http/http";
 import * as path from "../runtime/path";
@@ -124,7 +125,7 @@ export function useLoginConfig() {
       const latest = (await readLauncherConfigFile()) as Config;
       savedConfigRef.current = { ...latest };
       setLauncherBtuiPresentation(
-        latest.uiOptions?.btuiPresentation?.mode ?? "inGame",
+        resolveBtuiPresentationMode(latest.uiOptions),
       );
       setConfig((current) => ({
         ...current,
@@ -202,9 +203,7 @@ export function useLoginConfig() {
       ...config,
       gamePath: normalizedPath,
     };
-    setLauncherBtuiPresentation(
-      conf.uiOptions.btuiPresentation?.mode ?? "inGame",
-    );
+    setLauncherBtuiPresentation(resolveBtuiPresentationMode(conf.uiOptions));
     setConfig(conf);
     await saveConfig(conf);
     await getClientVersion(normalizedPath);
@@ -292,7 +291,9 @@ export function useLoginConfig() {
     conf.uiOptions = {
       ...conf.uiOptions,
       disableMapPatching: conf.uiOptions?.disableMapPatching ?? false,
-      btuiPresentation: conf.uiOptions?.btuiPresentation ?? { mode: "inGame" },
+      btuiPresentation: {
+        mode: resolveBtuiPresentationMode(conf.uiOptions),
+      },
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: migrateLinuxLaunchMode
         ? "auto"
@@ -335,7 +336,9 @@ export function useLoginConfig() {
       conf.keyBindings = {};
       conf.uiOptions = {
         disableMapPatching: false,
-        btuiPresentation: { mode: "inGame" },
+        btuiPresentation: {
+          mode: resolveBtuiPresentationMode(conf.uiOptions),
+        },
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "auto",
         linuxGameLaunchModeConfigured: true,
@@ -359,9 +362,7 @@ export function useLoginConfig() {
       await saveConfig(conf);
     }
 
-    setLauncherBtuiPresentation(
-      conf.uiOptions.btuiPresentation?.mode ?? "inGame",
-    );
+    setLauncherBtuiPresentation(resolveBtuiPresentationMode(conf.uiOptions));
     setConfig(conf);
     writeFloatingUiAppearanceSettings(conf.uiOptions.floatingUiAppearance);
     writeFloatingUiEnabled(conf.uiOptions.floatingUiEnabled ?? false);

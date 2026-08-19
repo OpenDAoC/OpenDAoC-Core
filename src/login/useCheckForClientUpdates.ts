@@ -145,6 +145,12 @@ const idleUpdateState = (): ClientUpdateState => ({
 
 export function useCheckForClientUpdates() {
   const livePreflightGeneration = useRef(0);
+  // A startup preflight and a user retry can otherwise issue two native
+  // commands for the same game path. Keep one authoritative request alive and
+  // let every caller observe that same result.
+  const livePreflightRequest = useRef<Promise<LiveClientPreflight> | null>(
+    null,
+  );
   // Progress is delivered over a separate Electron event channel from the
   // check_live_client() response. Once the response has completed, late
   // progress notifications belong to that finished check and must not put the
@@ -229,42 +235,49 @@ export function useCheckForClientUpdates() {
   );
 
   const checkLiveClient = async (): Promise<LiveClientPreflight> => {
+    if (livePreflightRequest.current) return livePreflightRequest.current;
+
     const generation = ++livePreflightGeneration.current;
     livePreflightInFlight.current = true;
-    setLiveClientPreflight((previous) => ({
-      ...previous,
-      status: "checking",
-      phase: "preparing",
-      checkedFiles: 0,
-      totalFiles: 0,
-      currentFile: "Preparing...",
-      error: "",
-    }));
-    try {
-      const result = await invoke<LiveClientPreflight>("check_live_client");
-      if (generation !== livePreflightGeneration.current) return result;
-      livePreflightInFlight.current = false;
-      setLiveClientPreflight({
-        ...result,
-        cachedFiles: result.cachedFiles ?? 0,
-        status: result.needsInstall ? "needs_install" : "ready",
-        phase: "verifying",
-        checkedFiles: result.totalFiles,
-        currentFile: "",
-        error: "",
-      });
-      return result;
-    } catch (error) {
-      if (generation !== livePreflightGeneration.current) throw error;
-      livePreflightInFlight.current = false;
-      const message = formatClientUpdateError(error);
+    const request = (async () => {
       setLiveClientPreflight((previous) => ({
         ...previous,
-        status: "error",
-        error: message,
+        status: "checking",
+        phase: "preparing",
+        checkedFiles: 0,
+        totalFiles: 0,
+        currentFile: "Preparing...",
+        error: "",
       }));
-      throw new Error(message);
-    }
+      try {
+        const result = await invoke<LiveClientPreflight>("check_live_client");
+        if (generation !== livePreflightGeneration.current) return result;
+        setLiveClientPreflight({
+          ...result,
+          cachedFiles: result.cachedFiles ?? 0,
+          status: result.needsInstall ? "needs_install" : "ready",
+          phase: "verifying",
+          checkedFiles: result.totalFiles,
+          currentFile: "",
+          error: "",
+        });
+        return result;
+      } catch (error) {
+        if (generation !== livePreflightGeneration.current) throw error;
+        const message = formatClientUpdateError(error);
+        setLiveClientPreflight((previous) => ({
+          ...previous,
+          status: "error",
+          error: message,
+        }));
+        throw new Error(message);
+      } finally {
+        livePreflightInFlight.current = false;
+        livePreflightRequest.current = null;
+      }
+    })();
+    livePreflightRequest.current = request;
+    return request;
   };
 
   const markLiveClientReady = () => {

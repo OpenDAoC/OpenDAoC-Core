@@ -464,6 +464,9 @@ function Login() {
 
   const retryClientVerification = () => {
     setError("");
+    // A failed Enter the Realm CEF preparation must not leave its old
+    // progress event blocking the normal recovery button.
+    setCefRuntimeProgress(null);
     void checkLiveClient().catch((error) => {
       console.warn("[ClientUpdate] live client preflight failed:", error);
     });
@@ -507,11 +510,15 @@ function Login() {
       return;
     verifyAndPlayInFlight.current = true;
     setError("");
+    // Start every Enter the Realm attempt from a clean runtime-progress state.
+    // The native installer only emits a terminal `ready` event on success; on
+    // failure, retaining `checking` would make the UI look permanently busy.
+    if (isTauri) setCefRuntimeProgress(null);
     try {
       // Enter the Realm normally performs the authoritative live + Blackthorn
       // update. After a successful live-only repair, the backend reuses that
       // completed live plan and only performs any pending Blackthorn work.
-      await Promise.all([
+      const verificationResults = await Promise.allSettled([
         CONFIG.SKIP_CLIENT_PATCHER
           ? Promise.resolve()
           : withEnterRealmStage("updating the game files", () =>
@@ -523,7 +530,13 @@ function Login() {
             )
           : Promise.resolve(),
       ]);
+      const failedVerification = verificationResults.find(
+        (result): result is PromiseRejectedResult =>
+          result.status === "rejected",
+      );
+      if (failedVerification) throw failedVerification.reason;
     } catch (error) {
+      if (isTauri) setCefRuntimeProgress(null);
       console.error(
         "[ClientPreflight] verification failed, aborting play:",
         error,
@@ -572,6 +585,7 @@ function Login() {
   };
 
   const onPatchClient = async () => {
+    setError("");
     try {
       await checkForClientUpdates({ operation: "repairing" });
     } catch (error) {

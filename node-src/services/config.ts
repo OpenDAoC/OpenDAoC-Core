@@ -4,6 +4,16 @@ import type { BtuiRendererOptions } from "../../src/models/config.ts";
 import type { Environment, Platform } from "./types.ts";
 import { cloneSerializable } from "./clone.ts";
 
+function resolveBtuiPresentationMode(options: {
+  btuiPresentation?: { mode?: unknown };
+  btuiWindowMode?: unknown;
+}): "inGame" | "companion" {
+  const explicitMode = options.btuiPresentation?.mode;
+  if (explicitMode === "companion" || explicitMode === "inGame")
+    return explicitMode;
+  return options.btuiWindowMode === "companion" ? "companion" : "inGame";
+}
+
 /**
  * config.json as the launcher process sees it. The fields below are the ones it
  * reads and validates; `BtuiRendererOptions` covers the BTUI settings only the
@@ -164,7 +174,10 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
           ? ui.disableMapPatching
           : false,
       btuiPresentation: {
-        mode: presentation.mode === "companion" ? "companion" : "inGame",
+        mode: resolveBtuiPresentationMode({
+          btuiPresentation: presentation,
+          btuiWindowMode: ui.btuiWindowMode,
+        }),
         ...(Number.isFinite(presentationDisplay.id) &&
         Number.isFinite(presentationBounds.x) &&
         Number.isFinite(presentationBounds.y) &&

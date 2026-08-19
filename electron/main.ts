@@ -96,6 +96,7 @@ import { CEF_NATIVE_COMMANDS } from "./cef-native-commands.js";
 import { recordGameExit } from "./game-crash-diagnostics.js";
 import {
   getBtuiPresentationMode,
+  flushCompanionWindowStates,
   hideCompanionWindows,
   installCompanionDisplayListeners,
   setBtuiPresentation,
@@ -758,14 +759,21 @@ async function registerServiceCommands(): Promise<void> {
   registerCommand("bt_store_get", () => btStore.getSnapshot());
   registerCommand("bt_store_apply", (args) => btStore.apply(args.patches));
   registerCommand("set_config", async (args) => {
-    const value =
-      args.val && typeof args.val === "object" && !Array.isArray(args.val)
-        ? (args.val as { uiOptions?: { btuiPresentation?: unknown } })
-        : {};
     const result = await handlers.setConfig(args.val as never);
-    sendRuntimeEvent("btui-config-changed", value.uiOptions ?? {});
+    sendRuntimeEvent(
+      "btui-config-changed",
+      args.val && typeof args.val === "object" && !Array.isArray(args.val)
+        ? ((args.val as { uiOptions?: unknown }).uiOptions ?? {})
+        : {},
+    );
     if (getGameActivity() !== "running") {
-      const active = setBtuiPresentation(value?.uiOptions?.btuiPresentation);
+      // Read the normalized config back. This preserves the legacy
+      // `btuiWindowMode` fallback when a renderer writes a config that does
+      // not yet contain `btuiPresentation`.
+      const activeConfig = await handlers.getConfig();
+      const active = setBtuiPresentation(
+        activeConfig.uiOptions.btuiPresentation,
+      );
       if (active.mode === "inGame") hideCompanionWindows();
       sendRuntimeEvent("btui-presentation-active", active, "launcher");
     }
@@ -1287,31 +1295,28 @@ async function registerServiceCommands(): Promise<void> {
       const launch = await withLauncherStage(
         "Creating and preparing the DAoC process",
         () =>
-          launchWindowsGameSuspended(
-            nativeApi,
-            {
-              gamePath: values[0],
-              ip: values[1],
-              port: 10300,
-              account: values[2],
-              password: values[3],
-              character: values[4],
-              realm: values[5],
-              iconPath,
-              monsterRange: config.uiOptions.nameplateDistancePatch.enabled
-                ? config.uiOptions.nameplateDistancePatch.monsterRange
-                : undefined,
-              charSelectOffsets: Array.isArray(args.charSelectCombos)
-                ? args.charSelectCombos
-                : [],
-              classButtonOffsets: Array.isArray(args.classButtons)
-                ? args.classButtons
-                : [],
-              btuiRegistryPath: cefBridgeRegistryPath,
-              launcherConfigPath: handlers.getLauncherConfigPath(),
-              clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
-            },
-          ),
+          launchWindowsGameSuspended(nativeApi, {
+            gamePath: values[0],
+            ip: values[1],
+            port: 10300,
+            account: values[2],
+            password: values[3],
+            character: values[4],
+            realm: values[5],
+            iconPath,
+            monsterRange: config.uiOptions.nameplateDistancePatch.enabled
+              ? config.uiOptions.nameplateDistancePatch.monsterRange
+              : undefined,
+            charSelectOffsets: Array.isArray(args.charSelectCombos)
+              ? args.charSelectCombos
+              : [],
+            classButtonOffsets: Array.isArray(args.classButtons)
+              ? args.classButtons
+              : [],
+            btuiRegistryPath: cefBridgeRegistryPath,
+            launcherConfigPath: handlers.getLauncherConfigPath(),
+            clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
+          }),
       );
       launcherOwnedDaocPid = launch.processId;
       console.info("[Game launch] DAoC process created", {
@@ -1768,6 +1773,9 @@ app.on("before-quit", (event) => {
     );
     shutdownComplete = true;
     void Promise.all([
+      flushCompanionWindowStates().catch((error) =>
+        console.warn("Companion window state flush failed", error),
+      ),
       cefLifecycle?.shutdown(),
       cefRealtimeRelay?.stop(),
       cefUiServer?.stop(),
@@ -1780,6 +1788,9 @@ app.on("before-quit", (event) => {
 
   event.preventDefault();
   shutdownPromise ??= Promise.all([
+    flushCompanionWindowStates().catch((error) =>
+      console.warn("Companion window state flush failed", error),
+    ),
     cefLifecycle
       ?.shutdown()
       .catch((error) => console.warn("CEF lifecycle shutdown failed", error)),

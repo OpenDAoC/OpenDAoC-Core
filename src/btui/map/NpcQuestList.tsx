@@ -1,5 +1,6 @@
 import { Quest } from "../../models/Quest";
 import QuestStepCount from "../components/QuestStepCount";
+import { isCompanionWindow } from "../../http/http";
 
 interface NpcQuestListProps {
   npcName: string;
@@ -20,7 +21,11 @@ const NpcQuestList: React.FC<NpcQuestListProps> = ({
   onSelectQuest,
   onClickBack,
 }) => (
-  <div className="w-full border border-[#4a4540]/45 bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]">
+  <div
+    className={`w-full ${
+      isCompanionWindow ? "" : "border border-[#4a4540]/45"
+    } bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]`}
+  >
     <div className="flex h-[34px] items-center gap-2 border-b border-neutral-800 bg-black px-2">
       <button
         onClick={onClickBack}

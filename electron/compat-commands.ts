@@ -36,6 +36,8 @@ interface WindowDescriptor {
   title?: string;
   screenSized?: boolean;
   clickThrough?: boolean;
+  /** Paint the native companion surface transparent while keeping it interactive. */
+  transparentSurface?: boolean;
   backgroundThrottling?: boolean;
 }
 
@@ -189,18 +191,21 @@ const descriptors: Record<string, WindowDescriptor> = {
     label: "btmenu",
     width: 332,
     height: 76,
+    transparentSurface: true,
   },
   MiniMenuToggle: {
     route: "/btui/menu?variant=bt",
     label: "btmenu",
     width: 332,
     height: 76,
+    transparentSurface: true,
   },
   MiniMenu: {
     route: "/btui/minimenu",
     label: "minimenu",
     width: 320,
     height: 300,
+    transparentSurface: true,
   },
   RealmHonor: {
     route: "/btui/realmhonormenu",
@@ -279,12 +284,14 @@ const descriptors: Record<string, WindowDescriptor> = {
     label: "positiveeffects",
     width: 542,
     height: 100,
+    transparentSurface: true,
   },
   NegativeEffects: {
     route: "/btui/negativeeffects",
     label: "negativeeffects",
     width: 542,
     height: 100,
+    transparentSurface: true,
   },
   TooltipOverlay: {
     route: "/btui/tooltip-overlay",
@@ -384,6 +391,21 @@ function senderWindow(senderId: number): BrowserWindow {
   return window;
 }
 
+function waitForWindowClosed(window: BrowserWindow): Promise<void> {
+  if (window.isDestroyed()) return Promise.resolve();
+
+  return new Promise((resolve) => {
+    const finish = () => resolve();
+    window.once("closed", finish);
+
+    // Handle a destroy that races with listener registration. In the normal
+    // case the `closed` event resolves the promise; this check makes the
+    // transition safe if Electron completed destruction between the two
+    // operations.
+    if (window.isDestroyed()) finish();
+  });
+}
+
 interface ActiveWindowDrag {
   timer: NodeJS.Timeout;
   window: BrowserWindow;
@@ -412,7 +434,11 @@ function finishTrackedWindowDrag(windowId: number, persist = true): void {
  */
 function startTrackedWindowDrag(window: BrowserWindow): boolean {
   const control = nativeWindowControl;
-  if (!control?.isLeftButtonPressed()) return false;
+  // The renderer calls this from a real left-button gesture, but the IPC hop
+  // can complete before Windows has updated GetAsyncKeyState for the button.
+  // Do not reject the drag at that boundary; the polling loop below owns the
+  // release check and stops immediately if the press was not held.
+  if (!control) return false;
 
   const windowId = window.id;
   finishTrackedWindowDrag(windowId, false);
@@ -468,6 +494,32 @@ function descriptorNameForLabel(label: string): string | undefined {
   return Object.entries(descriptors).find(
     ([, descriptor]) => descriptor.label === normalized,
   )?.[0];
+}
+
+function applyInteractiveTransparentShape(
+  window: BrowserWindow,
+  descriptor: WindowDescriptor,
+): void {
+  if (
+    !descriptor.transparentSurface ||
+    descriptor.clickThrough ||
+    (process.platform !== "win32" && process.platform !== "linux") ||
+    window.isDestroyed()
+  )
+    return;
+
+  try {
+    const [width, height] = window.getContentSize();
+    if (width > 0 && height > 0)
+      window.setShape([{ x: 0, y: 0, width, height }]);
+  } catch (error) {
+    // Shape is an optional Electron facility. The renderer/native input
+    // fallback still handles platforms where the compositor rejects it.
+    console.warn(
+      `[windows] failed to apply transparent hit shape for ${descriptor.label}`,
+      error,
+    );
+  }
 }
 
 function sendWindowData(
@@ -563,6 +615,31 @@ function keepFloatingUiBelowCompanionWindows(
   }
 }
 
+function keepTooltipOverlayBelowCompanionWindows(
+  tooltipWindow: BrowserWindow,
+): void {
+  if (tooltipWindow.isDestroyed()) return;
+
+  setCompanionAlwaysOnTop(tooltipWindow, true);
+  moveCompanionTop(tooltipWindow);
+
+  // The tooltip surface is passive and click-through. It must stay above the
+  // game, but below every interactive companion surface. A later hover can
+  // raise this window after the initial companion ordering pass; reasserting
+  // the peer order here prevents it from covering the Mini Menu's hit region.
+  for (const candidate of getAllWindows()) {
+    if (
+      candidate === tooltipWindow ||
+      !candidate.isVisible() ||
+      getWindowLabel(candidate) === "launcher" ||
+      getWindowLabel(candidate) === "splashscreen"
+    )
+      continue;
+    setCompanionAlwaysOnTop(candidate, true);
+    moveCompanionTop(candidate);
+  }
+}
+
 function raiseCompanionWindowTopmost(window: BrowserWindow): void {
   // Keep z-order changes inside Electron. Synchronous Koffi/Win32 calls here
   // run on Electron's main thread and can block Chromium while a companion
@@ -570,6 +647,8 @@ function raiseCompanionWindowTopmost(window: BrowserWindow): void {
   setCompanionAlwaysOnTop(window, true);
   if (getWindowLabel(window) === "floatingui")
     keepFloatingUiBelowCompanionWindows(window);
+  else if (getWindowLabel(window) === "tooltip-overlay")
+    keepTooltipOverlayBelowCompanionWindows(window);
   else moveCompanionTop(window);
   enforcePermanentClickThrough(window);
 }
@@ -653,6 +732,7 @@ async function openWebview(args: Args): Promise<void> {
       );
       sendRuntimeEvent("update-scale", { scale: scaleValue }, descriptor.label);
     }
+    applyInteractiveTransparentShape(existing, descriptor);
     if (descriptor.clickThrough) registerPermanentClickThrough(existing);
     sendWindowData(existing, descriptor, requestedName, extra);
     showCompanionWindowInactive(existing);
@@ -681,12 +761,12 @@ async function openWebview(args: Args): Promise<void> {
     y: bounds.y,
     show: false,
     // Normal companion panels paint a complete rectangular surface. Keeping
-    // them as layered transparent windows makes Windows' compositor produce
-    // thin seams/lines around transformed BTUI content. Click-through
-    // surfaces, however, must be transparent on every native desktop host.
+    // them opaque avoids compositor seams around transformed BTUI content.
+    // A few HUD surfaces intentionally opt into native transparency while
+    // remaining interactive; click-through surfaces are transparent as well.
     transparent:
       (process.platform === "win32" || process.platform === "linux") &&
-      Boolean(descriptor.clickThrough),
+      Boolean(descriptor.clickThrough || descriptor.transparentSurface),
     skipTaskbar: process.platform === "win32",
     alwaysOnTop: process.platform === "win32" || process.platform === "linux",
     frame:
@@ -716,6 +796,13 @@ async function openWebview(args: Args): Promise<void> {
     // transformed content and hover feedback visibly lag behind the mouse.
     backgroundThrottling: descriptor.backgroundThrottling ?? false,
   });
+  applyInteractiveTransparentShape(window, descriptor);
+  if (descriptor.transparentSurface && !descriptor.clickThrough) {
+    const refreshShape = () =>
+      applyInteractiveTransparentShape(window, descriptor);
+    window.on("resize", refreshShape);
+    window.once("closed", () => window.off("resize", refreshShape));
+  }
   registerCompanionWindow(descriptor.label, window, {
     screenSized: descriptor.screenSized,
   });
@@ -790,6 +877,7 @@ export function registerCompatibilityCommands(): void {
     await flushCompanionWindowStates();
 
     const hidden: string[] = [];
+    const closingWindows: Promise<void>[] = [];
     for (const window of getAllWindows()) {
       const label = getWindowLabel(window);
       if (label === "floatingui") pendingFloatingUiEvents.splice(0);
@@ -805,8 +893,16 @@ export function registerCompatibilityCommands(): void {
       // renderer but dead mouse dispatch after hide/show. Passive overlays do
       // not need DOM input, so only interactive panels are recreated later.
       if (permanentClickThroughWindows.has(window.id)) window.hide();
-      else window.destroy();
+      else {
+        closingWindows.push(waitForWindowClosed(window));
+        window.destroy();
+      }
     }
+    // `destroy()` starts an asynchronous BrowserWindow teardown. Do not let
+    // the login transition restore these labels until Electron has removed
+    // the old native windows; otherwise the restore path can reuse a closing
+    // renderer and lose both input handling and saved geometry restoration.
+    await Promise.all(closingWindows);
     return hidden;
   });
   registerCommand("show_companion_windows", async (args) => {
@@ -967,6 +1063,11 @@ export function registerCompatibilityCommands(): void {
   registerCommand("apply_btui_noactivate", (_args, context) => {
     const window = senderWindow(context.senderId);
     window.setFocusable(false);
+    // setFocusable() changes the native window style on Windows. Reapply the
+    // companion hit-test state afterwards so a transparent interactive HUD
+    // cannot inherit a stale click-through style from an earlier lifecycle.
+    if (window.webContents.getURL().includes("btuiHost=companion"))
+      restoreCompanionMouseInput(window);
     enforcePermanentClickThrough(window);
     // Companion windows are already shown by the host's ready-to-show path.
     // Showing them again here re-enters the z-order path during initial
