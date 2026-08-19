@@ -902,18 +902,6 @@ function Login() {
       <div className="login-bg-gradient" />
 
       {RenderState(state)}
-      {import.meta.env.DEV && state === "ready to login" && (
-        <button
-          type="button"
-          className="absolute bottom-3 left-3 z-20 rounded border border-red-400/60 bg-black/50 px-2 py-1 text-[10px] uppercase tracking-wider text-red-200 hover:bg-red-900/60"
-          style={{ color: "#fecaca", backgroundColor: "rgba(20, 8, 12, 0.9)" }}
-          onClick={() => {
-            throw new Error("Sentry login page test error");
-          }}
-        >
-          Send Sentry Test Error
-        </button>
-      )}
       {showWinePrefixPrompt && isLinuxLauncher() && (
         <div className="wine-prefix-prompt-backdrop" role="presentation">
           <section
