@@ -480,6 +480,9 @@ export function handleServerMessage(
     case MessageType.FloatingUiEvent:
       emit("floatinguievent", message.Data);
       break;
+    case MessageType.GroupJoinRequest:
+      emit("groupjoinrequest", message.Data);
+      break;
     case MessageType.PlayerInfo:
       // Cache the login preference for the auto-open paths, which run outside
       // React and so cannot reach the PlayerInfo context.

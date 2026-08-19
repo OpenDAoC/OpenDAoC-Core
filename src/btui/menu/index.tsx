@@ -15,8 +15,10 @@ import {
   activateMenuItem,
   getEnabledMenuItems,
   CRAFT_ITEM_ID,
+  GROUP_ITEM_ID,
 } from "../menuItems";
 import { useCraftOrderBadges } from "../hooks/useCraftOrderBadges";
+import { useGroupPendingBadge } from "../hooks/useGroupPendingBadge";
 import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 import OverlayTooltip from "../components/OverlayTooltip";
 
@@ -65,6 +67,10 @@ function BTUIMenu() {
   // is on the bar.
   const showsCraft = menuItems.some((item) => item.id === CRAFT_ITEM_ID);
   const { hasBidsToReview, hasOrdersToCraft } = useCraftOrderBadges(showsCraft);
+  // Join requests are answered in the group window's Pending tab, so the same
+  // rule applies: no button, no badge.
+  const showsGroup = menuItems.some((item) => item.id === GROUP_ITEM_ID);
+  const hasPendingGroupRequests = useGroupPendingBadge(showsGroup);
   // Turning every item off still leaves a bar to right-click, so the long side
   // never shrinks below the short one.
   const itemsExtent = (itemSize: number) =>
@@ -218,10 +224,14 @@ function BTUIMenu() {
         >
           {menuItems.map((item) => {
             const isCraft = item.id === CRAFT_ITEM_ID;
-            const showReviewBadge = isCraft && hasBidsToReview;
+            const isGroup = item.id === GROUP_ITEM_ID;
+            const showReviewBadge =
+              (isCraft && hasBidsToReview) ||
+              (isGroup && hasPendingGroupRequests);
             const showActiveBadge = isCraft && hasOrdersToCraft;
             const badgeLabels = [
-              showReviewBadge ? "bids to review" : null,
+              isCraft && hasBidsToReview ? "bids to review" : null,
+              isGroup && hasPendingGroupRequests ? "join requests" : null,
               showActiveBadge ? "orders to craft" : null,
             ].filter(Boolean);
 

@@ -1,5 +1,22 @@
 import { httpGet, httpPost } from "../../http/http";
 
+/**
+ * What a leader advertises the group is formed to do. The server takes free
+ * text here (trimmed, capped at PURPOSE_MAX_LENGTH, empty clears it); these are
+ * the presets the dropdown offers, and a purpose typed elsewhere still shows.
+ */
+export const GROUP_PURPOSES = [
+  "Leveling",
+  "Dungeon",
+  "RvR Battlegroup",
+  "RvR Roam",
+  "Raid",
+] as const;
+
+export const PURPOSE_MAX_LENGTH = 120;
+
+export type GroupPurpose = (typeof GROUP_PURPOSES)[number];
+
 export interface GroupWindowCharacter {
   characterId: string;
   name: string;
@@ -15,6 +32,8 @@ export interface GroupWindowCharacter {
   lfgBufferPercent: number;
   lfgBufferPausedUntil?: string;
   lfgNote?: string;
+  /** Null for a guildless character. */
+  guildName?: string | null;
 }
 
 export interface GroupWindowMember extends GroupWindowCharacter {
@@ -55,11 +74,34 @@ export interface GroupWindowState {
     isFull: boolean;
     isLeader: boolean;
     isPublic: boolean;
+    purpose?: string;
     members: GroupWindowMember[];
   };
   myCharacters: GroupWindowCharacter[];
   lfgCandidates: GroupWindowCandidate[];
   publicGroups: PublicGroup[];
+  /**
+   * Players asking to join, for the leader to invite or decline. Only populated
+   * for a leader or a solo player — requests are keyed by leader character id,
+   * so someone with no group yet still collects them.
+   */
+  joinRequests?: GroupJoinRequest[];
+}
+
+export interface GroupJoinRequest {
+  requestId: string;
+  leaderCharacterId: string;
+  characterId: string;
+  name: string;
+  level: number;
+  classId: number;
+  className: string;
+  /** Null for a guildless character. */
+  guildName?: string | null;
+  realm: number;
+  message?: string;
+  requestedAt: string;
+  expiresAt: string;
 }
 
 export interface PublicGroup {
@@ -70,6 +112,7 @@ export interface PublicGroup {
   maxLevel: number;
   memberCount: number;
   capacity: number;
+  purpose?: string;
   members: PublicGroupMember[];
 }
 
@@ -79,6 +122,8 @@ export interface PublicGroupMember {
   level: number;
   classId: number;
   isLeader: boolean;
+  /** Null for a guildless character. */
+  guildName?: string | null;
 }
 
 export interface GroupWindowFilters {
@@ -129,7 +174,31 @@ export const inviteGroupCandidate = async (
   return await httpPost("group/lfg-invite", { characterId });
 };
 
+/** Invite plus a tell, sent through the normal tell rules before the invite. */
+export const inviteGroupCandidateWithMessage = async (
+  characterId: string,
+  message: string,
+): Promise<GroupInviteResult> => {
+  return await httpPost("group/lfg-invite-message", { characterId, message });
+};
+
 export const setGroupVisibility = async (
   isPublic: boolean,
 ): Promise<GroupWindowState> =>
   await httpPost("group/visibility", { isPublic });
+
+export const setGroupPurpose = async (
+  purpose: string,
+): Promise<GroupWindowState> => await httpPost("group/purpose", { purpose });
+
+/** Ask a leader for an invite. The message reaches them as a tell. */
+export const requestToJoinGroup = async (
+  leaderCharacterId: string,
+  message: string,
+): Promise<GroupInviteResult> =>
+  await httpPost("group/join-request", { leaderCharacterId, message });
+
+export const declineJoinRequest = async (
+  characterId: string,
+): Promise<GroupInviteResult> =>
+  await httpPost("group/join-request/decline", { characterId });
