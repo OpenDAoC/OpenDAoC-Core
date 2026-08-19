@@ -1211,13 +1211,6 @@ async function registerServiceCommands(): Promise<void> {
       await withLauncherStage("Installing the in-game UI bridge", () =>
         installDevelopmentBridgeOverride(values[0]),
       );
-    } else {
-      delete process.env.BTUI_MVP_REGISTRY_PATH;
-      await cefLifecycle
-        ?.shutdown()
-        .catch((error) =>
-          console.warn("[CEF] could not stop inactive in-game renderer", error),
-        );
     }
     let cefRuntime: string | undefined;
     let cefBridgeRegistryPath: string | undefined;
@@ -1235,6 +1228,37 @@ async function registerServiceCommands(): Promise<void> {
         process.env.BTUI_MVP_REGISTRY_PATH = cefBridgeRegistryPath;
       else delete process.env.BTUI_MVP_REGISTRY_PATH;
       console.info("[CEF] lifecycle ready before game launch", cefStatus);
+    } else {
+      delete process.env.BTUI_MVP_REGISTRY_PATH;
+      await cefLifecycle
+        ?.shutdown()
+        .catch((error) =>
+          console.warn("[CEF] could not stop inactive in-game renderer", error),
+        );
+
+      // Companion mode does not start the CEF UI host, but Linux automatic
+      // game launch still uses btui_game_launcher.exe to start and monitor
+      // DAoC through Wine. That helper is distributed with the runtime, so
+      // prepare the runtime without starting CEF itself.
+      const customLinuxCommand =
+        config.uiOptions.linuxGameCustomCommand?.trim();
+      if (
+        context.platform === "linux" &&
+        config.uiOptions.linuxGameLaunchMode !== "manual" &&
+        !customLinuxCommand
+      ) {
+        if (!cefLifecycle)
+          throw new Error(
+            "The Linux game-launch helper is unavailable. Enable the Linux runtime or configure a custom Wine command.",
+          );
+        cefRuntime = await withLauncherStage(
+          "Preparing the Linux game launcher",
+          () => handlers.prepareCefRuntime(),
+        );
+        console.info("[Linux] game-launch helper runtime ready", {
+          runtime: cefRuntime,
+        });
+      }
     }
     if (
       context.platform === "linux" &&
