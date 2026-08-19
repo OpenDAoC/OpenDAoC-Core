@@ -9,6 +9,7 @@ namespace DOL.Database
         private string m_characterId;
         private string m_accountName;
         private string m_characterName;
+        private string m_guildName;
         private int m_level;
         private int m_classId;
         private int m_realm;
@@ -48,6 +49,13 @@ namespace DOL.Database
         {
             get { return m_characterName; }
             set { Dirty = true; m_characterName = value; }
+        }
+
+        [DataElement(AllowDbNull = true)]
+        public string GuildName
+        {
+            get { return m_guildName; }
+            set { Dirty = true; m_guildName = value; }
         }
 
         [DataElement(AllowDbNull = false)]
