@@ -4,6 +4,7 @@ using DOL.GS.PacketHandler;
 using DOL.Database;
 using DOL.Events;
 using DOL.AI.Brain;
+using DOL.GS.ServerProperties;
 
 
 
@@ -173,12 +174,18 @@ namespace DOL.GS.Scripts
 
             if (template == null || template.Item_Type != (int)eInventorySlot.Mythical)
                 return;
-
+           
             DbInventoryItem boughtItem = null;
             foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
             {
-                if (item.Id_nb == template.Id_nb)
+                if (item.Id_nb == template.Id_nb)         
                 {
+                    if (Properties.I50_EVENT_ACTIVE == true && template.Id_nb == "battlegrounds_medallion")
+                    {
+                        player.Out.SendMessage("You are not allowed to purchase this item during the I50 event.", eChatType.CT_System, eChatLoc.CL_ChatWindow);
+                        break;
+                    }
+
                     boughtItem = item;
                     break;
                 }
