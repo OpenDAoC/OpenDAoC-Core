@@ -9,19 +9,12 @@ import {
 import { useNavigate } from "react-router-dom";
 import { Config } from "../models/config";
 import { CONFIG, getGameServerAddress } from "../config";
-import { isLauncherCefMode, isTauri, httpGet, httpPost } from "../http/http";
+import { isTauri, httpGet, httpPost } from "../http/http";
 import { setAuthToken } from "../util";
 import { useClientStore } from "../store/clientStore";
 import { usePlayerInfo } from "../btui/components/PlayerInfoProvider";
 import { signalRService } from "../services/signalRService";
-import { waitForBtuiMenuOnLoginEnabled } from "../services/btuiMenuOnLogin";
 import { websocketService } from "../services/websocketService";
-import { openWindow } from "../websockets/handlers/OpenWindowHandler";
-import {
-  hasEnabledFloatingUiAppearance,
-  normalizeFloatingUiAppearanceMap,
-  readFloatingUiEnabled,
-} from "../btui/floating-ui/settings";
 import * as path from "../runtime/path";
 import { isLinuxLauncher } from "../platform";
 import { getBTToken } from "../auth/token";
@@ -859,28 +852,6 @@ export function useLoginActions({
             charSelectCombos: memEdits.charSelectCombos,
             classButtons: memEdits.classButtons,
           });
-          const ensureFloatingUiWindow = () => {
-            if (
-              !readFloatingUiEnabled() ||
-              !hasEnabledFloatingUiAppearance(
-                normalizeFloatingUiAppearanceMap(
-                  config.uiOptions.floatingUiAppearance,
-                ),
-              )
-            ) {
-              return;
-            }
-            void signalRService
-              .setWindowOpen("FloatingUI", true)
-              .catch(() => {});
-            void openWindow({ WindowName: "FloatingUI" }, undefined, {
-              forceShow: true,
-            });
-          };
-          if (!isLauncherCefMode) {
-            ensureFloatingUiWindow();
-            window.setTimeout(ensureFloatingUiWindow, 1200);
-          }
           if (
             isLinuxLauncher() &&
             (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
@@ -895,26 +866,10 @@ export function useLoginActions({
           } else {
             setError("");
           }
-          if (!isLauncherCefMode)
-            window.setTimeout(() => {
-              // The old launcher button may still exist from a prior session.
-              // Always clear it before presenting the replacement BT menu.
-              if (isTauri) {
-                void invoke("hide_btui_window", {
-                  label: "minimenutoggle",
-                }).catch(() => {});
-              }
-              // This timer can beat PlayerInfo to the punch, so wait for the
-              // character's "Show BTUI Menu on login" preference rather than
-              // opening a menu the user turned off.
-              void waitForBtuiMenuOnLoginEnabled().then((menuEnabled) => {
-                if (!menuEnabled) return;
-
-                return openWindow({ WindowName: "BTMenu" }, undefined, {
-                  forceShow: true,
-                });
-              });
-            }, 1200);
+          // BTMenu is opened by SignalR only after ClientStateUpdated(4). The
+          // old launch timer ran during character selection and could win the
+          // race against the server preference/state, leaving a menu visible
+          // before the player had entered the world.
           clearQueueState();
           setState("logged in");
         } catch (launchError: any) {

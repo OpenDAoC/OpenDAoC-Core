@@ -3105,7 +3105,7 @@ function InventoryWindow() {
                       }
                     >
                       <div
-                        className="relative h-[22px] w-[20px] cursor-pointer select-none transition-transform hover:scale-110"
+                        className="relative h-[22px] w-[20px] cursor-pointer select-none transition-[filter] hover:brightness-125"
                         onClick={() => handleBagClick(bag)}
                         onDoubleClick={() => handleBagDoubleClick(bag)}
                         onMouseEnter={() => handleBagDragEnter(bag)}

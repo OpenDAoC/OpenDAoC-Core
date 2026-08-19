@@ -19,7 +19,6 @@ import { saveWindowGeometry, StateFlags } from "../windowState";
 import { WindowType } from "../../util";
 import DAoCButton from "./DAoCButton";
 import { LogicalSize } from "../../runtime/geometry";
-import { Config } from "../../models/config";
 import { useNavigate } from "react-router-dom";
 import { AuthStatus } from "../../hooks/usePlayerInfo";
 import { useBTUIInputFocus } from "../hooks/useBTUIInputFocus";
@@ -41,6 +40,7 @@ import {
   WindowOpacitySlider,
 } from "./windowSettingsControls";
 import type { WindowAnchor } from "../../models/config";
+import { readLauncherConfigFile } from "../../launcherConfig";
 
 // Size of the move / close / resize corner hit areas
 const CORNER_HIT_AREA_SIZE = 25;
@@ -372,12 +372,34 @@ export default function BTUIWindow({
   //const isBTWindowActive = useClientStore((state) => state.isWindowActive);    const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
   const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
   const [isGameWindowActive, setIsGameWindowActive] = useState<boolean>(true);
-  const [config] = useState<Config>();
+  const [keepVisibleOnBlur, setKeepVisibleOnBlur] = useState(false);
   const [isClosed, setIsClosed] = useState<boolean>(false);
   const [isIngame, setIsIngame] = useState<boolean>(true);
   // const [number, setNumber] = useState<number>(0);
   const navigate = useNavigate();
   const windowsOverlayFocus = supportsWindowsOverlayFocus();
+  const companionQuery = new URLSearchParams(window.location.search);
+  const isCompanionWindow = companionQuery.get("btuiHost") === "companion";
+
+  useEffect(() => {
+    if (!isCompanionWindow) return;
+    void readLauncherConfigFile()
+      .then((config) =>
+        setKeepVisibleOnBlur(Boolean(config.uiOptions?.keepBtuiVisibleOnBlur)),
+      )
+      .catch((error) =>
+        console.warn(
+          "[BTUIWindow] Failed to read visibility preference",
+          error,
+        ),
+      );
+  }, [isCompanionWindow]);
+
+  useListen("btui-config-changed", (event) => {
+    const value = event.payload?.keepBtuiVisibleOnBlur;
+    if (isCompanionWindow && typeof value === "boolean")
+      setKeepVisibleOnBlur(value);
+  });
 
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const resizeMode = resizeConfig?.mode ?? "scale";
@@ -462,6 +484,98 @@ export default function BTUIWindow({
   // RAF throttle refs for smooth resize
   const rafRef = useRef<number | null>(null);
   const pendingResizeValueRef = useRef<number | null>(null);
+  const nativeResizeRef = useRef<{
+    active: boolean;
+    lastApplied: { width: number; height: number } | null;
+    pending: {
+      width: number;
+      height: number;
+      waiters: Array<() => void>;
+    } | null;
+  }>({
+    active: false,
+    lastApplied: null,
+    pending: null,
+  });
+  const nativeResizeErrorLoggedRef = useRef(false);
+
+  // Native BrowserWindow resizing is asynchronous. Keep only the newest
+  // requested size while one IPC call is in flight; otherwise a fast mouse
+  // drag queues stale setSize calls and the window visibly chases the cursor.
+  const queueNativeWindowResize = useCallback(
+    (
+      requestedWidth: number,
+      requestedHeight: number,
+      waitForCompletion = true,
+    ): Promise<void> => {
+      const width = Math.max(1, Math.floor(requestedWidth));
+      const height = Math.max(1, Math.floor(requestedHeight));
+
+      const completion = new Promise<void>((resolve) => {
+        const resizeState = nativeResizeRef.current;
+        if (
+          !resizeState.active &&
+          !resizeState.pending &&
+          resizeState.lastApplied?.width === width &&
+          resizeState.lastApplied?.height === height
+        ) {
+          resolve();
+          return;
+        }
+
+        if (resizeState.pending) {
+          resizeState.pending.width = width;
+          resizeState.pending.height = height;
+          if (waitForCompletion) resizeState.pending.waiters.push(resolve);
+        } else {
+          resizeState.pending = {
+            width,
+            height,
+            waiters: waitForCompletion ? [resolve] : [],
+          };
+        }
+
+        if (resizeState.active) return;
+
+        resizeState.active = true;
+        void (async () => {
+          try {
+            while (resizeState.pending) {
+              const request = resizeState.pending;
+              resizeState.pending = null;
+
+              try {
+                if (
+                  resizeState.lastApplied?.width !== request.width ||
+                  resizeState.lastApplied?.height !== request.height
+                ) {
+                  await getCurrentWebviewWindow().setSize(
+                    new LogicalSize(request.width, request.height),
+                  );
+                  nativeResizeErrorLoggedRef.current = false;
+                  resizeState.lastApplied = {
+                    width: request.width,
+                    height: request.height,
+                  };
+                }
+              } catch (error) {
+                if (!nativeResizeErrorLoggedRef.current) {
+                  nativeResizeErrorLoggedRef.current = true;
+                  console.warn("[BTUIWindow] Could not resize window", error);
+                }
+              } finally {
+                request.waiters.forEach((waiter) => waiter());
+              }
+            }
+          } finally {
+            resizeState.active = false;
+          }
+        })();
+      });
+      return waitForCompletion ? completion : Promise.resolve();
+    },
+    [],
+  );
   const logicalWidth =
     isUniformDeltaResize && width != null ? width + windowResizeDelta : width;
   const logicalHeight =
@@ -693,11 +807,9 @@ export default function BTUIWindow({
             // setSize is still an async IPC call, producing a frame where the
             // content is larger/smaller than the window frame.
             if (isInExecutable() && width && height) {
-              await getCurrentWebviewWindow().setSize(
-                new LogicalSize(
-                  Math.floor(width * nextScale),
-                  Math.floor(height * nextScale),
-                ),
+              await queueNativeWindowResize(
+                width * nextScale,
+                height * nextScale,
               );
             }
             changeScale(event.payload.scale);
@@ -742,78 +854,14 @@ export default function BTUIWindow({
   // OS activations.  Subsequent show/hide cycles keep the style as-is.
   const noactivateAppliedRef = useRef(false);
 
-  useEffect(() => {}, [config]);
-
   useEffect(() => {
     async function dstuff() {
       try {
-        const effectDetails = {
-          type: WindowType[type],
-          width,
-          height,
-          windowScale,
-          initialised,
-          isExecutable: isInExecutable(),
-          windowsOverlayFocus,
-        };
-        console.info("[BTUIWindow] sizing/show effect start", effectDetails);
-        if (isTauri) {
-          void info(
-            `[BTUIWindow] sizing/show effect start ${JSON.stringify(effectDetails)}`,
-          );
-        }
         const container = document.getElementById("mainBTUI");
         if (!container) {
-          console.error(`autosize: Container not loaded yet?`);
           return;
         }
-        let textScale = window.devicePixelRatio / lastWindowScale.current;
-        const scaleFactor = await (
-          await getCurrentWebviewWindow()
-        ).scaleFactor();
-
-        textScale = textScale / scaleFactor;
-        //  textScale = windowScale / textScale;
-
-        /*
-                    Round 1:
-                        Scale 1
-                        devicePixelRatio: 1.1
-                    Round 2:
-                        Scale 0.5   
-
-
-
-                    get the real via:
-                        textScale = textScale 
-                */
-
-        const newScale = isUniformDeltaResize ? 1 : windowScale; // 0.5;
-
-        // width = 500 base
-
-        //last scale was 0.5, so now we're at 250, but the new scale is 200
-        //so we need width = 1000
-
-        //windowWidth / lastScale = (250 / 0.5) = 500
-
-        /*
-                var offsetWidth = 0 + (width * textScale);
-                var offsetHeight = 0 + container.clientHeight * textScale;
-                offsetWidth *= newScale;
-                offsetHeight *= newScale;
-                console.log(`[BTUIWindow] ${windowScale} (was ${lastWindowScale.current}) autoresize: eChanging window size to " + offsetWidth + " (" + width + ")`, {
-                    clientWidth: container.clientWidth,
-                    realOffsetWidth: container.offsetWidth,
-                    offsetWidth,
-                    offsetHeight, textScale,
-                    screen: window.screen,
-                    windowScale,
-                    devicePixelRatio: window.devicePixelRatio,
-                    scaleFactor
-
-
-                })*/
+        const newScale = isUniformDeltaResize ? 1 : windowScale;
 
         // Set window size based on scale (using CSS transform, not zoom)
         // Use Math.floor to avoid sub-pixel issues that can cause scrollbars
@@ -823,40 +871,30 @@ export default function BTUIWindow({
           // Await the resize so the window is the correct size before we show
           // it. On first open the OS window is created at the default 1000×657
           // size; we must resize it THEN show it to avoid a visible size flash.
-          await getCurrentWebviewWindow().setSize(
-            new LogicalSize(scaledWidth, scaledHeight),
-          );
-          console.info("[BTUIWindow] setSize complete", {
-            type: WindowType[type],
+          const resizePromise = queueNativeWindowResize(
             scaledWidth,
             scaledHeight,
-          });
-          if (isTauri) {
-            void info(
-              `[BTUIWindow] setSize complete ${JSON.stringify({
-                type: WindowType[type],
-                scaledWidth,
-                scaledHeight,
-              })}`,
-            );
+            !isResizing,
+          );
+          if (isResizing) {
+            void resizePromise;
+            return;
           }
+          await resizePromise;
           // Only show() on first open — skipping it during resize avoids an
           // extra round-trip IPC call on every drag frame.
-          if (!initialised) {
+          if (!initialised && !isCompanionWindow) {
             await getCurrentWebviewWindow().show();
             setIsClosed(false);
             setIsBTUIWindowActive(true);
             setIsIngame(true);
-            console.info("[BTUIWindow] initial show complete", {
-              type: WindowType[type],
-            });
-            if (isTauri) {
-              void info(
-                `[BTUIWindow] initial show complete ${JSON.stringify({
-                  type: WindowType[type],
-                })}`,
-              );
-            }
+          } else if (!initialised && isCompanionWindow) {
+            // Electron shows companion windows from the host's
+            // ready-to-show event. Do not show them a second time from the
+            // renderer: that creates a z-order/focus race during startup.
+            setIsClosed(false);
+            setIsBTUIWindowActive(true);
+            setIsIngame(true);
           }
           // Mark content as visible (removes opacity-0 placeholder class).
           setInitialised(true);
@@ -893,7 +931,6 @@ export default function BTUIWindow({
       } catch (e) {
         console.error(`[BTUIWindow] Could not resize window`, e);
       }
-      //  getCurrentWebviewWindow().setSize(new LogicalSize(offsetWidth, offsetHeight));
       lastWindowScale.current = windowScale;
     }
     if (isInExecutable()) {
@@ -914,14 +951,27 @@ export default function BTUIWindow({
     windowResizeDelta,
     windowScale,
     windowsOverlayFocus,
+    queueNativeWindowResize,
   ]);
 
   //This is handled with hiding a window
   useEffect(() => {
     try {
       if (isInExecutable() && windowsOverlayFocus) {
+        if (isCompanionWindow) {
+          // Companion input is owned by the Electron host. The host restores
+          // ordinary panels to native mouse input and permanently enforces
+          // click-through for passive surfaces. Renderer-side calls here race
+          // hide/show and can leave a reused BrowserWindow click-through after
+          // a teleport.
+          return;
+        }
         if (type === WindowType.FloatingUi) {
-          if (!isGameWindowActive || isClosed || !isIngame) {
+          if (
+            (!isGameWindowActive && !keepVisibleOnBlur) ||
+            isClosed ||
+            !isIngame
+          ) {
             getCurrentWebviewWindow().hide();
           } else {
             getCurrentWebviewWindow().setIgnoreCursorEvents(true);
@@ -930,7 +980,7 @@ export default function BTUIWindow({
         }
 
         if (
-          (!isGameWindowActive && !isBTUIWindowActive) ||
+          (!isGameWindowActive && !isBTUIWindowActive && !keepVisibleOnBlur) ||
           isClosed ||
           !isIngame
         ) {
@@ -945,7 +995,9 @@ export default function BTUIWindow({
     isGameWindowActive,
     isBTUIWindowActive,
     isClosed,
+    isCompanionWindow,
     isIngame,
+    keepVisibleOnBlur,
     windowsOverlayFocus,
   ]);
 
@@ -984,17 +1036,18 @@ export default function BTUIWindow({
     windowResizeDeltaRef.current = windowResizeDelta;
   }, [windowResizeDelta]);
 
+  // Do not touch storage on every animation frame of a resize gesture. The
+  // final value is persisted by changeScale/changeUniformResizeDelta, while
+  // this effect keeps non-drag changes (for example viewport fitting) saved.
   useEffect(() => {
+    if (isResizing) return;
     persistWindowScale(type, windowScale);
-  }, [type, windowScale]);
+  }, [isResizing, type, windowScale]);
 
   useEffect(() => {
-    if (!isUniformDeltaResize) {
-      return;
-    }
-
+    if (isResizing || !isUniformDeltaResize) return;
     persistWindowResizeDelta(type, windowResizeDelta);
-  }, [isUniformDeltaResize, type, windowResizeDelta]);
+  }, [isResizing, isUniformDeltaResize, type, windowResizeDelta]);
 
   const persistWindowGeometry = useCallback(async () => {
     if (!isInExecutable()) {
@@ -1119,17 +1172,20 @@ export default function BTUIWindow({
             ),
           );
 
-      // Throttle state updates (and Tauri setSize IPC calls) to one per
+      // Throttle state updates (and native setSize IPC calls) to one per
       // animation frame instead of every mousemove (~100-200/sec).
       pendingResizeValueRef.current = nextValue;
       if (rafRef.current === null) {
         rafRef.current = requestAnimationFrame(() => {
           rafRef.current = null;
           if (pendingResizeValueRef.current !== null) {
+            const nextValue = pendingResizeValueRef.current;
             if (isUniformDeltaResize) {
-              setWindowResizeDelta(pendingResizeValueRef.current);
+              windowResizeDeltaRef.current = nextValue;
+              setWindowResizeDelta(nextValue);
             } else {
-              setWindowScale(pendingResizeValueRef.current);
+              windowScaleRef.current = nextValue;
+              setWindowScale(nextValue);
             }
             pendingResizeValueRef.current = null;
           }
@@ -1280,12 +1336,12 @@ export default function BTUIWindow({
   };
   const alwaysShow =
     new URLSearchParams(window.location.search).get("mock") === "1" ||
-    !windowsOverlayFocus;
-  // On a Windows BTUI overlay a plain startDragging() is cancelled the instant
-  // the modal move loop foregrounds the window, because the focus listener
-  // hands focus straight back to the game. start_window_drag marks drag mode so
-  // the listener leaves the drag alone until the mouse is released; everywhere
-  // else the direct call is fine.
+    !windowsOverlayFocus ||
+    (isCompanionWindow && !isClosed && isIngame);
+  // Electron has no imperative frameless-window drag API (its compatibility
+  // startDragging call is intentionally a no-op), so Windows companion windows
+  // enter the native caption move loop through start_window_drag. Everywhere
+  // else the host's direct drag call is fine.
   const beginWindowDrag = async () => {
     if (isTauri && windowsOverlayFocus) {
       try {
@@ -1423,6 +1479,7 @@ export default function BTUIWindow({
           height: logicalHeight ? `${logicalHeight}px` : "100%",
           transform: hasScaleTransform ? `scale(${windowScale})` : undefined,
           transformOrigin: hasScaleTransform ? "top left" : undefined,
+          willChange: isResizing && hasScaleTransform ? "transform" : undefined,
           opacity: effectiveOpacity,
           overflow: "hidden",
         }}
@@ -1434,6 +1491,7 @@ export default function BTUIWindow({
         id="mainBTUI"
         className={`btui-window-surface ${containerClassName} relative ${
           isCefInGame ||
+          (isCompanionWindow && isIngame) ||
           alwaysShow ||
           alwaysShowContent ||
           ((isGameWindowActive || isBTUIWindowActive) && isIngame)

@@ -12,7 +12,10 @@ export const DEFAULT_FLOATING_UI_CRIT_FONT_SIZE = 32;
 const MIN_FLOATING_UI_FONT_SIZE = 0;
 const MAX_FLOATING_UI_FONT_SIZE = 48;
 
-export const DEFAULT_FLOATING_UI_STAGGER_MS = 350;
+// Combat text should be rendered as soon as the event arrives. Players can
+// still opt into spacing in the Floating UI editor, but the default must not
+// make damage numbers wait behind an artificial queue.
+export const DEFAULT_FLOATING_UI_STAGGER_MS = 0;
 export const MIN_FLOATING_UI_STAGGER_MS = 0;
 export const MAX_FLOATING_UI_STAGGER_MS = 1000;
 const DEFAULT_FONT = "Ysabeau Office";

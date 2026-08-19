@@ -10,6 +10,7 @@ export const CEF_NATIVE_COMMANDS: ReadonlySet<string> = new Set([
   "runtime_fs_write_text",
   "get_config",
   "set_config",
+  "list_btui_displays",
   "set_icon_version",
   "bt_store_get",
   "bt_store_apply",

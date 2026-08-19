@@ -43,9 +43,8 @@ export default function TooltipOverlayWindow() {
     setRequest(payload);
     setPosition(null);
     const currentWindow = getCurrentWebviewWindow();
-    // Every BTUI window is always-on-top; a native SetWindowPos(HWND_TOPMOST)
-    // re-orders this one back above them (setAlwaysOnTop no-ops when the flag
-    // is already set, so it cannot re-order siblings).
+    // Every BTUI window is always-on-top; Electron's moveTop() re-orders this
+    // one back above the other companion surfaces without activating it.
     void invoke("raise_window_topmost");
     void (async () => {
       try {

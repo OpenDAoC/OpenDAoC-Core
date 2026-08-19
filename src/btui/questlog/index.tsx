@@ -70,8 +70,15 @@ const getQuestProgress = (quest: Quest) => {
 function QuestLog() {
   const { quests, refetchQuests, updateQuestProgress, isFetching, isFetched } =
     useGetQuests();
+  const isCompanionWindow =
+    new URLSearchParams(window.location.search).get("btuiHost") === "companion";
 
   useEffect(() => {
+    // Companion windows are ordinary desktop surfaces. The title-region
+    // click-through poll is only needed for the in-game overlay and would
+    // fight BTUIWindow's native mouse policy every 50 ms here.
+    if (isCompanionWindow) return;
+
     const updateClickThrough = () => {
       invoke("set_current_window_clickthrough_title_region", {
         titleHeight: TITLE_HEIGHT,
@@ -87,7 +94,7 @@ function QuestLog() {
         .setIgnoreCursorEvents(false)
         .catch(() => {});
     };
-  }, []);
+  }, [isCompanionWindow]);
 
   const trackedQuests = useMemo(() => {
     return (quests ?? [])

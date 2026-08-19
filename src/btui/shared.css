@@ -686,6 +686,10 @@ input[type="number"] {
   border-image-repeat: stretch;
   pointer-events: none;
   z-index: -1;
+  /* The source texture has a pale one-pixel outer matte. Cropping that matte
+     prevents border-image from stretching it into a bright line around every
+     companion window while preserving the actual frame art. */
+  clip-path: inset(2px);
   transform: translateZ(0);
   backface-visibility: hidden;
   will-change: transform;
@@ -709,6 +713,7 @@ input[type="number"] {
   border-image-slice: 32 fill;
   border-image-repeat: stretch;
   pointer-events: none;
+  clip-path: inset(2px);
   transform: translateZ(0);
   backface-visibility: hidden;
   will-change: transform;

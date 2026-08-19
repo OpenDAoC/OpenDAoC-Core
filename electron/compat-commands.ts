@@ -11,15 +11,20 @@ import {
   getWindow,
   getWindowLabel,
   sendRuntimeEvent,
+  setWindowBoundsProgrammatically,
+  setWindowSizeProgrammatically,
 } from "./window-manager.js";
-import {
-  createSystemProcessAdapter,
-  findDaocProcess,
-} from "../node-src/services/processes.ts";
 import {
   createKoffiWin32Api,
   WindowsWindowControl,
 } from "../node-src/native/index.ts";
+import {
+  companionInitialBounds,
+  flushCompanionWindowStates,
+  listBtuiDisplays,
+  preferredCompanionWorkArea,
+  registerCompanionWindow,
+} from "./btui-presentation.js";
 
 type Args = Record<string, unknown>;
 
@@ -29,38 +34,41 @@ interface WindowDescriptor {
   width: number;
   height: number;
   title?: string;
+  screenSized?: boolean;
+  clickThrough?: boolean;
+  backgroundThrottling?: boolean;
 }
 
 const descriptors: Record<string, WindowDescriptor> = {
   Items: {
     route: "/btui/itemdatabase",
     label: "items",
-    width: 1568,
-    height: 650,
+    width: 966,
+    height: 612,
   },
   MarketExplorer: {
     route: "/btui/auctionhouse",
     label: "marketexplorer",
-    width: 948,
-    height: 630,
+    width: 959,
+    height: 612,
   },
   Inventory: {
     route: "/btui/inventory",
     label: "inventory",
-    width: 462,
-    height: 790,
+    width: 583,
+    height: 690,
   },
   Pattern: {
     route: "/btui/patterns",
     label: "patterns",
-    width: 461,
-    height: 680,
+    width: 440,
+    height: 614,
   },
   Patterns: {
     route: "/btui/patterns",
     label: "patterns",
-    width: 461,
-    height: 680,
+    width: 440,
+    height: 614,
   },
   Merchant: {
     route: "/btui/merchant",
@@ -71,20 +79,20 @@ const descriptors: Record<string, WindowDescriptor> = {
   LootChest: {
     route: "/btui/lootchest",
     label: "lootchest",
-    width: 486,
-    height: 560,
+    width: 366,
+    height: 600,
   },
   LootRoll: {
     route: "/btui/lootroll",
     label: "lootroll",
     width: 432,
-    height: 144,
+    height: 123,
   },
   Craft: { route: "/btui/craft", label: "craft", width: 840, height: 572 },
   Enhance: { route: "/btui/craft", label: "craft", width: 840, height: 572 },
   Template: { route: "/btui/craft", label: "craft", width: 1000, height: 640 },
   LFG: { route: "/btui/lfg", label: "lfg", width: 850, height: 580 },
-  Group: { route: "/btui/group", label: "group", width: 870, height: 580 },
+  Group: { route: "/btui/group", label: "group", width: 825, height: 535 },
   GuildFinder: {
     route: "/btui/guildfinder",
     label: "guildfinder",
@@ -105,20 +113,20 @@ const descriptors: Record<string, WindowDescriptor> = {
   CommandCenter: {
     route: "/btui/commandcenter",
     label: "commandcenter",
-    width: 850,
-    height: 580,
+    width: 640,
+    height: 456,
   },
   "Command Centre": {
     route: "/btui/commandcenter",
     label: "commandcenter",
-    width: 850,
-    height: 580,
+    width: 640,
+    height: 456,
   },
   Commands: {
     route: "/btui/commandcenter",
     label: "commandcenter",
-    width: 850,
-    height: 580,
+    width: 640,
+    height: 456,
   },
   KeepReforge: {
     route: "/btui/keepreforge",
@@ -135,14 +143,14 @@ const descriptors: Record<string, WindowDescriptor> = {
   Customise: {
     route: "/btui/charactercustomiser",
     label: "customise",
-    width: 520,
-    height: 390,
+    width: 260,
+    height: 440,
   },
   CharacterCustomiser: {
     route: "/btui/charactercustomiser",
     label: "charactercustomiser",
-    width: 520,
-    height: 390,
+    width: 260,
+    height: 440,
   },
   CharacterPage: {
     route: "/btui/character",
@@ -150,15 +158,15 @@ const descriptors: Record<string, WindowDescriptor> = {
     width: 760,
     height: 500,
   },
-  Bug: { route: "/btui/bugs", label: "bug", width: 650, height: 785 },
+  Bug: { route: "/btui/bugs", label: "bug", width: 720, height: 790 },
   Feedback: {
     route: "/btui/feedback",
     label: "feedback",
     width: 461,
     height: 790,
   },
-  Journal: { route: "/btui/map", label: "map", width: 1000, height: 657 },
-  Map: { route: "/btui/map", label: "map", width: 1000, height: 657 },
+  Journal: { route: "/btui/map", label: "map", width: 976, height: 641 },
+  Map: { route: "/btui/map", label: "map", width: 976, height: 641 },
   QuestLog: {
     route: "/btui/questlog",
     label: "questlog",
@@ -167,63 +175,67 @@ const descriptors: Record<string, WindowDescriptor> = {
   },
   Form: { route: "/btui/form", label: "form", width: 520, height: 430 },
   BTForm: { route: "/btui/form", label: "form", width: 520, height: 430 },
-  RealmWarMap: { route: "/btui/map", label: "map", width: 1000, height: 657 },
+  RealmWarMap: { route: "/btui/map", label: "map", width: 976, height: 641 },
   Basic: { route: "/btui/basic", label: "basic", width: 470, height: 785 },
   Sequences: {
     route: "/btui/sequences",
     label: "sequences",
-    width: 470,
-    height: 785,
+    width: 1092,
+    height: 756,
   },
-  Menu: { route: "/btui/menu", label: "menu", width: 600, height: 118 },
+  Menu: { route: "/btui/menu", label: "menu", width: 511, height: 118 },
   BTMenu: {
     route: "/btui/menu?variant=bt",
     label: "btmenu",
-    width: 390,
-    height: 77,
+    width: 332,
+    height: 76,
   },
   MiniMenuToggle: {
     route: "/btui/menu?variant=bt",
     label: "btmenu",
-    width: 600,
-    height: 118,
+    width: 332,
+    height: 76,
   },
   MiniMenu: {
     route: "/btui/minimenu",
     label: "minimenu",
     width: 320,
-    height: 320,
+    height: 300,
   },
   RealmHonor: {
     route: "/btui/realmhonormenu",
     label: "realmhonor",
-    width: 1000,
-    height: 657,
+    width: 461,
+    height: 790,
   },
   Loyalty: {
     route: "/btui/loyalty",
     label: "loyalty",
-    width: 720,
-    height: 520,
+    width: 670,
+    height: 470,
   },
   RealmLoyalty: {
     route: "/btui/loyalty",
     label: "loyalty",
-    width: 720,
-    height: 520,
+    width: 670,
+    height: 470,
   },
-  Tips: { route: "/btui/tips", label: "tips", width: 780, height: 300 },
+  Tips: { route: "/btui/tips", label: "tips", width: 563, height: 203 },
   FloatingUI: {
     route: "/btui/floating-ui",
     label: "floatingui",
     width: 520,
     height: 256,
+    clickThrough: true,
+    backgroundThrottling: false,
   },
   FloatingUi: {
     route: "/btui/floating-ui",
     label: "floatingui",
     width: 520,
     height: 256,
+    clickThrough: true,
+    backgroundThrottling: false,
   },
   FloatingUiPositionEditor: {
     route: "/btui/floating-ui-position-editor",
@@ -244,6 +256,44 @@ const descriptors: Record<string, WindowDescriptor> = {
     width: 520,
     height: 59,
   },
+  PatchNotes: {
+    route: "/btui/patchnotes",
+    label: "patchnotes",
+    width: 600,
+    height: 700,
+  },
+  InGameSettings: {
+    route: "/btui/ingamesettings",
+    label: "ingamesettings",
+    width: 900,
+    height: 620,
+  },
+  Settings: {
+    route: "/btui/ingamesettings",
+    label: "ingamesettings",
+    width: 900,
+    height: 620,
+  },
+  PositiveEffects: {
+    route: "/btui/positiveeffects",
+    label: "positiveeffects",
+    width: 542,
+    height: 100,
+  },
+  NegativeEffects: {
+    route: "/btui/negativeeffects",
+    label: "negativeeffects",
+    width: 542,
+    height: 100,
+  },
+  TooltipOverlay: {
+    route: "/btui/tooltip-overlay",
+    label: "tooltip-overlay",
+    width: 1920,
+    height: 1080,
+    screenSized: true,
+    clickThrough: true,
+  },
 };
 
 const toggleNames = new Set([
@@ -256,19 +306,75 @@ const toggleNames = new Set([
   "MiniMenu",
   "EzCompass",
   "Compass",
+  "MarketExplorer",
+  "Pattern",
+  "PatchNotes",
+  "Merchant",
+  "LootChest",
+  "LootRoll",
+  "LFG",
+  "GuildFinder",
+  "Guild",
+  "RealmWar",
+  "GmNpc",
+  "Chat",
+  "InGameSettings",
+  "KeepReforge",
+  "Customise",
+  "CharacterPage",
+  "Bug",
+  "Feedback",
+  "QuestLog",
+  "Form",
+  "Basic",
+  "Sequences",
+  "Menu",
+  "BTMenu",
+  "RealmHonor",
+  "Loyalty",
+  "Tips",
+  "FloatingUI",
 ]);
 const mouseEnabled = new Map<number, boolean>();
+const permanentClickThroughWindows = new Set<number>();
+const floatingUiReadyWindows = new Set<number>();
+const pendingFloatingUiEvents: unknown[] = [];
+const MAX_PENDING_FLOATING_UI_EVENTS = 1000;
 let launcherAccountName = "";
 const nativeWindowControl =
   process.platform === "win32"
     ? new WindowsWindowControl(createKoffiWin32Api())
     : undefined;
 
-function nativeWindowHandle(window: BrowserWindow): bigint {
-  const bytes = window.getNativeWindowHandle();
-  if (bytes.length === 8) return bytes.readBigUInt64LE();
-  if (bytes.length === 4) return BigInt(bytes.readUInt32LE());
-  throw new Error(`Unsupported native window handle size: ${bytes.length}.`);
+const isLinuxWaylandSession =
+  process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
+
+function setCompanionAlwaysOnTop(
+  window: BrowserWindow,
+  enabled: boolean,
+): void {
+  if (process.platform === "win32") {
+    window.setAlwaysOnTop(enabled, enabled ? "screen-saver" : "normal");
+  } else if (process.platform === "linux") {
+    window.setAlwaysOnTop(enabled);
+  } else {
+    window.setAlwaysOnTop(enabled, enabled ? "screen-saver" : "normal");
+  }
+}
+
+function moveCompanionTop(window: BrowserWindow): void {
+  // Native Wayland does not support programmatic z-order changes. The
+  // always-on-top state remains valid, but moveTop must be skipped there.
+  if (!isLinuxWaylandSession) window.moveTop();
+}
+
+function nativeWindowHandle(window: BrowserWindow): bigint | null {
+  if (!nativeWindowControl || process.platform !== "win32") return null;
+
+  const handle = window.getNativeWindowHandle();
+  if (handle.length >= 8) return handle.readBigUInt64LE(0);
+  if (handle.length >= 4) return BigInt(handle.readUInt32LE(0));
+  return null;
 }
 
 function senderWindow(senderId: number): BrowserWindow {
@@ -277,6 +383,61 @@ function senderWindow(senderId: number): BrowserWindow {
   );
   if (!window) throw new Error("Sender window is unavailable");
   return window;
+}
+
+interface ActiveWindowDrag {
+  timer: NodeJS.Timeout;
+  window: BrowserWindow;
+  onClosed: () => void;
+}
+
+const activeWindowDrags = new Map<number, ActiveWindowDrag>();
+
+function finishTrackedWindowDrag(windowId: number, persist = true): void {
+  const active = activeWindowDrags.get(windowId);
+  if (!active) return;
+  activeWindowDrags.delete(windowId);
+  clearInterval(active.timer);
+  active.window.removeListener("closed", active.onClosed);
+  if (persist && !active.window.isDestroyed())
+    void flushCompanionWindowStates().catch((error) =>
+      console.warn("[BTUI] Failed to persist dragged window position", error),
+    );
+}
+
+/**
+ * Frameless no-activate windows do not reliably enter Windows' caption move
+ * loop. Track the desktop cursor explicitly instead. Electron cursor and
+ * BrowserWindow coordinates are both device-independent pixels, including on
+ * mixed-DPI and negative-coordinate monitor layouts.
+ */
+function startTrackedWindowDrag(window: BrowserWindow): boolean {
+  const control = nativeWindowControl;
+  if (!control?.isLeftButtonPressed()) return false;
+
+  finishTrackedWindowDrag(window.id, false);
+  const cursor = screen.getCursorScreenPoint();
+  const [windowX, windowY] = window.getPosition();
+  const offsetX = cursor.x - windowX;
+  const offsetY = cursor.y - windowY;
+  const onClosed = () => finishTrackedWindowDrag(window.id, false);
+  const timer = setInterval(() => {
+    try {
+      if (window.isDestroyed() || !control.isLeftButtonPressed()) {
+        finishTrackedWindowDrag(window.id);
+        return;
+      }
+      const nextCursor = screen.getCursorScreenPoint();
+      window.setPosition(nextCursor.x - offsetX, nextCursor.y - offsetY, false);
+    } catch (error) {
+      finishTrackedWindowDrag(window.id, false);
+      console.warn("[BTUI] Window drag ended unexpectedly", error);
+    }
+  }, 8);
+  timer.unref();
+  activeWindowDrags.set(window.id, { timer, window, onClosed });
+  window.once("closed", onClosed);
+  return true;
 }
 
 function stringArg(args: Args, key: string): string {
@@ -300,6 +461,13 @@ function descriptorFor(name: string): WindowDescriptor {
       `No Electron BTUI window descriptor is registered for '${name}'`,
     );
   return descriptor;
+}
+
+function descriptorNameForLabel(label: string): string | undefined {
+  const normalized = label.toLowerCase();
+  return Object.entries(descriptors).find(
+    ([, descriptor]) => descriptor.label === normalized,
+  )?.[0];
 }
 
 function sendWindowData(
@@ -332,9 +500,121 @@ function sendWindowData(
     );
 }
 
-function showInactive(window: BrowserWindow): void {
-  if (process.platform === "win32") window.showInactive();
-  else window.show();
+function enforcePermanentClickThrough(window: BrowserWindow): void {
+  if (!permanentClickThroughWindows.has(window.id)) return;
+  window.setFocusable(false);
+  window.setIgnoreMouseEvents(true, { forward: true });
+  const hwnd = nativeWindowHandle(window);
+  if (hwnd !== null) nativeWindowControl?.applyClickThrough(hwnd);
+  mouseEnabled.set(window.webContents.id, false);
+}
+
+/**
+ * A hidden companion window can retain Electron's native ignore-mouse state
+ * from the loading/character-select transition. Showing it again does not
+ * recreate the BrowserWindow, so reset that state explicitly before the
+ * renderer gets its force_show event. Passive surfaces remain permanently
+ * click-through; ordinary companion panels must receive real clicks.
+ */
+function restoreCompanionMouseInput(window: BrowserWindow): void {
+  if (permanentClickThroughWindows.has(window.id)) {
+    enforcePermanentClickThrough(window);
+    return;
+  }
+
+  window.setIgnoreMouseEvents(false);
+  const hwnd = nativeWindowHandle(window);
+  if (hwnd !== null) nativeWindowControl?.makeMouseInteractive(hwnd);
+  mouseEnabled.set(window.webContents.id, true);
+}
+
+function registerPermanentClickThrough(window: BrowserWindow): void {
+  if (!permanentClickThroughWindows.has(window.id)) {
+    permanentClickThroughWindows.add(window.id);
+    window.once("closed", () => permanentClickThroughWindows.delete(window.id));
+  }
+  enforcePermanentClickThrough(window);
+}
+
+function keepFloatingUiBelowCompanionWindows(
+  floatingWindow: BrowserWindow,
+): void {
+  if (floatingWindow.isDestroyed()) return;
+
+  setCompanionAlwaysOnTop(floatingWindow, true);
+  moveCompanionTop(floatingWindow);
+
+  // All companion windows are topmost peers on Windows. Put the passive
+  // floating surface at the bottom of that peer group, leaving every visible
+  // interactive companion panel above it while keeping both above DAoC.
+  for (const candidate of getAllWindows()) {
+    if (
+      candidate === floatingWindow ||
+      !candidate.isVisible() ||
+      getWindowLabel(candidate) === "launcher" ||
+      getWindowLabel(candidate) === "splashscreen"
+    )
+      continue;
+    setCompanionAlwaysOnTop(candidate, true);
+    moveCompanionTop(candidate);
+  }
+}
+
+function raiseCompanionWindowTopmost(window: BrowserWindow): void {
+  // Keep z-order changes inside Electron. Synchronous Koffi/Win32 calls here
+  // run on Electron's main thread and can block Chromium while a companion
+  // renderer is starting, which makes the whole launcher stop responding.
+  setCompanionAlwaysOnTop(window, true);
+  if (getWindowLabel(window) === "floatingui")
+    keepFloatingUiBelowCompanionWindows(window);
+  else moveCompanionTop(window);
+  enforcePermanentClickThrough(window);
+}
+
+export function showCompanionWindowInactive(window: BrowserWindow): void {
+  if (process.platform === "win32" || process.platform === "linux") {
+    // showInactive preserves the game's focus on Linux/X11 as well as
+    // Windows. Electron cannot provide that operation on native Wayland, so
+    // use show there and still keep the companion above the game.
+    if (process.platform !== "linux" || !isLinuxWaylandSession)
+      window.showInactive();
+    else window.show();
+    raiseCompanionWindowTopmost(window);
+    restoreCompanionMouseInput(window);
+    return;
+  }
+  window.show();
+  restoreCompanionMouseInput(window);
+}
+
+function notifyCompanionWindowShown(window: BrowserWindow): void {
+  const label = getWindowLabel(window);
+  const descriptor = Object.values(descriptors).find(
+    (candidate) => candidate.label === label,
+  );
+  if (!descriptor) return;
+
+  sendRuntimeEvent(
+    "force_show",
+    {
+      url: new URL(descriptor.route, "https://launcher.invalid").pathname,
+      windowName: label,
+    },
+    label,
+  );
+}
+
+function flushPendingFloatingUiEvents(window: BrowserWindow): void {
+  if (
+    window.isDestroyed() ||
+    getWindowLabel(window) !== "floatingui" ||
+    pendingFloatingUiEvents.length === 0
+  ) {
+    return;
+  }
+
+  const events = pendingFloatingUiEvents.splice(0);
+  sendRuntimeEvent("floating-ui-batch", { events }, "floatingui");
 }
 
 async function openWebview(args: Args): Promise<void> {
@@ -362,15 +642,17 @@ async function openWebview(args: Args): Promise<void> {
       return;
     }
     if (scaleValue !== 1) {
-      existing.setSize(
+      setWindowSizeProgrammatically(
+        existing,
         Math.round(descriptor.width * scaleValue),
         Math.round(descriptor.height * scaleValue),
         false,
       );
       sendRuntimeEvent("update-scale", { scale: scaleValue }, descriptor.label);
     }
+    if (descriptor.clickThrough) registerPermanentClickThrough(existing);
     sendWindowData(existing, descriptor, requestedName, extra);
-    showInactive(existing);
+    showCompanionWindowInactive(existing);
     sendRuntimeEvent(
       "force_show",
       {
@@ -382,28 +664,76 @@ async function openWebview(args: Args): Promise<void> {
     return;
   }
 
-  const display = screen.getPrimaryDisplay().workArea;
   const width = Math.round(descriptor.width * scaleValue);
   const height = Math.round(descriptor.height * scaleValue);
+  const bounds = descriptor.screenSized
+    ? preferredCompanionWorkArea()
+    : await companionInitialBounds(descriptor.label, width, height);
   const window = createLauncherWindow({
     ...descriptor,
-    route: `${descriptor.route}${descriptor.route.includes("?") ? "&" : "?"}windowScale=${scaleValue}`,
-    width,
-    height,
-    x: Math.round(display.x + Math.max(0, (display.width - width) / 2)),
-    y: Math.round(display.y + Math.max(0, (display.height - height) / 2)),
+    route: `${descriptor.route}${descriptor.route.includes("?") ? "&" : "?"}windowScale=${scaleValue}&btuiHost=companion${descriptor.clickThrough ? "&btuiClickThrough=1" : ""}`,
+    width: bounds.width,
+    height: bounds.height,
+    x: bounds.x,
+    y: bounds.y,
     show: false,
-    transparent: process.platform === "win32",
+    // Normal companion panels paint a complete rectangular surface. Keeping
+    // them as layered transparent windows makes Windows' compositor produce
+    // thin seams/lines around transformed BTUI content. Click-through
+    // surfaces, however, must be transparent on every native desktop host.
+    transparent:
+      (process.platform === "win32" || process.platform === "linux") &&
+      Boolean(descriptor.clickThrough),
     skipTaskbar: process.platform === "win32",
-    alwaysOnTop: process.platform === "win32",
-    frame: process.platform !== "win32",
-    shadow: process.platform !== "win32",
-    resizable: process.platform !== "win32",
+    alwaysOnTop: process.platform === "win32" || process.platform === "linux",
+    frame:
+      (process.platform === "win32" || process.platform === "linux") &&
+      descriptor.clickThrough
+        ? false
+        : process.platform !== "win32",
+    // `frame:false` alone leaves Electron's Windows thick-frame/non-client
+    // style enabled by default. Windows then contributes a native caption /
+    // sizing border around the renderer, which appears as pale hairlines in
+    // companion panels. Companion windows draw their own BTUI chrome, so the
+    // native frame must be disabled as well.
+    thickFrame: process.platform === "win32" ? false : undefined,
+    shadow:
+      (process.platform === "win32" || process.platform === "linux") &&
+      descriptor.clickThrough
+        ? false
+        : process.platform !== "win32",
+    resizable:
+      (process.platform === "win32" || process.platform === "linux") &&
+      descriptor.clickThrough
+        ? false
+        : process.platform !== "win32",
+    // Companion panels remain visible and useful while DAoC owns the
+    // foreground window. Do not let Chromium classify their renderers as
+    // background pages: that throttles animation frames/timers and makes
+    // transformed content and hover feedback visibly lag behind the mouse.
+    backgroundThrottling: descriptor.backgroundThrottling ?? false,
   });
+  registerCompanionWindow(descriptor.label, window, {
+    screenSized: descriptor.screenSized,
+  });
+  if (descriptor.label === "floatingui") {
+    floatingUiReadyWindows.delete(window.id);
+    window.webContents.on("did-start-loading", () =>
+      floatingUiReadyWindows.delete(window.id),
+    );
+    window.once("closed", () => {
+      floatingUiReadyWindows.delete(window.id);
+      pendingFloatingUiEvents.splice(0);
+    });
+  }
+  if (descriptor.clickThrough) {
+    registerPermanentClickThrough(window);
+  }
   // Newly-created BTUI windows start hidden so they do not flash before their
-  // route is ready. Existing windows are shown above, but the first instance
-  // also needs an explicit show once Electron has finished creating it.
-  window.once("ready-to-show", () => showInactive(window));
+  // route is ready. The renderer's ready-to-show sizing path handles the
+  // first companion surface; the host listener is also the fallback for
+  // routes such as the transparent tooltip surface that have no BTUIWindow.
+  window.once("ready-to-show", () => showCompanionWindowInactive(window));
   window.webContents.once("did-finish-load", () =>
     sendWindowData(window, descriptor, requestedName, extra),
   );
@@ -423,6 +753,7 @@ export function getLauncherAccountName(): string {
 }
 
 export function registerCompatibilityCommands(): void {
+  registerCommand("list_btui_displays", () => listBtuiDisplays());
   registerCommand("window_close", (_args, context) =>
     senderWindow(context.senderId).close(),
   );
@@ -446,25 +777,84 @@ export function registerCompatibilityCommands(): void {
     const descriptor = descriptorFor(name);
     const window = getWindow(descriptor.label);
     if (window?.isVisible()) window.hide();
-    else if (window) showInactive(window);
-    else return openWebview({ dto: { WindowName: name } });
+    else if (window) {
+      showCompanionWindowInactive(window);
+      notifyCompanionWindowShown(window);
+    } else return openWebview({ dto: { WindowName: name } });
+  });
+  registerCommand("hide_companion_windows", async () => {
+    // Persist the latest desktop geometry before replacing interactive
+    // BrowserWindows during the region transition.
+    await flushCompanionWindowStates();
+
+    const hidden: string[] = [];
+    for (const window of getAllWindows()) {
+      const label = getWindowLabel(window);
+      if (label === "floatingui") pendingFloatingUiEvents.splice(0);
+      if (
+        label === "launcher" ||
+        label === "splashscreen" ||
+        !window.isVisible()
+      )
+        continue;
+      hidden.push(label);
+      sendRuntimeEvent("btui-window-hidden", { label }, label);
+      // Electron 22 can leave a reused frameless BrowserWindow with a live
+      // renderer but dead mouse dispatch after hide/show. Passive overlays do
+      // not need DOM input, so only interactive panels are recreated later.
+      if (permanentClickThroughWindows.has(window.id)) window.hide();
+      else window.destroy();
+    }
+    return hidden;
+  });
+  registerCommand("show_companion_windows", async (args) => {
+    if (!Array.isArray(args.labels))
+      throw new TypeError("labels must be an array");
+
+    for (const value of args.labels) {
+      if (typeof value !== "string")
+        throw new TypeError("labels must contain only strings");
+      const label = value.toLowerCase();
+      const window = getWindow(label);
+      if (window) {
+        showCompanionWindowInactive(window);
+        notifyCompanionWindowShown(window);
+        continue;
+      }
+
+      // Interactive panels destroyed during the transition are recreated from
+      // their descriptor. Their saved position and size are loaded by the
+      // normal companion-window creation path.
+      const requestedName = descriptorNameForLabel(label);
+      if (!requestedName) {
+        console.warn(`[BTUI] Cannot recreate companion window '${label}'`);
+        continue;
+      }
+      await openWebview({ dto: { WindowName: requestedName } });
+    }
   });
   registerCommand("hide_btui_window", (args) => {
     const label = stringArg(args, "label").toLowerCase();
     const window = getWindow(label);
-    if (!window) throw new Error(`BTUI window '${label}' does not exist`);
+    // Hiding a surface is intentionally idempotent. The login transition can
+    // retire a legacy window before it was ever created.
+    if (!window) return false;
+    if (label === "floatingui") pendingFloatingUiEvents.splice(0);
     window.hide();
-    sendRuntimeEvent("btui-window-hidden", undefined, label);
+    sendRuntimeEvent("btui-window-hidden", { label }, label);
+    return true;
   });
   registerCommand("show_open_window", (args) => {
     const label = stringArg(args, "label").toLowerCase();
     const window = getWindow(label);
     if (!window) throw new Error(`BTUI window '${label}' does not exist`);
     if (window.isMinimized()) window.restore();
-    showInactive(window);
+    showCompanionWindowInactive(window);
+    notifyCompanionWindowShown(window);
   });
   registerCommand("set_window_geometry", (args, context) =>
-    senderWindow(context.senderId).setBounds(
+    setWindowBoundsProgrammatically(
+      senderWindow(context.senderId),
       {
         x: Math.round(finiteArg(args, "x")),
         y: Math.round(finiteArg(args, "y")),
@@ -526,10 +916,8 @@ export function registerCompatibilityCommands(): void {
     launcherAccountName = stringArg(args, "accountName");
   });
   registerCommand("start_shift_drag", (_args, context) => {
-    if (!nativeWindowControl) return false;
-    return nativeWindowControl.startShiftDrag(
-      nativeWindowHandle(senderWindow(context.senderId)),
-    );
+    if (!nativeWindowControl?.isShiftPressed()) return false;
+    return startTrackedWindowDrag(senderWindow(context.senderId));
   });
   registerCommand("show_queue_ready_notification", () => {
     if (!Notification.isSupported())
@@ -558,36 +946,52 @@ export function registerCompatibilityCommands(): void {
       getGameActivity() === "running" &&
       !getAllWindows().some((window) => window.isFocused()),
   );
-  registerCommand(
-    "is_daoc_foreground",
-    () =>
-      getGameActivity() === "running" &&
-      !getAllWindows().some((window) => window.isFocused()),
-  );
+  registerCommand("is_game_running", () => getGameActivity() === "running");
+  registerCommand("set_companion_window_open", (args) => {
+    const windowName = stringArg(args, "windowName");
+    if (typeof args.isOpen !== "boolean")
+      throw new TypeError("isOpen must be a boolean");
+
+    const launcher = getWindow("launcher");
+    if (!launcher) throw new Error("Launcher window is unavailable");
+
+    // Keep one authoritative SignalR connection in the launcher renderer.
+    // Companion renderers only announce their holder changes through this
+    // targeted event; they never subscribe to the hub themselves.
+    sendRuntimeEvent(
+      "companion-window-open-state",
+      { windowName, isOpen: args.isOpen },
+      "launcher",
+    );
+    return true;
+  });
   registerCommand("apply_btui_noactivate", (_args, context) => {
     const window = senderWindow(context.senderId);
     window.setFocusable(false);
-    if (nativeWindowControl)
-      nativeWindowControl.applyNoActivate(nativeWindowHandle(window));
-    showInactive(window);
+    enforcePermanentClickThrough(window);
+    // Companion windows are already shown by the host's ready-to-show path.
+    // Showing them again here re-enters the z-order path during initial
+    // renderer setup and was the source of the startup hang/flicker. Keep the
+    // legacy show behavior for non-companion hosts.
+    if (!window.webContents.getURL().includes("btuiHost=companion"))
+      showCompanionWindowInactive(window);
   });
   registerCommand("set_btui_input_focus", async (args, context) => {
     const window = senderWindow(context.senderId);
     if (typeof args.focused !== "boolean")
       throw new TypeError("focused must be a boolean");
-    window.setFocusable(args.focused);
-    if (args.focused) {
-      if (nativeWindowControl)
-        nativeWindowControl.enableInput(nativeWindowHandle(window));
-      else window.focus();
+    if (permanentClickThroughWindows.has(window.id)) {
+      enforcePermanentClickThrough(window);
       return;
     }
-    if (nativeWindowControl) {
-      nativeWindowControl.applyNoActivate(nativeWindowHandle(window));
-      const game = findDaocProcess(await createSystemProcessAdapter().list());
-      if (game) nativeWindowControl.focusProcess(game.pid);
+    window.setFocusable(args.focused);
+    if (args.focused) {
+      window.focus();
+      return;
     }
-    showInactive(window);
+    if (window.webContents.getURL().includes("btuiHost=companion"))
+      window.showInactive();
+    else showCompanionWindowInactive(window);
   });
   registerCommand(
     "set_current_window_clickthrough_title_region",
@@ -609,8 +1013,13 @@ export function registerCompatibilityCommands(): void {
   registerCommand("set_mouse_enabled", (args, context) => {
     if (typeof args.enabled !== "boolean")
       throw new TypeError("enabled must be a boolean");
+    const window = senderWindow(context.senderId);
+    if (permanentClickThroughWindows.has(window.id)) {
+      enforcePermanentClickThrough(window);
+      return;
+    }
     mouseEnabled.set(context.senderId, args.enabled);
-    senderWindow(context.senderId).setIgnoreMouseEvents(!args.enabled, {
+    window.setIgnoreMouseEvents(!args.enabled, {
       forward: true,
     });
   });
@@ -624,7 +1033,51 @@ export function registerCompatibilityCommands(): void {
     window.setSkipTaskbar(true);
     window.setHasShadow(false);
   });
-  registerCommand("get_windows_text_scale_factor", () => {
+  registerCommand("start_window_drag", (_args, context) => {
+    return startTrackedWindowDrag(senderWindow(context.senderId));
+  });
+  // The tracked drag completes independently after the invoke has returned.
+  registerCommand("wait_for_window_drag_end", () => undefined);
+  registerCommand("flush_window_state", () => flushCompanionWindowStates());
+  registerCommand("raise_window_topmost", (_args, context) => {
+    const window = senderWindow(context.senderId);
+    raiseCompanionWindowTopmost(window);
+  });
+  registerCommand("floating_ui_ready", (_args, context) => {
+    const window = senderWindow(context.senderId);
+    if (getWindowLabel(window) !== "floatingui")
+      throw new Error("Only the FloatingUI window can become ready.");
+
+    floatingUiReadyWindows.add(window.id);
+    flushPendingFloatingUiEvents(window);
+    return true;
+  });
+  registerCommand("send_floating_ui_batch", (args) => {
+    if (!Array.isArray(args.events))
+      throw new TypeError("events must be an array");
+
+    const floatingWindow = getWindow("floatingui");
+    if (!floatingWindow || floatingWindow.isDestroyed()) return false;
+
+    if (!floatingUiReadyWindows.has(floatingWindow.id)) {
+      pendingFloatingUiEvents.push(...args.events);
+      if (pendingFloatingUiEvents.length > MAX_PENDING_FLOATING_UI_EVENTS) {
+        pendingFloatingUiEvents.splice(
+          0,
+          pendingFloatingUiEvents.length - MAX_PENDING_FLOATING_UI_EVENTS,
+        );
+      }
+      return true;
+    }
+
+    sendRuntimeEvent(
+      "floating-ui-batch",
+      { events: args.events },
+      "floatingui",
+    );
+    return true;
+  });
+  registerCommand("get_windows_text_scale_factor", (_args, context) => {
     if (process.platform !== "win32") return 1;
     const result = spawnSync(
       "reg.exe",
@@ -639,7 +1092,8 @@ export function registerCompatibilityCommands(): void {
     const match = /AppliedDPI\s+REG_DWORD\s+0x([0-9a-f]+)/i.exec(result.stdout);
     return match
       ? Number.parseInt(match[1], 16) / 96
-      : screen.getPrimaryDisplay().scaleFactor;
+      : screen.getDisplayMatching(senderWindow(context.senderId).getBounds())
+          .scaleFactor;
   });
   const unsupported = (name: string, reason: string) =>
     registerCommand(name, () => {

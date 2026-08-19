@@ -2,9 +2,16 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { invoke } from "../runtime";
 import { ask as confirm } from "../runtime/dialog";
-import { httpGet, httpPost, isCefInGame, isTauri } from "../http/http";
+import {
+  httpGet,
+  httpPost,
+  isCefInGame,
+  isLauncherCefMode,
+  isTauri,
+} from "../http/http";
 import {
   BtuiMenuOrientation,
+  BtuiDisplayPreference,
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
   StatusEffectsOrientation,
@@ -65,6 +72,7 @@ import {
   type AutoOpenWindow,
 } from "../btui/autoOpenWindows";
 import { writeFloatingUiEnabled } from "../btui/floating-ui/settings";
+import { signalRService } from "../services/signalRService";
 import { showWindowIfInGame } from "../websockets/handlers/OpenWindowHandler";
 import { requestBTUIWindowAction } from "../btui/runtime/windowControl";
 import {
@@ -80,6 +88,7 @@ import {
   SettingsButton,
   SettingsEmptyState,
   SettingsSectionLabel,
+  SettingsSelect,
   SettingsSubSectionLabel,
   SettingsText,
   SettingsToggleGrid,
@@ -133,7 +142,27 @@ function FloatingUiPanel({ config, onConfigChange }: ConfigPanelProps) {
             ariaLabel="Floating UI"
             onChange={(next) => {
               writeFloatingUiEnabled(next);
-              if (next) {
+              if (isTauri && !isCefInGame && !isLauncherCefMode) {
+                if (next) {
+                  void signalRService
+                    .ensureFloatingUiForCurrentGame()
+                    .catch((error) =>
+                      console.warn(
+                        "[Settings] Failed to enable companion Floating UI",
+                        error,
+                      ),
+                    );
+                } else {
+                  void signalRService
+                    .disableFloatingUi()
+                    .catch((error) =>
+                      console.warn(
+                        "[Settings] Failed to disable companion Floating UI feed",
+                        error,
+                      ),
+                    );
+                }
+              } else if (next) {
                 // An in-game CEF settings surface can create the overlay now.
                 // Launcher settings may be changed before DAoC exists; the
                 // client-state handler creates it on entering the world.
@@ -366,9 +395,97 @@ function InterfacePanel({ config, onConfigChange }: ConfigPanelProps) {
   const autoOpen = normalizeAutoOpenOverrides(
     config.uiOptions.btuiAutoOpenWindows,
   );
+  const presentation = config.uiOptions.btuiPresentation ?? {
+    mode: "inGame" as const,
+  };
+  const [displays, setDisplays] = useState<
+    Array<BtuiDisplayPreference & { displayLabel: string; primary: boolean }>
+  >([]);
+
+  useEffect(() => {
+    if (!isTauri && !isCefInGame) return;
+    void invoke<
+      Array<BtuiDisplayPreference & { displayLabel: string; primary: boolean }>
+    >("list_btui_displays")
+      .then(setDisplays)
+      .catch((error) =>
+        console.warn("[Settings] Failed to enumerate displays", error),
+      );
+  }, []);
+
+  const selectedDisplay =
+    displays.find((display) => display.id === presentation.display?.id) ??
+    displays.find(
+      (display) =>
+        presentation.display?.label &&
+        display.label === presentation.display.label,
+    ) ??
+    displays.find((display) => display.primary) ??
+    displays[0];
 
   return (
     <>
+      <SettingsSectionLabel>Display</SettingsSectionLabel>
+      <SettingRow
+        title="BTUI location"
+        description="Show Blackthorn windows inside DAoC or as desktop windows on another monitor. Changes apply on the next game launch."
+        control={
+          <SettingsSelect
+            value={presentation.mode}
+            ariaLabel="BTUI location"
+            options={[
+              { value: "inGame", label: "Inside DAoC" },
+              { value: "companion", label: "Companion display" },
+            ]}
+            onChange={(value) =>
+              setUiOption("btuiPresentation", {
+                ...presentation,
+                mode: value === "companion" ? "companion" : "inGame",
+              })
+            }
+          />
+        }
+      />
+      {presentation.mode === "companion" && (
+        <>
+          <SettingRow
+            title="Companion display"
+            description="New BTUI windows open here. Each window remembers its position separately for each monitor."
+            control={
+              <SettingsSelect
+                value={selectedDisplay ? String(selectedDisplay.id) : ""}
+                ariaLabel="Companion display"
+                options={
+                  displays.length > 0
+                    ? displays.map((display) => ({
+                        value: String(display.id),
+                        label: display.displayLabel,
+                      }))
+                    : [{ value: "", label: "Primary display" }]
+                }
+                onChange={(value) => {
+                  const display = displays.find(
+                    (candidate) => String(candidate.id) === value,
+                  );
+                  if (display)
+                    setUiOption("btuiPresentation", {
+                      mode: "companion",
+                      display: {
+                        id: display.id,
+                        ...(display.label ? { label: display.label } : {}),
+                        bounds: { ...display.bounds },
+                      },
+                    });
+                }}
+              />
+            }
+          />
+          <SettingsText tone="muted">
+            Windowed or borderless DAoC is recommended. Exclusive fullscreen may
+            minimize when a BTUI text field takes keyboard focus.
+          </SettingsText>
+        </>
+      )}
       <SettingRow
         title="Keep visible outside the game"
         description="Blackthorn UI windows stay open when DAoC loses focus."
