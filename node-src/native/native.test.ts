@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { WindowsChatInput } from "./chat-input.ts";
 import { applyLiveGameBranding } from "./game-branding.ts";
+import { applyCameraDistancePatch } from "./game-patches.ts";
 import { applyNameplatePatch } from "./nameplate-patch.ts";
 import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
 import {
@@ -169,6 +170,26 @@ class FakeWin32 implements Win32Api {
   }
   terminateProcess(): void {}
 }
+
+test("camera distance patch changes only the normal 500 value", () => {
+  const fake = new FakeWin32();
+  const cameraDistance = Buffer.alloc(4);
+  cameraDistance.writeFloatLE(500);
+  const gmDistance = Buffer.alloc(4);
+  gmDistance.writeFloatLE(1500);
+  fake.memory.set(0x4ac61fn, cameraDistance);
+  fake.memory.set(0x4ac623n, gmDistance);
+
+  applyCameraDistancePatch(fake, 42, 0x00400000n);
+
+  const patched = fake.memory.get(0x4ac61fn);
+  assert.equal(patched?.readFloatLE(0), 1200);
+  assert.equal(fake.memory.get(0x4ac623n)?.readFloatLE(0), 1500);
+  assert.deepEqual(
+    fake.writes.map(({ address }) => address),
+    [0x4ac61fn],
+  );
+});
 
 class ScanningFakeWin32 extends FakeWin32 {
   readonly block = Buffer.alloc(1024);

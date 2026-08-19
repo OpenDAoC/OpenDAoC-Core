@@ -5,6 +5,7 @@ import {
   applyLiveGameBranding,
 } from "./game-branding.ts";
 import {
+  applyCameraDistancePatch,
   applyCharacterSelectPatches,
   applyClassicIconsDefaultPatch,
 } from "./game-patches.ts";
@@ -160,6 +161,7 @@ export async function launchWindowsGameSuspended(
     }
     await applyGameStartupBranding(api, process.processId, request.iconPath);
     applyClassicIconsDefaultPatch(api, process.processId);
+    applyCameraDistancePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
     // The image is mapped before a suspended process is returned, but the
     // loader has not populated Toolhelp's module list yet. Client 1.127 is a
     // fixed-base 32-bit image, as required by the absolute startup patches.
