@@ -3,7 +3,6 @@
   "devOptions": { "logLevel": "INFO", "localServer": false },
   "loginOptions": { "autoLogin": false },
   "uiOptions": {
-    "keepBtuiVisibleOnBlur": false,
     "btuiPresentation": { "mode": "inGame" },
     "btuiWindowMode": "companion",
     "linuxGameLaunchMode": "manual",

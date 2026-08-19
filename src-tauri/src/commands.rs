@@ -913,11 +913,6 @@ pub(crate) fn shell_launch_file(
     Ok(())
 }
 
-pub fn get_keep_btui_visible_on_blur(state: State<ConfigState>) -> bool {
-    let config = state.0.lock().unwrap();
-    config.ui_options.keep_btui_visible_on_blur
-}
-
 #[tauri::command]
 pub fn set_config(val: Config, state: State<ConfigState>) {
     #[cfg(target_os = "linux")]

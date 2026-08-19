@@ -40,7 +40,6 @@ import {
   WindowOpacitySlider,
 } from "./windowSettingsControls";
 import type { WindowAnchor } from "../../models/config";
-import { readLauncherConfigFile } from "../../launcherConfig";
 
 // Size of the move / close / resize corner hit areas
 const CORNER_HIT_AREA_SIZE = 25;
@@ -372,7 +371,6 @@ export default function BTUIWindow({
   //const isBTWindowActive = useClientStore((state) => state.isWindowActive);    const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
   const [isBTUIWindowActive, setIsBTUIWindowActive] = useState<boolean>(false);
   const [isGameWindowActive, setIsGameWindowActive] = useState<boolean>(true);
-  const [keepVisibleOnBlur, setKeepVisibleOnBlur] = useState(false);
   const [isClosed, setIsClosed] = useState<boolean>(false);
   const [isIngame, setIsIngame] = useState<boolean>(true);
   // const [number, setNumber] = useState<number>(0);
@@ -380,26 +378,6 @@ export default function BTUIWindow({
   const windowsOverlayFocus = supportsWindowsOverlayFocus();
   const companionQuery = new URLSearchParams(window.location.search);
   const isCompanionWindow = companionQuery.get("btuiHost") === "companion";
-
-  useEffect(() => {
-    if (!isCompanionWindow) return;
-    void readLauncherConfigFile()
-      .then((config) =>
-        setKeepVisibleOnBlur(Boolean(config.uiOptions?.keepBtuiVisibleOnBlur)),
-      )
-      .catch((error) =>
-        console.warn(
-          "[BTUIWindow] Failed to read visibility preference",
-          error,
-        ),
-      );
-  }, [isCompanionWindow]);
-
-  useListen("btui-config-changed", (event) => {
-    const value = event.payload?.keepBtuiVisibleOnBlur;
-    if (isCompanionWindow && typeof value === "boolean")
-      setKeepVisibleOnBlur(value);
-  });
 
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const resizeMode = resizeConfig?.mode ?? "scale";
@@ -967,11 +945,7 @@ export default function BTUIWindow({
           return;
         }
         if (type === WindowType.FloatingUi) {
-          if (
-            (!isGameWindowActive && !keepVisibleOnBlur) ||
-            isClosed ||
-            !isIngame
-          ) {
+          if (!isGameWindowActive || isClosed || !isIngame) {
             getCurrentWebviewWindow().hide();
           } else {
             getCurrentWebviewWindow().setIgnoreCursorEvents(true);
@@ -980,7 +954,7 @@ export default function BTUIWindow({
         }
 
         if (
-          (!isGameWindowActive && !isBTUIWindowActive && !keepVisibleOnBlur) ||
+          (!isGameWindowActive && !isBTUIWindowActive) ||
           isClosed ||
           !isIngame
         ) {
@@ -997,7 +971,6 @@ export default function BTUIWindow({
     isClosed,
     isCompanionWindow,
     isIngame,
-    keepVisibleOnBlur,
     windowsOverlayFocus,
   ]);
 

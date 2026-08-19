@@ -487,17 +487,6 @@ function InterfacePanel({ config, onConfigChange }: ConfigPanelProps) {
         </>
       )}
       <SettingRow
-        title="Keep visible outside the game"
-        description="Blackthorn UI windows stay open when DAoC loses focus."
-        control={
-          <SettingToggle
-            checked={config.uiOptions.keepBtuiVisibleOnBlur}
-            ariaLabel="Keep visible outside the game"
-            onChange={(next) => setUiOption("keepBtuiVisibleOnBlur", next)}
-          />
-        }
-      />
-      <SettingRow
         title="Show tips on login"
         description="Display the tips window when you log in and start horse routes."
         control={

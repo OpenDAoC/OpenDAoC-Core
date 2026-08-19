@@ -34,7 +34,6 @@ const DEFAULT_CONFIG: Config = {
   loginOptions: { autoLogin: false },
   uiOptions: {
     disableMapPatching: false,
-    keepBtuiVisibleOnBlur: false,
     btuiPresentation: { mode: "inGame" },
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "auto",
@@ -143,7 +142,6 @@ export function useLoginConfig() {
       ...config,
       uiOptions: {
         ...config.uiOptions,
-        keepBtuiVisibleOnBlur: config.uiOptions?.keepBtuiVisibleOnBlur ?? false,
         btuiWindowMode: config.uiOptions?.btuiWindowMode ?? "companion",
         linuxGameLaunchMode: config.uiOptions?.linuxGameLaunchMode ?? "auto",
         linuxGameCustomCommand: config.uiOptions?.linuxGameCustomCommand ?? "",
@@ -253,7 +251,6 @@ export function useLoginConfig() {
         loginOptions: { autoLogin: false },
         uiOptions: {
           disableMapPatching: false,
-          keepBtuiVisibleOnBlur: false,
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "auto",
           linuxGameLaunchModeConfigured: true,
@@ -295,7 +292,6 @@ export function useLoginConfig() {
     conf.uiOptions = {
       ...conf.uiOptions,
       disableMapPatching: conf.uiOptions?.disableMapPatching ?? false,
-      keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
       btuiPresentation: conf.uiOptions?.btuiPresentation ?? { mode: "inGame" },
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: migrateLinuxLaunchMode
@@ -339,7 +335,6 @@ export function useLoginConfig() {
       conf.keyBindings = {};
       conf.uiOptions = {
         disableMapPatching: false,
-        keepBtuiVisibleOnBlur: false,
         btuiPresentation: { mode: "inGame" },
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "auto",

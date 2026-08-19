@@ -423,9 +423,13 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
     devOptions: {},
     loginOptions: {},
     keyBindings: { good: "F1", bad: 4 },
-    uiOptions: { iconVersion: "new" },
+    uiOptions: { iconVersion: "new", keepBtuiVisibleOnBlur: true },
   });
   assert.equal(config.uiOptions.iconVersion, "new");
+  assert.equal(
+    (config.uiOptions as Record<string, unknown>).keepBtuiVisibleOnBlur,
+    undefined,
+  );
   assert.equal(config.uiOptions.disableMapPatching, false);
   assert.equal(config.uiOptions.nameplateDistancePatch.playerRange, 1200);
   assert.equal(config.uiOptions.clipboardPasteEnabled, true);

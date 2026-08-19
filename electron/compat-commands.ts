@@ -415,16 +415,17 @@ function startTrackedWindowDrag(window: BrowserWindow): boolean {
   const control = nativeWindowControl;
   if (!control?.isLeftButtonPressed()) return false;
 
-  finishTrackedWindowDrag(window.id, false);
+  const windowId = window.id;
+  finishTrackedWindowDrag(windowId, false);
   const cursor = screen.getCursorScreenPoint();
   const [windowX, windowY] = window.getPosition();
   const offsetX = cursor.x - windowX;
   const offsetY = cursor.y - windowY;
-  const onClosed = () => finishTrackedWindowDrag(window.id, false);
+  const onClosed = () => finishTrackedWindowDrag(windowId, false);
   const timer = setInterval(() => {
     try {
       if (window.isDestroyed() || !control.isLeftButtonPressed()) {
-        finishTrackedWindowDrag(window.id);
+        finishTrackedWindowDrag(windowId);
         return;
       }
       const nextCursor = screen.getCursorScreenPoint();
@@ -435,7 +436,7 @@ function startTrackedWindowDrag(window: BrowserWindow): boolean {
     }
   }, 8);
   timer.unref();
-  activeWindowDrags.set(window.id, { timer, window, onClosed });
+  activeWindowDrags.set(windowId, { timer, window, onClosed });
   window.once("closed", onClosed);
   return true;
 }
@@ -529,9 +530,12 @@ function restoreCompanionMouseInput(window: BrowserWindow): void {
 }
 
 function registerPermanentClickThrough(window: BrowserWindow): void {
-  if (!permanentClickThroughWindows.has(window.id)) {
-    permanentClickThroughWindows.add(window.id);
-    window.once("closed", () => permanentClickThroughWindows.delete(window.id));
+  const windowId = window.id;
+  if (!permanentClickThroughWindows.has(windowId)) {
+    permanentClickThroughWindows.add(windowId);
+    // The `closed` event runs after Electron destroys the native object. Do
+    // not read window.id from that callback; use the live ID captured above.
+    window.once("closed", () => permanentClickThroughWindows.delete(windowId));
   }
   enforcePermanentClickThrough(window);
 }
@@ -717,12 +721,13 @@ async function openWebview(args: Args): Promise<void> {
     screenSized: descriptor.screenSized,
   });
   if (descriptor.label === "floatingui") {
-    floatingUiReadyWindows.delete(window.id);
+    const windowId = window.id;
+    floatingUiReadyWindows.delete(windowId);
     window.webContents.on("did-start-loading", () =>
-      floatingUiReadyWindows.delete(window.id),
+      floatingUiReadyWindows.delete(windowId),
     );
     window.once("closed", () => {
-      floatingUiReadyWindows.delete(window.id);
+      floatingUiReadyWindows.delete(windowId);
       pendingFloatingUiEvents.splice(0);
     });
   }
@@ -733,7 +738,9 @@ async function openWebview(args: Args): Promise<void> {
   // route is ready. The renderer's ready-to-show sizing path handles the
   // first companion surface; the host listener is also the fallback for
   // routes such as the transparent tooltip surface that have no BTUIWindow.
-  window.once("ready-to-show", () => showCompanionWindowInactive(window));
+  window.once("ready-to-show", () => {
+    if (!window.isDestroyed()) showCompanionWindowInactive(window);
+  });
   window.webContents.once("did-finish-load", () =>
     sendWindowData(window, descriptor, requestedName, extra),
   );
