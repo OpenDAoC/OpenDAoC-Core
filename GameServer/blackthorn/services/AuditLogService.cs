@@ -186,7 +186,11 @@ namespace DOL.GS.Services
 			{
 				level = player.Level,
 				totalExp = player.Experience,
-				totalRealmPoints = player.RealmPoints
+				totalRealmPoints = player.RealmPoints,
+				zoneId = player.CurrentZone?.ID ?? 0,
+				x = player.X,
+				y = player.Y,
+				z = player.Z
 			};
 		}
 
