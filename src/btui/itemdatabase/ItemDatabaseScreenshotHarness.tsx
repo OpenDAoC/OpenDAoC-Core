@@ -5,7 +5,7 @@ import "./../components/tooltip.css";
 import { ToastContainer } from "react-toastify";
 import ItemDatabase from "./itemdatabase";
 
-const FRAME_BORDER = 8;
+const FRAME_BORDER = 9;
 
 const CONTENT = {
   Width: 950,

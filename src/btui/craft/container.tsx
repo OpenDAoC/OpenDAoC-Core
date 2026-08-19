@@ -350,7 +350,7 @@ function CraftContainer() {
     >
       <div
         className="ysabeau nine-slice-frame h-full w-full text-white"
-        style={{ "--nine-slice-border": "8px" } as CSSProperties}
+        style={{ "--nine-slice-border": "9px" } as CSSProperties}
       >
         <div className="relative h-full w-full overflow-hidden">
           {showPicker && <IconVersionPicker onSelect={setIconVersion} />}

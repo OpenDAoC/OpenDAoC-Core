@@ -1536,7 +1536,7 @@ export function AutoSpellcraft({
             aspectRatio: "2500 / 1643",
             maxWidth: "calc(100vw - 48px)",
             maxHeight: "calc(100vh - 48px)",
-            "--nine-slice-border": "8px",
+            "--nine-slice-border": "9px",
           } as CSSProperties
         }
         onMouseDown={(e) => e.stopPropagation()}

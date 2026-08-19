@@ -10,7 +10,7 @@ import "react-toastify/dist/ReactToastify.css";
 import BTUIWindow from "../components/BTUIWindow";
 import ItemDatabase from "./itemdatabase";
 
-const FRAME_BORDER = 8;
+const FRAME_BORDER = 9;
 
 // ItemDatabase renders at a fixed size, so the window grows by the frame border
 // on each side rather than shrinking the content into it.

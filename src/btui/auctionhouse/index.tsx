@@ -415,7 +415,7 @@ function AuctionHouse() {
     text: "",
   });
 
-  const FRAME_BORDER = 8;
+  const FRAME_BORDER = 9;
   const CONTENT = {
     Width: 943,
     Height: 596,

@@ -260,5 +260,5 @@ export const BTUI_SETTINGS_SKIN: SettingsSkin = {
 };
 
 export const NINE_SLICE_FRAME_STYLE = {
-  "--nine-slice-border": "10px",
+  "--nine-slice-border": "9px",
 } as CSSProperties;
