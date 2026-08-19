@@ -180,7 +180,7 @@ namespace DOL.GS.Scripts
             {
                 if (item.Id_nb == template.Id_nb)         
                 {
-                    if (Properties.I50_EVENT_ACTIVE == true && template.Id_nb == "battlegrounds_medallion")
+                    if (Properties.I50_EVENT_ACTIVE == true && player.DBCharacter.HasCharacterMode(CharacterMode.I50) && template.Id_nb == "battlegrounds_medallion")
                     {
                         player.Out.SendMessage("You are not allowed to purchase this item during the I50 event.", eChatType.CT_System, eChatLoc.CL_ChatWindow);
                         break;

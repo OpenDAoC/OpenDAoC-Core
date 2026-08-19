@@ -2534,7 +2534,7 @@ namespace DOL.GS.Scripts
                                     PortLocation = AlbionKeepLocation;
                                     break;
                                 case BattlegroundsID:
-                                    if (Properties.I50_EVENT_ACTIVE == true)
+                                    if (Properties.I50_EVENT_ACTIVE == true && player.DBCharacter.HasCharacterMode(CharacterMode.I50))
                                     {
                                         player.Out.SendMessage("You cannot port to battlegrounds during the I50 event.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                         break;
@@ -2665,8 +2665,8 @@ namespace DOL.GS.Scripts
                                     PortLocation = MidgardKeepLocation;
                                     break;
                                 case BattlegroundsID:
-                                    if (Properties.I50_EVENT_ACTIVE == true)
-                                    {
+                                    if (Properties.I50_EVENT_ACTIVE == true && player.DBCharacter.HasCharacterMode(CharacterMode.I50))
+                            {
                                         player.Out.SendMessage("You cannot port to battlegrounds during the I50 event.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                         break;
                                     }
@@ -2795,7 +2795,7 @@ namespace DOL.GS.Scripts
                                     PortLocation = HiberniaKeepLocation;
                                     break;
                                 case BattlegroundsID:
-                                    if (Properties.I50_EVENT_ACTIVE == true)
+                                    if (Properties.I50_EVENT_ACTIVE == true && player.DBCharacter.HasCharacterMode(CharacterMode.I50))
                                     {
                                         player.Out.SendMessage("You cannot port to battlegrounds during the I50 event.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                                         break;
