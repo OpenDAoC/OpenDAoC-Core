@@ -680,7 +680,7 @@ test("CEF manifests and command specs retain the native host protocol", () => {
         },
         "linux-x64",
       ),
-    /Please contact a Blackthorn developer.*CEF runtime version mismatch/,
+    /CEF runtime 1\.0\.8 \(linux\/x64\).*targets linux-x64.*requires protocol 3 and registry 6; received protocol 3 and registry 5/,
   );
 });
 

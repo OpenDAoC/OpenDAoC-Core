@@ -121,10 +121,17 @@ export function validateCefRuntimeManifest(
       throw new Error(
         `CEF runtime manifest targets ${manifest.platform ?? "unknown"}/${manifest.architecture ?? "unknown"}, expected ${expectedTarget}.`,
       );
-    if (manifest.protocolVersion !== 3 || manifest.registryVersion !== 6)
+    if (manifest.protocolVersion !== 3 || manifest.registryVersion !== 6) {
+      const actualProtocol = manifest.protocolVersion ?? "missing";
+      const actualRegistry = manifest.registryVersion ?? "missing";
       throw new Error(
-        "The in-game UI files are incompatible with this launcher version. Please contact a Blackthorn developer and mention a CEF runtime version mismatch.",
+        `The in-game UI files are incompatible with this launcher version. ` +
+          `CEF runtime ${manifest.version} (${manifest.platform ?? "unknown"}/${manifest.architecture ?? "unknown"}) ` +
+          `targets ${expectedTarget}, but the launcher requires protocol 3 and registry 6; ` +
+          `received protocol ${actualProtocol} and registry ${actualRegistry}. ` +
+          "Please contact a Blackthorn developer and include this complete message.",
       );
+    }
   }
   return manifest as CefRuntimeManifest;
 }

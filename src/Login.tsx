@@ -35,6 +35,7 @@ import { isLinuxLauncher } from "./platform";
 import { clearBrowserBTToken } from "./auth/browserToken";
 import { open } from "./runtime/dialog";
 import { useServerStatus } from "./hooks/useServerStatus";
+import { errorReportingService } from "./services/errorReportingService";
 
 const isdev = true;
 
@@ -526,6 +527,16 @@ function Login() {
       console.error(
         "[ClientPreflight] verification failed, aborting play:",
         error,
+      );
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      const errorStack =
+        error instanceof Error
+          ? error.stack || "No stack trace available"
+          : "No stack trace available";
+      void errorReportingService.reportError(
+        `[ClientPreflight] ${errorMessage}`,
+        errorStack,
       );
       setError(
         error instanceof Error
