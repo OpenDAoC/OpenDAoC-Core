@@ -421,7 +421,8 @@ namespace DOL.GS
 
         /// <summary>
         /// Gets a character record by its database ID, preferring the record already
-        /// attached to an online player before falling back to the database.
+        /// attached to an online player, then the one cached on a connected client's
+        /// account, before falling back to the database.
         /// </summary>
         public static DbCoreCharacter GetPlayer(string characterId)
         {
@@ -429,8 +430,25 @@ namespace DOL.GS
                 return null;
 
             GamePlayer onlinePlayer = ClientService.Instance.GetPlayerByDBID(characterId);
-            return onlinePlayer?.DBCharacter
-                ?? GameServer.Database.FindObjectByKey<DbCoreCharacter>(characterId);
+
+            if (onlinePlayer?.DBCharacter != null)
+                return onlinePlayer.DBCharacter;
+
+            foreach (GameClient client in ClientService.Instance.GetClients())
+            {
+                DbCoreCharacter[] characters = client.Account?.Characters;
+
+                if (characters == null)
+                    continue;
+
+                foreach (DbCoreCharacter character in characters)
+                {
+                    if (character?.ObjectId == characterId)
+                        return character;
+                }
+            }
+
+            return GameServer.Database.FindObjectByKey<DbCoreCharacter>(characterId);
         }
 
         // Does not count savage
