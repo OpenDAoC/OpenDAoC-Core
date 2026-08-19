@@ -16,7 +16,15 @@ const quest = {
   id: 7,
   name: "Polygon objective",
   currentStepId: 1,
-  steps: [{ id: 1, current: 2, max: 3, isActive: true }],
+  steps: [
+    {
+      id: 1,
+      description: "Capture the first objective",
+      current: 2,
+      max: 3,
+      isActive: true,
+    },
+  ],
 } as Quest;
 const marker = {
   id: "quest-marker",
@@ -80,7 +88,7 @@ describe("MapHeatmap shared hover surface", () => {
     const mapClickHandler = vi.fn();
     const mapContextMenuHandler = vi.fn();
 
-    render(
+    const { rerender } = render(
       <div
         data-testid="map-surface"
         onWheel={(event) => {
@@ -119,6 +127,60 @@ describe("MapHeatmap shared hover surface", () => {
       expect(screen.getByTestId("quest-heatmap-tooltip")).toHaveTextContent(
         "Polygon objective",
       ),
+    );
+    expect(screen.getByTestId("quest-heatmap-tooltip")).toHaveTextContent(
+      "Capture the first objective",
+    );
+
+    rerender(
+      <div
+        data-testid="map-surface"
+        onWheel={(event) => {
+          mapWheelHandler(event);
+          event.preventDefault();
+        }}
+        onMouseDown={(event) => {
+          mapMouseDownHandler(event);
+          event.preventDefault();
+        }}
+        onPointerDown={mapPointerDownHandler}
+        onClick={mapClickHandler}
+        onContextMenu={(event) => {
+          mapContextMenuHandler(event);
+          event.preventDefault();
+        }}
+      >
+        <MapHeatmap
+          currentMap={currentMap}
+          markers={[{ ...marker, questStepId: 2 }]}
+          quests={[
+            {
+              ...quest,
+              currentStepId: 2,
+              steps: [
+                {
+                  id: 2,
+                  description: "Open the second objective",
+                  current: 2,
+                  max: 3,
+                  isActive: true,
+                },
+              ],
+            } as Quest,
+          ]}
+        />
+        <svg>
+          <polygon data-testid="fog-polygon" points="0,0 588,0 588,588" />
+        </svg>
+      </div>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("quest-heatmap-tooltip")).toHaveTextContent(
+        "Open the second objective",
+      ),
+    );
+    expect(screen.getByTestId("quest-heatmap-tooltip")).not.toHaveTextContent(
+      "Capture the first objective",
     );
 
     const tooltip = screen.getByTestId("quest-heatmap-tooltip");

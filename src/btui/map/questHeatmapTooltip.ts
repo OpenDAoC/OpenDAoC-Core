@@ -21,6 +21,7 @@ export interface CanvasBounds {
 export interface QuestHeatmapTooltipEntry {
   questId: number;
   title: string;
+  description?: string;
   progress: string;
 }
 
@@ -151,9 +152,13 @@ export const getQuestHeatmapTooltipEntries = (
     .sort(([, a], [, b]) => a.order - b.order)
     .map(([questId, { marker }]) => {
       const quest = questsById.get(questId)!;
+      const step = getProgressStep(quest, marker);
+      const description =
+        typeof step?.description === "string" ? step.description.trim() : "";
       return {
         questId,
         title: quest.name || "Quest",
+        ...(description ? { description } : {}),
         progress: getQuestHeatmapProgress(quest, marker),
       };
     });

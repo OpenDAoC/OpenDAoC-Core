@@ -71,8 +71,18 @@ describe("quest heatmap tooltip", () => {
         contributorIds,
       ),
     ).toEqual([
-      { questId: 1, title: "First quest", progress: "2/5" },
-      { questId: 2, title: "Second quest", progress: "4/8" },
+      {
+        questId: 1,
+        title: "First quest",
+        description: "Defeat enemies",
+        progress: "2/5",
+      },
+      {
+        questId: 2,
+        title: "Second quest",
+        description: "Defeat enemies",
+        progress: "4/8",
+      },
     ]);
 
     const progressedQuests = [
@@ -90,7 +100,14 @@ describe("quest heatmap tooltip", () => {
         progressedQuests,
         new Set([1]),
       ),
-    ).toEqual([{ questId: 1, title: "First quest", progress: "3/5" }]);
+    ).toEqual([
+      {
+        questId: 1,
+        title: "First quest",
+        description: "Defeat enemies",
+        progress: "3/5",
+      },
+    ]);
   });
 
   it("includes weak overlapping contributors whenever their composite is visible", () => {
@@ -159,8 +176,103 @@ describe("quest heatmap tooltip", () => {
         [multiStepQuest],
         new Set([1]),
       ),
-    ).toEqual([{ questId: 1, title: "Multi-step quest", progress: "6/10" }]);
+    ).toEqual([
+      {
+        questId: 1,
+        title: "Multi-step quest",
+        description: "Second objective",
+        progress: "6/10",
+      },
+    ]);
     expect(getQuestHeatmapProgress(multiStepQuest, marker(1, 11))).toBe("6/10");
+  });
+
+  it("refreshes the description when a same-title quest advances steps", () => {
+    const firstStepQuest = {
+      ...quest(4, "Same title", 0, 1),
+      currentStepId: 40,
+      steps: [
+        {
+          id: 40,
+          description: "Find the hidden key",
+          current: 0,
+          max: 1,
+          isActive: true,
+        },
+        {
+          id: 41,
+          description: "Unlock the ancient door",
+          current: 0,
+          max: 1,
+        },
+      ],
+    } as Quest;
+    const currentStepMarker = { ...marker(4), questStepId: undefined };
+    const markerPoints = [{ marker: currentStepMarker, x: 100, y: 100 }];
+
+    expect(
+      getQuestHeatmapTooltipEntries(
+        markerPoints,
+        { x: 100, y: 100 },
+        [firstStepQuest],
+        new Set([4]),
+      ),
+    ).toEqual([
+      {
+        questId: 4,
+        title: "Same title",
+        description: "Find the hidden key",
+        progress: "0/1",
+      },
+    ]);
+
+    const secondStepQuest = {
+      ...firstStepQuest,
+      currentStepId: 41,
+      steps: firstStepQuest.steps.map((step) => ({
+        ...step,
+        isActive: step.id === 41,
+      })),
+    };
+    expect(
+      getQuestHeatmapTooltipEntries(
+        markerPoints,
+        { x: 100, y: 100 },
+        [secondStepQuest],
+        new Set([4]),
+      ),
+    ).toEqual([
+      {
+        questId: 4,
+        title: "Same title",
+        description: "Unlock the ancient door",
+        progress: "0/1",
+      },
+    ]);
+  });
+
+  it("omits absent or blank step descriptions", () => {
+    const questWithoutDescription = {
+      ...quest(5, "No description"),
+      steps: [
+        {
+          id: 50,
+          description: "  ",
+          current: 0,
+          max: 1,
+          isActive: true,
+        },
+      ],
+    } as Quest;
+
+    expect(
+      getQuestHeatmapTooltipEntries(
+        [{ marker: marker(5), x: 100, y: 100 }],
+        { x: 100, y: 100 },
+        [questWithoutDescription],
+        new Set([5]),
+      ),
+    ).toEqual([{ questId: 5, title: "No description", progress: "0/1" }]);
   });
 
   it("normalizes viewport coordinates to the canvas backing store", () => {

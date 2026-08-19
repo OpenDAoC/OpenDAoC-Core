@@ -153,7 +153,8 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
 
   const tooltipContentSignature = tooltipEntries
     .map(
-      (entry) => `${entry.questId}\u0000${entry.title}\u0000${entry.progress}`,
+      (entry) =>
+        `${entry.questId}\u0000${entry.title}\u0000${entry.description ?? ""}\u0000${entry.progress}`,
     )
     .join("\u0001");
 
@@ -400,11 +401,18 @@ const MapHeatmap: React.FC<MapHeatmapProps> = ({
               {tooltipEntries.map((quest) => (
                 <li
                   key={quest.questId}
-                  className="flex items-baseline gap-4 border-t border-neutral-800 pt-1 first:border-t-0 first:pt-0"
+                  className="flex items-start gap-4 border-t border-neutral-800 pt-1 first:border-t-0 first:pt-0"
                 >
-                  <span className="min-w-0 flex-1 whitespace-normal break-words">
-                    {quest.title}
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="whitespace-normal break-words">
+                      {quest.title}
+                    </div>
+                    {quest.description && (
+                      <div className="mt-0.5 whitespace-normal break-words text-[12px] leading-[15px] text-neutral-400">
+                        {quest.description}
+                      </div>
+                    )}
+                  </div>
                   <span className="shrink-0 text-neutral-400">
                     {quest.progress}
                   </span>
