@@ -161,9 +161,15 @@ async function installDevelopmentBridge() {
 
 await build();
 if (process.argv[2] === "run") {
+  const environment = process.argv[3] ?? "local";
+  if (environment !== "local" && environment !== "prod") {
+    throw new Error(
+      `Unknown CEF launcher environment '${environment}'. Use 'local' or 'prod'.`,
+    );
+  }
   await installDevelopmentBridge();
   console.log(
-    "[CEF dev] Starting local launcher with client patching disabled.",
+    `[CEF dev] Starting ${environment} launcher with client patching disabled.`,
   );
   const npmCli = process.env.npm_execpath;
   const command = npmCli
@@ -171,7 +177,9 @@ if (process.argv[2] === "run") {
     : process.platform === "win32"
       ? "npm.cmd"
       : "npm";
-  const args = npmCli ? [npmCli, "run", "local"] : ["run", "local"];
+  const args = npmCli
+    ? [npmCli, "run", environment]
+    : ["run", environment];
   await run(command, args, {
     env: {
       ...process.env,
