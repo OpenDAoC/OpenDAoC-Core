@@ -48,6 +48,7 @@ import {
   DEFAULT_CEF_MANIFEST_URLS,
   validateCefWindowManifest,
   getWindowsBtuiProcessDiagnostics,
+  resolveLauncherConfigPath,
   type CefWindowManifest,
   type LiveClientVerificationProgress,
 } from "../node-src/services/index.ts";
@@ -56,7 +57,10 @@ import {
   createLauncherServiceHandlers,
 } from "../node-src/integration.ts";
 import { blake3Text, keyedBlake3Text } from "./hashing.js";
-import { registerRuntimeCommands } from "./runtime-commands.js";
+import {
+  registerRuntimeCommands,
+  setLauncherConfigFile,
+} from "./runtime-commands.js";
 import {
   dispatchProgressChannel,
   registerCompatibilityCommands,
@@ -431,6 +435,10 @@ async function registerServiceCommands(): Promise<void> {
     logger: console,
     fetch: electronFetch,
   });
+  // The service context is authoritative for config.json. In particular,
+  // Linux may resolve it to XDG_CONFIG_HOME rather than Electron's userData
+  // directory, so make renderer filesystem calls use that exact file too.
+  setLauncherConfigFile(context.config.file);
   await context.zones.loadText(embeddedRegionsDat);
   // CEF is the production BTUI runtime on Windows and under the selected Wine
   // runner on Linux. Packaged apps cannot rely on shell configuration.
@@ -1485,7 +1493,14 @@ async function registerServiceCommands(): Promise<void> {
 }
 
 async function migrateLegacyConfig(): Promise<void> {
-  const target = path.join(app.getPath("userData"), "config.json");
+  // Resolve this with the same rule used by createLauncherServiceContext.
+  // Otherwise a Linux install with an existing XDG config would also create a
+  // second, inactive config.json in Electron's userData directory.
+  const target = await resolveLauncherConfigPath({
+    executableDirectory: app.getPath("userData"),
+    platform: process.platform,
+    environment: process.env,
+  });
   try {
     await readFile(target);
     return;

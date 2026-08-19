@@ -170,11 +170,10 @@ export default function FloatingUiPositionEditor() {
     }
 
     const editorWindow = getCurrentWebviewWindow();
-    const [position, scaleFactor] = await Promise.all([
-      editorWindow.outerPosition(),
-      editorWindow.scaleFactor(),
-    ]);
-    return { x: position.x / scaleFactor, y: position.y / scaleFactor };
+    // Electron BrowserWindow coordinates are already logical desktop
+    // coordinates, matching setPosition(). Dividing them by the display
+    // scale factor saves a different position on high-DPI monitors.
+    return editorWindow.outerPosition();
   };
 
   const save = async () => {

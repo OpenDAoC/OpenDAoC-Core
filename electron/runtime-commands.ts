@@ -22,13 +22,28 @@ function stringArg(args: Record<string, unknown>, name: string): string {
   return value;
 }
 
+// Electron's AppConfig directory is normally app.getPath("userData"), but
+// the launcher service deliberately uses the XDG config location on Linux
+// when that file already exists. Keep renderer file access on that same file
+// instead of allowing config reads and writes to split between two paths.
+let launcherConfigDirectory: string | undefined;
+
+export function setLauncherConfigFile(file: string): void {
+  if (!path.isAbsolute(file) || path.basename(file) !== "config.json")
+    throw new TypeError(
+      "Launcher config file must be an absolute config.json path",
+    );
+  launcherConfigDirectory = path.dirname(file);
+}
+
 function baseDirectory(value: unknown): string {
   switch (value) {
     case 2:
       return path.join(app.getPath("userData"), "cache");
     case 3:
-    case 13:
       return app.getPath("userData");
+    case 13:
+      return launcherConfigDirectory ?? app.getPath("userData");
     case 4:
     case 14:
       return app.getPath("appData");
