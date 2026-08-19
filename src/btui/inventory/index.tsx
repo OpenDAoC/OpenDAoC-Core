@@ -2173,7 +2173,9 @@ function InventoryWindow() {
               `Sell selected (${unlockedSelectedIds.length})`
             )}
           </button>
-          <div className="px-2 pb-1">
+          {/* Indented to line up with the Lock/Unlock entry's second line:
+              the button's own px-2 plus the same pl-3 step. */}
+          <div className="pb-1 pl-5 pr-2">
             <DAoCGold price={totalSellGold} small />
           </div>
           {renderSalvageAction(GRID_MENU_ITEM_CLASS)}
