@@ -3259,9 +3259,27 @@ HRESULT STDMETHODCALLTYPE GetDeviceDataHook(
         capture ? flags & ~DIGDD_PEEK : flags);
     if (SUCCEEDED(result) && capture && event_count != nullptr)
     {
-        // Drain captured events even if the caller requested a peek, then
-        // report an empty queue so typing cannot replay into DAoC afterward.
-        *event_count = 0U;
+        // Do not discard key-up events. DAoC may already have observed the
+        // corresponding key-down before CEF acquired keyboard ownership; if
+        // we consume the later key-up as well, DAoC's internal key state can
+        // remain stuck after capture ends.
+        if (object_data != nullptr)
+        {
+            DWORD write_index = 0U;
+            for (DWORD read_index = 0U; read_index < *event_count; ++read_index)
+            {
+                const DIDEVICEOBJECTDATA& event = object_data[read_index];
+                const bool key_up = (event.dwData & 0x80U) == 0U;
+                if (key_up) object_data[write_index++] = event;
+            }
+            *event_count = write_index;
+        }
+        else
+        {
+            // There is no event buffer to filter, so preserve the existing
+            // behavior for callers that only use the count.
+            *event_count = 0U;
+        }
         return DI_OK;
     }
     return result;
