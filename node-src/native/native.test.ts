@@ -177,17 +177,17 @@ test("camera distance patch changes only the normal 500 value", () => {
   cameraDistance.writeFloatLE(500);
   const gmDistance = Buffer.alloc(4);
   gmDistance.writeFloatLE(1500);
-  fake.memory.set(0x4ac61fn, cameraDistance);
-  fake.memory.set(0x4ac623n, gmDistance);
+  fake.memory.set(0x4ac5e0n, cameraDistance);
+  fake.memory.set(0x4ac5f9n, gmDistance);
 
   applyCameraDistancePatch(fake, 42, 0x00400000n);
 
-  const patched = fake.memory.get(0x4ac61fn);
+  const patched = fake.memory.get(0x4ac5e0n);
   assert.equal(patched?.readFloatLE(0), 1200);
-  assert.equal(fake.memory.get(0x4ac623n)?.readFloatLE(0), 1500);
+  assert.equal(fake.memory.get(0x4ac5f9n)?.readFloatLE(0), 1500);
   assert.deepEqual(
     fake.writes.map(({ address }) => address),
-    [0x4ac61fn],
+    [0x4ac5e0n],
   );
 });
 

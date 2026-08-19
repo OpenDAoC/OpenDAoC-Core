@@ -2,7 +2,7 @@ import { WindowsProcessMemory } from "./process-memory.ts";
 import type { Win32Api } from "./win32-types.ts";
 
 const GAME_MODULE = "game1127.dll";
-const CAMERA_DISTANCE_OFFSET = 0xac61fn;
+const CAMERA_DISTANCE_OFFSET = 0xac5e0n;
 const CAMERA_DISTANCE_DEFAULT = Buffer.from([0x00, 0x00, 0xfa, 0x43]);
 const CAMERA_DISTANCE_PATCHED = Buffer.from([0x00, 0x00, 0x96, 0x44]);
 
