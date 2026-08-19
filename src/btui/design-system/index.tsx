@@ -1627,7 +1627,8 @@ export function BTSectionLabel({
 }
 
 export interface BTMenuButtonProps
-  extends ButtonHTMLAttributes<HTMLButtonElement> {
+  extends ButtonHTMLAttributes<HTMLButtonElement>,
+    BTTooltipTargetProps {
   compact?: boolean;
   surface?: "default" | "flat" | "ghost" | "embedded";
 }
@@ -1638,12 +1639,22 @@ function BTMenuButtonBase(
     className,
     compact = false,
     surface = "default",
+    title,
+    tooltip,
+    tooltipPlacement = "top",
     ...props
   }: BTMenuButtonProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ) {
+  const tip = resolveTooltip({
+    disabled: props.disabled,
+    placement: tooltipPlacement,
+    title,
+    tooltip,
+  });
+
   if (surface !== "default") {
-    return (
+    return tip.wrap(
       <button
         {...props}
         ref={ref}
@@ -1659,11 +1670,11 @@ function BTMenuButtonBase(
         )}
       >
         {children}
-      </button>
+      </button>,
     );
   }
 
-  return (
+  return tip.wrap(
     <button
       {...props}
       ref={ref}
@@ -1674,7 +1685,7 @@ function BTMenuButtonBase(
       )}
     >
       {children}
-    </button>
+    </button>,
   );
 }
 

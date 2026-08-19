@@ -1,6 +1,6 @@
 import "../shared.css";
 import "react-toastify/dist/ReactToastify.css";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   FaChevronDown,
@@ -26,16 +26,28 @@ import { WindowType } from "../../util";
 import { eCharacterClass } from "../../utils/eCharacterClass";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import {
+  declineJoinRequest,
   getGroupWindow,
   GroupBonusBreakdown,
+  GroupJoinRequest,
+  GROUP_PURPOSES,
+  PURPOSE_MAX_LENGTH,
   GroupWindowCandidate,
   GroupWindowCharacter,
   GroupWindowMember,
   PublicGroup,
   inviteGroupCandidate,
+  inviteGroupCandidateWithMessage,
   replaceGroupLfgFlags,
+  requestToJoinGroup,
+  setGroupPurpose,
   setGroupVisibility,
 } from "../api/group";
+import {
+  GROUP_JOIN_REQUEST_PUSH_EVENT,
+  publishGroupPendingCount,
+} from "../hooks/useGroupPendingBadge";
+import { useListen } from "../../hooks/useListen";
 import {
   BTButton,
   BTChip,
@@ -63,7 +75,24 @@ const SIZE = {
   Height: GROUP_WINDOW_SIZE.height,
 };
 
+const SHOW_MY_GROUP_PANEL = false;
+
+type GroupTab = "characters" | "groups" | "players" | "pending";
+
+const TAB_LABELS: Record<GroupTab, string> = {
+  characters: "My Characters",
+  groups: "Groups",
+  players: "Players LFG",
+  pending: "Pending",
+};
+
 const GROUP_CAPACITY = 8;
+// Shared by the LFG rows and the header that labels their columns.
+const CANDIDATE_ROW_GRID =
+  "grid grid-cols-[40px_minmax(0,1fr)_60px_104px_96px]";
+const PENDING_ROW_GRID = "grid grid-cols-[40px_minmax(0,1fr)_64px_96px]";
+const PUBLIC_GROUP_ROW_GRID =
+  "grid grid-cols-[minmax(0,1fr)_86px_40px_104px] gap-[8px]";
 const MIN_LEVEL = 1;
 const MAX_LEVEL = 50;
 const formatPercent = (value?: number) => `${Math.round((value ?? 0) * 100)}%`;
@@ -75,6 +104,18 @@ const getUniqueClassRatePercent = (breakdown?: GroupBonusBreakdown) =>
   breakdown?.uniqueClassCount
     ? breakdown.uniqueClassBonusPercent / breakdown.uniqueClassCount
     : 0;
+const formatGuildSuffix = (guildName?: string | null) => {
+  const trimmed = guildName?.trim();
+  return trimmed ? ` <${trimmed}>` : "";
+};
+const formatExpiry = (expiresAt?: string) => {
+  const remaining = expiresAt
+    ? new Date(expiresAt).getTime() - Date.now()
+    : Number.NaN;
+  if (!Number.isFinite(remaining) || remaining <= 0) return "Expired";
+  const minutes = Math.ceil(remaining / 60000);
+  return minutes >= 60 ? `${Math.ceil(minutes / 60)}h` : `${minutes}m`;
+};
 const isBufferPaused = (pausedUntil?: string) =>
   pausedUntil ? new Date(pausedUntil).getTime() > Date.now() : false;
 const clampLevel = (value: number) =>
@@ -443,6 +484,7 @@ function GroupMemberCard({ member }: { member: GroupWindowMember }) {
       <div className="min-w-0 flex-1 text-left">
         <BTText as="div" tone="gold" size="text-sm" truncate>
           {member.name}
+          {formatGuildSuffix(member.guildName)}
         </BTText>
         <BTText as="div" tone="muted" size="text-sm" truncate>
           Level {member.level} {getClassName(member.classId)}
@@ -474,11 +516,15 @@ function CandidateRow({
   inviteDisabled,
   invitePending,
   onInvite,
+  onInviteWithInfo,
+  inviteWithInfoTitle,
 }: {
   candidate: GroupWindowCandidate;
   inviteDisabled: boolean;
   invitePending: boolean;
   onInvite: () => void;
+  onInviteWithInfo: () => void;
+  inviteWithInfoTitle: string;
 }) {
   const projectedBreakdown = candidate.projectedBonusBreakdown;
   const uniqueClassRate = getUniqueClassRatePercent(projectedBreakdown);
@@ -491,11 +537,17 @@ function CandidateRow({
     contactCharacterName.toLowerCase() !== candidate.name.toLowerCase();
 
   return (
-    <div className="grid grid-cols-[40px_minmax(0,1fr)_64px_118px_66px] items-center gap-[10px] border-b border-neutral-900/80 bg-black/40 px-[9px] py-[8px] last:border-b-0">
+    <div
+      className={cx(
+        CANDIDATE_ROW_GRID,
+        "items-center gap-[10px] border-b border-neutral-900/80 bg-black/40 px-[9px] py-[8px] last:border-b-0",
+      )}
+    >
       <IconTile classId={candidate.classId} small />
       <div className="min-w-0 text-left">
         <BTText as="div" tone="gold" size="text-sm" truncate>
           {candidate.name}
+          {formatGuildSuffix(candidate.guildName)}
         </BTText>
         <BTText as="div" tone="muted" size="text-sm" truncate>
           Level {candidate.level} {getClassName(candidate.classId)}
@@ -541,21 +593,116 @@ function CandidateRow({
           </div>
         </div>
       </BTTooltip>
-      <BTButton
-        variant="primary"
-        colorScheme="yellow"
-        size="compact"
-        disabled={inviteDisabled}
-        onClick={onInvite}
-        className="!min-w-0 !px-0 text-[13px]"
-        title={
-          candidate.canInvite
-            ? `Invite ${candidate.name}`
-            : "Your group cannot invite this player right now"
-        }
-      >
-        {invitePending ? "…" : "Invite"}
-      </BTButton>
+      <div className="flex flex-col gap-[4px]">
+        <BTButton
+          variant="primary"
+          colorScheme="yellow"
+          size="compact"
+          disabled={inviteDisabled}
+          onClick={onInvite}
+          className="!min-w-0 !px-0 text-[13px]"
+          title={
+            candidate.canInvite
+              ? `Invite ${candidate.name}`
+              : "Your group cannot invite this player right now"
+          }
+        >
+          {invitePending ? "…" : "Invite"}
+        </BTButton>
+        <BTButton
+          variant="toolbar"
+          size="compact"
+          disabled={inviteDisabled}
+          onClick={onInviteWithInfo}
+          className="!min-w-0 !px-0 text-[13px]"
+          title={inviteWithInfoTitle}
+        >
+          Invite with Info
+        </BTButton>
+      </div>
+    </div>
+  );
+}
+
+function JoinRequestRow({
+  request,
+  inviteDisabled,
+  invitePending,
+  declineDisabled,
+  onInvite,
+  onDecline,
+}: {
+  request: GroupJoinRequest;
+  inviteDisabled: boolean;
+  invitePending: boolean;
+  declineDisabled: boolean;
+  onInvite: () => void;
+  onDecline: () => void;
+}) {
+  const message = request.message?.trim();
+  const className = request.className?.trim() || getClassName(request.classId);
+
+  return (
+    <div
+      className={cx(
+        PENDING_ROW_GRID,
+        "items-center gap-[10px] border-b border-neutral-900/80 bg-black/40 px-[9px] py-[8px] last:border-b-0",
+      )}
+    >
+      <IconTile classId={request.classId} small />
+      <div className="min-w-0 text-left">
+        <BTText as="div" tone="gold" size="text-sm" truncate>
+          {request.name}
+          {formatGuildSuffix(request.guildName)}
+        </BTText>
+        <BTText as="div" tone="muted" size="text-sm" truncate>
+          Level {request.level} {className}
+        </BTText>
+        {message ? (
+          <BTText
+            as="div"
+            tone="warning"
+            size="text-sm"
+            truncate
+            title={message}
+          >
+            "{message}"
+          </BTText>
+        ) : null}
+      </div>
+      <BTTooltip tooltip="A request the player has not withdrawn expires on its own.">
+        <div className="text-left">
+          <BTText as="div" tone="subtle" size="text-sm">
+            Expires
+          </BTText>
+          <BTText as="div" tone="default" size="text-sm">
+            {formatExpiry(request.expiresAt)}
+          </BTText>
+        </div>
+      </BTTooltip>
+      <div className="flex flex-col gap-[4px]">
+        <BTButton
+          variant="primary"
+          colorScheme="yellow"
+          size="compact"
+          disabled={inviteDisabled}
+          onClick={onInvite}
+          className="!min-w-0 !px-0 text-[13px]"
+          title={`Invite ${request.name}`}
+        >
+          {invitePending ? "…" : "Invite"}
+        </BTButton>
+        <BTButton
+          variant="toolbar"
+          size="compact"
+          disabled={declineDisabled}
+          onClick={onDecline}
+          className="!min-w-0 !px-0 text-[13px]"
+          title={`Decline ${request.name}`}
+        >
+          Decline
+        </BTButton>
+      </div>
     </div>
   );
 }
@@ -563,18 +710,34 @@ function CandidateRow({
 function PublicGroupRow({
   group,
   selected,
+  requestDisabled,
+  requestPending,
   onSelect,
+  onRequestToJoin,
 }: {
   group: PublicGroup;
   selected: boolean;
+  requestDisabled: boolean;
+  requestPending: boolean;
   onSelect: () => void;
+  onRequestToJoin: () => void;
 }) {
   return (
-    <button
-      type="button"
+    // A row that holds its own button cannot be one, so it selects the way the
+    // character rows do.
+    <div
+      role="button"
+      tabIndex={0}
+      aria-pressed={selected}
       onClick={onSelect}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        onSelect();
+      }}
       className={cx(
-        "grid w-full grid-cols-[minmax(0,1fr)_96px_72px] items-center gap-[10px] border-b border-neutral-900/80 px-[9px] py-[8px] text-left last:border-b-0",
+        PUBLIC_GROUP_ROW_GRID,
+        "w-full items-center gap-[8px] border-b border-neutral-900/80 px-[9px] py-[8px] text-left last:border-b-0",
         selected
           ? "bg-[#233f54]/75 ring-1 ring-inset ring-[#4d9ed0]"
           : "bg-black/40 hover:bg-black/60",
@@ -588,13 +751,32 @@ function PublicGroupRow({
           {group.leaderZoneName}
         </BTText>
       </div>
-      <BTText size="text-sm" tone="default">
-        Lvl {group.minLevel}-{group.maxLevel}
-      </BTText>
+      <div className="min-w-0">
+        <BTText as="div" size="text-sm" tone="default" truncate>
+          Lvl {group.minLevel}-{group.maxLevel}
+        </BTText>
+        <BTText as="div" size="text-sm" tone="muted" truncate>
+          {group.purpose?.trim() || "—"}
+        </BTText>
+      </div>
       <BTText size="text-sm" tone="subtle" className="text-right">
         {group.memberCount}/{group.capacity}
       </BTText>
-    </button>
+      <BTButton
+        variant="primary"
+        colorScheme="yellow"
+        size="compact"
+        disabled={requestDisabled}
+        onClick={(event) => {
+          event.stopPropagation();
+          onRequestToJoin();
+        }}
+        className="!min-w-0 !px-0 text-[12px]"
+        title={`Ask ${group.leaderName} for an invite`}
+      >
+        {requestPending ? "…" : "Request to Join"}
+      </BTButton>
+    </div>
   );
 }
 
@@ -651,6 +833,7 @@ function CharacterFlagRow({
           <div className="min-w-0 flex-1">
             <BTText as="div" tone="gold" size="text-sm" truncate>
               {character.name}
+              {formatGuildSuffix(character.guildName)}
               {character.isCurrent ? " (Current)" : ""}
             </BTText>
             <BTText as="div" tone="muted" size="text-sm" truncate>
@@ -728,22 +911,28 @@ export default function GroupWindow() {
     Record<string, string>
   >({});
   const [flagUpdateError, setFlagUpdateError] = useState("");
-  const [activeTab, setActiveTab] = useState<
-    "characters" | "groups" | "players"
-  >("characters");
+  const [activeTab, setActiveTab] = useState<GroupTab>("groups");
+  const defaultTabAppliedRef = useRef(false);
   const [searchText, setSearchText] = useState("");
   const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
   const [levelFilter, setLevelFilter] = useState({
     min: MIN_LEVEL,
     max: MAX_LEVEL,
   });
-  const [openFilter, setOpenFilter] = useState<"class" | "level" | null>(null);
+  const [openFilter, setOpenFilter] = useState<
+    "class" | "level" | "purpose" | null
+  >(null);
   const [inviteMessage, setInviteMessage] = useState("");
   const [pendingInviteCharacterId, setPendingInviteCharacterId] = useState<
     string | null
   >(null);
   const [selectedPublicGroupLeaderId, setSelectedPublicGroupLeaderId] =
     useState<string | null>(null);
+  const [purpose, setPurpose] = useState("");
+  const [pendingRequestLeaderId, setPendingRequestLeaderId] = useState<
+    string | null
+  >(null);
+  const [purposeDraft, setPurposeDraft] = useState("");
 
   const normalizedLevelFilter = useMemo(() => {
     const min = clampLevel(Math.min(levelFilter.min, levelFilter.max));
@@ -808,8 +997,11 @@ export default function GroupWindow() {
   });
 
   const inviteCandidateMutation = useMutation({
-    mutationFn: (characterId: string) => inviteGroupCandidate(characterId),
-    onMutate: (characterId) => {
+    mutationFn: (request: { characterId: string; message?: string }) =>
+      request.message
+        ? inviteGroupCandidateWithMessage(request.characterId, request.message)
+        : inviteGroupCandidate(request.characterId),
+    onMutate: ({ characterId }) => {
       setPendingInviteCharacterId(characterId);
       setInviteMessage("");
     },
@@ -827,6 +1019,58 @@ export default function GroupWindow() {
     },
     onSettled: () => {
       setPendingInviteCharacterId(null);
+    },
+  });
+
+  const purposeMutation = useMutation({
+    mutationFn: (next: string) => setGroupPurpose(next),
+    onSuccess: async (response) => {
+      if (!response.success) {
+        setInviteMessage(response.error || "Unable to set the group purpose.");
+      }
+      await refetch();
+    },
+    onError: () => setInviteMessage("Unable to reach the group service."),
+  });
+
+  const joinRequestMutation = useMutation({
+    mutationFn: (request: { leaderCharacterId: string; message: string }) =>
+      requestToJoinGroup(request.leaderCharacterId, request.message),
+    onMutate: ({ leaderCharacterId }) => {
+      setPendingRequestLeaderId(leaderCharacterId);
+      setInviteMessage("");
+    },
+    onSuccess: async (response) => {
+      setInviteMessage(
+        response.message ||
+          response.error ||
+          (response.success
+            ? "Request sent to the group leader."
+            : "Unable to send the request"),
+      );
+      await refetch();
+    },
+    onError: async () => {
+      setInviteMessage("Unable to reach the group service");
+      await refetch();
+    },
+    onSettled: () => setPendingRequestLeaderId(null),
+  });
+
+  const declineRequestMutation = useMutation({
+    mutationFn: (characterId: string) => declineJoinRequest(characterId),
+    onMutate: () => setInviteMessage(""),
+    onSuccess: async (response) => {
+      setInviteMessage(
+        response.message ||
+          response.error ||
+          (response.success ? "Request declined." : "Unable to decline"),
+      );
+      await refetch();
+    },
+    onError: async () => {
+      setInviteMessage("Unable to reach the group service");
+      await refetch();
     },
   });
 
@@ -852,6 +1096,8 @@ export default function GroupWindow() {
   );
   const selectedPublicGroupMembers = selectedPublicGroup?.members ?? [];
   const myCharacters = data?.myCharacters ?? [];
+  const joinRequests = data?.joinRequests ?? [];
+  const isLeader = data?.group?.isLeader === true;
   const groupBreakdown = data?.group?.bonusBreakdown;
   const groupUniqueClassRate = getUniqueClassRatePercent(groupBreakdown);
   const isGrouped = currentPlayer?.isGrouped === true;
@@ -861,6 +1107,13 @@ export default function GroupWindow() {
     myCharacters.find((character) => character.isCurrent)?.realm ??
     myCharacters[0]?.realm ??
     0;
+  const realmCharacters = useMemo(
+    () =>
+      currentRealm
+        ? myCharacters.filter((character) => character.realm === currentRealm)
+        : myCharacters,
+    [currentRealm, myCharacters],
+  );
   const classOptions = useMemo(
     () =>
       (CLASS_IDS_BY_REALM[currentRealm] ?? []).map((classId) => ({
@@ -900,6 +1153,32 @@ export default function GroupWindow() {
     searchText,
     selectedClassId,
   ]);
+  // What the leader's tell says about the group the invite comes from. The
+  // player never types this, so it has to read like something they would.
+  const buildInviteMessage = () => {
+    const levels = members.map((member) => member.level);
+    const range = levels.length
+      ? Math.min(...levels) === Math.max(...levels)
+        ? `level ${Math.min(...levels)}`
+        : `levels ${Math.min(...levels)}-${Math.max(...levels)}`
+      : "";
+    const groupPurpose = data?.group?.purpose?.trim();
+    const details = [`${members.length}/${GROUP_CAPACITY}`, range, groupPurpose]
+      .filter(Boolean)
+      .join(", ");
+
+    return `Want a group? We are ${details}. Invite incoming, accept if you are interested.`;
+  };
+
+  const buildJoinRequestMessage = () => {
+    const me = currentPlayer;
+    const who = me
+      ? `Level ${me.level} ${getClassName(me.classId)}`
+      : "A player";
+
+    return `${who} here, room for one more? Happy to join if you have a spot.`;
+  };
+
   const selectedClassLabel =
     selectedClassId === null ? "All Classes" : getClassName(selectedClassId);
   const levelFilterLabel =
@@ -908,35 +1187,16 @@ export default function GroupWindow() {
       ? "Any Level"
       : `Lvl ${normalizedLevelFilter.min}-${normalizedLevelFilter.max}`;
 
-  useEffect(() => {
-    if (isGrouped && activeTab !== "players") {
-      setActiveTab("players");
-    }
-  }, [activeTab, isGrouped]);
-
-  useEffect(() => {
-    if (
-      selectedClassId !== null &&
-      !classOptions.some((option) => option.classId === selectedClassId)
-    ) {
-      setSelectedClassId(null);
-    }
-  }, [classOptions, selectedClassId]);
-
-  useEffect(() => {
-    setOpenFilter(null);
-  }, [activeTab]);
-
-  useEffect(() => {
-    if (
-      selectedPublicGroupLeaderId &&
-      !publicGroups.some(
-        (group) => group.leaderCharacterId === selectedPublicGroupLeaderId,
-      )
-    ) {
-      setSelectedPublicGroupLeaderId(null);
-    }
-  }, [publicGroups, selectedPublicGroupLeaderId]);
+  // Requests are keyed by leader character id, so a solo player collects them
+  // too — the tab follows the requests rather than the group.
+  const showPendingTab = isLeader || joinRequests.length > 0;
+  const availableTabs = useMemo<GroupTab[]>(() => {
+    const tabs: GroupTab[] = isGrouped
+      ? ["players"]
+      : ["characters", "groups", "players"];
+    if (showPendingTab) tabs.push("pending");
+    return tabs;
+  }, [isGrouped, showPendingTab]);
 
   const selectedSet = useMemo(
     () => new Set(selectedCharacterIds),
@@ -987,10 +1247,33 @@ export default function GroupWindow() {
     });
   };
 
-  const inviteCandidate = (candidate: GroupWindowCandidate) => {
+  const inviteCandidate = (
+    candidate: GroupWindowCandidate,
+    message?: string,
+  ) => {
     if (!candidate.canInvite || inviteCandidateMutation.isPending) return;
 
-    inviteCandidateMutation.mutate(candidate.characterId);
+    inviteCandidateMutation.mutate({
+      characterId: candidate.characterId,
+      message,
+    });
+  };
+
+  const applyPurpose = (value: string) => {
+    const next = value.trim().slice(0, PURPOSE_MAX_LENGTH);
+    if (purposeMutation.isPending || next === purpose) return;
+
+    setPurpose(next);
+    purposeMutation.mutate(next);
+  };
+
+  const requestToJoin = (group: PublicGroup) => {
+    if (joinRequestMutation.isPending) return;
+
+    joinRequestMutation.mutate({
+      leaderCharacterId: group.leaderCharacterId,
+      message: buildJoinRequestMessage(),
+    });
   };
 
   const updateLevelFilter = (key: "min" | "max", value: string) => {
@@ -1013,7 +1296,7 @@ export default function GroupWindow() {
     >
       <div
         className="ysabeau nine-slice-frame h-full w-full text-white"
-        style={{ "--nine-slice-border": "9.5px" } as React.CSSProperties}
+        style={{ "--nine-slice-border": "9px" } as React.CSSProperties}
       >
         <div className="relative h-full w-full overflow-hidden">
           <div className="absolute inset-x-0 top-0 z-[2] px-[2px]">
@@ -1022,20 +1305,135 @@ export default function GroupWindow() {
                 bare
                 className="ml-[25px] block w-fit px-0 ysabeauBold"
                 value={activeTab}
-                onValueChange={(tab) =>
-                  setActiveTab(tab as "characters" | "groups" | "players")
-                }
-                tabs={
-                  isGrouped
-                    ? [{ value: "players", label: "Players LFG" }]
-                    : [
-                        { value: "characters", label: "My Characters" },
-                        { value: "groups", label: "Groups" },
-                        { value: "players", label: "Players LFG" },
-                      ]
-                }
+                onValueChange={(tab) => setActiveTab(tab as GroupTab)}
+                tabs={availableTabs.map((tab) => ({
+                  value: tab,
+                  label: TAB_LABELS[tab],
+                  badgeReview: tab === "pending" && joinRequests.length > 0,
+                }))}
               />
               <div className="flex items-center gap-[8px] pr-[6px]">
+                {isLeader && (
+                  <div className="relative shrink-0">
+                    <BTMenuButton
+                      surface="flat"
+                      aria-label="Group purpose"
+                      disabled={purposeMutation.isPending}
+                      onClick={() => {
+                        setPurposeDraft(purpose);
+                        setOpenFilter((current) =>
+                          current === "purpose" ? null : "purpose",
+                        );
+                      }}
+                      className={cx(
+                        // Fixed, not a minimum: a long purpose has to truncate
+                        // inside the trigger rather than push the buttons
+                        // beside it off a window that cannot grow.
+                        "h-[30px] w-[144px] shrink-0 justify-between px-[10px] text-[13px]",
+                        purpose && "border-[#8a734f]/80",
+                      )}
+                      title={purpose || "Say what this group is for"}
+                    >
+                      <span
+                        className={cx(
+                          "min-w-0 flex-1 truncate text-left",
+                          purpose ? "text-btgold" : "text-neutral-300",
+                        )}
+                      >
+                        {purpose || "Purpose"}
+                      </span>
+                      <FaChevronDown
+                        size={9}
+                        className="shrink-0 text-neutral-400"
+                      />
+                    </BTMenuButton>
+                    {openFilter === "purpose" && (
+                      <BTMenuItems
+                        surface="flat"
+                        className="absolute right-0 top-[34px] z-30 w-[212px] p-[4px]"
+                      >
+                        {GROUP_PURPOSES.map((option) => (
+                          <BTMenuItemButton
+                            key={option}
+                            className={cx(
+                              "justify-start text-left",
+                              option === purpose && "text-btgold",
+                            )}
+                            onClick={() => {
+                              applyPurpose(option);
+                              setOpenFilter(null);
+                            }}
+                          >
+                            {option}
+                          </BTMenuItemButton>
+                        ))}
+                        <div className="my-[4px] border-t border-neutral-800" />
+                        <div className="flex items-center gap-[5px] px-[4px] pb-[4px]">
+                          <BTTextField
+                            value={purposeDraft}
+                            surface="flat"
+                            maxLength={PURPOSE_MAX_LENGTH}
+                            autoFocus
+                            placeholder="Type your own..."
+                            onChange={(event) =>
+                              setPurposeDraft(event.target.value)
+                            }
+                            onKeyDown={(event) => {
+                              event.stopPropagation();
+                              if (event.key !== "Enter") return;
+                              applyPurpose(purposeDraft);
+                              setOpenFilter(null);
+                            }}
+                            className="h-[26px] min-w-0 flex-1 border px-[6px] text-[13px]"
+                          />
+                          <BTButton
+                            variant="primary"
+                            colorScheme="yellow"
+                            surface="flat"
+                            disabled={!purposeDraft.trim()}
+                            onClick={() => {
+                              applyPurpose(purposeDraft);
+                              setOpenFilter(null);
+                            }}
+                            className="h-[26px] !min-w-0 px-[8px] text-[13px]"
+                          >
+                            Set
+                          </BTButton>
+                        </div>
+                        <BTMenuItemButton
+                          disabled={!purpose}
+                          className="justify-start text-left"
+                          onClick={() => {
+                            setPurposeDraft("");
+                            applyPurpose("");
+                            setOpenFilter(null);
+                          }}
+                        >
+                          Clear
+                        </BTMenuItemButton>
+                      </BTMenuItems>
+                    )}
+                  </div>
+                )}
+                {data?.group?.isLeader && (
+                  <BTButton
+                    variant={data.group.isPublic ? "primary" : "toolbar"}
+                    colorScheme={data.group.isPublic ? "yellow" : undefined}
+                    surface="flat"
+                    disabled={visibilityMutation.isPending}
+                    onClick={() =>
+                      visibilityMutation.mutate(!data.group.isPublic)
+                    }
+                    className="h-[30px] min-w-0 px-[10px]"
+                    title={
+                      data.group.isPublic
+                        ? "Group is visible to LFG players. Click to hide it."
+                        : "Group is hidden from LFG players. Click to list it."
+                    }
+                  >
+                    {data.group.isPublic ? "Public" : "Private"}
+                  </BTButton>
+                )}
                 <BTIconTextButton
                   height={30}
                   icon={
@@ -1062,120 +1460,128 @@ export default function GroupWindow() {
 
           <div className="absolute inset-x-0 bottom-0 top-[44px] flex gap-[8px] overflow-hidden px-[2px] pb-[2px]">
             {/* LEFT PANEL: My Group */}
-            <BTPanel
-              variant="embedded"
-              className="flex h-full w-[228px] shrink-0 flex-col overflow-hidden"
-            >
-              <div className="flex items-center justify-between px-[4px] pb-[6px]">
-                <BTText bold size="text-sm" tone="gold" className="uppercase">
-                  My Group
-                </BTText>
-                <BTChip
-                  surface="flat"
-                  tone="soft"
-                  className="px-[7px] py-[2px] text-[13px]"
-                >
-                  {members.length}/{GROUP_CAPACITY}
-                </BTChip>
-              </div>
-              <BTContentWell
-                surface="embedded"
-                className="min-h-0 flex-1 overflow-hidden rounded-md goldBorder bg-black/15"
+            {SHOW_MY_GROUP_PANEL && (
+              <BTPanel
+                variant="embedded"
+                className="flex h-full w-[228px] shrink-0 flex-col overflow-hidden"
               >
-                <div className="h-full overflow-y-auto">
-                  {members.length ? (
-                    members.map((member) => (
-                      <GroupMemberCard
-                        key={member.characterId}
-                        member={member}
-                      />
-                    ))
-                  ) : (
-                    <BTEmptyState className="h-full">
-                      Not in a group yet.
-                    </BTEmptyState>
-                  )}
-                </div>
-              </BTContentWell>
-              <div className="mt-[8px] rounded-md goldBorder bg-black/25 px-[10px] py-[9px]">
-                <BTText size="text-sm" tone="muted" className="uppercase">
-                  Group XP Bonus
-                </BTText>
-                <div className="mt-[4px] flex items-end gap-[8px]">
-                  <BTText
-                    bold
-                    size="text-2xl"
-                    tone="success"
-                    className="leading-none"
-                  >
-                    +{formatPercent(data?.group?.bonusPercent)}
+                <div className="flex items-center justify-between px-[4px] pb-[6px]">
+                  <BTText bold size="text-sm" tone="gold" className="uppercase">
+                    My Group
                   </BTText>
-                  {data?.group?.lfgBufferBonusPercent ? (
-                    <BTText tone="warning" size="text-sm" className="pb-[2px]">
-                      +{formatPercent(data.group.lfgBufferBonusPercent)} LFG
-                    </BTText>
-                  ) : null}
+                  <BTChip
+                    surface="flat"
+                    tone="soft"
+                    className="px-[7px] py-[2px] text-[13px]"
+                  >
+                    {members.length}/{GROUP_CAPACITY}
+                  </BTChip>
                 </div>
-                <BTTooltip
-                  tooltip={`${formatPercent(groupBreakdown?.groupSizeBonusPercent)} group size + ${groupBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(groupUniqueClassRate)} = ${formatPercent(groupBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(groupBreakdown?.totalBonusPercent)} total`}
+                <BTContentWell
+                  surface="embedded"
+                  className="min-h-0 flex-1 overflow-hidden rounded-md goldBorder bg-black/15"
                 >
-                  <div className="mt-[8px] grid grid-cols-2 gap-[6px]">
-                    <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
-                      <BTText as="div" tone="subtle" size="text-sm">
-                        Size
-                      </BTText>
-                      <BTText as="div" tone="default" size="text-sm">
-                        {formatPercent(groupBreakdown?.groupSizeBonusPercent)}
-                      </BTText>
-                    </div>
-                    <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
-                      <BTText as="div" tone="subtle" size="text-sm">
-                        Class
-                      </BTText>
-                      <BTText as="div" tone="default" size="text-sm">
-                        {formatPercent(groupBreakdown?.uniqueClassBonusPercent)}
-                      </BTText>
-                    </div>
+                  <div className="h-full overflow-y-auto">
+                    {members.length ? (
+                      members.map((member) => (
+                        <GroupMemberCard
+                          key={member.characterId}
+                          member={member}
+                        />
+                      ))
+                    ) : (
+                      <BTEmptyState className="h-full">
+                        Not in a group yet.
+                      </BTEmptyState>
+                    )}
                   </div>
-                </BTTooltip>
-              </div>
-              {data?.group?.isLeader && (
-                <div className="mt-[8px] border-t border-neutral-800 pt-[8px]">
-                  <BTText
-                    as="div"
-                    size="text-sm"
-                    tone="muted"
-                    className="mb-[5px] uppercase"
-                  >
-                    Group Visibility
+                </BTContentWell>
+                <div className="mt-[8px] rounded-md goldBorder bg-black/25 px-[10px] py-[9px]">
+                  <BTText size="text-sm" tone="muted" className="uppercase">
+                    Group XP Bonus
                   </BTText>
-                  <div className="flex gap-[5px]">
-                    {([true, false] as const).map((isPublic) => (
-                      <BTButton
-                        key={String(isPublic)}
-                        variant={
-                          data.group.isPublic === isPublic
-                            ? "primary"
-                            : "toolbar"
-                        }
-                        colorScheme={isPublic ? "yellow" : undefined}
-                        surface="flat"
-                        disabled={visibilityMutation.isPending}
-                        onClick={() => visibilityMutation.mutate(isPublic)}
-                        className="h-[24px] flex-1 min-w-0 px-[4px]"
-                        title={
-                          isPublic
-                            ? "Visible to LFG players"
-                            : "Hidden from LFG players"
-                        }
+                  <div className="mt-[4px] flex items-end gap-[8px]">
+                    <BTText
+                      bold
+                      size="text-2xl"
+                      tone="success"
+                      className="leading-none"
+                    >
+                      +{formatPercent(data?.group?.bonusPercent)}
+                    </BTText>
+                    {data?.group?.lfgBufferBonusPercent ? (
+                      <BTText
+                        tone="warning"
+                        size="text-sm"
+                        className="pb-[2px]"
                       >
-                        {isPublic ? "Public" : "Private"}
-                      </BTButton>
-                    ))}
+                        +{formatPercent(data.group.lfgBufferBonusPercent)} LFG
+                      </BTText>
+                    ) : null}
                   </div>
+                  <BTTooltip
+                    tooltip={`${formatPercent(groupBreakdown?.groupSizeBonusPercent)} group size + ${groupBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(groupUniqueClassRate)} = ${formatPercent(groupBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(groupBreakdown?.totalBonusPercent)} total`}
+                  >
+                    <div className="mt-[8px] grid grid-cols-2 gap-[6px]">
+                      <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
+                        <BTText as="div" tone="subtle" size="text-sm">
+                          Size
+                        </BTText>
+                        <BTText as="div" tone="default" size="text-sm">
+                          {formatPercent(groupBreakdown?.groupSizeBonusPercent)}
+                        </BTText>
+                      </div>
+                      <div className="border border-neutral-900 bg-black/40 px-[7px] py-[5px]">
+                        <BTText as="div" tone="subtle" size="text-sm">
+                          Class
+                        </BTText>
+                        <BTText as="div" tone="default" size="text-sm">
+                          {formatPercent(
+                            groupBreakdown?.uniqueClassBonusPercent,
+                          )}
+                        </BTText>
+                      </div>
+                    </div>
+                  </BTTooltip>
                 </div>
-              )}
-            </BTPanel>
+                {data?.group?.isLeader && (
+                  <div className="mt-[8px] border-t border-neutral-800 pt-[8px]">
+                    <BTText
+                      as="div"
+                      size="text-sm"
+                      tone="muted"
+                      className="mb-[5px] uppercase"
+                    >
+                      Group Visibility
+                    </BTText>
+                    <div className="flex gap-[5px]">
+                      {([true, false] as const).map((isPublic) => (
+                        <BTButton
+                          key={String(isPublic)}
+                          variant={
+                            data.group.isPublic === isPublic
+                              ? "primary"
+                              : "toolbar"
+                          }
+                          colorScheme={isPublic ? "yellow" : undefined}
+                          surface="flat"
+                          disabled={visibilityMutation.isPending}
+                          onClick={() => visibilityMutation.mutate(isPublic)}
+                          className="h-[24px] flex-1 min-w-0 px-[4px]"
+                          title={
+                            isPublic
+                              ? "Visible to LFG players"
+                              : "Hidden from LFG players"
+                          }
+                        >
+                          {isPublic ? "Public" : "Private"}
+                        </BTButton>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </BTPanel>
+            )}
 
             {/* RIGHT PANEL: My Characters / Groups / Players LFG */}
             <BTPanel
@@ -1357,7 +1763,12 @@ export default function GroupWindow() {
                     </div>
                   </div>
 
-                  <div className="mb-[6px] grid shrink-0 grid-cols-[40px_minmax(0,1fr)_64px_118px_66px] gap-[10px] px-[9px] text-[13px] uppercase text-neutral-500">
+                  <div
+                    className={cx(
+                      CANDIDATE_ROW_GRID,
+                      "mb-[6px] shrink-0 gap-[10px] px-[9px] text-[13px] uppercase text-neutral-500",
+                    )}
+                  >
                     <div />
                     <div>Players Looking for Group</div>
                     <div>Buffer</div>
@@ -1392,6 +1803,10 @@ export default function GroupWindow() {
                               pendingInviteCharacterId === candidate.characterId
                             }
                             onInvite={() => inviteCandidate(candidate)}
+                            onInviteWithInfo={() =>
+                              inviteCandidate(candidate, buildInviteMessage())
+                            }
+                            inviteWithInfoTitle={`Sends a tell first: "${buildInviteMessage()}"`}
                           />
                         ))
                       ) : (
@@ -1401,7 +1816,70 @@ export default function GroupWindow() {
                       )}
                     </div>
                   </BTContentWell>
-                  <div className="mt-[6px] h-[15px] shrink-0 truncate text-[13px] text-neutral-400">
+                  <div className="mt-[6px] h-[18px] shrink-0 truncate text-[13px] leading-[18px] text-neutral-400">
+                    {inviteMessage}
+                  </div>
+                </>
+              ) : activeTab === "pending" ? (
+                <>
+                  <div className="mb-[9px] flex shrink-0 items-center justify-between">
+                    <BTText size="text-sm" tone="default">
+                      Players Waiting on You
+                    </BTText>
+                    <BTText size="text-sm" tone="muted">
+                      {`${joinRequests.length} pending`}
+                    </BTText>
+                  </div>
+
+                  <div
+                    className={cx(
+                      PENDING_ROW_GRID,
+                      "mb-[6px] shrink-0 gap-[10px] px-[9px] text-[13px] uppercase text-neutral-500",
+                    )}
+                  >
+                    <div />
+                    <div>Players Requesting to Join</div>
+                    <div>Expires</div>
+                    <div className="text-center">Action</div>
+                  </div>
+
+                  <BTContentWell
+                    surface="embedded"
+                    className="min-h-0 flex-1 overflow-hidden rounded-md goldBorder bg-black/15"
+                  >
+                    <div className="h-full overflow-y-auto">
+                      {isLoading ? (
+                        <BTEmptyState className="h-full">
+                          Searching...
+                        </BTEmptyState>
+                      ) : joinRequests.length ? (
+                        joinRequests.map((request) => (
+                          <JoinRequestRow
+                            key={request.requestId}
+                            request={request}
+                            inviteDisabled={inviteCandidateMutation.isPending}
+                            invitePending={
+                              pendingInviteCharacterId === request.characterId
+                            }
+                            declineDisabled={declineRequestMutation.isPending}
+                            onInvite={() =>
+                              inviteCandidateMutation.mutate({
+                                characterId: request.characterId,
+                              })
+                            }
+                            onDecline={() =>
+                              declineRequestMutation.mutate(request.characterId)
+                            }
+                          />
+                        ))
+                      ) : (
+                        <BTEmptyState className="h-full">
+                          Nobody is waiting to join right now.
+                        </BTEmptyState>
+                      )}
+                    </div>
+                  </BTContentWell>
+                  <div className="mt-[6px] h-[18px] shrink-0 truncate text-[13px] leading-[18px] text-neutral-400">
                     {inviteMessage}
                   </div>
                 </>
@@ -1415,12 +1893,18 @@ export default function GroupWindow() {
                       {`${publicGroups.length} available`}
                     </BTText>
                   </div>
-                  <div className="mb-[6px] grid shrink-0 grid-cols-[minmax(0,1fr)_96px_72px] gap-[10px] px-[9px] text-[13px] uppercase text-neutral-500">
+                  <div
+                    className={cx(
+                      PUBLIC_GROUP_ROW_GRID,
+                      "mb-[6px] shrink-0 px-[9px] text-[13px] uppercase text-neutral-500",
+                    )}
+                  >
                     <div>Group / Leader Zone</div>
                     <div>Levels</div>
                     <div className="text-right">Members</div>
+                    <div />
                   </div>
-                  <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_210px] gap-[8px]">
+                  <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_150px] gap-[8px]">
                     <BTContentWell
                       surface="embedded"
                       className="min-h-0 overflow-hidden rounded-md goldBorder bg-black/15"
@@ -1443,6 +1927,16 @@ export default function GroupWindow() {
                                   group.leaderCharacterId,
                                 )
                               }
+                              requestDisabled={
+                                isGrouped ||
+                                group.memberCount >= group.capacity ||
+                                joinRequestMutation.isPending
+                              }
+                              requestPending={
+                                pendingRequestLeaderId ===
+                                group.leaderCharacterId
+                              }
+                              onRequestToJoin={() => requestToJoin(group)}
                             />
                           ))
                         ) : (
@@ -1504,6 +1998,17 @@ export default function GroupWindow() {
                                     Level {member.level}{" "}
                                     {getClassName(member.classId)}
                                   </BTText>
+                                  {member.guildName?.trim() ? (
+                                    <BTText
+                                      as="div"
+                                      tone="subtle"
+                                      size="text-sm"
+                                      truncate
+                                      title={member.guildName}
+                                    >
+                                      &lt;{member.guildName.trim()}&gt;
+                                    </BTText>
+                                  ) : null}
                                 </div>
                               </div>
                             ))}
@@ -1526,7 +2031,11 @@ export default function GroupWindow() {
                     <BTText size="text-sm" tone="muted">
                       {replaceFlagsMutation.isPending
                         ? "Saving..."
-                        : `${selectedCharacterIds.length} active`}
+                        : `${
+                            realmCharacters.filter((character) =>
+                              selectedSet.has(character.characterId),
+                            ).length
+                          } active`}
                     </BTText>
                   </div>
                   <BTContentWell
@@ -1534,7 +2043,7 @@ export default function GroupWindow() {
                     className="min-h-0 flex-1 overflow-hidden rounded-md goldBorder bg-black/15 p-[6px]"
                   >
                     <div className="h-full overflow-y-auto">
-                      {myCharacters.map((character) => (
+                      {realmCharacters.map((character) => (
                         <CharacterFlagRow
                           key={character.characterId}
                           character={character}
