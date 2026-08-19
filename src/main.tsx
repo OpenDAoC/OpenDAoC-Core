@@ -1,10 +1,10 @@
+import "./instrument";
+
 import { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
-import {
-  createBrowserRouter,
-  Navigate,
-  RouterProvider,
-} from "react-router-dom";
+import { Navigate, RouterProvider } from "react-router-dom";
+import { reactErrorHandler, wrapCreateBrowserRouterV7 } from "@sentry/react";
+import { createBrowserRouter } from "react-router-dom";
 import "./styles.css";
 import LauncherProvider from "./components/LauncherProvider";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -76,7 +76,7 @@ const CAN_OPEN_BTUI_WEB_PREVIEW =
   window.location.search.includes("mock=1");
 
 // Moved to LauncherProvider to avoid breaking fast refresh
-const router = createBrowserRouter([
+const router = wrapCreateBrowserRouterV7(createBrowserRouter)([
   {
     path: "/",
     element: <Login />,
@@ -332,7 +332,11 @@ if (
 ) {
   document.getElementById("root")?.classList.add("launcher-window");
 }
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+ReactDOM.createRoot(document.getElementById("root") as HTMLElement, {
+  onUncaughtError: reactErrorHandler(),
+  onCaughtError: reactErrorHandler(),
+  onRecoverableError: reactErrorHandler(),
+}).render(
   <QueryClientProvider client={queryClient}>
     <PlayerInfoProvider>
       <ErrorBoundary>

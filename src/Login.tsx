@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import * as Sentry from "@sentry/react";
 import { useLocation } from "react-router-dom";
 import "./Login.css";
 
 import { getCurrentWindow, invoke } from "./runtime";
-import { isTauri } from "./http/http";
+import { isBTUIRuntime, isTauri } from "./http/http";
 import { CONFIG } from "./config";
 import { useListen } from "./hooks/useListen";
 
@@ -89,6 +90,7 @@ function Login() {
   const [bgNext, setBgNext] = useState(1);
   const [bgFading, setBgFading] = useState(false);
   const [backgroundsReady, setBackgroundsReady] = useState(false);
+  const lastReportedLauncherError = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -218,6 +220,8 @@ function Login() {
   };
 
   const logoutToLogin = () => {
+    Sentry.setUser(null);
+    Sentry.setTag("account_name", "");
     clearBrowserBTToken();
     returnToLogin();
   };
@@ -365,6 +369,70 @@ function Login() {
       console.log("Trypatch");
     }
   }, [state]);
+
+  useEffect(() => {
+    Sentry.setContext("launcher", {
+      environment: CONFIG.ENVIRONMENT,
+      launcherVersion: version || "unknown",
+      clientVersion: cVersion || "unknown",
+      platform: isLinuxLauncher() ? "linux" : isTauri ? "windows" : "web",
+      isBTUIRuntime,
+      isGameRunning,
+      isPlayerInGame,
+      loginState: state,
+    });
+
+    if (state !== "logged in") {
+      Sentry.setUser(null);
+      Sentry.setTag("account_name", "");
+      return;
+    }
+
+    const accountName =
+      accountHome?.accountName || details.username.replace(/_dev$/, "");
+    if (!accountName) return;
+
+    Sentry.setUser({
+      id: accountName,
+      username: accountName,
+      ...(accountHome?.displayName ? { name: accountHome.displayName } : {}),
+    });
+    Sentry.setTag("account_name", accountName);
+  }, [
+    accountHome?.accountName,
+    accountHome?.displayName,
+    cVersion,
+    details.username,
+    isGameRunning,
+    isPlayerInGame,
+    state,
+    version,
+  ]);
+
+  useEffect(() => {
+    const message = error.trim();
+    if (!message) {
+      lastReportedLauncherError.current = null;
+      return;
+    }
+    if (lastReportedLauncherError.current === message) return;
+
+    lastReportedLauncherError.current = message;
+    Sentry.withScope((scope) => {
+      scope.setTag("error_surface", "launcher");
+      scope.setTag(
+        "error_phase",
+        state === "logged in" ? "enter-realm" : "launcher",
+      );
+      scope.setContext("displayed_error", {
+        message,
+        loginState: state,
+        gameRunning: isGameRunning,
+        playerInGame: isPlayerInGame,
+      });
+      Sentry.captureException(new Error(message));
+    });
+  }, [error, isGameRunning, isPlayerInGame, state]);
 
   // --- Handlers ---
   const minimize = () => {
@@ -834,6 +902,18 @@ function Login() {
       <div className="login-bg-gradient" />
 
       {RenderState(state)}
+      {import.meta.env.DEV && state === "ready to login" && (
+        <button
+          type="button"
+          className="absolute bottom-3 left-3 z-20 rounded border border-red-400/60 bg-black/50 px-2 py-1 text-[10px] uppercase tracking-wider text-red-200 hover:bg-red-900/60"
+          style={{ color: "#fecaca", backgroundColor: "rgba(20, 8, 12, 0.9)" }}
+          onClick={() => {
+            throw new Error("Sentry login page test error");
+          }}
+        >
+          Send Sentry Test Error
+        </button>
+      )}
       {showWinePrefixPrompt && isLinuxLauncher() && (
         <div className="wine-prefix-prompt-backdrop" role="presentation">
           <section

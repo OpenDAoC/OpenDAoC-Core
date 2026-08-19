@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/react";
 import { httpPost, isTauri } from "../http/http";
 import { getVersion } from "../runtime";
 import { error as tauriLogError } from "../runtime/log";
@@ -68,6 +69,7 @@ class ErrorReportingService {
   reportReactError(error: Error, errorInfo: { componentStack: string }): void {
     const callstack =
       error.stack || errorInfo.componentStack || "No stack trace available";
+    Sentry.captureReactException(error, errorInfo);
     this.reportError(error.message, callstack);
   }
 
@@ -75,6 +77,7 @@ class ErrorReportingService {
   reportRouterError(error: any): void {
     const message = error.message || "Router error";
     const callstack = error.stack || "No stack trace available";
+    Sentry.captureException(error);
     this.reportError(message, callstack);
   }
 }
