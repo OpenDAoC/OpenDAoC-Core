@@ -340,7 +340,6 @@ const permanentClickThroughWindows = new Set<number>();
 const floatingUiReadyWindows = new Set<number>();
 const pendingFloatingUiEvents: unknown[] = [];
 const MAX_PENDING_FLOATING_UI_EVENTS = 1000;
-let launcherAccountName = "";
 const nativeWindowControl =
   process.platform === "win32"
     ? new WindowsWindowControl(createKoffiWin32Api())
@@ -755,10 +754,6 @@ export function dispatchProgressChannel(
   sendRuntimeEvent(`runtime-channel:${channelId}`, payload);
 }
 
-export function getLauncherAccountName(): string {
-  return launcherAccountName;
-}
-
 export function registerCompatibilityCommands(): void {
   registerCommand("list_btui_displays", () => listBtuiDisplays());
   registerCommand("window_close", (_args, context) =>
@@ -918,9 +913,6 @@ export function registerCompatibilityCommands(): void {
         throw error;
       },
     );
-  });
-  registerCommand("set_launcher_account_name", (args) => {
-    launcherAccountName = stringArg(args, "accountName");
   });
   registerCommand("start_shift_drag", (_args, context) => {
     if (!nativeWindowControl?.isShiftPressed()) return false;

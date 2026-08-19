@@ -679,21 +679,6 @@ export function useLoginActions({
         createdCharacterRealm: data.createdCharacterRealm,
         loginTime: Date.now(),
       });
-      if (isTauri) {
-        const launcherAccountName =
-          (accessTokenParam ? data.username : undefined) ||
-          stripLauncherDevSuffix(details.username);
-        try {
-          await invoke("set_launcher_account_name", {
-            accountName: launcherAccountName,
-          });
-        } catch (accountNameError) {
-          console.warn(
-            "Failed to update launcher account name for anti-macro monitoring",
-            accountNameError,
-          );
-        }
-      }
       linuxLogInfo("pending launch details prepared", {
         username:
           (accessTokenParam ? data.username : undefined) ||

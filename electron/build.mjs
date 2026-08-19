@@ -41,15 +41,4 @@ await Promise.all([
     legalComments: "none",
     external: ["electron"],
   }),
-  build({
-    entryPoints: ["electron/anti-macro-helper.ts"],
-    outfile: "dist-electron/anti-macro-helper.cjs",
-    bundle: true,
-    platform: "node",
-    target: "node16",
-    format: "cjs",
-    minify: true,
-    legalComments: "none",
-    external: ["koffi"],
-  }),
 ]);

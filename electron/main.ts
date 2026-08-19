@@ -31,7 +31,6 @@ import {
   onGameActivityChanged,
   setGameActivity,
 } from "./game-activity.js";
-import { AntiMacroSupervisor } from "./anti-macro.js";
 import { createDiscordPresenceService } from "./discord-presence.js";
 import {
   createSystemProcessAdapter,
@@ -609,8 +608,6 @@ async function registerServiceCommands(): Promise<void> {
   const nativeApi: Win32Api | undefined =
     context.platform === "win32" ? createKoffiWin32Api() : undefined;
   const nativeChat = nativeApi ? new WindowsChatInput(nativeApi) : undefined;
-  const antiMacro = new AntiMacroSupervisor();
-  app.once("before-quit", () => antiMacro.stop());
   const requireWindowsNative = (): Win32Api => {
     if (!nativeApi)
       throw new Error("This native operation is only supported on Windows.");
@@ -1314,13 +1311,6 @@ async function registerServiceCommands(): Promise<void> {
               launcherConfigPath: handlers.getLauncherConfigPath(),
               clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
             },
-            (pid) =>
-              antiMacro.start(
-                path.join(__dirname, "anti-macro-helper.cjs"),
-                pid,
-                values[2],
-                handlers.getToken(),
-              ),
           ),
       );
       launcherOwnedDaocPid = launch.processId;
@@ -1345,7 +1335,6 @@ async function registerServiceCommands(): Promise<void> {
               error,
             }),
           );
-          antiMacro.stop();
           if (launcherOwnedDaocPid === launch.processId)
             launcherOwnedDaocPid = undefined;
           // Native Windows launches expose the actual game process handle, so
@@ -1354,7 +1343,6 @@ async function registerServiceCommands(): Promise<void> {
           setGameActivity("stopped");
         },
         (error) => {
-          antiMacro.stop();
           if (launcherOwnedDaocPid === launch.processId)
             launcherOwnedDaocPid = undefined;
           console.warn("DAoC process exit watcher failed", error);

@@ -120,7 +120,6 @@ async function waitForExit(api: Win32Api, handle: unknown): Promise<number> {
 export async function launchWindowsGameSuspended(
   api: Win32Api,
   request: NativeGameLaunchRequest,
-  onCreated?: (pid: number) => void,
 ): Promise<{ processId: number; exit: Promise<number> }> {
   const environment =
     request.btuiRegistryPath ||
@@ -151,7 +150,6 @@ export async function launchWindowsGameSuspended(
   );
   let resumed = false;
   try {
-    onCreated?.(process.processId);
     try {
       applyEncryptionPatch(api, process.processId);
     } catch (error) {

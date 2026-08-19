@@ -53,9 +53,6 @@ constexpr wchar_t kClipboardSettingEnvironment[] =
     L"BTUI_CLIPBOARD_PASTE_ENABLED";
 constexpr wchar_t kLauncherConfigPathEnvironment[] =
     L"BTUI_LAUNCHER_CONFIG_PATH";
-// This marker is copied into the low-level input metadata so the launcher can
-// distinguish its own paste from third-party injected keyboard input.
-constexpr ULONG_PTR kLauncherClipboardPasteInputTag = 0x42545045UL;
 constexpr std::uintptr_t kKeyboardActionLimitVa = 0x0052c448U;
 constexpr std::uintptr_t kKeyboardActionTableOperandVa = 0x0052c452U;
 constexpr std::uintptr_t kKeyboardActionTableVa = 0x0052c8a2U;
@@ -673,7 +670,6 @@ void SendClipboardText()
         down.type = INPUT_KEYBOARD;
         down.ki.wScan = static_cast<WORD>(character);
         down.ki.dwFlags = KEYEVENTF_UNICODE;
-        down.ki.dwExtraInfo = kLauncherClipboardPasteInputTag;
         inputs[input_count++] = down;
 
         INPUT up = down;

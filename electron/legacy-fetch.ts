@@ -113,9 +113,9 @@ async function fetchLegacy(
   if (redirectCount > 10)
     return Promise.reject(new Error("Too many HTTP redirects"));
 
-  // Keep Electron out of the module's top-level evaluation so the shell
-  // neutral Node test runner can import AntiMacroSupervisor without trying to
-  // load the Electron executable as a CommonJS module.
+  // Keep Electron out of the module's top-level evaluation so shell-neutral
+  // Node tests can import this transport without loading the Electron
+  // executable as a CommonJS module.
   const { net } = await import("electron");
   return new Promise((resolve, reject) => {
     let settled = false;
