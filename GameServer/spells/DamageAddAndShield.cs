@@ -103,6 +103,11 @@ namespace DOL.GS.Spells
 
         public abstract void Handle(AttackData attackData, double effectiveness);
 
+        public virtual double GetSortDamage(GameLiving attacker)
+        {
+            return Spell.Damage;
+        }
+
         public override void CalculateDamageVariance(GameLiving target, out double min, out double max)
         {
             min = 0.75;

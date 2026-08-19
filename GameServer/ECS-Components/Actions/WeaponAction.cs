@@ -604,7 +604,12 @@ namespace DOL.GS
 
             if (regularDamageAdds != null)
             {
-                regularDamageAdds.Sort(static (a, b) => b.SpellHandler.Spell.Damage.CompareTo(a.SpellHandler.Spell.Damage));
+                regularDamageAdds.Sort((a, b) =>
+                {
+                    double aDamage = a.Effectiveness * (a.SpellHandler as DamageAddSpellHandler).GetSortDamage(owner);
+                    double bDamage = b.Effectiveness * (b.SpellHandler as DamageAddSpellHandler).GetSortDamage(owner);
+                    return bDamage.CompareTo(aDamage);
+                });
                 int numRegularDmgAddsApplied = 0;
 
                 foreach (ECSGameSpellEffect damageAdd in regularDamageAdds)
