@@ -25,7 +25,7 @@ namespace DOL.GS.Commands
 {
     [Cmd(
         "&ofbolster",
-        ePrivLevel.Player,
+        ePrivLevel.GM,
         "Toggle Old Frontiers bolster (level 50) on or off.",
         "/ofbolster - Toggle OF bolster on/off",
         "/ofbolster on - Enable OF bolster",
@@ -37,6 +37,12 @@ namespace DOL.GS.Commands
 
         public void OnCommand(GameClient client, string[] args)
         {
+            if (client.Account == null || client.Account.PrivLevel < (uint)ePrivLevel.GM)
+            {
+                client.Out.SendMessage("You do not have permission to use this command.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
             BTPlayer player = client.Player as BTPlayer;
 
             if (player == null)
