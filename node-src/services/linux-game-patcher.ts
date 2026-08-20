@@ -652,6 +652,15 @@ export class LinuxGamePatcher {
           `Linux vehicle-removal branch at 0x${branchAddress.toString(16)} is unexpected.`,
         );
 
+      if (!branchRestored)
+        await this.memory.write(pid, branchAddress, LEGACY_BYPASS_BRANCH);
+      this.logger.info("Linux passenger collision-dismount patch applied", {
+        pid,
+        moduleBase: region.start - region.fileOffset,
+        patched: !branchRestored,
+      });
+      return;
+
       const sampleAddresses = SAMPLE_OFFSET_VAS.map((value) =>
         linuxAddress(region, value),
       );

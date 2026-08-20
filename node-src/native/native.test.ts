@@ -252,29 +252,18 @@ test("nameplate patch validates original hook and writes cave before hook", () =
   assert.equal(fake.closeCount, 1);
 });
 
-test("siege vehicle patch keeps the removal check and adds a local collision tolerance", () => {
+test("siege vehicle patch bypasses the passenger collision dismount branch", () => {
   const fake = new FakeWin32();
   fake.memory.set(0x42f6aen, Buffer.from([0x75, 0x5c]));
-  fake.memory.set(0x42f66fn, Buffer.from([0xd8, 0x05, 0x24, 0x76, 0x96, 0x00]));
-  fake.memory.set(0x42f68dn, Buffer.from([0xd8, 0x05, 0x24, 0x76, 0x96, 0x00]));
-  const tolerance = Buffer.alloc(4);
-  tolerance.writeFloatLE(256);
-  fake.memory.set(0x967624n, tolerance);
-  fake.memory.set(0x465b71n, Buffer.from([0xd9, 0xee, 0x50, 0xd9, 0x5d, 0xfc]));
 
   const result = applySiegeVehiclePatch(fake, 42, 0x00400000n);
 
-  assert.equal(result.collisionToleranceInstalled, true);
-  assert.equal(fake.executableAllocationCount, 1);
-  assert.equal(result.sampleOffsetsRelaxed, 2);
+  assert.equal(result.patched, true);
   assert.equal(
-    fake.memory.get(0x42f6aen)?.equals(Buffer.from([0x75, 0x5c])),
+    fake.memory.get(0x42f6aen)?.equals(Buffer.from([0xeb, 0x5c])),
     true,
   );
-  assert.equal(fake.memory.get(0x42f66fn)?.equals(Buffer.alloc(6, 0x90)), true);
-  assert.equal(fake.memory.get(0x42f68dn)?.equals(Buffer.alloc(6, 0x90)), true);
-  assert.equal(fake.writes[0].address, fake.allocatedAddress);
-  assert.equal(fake.writes[1].address, 0x465b71n);
+  assert.equal(fake.writes[0].address, 0x42f6aen);
   assert.equal(fake.closeCount, 1);
 });
 

@@ -21,7 +21,7 @@ test("Linux module lookup selects the executable game1127.dll mapping", () => {
   assert.throws(() => findLinuxModuleBase("00400000-00401000 r-xp other"));
 });
 
-test("Linux siege patch restores the safety branch and installs a local tolerance cave", async () => {
+test("Linux siege patch bypasses the passenger collision dismount branch", async () => {
   const events: string[] = [];
   const writes: { address: number; bytes: Uint8Array }[] = [];
   const executableSize = 0x600000;
@@ -34,7 +34,7 @@ test("Linux siege patch restores the safety branch and installs a local toleranc
   const put = (virtualAddress: number, bytes: number[]) =>
     values.set(address(virtualAddress), Uint8Array.from(bytes));
 
-  put(0x0042f6ae, [0xeb, 0x5c]);
+  put(0x0042f6ae, [0x75, 0x5c]);
   put(0x0042f66f, [0xd8, 0x05, 0x24, 0x76, 0x96, 0x00]);
   put(0x0042f68d, [0xd8, 0x05, 0x24, 0x76, 0x96, 0x00]);
   put(0x00465b71, [0xd9, 0xee, 0x50, 0xd9, 0x5d, 0xfc]);
@@ -70,18 +70,25 @@ test("Linux siege patch restores the safety branch and installs a local toleranc
     startupPatchApplied: true,
   });
 
-  assert.deepEqual(values.get(address(0x0042f6ae)), Uint8Array.of(0x75, 0x5c));
+  assert.deepEqual(values.get(address(0x0042f6ae)), Uint8Array.of(0xeb, 0x5c));
   assert.deepEqual(
     values.get(address(0x0042f66f)),
-    new Uint8Array(6).fill(0x90),
+    Uint8Array.of(0xd8, 0x05, 0x24, 0x76, 0x96, 0x00),
   );
   assert.deepEqual(
     values.get(address(0x0042f68d)),
-    new Uint8Array(6).fill(0x90),
+    Uint8Array.of(0xd8, 0x05, 0x24, 0x76, 0x96, 0x00),
   );
-  assert.equal(values.get(address(0x00465b71))?.[0], 0xe9);
+  assert.deepEqual(
+    values.get(address(0x00465b71)),
+    Uint8Array.of(0xd9, 0xee, 0x50, 0xd9, 0x5d, 0xfc),
+  );
   assert.ok(
-    writes.some(({ address: writeAddress }) => writeAddress === BASE + 0x100),
+    writes.some(
+      ({ address: writeAddress, bytes }) =>
+        writeAddress === address(0x0042f6ae) &&
+        Buffer.from(bytes).equals(Buffer.from([0xeb, 0x5c])),
+    ),
   );
   assert.deepEqual(events, ["SIGSTOP", "SIGCONT", "SIGSTOP", "SIGCONT"]);
 });
