@@ -2,6 +2,7 @@ import "./../shared.css";
 import "react-toastify/dist/ReactToastify.css";
 import { useState } from "react";
 import { getCurrentWebviewWindow } from "../../runtime";
+import { isCompanionWindow } from "../../http/http";
 import { toast, ToastContainer } from "react-toastify";
 import BTUIWindow from "../components/BTUIWindow";
 import DAoCButton from "../components/DAoCButton";
@@ -29,7 +30,10 @@ function Feedback() {
   };
 
   const onWebsocketMessage = (wsMessage: any) => {
-    if (wsMessage.payload.Type === MessageType.ClientState) {
+    if (
+      wsMessage.payload.Type === MessageType.ClientState &&
+      !isCompanionWindow
+    ) {
       getCurrentWebviewWindow().destroy();
     }
   };

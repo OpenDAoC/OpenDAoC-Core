@@ -347,7 +347,6 @@ export function setCompanionWindowsAlwaysOnTop(enabled: boolean): void {
   const entries = [...companionWindows.entries()];
   const orderedEntries = [
     ...entries.filter(([label]) => label === "floatingui"),
-    ...entries.filter(([label]) => label === "tooltip-overlay"),
     ...entries.filter(
       ([label]) => label !== "floatingui" && label !== "tooltip-overlay",
     ),
@@ -379,7 +378,15 @@ export async function flushCompanionWindowStates(): Promise<void> {
 }
 
 export function hideCompanionWindows(): void {
-  for (const { window } of companionWindows.values()) {
-    if (!window.isDestroyed()) window.hide();
+  for (const [label, { window }] of companionWindows) {
+    if (window.isDestroyed()) continue;
+    // The active tooltip path is inline (or injected into CEF). Retire a
+    // tooltip BrowserWindow left over by an older renderer instead of hiding
+    // it and allowing a later presentation pass to raise it over real panels.
+    if (label === "tooltip-overlay") {
+      window.destroy();
+      continue;
+    }
+    window.hide();
   }
 }

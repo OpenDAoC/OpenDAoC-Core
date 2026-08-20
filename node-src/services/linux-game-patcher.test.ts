@@ -6,6 +6,7 @@ import {
   LinuxGamePatcher,
   type LinuxProcessMemory,
 } from "./linux-game-patcher.ts";
+import { buildNameplatePatchPlan } from "./nameplate.ts";
 
 const PID = 4242;
 const BASE = 0x100000;
@@ -82,7 +83,75 @@ test("Linux siege patch restores the safety branch and installs a local toleranc
   assert.ok(
     writes.some(({ address: writeAddress }) => writeAddress === BASE + 0x100),
   );
-  assert.deepEqual(events, ["SIGSTOP", "SIGCONT"]);
+  assert.deepEqual(events, ["SIGSTOP", "SIGCONT", "SIGSTOP", "SIGCONT"]);
+});
+
+test("Linux runtime patching covers camera, classic icons, and nameplates", async () => {
+  const base = 0x00400000;
+  const values = new Map<number, Uint8Array>();
+  const writes: { address: number; bytes: Uint8Array }[] = [];
+  const address = (virtualAddress: number) =>
+    base + virtualAddress - 0x00400000;
+  const put = (virtualAddress: number, bytes: number[]) =>
+    values.set(address(virtualAddress), Uint8Array.from(bytes));
+  const putFill = (virtualAddress: number, length: number) =>
+    put(virtualAddress, new Array(length).fill(0xcc));
+
+  put(0x004ac5e0, [0x00, 0x00, 0xfa, 0x43]);
+  putFill(0x005dfb05, 12);
+  put(0x004fb6f2, [0x57, 0x57, 0x8d, 0x45, 0xf0, 0x50]);
+  putFill(0x005dfb20, 13);
+  put(0x0055f4fb, [0x33, 0xc0, 0x50, 0x50, 0x89, 0x45, 0xe8]);
+  put(
+    0x00488ea1,
+    [
+      0xd9, 0x45, 0x28, 0x51, 0xd8, 0x0d, 0xac, 0x78, 0x96, 0x00, 0x51, 0xd9,
+      0x5c, 0x24, 0x04, 0xd9, 0x05, 0x84, 0x76, 0x96, 0x00, 0xd9, 0x1c, 0x24,
+      0x6a, 0x00, 0xe8, 0xeb, 0xb3, 0xfe, 0xff,
+    ],
+  );
+  put(0x0043850f, [0x74]);
+
+  const memory: LinuxProcessMemory = {
+    async signal() {},
+    async readMaps() {
+      return `${base.toString(16)}-1000000 r-xp 00000000 08:01 1 /games/game1127.dll`;
+    },
+    async read(_pid, readAddress, length) {
+      const value = values.get(readAddress);
+      if (!value || value.length < length)
+        throw new Error(
+          `unexpected read:${readAddress.toString(16)}:${length}`,
+        );
+      return value.slice(0, length);
+    },
+    async write(_pid, writeAddress, bytes) {
+      const copy = Uint8Array.from(bytes);
+      writes.push({ address: writeAddress, bytes: copy });
+      values.set(writeAddress, copy);
+    },
+  };
+
+  await new LinuxGamePatcher({ memory }).patchGame(4242, {
+    startupPatchApplied: true,
+    monsterRange: 2500,
+  });
+
+  assert.deepEqual(
+    values.get(address(0x004ac5e0)),
+    Uint8Array.of(0x00, 0x00, 0x7a, 0x44),
+  );
+  assert.ok(writes.some(({ address: value }) => value === address(0x005dfb05)));
+  assert.ok(writes.some(({ address: value }) => value === address(0x005dfb20)));
+  assert.ok(writes.some(({ address: value }) => value === address(0x00488ea1)));
+  assert.equal(
+    writes.filter(({ address: value }) =>
+      buildNameplatePatchPlan(2500).writes.some(
+        (write) => address(write.address) === value,
+      ),
+    ).length >= 2,
+    true,
+  );
 });
 
 test("Linux patching stops for encryption, always resumes, then applies offset patches", async () => {
@@ -158,4 +227,64 @@ test("Linux patch errors cannot leave the game suspended", async () => {
     postLoadTimeoutMs: 0,
   }).patchGame(PID, {});
   assert.deepEqual(signals, ["SIGSTOP", "SIGCONT"]);
+});
+
+test("Linux ptrace permission failures resume the game and log one actionable warning", async () => {
+  const signals: string[] = [];
+  const warnings: string[] = [];
+  const memory: LinuxProcessMemory = {
+    async signal(_pid, signal) {
+      signals.push(signal);
+    },
+    async readMaps() {
+      return "00400000-00600000 r-xp 00000000 08:01 1 /games/game1127.dll";
+    },
+    async read() {
+      throw Object.assign(new Error("permission denied"), { code: "EACCES" });
+    },
+    async write() {
+      throw new Error("unreachable");
+    },
+  };
+  const logger = {
+    debug() {},
+    info() {},
+    warn(message: string) {
+      warnings.push(message);
+    },
+    error() {
+      throw new Error("unexpected error log");
+    },
+  };
+
+  await new LinuxGamePatcher({ memory, logger, scanSize: 64 }).patchGame(
+    PID,
+    {},
+  );
+
+  assert.deepEqual(signals, ["SIGSTOP", "SIGCONT"]);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /ptrace_scope=0/);
+});
+
+test("Wine-side runtime patching skips the Linux /proc memory pass", async () => {
+  const memory: LinuxProcessMemory = {
+    async signal() {
+      throw new Error("unexpected Linux signal");
+    },
+    async readMaps() {
+      throw new Error("unexpected Linux maps read");
+    },
+    async read() {
+      throw new Error("unexpected Linux memory read");
+    },
+    async write() {
+      throw new Error("unexpected Linux memory write");
+    },
+  };
+
+  await new LinuxGamePatcher({ memory }).patchGame(PID, {
+    startupPatchApplied: true,
+    runtimePatchesApplied: true,
+  });
 });

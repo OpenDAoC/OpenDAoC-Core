@@ -3,6 +3,7 @@ import "./../components/tooltip.css";
 
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "../../runtime";
+import { isCompanionWindow } from "../../http/http";
 import BTUIWindow from "../components/BTUIWindow";
 import { useState, useMemo } from "react";
 import { MessageType } from "../../websockets/MessageType";
@@ -87,7 +88,10 @@ function DelveWindow() {
   const onWebsocketMessage = (message: any) => {
     if (message.payload.Type === MessageType.UpdateInventory) {
       console.log("[Del Win] Getting inventory!");
-    } else if (message.payload.Type == MessageType.ClientState) {
+    } else if (
+      message.payload.Type == MessageType.ClientState &&
+      !isCompanionWindow
+    ) {
       //close the window when client state changes
       getCurrentWebviewWindow().destroy();
     }

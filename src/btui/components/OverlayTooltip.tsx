@@ -8,12 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import Tooltip from "rc-tooltip";
-import { emit, getCurrentWebviewWindow, invoke } from "../../runtime";
-import {
-  isCefInGame,
-  isCompanionWindow,
-  isInExecutable,
-} from "../../http/http";
+import { isCefInGame, isCompanionWindow } from "../../http/http";
 import {
   getCefSurfaceGeometry,
   getGameScreenProjection,
@@ -99,12 +94,12 @@ export function TooltipContentView({
   );
 }
 
-// BTUI windows are sized exactly to their frame, so an in-window tooltip clips
-// at the window edge. Both native hosts instead draw tooltips in an overlay
+// CEF windows are sized exactly to their frame, so an in-window tooltip clips
+// The injected CEF host draws extended tooltips on a separate surface.
 // spanning the whole screen — a transparent, click-through Electron window, or
 // a CEF surface the bridge pins to the game viewport and never hit-tests — so a
-// tooltip is free to extend past the window it was hovered in. Created lazily
-// on first use.
+// The legacy wording in the following comments is kept only as compatibility
+// context for the old overlay route.
 let overlayRequested = false;
 
 // The CEF overlay surface is created on demand rather than preloaded with the
@@ -126,22 +121,11 @@ function ensureOverlayWindow() {
   }
   overlayRequested = true;
 
-  if (isCefInGame) {
-    if (!ensureCefOverlaySurface()) overlayRequested = false;
-    return;
-  }
-
-  invoke("open_webview_window", {
-    dto: { WindowName: "TooltipOverlay" },
-  }).catch((error) => {
-    console.error("[OverlayTooltip] failed to open overlay window", error);
-    overlayRequested = false;
-  });
+  if (!ensureCefOverlaySurface()) overlayRequested = false;
 }
 
-// Monotonic hover token shared by every trigger in this webview: any newer
-// enter/leave invalidates the async coordinate lookup of an older hover, so a
-// stale show can never resurrect a tooltip that was already hidden.
+// Shared hover generation lets every trigger invalidate the previous tooltip
+// immediately when the pointer leaves it.
 let hoverSequence = 0;
 
 interface Props {
@@ -170,17 +154,13 @@ export default function OverlayTooltip({
     return subscribeCefSurfaceGeometry(() => setHasCefGeometry(true));
   }, [hasCefGeometry]);
 
-  // The Electron companion tooltip is a full-screen click-through window. On
-  // hover it is raised above the interactive window, which makes Chromium's
-  // mouse hit testing flicker around small transparent surfaces such as the
-  // Mini Menu. Plain text hints do not need that extra window: use the native
-  // title tooltip for them in companion mode. Rich item/effect tooltips still
-  // use the overlay because they cannot fit inside their source window.
-  const useNativeCompanionTitle = isCompanionWindow && content.kind === "text";
+  // A full-screen Electron tooltip window sits above every companion panel and
+  // participates in desktop hit testing even when it is click-through. On
+  // hover that makes the cursor and target window oscillate between surfaces.
+  // Keep companion and launcher tooltips inside their own renderer; only the
+  // injected CEF host needs a separate screen-sized tooltip surface.
   const useOverlay =
-    !useNativeCompanionTitle &&
-    (isInExecutable() || (isCefInGame && hasCefGeometry)) &&
-    extra == null;
+    isCefInGame && hasCefGeometry && !isCompanionWindow && extra == null;
   const activeRef = useRef(false);
 
   useEffect(() => {
@@ -195,62 +175,31 @@ export default function OverlayTooltip({
     }
     activeRef.current = false;
     hoverSequence++;
-    if (isCefInGame) {
-      publishTooltip(null);
-      return;
-    }
-    void emit(TOOLTIP_HIDE_EVENT, {});
+    publishTooltip(null);
   };
 
-  const show = async (target: HTMLElement) => {
-    const token = ++hoverSequence;
+  const show = (target: HTMLElement) => {
+    hoverSequence++;
     activeRef.current = true;
     const rect = target.getBoundingClientRect();
 
-    if (isCefInGame) {
-      // The overlay draws at the game's own scale, so the trigger's rectangle
-      // is projected onto the screen here and nothing scales it again on the
-      // other side.
-      const projection = getGameScreenProjection();
-      if (!projection) {
-        return;
-      }
-      publishTooltip({
-        anchor: {
-          x: projection.originX + rect.left * projection.scaleX,
-          y: projection.originY + rect.top * projection.scaleY,
-          width: rect.width * projection.scaleX,
-          height: rect.height * projection.scaleY,
-        },
-        placement,
-        content,
-      });
+    // The overlay draws at the game's own scale, so the trigger's rectangle
+    // is projected onto the screen here and nothing scales it again on the
+    // other side.
+    const projection = getGameScreenProjection();
+    if (!projection) {
       return;
     }
-
-    try {
-      const currentWindow = getCurrentWebviewWindow();
-      const [position, scaleFactor] = await Promise.all([
-        currentWindow.outerPosition(),
-        currentWindow.scaleFactor(),
-      ]);
-      if (token !== hoverSequence) {
-        return;
-      }
-      const payload: TooltipShowPayload = {
-        anchor: {
-          x: position.x / scaleFactor + rect.left,
-          y: position.y / scaleFactor + rect.top,
-          width: rect.width,
-          height: rect.height,
-        },
-        placement,
-        content,
-      };
-      void emit(TOOLTIP_SHOW_EVENT, payload);
-    } catch (error) {
-      console.error("[OverlayTooltip] failed to emit tooltip", error);
-    }
+    publishTooltip({
+      anchor: {
+        x: projection.originX + rect.left * projection.scaleX,
+        y: projection.originY + rect.top * projection.scaleY,
+        width: rect.width * projection.scaleX,
+        height: rect.height * projection.scaleY,
+      },
+      placement,
+      content,
+    });
   };
 
   // Hide when this window is hidden mid-hover (mouseleave never fires when the
@@ -271,16 +220,10 @@ export default function OverlayTooltip({
     };
   }, [useOverlay]);
 
-  if (useNativeCompanionTitle) {
-    return cloneElement(children as ReactElement<any>, {
-      title: content.kind === "text" ? content.text : undefined,
-    });
-  }
-
   if (!useOverlay) {
     return (
       <Tooltip
-        overlayClassName="pop-in"
+        overlayClassName="pop-in pointer-events-none"
         destroyTooltipOnHide={true}
         placement={placement}
         trigger={["hover"]}

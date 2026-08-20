@@ -11,6 +11,7 @@ import {
 } from "./game-patches.ts";
 import { applyNameplatePatch } from "./nameplate-patch.ts";
 import { applyNameplateTablePatch } from "./nameplate-table-patch.ts";
+import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
 import type { Win32Api } from "./win32-types.ts";
 
 const FIXED_GAME_IMAGE_BASE = 0x00400000n;
@@ -166,6 +167,14 @@ export async function launchWindowsGameSuspended(
     // loader has not populated Toolhelp's module list yet. Client 1.127 is a
     // fixed-base 32-bit image, as required by the absolute startup patches.
     applyNameplateTablePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+    try {
+      applySiegeVehiclePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+    } catch (error) {
+      // Keep this optional runtime adjustment best-effort, like the Linux
+      // patcher, so a supported client can still launch if its collision
+      // state was changed by another tool.
+      console.warn("DAoC siege vehicle patch failed", error);
+    }
     if (request.monsterRange !== undefined)
       try {
         applyNameplatePatch(

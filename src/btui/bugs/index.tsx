@@ -3,6 +3,7 @@ import "./../components/tooltip.css";
 
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "../../runtime";
+import { isCompanionWindow } from "../../http/http";
 import BTUIWindow from "../components/BTUIWindow";
 import { useState, useEffect, ChangeEvent, useRef, CSSProperties } from "react";
 import { MessageType } from "../../websockets/MessageType";
@@ -218,7 +219,10 @@ function Bugs() {
   const onWebsocketMessage = (message: any) => {
     if (message.payload.Type === MessageType.UpdateInventory) {
       console.log("[Bugs] Getting inventory!");
-    } else if (message.payload.Type == MessageType.ClientState) {
+    } else if (
+      message.payload.Type == MessageType.ClientState &&
+      !isCompanionWindow
+    ) {
       //close the window when client state changes
       getCurrentWebviewWindow().destroy();
     }

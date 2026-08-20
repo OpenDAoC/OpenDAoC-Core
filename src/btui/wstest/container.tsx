@@ -17,7 +17,7 @@ import { useListen } from "../../hooks/useListen";
 import Enhance from "../enhance";
 import { useLocalStorage } from "@uidotdev/usehooks";
 import { websocketService } from "../../services/websocketService";
-import { isTauri } from "../../http/http";
+import { isCompanionWindow, isTauri } from "../../http/http";
 import WSTest from ".";
 
 function WSTestContainer() {
@@ -76,7 +76,7 @@ function WSTestContainer() {
       `[Craft Cont] Workaround received new message ${MessageType}`,
       message,
     );
-    if (message.Type == MessageType.ClientState) {
+    if (message.Type == MessageType.ClientState && !isCompanionWindow) {
       //close the window when client state changes
       getCurrentWebviewWindow().destroy();
     } else if (message.Type == MessageType.PlayerInfo) {

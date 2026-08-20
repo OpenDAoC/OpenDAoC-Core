@@ -24,6 +24,7 @@ import {
   ChatLogWatcher,
   ClientBootstrapInstaller,
   ClientOperations,
+  LinuxGamePatcher,
   getClientVersion,
   PowerShellFileVersionAdapter,
   type ClientOperationProgress,
@@ -43,6 +44,7 @@ export interface LauncherServiceContext {
   readonly state: RuntimeState;
   readonly processes: ProcessAdapter;
   readonly gameLauncher: GameLauncher;
+  readonly linuxGamePatcher?: LinuxGamePatcher;
   readonly platform: Platform;
   readonly environment: Environment;
   readonly zones: ZoneBoundsCache;
@@ -71,6 +73,10 @@ export async function createLauncherServiceContext(options: {
     environment,
   });
   const config = new ConfigStore(configFile);
+  const linuxGamePatcher =
+    platform === "linux"
+      ? new LinuxGamePatcher({ logger: options.logger })
+      : undefined;
   const clientBootstrap = options.resourcesRoot
     ? new ClientBootstrapInstaller(options.resourcesRoot)
     : undefined;
@@ -82,7 +88,9 @@ export async function createLauncherServiceContext(options: {
       platform,
       environment,
       logger: options.logger,
+      linuxGamePatcher,
     }),
+    linuxGamePatcher,
     platform,
     environment,
     zones: new ZoneBoundsCache(),
@@ -265,6 +273,19 @@ export function createLauncherServiceHandlers(
         context.state.daocPid = 0;
       });
       return { runner: result.runner, game: result.game };
+    },
+    patchLinuxGame: async (
+      pid: number,
+      patches: {
+        charPatch?: readonly string[];
+        buttonPatch?: readonly string[];
+        monsterRange?: number;
+      } = {},
+    ) => {
+      if (context.platform !== "linux" || !context.linuxGamePatcher)
+        throw new Error("Linux runtime patching is only supported on Linux.");
+      await context.linuxGamePatcher.patchGame(pid, patches);
+      return { pid };
     },
     requestCefWindow: (routePath: string, forceShow: boolean) => {
       if (!options.cef) throw new Error("CEF runtime is not configured.");

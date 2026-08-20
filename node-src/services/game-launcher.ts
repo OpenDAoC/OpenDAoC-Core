@@ -29,6 +29,7 @@ export interface DaocLaunchRequest {
   clipboardPasteEnabled?: boolean;
   charPatch?: readonly string[];
   buttonPatch?: readonly string[];
+  monsterRange?: number;
 }
 
 export interface LaunchResult {
@@ -179,6 +180,15 @@ export class GameLauncher {
                   : "0",
               }
             : {}),
+          // The Wine-side launcher applies runtime patches before resuming
+          // DAoC. This avoids Linux /proc/<pid>/mem restrictions such as
+          // kernel.yama.ptrace_scope=1 for normal automatic launches.
+          BT_LAUNCHER_MONSTER_RANGE:
+            request.monsterRange === undefined
+              ? ""
+              : String(request.monsterRange),
+          BT_LAUNCHER_CHAR_PATCHES: (request.charPatch ?? []).join(","),
+          BT_LAUNCHER_BUTTON_PATCHES: (request.buttonPatch ?? []).join(","),
         },
       };
 
@@ -283,14 +293,27 @@ export class GameLauncher {
         ? detectedGame.then(async (record) => {
             const patcher =
               this.options.linuxGamePatcher ?? new LinuxGamePatcher({ logger });
+            const runtimePatchesApplied = Boolean(
+              request.linuxLauncherHelper?.trim() &&
+                !request.customCommand?.trim(),
+            );
             await patcher.patchGame(record.pid, {
               charPatch: request.charPatch,
               buttonPatch: request.buttonPatch,
-              ...(request.linuxLauncherHelper?.trim() &&
-              !request.customCommand?.trim()
-                ? { startupPatchApplied: true }
+              ...(request.monsterRange === undefined
+                ? {}
+                : { monsterRange: request.monsterRange }),
+              ...(runtimePatchesApplied
+                ? {
+                    startupPatchApplied: true,
+                    runtimePatchesApplied: true,
+                  }
                 : {}),
             });
+            if (runtimePatchesApplied)
+              logger.info("Linux runtime patches applied by Wine launcher", {
+                pid: record.pid,
+              });
             return record;
           })
         : detectedGame;

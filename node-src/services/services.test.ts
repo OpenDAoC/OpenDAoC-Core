@@ -293,6 +293,7 @@ test("Linux game launch preserves custom-command env and patches the detected PI
         pid: number;
         charPatch?: readonly string[];
         buttonPatch?: readonly string[];
+        monsterRange?: number;
       }
     | undefined;
   const child = Object.assign(new EventTarget(), {
@@ -342,6 +343,7 @@ test("Linux game launch preserves custom-command env and patches the detected PI
     clipboardPasteEnabled: false,
     charPatch: ["0x10"],
     buttonPatch: ["0x20"],
+    monsterRange: 2500,
   });
 
   assert.equal(invocation?.command, "sh");
@@ -358,11 +360,13 @@ test("Linux game launch preserves custom-command env and patches the detected PI
     pid: 42,
     charPatch: ["0x10"],
     buttonPatch: ["0x20"],
+    monsterRange: 2500,
   });
 });
 
 test("Linux game launch reports an early Wine exit with stderr", async () => {
   const commands: Array<{ command: string; args: readonly string[] }> = [];
+  let launchEnvironment: NodeJS.ProcessEnv | undefined;
   const stderr = new PassThrough();
   const child = Object.assign(new EventEmitter(), {
     pid: 91,
@@ -386,7 +390,12 @@ test("Linux game launch reports an early Wine exit with stderr", async () => {
       commands.push({ command, args });
       return { stdout: "", stderr: "", exitCode: 0 };
     },
-    spawn() {
+    spawn(
+      _command: string,
+      _args: readonly string[],
+      options: { env?: NodeJS.ProcessEnv },
+    ) {
+      launchEnvironment = options.env;
       queueMicrotask(() => {
         stderr.write("wine: missing 32-bit runtime");
         child.exitCode = 53;
@@ -406,8 +415,14 @@ test("Linux game launch reports an early Wine exit with stderr", async () => {
     account: "account",
     password: "secret",
     linuxLauncherHelper: "/runtime/btui_game_launcher.exe",
+    charPatch: ["0x10"],
+    buttonPatch: ["0x20"],
+    monsterRange: 2500,
   });
   await assert.rejects(result.game, /exit code 53.*missing 32-bit runtime/);
+  assert.equal(launchEnvironment?.BT_LAUNCHER_MONSTER_RANGE, "2500");
+  assert.equal(launchEnvironment?.BT_LAUNCHER_CHAR_PATCHES, "0x10");
+  assert.equal(launchEnvironment?.BT_LAUNCHER_BUTTON_PATCHES, "0x20");
   assert.deepEqual(commands.slice(0, 2), [
     { command: "wineserver", args: ["-k"] },
     { command: "wineserver", args: ["-w"] },
@@ -697,7 +712,7 @@ test("CEF manifests and command specs retain the native host protocol", () => {
         },
         "linux-x64",
       ),
-    /CEF runtime 1\.0\.8 \(linux\/x64\).*targets linux-x64.*requires protocol 3 and registry 6; received protocol 3 and registry 5/,
+    /CEF runtime 1\.0\.8 \(linux\/x64\).*targets linux-x64.*requires protocol 3 and registry 6; received protocol 4 and registry 5/,
   );
 });
 

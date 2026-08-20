@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <iterator>
 #include <memory>
 #include <mutex>
@@ -93,6 +94,16 @@ constexpr std::uintptr_t kNameplateMonsterConstantVa = 0x005dfbecU;
 constexpr std::uintptr_t kNameplateCallTargetVa = 0x004742abU;
 constexpr std::uintptr_t kNameplateReturnVa = 0x00488ec0U;
 constexpr float kPlayerNameplateRange = 1200.0f;
+constexpr std::uint32_t kNameplateOldTableBase = 0x02090d30U;
+constexpr std::uint32_t kNameplateOldTableCount = 0x015eU;
+constexpr std::uint32_t kNameplateTableStride = 0x0334U;
+constexpr std::uint32_t kNameplateOldTableEnd =
+    kNameplateOldTableBase +
+    kNameplateOldTableCount * kNameplateTableStride;
+constexpr std::uint32_t kNameplateNewTableCount = 0x0400U;
+constexpr std::size_t kNameplateTableBytes =
+    static_cast<std::size_t>(kNameplateNewTableCount) *
+    kNameplateTableStride;
 
 using ResetFn = HRESULT(WINAPI*)(IDirect3DDevice9*, D3DPRESENT_PARAMETERS*);
 using EndSceneFn = HRESULT(WINAPI*)(IDirect3DDevice9*);
@@ -230,6 +241,7 @@ std::atomic_uint32_t g_pointer_window{};
 std::atomic_bool g_registry_failure_logged{};
 std::atomic_bool g_bridge_started{};
 std::uint32_t g_nameplate_request_sequence{};
+void* g_nameplate_table_allocation{};
 // BTUI positions are expressed in the same pixel coordinate space as the D3D
 // overlay. A DPI-virtualized Win32 client rect can be smaller than the actual
 // back buffer, which used to clamp windows before the visual bottom/right edge.
@@ -497,6 +509,125 @@ std::uintptr_t GameAddress(std::uintptr_t va)
     const HMODULE game = GetModuleHandleW(kGameModuleName);
     return game == nullptr ? 0U :
         reinterpret_cast<std::uintptr_t>(game) + va - kGameImageBase;
+}
+
+bool ReadGameDword(std::uintptr_t va, std::uint32_t* value)
+{
+    const std::uintptr_t address = GameAddress(va);
+    if (address == 0U || value == nullptr) return false;
+    SIZE_T bytes_read{};
+    return ReadProcessMemory(
+               GetCurrentProcess(), reinterpret_cast<void*>(address), value,
+               sizeof(*value), &bytes_read) &&
+        bytes_read == sizeof(*value);
+}
+
+bool WriteGameDword(std::uintptr_t va, std::uint32_t value)
+{
+    const std::uintptr_t address = GameAddress(va);
+    return address != 0U && WriteGameMemory(
+        reinterpret_cast<void*>(address), &value, sizeof(value));
+}
+
+bool EnsureNameplateTableCapacity()
+{
+    std::uint32_t current_count = 0U;
+    if (!ReadGameDword(0x004898a5U, &current_count)) return false;
+    if (current_count == kNameplateNewTableCount) return true;
+    if (current_count != kNameplateOldTableCount) return false;
+
+    const auto check = [&](std::initializer_list<std::uintptr_t> addresses,
+                           std::uint32_t expected) {
+        for (const std::uintptr_t address : addresses)
+        {
+            std::uint32_t current = 0U;
+            if (!ReadGameDword(address, &current) || current != expected)
+                return false;
+        }
+        return true;
+    };
+    if (!check({0x00489891U, 0x004898b2U, 0x00489967U, 0x004899a9U,
+                0x004899cfU, 0x004899f1U, 0x00489a12U, 0x00489a3aU,
+                0x00489ab0U, 0x00797499U, 0x0079a980U},
+               kNameplateOldTableBase) ||
+        !check({0x004897f8U, 0x004898c5U},
+               kNameplateOldTableBase + kNameplateTableStride) ||
+        !check({0x004897d7U},
+               kNameplateOldTableBase + kNameplateTableStride + 0x10U) ||
+        !check({0x00489920U},
+               kNameplateOldTableBase + 2U * kNameplateTableStride - 4U) ||
+        !check({0x00489816U, 0x004898d6U}, kNameplateOldTableEnd) ||
+        !check({0x004897eeU}, kNameplateOldTableEnd + 0x10U) ||
+        !check({0x00489949U}, kNameplateOldTableEnd + 0x330U) ||
+        !check({0x00489839U, 0x0048984dU, 0x00489861U, 0x00489875U,
+                0x00489a7cU, 0x00489a96U},
+               kNameplateOldTableBase + 0x28U) ||
+        !check({0x004898a5U, 0x00489957U, 0x0048999bU, 0x004899b9U,
+                0x004899dfU, 0x00489a04U, 0x00489a27U, 0x00489a6bU,
+                0x00489a88U, 0x0079748fU, 0x0079a976U},
+               kNameplateOldTableCount))
+        return false;
+
+    void* allocation = VirtualAlloc(
+        nullptr, kNameplateTableBytes, MEM_COMMIT | MEM_RESERVE,
+        PAGE_READWRITE);
+    if (allocation == nullptr) return false;
+    const auto table_base = reinterpret_cast<std::uintptr_t>(allocation);
+    if (table_base > 0xffffffffU ||
+        kNameplateTableBytes - 1U > 0xffffffffU - table_base)
+    {
+        VirtualFree(allocation, 0, MEM_RELEASE);
+        return false;
+    }
+
+    const auto new_table_base = static_cast<std::uint32_t>(table_base);
+    const auto new_table_end =
+        new_table_base + kNameplateNewTableCount * kNameplateTableStride;
+    struct DwordPatch
+    {
+        std::uintptr_t address;
+        std::uint32_t expected;
+        std::uint32_t replacement;
+    };
+    std::vector<DwordPatch> patches;
+    const auto add = [&](std::initializer_list<std::uintptr_t> addresses,
+                         std::uint32_t expected, std::uint32_t replacement) {
+        for (const std::uintptr_t address : addresses)
+            patches.push_back({address, expected, replacement});
+    };
+    add({0x00489891U, 0x004898b2U, 0x00489967U, 0x004899a9U, 0x004899cfU,
+         0x004899f1U, 0x00489a12U, 0x00489a3aU, 0x00489ab0U, 0x00797499U,
+         0x0079a980U},
+        kNameplateOldTableBase, new_table_base);
+    add({0x004897f8U, 0x004898c5U},
+        kNameplateOldTableBase + kNameplateTableStride,
+        new_table_base + kNameplateTableStride);
+    add({0x004897d7U},
+        kNameplateOldTableBase + kNameplateTableStride + 0x10U,
+        new_table_base + kNameplateTableStride + 0x10U);
+    add({0x00489920U},
+        kNameplateOldTableBase + 2U * kNameplateTableStride - 4U,
+        new_table_base + 2U * kNameplateTableStride - 4U);
+    add({0x00489816U, 0x004898d6U}, kNameplateOldTableEnd, new_table_end);
+    add({0x004897eeU}, kNameplateOldTableEnd + 0x10U,
+        new_table_end + 0x10U);
+    add({0x00489949U}, kNameplateOldTableEnd + 0x330U,
+        new_table_end + 0x330U);
+    add({0x00489839U, 0x0048984dU, 0x00489861U, 0x00489875U,
+         0x00489a7cU, 0x00489a96U},
+        kNameplateOldTableBase + 0x28U, new_table_base + 0x28U);
+    add({0x004898a5U, 0x00489957U, 0x0048999bU, 0x004899b9U,
+         0x004899dfU, 0x00489a04U, 0x00489a27U, 0x00489a6bU,
+         0x00489a88U, 0x0079748fU, 0x0079a976U},
+        kNameplateOldTableCount, kNameplateNewTableCount);
+
+    for (const DwordPatch& patch : patches)
+    {
+        if (!WriteGameDword(patch.address, patch.replacement))
+            return false;
+    }
+    g_nameplate_table_allocation = allocation;
+    return true;
 }
 
 bool GameIsForeground()
@@ -1537,7 +1668,8 @@ bool WindowHasResizeGrip(std::string_view key)
 {
     return !key.starts_with("overlay-") && key != "ezcompass" &&
         key != "floatingui" && key != "floatinguipositioneditor" &&
-        key != "window-settings";
+        key != "window-settings" && key != "positiveeffects" &&
+        key != "negativeeffects" && key != "menu" && key != "btmenu";
 }
 
 std::uint32_t DisplayWidth(const WindowRenderState& window)
@@ -3624,6 +3756,8 @@ DWORD WINAPI InitializeBridge(void*)
         if (GetModuleHandleW(kGameModuleName) != nullptr &&
             GetModuleHandleW(L"d3d9.dll") != nullptr)
         {
+            if (!EnsureNameplateTableCapacity())
+                DebugMessage(L"Could not expand the DAoC nameplate table.");
             if (!InstallBridgeKeyboardLabels())
                 DebugMessage(L"Could not install Blackthorn /keyboard labels.");
             else

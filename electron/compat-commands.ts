@@ -36,7 +36,7 @@ interface WindowDescriptor {
   title?: string;
   screenSized?: boolean;
   clickThrough?: boolean;
-  /** Paint the native companion surface transparent while keeping it interactive. */
+  /** Paint this companion surface transparent while keeping it interactive. */
   transparentSurface?: boolean;
   backgroundThrottling?: boolean;
 }
@@ -254,12 +254,14 @@ const descriptors: Record<string, WindowDescriptor> = {
     label: "ezcompass",
     width: 520,
     height: 59,
+    transparentSurface: true,
   },
   Compass: {
     route: "/btui/ezcompass",
     label: "ezcompass",
     width: 520,
     height: 59,
+    transparentSurface: true,
   },
   PatchNotes: {
     route: "/btui/patchnotes",
@@ -347,6 +349,7 @@ const permanentClickThroughWindows = new Set<number>();
 const floatingUiReadyWindows = new Set<number>();
 const pendingFloatingUiEvents: unknown[] = [];
 const MAX_PENDING_FLOATING_UI_EVENTS = 1000;
+let companionWindowTransition: Promise<void> = Promise.resolve();
 const nativeWindowControl =
   process.platform === "win32"
     ? new WindowsWindowControl(createKoffiWin32Api())
@@ -374,6 +377,15 @@ function moveCompanionTop(window: BrowserWindow): void {
   if (!isLinuxWaylandSession) window.moveTop();
 }
 
+function queueCompanionWindowTransition<T>(work: () => Promise<T>): Promise<T> {
+  const transition = companionWindowTransition.then(work, work);
+  companionWindowTransition = transition.then(
+    () => undefined,
+    () => undefined,
+  );
+  return transition;
+}
+
 function nativeWindowHandle(window: BrowserWindow): bigint | null {
   if (!nativeWindowControl || process.platform !== "win32") return null;
 
@@ -397,11 +409,6 @@ function waitForWindowClosed(window: BrowserWindow): Promise<void> {
   return new Promise((resolve) => {
     const finish = () => resolve();
     window.once("closed", finish);
-
-    // Handle a destroy that races with listener registration. In the normal
-    // case the `closed` event resolves the promise; this check makes the
-    // transition safe if Electron completed destruction between the two
-    // operations.
     if (window.isDestroyed()) finish();
   });
 }
@@ -496,6 +503,10 @@ function descriptorNameForLabel(label: string): string | undefined {
   )?.[0];
 }
 
+function isCompanionWindow(window: BrowserWindow): boolean {
+  return window.webContents.getURL().includes("btuiHost=companion");
+}
+
 function applyInteractiveTransparentShape(
   window: BrowserWindow,
   descriptor: WindowDescriptor,
@@ -513,8 +524,6 @@ function applyInteractiveTransparentShape(
     if (width > 0 && height > 0)
       window.setShape([{ x: 0, y: 0, width, height }]);
   } catch (error) {
-    // Shape is an optional Electron facility. The renderer/native input
-    // fallback still handles platforms where the compositor rejects it.
     console.warn(
       `[windows] failed to apply transparent hit shape for ${descriptor.label}`,
       error,
@@ -574,9 +583,16 @@ function restoreCompanionMouseInput(window: BrowserWindow): void {
     return;
   }
 
+  // Companion panels are ordinary desktop windows. They must stay focusable
+  // so Chromium receives a complete mouse press sequence; applying
+  // WS_EX_NOACTIVATE through setFocusable(false) leaves hover/mouse-up events
+  // visible while suppressing the mousedown that buttons and drag handles
+  // need. showInactive() controls the initial presentation without breaking
+  // later interaction.
+  window.setFocusable(true);
   window.setIgnoreMouseEvents(false);
   const hwnd = nativeWindowHandle(window);
-  if (hwnd !== null) nativeWindowControl?.makeMouseInteractive(hwnd);
+  if (hwnd !== null) nativeWindowControl?.makeInteractive(hwnd);
   mouseEnabled.set(window.webContents.id, true);
 }
 
@@ -615,31 +631,6 @@ function keepFloatingUiBelowCompanionWindows(
   }
 }
 
-function keepTooltipOverlayBelowCompanionWindows(
-  tooltipWindow: BrowserWindow,
-): void {
-  if (tooltipWindow.isDestroyed()) return;
-
-  setCompanionAlwaysOnTop(tooltipWindow, true);
-  moveCompanionTop(tooltipWindow);
-
-  // The tooltip surface is passive and click-through. It must stay above the
-  // game, but below every interactive companion surface. A later hover can
-  // raise this window after the initial companion ordering pass; reasserting
-  // the peer order here prevents it from covering the Mini Menu's hit region.
-  for (const candidate of getAllWindows()) {
-    if (
-      candidate === tooltipWindow ||
-      !candidate.isVisible() ||
-      getWindowLabel(candidate) === "launcher" ||
-      getWindowLabel(candidate) === "splashscreen"
-    )
-      continue;
-    setCompanionAlwaysOnTop(candidate, true);
-    moveCompanionTop(candidate);
-  }
-}
-
 function raiseCompanionWindowTopmost(window: BrowserWindow): void {
   // Keep z-order changes inside Electron. Synchronous Koffi/Win32 calls here
   // run on Electron's main thread and can block Chromium while a companion
@@ -647,13 +638,12 @@ function raiseCompanionWindowTopmost(window: BrowserWindow): void {
   setCompanionAlwaysOnTop(window, true);
   if (getWindowLabel(window) === "floatingui")
     keepFloatingUiBelowCompanionWindows(window);
-  else if (getWindowLabel(window) === "tooltip-overlay")
-    keepTooltipOverlayBelowCompanionWindows(window);
   else moveCompanionTop(window);
   enforcePermanentClickThrough(window);
 }
 
 export function showCompanionWindowInactive(window: BrowserWindow): void {
+  if (window.isMinimized()) window.restore();
   if (process.platform === "win32" || process.platform === "linux") {
     // showInactive preserves the game's focus on Linux/X11 as well as
     // Windows. Electron cannot provide that operation on native Wayland, so
@@ -760,10 +750,9 @@ async function openWebview(args: Args): Promise<void> {
     x: bounds.x,
     y: bounds.y,
     show: false,
-    // Normal companion panels paint a complete rectangular surface. Keeping
-    // them opaque avoids compositor seams around transformed BTUI content.
-    // A few HUD surfaces intentionally opt into native transparency while
-    // remaining interactive; click-through surfaces are transparent as well.
+    // Normal companion panels paint a complete rectangular surface. Custom HUD
+    // panels opt into native transparency; click-through surfaces are
+    // transparent as well.
     transparent:
       (process.platform === "win32" || process.platform === "linux") &&
       Boolean(descriptor.clickThrough || descriptor.transparentSurface),
@@ -825,7 +814,10 @@ async function openWebview(args: Args): Promise<void> {
   // first companion surface; the host listener is also the fallback for
   // routes such as the transparent tooltip surface that have no BTUIWindow.
   window.once("ready-to-show", () => {
-    if (!window.isDestroyed()) showCompanionWindowInactive(window);
+    if (!window.isDestroyed()) {
+      showCompanionWindowInactive(window);
+      notifyCompanionWindowShown(window);
+    }
   });
   window.webContents.once("did-finish-load", () =>
     sendWindowData(window, descriptor, requestedName, extra),
@@ -871,66 +863,74 @@ export function registerCompatibilityCommands(): void {
       notifyCompanionWindowShown(window);
     } else return openWebview({ dto: { WindowName: name } });
   });
-  registerCommand("hide_companion_windows", async () => {
-    // Persist the latest desktop geometry before replacing interactive
-    // BrowserWindows during the region transition.
-    await flushCompanionWindowStates();
+  registerCommand("hide_companion_windows", () =>
+    queueCompanionWindowTransition(async () => {
+      // Persist the latest desktop geometry before replacing interactive
+      // BrowserWindows during the region transition.
+      await flushCompanionWindowStates();
 
-    const hidden: string[] = [];
-    const closingWindows: Promise<void>[] = [];
-    for (const window of getAllWindows()) {
-      const label = getWindowLabel(window);
-      if (label === "floatingui") pendingFloatingUiEvents.splice(0);
-      if (
-        label === "launcher" ||
-        label === "splashscreen" ||
-        !window.isVisible()
-      )
-        continue;
-      hidden.push(label);
-      sendRuntimeEvent("btui-window-hidden", { label }, label);
-      // Electron 22 can leave a reused frameless BrowserWindow with a live
-      // renderer but dead mouse dispatch after hide/show. Passive overlays do
-      // not need DOM input, so only interactive panels are recreated later.
-      if (permanentClickThroughWindows.has(window.id)) window.hide();
-      else {
-        closingWindows.push(waitForWindowClosed(window));
-        window.destroy();
+      const hidden: string[] = [];
+      const closingWindows: Promise<void>[] = [];
+      for (const window of getAllWindows()) {
+        const label = getWindowLabel(window);
+        if (label === "floatingui") pendingFloatingUiEvents.splice(0);
+        if (
+          label === "launcher" ||
+          label === "splashscreen" ||
+          !window.isVisible()
+        )
+          continue;
+        // Companion no longer creates tooltip overlays, and an old one must not
+        // be resurrected as a full-screen click-through surface on relogin.
+        if (label === "tooltip-overlay") {
+          closingWindows.push(waitForWindowClosed(window));
+          window.destroy();
+          continue;
+        }
+        hidden.push(label);
+        sendRuntimeEvent("btui-window-hidden", { label }, label);
+        // Electron 22 can leave a reused frameless BrowserWindow with a live
+        // renderer but dead mouse dispatch after hide/show. Passive overlays do
+        // not need DOM input, so only interactive panels are recreated later.
+        if (permanentClickThroughWindows.has(window.id)) window.hide();
+        else {
+          closingWindows.push(waitForWindowClosed(window));
+          window.destroy();
+        }
       }
-    }
-    // `destroy()` starts an asynchronous BrowserWindow teardown. Do not let
-    // the login transition restore these labels until Electron has removed
-    // the old native windows; otherwise the restore path can reuse a closing
-    // renderer and lose both input handling and saved geometry restoration.
-    await Promise.all(closingWindows);
-    return hidden;
-  });
-  registerCommand("show_companion_windows", async (args) => {
-    if (!Array.isArray(args.labels))
-      throw new TypeError("labels must be an array");
+      await Promise.all(closingWindows);
+      return hidden;
+    }),
+  );
+  registerCommand("show_companion_windows", (args) =>
+    queueCompanionWindowTransition(async () => {
+      if (!Array.isArray(args.labels))
+        throw new TypeError("labels must be an array");
 
-    for (const value of args.labels) {
-      if (typeof value !== "string")
-        throw new TypeError("labels must contain only strings");
-      const label = value.toLowerCase();
-      const window = getWindow(label);
-      if (window) {
-        showCompanionWindowInactive(window);
-        notifyCompanionWindowShown(window);
-        continue;
-      }
+      for (const value of args.labels) {
+        if (typeof value !== "string")
+          throw new TypeError("labels must contain only strings");
+        const label = value.toLowerCase();
+        if (label === "tooltip-overlay") continue;
+        const window = getWindow(label);
+        if (window) {
+          showCompanionWindowInactive(window);
+          notifyCompanionWindowShown(window);
+          continue;
+        }
 
-      // Interactive panels destroyed during the transition are recreated from
-      // their descriptor. Their saved position and size are loaded by the
-      // normal companion-window creation path.
-      const requestedName = descriptorNameForLabel(label);
-      if (!requestedName) {
-        console.warn(`[BTUI] Cannot recreate companion window '${label}'`);
-        continue;
+        // Interactive panels destroyed during the transition are recreated from
+        // their descriptor. Their saved position and size are loaded by the
+        // normal companion-window creation path.
+        const requestedName = descriptorNameForLabel(label);
+        if (!requestedName) {
+          console.warn(`[BTUI] Cannot recreate companion window '${label}'`);
+          continue;
+        }
+        await openWebview({ dto: { WindowName: requestedName } });
       }
-      await openWebview({ dto: { WindowName: requestedName } });
-    }
-  });
+    }),
+  );
   registerCommand("hide_btui_window", (args) => {
     const label = stringArg(args, "label").toLowerCase();
     const window = getWindow(label);
@@ -1062,12 +1062,12 @@ export function registerCompatibilityCommands(): void {
   });
   registerCommand("apply_btui_noactivate", (_args, context) => {
     const window = senderWindow(context.senderId);
-    window.setFocusable(false);
-    // setFocusable() changes the native window style on Windows. Reapply the
-    // companion hit-test state afterwards so a transparent interactive HUD
-    // cannot inherit a stale click-through style from an earlier lifecycle.
-    if (window.webContents.getURL().includes("btuiHost=companion"))
+    if (isCompanionWindow(window)) {
       restoreCompanionMouseInput(window);
+      return;
+    }
+
+    window.setFocusable(false);
     enforcePermanentClickThrough(window);
     // Companion windows are already shown by the host's ready-to-show path.
     // Showing them again here re-enters the z-order path during initial
@@ -1082,6 +1082,11 @@ export function registerCompatibilityCommands(): void {
       throw new TypeError("focused must be a boolean");
     if (permanentClickThroughWindows.has(window.id)) {
       enforcePermanentClickThrough(window);
+      return;
+    }
+    if (isCompanionWindow(window)) {
+      restoreCompanionMouseInput(window);
+      if (args.focused) window.focus();
       return;
     }
     window.setFocusable(args.focused);
@@ -1116,6 +1121,16 @@ export function registerCompatibilityCommands(): void {
     const window = senderWindow(context.senderId);
     if (permanentClickThroughWindows.has(window.id)) {
       enforcePermanentClickThrough(window);
+      return;
+    }
+    if (isCompanionWindow(window)) {
+      if (args.enabled) restoreCompanionMouseInput(window);
+      else {
+        window.setIgnoreMouseEvents(true, { forward: true });
+        const hwnd = nativeWindowHandle(window);
+        if (hwnd !== null) nativeWindowControl?.applyClickThrough(hwnd);
+        mouseEnabled.set(context.senderId, false);
+      }
       return;
     }
     mouseEnabled.set(context.senderId, args.enabled);

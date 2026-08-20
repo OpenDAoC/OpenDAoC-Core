@@ -1,14 +1,123 @@
 import { open, readFile } from "node:fs/promises";
 import { findSignature, type BytePatch } from "./memory-patch.ts";
+import {
+  buildNameplatePatchPlan,
+  normalizeNameplateOptions,
+} from "./nameplate.ts";
 import type { Logger } from "./types.ts";
 import { silentLogger } from "./types.ts";
 
 const GAME_MODULE = "game1127.dll";
 const DEFAULT_SCAN_SIZE = 2 * 1024 * 1024;
 const IMAGE_BASE = 0x00400000;
+const CAMERA_DISTANCE_VA = 0x004ac5e0;
+const CAMERA_DISTANCE_DEFAULT = Uint8Array.of(0x00, 0x00, 0xfa, 0x43);
+const CAMERA_DISTANCE_PATCHED = Uint8Array.of(0x00, 0x00, 0x7a, 0x44);
 const TRAINER_MOVE_CLOSE_BRANCH_OFFSET = 0x3850f;
 const TRAINER_MOVE_CLOSE_BRANCH_EXPECTED = 0x74;
 const TRAINER_MOVE_CLOSE_BRANCH_PATCHED = 0xeb;
+
+const CLASSIC_ICONS_PATCHES = [
+  {
+    virtualAddress: 0x005dfb05,
+    expected: Uint8Array.of(
+      0xcc,
+      0xcc,
+      0xcc,
+      0xcc,
+      0xcc,
+      0xcc,
+      0xcc,
+      0xcc,
+      0xcc,
+      0xcc,
+      0xcc,
+      0xcc,
+    ),
+    replacement: Uint8Array.of(
+      0x57,
+      0x6a,
+      0x01,
+      0x8d,
+      0x45,
+      0xf0,
+      0x50,
+      0xe9,
+      0xe7,
+      0xbb,
+      0xf1,
+      0xff,
+    ),
+    label: "Classic-icons runtime cave",
+  },
+  {
+    virtualAddress: 0x004fb6f2,
+    expected: Uint8Array.of(0x57, 0x57, 0x8d, 0x45, 0xf0, 0x50),
+    replacement: Uint8Array.of(0xe9, 0x0e, 0x44, 0x0e, 0x00, 0x90),
+    label: "Classic-icons runtime trampoline",
+  },
+  {
+    virtualAddress: 0x005dfb20,
+    expected: new Uint8Array(13).fill(0xcc),
+    replacement: Uint8Array.of(
+      0x33,
+      0xc0,
+      0x50,
+      0x6a,
+      0x01,
+      0x89,
+      0x45,
+      0xe8,
+      0xe9,
+      0xd5,
+      0xf9,
+      0xf7,
+      0xff,
+    ),
+    label: "Classic-icons options cave",
+  },
+  {
+    virtualAddress: 0x0055f4fb,
+    expected: Uint8Array.of(0x33, 0xc0, 0x50, 0x50, 0x89, 0x45, 0xe8),
+    replacement: Uint8Array.of(0xe9, 0x20, 0x06, 0x08, 0x00, 0x90, 0x90),
+    label: "Classic-icons options trampoline",
+  },
+] as const;
+
+const NAMEPLATE_HOOK_VA = 0x00488ea1;
+const NAMEPLATE_HOOK_ORIGINAL = Uint8Array.of(
+  0xd9,
+  0x45,
+  0x28,
+  0x51,
+  0xd8,
+  0x0d,
+  0xac,
+  0x78,
+  0x96,
+  0x00,
+  0x51,
+  0xd9,
+  0x5c,
+  0x24,
+  0x04,
+  0xd9,
+  0x05,
+  0x84,
+  0x76,
+  0x96,
+  0x00,
+  0xd9,
+  0x1c,
+  0x24,
+  0x6a,
+  0x00,
+  0xe8,
+  0xeb,
+  0xb3,
+  0xfe,
+  0xff,
+);
 
 const VEHICLE_REMOVAL_BRANCH_VA = 0x0042f6ae;
 const VEHICLE_REMOVAL_BRANCH = Uint8Array.of(0x75, 0x5c);
@@ -95,6 +204,12 @@ export interface LinuxModuleExecutableRegion {
   start: number;
   end: number;
   fileOffset: number;
+}
+
+export function isLinuxProcessMemoryAccessError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const code = (error as { code?: unknown }).code;
+  return code === "EACCES" || code === "EPERM";
 }
 
 function validatePid(pid: number): void {
@@ -234,6 +349,20 @@ function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
   );
 }
 
+interface LinuxRuntimeBytePatch {
+  virtualAddress: number;
+  expected: Uint8Array;
+  replacement: Uint8Array;
+  label: string;
+}
+
+function buildRuntimeBytePatch(
+  region: LinuxModuleExecutableRegion,
+  patch: LinuxRuntimeBytePatch,
+): LinuxRuntimeBytePatch & { address: number } {
+  return { ...patch, address: linuxAddress(region, patch.virtualAddress) };
+}
+
 function rel32(from: number, target: number, instructionLength = 5): number {
   const value = target - (from + instructionLength);
   if (value < -0x80000000 || value > 0x7fffffff)
@@ -330,6 +459,7 @@ export class LinuxGamePatcher {
   private readonly postLoadTimeoutMs: number;
   private readonly pollMs: number;
   private readonly delay: (ms: number) => Promise<void>;
+  private memoryAccessWarningPid: number | undefined;
 
   constructor(
     options: {
@@ -356,12 +486,15 @@ export class LinuxGamePatcher {
     patches: {
       charPatch?: readonly string[];
       buttonPatch?: readonly string[];
+      monsterRange?: number;
       startupPatchApplied?: boolean;
+      runtimePatchesApplied?: boolean;
     },
   ): Promise<void> {
     validatePid(pid);
     if (!patches.startupPatchApplied) {
       let stopped = false;
+      let memoryAccessDenied = false;
       try {
         await this.memory.signal(pid, "SIGSTOP");
         stopped = true;
@@ -369,22 +502,136 @@ export class LinuxGamePatcher {
           await this.applyDisableEncryption(pid);
         } catch (error) {
           // Legacy behavior treats this compatibility patch as best-effort.
-          this.logger.error("DisableEncryption patch failed", error);
+          this.reportPatchFailure("DisableEncryption patch failed", pid, error);
+          memoryAccessDenied = isLinuxProcessMemoryAccessError(error);
         }
       } finally {
         if (stopped) await this.memory.signal(pid, "SIGCONT");
       }
+      if (memoryAccessDenied) return;
     }
+
+    // The bundled Wine-side launcher can apply the complete runtime set while
+    // DAoC is still suspended. That path avoids Linux /proc/<pid>/mem and is
+    // required on systems where Yama blocks Electron from tracing Wine.
+    if (patches.runtimePatchesApplied) return;
 
     try {
       await this.applyPostLaunchPatches(
         pid,
         patches.charPatch ?? [],
         patches.buttonPatch ?? [],
+        patches.monsterRange,
       );
     } catch (error) {
       // Match the launcher behavior: a patch mismatch must not terminate the game.
-      this.logger.error("Post-launch DAoC patches failed", error);
+      this.reportPatchFailure("Post-launch DAoC patches failed", pid, error);
+    }
+  }
+
+  private reportPatchFailure(label: string, pid: number, error: unknown): void {
+    if (isLinuxProcessMemoryAccessError(error)) {
+      if (this.memoryAccessWarningPid === pid) return;
+      this.memoryAccessWarningPid = pid;
+      this.logger.warn(
+        "Linux runtime patches are blocked by process-memory permissions; set kernel.yama.ptrace_scope=0 or use an allowed Wine-side launcher",
+        { pid, error },
+      );
+      return;
+    }
+    this.logger.error(label, error);
+  }
+
+  private async applyFixedRuntimePatches(
+    pid: number,
+    region: LinuxModuleExecutableRegion,
+  ): Promise<void> {
+    const patches: Array<LinuxRuntimeBytePatch & { address: number }> = [
+      buildRuntimeBytePatch(region, {
+        virtualAddress: CAMERA_DISTANCE_VA,
+        expected: CAMERA_DISTANCE_DEFAULT,
+        replacement: CAMERA_DISTANCE_PATCHED,
+        label: "Normal camera distance",
+      }),
+      ...CLASSIC_ICONS_PATCHES.map((patch) =>
+        buildRuntimeBytePatch(region, patch),
+      ),
+    ];
+
+    let stopped = false;
+    try {
+      await this.memory.signal(pid, "SIGSTOP");
+      stopped = true;
+
+      const writes: Array<LinuxRuntimeBytePatch & { address: number }> = [];
+      for (const patch of patches) {
+        const current = await this.memory.read(
+          pid,
+          patch.address,
+          patch.expected.length,
+        );
+        if (sameBytes(current, patch.replacement)) continue;
+        if (!sameBytes(current, patch.expected))
+          throw new Error(
+            `${patch.label} at 0x${patch.address.toString(16)} is unexpected.`,
+          );
+        writes.push(patch);
+      }
+      for (const patch of writes)
+        await this.memory.write(pid, patch.address, patch.replacement);
+
+      this.logger.info("Linux fixed runtime patches applied", {
+        pid,
+        patchesWritten: writes.length,
+      });
+    } finally {
+      if (stopped) await this.memory.signal(pid, "SIGCONT");
+    }
+  }
+
+  private async applyNameplatePatch(
+    pid: number,
+    region: LinuxModuleExecutableRegion,
+    monsterRange: number,
+  ): Promise<void> {
+    const options = normalizeNameplateOptions(monsterRange);
+    const plan = buildNameplatePatchPlan(options.monsterRange);
+    const hookAddress = linuxAddress(region, NAMEPLATE_HOOK_VA);
+    const expectedPatchedHook = plan.writes.find(
+      (write) => write.address === NAMEPLATE_HOOK_VA,
+    )?.bytes;
+    if (!expectedPatchedHook)
+      throw new Error("Linux nameplate patch did not contain its hook write.");
+
+    let stopped = false;
+    try {
+      await this.memory.signal(pid, "SIGSTOP");
+      stopped = true;
+      const current = await this.memory.read(
+        pid,
+        hookAddress,
+        NAMEPLATE_HOOK_ORIGINAL.length,
+      );
+      if (
+        !sameBytes(current, NAMEPLATE_HOOK_ORIGINAL) &&
+        !sameBytes(current, expectedPatchedHook)
+      )
+        throw new Error(
+          `Linux nameplate hook at 0x${hookAddress.toString(16)} is unexpected.`,
+        );
+
+      for (const write of plan.writes)
+        await this.memory.write(
+          pid,
+          linuxAddress(region, write.address),
+          write.bytes,
+        );
+      this.logger.info("Linux nameplate distance patch applied", {
+        pid,
+        monsterRange: options.monsterRange,
+      });
+    } finally {
+      if (stopped) await this.memory.signal(pid, "SIGCONT");
     }
   }
 
@@ -507,16 +754,43 @@ export class LinuxGamePatcher {
     pid: number,
     charPatch: readonly string[],
     buttonPatch: readonly string[],
+    monsterRange?: number,
   ): Promise<void> {
     const region = await this.waitForModuleRegion(pid);
-    const base = region.start;
+    try {
+      await this.applyFixedRuntimePatches(pid, region);
+    } catch (error) {
+      // A mismatch in one fixed patch must not prevent the independent
+      // character-select or vehicle patches from being attempted.
+      this.reportPatchFailure("Linux fixed runtime patches failed", pid, error);
+      if (isLinuxProcessMemoryAccessError(error)) return;
+    }
     try {
       await this.applySiegeVehiclePatch(pid, region);
     } catch (error) {
       // The siege adjustment is independent of the other Linux patches.
-      this.logger.error("Linux siege vehicle collision patch failed", error);
+      this.reportPatchFailure(
+        "Linux siege vehicle collision patch failed",
+        pid,
+        error,
+      );
+      if (isLinuxProcessMemoryAccessError(error)) return;
     }
-    const trainerAddress = base + TRAINER_MOVE_CLOSE_BRANCH_OFFSET;
+    if (monsterRange !== undefined)
+      try {
+        await this.applyNameplatePatch(pid, region, monsterRange);
+      } catch (error) {
+        this.reportPatchFailure(
+          "Linux nameplate distance patch failed",
+          pid,
+          error,
+        );
+        if (isLinuxProcessMemoryAccessError(error)) return;
+      }
+    const trainerAddress = linuxAddress(
+      region,
+      IMAGE_BASE + TRAINER_MOVE_CLOSE_BRANCH_OFFSET,
+    );
     try {
       const current = await this.memory.read(pid, trainerAddress, 1);
       if (current[0] === TRAINER_MOVE_CLOSE_BRANCH_EXPECTED) {
@@ -530,24 +804,43 @@ export class LinuxGamePatcher {
           `Trainer move-close branch at 0x${trainerAddress.toString(16)} did not match expected 74 or patched EB.`,
         );
       }
+      this.logger.info("Linux trainer movement patch applied", {
+        pid,
+        alreadyPatched: current[0] === TRAINER_MOVE_CLOSE_BRANCH_PATCHED,
+      });
     } catch (error) {
       // The trainer tweak is independent of configured class-selection patches.
-      this.logger.error("Trainer window movement patch failed", error);
+      this.reportPatchFailure(
+        "Trainer window movement patch failed",
+        pid,
+        error,
+      );
+      if (isLinuxProcessMemoryAccessError(error)) return;
     }
 
-    for (const value of charPatch) {
-      await this.memory.write(
-        pid,
-        base + parsePatchOffset("select", value),
-        Uint8Array.of(0xc7, 0x45, 0xec, 0x00, 0x00, 0x00, 0x00),
-      );
-    }
-    for (const value of buttonPatch) {
-      await this.memory.write(
-        pid,
-        base + parsePatchOffset("button", value),
-        Uint8Array.of(0x6a, 0x5a),
-      );
+    try {
+      for (const value of charPatch) {
+        await this.memory.write(
+          pid,
+          linuxAddress(region, IMAGE_BASE + parsePatchOffset("select", value)),
+          Uint8Array.of(0xc7, 0x45, 0xec, 0x00, 0x00, 0x00, 0x00),
+        );
+      }
+      for (const value of buttonPatch) {
+        await this.memory.write(
+          pid,
+          linuxAddress(region, IMAGE_BASE + parsePatchOffset("button", value)),
+          Uint8Array.of(0x6a, 0x5a),
+        );
+      }
+      if (charPatch.length || buttonPatch.length)
+        this.logger.info("Linux character-select patches applied", {
+          pid,
+          charPatches: charPatch.length,
+          buttonPatches: buttonPatch.length,
+        });
+    } catch (error) {
+      this.reportPatchFailure("Post-launch DAoC patches failed", pid, error);
     }
   }
 

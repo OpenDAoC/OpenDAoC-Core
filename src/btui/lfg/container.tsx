@@ -6,6 +6,7 @@ import "react-toastify/dist/ReactToastify.css";
 import BTUIWindow from "../components/BTUIWindow";
 import { MessageType } from "../../websockets/MessageType";
 import { getCurrentWebviewWindow } from "../../runtime";
+import { isCompanionWindow } from "../../http/http";
 import { useEffect, useState } from "react";
 import { useListen } from "../../hooks/useListen";
 import { useLocalStorage } from "@uidotdev/usehooks";
@@ -37,7 +38,7 @@ function LFGContainer() {
       `[Craft Cont] Workaround received new message ${MessageType}`,
       message,
     );
-    if (message.Type == MessageType.ClientState) {
+    if (message.Type == MessageType.ClientState && !isCompanionWindow) {
       //close the window when client state changes
       getCurrentWebviewWindow().destroy();
     } else if (message.Type == MessageType.PlayerInfo) {

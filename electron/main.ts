@@ -729,6 +729,59 @@ async function registerServiceCommands(): Promise<void> {
       });
     }
   };
+  type LinuxRuntimePatchRequest = {
+    charPatch?: readonly string[];
+    buttonPatch?: readonly string[];
+    monsterRange?: number;
+  };
+  let pendingLinuxRuntimePatch: LinuxRuntimePatchRequest | undefined;
+  let linuxRuntimePatchQueue: Promise<void> = Promise.resolve();
+  const queueLinuxRuntimePatch = (
+    pid: number,
+    request: LinuxRuntimePatchRequest,
+  ): Promise<void> => {
+    const operation = linuxRuntimePatchQueue.then(
+      async () => {
+        await handlers.patchLinuxGame(pid, request);
+      },
+      async () => {
+        await handlers.patchLinuxGame(pid, request);
+      },
+    );
+    linuxRuntimePatchQueue = operation.then(
+      () => undefined,
+      () => undefined,
+    );
+    return operation;
+  };
+  const patchLinuxGameForActivity = async (
+    reason: string,
+    request: LinuxRuntimePatchRequest = pendingLinuxRuntimePatch ?? {},
+  ): Promise<void> => {
+    if (context.platform !== "linux") return;
+    const process = findDaocProcess(await context.processes.list());
+    if (!process) {
+      console.info("[LinuxPatch] no game1127.dll process found", { reason });
+      return;
+    }
+    await queueLinuxRuntimePatch(process.pid, request);
+    console.info("[LinuxPatch] runtime patch set applied", {
+      reason,
+      pid: process.pid,
+    });
+    if (pendingLinuxRuntimePatch === request)
+      pendingLinuxRuntimePatch = undefined;
+  };
+  stopLinuxRuntimePatchListener = onGameActivityChanged((activity) => {
+    if (
+      activity === "running" &&
+      context.platform === "linux" &&
+      !launcherManagedGame
+    )
+      void patchLinuxGameForActivity("external or manual Linux game").catch(
+        (error) => console.warn("[LinuxPatch] runtime patching failed", error),
+      );
+  });
   stopNameplatePatchListener = onGameActivityChanged((activity) => {
     if (activity === "running")
       void applyConfiguredNameplatePatch("game activity became running");
@@ -1021,10 +1074,8 @@ async function registerServiceCommands(): Promise<void> {
     const monsterRange =
       typeof args.monsterRange === "number" ? args.monsterRange : 1200;
     if (context.platform === "linux") {
-      if (!cefLifecycle)
-        throw new Error("BTUI lifecycle is unavailable for Linux nameplates.");
-      await cefLifecycle.requestNameplateRange(monsterRange);
-      return { status: "requested through BTUI bridge", monsterRange };
+      await queueLinuxRuntimePatch(await currentDaocPid(), { monsterRange });
+      return { status: "patched through Linux process memory", monsterRange };
     }
     return queueNameplatePatch(async () =>
       applyNameplatePatch(
@@ -1043,12 +1094,8 @@ async function registerServiceCommands(): Promise<void> {
       const config = await handlers.getConfig();
       const monsterRange = config.uiOptions.nameplateDistancePatch.monsterRange;
       if (context.platform === "linux") {
-        if (!cefLifecycle)
-          throw new Error(
-            "BTUI lifecycle is unavailable for Linux nameplates.",
-          );
-        await cefLifecycle.requestNameplateRange(monsterRange);
-        return { status: "requested through BTUI bridge", monsterRange };
+        await queueLinuxRuntimePatch(await currentDaocPid(), { monsterRange });
+        return { status: "patched through Linux process memory", monsterRange };
       }
       return queueNameplatePatch(async () =>
         applyNameplatePatch(
@@ -1121,6 +1168,21 @@ async function registerServiceCommands(): Promise<void> {
         ? Boolean(findDaocProcess(await context.processes.list()))
         : await handlers.isCamelotExeRunning();
     const config = await handlers.getConfig();
+    const linuxPatchRequest = {
+      charPatch: Array.isArray(args.charSelectCombos)
+        ? args.charSelectCombos.filter(
+            (value): value is string => typeof value === "string",
+          )
+        : [],
+      buttonPatch: Array.isArray(args.classButtons)
+        ? args.classButtons.filter(
+            (value): value is string => typeof value === "string",
+          )
+        : [],
+      monsterRange: config.uiOptions.nameplateDistancePatch.enabled
+        ? config.uiOptions.nameplateDistancePatch.monsterRange
+        : undefined,
+    };
     setBtuiPresentation(config.uiOptions.btuiPresentation);
     const useCefInGame = cefActive();
     if (useCefInGame) hideCompanionWindows();
@@ -1179,6 +1241,11 @@ async function registerServiceCommands(): Promise<void> {
           await launcherOwnedNameplatePid();
         }
       }
+      if (context.platform === "linux")
+        await patchLinuxGameForActivity(
+          "attached to already-running Linux game",
+          linuxPatchRequest,
+        );
       setManagedGameActivity(false);
       setGameActivity("running");
       await applyConfiguredNameplatePatch("attached to already-running game");
@@ -1277,6 +1344,14 @@ async function registerServiceCommands(): Promise<void> {
       context.platform === "linux" &&
       config.uiOptions.linuxGameLaunchMode === "manual"
     ) {
+      pendingLinuxRuntimePatch = linuxPatchRequest;
+      if (gameAlreadyRunning) {
+        await patchLinuxGameForActivity(
+          "attached to manually launched Linux game",
+          linuxPatchRequest,
+        );
+        setGameActivity("running");
+      }
       console.info(
         gameAlreadyRunning
           ? "[Game launch] manual Linux mode attached to running DAoC"
@@ -1304,9 +1379,7 @@ async function registerServiceCommands(): Promise<void> {
             character: values[4],
             realm: values[5],
             iconPath,
-            monsterRange: config.uiOptions.nameplateDistancePatch.enabled
-              ? config.uiOptions.nameplateDistancePatch.monsterRange
-              : undefined,
+            monsterRange: linuxPatchRequest.monsterRange,
             charSelectOffsets: Array.isArray(args.charSelectCombos)
               ? args.charSelectCombos
               : [],
@@ -1366,16 +1439,9 @@ async function registerServiceCommands(): Promise<void> {
         password: values[3],
         character: values[4],
         realm: values[5],
-        charPatch: Array.isArray(args.charSelectCombos)
-          ? args.charSelectCombos.filter(
-              (value): value is string => typeof value === "string",
-            )
-          : [],
-        buttonPatch: Array.isArray(args.classButtons)
-          ? args.classButtons.filter(
-              (value): value is string => typeof value === "string",
-            )
-          : [],
+        charPatch: linuxPatchRequest.charPatch,
+        buttonPatch: linuxPatchRequest.buttonPatch,
+        monsterRange: linuxPatchRequest.monsterRange,
         customCommand: config.uiOptions.linuxGameCustomCommand,
         wineExecutable: config.uiOptions.linuxWineExecutable,
         winePrefix: config.uiOptions.linuxWinePrefix,
@@ -1635,6 +1701,7 @@ let stopLauncherVisibilityListener: (() => void) | undefined;
 let stopDiscordActivityListener: (() => void) | undefined;
 let stopRendererGameActivityListener: (() => void) | undefined;
 let stopCompanionDisplayListeners: (() => void) | undefined;
+let stopLinuxRuntimePatchListener: (() => void) | undefined;
 let launcherHiddenForGame = false;
 let launcherManagedGame = false;
 let wakeGameActivityMonitor: (() => void) | undefined;
@@ -1752,6 +1819,7 @@ void app
 app.on("before-quit", (event) => {
   appQuitRequested = true;
   stopGameActivityMonitor?.();
+  stopLinuxRuntimePatchListener?.();
   stopLauncherVisibilityListener?.();
   stopDiscordActivityListener?.();
   stopRendererGameActivityListener?.();
