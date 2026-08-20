@@ -57,6 +57,7 @@ namespace DOL.GS.Quests
         public override bool CheckQuestQualification(GameObject giver, GamePlayer player)
         {
             return base.CheckQuestQualification(giver, player)
+                && DailyQuestRotationManager.IsOfferable(template: this, player: player)
                 && RewardQuestTemplateRules.Check(ProgressType, giver, player);
         }
 

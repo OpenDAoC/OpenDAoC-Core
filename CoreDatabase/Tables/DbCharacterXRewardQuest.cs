@@ -35,6 +35,7 @@ namespace DOL.Database
         private short m_step;
         private short m_count;
         private string m_customPropertiesString;
+        private DateTime m_lastCompletedUtc;
 
         public DbCharacterXRewardQuest()
         {
@@ -131,6 +132,16 @@ namespace DOL.Database
                 Dirty = true;
                 m_customPropertiesString = value;
             }
+        }
+
+        /// <summary>
+        /// UTC instant this player last completed this quest. DateTime.MinValue when never completed.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public DateTime LastCompletedUtc
+        {
+            get { return m_lastCompletedUtc; }
+            set { m_lastCompletedUtc = value; Dirty = true; }
         }
     }
 }

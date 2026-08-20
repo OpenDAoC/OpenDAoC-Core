@@ -1150,9 +1150,7 @@ namespace DOL.GS
 			if (!DarknessFallsSealEnhancementService.TryGetSealCost(item, out string sealId, out int sealCost, out _))
 				return;
 
-			int sealCount = player?.Inventory?.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-				.Where(backpackItem => backpackItem != null && string.Equals(backpackItem.Id_nb, sealId, StringComparison.Ordinal))
-				.Sum(backpackItem => backpackItem.Count) ?? 0;
+			int sealCount = DarknessFallsSealEnhancementService.CountSeals(player, sealId);
 
 			response.DarknessFallsSealEnhancement = true;
 			response.CompletedMasterpieceBonus = DarknessFallsSealEnhancementService.CanApplyToCompletedMasterpiece(item);

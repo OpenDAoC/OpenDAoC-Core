@@ -6,6 +6,7 @@ using DOL.Events;
 using DOL.GS.API;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
+using DOL.GS.Services;
 using DOL.Language;
 using System;
 using System.Collections;
@@ -557,7 +558,7 @@ namespace DOL.GS
 		/// <param name="number">Number to be bought</param>
 		/// <param name="TradeItems"></param>
 		/// <returns>true if buying is allowed, false if buying should be prevented</returns>
-		public static void OnPlayerBuy(GamePlayer player, int item_slot, int number, MerchantTradeItems TradeItems)
+		public static void OnPlayerBuy(GamePlayer player, int item_slot, int number, MerchantTradeItems TradeItems, bool auditHousingPurchase = false)
 		{
 			//Get the template
 			int pagenumber = item_slot / MerchantTradeItems.MAX_ITEM_IN_TRADEWINDOWS;
@@ -607,6 +608,19 @@ namespace DOL.GS
 				if (!player.RemoveMoney(totalValue, message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow))
 				{
 					throw new Exception("Money amount changed while adding items.");
+				}
+
+				if (auditHousingPurchase)
+				{
+					AuditLogService.Record(player, AuditLogService.HousingItemBought, new
+					{
+						player = AuditLogService.SnapshotPlayer(player),
+						item = AuditLogService.SnapshotItem(item),
+						count = amountToBuy,
+						unitPrice = template.Price,
+						totalPrice = totalValue,
+						merchant = TradeItems.ItemsListID
+					});
 				}
 
 				BTPlayer btPlayer = player as BTPlayer;

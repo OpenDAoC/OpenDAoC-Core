@@ -244,6 +244,257 @@ namespace DOL.GS
         }
     }
 
+    [APIRoute(APIMethod.POST, "/group/lfg-invite-message", "Send a live LFG candidate a tell and a group invite")]
+    public class InviteGroupLfgCandidateWithMessage : InGameRouteHandler
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (c.Response.HasStarted)
+                return;
+
+            InviteGroupLfgCandidateWithMessageDto dto;
+            try
+            {
+                using var reader = new StreamReader(c.Request.Body);
+                string body = await reader.ReadToEndAsync();
+                dto = string.IsNullOrWhiteSpace(body)
+                    ? new InviteGroupLfgCandidateWithMessageDto()
+                    : JsonConvert.DeserializeObject<InviteGroupLfgCandidateWithMessageDto>(body) ?? new InviteGroupLfgCandidateWithMessageDto();
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[API] Failed to deserialize InviteGroupLfgCandidateWithMessageDto: {ex.Message}");
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Invalid request data"
+                });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (player, request, completionSource) = state;
+
+                try
+                {
+                    GroupInviteResult result = LiveGroupFinderService.Instance.InviteCandidate(
+                        player,
+                        request.characterId,
+                        request.message);
+
+                    completionSource.SetResult(result);
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"[API] Error inviting group LFG candidate with message: {ex.Message}", ex);
+                    completionSource.SetResult(new
+                    {
+                        success = false,
+                        error = "An error occurred while sending the invite"
+                    });
+                }
+            }, (player: Player, request: dto, completionSource));
+
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/group/join-request", "Ask a group leader for an invite with a tell")]
+    public class RequestToJoinGroup : InGameRouteHandler
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (c.Response.HasStarted)
+                return;
+
+            RequestToJoinGroupDto dto;
+            try
+            {
+                using var reader = new StreamReader(c.Request.Body);
+                string body = await reader.ReadToEndAsync();
+                dto = string.IsNullOrWhiteSpace(body)
+                    ? new RequestToJoinGroupDto()
+                    : JsonConvert.DeserializeObject<RequestToJoinGroupDto>(body) ?? new RequestToJoinGroupDto();
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[API] Failed to deserialize RequestToJoinGroupDto: {ex.Message}");
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Invalid request data"
+                });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (player, request, completionSource) = state;
+
+                try
+                {
+                    GroupJoinRequestResult result = LiveGroupFinderService.Instance.RequestToJoinGroup(
+                        player,
+                        request.leaderCharacterId,
+                        request.message);
+
+                    completionSource.SetResult(result);
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"[API] Error sending group join request: {ex.Message}", ex);
+                    completionSource.SetResult(new
+                    {
+                        success = false,
+                        error = "An error occurred while sending the request"
+                    });
+                }
+            }, (player: Player, request: dto, completionSource));
+
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/group/join-request/decline", "Decline a pending request to join your group")]
+    public class DeclineGroupJoinRequest : InGameRouteHandler
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (c.Response.HasStarted)
+                return;
+
+            DeclineGroupJoinRequestDto dto;
+            try
+            {
+                using var reader = new StreamReader(c.Request.Body);
+                string body = await reader.ReadToEndAsync();
+                dto = string.IsNullOrWhiteSpace(body)
+                    ? new DeclineGroupJoinRequestDto()
+                    : JsonConvert.DeserializeObject<DeclineGroupJoinRequestDto>(body) ?? new DeclineGroupJoinRequestDto();
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[API] Failed to deserialize DeclineGroupJoinRequestDto: {ex.Message}");
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Invalid request data"
+                });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (player, request, completionSource) = state;
+
+                try
+                {
+                    GroupJoinRequestResult result = LiveGroupFinderService.Instance.DeclineJoinRequest(
+                        player,
+                        request.characterId);
+
+                    completionSource.SetResult(result);
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"[API] Error declining group join request: {ex.Message}", ex);
+                    completionSource.SetResult(new
+                    {
+                        success = false,
+                        error = "An error occurred while declining the request"
+                    });
+                }
+            }, (player: Player, request: dto, completionSource));
+
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
+        }
+    }
+
+    [APIRoute(APIMethod.POST, "/group/purpose", "Set the purpose shown with your live group")]
+    public class SetGroupPurpose : InGameRouteHandler
+    {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (c.Response.HasStarted)
+                return;
+
+            GroupPurposeDto dto;
+            try
+            {
+                using var reader = new StreamReader(c.Request.Body);
+                string body = await reader.ReadToEndAsync();
+                dto = string.IsNullOrWhiteSpace(body)
+                    ? new GroupPurposeDto()
+                    : JsonConvert.DeserializeObject<GroupPurposeDto>(body) ?? new GroupPurposeDto();
+            }
+            catch (Exception ex)
+            {
+                log.Error($"[API] Failed to deserialize GroupPurposeDto: {ex.Message}");
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Invalid request data"
+                });
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (accountName, player, request, completionSource) = state;
+
+                try
+                {
+                    GroupWindowDto result = LiveGroupFinderService.Instance.SetGroupPurpose(
+                        accountName,
+                        player,
+                        request.purpose);
+
+                    completionSource.SetResult(result);
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"[API] Error setting group purpose: {ex.Message}", ex);
+                    completionSource.SetResult(new
+                    {
+                        success = false,
+                        error = "An error occurred while setting the group purpose"
+                    });
+                }
+            }, (accountName: AccountName, player: Player, request: dto, completionSource));
+
+            await c.Response.WriteAsJsonAsync(await completionSource.Task);
+            taskCompletionSource.SetResult();
+        }
+    }
+
     [APIRoute(APIMethod.POST, "/group/visibility", "Set whether your live group is visible to LFG players")]
     public class SetGroupVisibility : InGameRouteHandler
     {
@@ -282,6 +533,28 @@ namespace DOL.GS
     public class InviteGroupLfgCandidateDto
     {
         public string characterId { get; set; }
+    }
+
+    public class InviteGroupLfgCandidateWithMessageDto
+    {
+        public string characterId { get; set; }
+        public string message { get; set; }
+    }
+
+    public class RequestToJoinGroupDto
+    {
+        public string leaderCharacterId { get; set; }
+        public string message { get; set; }
+    }
+
+    public class DeclineGroupJoinRequestDto
+    {
+        public string characterId { get; set; }
+    }
+
+    public class GroupPurposeDto
+    {
+        public string purpose { get; set; }
     }
 
     public class GroupVisibilityDto

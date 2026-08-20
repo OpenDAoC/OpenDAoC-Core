@@ -135,6 +135,12 @@ namespace DOL.GS
 
         [StringValue("BtTaskLootToggled")]
         BtTaskLootToggled = 34,
+
+        [StringValue("CaptureScoutCamp")]
+        CaptureScoutCamp = 35,
+
+        [StringValue("CaptureKeep")]
+        CaptureKeep = 36,
     }
     public enum BTPlayerType : int
     {
@@ -711,6 +717,8 @@ namespace DOL.GS
             ResetGroupSizeCache();
 
             base.OnZoneChanged(oldZone, newZone);
+
+            HomelandProtection.ApplyTo(this, newZone);
 
             if (newZone?.IsDungeon == true)
             {

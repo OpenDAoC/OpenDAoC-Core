@@ -2312,7 +2312,8 @@ namespace DOL.GS.ServerRules
 
             void RewardBountyPoints()
             {
-                int bountyPoints = (int) (baseBpReward * damagePercent);
+                // Player kills grant 25% more bounty points than the base reward.
+                int bountyPoints = (int) (baseBpReward * damagePercent * 1.25);
                 bountyPoints += CalculateOutpostBonus();
 
                 if (bountyPoints > 0)
@@ -3058,8 +3059,8 @@ namespace DOL.GS.ServerRules
                 }
             }
 
-            if (items != null)
-                GameMerchant.OnPlayerBuy(player, slot, count, items);
+			if (items != null)
+				GameMerchant.OnPlayerBuy(player, slot, count, items, auditHousingPurchase: true);
         }
 
         /// <summary>

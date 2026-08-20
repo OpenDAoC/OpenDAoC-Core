@@ -487,9 +487,10 @@ namespace DOL.GS
                         Current = a.Current,
                         Max = a.Target,
                         IsActive = a.IsActive,
-                        IsComplete = a.Type == DQRQuestGoal.GoalType.InteractFinish || a.Current >= a.Target,
+                        IsComplete = a.Type == DQRQuestGoal.GoalType.InteractFinish || quest.IsGoalSatisfied(a),
                         StepText = a.BaseDescription,
                         StepDisplayText = a.BTUIStepDescription ?? a.Description ?? a.BaseDescription ?? string.Empty,
+                        GoalGroup = a.GoalGroup,
                     }).ToList();
 
                     List<BTUIMapMarker> questMarkers = BTUIQuest.BuildQuestMarkers(quest);

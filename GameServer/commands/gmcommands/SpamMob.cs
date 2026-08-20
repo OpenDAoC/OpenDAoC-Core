@@ -321,7 +321,6 @@ namespace DOL.GS.SpamMob
                 case eSpellType.SpecArmorFactorBuff:
                 case eSpellType.BodyResistBuff:
                 case eSpellType.BodySpiritEnergyBuff:
-                case eSpellType.Buff:
                 case eSpellType.CelerityBuff:
                 case eSpellType.ColdResistBuff:
                 case eSpellType.CombatSpeedBuff:
@@ -410,9 +409,6 @@ namespace DOL.GS.SpamMob
                         Body.TargetObject = Body.ControlledBrain.Body;
                         break;
                     }
-                    break;
-                case eSpellType.Summon:
-                    Body.TargetObject = Body;
                     break;
                 case eSpellType.SummonMinion:
                     //If the list is null, lets make sure it gets initialized!

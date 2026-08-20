@@ -60,6 +60,7 @@ namespace DOL.GS.Quests
         // Properties extracted from DB objects
         private int m_id;
         private int m_goalIndex;
+        private int m_goalGroup;
         private GoalType m_type;
         private string m_targetObject;
         private string m_advanceText;
@@ -87,8 +88,8 @@ namespace DOL.GS.Quests
         }
         public ushort TargetRegionID
         {
-            get;
-            set;
+            get { return m_targetRegionId; }
+            set { m_targetRegionId = value; }
         }
         public List<string> InteractInternalIDs
         {
@@ -108,7 +109,10 @@ namespace DOL.GS.Quests
             InteractFinish = 5,     // Interact with the target to finish the quest.
             InteractWhisper = 6,    // Whisper to the target to advance the goal. 
             InteractDeliver = 7,    // Deliver a dummy item to the target to advance the goal.
-                                    // unsupported Collect = 10,			// Player must give the target an item to advance the step	
+            KillNamed = 8,          // Kill a named mob to advance the goal, see NamedKillGoalRule for the extra qualifications.
+            CaptureScoutCamp = 9,   // Capture a scout camp to advance the goal.
+                                    // unsupported Collect = 10,			// Player must give the target an item to advance the step
+            CaptureKeep = 11,       // Capture a keep to advance the goal.
             Unknown = 255
         }
         /// <summary>
@@ -129,6 +133,7 @@ namespace DOL.GS.Quests
             // Extract properties from DB step
             if (dbStep != null)
             {
+                m_goalGroup = dbStep.GoalGroup;
                 m_advanceText = dbStep.AdvanceText;
                 m_collectionItemTemplate = dbStep.CollectItemTemplate;
                 m_targetText = dbStep.TargetText;
@@ -158,6 +163,7 @@ namespace DOL.GS.Quests
                 m_description = step.Description;
                 m_type = (DQRQuestGoal.GoalType)step.StepType;
                 m_goalIndex = step.Index;
+                m_goalGroup = step.GoalGroup;
                 m_targetObject = step.TargetName; 
                 m_advanceText = step.AdvanceText;
                 m_collectionItemTemplate = step.CollectItemTemplate;
@@ -203,6 +209,7 @@ namespace DOL.GS.Quests
             m_RequirementType = sourceGoal.m_RequirementType;
             m_id = sourceGoal.m_id;
             m_goalIndex = sourceGoal.m_goalIndex;
+            m_goalGroup = sourceGoal.m_goalGroup;
             m_type = sourceGoal.m_type;
             m_targetObject = sourceGoal.m_targetObject;
             m_advanceText = sourceGoal.m_advanceText;
@@ -445,6 +452,12 @@ namespace DOL.GS.Quests
         public int GoalIndex { get { return m_goalIndex; } set { m_goalIndex = value; } }
 
         /// <summary>
+        /// Alternative goal group. 0 = this goal is individually required.
+        /// Goals sharing a non-zero group are satisfied as a set when any one of them reaches its target.
+        /// </summary>
+        public int GoalGroup { get { return m_goalGroup; } set { m_goalGroup = value; } }
+
+        /// <summary>
         /// Target object for this goal.
         /// </summary>
         public string TargetObject { get { return m_targetObject; } }
@@ -485,7 +498,7 @@ namespace DOL.GS.Quests
         {
             get
             {
-                if (m_quest.QuestPlayer == null)
+                if (m_quest?.QuestPlayer == null)
                     return m_current;
                 String propertyValue = m_quest.GetDQCustomProperty(String.Format("step{0}Current", ID));
                 if (propertyValue == null)
@@ -497,7 +510,7 @@ namespace DOL.GS.Quests
             }
             set
             {
-                if (m_quest.QuestPlayer == null)
+                if (m_quest?.QuestPlayer == null)
                 {
                     m_current = value;
                 }

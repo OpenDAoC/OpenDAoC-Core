@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 
 namespace DOL.GS
 {
@@ -85,10 +86,22 @@ namespace DOL.GS
             return GetCache()?.OnAddItem(player, this, item) ?? false;
         }
 
-        public virtual bool OnRemoveItem(GamePlayer player, DbInventoryItem item, int previousSlot)
-        {
-            return GetCache()?.OnRemoveItem(player, this, item, previousSlot) ?? false;
-        }
+		public virtual bool OnRemoveItem(GamePlayer player, DbInventoryItem item, int previousSlot)
+		{
+			bool removed = GetCache()?.OnRemoveItem(player, this, item, previousSlot) ?? false;
+			if (removed)
+			{
+				AuditLogService.Record(player, AuditLogService.VaultItemWithdrawn, new
+				{
+					player = AuditLogService.SnapshotPlayer(player),
+					vault = Name,
+					vaultIndex = Index,
+					item = AuditLogService.SnapshotItem(item),
+					previousSlot
+				});
+			}
+			return removed;
+		}
 
         public virtual bool OnMoveItem(GamePlayer player, DbInventoryItem firstItem, int previousFirstSlot, DbInventoryItem secondItem, int previousSecondSlot)
         {
