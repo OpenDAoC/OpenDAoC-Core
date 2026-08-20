@@ -360,6 +360,7 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
   ];
   const calls: string[][] = [];
   let spawnedArgs: string[] = [];
+  let spawnAttempts = 0;
   let firstProbe = true;
   let heartbeat = 0;
   const hostStdout = new PassThrough();
@@ -393,6 +394,17 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
       return { stdout: "", stderr: "", exitCode: 0 };
     },
     spawn(command, args) {
+      spawnAttempts++;
+      if (spawnAttempts === 1) {
+        const rejected = new EventEmitter() as ChildProcess;
+        queueMicrotask(() =>
+          rejected.emit(
+            "error",
+            Object.assign(new Error("spawn UNKNOWN"), { code: "UNKNOWN" }),
+          ),
+        );
+        return rejected;
+      }
       spawnedArgs = [...args];
       records.push({
         pid: 100,
@@ -435,6 +447,7 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
   // left untouched; the bridge no longer discovers them implicitly.
   assert.equal((await stat(staleRegistry)).isFile(), true);
   assert.deepEqual(terminated, [99]);
+  assert.equal(spawnAttempts, 2);
   assert.equal(started.running, true);
   assert.deepEqual(
     spawnedArgs
