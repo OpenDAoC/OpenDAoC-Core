@@ -1496,6 +1496,26 @@ bool WindowOwnsItsScale(std::string_view key)
         key == "menu" || key == "btmenu";
 }
 
+/**
+ * A window whose opaque part moves around inside a frame that never changes
+ * size.
+ *
+ * Content bounds are normally established once and re-taken only when the frame
+ * is cut to a new size, since for an ordinary page the two go together. The
+ * effect grids are the exception: in game they are always their full extent,
+ * however few icons are in them, so an effect landing or running out changes
+ * what is drawn without changing the frame by a pixel. Held to that first scan,
+ * their bounds describe an icon count that has since gone - which is what left a
+ * centred grid centred on the number of effects the player entered the world
+ * with. These frames are small and repaint at most a few times a second, so
+ * rescanning one costs far less than the scroll frames the guard exists to
+ * spare.
+ */
+bool WindowContentBoundsVary(std::string_view key)
+{
+    return key == "positiveeffects" || key == "negativeeffects";
+}
+
 // Keep native hit-testing in sync with BTUIWindow's explicit
 // showResizeHandle={false} windows. These surfaces have their own interaction
 // model or are click-through, so their bottom-right pixels must remain regular
@@ -2607,9 +2627,11 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
     // so rescanning every pixel on every wheel frame needlessly competes with
     // the upload that actually presents the scroll. Recheck on the first
     // frame and after a resize; fixed-size pages retain the established bounds
-    // while they scroll.
+    // while they scroll, unless what they draw inside that frame is what moves
+    // - see WindowContentBoundsVary.
     if (!IsOverlayWindow(window) &&
-        (!window.content_bounds_initialized || frame_dimensions_changed))
+        (!window.content_bounds_initialized || frame_dimensions_changed ||
+            WindowContentBoundsVary(window.descriptor.key)))
     {
         std::uint32_t content_height = 0U;
         for (std::uint32_t row = frame.height;
