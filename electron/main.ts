@@ -297,7 +297,7 @@ function installIpc(): void {
           getWindowLabel(window) === "launcher" &&
           getGameActivity() === "running"
         )
-          hideLauncherForGame();
+          requestLauncherCloseAfterGame();
         else setTimeout(() => window.close(), 50);
         break;
       case "destroy":
@@ -1596,16 +1596,18 @@ function startGameActivityMonitor(): () => void {
   let timer: NodeJS.Timeout | undefined;
   let polling = false;
   const schedule = () => {
-    if (stopped || launcherManagedGame || timer) return;
-    // This is only a fallback for games started outside the launcher. A game
-    // started by the launcher is tracked by its process exit event instead.
+    if (stopped || timer) return;
+    // The native process handle is the primary lifecycle signal for a game
+    // started by the launcher. Keep this scan as a fallback as well: if that
+    // watcher is delayed or fails, stale "running" state must not leave the
+    // launcher hidden in the tray indefinitely.
     timer = setTimeout(() => {
       timer = undefined;
       void poll();
     }, 5_000);
   };
   const poll = async () => {
-    if (stopped || launcherManagedGame || polling) return;
+    if (stopped || polling) return;
     polling = true;
     try {
       const processes = await adapter.list();
@@ -1625,7 +1627,12 @@ function startGameActivityMonitor(): () => void {
     }
   };
   const wake = () => {
-    if (!stopped && !launcherManagedGame && !polling && !timer) void poll();
+    if (stopped || polling) return;
+    if (timer) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+    void poll();
   };
   wakeGameActivityMonitor = wake;
   void poll();
@@ -1703,12 +1710,11 @@ let stopRendererGameActivityListener: (() => void) | undefined;
 let stopCompanionDisplayListeners: (() => void) | undefined;
 let stopLinuxRuntimePatchListener: (() => void) | undefined;
 let launcherHiddenForGame = false;
-let launcherManagedGame = false;
+let launcherCloseRequested = false;
 let wakeGameActivityMonitor: (() => void) | undefined;
 let appQuitRequested = false;
 
 function setManagedGameActivity(active: boolean): void {
-  launcherManagedGame = active;
   if (!active) wakeGameActivityMonitor?.();
 }
 
@@ -1722,6 +1728,15 @@ function hideLauncherForGame(): void {
   launcher.hide();
 }
 
+function requestLauncherCloseAfterGame(): void {
+  launcherCloseRequested = true;
+  hideLauncherForGame();
+  // Reconcile immediately instead of waiting for the next scheduled scan.
+  // This covers the common race where DAoC exited just before the user clicked
+  // X but the process-exit promise has not updated gameActivity yet.
+  wakeGameActivityMonitor?.();
+}
+
 function showLauncherFromTray(): void {
   const launcher = getWindow("launcher");
   if (!launcher || launcher.isDestroyed()) return;
@@ -1731,6 +1746,7 @@ function showLauncherFromTray(): void {
   if (launcher.isMinimized()) launcher.restore();
   launcher.show();
   launcher.focus();
+  launcherCloseRequested = false;
 }
 
 function restoreLauncherAfterGame(): void {
@@ -1746,7 +1762,10 @@ function restoreLauncherAfterGame(): void {
 
 function updateLauncherVisibilityForGameActivity(activity: string): void {
   if (activity === "running") hideLauncherForGame();
-  else if (activity === "stopped") restoreLauncherAfterGame();
+  else if (activity === "stopped") {
+    if (launcherCloseRequested) app.quit();
+    else restoreLauncherAfterGame();
+  }
 }
 
 void app
@@ -1766,7 +1785,7 @@ void app
     launcher.on("close", (event) => {
       if (!appQuitRequested && getGameActivity() === "running") {
         event.preventDefault();
-        hideLauncherForGame();
+        requestLauncherCloseAfterGame();
       }
     });
     tray = createTray(launcherIconPath);
