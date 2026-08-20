@@ -38,6 +38,29 @@ test("production CEF runtime excludes client-distributed bridge tools", () => {
   assert.equal(requiredFiles.includes("btui_game_patcher.exe"), false);
 });
 
+test("CEF lifecycle shutdown tolerates a managed host that already exited", async () => {
+  const lifecycle = new CefLifecycle({
+    installer: {} as never,
+    processes: {} as never,
+    windows,
+    async terminate() {},
+  });
+  const child = Object.assign(new EventEmitter(), {
+    pid: 123,
+    exitCode: null as number | null,
+    kill() {
+      throw Object.assign(new Error("kill ESRCH"), { code: "ESRCH" });
+    },
+  }) as unknown as ChildProcess;
+  (
+    lifecycle as unknown as {
+      managedHost?: ChildProcess;
+    }
+  ).managedHost = child;
+
+  await assert.doesNotReject(lifecycle.shutdown());
+});
+
 const windows = {
   version: 1,
   windows: [

@@ -879,8 +879,19 @@ export class CefLifecycle {
     this.controller = undefined;
     this.injecting = false;
     this.bridgeReady = false;
-    if (this.managedHost?.pid && this.managedHost.exitCode === null)
-      this.managedHost.kill();
+    if (this.managedHost?.pid && this.managedHost.exitCode === null) {
+      try {
+        this.managedHost.kill();
+      } catch (error) {
+        // The process can exit after the exitCode check but before kill().
+        // Treat that race as an already-completed shutdown.
+        if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+        this.options.logger?.debug(
+          "[CEF lifecycle] managed host exited before shutdown signal",
+          { pid: this.managedHost.pid },
+        );
+      }
+    }
     this.managedHost = undefined;
     if (this.runtime) {
       for (const window of this.options.windows.windows) {
