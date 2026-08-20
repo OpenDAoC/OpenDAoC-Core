@@ -1048,7 +1048,7 @@ namespace DOL.GS.Quests
                             DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(reward.ItemTemplateID);
                             if (item != null)
                             {
-                                m_optionalRewards.Add(item);
+                                m_optionalRewards.Add(ResolveRewardTemplate(reward, item));
                             }
                             else
                             {
@@ -1075,7 +1075,7 @@ namespace DOL.GS.Quests
                             DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(reward.ItemTemplateID);
                             if (item != null)
                             {
-                                m_finalRewards.Add(item);
+                                m_finalRewards.Add(ResolveRewardTemplate(reward, item));
                             }
                             else
                             {
@@ -1578,6 +1578,45 @@ namespace DOL.GS.Quests
 
             return reward.QuestID == m_questID;
         }
+
+        /// <summary>
+        /// Resolves a reward row to the template that will be handed to the player.
+        ///
+        /// When the row asks for more than one item, the cached template is cloned and the copy's
+        /// PackSize is raised to that count. Everything downstream builds the inventory item from
+        /// PackSize while taking identity from Id_nb, so the player receives a real stack of the
+        /// original item rather than a look-alike with a different Id_nb.
+        /// </summary>
+        private DbItemTemplate ResolveRewardTemplate(DBRewardQuestReward reward, DbItemTemplate template)
+        {
+            if (template != null && reward.Count > 1 && template.MaxCount < reward.Count)
+            {
+                log.Error($"DataQuest [{m_questID}]: reward {reward.ItemTemplateID} asks for {reward.Count} but the template stacks to {template.MaxCount}. Granting a single item.");
+            }
+
+            return ApplyRewardCount(template, reward.Count);
+        }
+
+        /// <summary>
+        /// Returns the template to hand over for a reward asking for <paramref name="count"/> items.
+        /// A count of 0 or 1 leaves the template untouched, so the template's own PackSize still
+        /// applies. A count the template cannot stack to is refused rather than clamped, because a
+        /// stack above MaxCount is not a valid inventory item.
+        /// </summary>
+        public static DbItemTemplate ApplyRewardCount(DbItemTemplate template, int count)
+        {
+            if (template == null || count < 2 || template.MaxCount < count)
+            {
+                return template;
+            }
+
+            DbItemTemplate stacked = (DbItemTemplate)template.Clone();
+            stacked.PackSize = count;
+            stacked.AllowAdd = false;
+            stacked.AllowDelete = false;
+            return stacked;
+        }
+
         public static DbCharacterXRewardQuest GetCharacterQuest(GamePlayer player, RewardQuestBase baseQuest, bool create)
         {
             string dataQuestCode = NormalizeDataQuestCode(baseQuest);
@@ -2927,7 +2966,7 @@ namespace DOL.GS.Quests
                     if (RewardMoney > 0)
                     {
                         m_questPlayer.AddMoney(EMoneySource.QuestReward, RewardMoney);
-                        m_questPlayer.SendSystemMessage($"You are awarded {Money.GetString(RewardMoney)} ({RewardMoney} copper)!");
+                        m_questPlayer.SendSystemMessage($"You are awarded {Money.GetString(RewardMoney)}!");
                         InventoryLogging.LogInventoryAction("(QUEST;" + Name + ")", QuestPlayer, eInventoryActionType.Quest, RewardMoney);
                     }
                     if (m_rewardType != 0 && !string.IsNullOrEmpty(m_reward))
