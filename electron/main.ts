@@ -216,6 +216,7 @@ let stopCefRecoveryListener: (() => void) | undefined;
 let stopNameplatePatchListener: (() => void) | undefined;
 let shutdownComplete = false;
 let shutdownPromise: Promise<void> | undefined;
+const gracefulShutdownTimeoutMs = 5_000;
 const livePreflightControllers = new Map<number, AbortController>();
 const discordPresence = createDiscordPresenceService();
 let playerPositionMonitor: PlayerPositionMonitor | undefined;
@@ -1710,11 +1711,13 @@ let stopRendererGameActivityListener: (() => void) | undefined;
 let stopCompanionDisplayListeners: (() => void) | undefined;
 let stopLinuxRuntimePatchListener: (() => void) | undefined;
 let launcherHiddenForGame = false;
+let launcherManagedGame = false;
 let launcherCloseRequested = false;
 let wakeGameActivityMonitor: (() => void) | undefined;
 let appQuitRequested = false;
 
 function setManagedGameActivity(active: boolean): void {
+  launcherManagedGame = active;
   if (!active) wakeGameActivityMonitor?.();
 }
 
@@ -1874,7 +1877,8 @@ app.on("before-quit", (event) => {
   }
 
   event.preventDefault();
-  shutdownPromise ??= Promise.all([
+  if (shutdownPromise) return;
+  const gracefulShutdown = Promise.all([
     flushCompanionWindowStates().catch((error) =>
       console.warn("Companion window state flush failed", error),
     ),
@@ -1889,13 +1893,26 @@ app.on("before-quit", (event) => {
     cefUiServer
       ?.stop()
       .catch((error) => console.warn("CEF UI server shutdown failed", error)),
-    discordPresence.shutdown(),
-  ])
-    .then(() => undefined)
-    .finally(() => {
+    discordPresence
+      .shutdown()
+      .catch((error) => console.warn("Discord shutdown failed", error)),
+  ]).then(() => "complete" as const);
+  const shutdownTimeout = new Promise<"timeout">((resolve) =>
+    setTimeout(() => resolve("timeout"), gracefulShutdownTimeoutMs),
+  );
+  shutdownPromise = Promise.race([gracefulShutdown, shutdownTimeout]).then(
+    (result) => {
       shutdownComplete = true;
-      app.quit();
-    });
+      if (result === "timeout") {
+        console.warn(
+          `[Shutdown] graceful cleanup exceeded ${gracefulShutdownTimeoutMs}ms; forcing launcher exit`,
+        );
+        app.exit(0);
+      } else {
+        app.quit();
+      }
+    },
+  );
 });
 
 app.on("second-instance", () => {
