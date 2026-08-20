@@ -36,6 +36,9 @@ import {
   type WindowSettingsLink,
 } from "../runtime/windowSettingsSurface";
 import {
+  MAX_WINDOW_OPACITY,
+  MIN_WINDOW_OPACITY,
+  MIN_WINDOW_OPACITY_MOVING,
   WindowAnchorPicker,
   WindowOpacitySlider,
 } from "./windowSettingsControls";
@@ -52,8 +55,6 @@ const CORNER_HIT_AREA_SIZE = 25;
 // Minimum and maximum scale factors for resizing
 const MIN_SCALE = 0.5;
 const MAX_SCALE = 1.5;
-const MIN_OPACITY = 0.1;
-const MAX_OPACITY = 1;
 const WINDOW_SCALE_STORAGE_PREFIX = "btuiWindowScale";
 const WINDOW_RESIZE_DELTA_STORAGE_PREFIX = "btuiWindowResizeDelta";
 const DEFAULT_WEB_WINDOW_SCALE = 1.2;
@@ -111,8 +112,18 @@ const getWindowScaleStorageKey = (type: WindowType) =>
 const getWindowResizeDeltaStorageKey = (type: WindowType) =>
   `${WINDOW_RESIZE_DELTA_STORAGE_PREFIX}:${WindowType[type]}`;
 
+/**
+ * The bounds are the sliders' own, so what a control offers and what is drawn
+ * can never drift apart: a floor kept only here would silently hold a window at
+ * 10% while its slider read 0%.
+ */
 const clampWindowOpacity = (opacity: number) =>
-  Math.max(MIN_OPACITY, Math.min(MAX_OPACITY, opacity));
+  Math.max(MIN_WINDOW_OPACITY, Math.min(MAX_WINDOW_OPACITY, opacity));
+
+/** Fading while moving goes all the way to invisible, unlike the opacity a
+ *  window is left sitting at. */
+const clampMovingOpacity = (opacity: number) =>
+  Math.max(MIN_WINDOW_OPACITY_MOVING, Math.min(MAX_WINDOW_OPACITY, opacity));
 
 /** Opacity and the anchored corner are saved per window in config.json, so they
  *  read back the same in the launcher and in game — an in-game surface's own
@@ -467,7 +478,7 @@ export default function BTUIWindow({
   // is simply this override going away again.
   const activeWindowOpacity =
     fadesWhileMoving && isPlayerMoving
-      ? clampWindowOpacity(movingOpacity.opacity)
+      ? clampMovingOpacity(movingOpacity.opacity)
       : windowOpacity;
   const [savedWindowAnchors, updateWindowAnchors] = useWindowSettings(
     "windowAnchors",
@@ -1415,6 +1426,9 @@ export default function BTUIWindow({
     typeof style?.opacity === "number"
       ? Math.max(0, Math.min(1, style.opacity)) * activeWindowOpacity
       : activeWindowOpacity;
+  // Nothing is drawn, so nothing should answer the mouse: a window faded out
+  // entirely must not hover, drag or click where the player cannot see it.
+  const isFullyFaded = effectiveOpacity <= 0;
   // A scale(1) transform still forces Chromium to composite the entire BTUI
   // page as a transformed layer. That makes scrolling inside every window
   // look less direct in CEF OSR. Keep the transform only when it changes the
@@ -1477,6 +1491,7 @@ export default function BTUIWindow({
           // Only where opacity actually changes on its own: everywhere else a
           // transition would also catch the window being shown or hidden.
           transition: fadesWhileMoving ? "opacity 150ms linear" : undefined,
+          pointerEvents: isFullyFaded ? "none" : undefined,
           overflow: "hidden",
         }}
         onFocus={(_e) => {

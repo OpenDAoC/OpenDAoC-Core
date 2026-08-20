@@ -84,7 +84,7 @@ import {
 } from "../btui/movingOpacity";
 import {
   MAX_WINDOW_OPACITY,
-  MIN_WINDOW_OPACITY,
+  MIN_WINDOW_OPACITY_MOVING,
 } from "../btui/components/windowSettingsControls";
 import {
   publishPlayerSettingChange,
@@ -1214,11 +1214,11 @@ function MovingOpacityPanel() {
         title="Moving opacity"
         valueLabel={`${Math.round(movingOpacity.opacity * 100)}%`}
         description="How visible the windows above are while you move. Each window keeps its own opacity for when you stand still."
-        min={MIN_WINDOW_OPACITY}
+        min={MIN_WINDOW_OPACITY_MOVING}
         max={MAX_WINDOW_OPACITY}
         step={0.05}
         value={movingOpacity.opacity}
-        minLabel="10% · Nearly invisible"
+        minLabel="0% · Invisible"
         maxLabel="100% · No fade"
         onChange={(next) => updateMovingOpacity({ opacity: next })}
       />

@@ -9,6 +9,10 @@ import { errorReportingService } from "../../services/errorReportingService";
 import cefWindowManifest from "../../btui/runtime/cefWindowManifest.json";
 import { isCefOverlayWindowKey } from "../../btui/runtime/cefOverlaySurfaces";
 import { writeWindowExtraData } from "../../btui/windowExtraData";
+import {
+  COMPASS_ENABLED,
+  COMPASS_WINDOW_ALIASES,
+} from "../../btui/ezcompass/compassEnabled";
 
 type WindowRoute = {
   path: string;
@@ -144,7 +148,16 @@ function getWebRoute(windowName: string): WindowRoute | undefined {
  * key on. Scale and forceShow are window chrome rather than something to show,
  * so for these windows they do not count as a payload.
  */
-const TOGGLE_ON_REPEAT_WINDOWS = new Set(["EzCompass", "Compass"]);
+const TOGGLE_ON_REPEAT_WINDOWS = new Set<string>(COMPASS_WINDOW_ALIASES);
+
+/**
+ * A window request for a feature that is currently shelved, which is answered
+ * by doing nothing at all - including for a server command, which is the one
+ * caller the launcher cannot take the button away from.
+ */
+const isShelvedWindow = (windowName: string) =>
+  !COMPASS_ENABLED &&
+  (COMPASS_WINDOW_ALIASES as readonly string[]).includes(windowName);
 
 const WINDOW_CHROME_KEYS = new Set(["scale", "forceShow"]);
 
@@ -340,6 +353,13 @@ export const openWindow = async (
     `[${new Date().toISOString()}] openWindow Rust ${dto.WindowName}`,
     { extraData, options },
   );
+
+  if (isShelvedWindow(dto.WindowName)) {
+    console.info("[WindowHandler] ignoring request for a disabled window", {
+      windowName: dto.WindowName,
+    });
+    return;
+  }
 
   if (isCefInGame) {
     const cefWindow = getCefWindowRoute(dto.WindowName);
