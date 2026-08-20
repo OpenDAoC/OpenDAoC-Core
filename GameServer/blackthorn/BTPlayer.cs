@@ -718,6 +718,8 @@ namespace DOL.GS
 
             base.OnZoneChanged(oldZone, newZone);
 
+            HomelandProtection.ApplyTo(this, newZone);
+
             if (newZone?.IsDungeon == true)
             {
                 DiscoverArea.TryDiscoverDungeonZone(this, newZone, out _);
