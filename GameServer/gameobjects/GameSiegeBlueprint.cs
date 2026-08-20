@@ -7,6 +7,8 @@ namespace DOL.GS
 {
 	public class GameSiegeBlueprint : GameInventoryItem
 	{
+		private const int RAM_DOOR_PLACEMENT_DISTANCE = 500;
+
 		public byte SiegeLevel
 		{
 			get => (byte)Template.DPS_AF;
@@ -237,7 +239,7 @@ namespace DOL.GS
 			}
 
 			GameKeepDoor nearbyKeepDoor = siegeType == eObjectType.SiegeRam
-				? player.IsWithinRadius(ramDoor, WorldMgr.INTERACT_DISTANCE) ? ramDoor : null
+				? player.IsWithinRadius(ramDoor, RAM_DOOR_PLACEMENT_DISTANCE) ? ramDoor : null
 				: FindNearestKeepDoor(player);
 			Point3D placementPosition;
 
