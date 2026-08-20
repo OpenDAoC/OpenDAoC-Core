@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -704,8 +704,6 @@ namespace DOL.GS
 				}
 			}
 		}
-
-		public override bool IsUnderwater => (m_flags & eFlags.SWIMMING) is eFlags.SWIMMING || base.IsUnderwater;
 
 		/// <summary>
 		/// Shows wether any player sees that mob
@@ -2872,7 +2870,7 @@ namespace DOL.GS
 						GetAggroLevelString(player, false),
 						extra);
 
-						if (!player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetConLevel(this) >= (int)ConColor.Green)
+						if (this is not GameSummonedPet && Brain is not IControlledBrain && !player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetConLevel(this) >= (int)ConColor.Green)
 						{
 							message += $" This monster will grant First Kill experience.";
 						}
