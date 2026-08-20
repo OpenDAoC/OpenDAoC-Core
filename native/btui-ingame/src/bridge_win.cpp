@@ -171,6 +171,12 @@ struct WindowRenderState
     // walking across the screen an effect at a time.
     LONG desired_x{};
     LONG desired_y{};
+    // Where those opaque pixels start, which is not always the window's own
+    // corner: an effect grid told to fill right to left draws its icons against
+    // the right edge of a surface that is always its full extent. Kept in the
+    // surface's own pixels, like the two above.
+    std::uint32_t content_x{};
+    std::uint32_t content_y{};
     std::uint32_t content_width{};
     std::uint32_t content_height{};
     bool content_bounds_initialized{};
@@ -193,6 +199,8 @@ struct WindowRenderState
     // that finds either changed is the pass that spends them.
     std::uint32_t anchored_width{};
     std::uint32_t anchored_height{};
+    LONG anchored_content_x{};
+    LONG anchored_content_y{};
     LONG anchored_viewport_width{};
     LONG anchored_viewport_height{};
     ULONGLONG host_heartbeat_seen_at{};
@@ -452,7 +460,8 @@ void SaveWindowPosition(const WindowRenderState& window)
     if (output) output << window.desired_x << ' ' << window.desired_y;
 }
 
-POINT ClampWindowPosition(POINT desired, std::uint32_t width, std::uint32_t height);
+POINT ClampWindowPosition(
+    POINT desired, POINT offset, std::uint32_t width, std::uint32_t height);
 bool IsOverlayWindow(const WindowRenderState& window);
 bool WindowOwnsItsScale(std::string_view key);
 
@@ -1338,8 +1347,12 @@ void RefreshWindows()
             }
             window->desired_x = window->state.x;
             window->desired_y = window->state.y;
+            // Nothing has been painted yet, so the whole surface is all this
+            // has to go on; the render pass narrows it to what is drawn as
+            // soon as there is a frame to measure.
             const POINT clamped = ClampWindowPosition(
                 {window->desired_x, window->desired_y},
+                {0, 0},
                 window->display_width,
                 window->display_height);
             window->surface.SetPosition(clamped.x, clamped.y);
@@ -1573,6 +1586,26 @@ std::uint32_t VisibleDisplayHeight(const WindowRenderState& window)
         : display_height;
 }
 
+// How far into its own surface a window starts drawing, in the same drawn
+// pixels the two sizes above are in. Zero for every window that draws from its
+// top left corner, which is all of them until an effect grid is told to fill
+// from the other end.
+LONG VisibleDisplayOffsetX(const WindowRenderState& window)
+{
+    const std::uint32_t source_width = window.state.width;
+    if (window.content_x == 0U || source_width == 0U) return 0;
+    return static_cast<LONG>(static_cast<std::int64_t>(window.content_x) *
+        DisplayWidth(window) / source_width);
+}
+
+LONG VisibleDisplayOffsetY(const WindowRenderState& window)
+{
+    const std::uint32_t source_height = window.state.height;
+    if (window.content_y == 0U || source_height == 0U) return 0;
+    return static_cast<LONG>(static_cast<std::int64_t>(window.content_y) *
+        DisplayHeight(window) / source_height);
+}
+
 // How long a requested resize waits for CEF to paint at the new size before the
 // new rectangle is used regardless.
 //
@@ -1671,17 +1704,25 @@ SIZE GameViewportSize()
     };
 }
 
-POINT ClampWindowPosition(POINT desired, std::uint32_t width, std::uint32_t height)
+// `offset` is where the window's opaque part starts inside it, so what is held
+// on screen is what the player can see rather than the surface around it. A
+// window drawing against its right edge is therefore allowed to hang off the
+// left of the screen by exactly the empty part it carries, which is what lets
+// its icons reach the screen edge at all.
+POINT ClampWindowPosition(
+    POINT desired, POINT offset, std::uint32_t width, std::uint32_t height)
 {
     const SIZE viewport = GameViewportSize();
     if (viewport.cx <= 0 || viewport.cy <= 0) return desired;
-    const LONG game_width = viewport.cx;
-    const LONG game_height = viewport.cy;
-    const LONG max_x = std::max<LONG>(0, game_width - static_cast<LONG>(width));
-    const LONG max_y = std::max<LONG>(0, game_height - static_cast<LONG>(height));
+    const LONG min_x = -offset.x;
+    const LONG min_y = -offset.y;
+    const LONG max_x = std::max(min_x,
+        viewport.cx - offset.x - static_cast<LONG>(width));
+    const LONG max_y = std::max(min_y,
+        viewport.cy - offset.y - static_cast<LONG>(height));
     return {
-        std::clamp(desired.x, 0L, max_x),
-        std::clamp(desired.y, 0L, max_y),
+        std::clamp(desired.x, min_x, max_x),
+        std::clamp(desired.y, min_y, max_y),
     };
 }
 
@@ -1710,6 +1751,7 @@ POINT ClampWindowPosition(POINT desired, std::uint32_t width, std::uint32_t heig
  */
 bool ApplyWindowAnchor(
     WindowRenderState& window,
+    POINT visible_offset,
     std::uint32_t visible_width,
     std::uint32_t visible_height,
     SIZE viewport,
@@ -1727,15 +1769,23 @@ bool ApplyWindowAnchor(
     const bool to_right = btui::protocol::AnchorsToRight(anchor);
     const bool to_bottom = btui::protocol::AnchorsToBottom(anchor);
     const bool centred_x = btui::protocol::CentersHorizontally(anchor);
+    // The gaps are between the screen and what the window draws, so they are
+    // measured from the opaque part rather than from the surface's own corner.
+    // An effect grid drawing against its right edge otherwise keeps a gap to a
+    // transparent edge nobody can see.
+    const LONG content_x = window.desired_x + visible_offset.x;
+    const LONG content_y = window.desired_y + visible_offset.y;
     const auto measure = [&] {
         window.anchor_offset_x = to_right
-            ? viewport.cx - (window.desired_x + static_cast<LONG>(visible_width))
-            : window.desired_x;
+            ? viewport.cx - (content_x + static_cast<LONG>(visible_width))
+            : content_x;
         window.anchor_offset_y = to_bottom
-            ? viewport.cy - (window.desired_y + static_cast<LONG>(visible_height))
-            : window.desired_y;
+            ? viewport.cy - (content_y + static_cast<LONG>(visible_height))
+            : content_y;
         window.anchored_width = visible_width;
         window.anchored_height = visible_height;
+        window.anchored_content_x = visible_offset.x;
+        window.anchored_content_y = visible_offset.y;
         window.anchored_viewport_width = viewport.cx;
         window.anchored_viewport_height = viewport.cy;
         window.observed_anchor = anchor;
@@ -1756,6 +1806,8 @@ bool ApplyWindowAnchor(
     const bool settled = window.observed_anchor == anchor &&
         window.anchored_width == visible_width &&
         window.anchored_height == visible_height &&
+        window.anchored_content_x == visible_offset.x &&
+        window.anchored_content_y == visible_offset.y &&
         window.anchored_viewport_width == viewport.cx &&
         window.anchored_viewport_height == viewport.cy;
     if (settled || window.observed_anchor != anchor)
@@ -1764,16 +1816,18 @@ bool ApplyWindowAnchor(
         if (!centred_x) return false;
     }
 
-    const LONG x = centred_x
+    const LONG x = (centred_x
         ? (viewport.cx - static_cast<LONG>(visible_width)) / 2
         : to_right
             ? viewport.cx - static_cast<LONG>(visible_width) - window.anchor_offset_x
-            : window.anchor_offset_x;
-    const LONG y = to_bottom
+            : window.anchor_offset_x) - visible_offset.x;
+    const LONG y = (to_bottom
         ? viewport.cy - static_cast<LONG>(visible_height) - window.anchor_offset_y
-        : window.anchor_offset_y;
+        : window.anchor_offset_y) - visible_offset.y;
     window.anchored_width = visible_width;
     window.anchored_height = visible_height;
+    window.anchored_content_x = visible_offset.x;
+    window.anchored_content_y = visible_offset.y;
     window.anchored_viewport_width = viewport.cx;
     window.anchored_viewport_height = viewport.cy;
     const bool moved = x != window.desired_x || y != window.desired_y;
@@ -1989,6 +2043,8 @@ bool UpdateWindowDrag(POINT client)
         (client.y - g_window_drag->pointer_origin.y);
     const POINT position = ClampWindowPosition(
         {desired_x, desired_y},
+        {VisibleDisplayOffsetX(*found->second),
+            VisibleDisplayOffsetY(*found->second)},
         VisibleDisplayWidth(*found->second),
         VisibleDisplayHeight(*found->second));
     found->second->surface.SetPosition(position.x, position.y);
@@ -2633,46 +2689,56 @@ bool UpdateTexture(IDirect3DDevice9* device, WindowRenderState& window)
         (!window.content_bounds_initialized || frame_dimensions_changed ||
             WindowContentBoundsVary(window.descriptor.key)))
     {
-        std::uint32_t content_height = 0U;
-        for (std::uint32_t row = frame.height;
-             row > 0U && content_height == 0U;
-             --row)
+        const auto opaque = [&](std::uint32_t column, std::uint32_t row) {
+            return frame.pixels[static_cast<std::size_t>(row) * frame.stride +
+                static_cast<std::size_t>(column) * 4U + 3U] >= 8U;
+        };
+        const auto row_has_content = [&](std::uint32_t row) {
+            for (std::uint32_t column = 0; column < frame.width; ++column)
+                if (opaque(column, row)) return true;
+            return false;
+        };
+        // Each edge is walked in from its own side and stops at the first
+        // opaque pixel it meets, so a mostly empty frame is not read through.
+        // `bottom` and `right` are one past the last opaque row and column.
+        std::uint32_t bottom = 0U;
+        for (std::uint32_t row = frame.height; row > 0U && bottom == 0U; --row)
+            if (row_has_content(row - 1U)) bottom = row;
+        std::uint32_t top = 0U;
+        for (std::uint32_t row = 0; row < bottom; ++row)
         {
-            const std::size_t row_start = static_cast<std::size_t>(row - 1U) *
-                frame.stride;
-            for (std::uint32_t column = 0;
-                 column < frame.width;
-                 ++column)
+            if (row_has_content(row))
             {
-                if (frame.pixels[
-                        row_start + static_cast<std::size_t>(column) * 4U + 3U] >= 8U)
-                {
-                    content_height = row;
-                    break;
-                }
+                top = row;
+                break;
             }
         }
-        std::uint32_t content_width = 0U;
-        for (std::uint32_t column = frame.width;
-             column > 0U && content_width == 0U;
-             --column)
+        const auto column_has_content = [&](std::uint32_t column) {
+            for (std::uint32_t row = top; row < bottom; ++row)
+                if (opaque(column, row)) return true;
+            return false;
+        };
+        std::uint32_t right = 0U;
+        for (std::uint32_t column = frame.width; column > 0U && right == 0U; --column)
+            if (column_has_content(column - 1U)) right = column;
+        std::uint32_t left = 0U;
+        for (std::uint32_t column = 0; column < right; ++column)
         {
-            for (std::uint32_t row = 0; row < content_height; ++row)
+            if (column_has_content(column))
             {
-                const std::size_t alpha = static_cast<std::size_t>(row) *
-                    frame.stride +
-                    static_cast<std::size_t>(column - 1U) * 4U + 3U;
-                if (frame.pixels[alpha] >= 8U)
-                {
-                    content_width = column;
-                    break;
-                }
+                left = column;
+                break;
             }
         }
-        if (content_width != 0U && content_height != 0U)
+        // A frame with nothing opaque in it at all — an effect grid holding no
+        // effects — keeps the bounds it had rather than reporting none, so the
+        // window stays where it is until it has something to draw again.
+        if (right != 0U && bottom != 0U)
         {
-            window.content_width = content_width;
-            window.content_height = content_height;
+            window.content_x = left;
+            window.content_y = top;
+            window.content_width = right - left;
+            window.content_height = bottom - top;
         }
         window.content_bounds_initialized = true;
     }
@@ -2993,6 +3059,8 @@ void DrawSurfaces(IDirect3DDevice9* device)
             }
             const std::uint32_t visible_width = VisibleDisplayWidth(window);
             const std::uint32_t visible_height = VisibleDisplayHeight(window);
+            const POINT visible_offset{
+                VisibleDisplayOffsetX(window), VisibleDisplayOffsetY(window)};
             // A position chosen in settings rather than by dragging, which is
             // the only way a click-through window such as the floating combat
             // text can be moved at all. Served before centring and anchoring so
@@ -3020,7 +3088,8 @@ void DrawSurfaces(IDirect3DDevice9* device)
                 if (viewport.cx > 0)
                 {
                     window.desired_x =
-                        (viewport.cx - static_cast<LONG>(visible_width)) / 2;
+                        (viewport.cx - static_cast<LONG>(visible_width)) / 2 -
+                        visible_offset.x;
                     centred = true;
                 }
             }
@@ -3028,6 +3097,7 @@ void DrawSurfaces(IDirect3DDevice9* device)
             // and the anchor measures itself against it rather than undoing it.
             const bool anchored = ApplyWindowAnchor(
                 window,
+                visible_offset,
                 visible_width,
                 visible_height,
                 viewport,
@@ -3042,6 +3112,7 @@ void DrawSurfaces(IDirect3DDevice9* device)
             // it never came back when the grid emptied again.
             const POINT clamped = ClampWindowPosition(
                 {window.desired_x, window.desired_y},
+                visible_offset,
                 visible_width,
                 visible_height);
             if (clamped.x != window.state.x || clamped.y != window.state.y)

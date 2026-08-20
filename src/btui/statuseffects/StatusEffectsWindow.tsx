@@ -28,6 +28,7 @@ import OverlayTooltip from "../components/OverlayTooltip";
 import { useIconVersion } from "../hooks/useIconVersion";
 import { lookupEffectInfo } from "./effectInfo";
 import {
+  effectCell,
   EFFECTS_WINDOW_LABEL,
   useEffectsLayout,
   type StatusEffectsLayout,
@@ -437,30 +438,35 @@ export default function StatusEffectsWindow({
           }}
           onMouseDownCapture={startShiftDrag}
         >
+          {/* Every icon is placed in a named cell rather than dropped into the
+            grid's own flow, which only ever fills from the top left: which
+            corner these fill from is the player's to choose. Vertical fills a
+            column before starting the next one; horizontal fills a row across
+            before wrapping. */}
           <div
             className="grid"
             style={{
               gridTemplateColumns: `repeat(${extent.columns}, ${CELL}px)`,
               gridTemplateRows: `repeat(${extent.rows}, ${CELL}px)`,
-              // Vertical fills a column top to bottom before starting the next
-              // one; horizontal fills a row across before wrapping.
-              gridAutoFlow:
-                layout.orientation === "vertical" ? "column" : "row",
               gap: `${CELL_GAP}px`,
             }}
           >
-            {shown.map((effect) => (
-              <div
-                key={effect.Id}
-                onContextMenu={(event) => onEffectContextMenu(event, effect)}
-              >
-                <EffectIcon
-                  effect={effect}
-                  seconds={secondsRemaining(effect, now)}
-                  iconVersion={iconVersion}
-                />
-              </div>
-            ))}
+            {shown.map((effect, index) => {
+              const cell = effectCell(layout, extent, index);
+              return (
+                <div
+                  key={effect.Id}
+                  style={{ gridColumn: cell.column, gridRow: cell.row }}
+                  onContextMenu={(event) => onEffectContextMenu(event, effect)}
+                >
+                  <EffectIcon
+                    effect={effect}
+                    seconds={secondsRemaining(effect, now)}
+                    iconVersion={iconVersion}
+                  />
+                </div>
+              );
+            })}
           </div>
         </div>
 

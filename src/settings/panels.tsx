@@ -13,6 +13,8 @@ import {
   BtuiMenuOrientation,
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
+  StatusEffectsFillX,
+  StatusEffectsFillY,
   StatusEffectsOrientation,
   StatusEffectsPolarity,
 } from "../models/config";
@@ -803,6 +805,36 @@ function EffectsWindowSettings({
                 ? "vertical"
                 : "horizontal";
               update("orientation", orientation);
+            }}
+          />
+        }
+      />
+      <SettingRow
+        title="Fill right to left"
+        control={
+          <SettingToggle
+            checked={layout.fillX === "rightToLeft"}
+            ariaLabel={`${title} fill right to left`}
+            onChange={(next) => {
+              const fillX: StatusEffectsFillX = next
+                ? "rightToLeft"
+                : "leftToRight";
+              update("fillX", fillX);
+            }}
+          />
+        }
+      />
+      <SettingRow
+        title="Fill bottom to top"
+        control={
+          <SettingToggle
+            checked={layout.fillY === "bottomToTop"}
+            ariaLabel={`${title} fill bottom to top`}
+            onChange={(next) => {
+              const fillY: StatusEffectsFillY = next
+                ? "bottomToTop"
+                : "topToBottom";
+              update("fillY", fillY);
             }}
           />
         }

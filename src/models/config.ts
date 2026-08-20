@@ -90,6 +90,13 @@ export type StatusEffectsOrientation = "horizontal" | "vertical";
 
 export type StatusEffectsPolarity = "positive" | "negative";
 
+/** Which end of a row icons are added at, and so which side of the window the
+ *  ones it is showing sit against. */
+export type StatusEffectsFillX = "leftToRight" | "rightToLeft";
+
+/** The same for a column: which end of it fills first. */
+export type StatusEffectsFillY = "topToBottom" | "bottomToTop";
+
 /** How one of the two effect windows lays its icons out. Buffs and debuffs are
  *  separate windows in separate places on screen, so they are configured apart
  *  from each other. */
@@ -102,6 +109,10 @@ export interface StatusEffectsWindowOptions {
   maxRows?: number;
   /** Size multiplier for the whole window, 1 being its natural size. */
   scale?: number;
+  /** Which side of the window the icons grow from horizontally. */
+  fillX?: StatusEffectsFillX;
+  /** Which end of the window the icons grow from vertically. */
+  fillY?: StatusEffectsFillY;
   /** Draw the window's extent while the player is positioning it. */
   showBounds?: boolean;
 }
