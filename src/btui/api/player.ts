@@ -73,7 +73,8 @@ export class PlayerInfo {
   privLevel?: number;
   isGm?: boolean;
   craftSkillValue: number = 0;
-  zoneId: number = 0;
+  // Zone 0 is Camelot Hills, so "no zone" has to be a value no zone uses.
+  zoneId: number = -1;
   inKeepArea?: boolean;
   thidParticipationEffort: number = 0;
   thidParticipationNextTick: number = 0;

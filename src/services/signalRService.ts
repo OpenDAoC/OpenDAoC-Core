@@ -746,7 +746,7 @@ export class SignalRService {
       // server pushes ClientStateUpdated on transitions only, so nothing ever
       // arrives afterwards to take back windows opened on that basis. A zone
       // is the part that means in the world.
-      if (!info?.isValid || (info.zoneId ?? 0) <= 0) {
+      if (!info?.isValid || (info.zoneId ?? -1) < 0) {
         console.info("[SignalR] not in world on connect; skipping auto-open", {
           isValid: info?.isValid,
           zoneId: info?.zoneId,

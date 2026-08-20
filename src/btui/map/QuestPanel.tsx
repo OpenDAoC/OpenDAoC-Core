@@ -189,8 +189,10 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
       void abandonQuests([quest]);
     }
   };
+  // Camelot Hills is zone 0, so the id has to be checked for presence rather
+  // than truthiness or the tab disappears there.
   const showNamedTomeProgress = Boolean(
-    playerInfo?.zoneId && playerInfo?.zoneName,
+    playerInfo?.zoneId != null && playerInfo?.zoneName,
   );
   const hasNamedTome = namedTomeProgress.max > 0;
   const tomeName =
