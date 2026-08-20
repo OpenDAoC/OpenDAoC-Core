@@ -73,6 +73,8 @@ const CLIENT_OFFLINE_ERROR_MESSAGE = `Your internet connection appears to be off
 const CLIENT_TIMEOUT_ERROR_MESSAGE = `The connection to the game file server timed out. ${CLIENT_CONNECTION_GUIDANCE}`;
 const CLIENT_CONNECTION_RESET_ERROR_MESSAGE = `The connection to the game file server was interrupted. ${CLIENT_CONNECTION_GUIDANCE}`;
 const CLIENT_GENERIC_CONNECTION_ERROR_MESSAGE = `Could not connect to the game file servers. ${CLIENT_CONNECTION_GUIDANCE}`;
+const CLIENT_PATH_ERROR_MESSAGE =
+  "The configured game folder is invalid. Open Launcher Settings and re-select the folder containing the game files, then try again.";
 const PATCH_SCAN_PERCENT = 25;
 
 export function formatClientUpdateError(error: unknown): string {
@@ -113,6 +115,14 @@ export function formatClientUpdateError(error: unknown): string {
 
   if (!normalized) {
     return CLIENT_GENERIC_CONNECTION_ERROR_MESSAGE;
+  }
+
+  if (
+    /configured game path is not an absolute windows folder path|game path is empty|game folder is invalid/.test(
+      lower,
+    )
+  ) {
+    return CLIENT_PATH_ERROR_MESSAGE;
   }
 
   const httpStatus = normalized.match(/\bHTTP\s+(\d{3})\b/i)?.[1];

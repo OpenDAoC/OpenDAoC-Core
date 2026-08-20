@@ -461,6 +461,14 @@ export class ClientOperations {
     const config = await this.options.config.load();
     const gamePath = config.gamePath.trim();
     if (!gamePath) throw new Error("Game path is empty.");
+    if (
+      (this.options.platform ?? process.platform) === "win32" &&
+      !path.win32.isAbsolute(gamePath)
+    ) {
+      throw new Error(
+        "The configured game path is not an absolute Windows folder path. Re-select the game folder in Launcher Settings.",
+      );
+    }
     return {
       gamePath,
       disableMapPatching: config.uiOptions.disableMapPatching,

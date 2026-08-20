@@ -41,4 +41,15 @@ describe("formatClientUpdateError", () => {
       ),
     ).toBe("Live game files require repair before entering the realm.");
   });
+
+  it("turns invalid Windows game paths into settings guidance", () => {
+    const message = formatClientUpdateError(
+      new Error(
+        'Native command "check_live_client" failed: The configured game path is not an absolute Windows folder path.',
+      ),
+    );
+
+    expect(message).toContain("re-select the folder");
+    expect(message).not.toContain("EPERM");
+  });
 });

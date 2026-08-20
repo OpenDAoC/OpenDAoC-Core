@@ -264,6 +264,39 @@ test("client operations compose bootstrap install, patch launch, update progress
   );
 });
 
+test("client preflight rejects a drive-relative Windows game path", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-invalid-game-path-"));
+  const config = structuredClone(defaultLauncherConfig);
+  config.gamePath = "E:";
+  const store = new ConfigStore(path.join(root, "config.json"));
+  await store.save(config);
+
+  const operations = new ClientOperations({
+    config: store,
+    bootstrap: new ClientBootstrapInstaller(root),
+    processes: {
+      async list() {
+        return [];
+      },
+      async commandExists() {
+        return true;
+      },
+      async run() {
+        return { stdout: "", stderr: "", exitCode: 0 };
+      },
+      spawn() {
+        throw new Error("spawn should not be called");
+      },
+    },
+    platform: "win32",
+  });
+
+  await assert.rejects(
+    () => operations.checkLiveClient(),
+    /not an absolute Windows folder path.*re-select the game folder/i,
+  );
+});
+
 test("repairing reuses the live preflight and leaves Blackthorn files untouched", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-only-repair-"));
   const resources = path.join(root, "resources");
