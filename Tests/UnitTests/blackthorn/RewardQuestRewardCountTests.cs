@@ -5,59 +5,106 @@ namespace Blackthorn.UnitTests;
 
 public sealed class RewardQuestRewardCountTests
 {
-    private static DbItemTemplate Fiber(int maxCount = 5, int packSize = 1)
+    private static DbItemTemplate Lumber(int maxCount = 5, int packSize = 1)
     {
         return new DbItemTemplate
         {
-            Id_nb = "frontier_verdant_fiber",
-            Name = "Verdant Fiber",
+            Id_nb = "frontier_highland_lumber",
+            Name = "Highland Lumber",
             MaxCount = maxCount,
             PackSize = packSize,
         };
     }
 
-    [Fact]
-    [Trait("Category", "Unit")]
-    public void CountOfFive_KeepsTheOriginalIdSoCurrencyLookupsStillMatch()
+    private static List<DbItemTemplate> Resolve(DbItemTemplate template, int count)
     {
-        DbItemTemplate stacked = RewardQuestBase.ApplyRewardCount(Fiber(), count: 5);
-
-        Assert.Equal("frontier_verdant_fiber", stacked.Id_nb);
-        Assert.Equal(5, stacked.PackSize);
+        List<DbItemTemplate> rewards = new();
+        RewardQuestBase.AddRewardCount(rewards, template, count);
+        return rewards;
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void CountOfFive_ProducesAnInventoryItemStackOfFive()
+    public void CountWithinOneStack_KeepsTheOriginalIdSoCurrencyLookupsStillMatch()
     {
-        // The whole point: identity comes from Id_nb, quantity from PackSize.
-        DbItemTemplate stacked = RewardQuestBase.ApplyRewardCount(Fiber(), count: 5);
-        var item = new DbInventoryItem(stacked);
+        List<DbItemTemplate> rewards = Resolve(Lumber(), count: 5);
 
-        Assert.Equal("frontier_verdant_fiber", item.ITemplate_Id);
-        Assert.Equal(5, item.Count);
+        DbItemTemplate only = Assert.Single(rewards);
+        Assert.Equal("frontier_highland_lumber", only.Id_nb);
+        Assert.Equal(5, only.PackSize);
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void CloningDoesNotMutateTheCachedTemplate()
+    public void CountAboveMaxCount_SplitsIntoWholeStacks()
     {
-        DbItemTemplate cached = Fiber();
+        // Ten lumber cannot be one stack: KeepReforgeService pins MaxCount to the carry cap of 5.
+        List<DbItemTemplate> rewards = Resolve(Lumber(maxCount: 5), count: 10);
 
-        RewardQuestBase.ApplyRewardCount(cached, count: 5);
+        Assert.Equal(2, rewards.Count);
+        Assert.All(rewards, r => Assert.Equal("frontier_highland_lumber", r.Id_nb));
+        Assert.All(rewards, r => Assert.Equal(5, r.PackSize));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AnUnevenCount_LeavesTheRemainderInATrailingStack()
+    {
+        List<DbItemTemplate> rewards = Resolve(Lumber(maxCount: 5), count: 7);
+
+        Assert.Equal(2, rewards.Count);
+        Assert.Equal(5, rewards[0].PackSize);
+        Assert.Equal(2, rewards[1].PackSize);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TheTotalGrantedAlwaysMatchesTheRequestedCount()
+    {
+        List<DbItemTemplate> rewards = Resolve(Lumber(maxCount: 5), count: 8);
+
+        int total = 0;
+        foreach (DbItemTemplate reward in rewards)
+            total += reward.PackSize;
+
+        Assert.Equal(8, total);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void EachStackBecomesAnInventoryItemOfTheRealItem()
+    {
+        // Identity comes from Id_nb, quantity from PackSize. That split is the whole fix.
+        List<DbItemTemplate> rewards = Resolve(Lumber(maxCount: 5), count: 10);
+
+        foreach (DbItemTemplate reward in rewards)
+        {
+            var item = new DbInventoryItem(reward);
+            Assert.Equal("frontier_highland_lumber", item.ITemplate_Id);
+            Assert.Equal(5, item.Count);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void SplittingDoesNotMutateTheCachedTemplate()
+    {
+        DbItemTemplate cached = Lumber();
+
+        Resolve(cached, count: 10);
 
         Assert.Equal(1, cached.PackSize);
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void TheCloneIsNeverWrittenBackToTheItemTemplateTable()
+    public void TheClonesAreNeverWrittenBackToTheItemTemplateTable()
     {
-        DbItemTemplate stacked = RewardQuestBase.ApplyRewardCount(Fiber(), count: 5);
+        List<DbItemTemplate> rewards = Resolve(Lumber(), count: 10);
 
-        Assert.False(stacked.AllowAdd);
-        Assert.False(stacked.AllowDelete);
-        Assert.False(stacked.IsPersisted);
+        Assert.All(rewards, r => Assert.False(r.AllowAdd));
+        Assert.All(rewards, r => Assert.False(r.AllowDelete));
+        Assert.All(rewards, r => Assert.False(r.IsPersisted));
     }
 
     [Theory]
@@ -66,30 +113,37 @@ public sealed class RewardQuestRewardCountTests
     [InlineData(1)]
     public void CountOfZeroOrOne_LeavesTheTemplateAloneSoPackSizeStillApplies(int count)
     {
-        DbItemTemplate packed = Fiber(maxCount: 20, packSize: 20);
+        DbItemTemplate packed = Lumber(maxCount: 20, packSize: 20);
 
-        DbItemTemplate resolved = RewardQuestBase.ApplyRewardCount(packed, count);
+        List<DbItemTemplate> rewards = Resolve(packed, count);
 
-        Assert.Same(packed, resolved);
-        Assert.Equal(20, resolved.PackSize);
+        Assert.Same(packed, Assert.Single(rewards));
+        Assert.Equal(20, packed.PackSize);
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void CountAboveMaxCount_IsRefusedRatherThanClamped()
+    public void ANonStackableItem_BecomesOneEntryPerItem()
     {
-        // A stack larger than MaxCount is not a valid inventory item, so granting one is worse
-        // than granting a single item and logging.
-        DbItemTemplate resolved = RewardQuestBase.ApplyRewardCount(Fiber(maxCount: 5), count: 10);
+        List<DbItemTemplate> rewards = Resolve(Lumber(maxCount: 1), count: 3);
 
-        Assert.Same(Fiber(maxCount: 5).Id_nb, resolved.Id_nb);
-        Assert.Equal(1, resolved.PackSize);
+        Assert.Equal(3, rewards.Count);
+        Assert.All(rewards, r => Assert.Equal(1, r.PackSize));
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void NullTemplate_IsPassedThrough()
+    public void AnAbsurdCount_IsTruncatedRatherThanFloodingTheRewardWindow()
     {
-        Assert.Null(RewardQuestBase.ApplyRewardCount(null, count: 5));
+        List<DbItemTemplate> rewards = Resolve(Lumber(maxCount: 1), count: 500);
+
+        Assert.Equal(RewardQuestBase.MaxRewardStacks, rewards.Count);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void NullTemplate_AddsNothing()
+    {
+        Assert.Empty(Resolve(null, count: 5));
     }
 }

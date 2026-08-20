@@ -86,6 +86,8 @@ namespace DOL.GS
 
     public static class KeepReforgeService
     {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
         public const int MaxLines = 10;
         public const int NearbyKeepRadius = 4500;
         public const int ActiveReforgeHours = 8;
@@ -883,7 +885,19 @@ namespace DOL.GS
             item.OwnerID = StoredItemOwnerPrefix + orderId;
             item.SlotPosition = 0;
             item.Dirty = true;
-            GameServer.Database.SaveObject(item);
+
+            if (!StoreItemForOrder(item))
+            {
+                if (log.IsErrorEnabled)
+                    log.Error($"Could not persist the reforge item. (Player: {player.Name}) (OrderId: {orderId}) (ObjectId: {item.ObjectId}) (IsPersisted: {item.IsPersisted})");
+
+                if (!player.Inventory.AddItem((eInventorySlot)originalSlot, item))
+                    player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
+
+                error = "Could not store the item for reforging";
+                return null;
+            }
+
             player.Out.SendInventorySlotsUpdate([(eInventorySlot)originalSlot]);
 
             DbKeepReforgeOrder order = new()
@@ -2384,6 +2398,17 @@ namespace DOL.GS
                 && order.HiberniaResourcesStored >= order.HiberniaResourcesRequired;
         }
 
+        private static bool StoreItemForOrder(DbInventoryItem item)
+        {
+            // Items handed to the player during this session (reforge claims, fresh loot, crafted goods) only get
+            // their row inserted when the inventory is next saved, so an UPDATE here would silently match no rows.
+            bool stored = item.IsPersisted
+                ? GameServer.Database.SaveObject(item)
+                : GameServer.Database.AddObject(item);
+
+            return stored && item.IsPersisted;
+        }
+
         private static DbInventoryItem FindBackpackItem(GamePlayer player, string itemObjectId)
         {
             if (player?.Inventory == null || string.IsNullOrWhiteSpace(itemObjectId))
@@ -3064,7 +3089,10 @@ namespace DOL.GS
         {
             AssignStats(item, stats);
             item.Dirty = true;
-            GameServer.Database.SaveObject(item);
+
+            // A freshly built item has no row yet; it is inserted when it reaches the player's inventory or an order.
+            if (item.IsPersisted)
+                GameServer.Database.SaveObject(item);
         }
 
         private static void AssignStats(DbInventoryItem item, List<KeepReforgeStatLine> stats)

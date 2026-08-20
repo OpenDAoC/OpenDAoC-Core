@@ -1048,7 +1048,7 @@ namespace DOL.GS.Quests
                             DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(reward.ItemTemplateID);
                             if (item != null)
                             {
-                                m_optionalRewards.Add(ResolveRewardTemplate(reward, item));
+                                AddRewardTemplates(m_optionalRewards, reward, item);
                             }
                             else
                             {
@@ -1075,7 +1075,7 @@ namespace DOL.GS.Quests
                             DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(reward.ItemTemplateID);
                             if (item != null)
                             {
-                                m_finalRewards.Add(ResolveRewardTemplate(reward, item));
+                                AddRewardTemplates(m_finalRewards, reward, item);
                             }
                             else
                             {
@@ -1587,34 +1587,96 @@ namespace DOL.GS.Quests
         /// PackSize while taking identity from Id_nb, so the player receives a real stack of the
         /// original item rather than a look-alike with a different Id_nb.
         /// </summary>
-        private DbItemTemplate ResolveRewardTemplate(DBRewardQuestReward reward, DbItemTemplate template)
+        /// <summary>
+        /// Hands a reward item over, falling back to the personal vault when the backpack refuses it.
+        ///
+        /// The frontier resource carry cap is a limit on what a player may walk around with, not on
+        /// what they may own, so a reward that breaches it belongs in the vault rather than on the
+        /// floor. Ordinary "backpack is full" refusals take the same route.
+        /// </summary>
+        protected static void GiveRewardItem(GamePlayer player, DbItemTemplate template)
         {
-            if (template != null && reward.Count > 1 && template.MaxCount < reward.Count)
+            DbInventoryItem item = template is DbItemUnique unique
+                ? GameInventoryItem.Create(unique)
+                : GameInventoryItem.Create(template);
+
+            if (player.ReceiveItem(null, item))
             {
-                log.Error($"DataQuest [{m_questID}]: reward {reward.ItemTemplateID} asks for {reward.Count} but the template stacks to {template.MaxCount}. Granting a single item.");
+                return;
             }
 
-            return ApplyRewardCount(template, reward.Count);
+            eInventorySlot vaultSlot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstVault, eInventorySlot.LastVault);
+
+            if (vaultSlot != eInventorySlot.Invalid && player.Inventory.AddItem(vaultSlot, item))
+            {
+                InventoryLogging.LogInventoryAction("(QUEST)", player, eInventoryActionType.Quest, item.Template, item.Count);
+                player.Out.SendMessage(
+                    $"You cannot carry {item.Count} {item.Name} right now, so it was placed in your personal vault.",
+                    eChatType.CT_Important,
+                    eChatLoc.CL_PopupWindow);
+                return;
+            }
+
+            player.CreateItemOnTheGround(item);
+            player.Out.SendMessage(
+                $"Your backpack and personal vault are both full, {item.Name} is dropped on the ground.",
+                eChatType.CT_Important,
+                eChatLoc.CL_PopupWindow);
+        }
+
+        private void AddRewardTemplates(List<DbItemTemplate> target, DBRewardQuestReward reward, DbItemTemplate template)
+        {
+            int before = target.Count;
+            AddRewardCount(target, template, reward.Count);
+
+            if (target.Count - before > MaxRewardStacks)
+            {
+                log.Error($"DataQuest [{m_questID}]: reward {reward.ItemTemplateID} asks for {reward.Count} but stacks to {template.MaxCount}, needing more than {MaxRewardStacks} stacks. Truncated.");
+            }
         }
 
         /// <summary>
-        /// Returns the template to hand over for a reward asking for <paramref name="count"/> items.
-        /// A count of 0 or 1 leaves the template untouched, so the template's own PackSize still
-        /// applies. A count the template cannot stack to is refused rather than clamped, because a
-        /// stack above MaxCount is not a valid inventory item.
+        /// The most stacks one reward row may expand into. The reward window writes its item count
+        /// as a single byte and only renders a handful of entries, so a runaway count is truncated
+        /// rather than allowed to flood it.
         /// </summary>
-        public static DbItemTemplate ApplyRewardCount(DbItemTemplate template, int count)
+        public const int MaxRewardStacks = 8;
+
+        /// <summary>
+        /// Appends the templates to hand over for a reward asking for <paramref name="count"/> items.
+        ///
+        /// A count of 0 or 1 appends the template untouched, so its own PackSize still applies.
+        /// Higher counts are split into stacks of at most MaxCount, each a clone of the original
+        /// carrying the same Id_nb. Identity therefore stays with the real item — which is what
+        /// currency and collection checks key on — while quantity rides on PackSize.
+        /// </summary>
+        public static void AddRewardCount(List<DbItemTemplate> target, DbItemTemplate template, int count)
         {
-            if (template == null || count < 2 || template.MaxCount < count)
+            if (template == null)
             {
-                return template;
+                return;
             }
 
-            DbItemTemplate stacked = (DbItemTemplate)template.Clone();
-            stacked.PackSize = count;
-            stacked.AllowAdd = false;
-            stacked.AllowDelete = false;
-            return stacked;
+            if (count < 2)
+            {
+                target.Add(template);
+                return;
+            }
+
+            int stackSize = Math.Max(1, template.MaxCount);
+            int remaining = count;
+
+            for (int stacks = 0; remaining > 0 && stacks < MaxRewardStacks; stacks++)
+            {
+                int chunk = Math.Min(remaining, stackSize);
+                remaining -= chunk;
+
+                DbItemTemplate stacked = (DbItemTemplate)template.Clone();
+                stacked.PackSize = chunk;
+                stacked.AllowAdd = false;
+                stacked.AllowDelete = false;
+                target.Add(stacked);
+            }
         }
 
         public static DbCharacterXRewardQuest GetCharacterQuest(GamePlayer player, RewardQuestBase baseQuest, bool create)
@@ -2940,7 +3002,7 @@ namespace DOL.GS.Quests
                     {
                         if (item != null)
                         {
-                            GiveItem(m_questPlayer, item);
+                            GiveRewardItem(m_questPlayer, item);
                         }
                     }
 
@@ -2948,7 +3010,7 @@ namespace DOL.GS.Quests
                     {
                         if (item != null)
                         {
-                            GiveItem(m_questPlayer, item);
+                            GiveRewardItem(m_questPlayer, item);
                         }
                     }
 
