@@ -131,6 +131,8 @@ void* g_get_device_state_target{};
 GetDeviceStateFn g_get_device_state_original{};
 void* g_get_device_data_target{};
 GetDeviceDataFn g_get_device_data_original{};
+std::mutex g_direct_input_keyboard_mutex;
+std::array<bool, 256> g_direct_input_keys_delivered_down{};
 void* g_native_clear_key_original{};
 void* g_keyboard_group_label_original{};
 void* g_keyboard_group_label_stub{};
@@ -3350,6 +3352,7 @@ HRESULT STDMETHODCALLTYPE GetDeviceDataHook(
             device, object_data_size, object_data, event_count, flags);
     }
 
+    const DWORD requested_event_count = event_count != nullptr ? *event_count : 0U;
     const HRESULT result = g_get_device_data_original(
         device, object_data_size, object_data, event_count,
         capture ? flags & ~DIGDD_PEEK : flags);
@@ -3376,9 +3379,55 @@ HRESULT STDMETHODCALLTYPE GetDeviceDataHook(
             // behavior for callers that only use the count.
             *event_count = 0U;
         }
-        return DI_OK;
     }
-    return result;
+
+    // Wine's buffered DirectInput keyboard queue can lose an event when input
+    // arrives faster than DAoC drains it. A lost key-up leaves the client's
+    // event-driven key state latched indefinitely. Reconcile the events that
+    // DAoC actually consumes with DirectInput's current physical state and
+    // append any missing releases. Waiting for a free slot makes this safe even
+    // when the returned buffer was completely full at the point it overflowed.
+    const bool events_consumed = capture || (flags & DIGDD_PEEK) == 0U;
+    if (SUCCEEDED(result) && event_count != nullptr && object_data != nullptr &&
+        events_consumed)
+    {
+        std::scoped_lock lock(g_direct_input_keyboard_mutex);
+        for (DWORD index = 0U; index < *event_count; ++index)
+        {
+            const DIDEVICEOBJECTDATA& event = object_data[index];
+            if (event.dwOfs < g_direct_input_keys_delivered_down.size())
+            {
+                g_direct_input_keys_delivered_down[event.dwOfs] =
+                    (event.dwData & 0x80U) != 0U;
+            }
+        }
+
+        std::array<std::uint8_t, 256> physical_state{};
+        if (SUCCEEDED(g_get_device_state_original(
+                device,
+                static_cast<DWORD>(physical_state.size()),
+                physical_state.data())))
+        {
+            for (DWORD key = 0U;
+                key < physical_state.size() && *event_count < requested_event_count;
+                ++key)
+            {
+                if (!g_direct_input_keys_delivered_down[key] ||
+                    (physical_state[key] & 0x80U) != 0U)
+                {
+                    continue;
+                }
+
+                DIDEVICEOBJECTDATA release{};
+                release.dwOfs = key;
+                release.dwData = 0U;
+                release.dwTimeStamp = GetTickCount();
+                object_data[(*event_count)++] = release;
+                g_direct_input_keys_delivered_down[key] = false;
+            }
+        }
+    }
+    return capture && SUCCEEDED(result) ? DI_OK : result;
 }
 
 bool FindDirectInputHookTargets(
