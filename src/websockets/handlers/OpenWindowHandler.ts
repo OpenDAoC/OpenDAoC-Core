@@ -574,7 +574,7 @@ export const showCefWindows = async (windowKeys: readonly string[]) => {
       .filter((definition) => !isCefOverlayWindowKey(definition.key))
       .map((definition) => definition.key),
   );
-  for (const windowKey of windowKeys) {
+  for (const windowKey of new Set(windowKeys)) {
     if (!known.has(windowKey)) continue;
     try {
       await invoke("request_cef_window", { windowKey, action: "show" });

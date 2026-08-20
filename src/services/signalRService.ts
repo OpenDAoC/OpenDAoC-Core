@@ -52,6 +52,11 @@ type FloatingUiEventData = {
   stepDisplayText?: string;
 };
 
+// Client state 4 can be a transient report while DAoC is changing display
+// surfaces around character selection. Do not create or raise native BTUI
+// windows until the client has remained in-world long enough to be stable.
+const IN_WORLD_SURFACE_STABILITY_MS = 2_000;
+
 // The launcher renderer owns global window actions. Companion windows still
 // keep a SignalR connection for their feed state, but letting each surface
 // execute OpenWindowRequested would make every open command fan out into one
@@ -135,6 +140,7 @@ export class SignalRService {
    *  zone while character select is on screen, so it must not override a
    *  known non-world state in `checkAlreadyInGame`. */
   private lastClientState: number | undefined;
+  private inWorldSurfaceTimer: ReturnType<typeof setTimeout> | null = null;
   private floatingUiBatch: FloatingUiEventData[] = [];
   private floatingUiFlushQueued = false;
   /** The first native open also creates the window when a launch raced it.
@@ -234,6 +240,7 @@ export class SignalRService {
     this.connection = null;
     this.token = undefined;
     this.refreshQueueOnNextConnect = false;
+    this.cancelInWorldSurfaceTransition();
     this.resetFloatingUiTransport();
     this.lastClientState = undefined;
     this.companionWindowsToRestoreOnNextWorld = [];
@@ -492,6 +499,49 @@ export class SignalRService {
       .catch((error) =>
         console.warn("[SignalR] window transition failed", error),
       );
+  }
+
+  private cancelInWorldSurfaceTransition(): void {
+    if (this.inWorldSurfaceTimer !== null) {
+      clearTimeout(this.inWorldSurfaceTimer);
+      this.inWorldSurfaceTimer = null;
+    }
+  }
+
+  private scheduleInWorldSurfaceTransition(): void {
+    this.cancelInWorldSurfaceTransition();
+    this.inWorldSurfaceTimer = setTimeout(() => {
+      this.inWorldSurfaceTimer = null;
+      if (!this.inWorld || this.lastClientState !== 4) return;
+      this.queueWindowTransition(async () => {
+        if (!this.inWorld || this.lastClientState !== 4) return;
+
+        // Restoration may already include the persistent Floating UI. Avoid a
+        // second native show request for the same state transition.
+        const restoresFloatingUi =
+          this.windowsToRestoreOnNextWorld.includes("floatingui");
+        await this.autoOpenForInGameState();
+        if (!this.inWorld || this.lastClientState !== 4) return;
+
+        if (
+          isLauncherCefMode &&
+          !restoresFloatingUi &&
+          readFloatingUiEnabled() &&
+          hasEnabledFloatingUiAppearance(readFloatingUiAppearanceSettings())
+        ) {
+          await openWindow({ WindowName: "FloatingUI" }, undefined, {
+            forceShow: true,
+          }).catch((error) =>
+            console.warn(
+              "[FloatingUI] failed to create persistent CEF surface",
+              error,
+            ),
+          );
+        } else if (!isLauncherCefMode) {
+          this.ensureCompanionFloatingUiWindow();
+        }
+      });
+    }, IN_WORLD_SURFACE_STABILITY_MS);
   }
 
   private resetFloatingUiTransport(): void {
@@ -849,28 +899,9 @@ export class SignalRService {
           // session before opening the BT menu.
           void invoke("hide_btui_window", { label: "btmenu" }).catch(() => {});
         }
-        if (
-          isLauncherCefMode &&
-          readFloatingUiEnabled() &&
-          hasEnabledFloatingUiAppearance(readFloatingUiAppearanceSettings())
-        ) {
-          // CEF owns one transparent, click-through surface for the whole
-          // in-world session. Start it before combat begins so the first event
-          // cannot be lost while Chromium is being created.
-          void openWindow({ WindowName: "FloatingUI" }, undefined, {
-            forceShow: true,
-          }).catch((error) =>
-            console.warn(
-              "[FloatingUI] failed to create persistent CEF surface",
-              error,
-            ),
-          );
-        } else {
-          this.ensureCompanionFloatingUiWindow();
-        }
-
-        this.queueWindowTransition(() => this.autoOpenForInGameState());
+        this.scheduleInWorldSurfaceTransition();
       } else if (!isCompanionWindow) {
+        this.cancelInWorldSurfaceTransition();
         // Character select is the one state that means the next world entry is
         // a login. See `autoOpenArmed`.
         if (clientState === 2) this.autoOpenArmed = true;

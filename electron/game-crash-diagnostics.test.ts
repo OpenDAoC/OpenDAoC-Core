@@ -49,7 +49,7 @@ test("summarizes the game lifetime and crash status", () => {
   });
 });
 
-test("selects Windows crash events by process id or executable", () => {
+test("selects Windows crash events by lifetime and process id", () => {
   const events = [
     {
       eventId: 1000,
@@ -72,11 +72,28 @@ test("selects Windows crash events by process id or executable", () => {
       timeCreated: "2026-08-17T01:52:47.300Z",
       data: { ProcessId: "9999", AppName: "other.exe" },
     },
+    {
+      eventId: 1000,
+      provider: "Application Error",
+      timeCreated: "2026-08-17T01:42:47.100Z",
+      data: { ProcessId: "1234", AppName: "camelot.exe" },
+    },
+    {
+      eventId: 1000,
+      provider: "Application Error",
+      timeCreated: "2026-08-17T01:52:47.400Z",
+      data: { ProcessId: "9999", AppName: "camelot.exe" },
+    },
   ] as const;
 
   assert.equal(
-    selectWindowsApplicationEvents(events, 1234, "C:\\Blackthorn\\camelot.exe")
-      .length,
+    selectWindowsApplicationEvents(
+      events,
+      1234,
+      "C:\\Blackthorn\\camelot.exe",
+      new Date("2026-08-17T01:52:00.000Z"),
+      new Date("2026-08-17T01:52:47.000Z"),
+    ).length,
     2,
   );
 });

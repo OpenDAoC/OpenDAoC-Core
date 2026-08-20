@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * BTUI is swept away for character select and put back on the way into the
@@ -65,6 +65,10 @@ const service = signalRService as unknown as {
   windowsToRestoreOnNextWorld: string[];
   sweepWindowsForCharacterSelect: () => Promise<void>;
   autoOpenForInGameState: () => Promise<void>;
+  lastClientState: number | undefined;
+  inWorldSurfaceTimer: ReturnType<typeof setTimeout> | null;
+  scheduleInWorldSurfaceTransition: () => void;
+  cancelInWorldSurfaceTransition: () => void;
 };
 
 describe("BTUI window restore across character select", () => {
@@ -127,6 +131,48 @@ describe("BTUI window restore across character select", () => {
 
     expect(showCefWindows).not.toHaveBeenCalled();
     expect(service.windowsToRestoreOnNextWorld).toEqual(["map"]);
+  });
+});
+
+describe("stable in-world surface transition", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    showCefWindows.mockReset().mockResolvedValue(undefined);
+    openWindow.mockReset().mockResolvedValue(undefined);
+    waitForBtuiMenuOnLoginEnabled.mockReset().mockResolvedValue(false);
+    readAutoOpenWindows.mockReset().mockResolvedValue([]);
+    service.cancelInWorldSurfaceTransition();
+    service.windowsToRestoreOnNextWorld = ["floatingui", "map"];
+    service.inWorld = true;
+    service.lastClientState = 4;
+    service.autoOpenArmed = false;
+  });
+
+  afterEach(() => {
+    service.cancelInWorldSurfaceTransition();
+    vi.useRealTimers();
+  });
+
+  it("waits for a stable state 4 and does not reopen restored Floating UI", async () => {
+    service.scheduleInWorldSurfaceTransition();
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(showCefWindows).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    await Promise.resolve();
+
+    expect(showCefWindows).toHaveBeenCalledWith(["floatingui", "map"]);
+    expect(openWindow).not.toHaveBeenCalled();
+  });
+
+  it("cancels restoration when the client leaves state 4", async () => {
+    service.scheduleInWorldSurfaceTransition();
+    service.inWorld = false;
+    service.lastClientState = 5;
+    service.cancelInWorldSurfaceTransition();
+    await vi.advanceTimersByTimeAsync(2_000);
+
+    expect(showCefWindows).not.toHaveBeenCalled();
   });
 });
 

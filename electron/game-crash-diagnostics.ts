@@ -192,12 +192,25 @@ export function selectWindowsApplicationEvents(
   events: readonly WindowsApplicationEvent[],
   processId: number,
   executable: string,
+  startedAt: Date,
+  endedAt: Date,
 ): WindowsApplicationEvent[] {
-  return events.filter(
-    (event) =>
-      eventProcessId(event) === processId ||
-      eventMentionsExecutable(event, executable),
-  );
+  const earliest = startedAt.getTime() - 5_000;
+  const latest = endedAt.getTime() + 10_000;
+  return events.filter((event) => {
+    const eventTime = Date.parse(event.timeCreated);
+    if (
+      !Number.isFinite(eventTime) ||
+      eventTime < earliest ||
+      eventTime > latest
+    )
+      return false;
+
+    const eventPid = eventProcessId(event);
+    return eventPid !== undefined
+      ? eventPid === processId
+      : eventMentionsExecutable(event, executable);
+  });
 }
 
 const WINDOWS_APPLICATION_EVENT_QUERY = `
@@ -256,6 +269,8 @@ export async function recordGameExit(
         events,
         options.processId,
         options.executable,
+        options.startedAt,
+        new Date(summary.endedAt),
       );
     } catch (error) {
       logger.warn("[Game crash] could not query Windows Application log", {
