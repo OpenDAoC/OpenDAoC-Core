@@ -158,6 +158,8 @@ async function writeRuntimeReceipt(
       version: manifest.version,
       target: "windows-x86",
       sha256: manifest.sha256,
+      protocolVersion: manifest.protocolVersion,
+      registryVersion: manifest.registryVersion,
     }),
   );
 }
@@ -317,6 +319,8 @@ test("CEF runtime installer replaces a same-version cache when SHA changes", asy
       version: runtimeManifest.version,
       target: "windows-x86",
       sha256: runtimeManifest.sha256,
+      protocolVersion: runtimeManifest.protocolVersion,
+      registryVersion: runtimeManifest.registryVersion,
     },
   );
 });
@@ -347,6 +351,39 @@ test("CEF runtime installer falls back to a valid active runtime during an outag
   );
 
   assert.equal(await installer.ensure(), runtime);
+});
+
+test("CEF runtime installer does not trust a runtime with an incompatible receipt", async () => {
+  const cache = await mkdtemp(
+    path.join(os.tmpdir(), "bt-cef-incompatible-receipt-"),
+  );
+  const runtime = path.join(cache, runtimeManifest.version);
+  await writeRuntime(runtime);
+  await writeRuntimeReceipt(runtime, {
+    ...runtimeManifest,
+    protocolVersion: 3,
+  });
+  await writeFile(
+    path.join(cache, "active-version.txt"),
+    runtimeManifest.version,
+  );
+  const installer = new CefRuntimeInstaller(
+    cache,
+    "https://example.test/manifest.json",
+    {
+      async fetchManifest() {
+        throw new Error("temporary outage");
+      },
+      async downloadArchive() {
+        throw new Error("download must not run");
+      },
+      async extractArchive() {
+        throw new Error("extract must not run");
+      },
+    },
+  );
+
+  await assert.rejects(installer.ensure(), /temporary outage/);
 });
 
 test("CEF lifecycle replaces incompatible host and detects the self-loaded bridge", async () => {

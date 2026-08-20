@@ -3,6 +3,12 @@ import type { Environment } from "./types.ts";
 
 export type CefRuntimeTarget = "windows-x86" | "linux-x64";
 
+// Keep the launcher-side contract explicit. Runtime package manifests are
+// generated from native/btui-ingame/include/btui/protocol.h in the build
+// pipelines and must agree with these values.
+export const BTUI_CEF_PROTOCOL_VERSION = 4;
+export const BTUI_CEF_REGISTRY_VERSION = 6;
+
 export const DEFAULT_CEF_MANIFEST_URLS: Record<CefRuntimeTarget, string> = {
   "windows-x86":
     "https://client.blackthorn-daoc.com/cef/windows-x86/manifest.json",
@@ -121,13 +127,16 @@ export function validateCefRuntimeManifest(
       throw new Error(
         `CEF runtime manifest targets ${manifest.platform ?? "unknown"}/${manifest.architecture ?? "unknown"}, expected ${expectedTarget}.`,
       );
-    if (manifest.protocolVersion !== 4 || manifest.registryVersion !== 6) {
+    if (
+      manifest.protocolVersion !== BTUI_CEF_PROTOCOL_VERSION ||
+      manifest.registryVersion !== BTUI_CEF_REGISTRY_VERSION
+    ) {
       const actualProtocol = manifest.protocolVersion ?? "missing";
       const actualRegistry = manifest.registryVersion ?? "missing";
       throw new Error(
         `The in-game UI files are incompatible with this launcher version. ` +
           `CEF runtime ${manifest.version} (${manifest.platform ?? "unknown"}/${manifest.architecture ?? "unknown"}) ` +
-          `targets ${expectedTarget}, but the launcher requires protocol 3 and registry 6; ` +
+          `targets ${expectedTarget}, but the launcher requires protocol ${BTUI_CEF_PROTOCOL_VERSION} and registry ${BTUI_CEF_REGISTRY_VERSION}; ` +
           `received protocol ${actualProtocol} and registry ${actualRegistry}. ` +
           "Please contact a Blackthorn developer and include this complete message.",
       );

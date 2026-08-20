@@ -14,12 +14,15 @@ import {
 import {
   buildCefHostCommand,
   buildCefNameplateCommand,
+  BTUI_CEF_PROTOCOL_VERSION,
+  BTUI_CEF_REGISTRY_VERSION,
   cefCacheRoot,
   cefRuntimeTarget,
   cefWindowCommandForRoute,
   createCefSessionPaths,
   validateCefRuntimeManifest,
 } from "./cef-coordinator.ts";
+
 import {
   ConfigStore,
   defaultLauncherConfig,
@@ -50,6 +53,25 @@ import {
   resolveWindowsPowerShellPath,
   resolveWindowsTasklistPath,
 } from "./processes.ts";
+
+test("launcher CEF contract matches the native protocol header", async () => {
+  const header = await readFile(
+    new URL(
+      "../../native/btui-ingame/include/btui/protocol.h",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const constant = (name: string): number => {
+    const match = header.match(
+      new RegExp(`constexpr\\s+std::uint32_t\\s+${name}\\s*=\\s*(\\d+)\\s*;`),
+    );
+    assert.ok(match, `Missing native protocol constant ${name}`);
+    return Number(match[1]);
+  };
+  assert.equal(BTUI_CEF_PROTOCOL_VERSION, constant("kVersion"));
+  assert.equal(BTUI_CEF_REGISTRY_VERSION, constant("kRegistryVersion"));
+});
 
 test("Windows process inspection does not depend on PATH", () => {
   assert.equal(
@@ -712,7 +734,7 @@ test("CEF manifests and command specs retain the native host protocol", () => {
         },
         "linux-x64",
       ),
-    /CEF runtime 1\.0\.8 \(linux\/x64\).*targets linux-x64.*requires protocol 3 and registry 6; received protocol 4 and registry 5/,
+    /CEF runtime 1\.0\.8 \(linux\/x64\).*targets linux-x64.*requires protocol 4 and registry 6; received protocol 4 and registry 5/,
   );
 });
 

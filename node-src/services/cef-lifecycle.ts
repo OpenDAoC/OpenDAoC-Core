@@ -20,6 +20,8 @@ import {
   buildCefNameplateCommand,
   buildCefBridgeHeartbeatCommand,
   createCefSessionPaths,
+  BTUI_CEF_PROTOCOL_VERSION,
+  BTUI_CEF_REGISTRY_VERSION,
   requiredCefRuntimeFiles,
   validateCefRuntimeManifest,
   validateCefWindowManifest,
@@ -49,6 +51,8 @@ interface CefRuntimeReceipt {
   version: string;
   target: CefRuntimeTarget;
   sha256: string;
+  protocolVersion: number;
+  registryVersion: number;
 }
 
 function runtimeDirectoryName(manifest: CefRuntimeManifest): string {
@@ -347,6 +351,22 @@ export class CefRuntimeInstaller {
       });
       return undefined;
     }
+    const receipt = await this.readRuntimeReceipt(runtime);
+    if (
+      !receipt ||
+      receipt.target !== this.target ||
+      receipt.protocolVersion !== BTUI_CEF_PROTOCOL_VERSION ||
+      receipt.registryVersion !== BTUI_CEF_REGISTRY_VERSION
+    ) {
+      this.logger?.warn("[CEF installer] active runtime rejected", {
+        version,
+        runtime,
+        reason: "missing or incompatible runtime receipt",
+        protocolVersion: receipt?.protocolVersion ?? "missing",
+        registryVersion: receipt?.registryVersion ?? "missing",
+      });
+      return undefined;
+    }
     this.logger?.info("[CEF installer] active runtime is valid", {
       version,
       runtime,
@@ -536,20 +556,22 @@ export class CefRuntimeInstaller {
     manifest: CefRuntimeManifest,
   ): Promise<boolean> {
     if (!(await isValidCefRuntime(runtime, this.target))) return false;
-    const receipt = await readFile(
-      path.join(runtime, CEF_RUNTIME_RECEIPT),
-      "utf8",
-    )
-      .then(
-        (value) => JSON.parse(value) as Partial<CefRuntimeReceipt>,
-        () => undefined,
-      )
-      .catch(() => undefined);
+    const receipt = await this.readRuntimeReceipt(runtime);
     return (
       receipt?.version === manifest.version &&
       receipt.target === this.target &&
-      receipt.sha256?.toLowerCase() === manifest.sha256.toLowerCase()
+      receipt.sha256?.toLowerCase() === manifest.sha256.toLowerCase() &&
+      receipt.protocolVersion === manifest.protocolVersion &&
+      receipt.registryVersion === manifest.registryVersion
     );
+  }
+
+  private async readRuntimeReceipt(
+    runtime: string,
+  ): Promise<Partial<CefRuntimeReceipt> | undefined> {
+    return readFile(path.join(runtime, CEF_RUNTIME_RECEIPT), "utf8")
+      .then((value) => JSON.parse(value) as Partial<CefRuntimeReceipt>)
+      .catch(() => undefined);
   }
 
   private async writeRuntimeReceipt(
@@ -560,6 +582,8 @@ export class CefRuntimeInstaller {
       version: manifest.version,
       target: this.target,
       sha256: manifest.sha256.toLowerCase(),
+      protocolVersion: manifest.protocolVersion!,
+      registryVersion: manifest.registryVersion!,
     };
     await writeFile(
       path.join(runtime, CEF_RUNTIME_RECEIPT),
