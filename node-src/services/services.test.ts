@@ -48,6 +48,7 @@ import {
 } from "./platform-runtime.ts";
 import {
   findDaocProcess,
+  findGameProcesses,
   isCamelotRunning,
   processParsers,
   resolveWindowsPowerShellPath,
@@ -210,6 +211,14 @@ test("process parsers and matching handle launcher process names", () => {
       new Set([5]),
     )?.pid,
     42,
+  );
+  assert.deepEqual(
+    findGameProcesses([
+      { pid: 5, name: "umu-run", commandLine: "umu-run /game/game1127.dll" },
+      { pid: 42, name: "game1127.dll" },
+      { pid: 77, name: "camelot.bin" },
+    ]).map((record) => record.pid),
+    [42, 77],
   );
 });
 

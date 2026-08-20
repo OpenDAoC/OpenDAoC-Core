@@ -21,10 +21,12 @@ import {
 import {
   companionInitialBounds,
   flushCompanionWindowStates,
+  getRegisteredCompanionWindows,
   listBtuiDisplays,
   preferredCompanionWorkArea,
   registerCompanionWindow,
 } from "./btui-presentation.js";
+import { isCompanionFocusSuppressed } from "./companion-focus.js";
 
 type Args = Record<string, unknown>;
 
@@ -346,6 +348,7 @@ const toggleNames = new Set([
 ]);
 const mouseEnabled = new Map<number, boolean>();
 const permanentClickThroughWindows = new Set<number>();
+const explicitInputFocusWindows = new Set<number>();
 const floatingUiReadyWindows = new Set<number>();
 const pendingFloatingUiEvents: unknown[] = [];
 const MAX_PENDING_FLOATING_UI_EVENTS = 1000;
@@ -563,6 +566,7 @@ function sendWindowData(
 
 function enforcePermanentClickThrough(window: BrowserWindow): void {
   if (!permanentClickThroughWindows.has(window.id)) return;
+  explicitInputFocusWindows.delete(window.id);
   window.setFocusable(false);
   window.setIgnoreMouseEvents(true, { forward: true });
   const hwnd = nativeWindowHandle(window);
@@ -583,17 +587,63 @@ function restoreCompanionMouseInput(window: BrowserWindow): void {
     return;
   }
 
-  // Companion panels are ordinary desktop windows. They must stay focusable
-  // so Chromium receives a complete mouse press sequence; applying
-  // WS_EX_NOACTIVATE through setFocusable(false) leaves hover/mouse-up events
-  // visible while suppressing the mousedown that buttons and drag handles
-  // need. showInactive() controls the initial presentation without breaking
-  // later interaction.
+  explicitInputFocusWindows.delete(window.id);
+  // Keep hit-testing enabled so Chromium receives complete mouse press,
+  // release, wheel and drag sequences. On Windows the native no-activate
+  // style prevents the click from changing the OS foreground window without
+  // using Electron's setFocusable(false), which can suppress mousedown in a
+  // frameless Chromium surface.
+  window.setFocusable(true);
+  window.setIgnoreMouseEvents(false);
+  const hwnd = nativeWindowHandle(window);
+  if (hwnd !== null) nativeWindowControl?.applyNoActivate(hwnd);
+  mouseEnabled.set(window.webContents.id, true);
+}
+
+function focusCompanionInput(window: BrowserWindow): void {
+  explicitInputFocusWindows.add(window.id);
   window.setFocusable(true);
   window.setIgnoreMouseEvents(false);
   const hwnd = nativeWindowHandle(window);
   if (hwnd !== null) nativeWindowControl?.makeInteractive(hwnd);
-  mouseEnabled.set(window.webContents.id, true);
+  window.focus();
+}
+
+function installCompanionNoActivateHook(window: BrowserWindow): void {
+  const onBlur = () => {
+    if (explicitInputFocusWindows.has(window.id))
+      restoreCompanionMouseInput(window);
+  };
+  window.on("blur", onBlur);
+  window.once("closed", () => {
+    window.off("blur", onBlur);
+    explicitInputFocusWindows.delete(window.id);
+  });
+
+  if (process.platform !== "win32") return;
+  const mouseActivate = 0x0021;
+  try {
+    window.hookWindowMessage(mouseActivate, () => {
+      if (
+        window.isDestroyed() ||
+        explicitInputFocusWindows.has(window.id) ||
+        permanentClickThroughWindows.has(window.id)
+      )
+        return;
+      const hwnd = nativeWindowHandle(window);
+      if (hwnd !== null) nativeWindowControl?.applyNoActivate(hwnd);
+    });
+    window.once("closed", () => {
+      if (!window.isDestroyed()) window.unhookWindowMessage(mouseActivate);
+    });
+  } catch (error) {
+    // Older Electron builds may not expose native message hooks. The
+    // WS_EX_NOACTIVATE style remains the primary protection in that case.
+    console.warn(
+      "[BTUI] Could not install companion mouse activation hook",
+      error,
+    );
+  }
 }
 
 function registerPermanentClickThrough(window: BrowserWindow): void {
@@ -642,7 +692,17 @@ function raiseCompanionWindowTopmost(window: BrowserWindow): void {
   enforcePermanentClickThrough(window);
 }
 
-export function showCompanionWindowInactive(window: BrowserWindow): void {
+export function showCompanionWindowInactive(
+  window: BrowserWindow,
+  options: { allowFocusSuppressed?: boolean } = {},
+): void {
+  if (
+    !options.allowFocusSuppressed &&
+    isCompanionFocusSuppressed() &&
+    getWindowLabel(window) !== "launcher" &&
+    getWindowLabel(window) !== "splashscreen"
+  )
+    return;
   if (window.isMinimized()) window.restore();
   if (process.platform === "win32" || process.platform === "linux") {
     // showInactive preserves the game's focus on Linux/X11 as well as
@@ -657,6 +717,45 @@ export function showCompanionWindowInactive(window: BrowserWindow): void {
   }
   window.show();
   restoreCompanionMouseInput(window);
+}
+
+export function getVisibleCompanionWindowLabels(): string[] {
+  return getRegisteredCompanionWindows()
+    .filter(({ window }) => !window.isDestroyed() && window.isVisible())
+    .map(({ label }) => label);
+}
+
+/**
+ * Focus transitions use this non-destructive path. It never destroys a
+ * renderer, changes geometry, or recreates a window, so the restore operation
+ * can bring back exactly the panels that were visible before focus was lost.
+ */
+export function hideCompanionWindowsForFocus(
+  labels: readonly string[],
+): Promise<void> {
+  const wanted = new Set(labels);
+  return queueCompanionWindowTransition(async () => {
+    for (const { label, window } of getRegisteredCompanionWindows()) {
+      if (!wanted.has(label) || window.isDestroyed() || !window.isVisible())
+        continue;
+      window.hide();
+      sendRuntimeEvent("btui-window-hidden", { label }, label);
+    }
+  });
+}
+
+export function restoreCompanionWindowsForFocus(
+  labels: readonly string[],
+): Promise<void> {
+  const wanted = new Set(labels);
+  return queueCompanionWindowTransition(async () => {
+    for (const { label, window } of getRegisteredCompanionWindows()) {
+      if (!wanted.has(label) || window.isDestroyed() || window.isVisible())
+        continue;
+      showCompanionWindowInactive(window, { allowFocusSuppressed: true });
+      notifyCompanionWindowShown(window);
+    }
+  });
 }
 
 function notifyCompanionWindowShown(window: BrowserWindow): void {
@@ -795,6 +894,7 @@ async function openWebview(args: Args): Promise<void> {
   registerCompanionWindow(descriptor.label, window, {
     screenSized: descriptor.screenSized,
   });
+  if (!descriptor.clickThrough) installCompanionNoActivateHook(window);
   if (descriptor.label === "floatingui") {
     const windowId = window.id;
     floatingUiReadyWindows.delete(windowId);
@@ -1085,8 +1185,16 @@ export function registerCompatibilityCommands(): void {
       return;
     }
     if (isCompanionWindow(window)) {
-      restoreCompanionMouseInput(window);
-      if (args.focused) window.focus();
+      if (args.focused) focusCompanionInput(window);
+      else {
+        const wasExplicitlyFocused = explicitInputFocusWindows.has(window.id);
+        restoreCompanionMouseInput(window);
+        // Return to the foreground window that was active before the explicit
+        // text-input exception. Normal mouse interaction never reaches this
+        // path, so it does not repeatedly call a foreground API or steal
+        // focus from DAoC.
+        if (wasExplicitlyFocused && window.isFocused()) window.blur();
+      }
       return;
     }
     window.setFocusable(args.focused);

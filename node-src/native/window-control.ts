@@ -19,6 +19,16 @@ export class WindowsWindowControl {
     );
   }
 
+  isAnyProcessForeground(pids: readonly number[]): boolean {
+    const validPids = pids.filter((pid) => Number.isInteger(pid) && pid > 0);
+    if (validPids.length === 0) return false;
+    const foreground = this.api.getForegroundWindow();
+    return (
+      foreground !== null &&
+      validPids.includes(this.api.getWindowProcessId(foreground))
+    );
+  }
+
   focusProcess(pid: number): boolean {
     requirePid(pid);
     const hwnd = this.api.findTopLevelWindow(pid);

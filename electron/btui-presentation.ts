@@ -58,6 +58,11 @@ const companionWindows = new Map<
 const saveTimers = new Map<string, NodeJS.Timeout>();
 const saveChains = new Map<string, Promise<void>>();
 
+export interface RegisteredCompanionWindow {
+  label: string;
+  window: BrowserWindow;
+}
+
 export function setBtuiPresentation(value: unknown): BtuiPresentationOptions {
   presentation = normalizeBtuiPresentation(value);
   return presentation;
@@ -290,6 +295,13 @@ export function registerCompanionWindow(
     if (companionWindows.get(label)?.window === window)
       companionWindows.delete(label);
   });
+}
+
+export function getRegisteredCompanionWindows(): RegisteredCompanionWindow[] {
+  return [...companionWindows.entries()].map(([label, { window }]) => ({
+    label,
+    window,
+  }));
 }
 
 function intersects(left: Rectangle, right: Rectangle): boolean {

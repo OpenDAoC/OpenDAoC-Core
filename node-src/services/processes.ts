@@ -14,6 +14,13 @@ import type {
 const execFileAsync = promisify(execFile);
 const DAOC_PROCESS_NAME = "game1127.dll";
 const CAMELOT_PROCESS_NAMES = new Set(["camelot.exe", "camelot.bin"]);
+const GAME_PROCESS_WRAPPER_NAMES = new Set([
+  "umu-run",
+  "wine",
+  "wine64",
+  "wine-preloader",
+  "wineserver",
+]);
 
 /**
  * Resolve Windows' built-in process listing utility without relying on the
@@ -236,10 +243,52 @@ export function findDaocProcess(
   );
 }
 
-export function isCamelotRunning(records: readonly ProcessRecord[]): boolean {
-  return records.some((record) =>
-    normalizedNames(record).some((name) => CAMELOT_PROCESS_NAMES.has(name)),
+export function findCamelotProcess(
+  records: readonly ProcessRecord[],
+  excludedPids: ReadonlySet<number> = new Set(),
+): ProcessRecord | undefined {
+  return records.find(
+    (record) =>
+      !excludedPids.has(record.pid) &&
+      normalizedNames(record).some((name) => CAMELOT_PROCESS_NAMES.has(name)),
   );
+}
+
+/**
+ * Return the actual DAoC/Camelot process identities that can own the game
+ * window. Wrapper processes such as Wine or a launcher are deliberately not
+ * included unless their process name itself is the game executable.
+ */
+export function findGameProcesses(
+  records: readonly ProcessRecord[],
+  excludedPids: ReadonlySet<number> = new Set(),
+): ProcessRecord[] {
+  const matches = records.filter((record) => {
+    if (excludedPids.has(record.pid)) return false;
+    const names = normalizedNames(record);
+    return (
+      names.includes(DAOC_PROCESS_NAME) ||
+      names.some((name) => CAMELOT_PROCESS_NAMES.has(name))
+    );
+  });
+  const commandLineDaoc = records.filter((record) => {
+    if (
+      excludedPids.has(record.pid) ||
+      matches.some((match) => match.pid === record.pid) ||
+      normalizedNames(record).some((name) =>
+        GAME_PROCESS_WRAPPER_NAMES.has(name),
+      )
+    )
+      return false;
+    return (
+      record.commandLine?.toLowerCase().includes(DAOC_PROCESS_NAME) ?? false
+    );
+  });
+  return [...matches, ...commandLineDaoc];
+}
+
+export function isCamelotRunning(records: readonly ProcessRecord[]): boolean {
+  return findCamelotProcess(records) !== undefined;
 }
 
 export async function waitForDaocProcess(

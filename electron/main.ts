@@ -35,6 +35,7 @@ import { createDiscordPresenceService } from "./discord-presence.js";
 import {
   createSystemProcessAdapter,
   findDaocProcess,
+  findGameProcesses,
   getLinuxHardwareInventory,
   getWindowsHardwareInventory,
   isCamelotRunning,
@@ -62,13 +63,21 @@ import {
 } from "./runtime-commands.js";
 import {
   dispatchProgressChannel,
+  getVisibleCompanionWindowLabels,
+  hideCompanionWindowsForFocus,
   registerCompatibilityCommands,
+  restoreCompanionWindowsForFocus,
   showCompanionWindowInactive,
 } from "./compat-commands.js";
+import {
+  createX11GameForegroundProbe,
+  startCompanionFocusMonitor,
+} from "./companion-focus.js";
 import {
   applyNameplatePatch,
   createKoffiWin32Api,
   PowerShellWmiQuery,
+  WindowsWindowControl,
   WindowsChatInput,
   type PlayerPosition,
   type ChatTextEncoding,
@@ -1550,6 +1559,63 @@ async function registerServiceCommands(): Promise<void> {
     console.info("[CEF] hid all windows", { hidden });
     return hidden;
   });
+
+  // Companion windows are desktop overlays, so their visibility follows the
+  // real DAoC/Camelot foreground process rather than Electron's own focus
+  // state. Cache identities briefly because tasklist/ps is much more
+  // expensive than the foreground-window query itself.
+  const nativeWindowControl = nativeApi
+    ? new WindowsWindowControl(nativeApi)
+    : undefined;
+  const gamePidCacheTtlMs = 5_000;
+  let gamePidCacheAt = 0;
+  let gamePidCache: readonly number[] = [];
+  const getGamePids = async (): Promise<readonly number[]> => {
+    const now = Date.now();
+    if (now - gamePidCacheAt < gamePidCacheTtlMs) return gamePidCache;
+    const records = await context.processes.list();
+    gamePidCache = findGameProcesses(records).map((record) => record.pid);
+    gamePidCacheAt = now;
+    return gamePidCache;
+  };
+  const x11Probe =
+    context.platform === "linux"
+      ? createX11GameForegroundProbe({
+          processes: context.processes,
+          getGamePids,
+          environment: process.env,
+        })
+      : undefined;
+  const isGameForeground = async (): Promise<boolean | undefined> => {
+    const pids = await getGamePids();
+    if (pids.length === 0) return false;
+    if (context.platform === "win32" && nativeWindowControl)
+      return nativeWindowControl.isAnyProcessForeground(pids);
+    if (x11Probe) return x11Probe();
+    // macOS and compositors without a global foreground-window API cannot
+    // identify another application's active process safely. Keep the current
+    // companion state in that case instead of hiding it based on a guess.
+    return undefined;
+  };
+  const stopGamePidCacheListener = onGameActivityChanged(() => {
+    // A new/ended game process invalidates the long-lived identity cache. A
+    // focus change alone never needs a fresh process listing because the
+    // foreground query uses the already-known game PID immediately.
+    gamePidCacheAt = 0;
+  });
+  stopCompanionFocusMonitor?.();
+  const monitor = startCompanionFocusMonitor({
+    enabled: () => getBtuiPresentationMode() === "companion",
+    isGameForeground,
+    getVisibleWindowLabels: getVisibleCompanionWindowLabels,
+    hideWindows: hideCompanionWindowsForFocus,
+    restoreWindows: restoreCompanionWindowsForFocus,
+    logger: console,
+  });
+  stopCompanionFocusMonitor = () => {
+    monitor.stop();
+    stopGamePidCacheListener();
+  };
 }
 
 async function migrateLegacyConfig(): Promise<void> {
@@ -1705,6 +1771,7 @@ function createTray(iconPath: string): Tray {
 
 let tray: Tray | undefined;
 let stopGameActivityMonitor: (() => void) | undefined;
+let stopCompanionFocusMonitor: (() => void) | undefined;
 let stopLauncherVisibilityListener: (() => void) | undefined;
 let stopDiscordActivityListener: (() => void) | undefined;
 let stopRendererGameActivityListener: (() => void) | undefined;
@@ -1841,6 +1908,7 @@ void app
 app.on("before-quit", (event) => {
   appQuitRequested = true;
   stopGameActivityMonitor?.();
+  stopCompanionFocusMonitor?.();
   stopLinuxRuntimePatchListener?.();
   stopLauncherVisibilityListener?.();
   stopDiscordActivityListener?.();

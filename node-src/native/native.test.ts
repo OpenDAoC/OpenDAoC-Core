@@ -404,6 +404,15 @@ test("window helpers preserve unrelated extended styles", () => {
   assert.equal(windows.isProcessForeground(42), true);
 });
 
+test("window helpers match the foreground against any game process identity", () => {
+  const fake = new FakeWin32();
+  const windows = new WindowsWindowControl(fake);
+  assert.equal(windows.isAnyProcessForeground([100, 42]), true);
+  assert.equal(windows.isAnyProcessForeground([100, 101]), false);
+  fake.foreground = null;
+  assert.equal(windows.isAnyProcessForeground([42]), false);
+});
+
 test("window helper restores mouse hit-testing without dropping no-activate", () => {
   const fake = new FakeWin32();
   fake.style = WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | 0x100n;
