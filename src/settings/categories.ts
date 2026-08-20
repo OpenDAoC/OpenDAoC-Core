@@ -41,6 +41,11 @@ const ALL_SHARED_CATEGORIES: SettingsCategory[] = [
     description: "How the buff and debuff icons are laid out.",
   },
   {
+    id: "movingopacity",
+    label: "Moving Opacity",
+    description: "Fade Blackthorn UI windows while your character is moving.",
+  },
+  {
     id: "compass",
     label: "Compass - EXPERIMENTAL, INCOMPLETE FEATURE",
     description: "The in-game compass.",

@@ -497,7 +497,7 @@ function Bugs() {
       width={SIZE.Width}
       height={SIZE.Height}
       containerClassName=""
-      type={WindowType.Craft}
+      type={WindowType.Bugs}
       onWebsocketMessage={onWebsocketMessage}
       showCornerIcons
     >

@@ -40,6 +40,11 @@ import {
   WindowOpacitySlider,
 } from "./windowSettingsControls";
 import type { WindowAnchor } from "../../models/config";
+import {
+  DEFAULT_MOVING_OPACITY,
+  isMovingOpacityEnabled,
+} from "../movingOpacity";
+import { usePlayerMoving } from "../../hooks/usePlayerMoving";
 
 // Size of the move / close / resize corner hit areas
 const CORNER_HIT_AREA_SIZE = 25;
@@ -449,6 +454,21 @@ export default function BTUIWindow({
   const windowOpacity = clampWindowOpacity(
     savedWindowOpacity[windowSettingsKey(type)] ?? 1,
   );
+  const [movingOpacity] = useWindowSettings(
+    "movingOpacity",
+    DEFAULT_MOVING_OPACITY,
+  );
+  const fadesWhileMoving = isMovingOpacityEnabled(
+    movingOpacity,
+    windowSettingsKey(type),
+  );
+  const isPlayerMoving = usePlayerMoving(fadesWhileMoving);
+  // The saved opacity is left exactly as the player set it, so standing still
+  // is simply this override going away again.
+  const activeWindowOpacity =
+    fadesWhileMoving && isPlayerMoving
+      ? clampWindowOpacity(movingOpacity.opacity)
+      : windowOpacity;
   const [savedWindowAnchors, updateWindowAnchors] = useWindowSettings(
     "windowAnchors",
     EMPTY_WINDOW_ANCHORS,
@@ -1393,8 +1413,8 @@ export default function BTUIWindow({
         : Math.floor(logicalHeight * windowScale);
   const effectiveOpacity =
     typeof style?.opacity === "number"
-      ? Math.max(0, Math.min(1, style.opacity)) * windowOpacity
-      : windowOpacity;
+      ? Math.max(0, Math.min(1, style.opacity)) * activeWindowOpacity
+      : activeWindowOpacity;
   // A scale(1) transform still forces Chromium to composite the entire BTUI
   // page as a transformed layer. That makes scrolling inside every window
   // look less direct in CEF OSR. Keep the transform only when it changes the
@@ -1454,6 +1474,9 @@ export default function BTUIWindow({
           transformOrigin: hasScaleTransform ? "top left" : undefined,
           willChange: isResizing && hasScaleTransform ? "transform" : undefined,
           opacity: effectiveOpacity,
+          // Only where opacity actually changes on its own: everywhere else a
+          // transition would also catch the window being shown or hidden.
+          transition: fadesWhileMoving ? "opacity 150ms linear" : undefined,
           overflow: "hidden",
         }}
         onFocus={(_e) => {
