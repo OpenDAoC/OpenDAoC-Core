@@ -73,6 +73,7 @@ import {
   createX11GameForegroundProbe,
   startCompanionFocusMonitor,
 } from "./companion-focus.js";
+import { createLauncherVisibilityController } from "./launcher-visibility.js";
 import {
   applyNameplatePatch,
   createKoffiWin32Api,
@@ -307,7 +308,7 @@ function installIpc(): void {
           getWindowLabel(window) === "launcher" &&
           getGameActivity() === "running"
         )
-          requestLauncherCloseAfterGame();
+          minimizeLauncherToTray();
         else setTimeout(() => window.close(), 50);
         break;
       case "destroy":
@@ -456,6 +457,7 @@ async function registerServiceCommands(): Promise<void> {
     (context.platform === "win32" || context.platform === "linux") &&
     process.env.BTUI_CEF_MODE !== "0";
   const initialConfig = await context.config.load();
+  let keepBtuiVisibleOnBlur = initialConfig.uiOptions.keepBtuiVisibleOnBlur;
   setBtuiPresentation(initialConfig.uiOptions.btuiPresentation);
   const cefActive = () =>
     cefAvailable && getBtuiPresentationMode() === "inGame";
@@ -823,6 +825,11 @@ async function registerServiceCommands(): Promise<void> {
   registerCommand("bt_store_apply", (args) => btStore.apply(args.patches));
   registerCommand("set_config", async (args) => {
     const result = await handlers.setConfig(args.val as never);
+    // Keep the host-side focus policy synchronized with settings changed by
+    // the launcher or an in-game settings window. The normalized config is
+    // authoritative, so malformed or legacy values cannot change behavior.
+    const activeConfig = await handlers.getConfig();
+    keepBtuiVisibleOnBlur = activeConfig.uiOptions.keepBtuiVisibleOnBlur;
     sendRuntimeEvent(
       "btui-config-changed",
       args.val && typeof args.val === "object" && !Array.isArray(args.val)
@@ -833,7 +840,6 @@ async function registerServiceCommands(): Promise<void> {
       // Read the normalized config back. This preserves the legacy
       // `btuiWindowMode` fallback when a renderer writes a config that does
       // not yet contain `btuiPresentation`.
-      const activeConfig = await handlers.getConfig();
       const active = setBtuiPresentation(
         activeConfig.uiOptions.btuiPresentation,
       );
@@ -1605,7 +1611,8 @@ async function registerServiceCommands(): Promise<void> {
   });
   stopCompanionFocusMonitor?.();
   const monitor = startCompanionFocusMonitor({
-    enabled: () => getBtuiPresentationMode() === "companion",
+    enabled: () =>
+      getBtuiPresentationMode() === "companion" && !keepBtuiVisibleOnBlur,
     isGameForeground,
     getVisibleWindowLabels: getVisibleCompanionWindowLabels,
     hideWindows: hideCompanionWindowsForFocus,
@@ -1777,11 +1784,13 @@ let stopDiscordActivityListener: (() => void) | undefined;
 let stopRendererGameActivityListener: (() => void) | undefined;
 let stopCompanionDisplayListeners: (() => void) | undefined;
 let stopLinuxRuntimePatchListener: (() => void) | undefined;
-let launcherHiddenForGame = false;
 let launcherManagedGame = false;
-let launcherCloseRequested = false;
 let wakeGameActivityMonitor: (() => void) | undefined;
 let appQuitRequested = false;
+
+const launcherVisibility = createLauncherVisibilityController({
+  getLauncher: () => getWindow("launcher"),
+});
 
 function setManagedGameActivity(active: boolean): void {
   launcherManagedGame = active;
@@ -1789,53 +1798,22 @@ function setManagedGameActivity(active: boolean): void {
 }
 
 function hideLauncherForGame(): void {
-  const launcher = getWindow("launcher");
-  if (!launcher || launcher.isDestroyed()) return;
-  launcherHiddenForGame = true;
-  // Hide the window completely while DAoC is running. This removes it from
-  // the taskbar and leaves the tray icon as the deliberate way back in.
-  launcher.setSkipTaskbar(true);
-  launcher.hide();
+  launcherVisibility.hideForGame();
 }
 
-function requestLauncherCloseAfterGame(): void {
-  launcherCloseRequested = true;
+function minimizeLauncherToTray(): void {
   hideLauncherForGame();
   // Reconcile immediately instead of waiting for the next scheduled scan.
-  // This covers the common race where DAoC exited just before the user clicked
-  // X but the process-exit promise has not updated gameActivity yet.
+  // The game can have exited just before the player clicked the close button.
   wakeGameActivityMonitor?.();
 }
 
 function showLauncherFromTray(): void {
-  const launcher = getWindow("launcher");
-  if (!launcher || launcher.isDestroyed()) return;
-  // A launcher opened from the tray is a normal desktop window again. The
-  // game may still be running, but the user explicitly asked to see it.
-  launcher.setSkipTaskbar(false);
-  if (launcher.isMinimized()) launcher.restore();
-  launcher.show();
-  launcher.focus();
-  launcherCloseRequested = false;
-}
-
-function restoreLauncherAfterGame(): void {
-  if (!launcherHiddenForGame) return;
-  launcherHiddenForGame = false;
-  const launcher = getWindow("launcher");
-  if (!launcher || launcher.isDestroyed()) return;
-  launcher.setSkipTaskbar(false);
-  if (launcher.isMinimized()) launcher.restore();
-  launcher.show();
-  launcher.focus();
+  launcherVisibility.showFromTray();
 }
 
 function updateLauncherVisibilityForGameActivity(activity: string): void {
-  if (activity === "running") hideLauncherForGame();
-  else if (activity === "stopped") {
-    if (launcherCloseRequested) app.quit();
-    else restoreLauncherAfterGame();
-  }
+  launcherVisibility.updateForGameActivity(activity);
 }
 
 void app
@@ -1855,7 +1833,7 @@ void app
     launcher.on("close", (event) => {
       if (!appQuitRequested && getGameActivity() === "running") {
         event.preventDefault();
-        requestLauncherCloseAfterGame();
+        minimizeLauncherToTray();
       }
     });
     tray = createTray(launcherIconPath);

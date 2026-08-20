@@ -49,18 +49,34 @@ export function startCompanionFocusMonitor(
   let hiddenLabels: string[] | undefined;
   let draining = false;
 
-  const resetDisabledState = () => {
+  const restoreHiddenWindowsWhileDisabled = async (): Promise<void> => {
     candidate = undefined;
     candidateCount = 0;
     desiredFocus = undefined;
     appliedFocus = undefined;
-    hiddenLabels = undefined;
+
+    if (hiddenLabels !== undefined) {
+      const labels = hiddenLabels;
+      setCompanionFocusSuppressed(true);
+      try {
+        await options.restoreWindows(labels);
+        hiddenLabels = undefined;
+      } catch (error) {
+        // Keep the labels so a later poll retries the restore. This matters
+        // when the setting is enabled while a transition is still settling.
+        logger.warn(
+          "[BTUI] Companion focus restore while disabled failed",
+          error,
+        );
+        return;
+      }
+    }
     setCompanionFocusSuppressed(false);
   };
 
   const applyFocusState = async (focused: boolean): Promise<void> => {
     if (!options.enabled()) {
-      resetDisabledState();
+      await restoreHiddenWindowsWhileDisabled();
       return;
     }
 
@@ -106,7 +122,7 @@ export function startCompanionFocusMonitor(
           break;
         }
       }
-      if (!options.enabled()) resetDisabledState();
+      if (!options.enabled()) await restoreHiddenWindowsWhileDisabled();
     } finally {
       draining = false;
     }
@@ -126,7 +142,7 @@ export function startCompanionFocusMonitor(
     polling = true;
     try {
       if (!options.enabled()) {
-        resetDisabledState();
+        await restoreHiddenWindowsWhileDisabled();
         return;
       }
 

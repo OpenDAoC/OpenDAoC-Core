@@ -474,7 +474,7 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
   assert.equal(config.uiOptions.iconVersion, "new");
   assert.equal(
     (config.uiOptions as Record<string, unknown>).keepBtuiVisibleOnBlur,
-    undefined,
+    true,
   );
   assert.equal(config.uiOptions.disableMapPatching, false);
   assert.equal(config.uiOptions.nameplateDistancePatch.playerRange, 1200);

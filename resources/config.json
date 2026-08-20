@@ -4,6 +4,7 @@
   "loginOptions": { "autoLogin": false },
   "uiOptions": {
     "btuiPresentation": { "mode": "inGame" },
+    "keepBtuiVisibleOnBlur": false,
     "btuiWindowMode": "companion",
     "linuxGameLaunchMode": "manual",
     "linuxGameCustomCommand": "",

@@ -422,15 +422,17 @@ function InterfacePanel({ config, onConfigChange }: ConfigPanelProps) {
           />
         }
       />
-      {presentation.mode === "companion" && (
-        <>
-          <SettingsText tone="muted">
-            Companion windows remember the monitor and position where you last
-            placed them. Windowed or borderless DAoC is recommended. Exclusive
-            fullscreen may minimize when a BTUI text field takes keyboard focus.
-          </SettingsText>
-        </>
-      )}
+      <SettingRow
+        title="Keep visible outside the game"
+        description="Keep companion BTUI windows visible when DAoC loses focus. Turn this off to hide them automatically while you use another window."
+        control={
+          <SettingToggle
+            checked={Boolean(config.uiOptions.keepBtuiVisibleOnBlur)}
+            ariaLabel="Keep visible outside the game"
+            onChange={(next) => setUiOption("keepBtuiVisibleOnBlur", next)}
+          />
+        }
+      />
       <SettingRow
         title="Show tips on login"
         description="Display the tips window when you log in and start horse routes."

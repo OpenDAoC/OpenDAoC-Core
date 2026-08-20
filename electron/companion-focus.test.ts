@@ -68,6 +68,40 @@ test("an unavailable foreground probe does not flicker companion windows", async
   monitor.stop();
 });
 
+test("disabling the focus policy restores panels hidden by the policy", async () => {
+  let enabled = true;
+  let focused = false;
+  let visible = ["map"];
+  const hidden: string[][] = [];
+  const restored: string[][] = [];
+  const monitor = startCompanionFocusMonitor({
+    enabled: () => enabled,
+    isGameForeground: async () => focused,
+    getVisibleWindowLabels: () => visible,
+    hideWindows: async (labels) => {
+      hidden.push([...labels]);
+      visible = visible.filter((label) => !labels.includes(label));
+    },
+    restoreWindows: async (labels) => {
+      restored.push([...labels]);
+      visible = [...labels];
+    },
+    pollIntervalMs: 10_000,
+    stableSamples: 1,
+  });
+
+  await nextTurn();
+  await monitor.poll();
+  assert.deepEqual(hidden, [["map"]]);
+
+  enabled = false;
+  await monitor.poll();
+  assert.deepEqual(restored, [["map"]]);
+  assert.deepEqual(visible, ["map"]);
+  assert.equal(isCompanionFocusSuppressed(), false);
+  monitor.stop();
+});
+
 test("X11 foreground probe maps the active window to its process identity", async () => {
   const commands: string[][] = [];
   const probe = createX11GameForegroundProbe({
