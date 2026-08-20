@@ -7,6 +7,20 @@ const preload = path.join(moduleDir, "preload.cjs");
 const windows = new Map<string, BrowserWindow>();
 let defaultIconPath: string | undefined;
 
+// Chromium zooms the entire page on Ctrl+wheel and on the Ctrl+[+/-/0]
+// accelerators. BTUI sizes its own windows, so browser zoom only fights the
+// layout and the Windows text-scale lock. Remember the factor the renderer
+// asked for and restore it whenever Chromium changes it behind our back.
+const lockedZoomFactors = new WeakMap<BrowserWindow, number>();
+
+export function setLockedZoomFactor(
+  window: BrowserWindow,
+  scaleFactor: number,
+): void {
+  lockedZoomFactors.set(window, scaleFactor);
+  window.webContents.setZoomFactor(scaleFactor);
+}
+
 export interface LauncherWindowOptions {
   label: string;
   route?: string;
@@ -72,6 +86,18 @@ function rendererUrl(route: string, label: string): string {
 }
 
 function hardenWindow(window: BrowserWindow): void {
+  window.webContents.on("zoom-changed", () => {
+    // Only user-driven zoom requests reach this event, so restoring the locked
+    // factor leaves ordinary wheel scrolling and the map's wheel zoom alone.
+    const locked = lockedZoomFactors.get(window) ?? 1;
+    if (window.webContents.getZoomFactor() !== locked)
+      window.webContents.setZoomFactor(locked);
+  });
+  window.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown" || !(input.control || input.meta)) return;
+    if (!["+", "=", "-", "_", "0"].includes(input.key)) return;
+    event.preventDefault();
+  });
   window.webContents.on(
     "console-message",
     (_event, level, message, line, sourceId) => {

@@ -1405,6 +1405,13 @@ std::uint32_t CurrentModifiers()
 bool PushInput(std::uint32_t window_id, btui::protocol::InputEvent event)
 {
     event.modifiers = CurrentModifiers();
+    if (event.type == btui::protocol::InputEventType::MouseWheel)
+    {
+        // Chromium turns Ctrl+wheel into page zoom, which rescales the whole
+        // BTUI surface. Withhold only that modifier: plain wheel scrolling and
+        // the map's own wheel handling still receive the event unchanged.
+        event.modifiers &= ~btui::protocol::ModifierControl;
+    }
     std::scoped_lock lock(g_windows_mutex);
     const auto found = g_windows.find(window_id);
     return found != g_windows.end() && found->second->registered &&

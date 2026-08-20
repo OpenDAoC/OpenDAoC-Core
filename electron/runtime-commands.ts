@@ -3,7 +3,11 @@ import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { downloadFile } from "../node-src/services/index.ts";
 import { registerCommand } from "./command-registry.js";
-import { getAllWindows, getWindowLabel } from "./window-manager.js";
+import {
+  getAllWindows,
+  getWindowLabel,
+  setLockedZoomFactor,
+} from "./window-manager.js";
 import { legacyFetch } from "./legacy-fetch.ts";
 import { persistCompanionWindow } from "./btui-presentation.js";
 
@@ -249,7 +253,7 @@ export function registerRuntimeCommands(): void {
       value > 5
     )
       throw new Error("Invalid zoom factor");
-    senderWindow(context.senderId).webContents.setZoomFactor(value);
+    setLockedZoomFactor(senderWindow(context.senderId), value);
   });
   registerCommand("runtime_webview_set_focus", (_args, context) =>
     senderWindow(context.senderId).webContents.focus(),
