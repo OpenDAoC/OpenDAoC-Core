@@ -43,6 +43,7 @@ const PREWARMED_CEF_WINDOW_KEYS = [
 const CEF_RUNTIME_RECEIPT = ".btui-runtime.json";
 const CEF_CRASH_LOG_TAIL_BYTES = 64 * 1024;
 const CEF_CRASH_REPORT_NAME = "btui-cef-crashes.jsonl";
+const CEF_HOST_SPAWN_RETRY_DELAYS_MS = [250, 750] as const;
 
 interface CefRuntimeReceipt {
   version: string;
@@ -943,11 +944,7 @@ export class CefLifecycle {
         preloadWindowKeys: PREWARMED_CEF_WINDOW_KEYS,
       }),
     );
-    this.managedHost = this.options.processes.spawn(spec.command, spec.args, {
-      cwd: spec.cwd,
-      env: spec.env,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    this.managedHost = await this.spawnHost(spec, signal);
     this.hostStarted = true;
     this.options.logger?.info("[CEF lifecycle] host spawned", {
       command: spec.command,
@@ -965,6 +962,69 @@ export class CefLifecycle {
         this.recordError(error),
       );
     });
+  }
+
+  private async spawnHost(
+    spec: CommandSpec,
+    signal: AbortSignal,
+  ): Promise<ChildProcess> {
+    for (let attempt = 0; ; attempt++) {
+      signal.throwIfAborted();
+      try {
+        const child = this.options.processes.spawn(spec.command, spec.args, {
+          cwd: spec.cwd,
+          env: spec.env,
+          stdio: ["ignore", "pipe", "pipe"],
+        });
+        // Node assigns pid synchronously when CreateProcess succeeds. When
+        // Windows rejects it, spawn() can still return a ChildProcess and emit
+        // the useful error on the next tick.
+        if (child.pid !== undefined) return child;
+        await new Promise<void>((resolve, reject) => {
+          const spawned = () => {
+            child.removeListener("error", failed);
+            resolve();
+          };
+          const failed = (error: Error) => {
+            child.removeListener("spawn", spawned);
+            reject(error);
+          };
+          child.once("spawn", spawned);
+          child.once("error", failed);
+        });
+        return child;
+      } catch (error) {
+        const delayMs = CEF_HOST_SPAWN_RETRY_DELAYS_MS[attempt];
+        if (delayMs === undefined || !this.isRetryableHostSpawnError(error))
+          throw error;
+        this.options.logger?.warn(
+          "[CEF lifecycle] OS rejected the host start; retrying",
+          {
+            attempt: attempt + 1,
+            delayMs,
+            code:
+              error !== null && typeof error === "object" && "code" in error
+                ? String(error.code)
+                : undefined,
+            message: error instanceof Error ? error.message : String(error),
+          },
+        );
+        await this.delay(delayMs, signal);
+      }
+    }
+  }
+
+  private isRetryableHostSpawnError(error: unknown): boolean {
+    if (error === null || typeof error !== "object") return false;
+    const code = "code" in error ? String(error.code).toUpperCase() : "";
+    const message = error instanceof Error ? error.message.toUpperCase() : "";
+    return (
+      code === "UNKNOWN" ||
+      code === "EBUSY" ||
+      code === "EACCES" ||
+      code === "EPERM" ||
+      /SPAWN(?:SYNC)? UNKNOWN/u.test(message)
+    );
   }
 
   private async resolveSessionId(runtime: string): Promise<string> {
