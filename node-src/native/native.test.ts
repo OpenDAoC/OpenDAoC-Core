@@ -183,7 +183,7 @@ test("camera distance patch changes only the normal 500 value", () => {
   applyCameraDistancePatch(fake, 42, 0x00400000n);
 
   const patched = fake.memory.get(0x4ac5e0n);
-  assert.equal(patched?.readFloatLE(0), 1000);
+  assert.equal(patched?.readFloatLE(0), 700);
   assert.equal(fake.memory.get(0x4ac5f9n)?.readFloatLE(0), 1500);
   assert.deepEqual(
     fake.writes.map(({ address }) => address),
