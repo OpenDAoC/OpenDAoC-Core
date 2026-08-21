@@ -164,6 +164,14 @@ export const normalizeRealm = (value: unknown): number => {
 
   return 0;
 };
+/** Camelot Hills is zone 0, so a zone id can never be checked for truthiness.
+ *  Anything missing or negative means "no zone"; -1 is the value to write. */
+export const NO_ZONE_ID = -1;
+
+export const isValidZoneId = (
+  zoneId: number | null | undefined,
+): zoneId is number => zoneId != null && Number.isFinite(zoneId) && zoneId >= 0;
+
 export const readJsonFile = async (file: string) => {
   try {
     const doesExist = await exists(file, { baseDir: BaseDirectory.Resource });

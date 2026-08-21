@@ -12,7 +12,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { useGetQuests } from "../../hooks/useGetQuests";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import { usePlayerInventory } from "../../hooks/usePlayerInventory";
-import { WindowType } from "../../util";
+import { NO_ZONE_ID, WindowType } from "../../util";
 import { readWindowExtraData } from "../windowExtraData";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import { useIconVersion } from "../hooks/useIconVersion";
@@ -773,12 +773,12 @@ function Map() {
 
   useEffect(() => {
     if (customRightSide === "echoes") {
-      getEchoesOfZone(playerInfo?.zoneId || 0).then((data) => {
+      getEchoesOfZone(playerInfo?.zoneId ?? NO_ZONE_ID).then((data) => {
         setEchoesOfZone(data.items);
       });
     }
     if (customRightSide === "loot") {
-      getLootRecommendations(playerInfo?.zoneId || 0).then((data) => {
+      getLootRecommendations(playerInfo?.zoneId ?? NO_ZONE_ID).then((data) => {
         setLootRecommendations(data.items);
 
         let markers = [];

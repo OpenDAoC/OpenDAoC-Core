@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { MapZone } from "../../models/MapZone";
 import { ADJACENT_ZONE_IDS_BY_ZONE_ID } from "./MapConstants";
+import { isValidZoneId } from "../../util";
 
 interface UseZoneDataProps {
   allZones: MapZone[];
@@ -56,10 +57,11 @@ export const useZoneData = ({
   }, [allZones, currentMap]);
 
   const zoneExploreProgress = useMemo(() => {
+    const zoneId = currentMap?.ZoneID;
     if (
       !playerInfo?.exploreZones ||
-      !currentMap?.ZoneID ||
-      !playerInfo.exploreZones[currentMap.ZoneID]
+      !isValidZoneId(zoneId) ||
+      !playerInfo.exploreZones[zoneId]
     ) {
       return {
         percent: "0%",
@@ -67,15 +69,15 @@ export const useZoneData = ({
         max: 0,
       };
     }
-    const current = playerInfo.exploreZones[currentMap.ZoneID]?.current || 0;
-    const max = playerInfo.exploreZones[currentMap.ZoneID]?.max || 0;
+    const current = playerInfo.exploreZones[zoneId]?.current || 0;
+    const max = playerInfo.exploreZones[zoneId]?.max || 0;
     const percent = max > 0 ? `${((current / max) * 100).toFixed(0)}%` : "0%";
     return {
       percent,
       current,
       max,
     };
-  }, [currentMap?.ZoneType, playerInfo]);
+  }, [currentMap?.ZoneID, playerInfo]);
 
   return {
     realmXZones,

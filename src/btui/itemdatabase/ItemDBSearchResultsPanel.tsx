@@ -1,6 +1,6 @@
 import Tooltip from "rc-tooltip";
 import OverlayItemTooltip from "../components/OverlayItemTooltip";
-import { getItemImageUrl2 } from "../../util";
+import { getItemImageUrl2, isValidZoneId } from "../../util";
 import { InventoryItem } from "../auctionhouse/types";
 
 type MobDrop = NonNullable<InventoryItem["mobsThatDrop"]>[number];
@@ -194,7 +194,7 @@ export default function ItemDBSearchResultsPanel({
                         onClick={(e) => {
                           const zoneId = displayDrop?.zoneID;
                           const zoneName = displayDrop?.zoneName;
-                          if (zoneId && zoneName) {
+                          if (isValidZoneId(zoneId) && zoneName) {
                             e.stopPropagation();
                             onZoneClick(zoneId, zoneName);
                           }

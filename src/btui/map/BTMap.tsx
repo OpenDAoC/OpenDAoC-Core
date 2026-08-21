@@ -15,6 +15,7 @@ import { useMapWebsocket } from "./useMapWebsocket";
 import { signalRService } from "../../services/signalRService";
 import { usePlayerPosition } from "../../hooks/usePlayerPosition";
 import { applyLivePlayerCoordinates } from "./livePlayerMarker";
+import { isValidZoneId } from "../../util";
 
 interface BTMapProps {
   playerInfo?: PlayerInfo;
@@ -64,7 +65,9 @@ function BTMap({ playerInfo, onPlayerInfo }: BTMapProps) {
     () => ({
       ...playerInfo,
       realm: playerInfo?.realm || 1,
-      zoneId: playerInfo?.zoneId || frontiersOverview.ZoneID,
+      zoneId: isValidZoneId(playerInfo?.zoneId)
+        ? playerInfo.zoneId
+        : frontiersOverview.ZoneID,
     }),
     [frontiersOverview.ZoneID, playerInfo],
   );

@@ -1,6 +1,7 @@
 import bundledRegionsDat from "../../data/regions.dat?raw";
 import type { MapZone } from "../../models/MapZone";
 import type { MapMarker } from "../../models/Quest";
+import { NO_ZONE_ID } from "../../util";
 
 export const MAP_RENDER_SIZE = 588;
 
@@ -102,7 +103,7 @@ const getMarkerBounds = (marker: MapMarker): ZoneBounds | undefined => {
   }
 
   return {
-    zoneId: marker.zoneId ?? 0,
+    zoneId: marker.zoneId ?? NO_ZONE_ID,
     offsetX: marker.mapAreaX,
     offsetY: marker.mapAreaY,
     width: marker.mapAreaWidth,

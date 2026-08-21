@@ -11,7 +11,7 @@ import { QuestCategory } from "../journal";
 import { MapZone } from "../../models/MapZone";
 import { getQuestMapMarkers } from "../api/player";
 import { MapMarkerType } from "../components/MapMarker";
-import { getConLevel } from "../../util";
+import { getConLevel, isValidZoneId } from "../../util";
 import { isAreaTaskQuest } from "../questState";
 import { useCharacterChange } from "../hooks/useCharacterChange";
 import {
@@ -190,7 +190,7 @@ export const useQuestLogic = ({
   ]);
 
   const isQuestInZone = (quest: Quest, zoneId?: number) => {
-    if (!zoneId) {
+    if (!isValidZoneId(zoneId)) {
       return false;
     }
 

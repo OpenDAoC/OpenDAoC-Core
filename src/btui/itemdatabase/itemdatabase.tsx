@@ -3,9 +3,11 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 import {
   GetShortString,
+  NO_ZONE_ID,
   WindowType,
   eInventorySlot,
   eObjectType,
+  isValidZoneId,
   normalizeRealm,
 } from "../../util";
 import SellItemsTab from "../components/SellItemsTab";
@@ -743,7 +745,7 @@ function ItemDatabase({
     // Build search params with current filter values
     const paramsToUse = overrideFilter || searchFilter;
     const hasValidZoneForRealm =
-      !paramsToUse.zoneId ||
+      !isValidZoneId(paramsToUse.zoneId) ||
       realmScopedZones.some((zone) => zone.id === paramsToUse.zoneId);
 
     const sanitizedFilter: SearchFilter = hasValidZoneForRealm
@@ -1177,9 +1179,9 @@ function ItemDatabase({
                   <BTSelect
                     ariaLabel="Zone Filter"
                     className="bt-field w-full"
-                    value={searchFilter.zoneId || 0}
+                    value={searchFilter.zoneId ?? NO_ZONE_ID}
                     options={[
-                      { value: 0, label: "All Zones" },
+                      { value: NO_ZONE_ID, label: "All Zones" },
                       ...realmScopedZones.map((zone) => ({
                         value: zone.id,
                         label: (
