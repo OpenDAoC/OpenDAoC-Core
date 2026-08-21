@@ -12394,36 +12394,6 @@ namespace DOL.GS
                 }
 
                 int activeQuestCount = 0;
-                if (Client.Account?.DiscordID != "BlackthornSimulator")
-                {
-                    DbCharacterXRewardQuest characterQuestInfo = new DbCharacterXRewardQuest()
-                    {
-                        IsPersisted = false,
-                        CustomPropertiesString = "",
-                        Character_ID = this.InternalID
-                    };
-                    var fakeQuest = new DynamicQuest(this as BTPlayer, characterQuestInfo);
-                    fakeQuest.Name = "For a better experience";
-                    fakeQuest.Category = $"ingameonly";
-                    fakeQuest.QuestLogDescription = $"For a better questing experience please use the /btmap command\n Other commands: /bugs, /craft";
-                    DQRQuestGoal step1 = new DQRQuestGoal(this as BTPlayer, null, fakeQuest)
-                    {
-                        Description = $"",//For a better questing experience please use the /btmap command.\n Other commands: /bugs, /craft",
-                        Target = 1,
-                        Current = 0,
-                        HideFromJournal = true
-                    };
-                    fakeQuest.Goals.Add(step1);
-
-                    var firstUncompleteStep = fakeQuest.Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
-                    if (firstUncompleteStep != null)
-                    {
-                        fakeQuest.CurrentGoal = firstUncompleteStep;
-                        fakeQuest.CurrentGoal.Load();
-                    }
-                    SetActiveQuest(fakeQuest, (byte)activeQuestCount++);
-                }
-
 
                 //---------
                 foreach (DbQuest dbQuest in scriptedQuests)
