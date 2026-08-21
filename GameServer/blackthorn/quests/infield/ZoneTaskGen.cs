@@ -40,6 +40,11 @@ namespace Blackthorn.GS
         private const int ThreeStepMinLevel = 30;
         private const int MaxStepsPerQuest = 3;
 
+        // Kill goals match by mob name, so a camp's spawn count is the population a player can
+        // actually farm. Level alone used to set the count, which asked small camps for more kills
+        // than existed and turned the task into a respawn-timer grind. Cap at this many clears.
+        private const int MaxKillsPerSpawn = 2;
+
         // Extra stages are drawn from mobs within this many levels of the anchor objective so a
         // chain never spikes past the level band the quest is gated to.
         private const int AdditionalStepLevelBand = 3;
@@ -739,7 +744,7 @@ namespace Blackthorn.GS
                         return null;
                     }
 
-                    int killCount = GetKillCountForTarget(target, isNamed: false);
+                    int killCount = GetKillCountForTarget(target, isNamed: false, camp.Count());
                     return new ZoneQuestObjective(target, camp.Key, killCount, isNamed: false);
                 })
                 .Where(objective => objective != null && IsRecommendedLevelAllowed(objective.RecommendedLevel, usedLevels))
@@ -865,7 +870,7 @@ namespace Blackthorn.GS
                     continue;
                 }
 
-                var objective = new ZoneQuestObjective(target, camp.Key, GetKillCountForTarget(target, isNamed: false), isNamed: false);
+                var objective = new ZoneQuestObjective(target, camp.Key, GetKillCountForTarget(target, isNamed: false, camp.Count()), isNamed: false);
                 if (WithinBand(objective.RecommendedLevel))
                 {
                     camps.Add(objective);
@@ -902,7 +907,11 @@ namespace Blackthorn.GS
             }
         }
 
-        private static int GetKillCountForTarget(GameNPC target, bool isNamed)
+        /// <summary>
+        /// Kill count for one stage. <paramref name="spawnCount"/> is how many mobs in the zone carry
+        /// the target's name; the level-derived count is capped against it so the goal stays farmable.
+        /// </summary>
+        private static int GetKillCountForTarget(GameNPC target, bool isNamed, int spawnCount)
         {
             if (isNamed)
             {
@@ -910,24 +919,31 @@ namespace Blackthorn.GS
             }
 
             int level = target?.LevelToUse > 0 ? target.LevelToUse : target?.Level ?? 1;
+            int killCount;
             if (level >= 61)
             {
-                return Util.Random(20, 24);
+                killCount = Util.Random(20, 24);
             }
-
-            if (level >= 51)
+            else if (level >= 51)
             {
-                return Util.Random(17, 20);
+                killCount = Util.Random(17, 20);
             }
-
-            if (level >= 41)
+            else if (level >= 41)
             {
-                return Util.Random(14, 16);
+                killCount = Util.Random(14, 16);
+            }
+            else
+            {
+                int minKillCount = 4 + Math.Max(0, (level - 1) / 10) * 2;
+                int maxKillCount = minKillCount + 2;
+                killCount = Util.Random(minKillCount, maxKillCount);
             }
 
-            int minKillCount = 4 + Math.Max(0, (level - 1) / 10) * 2;
-            int maxKillCount = minKillCount + 2;
-            return Util.Random(minKillCount, maxKillCount);
+            // A 4-spawn camp asked for 14-16 kills at level 41+, which is four full clears gated
+            // behind respawns. Cap so the player never has to clear the camp more than
+            // MaxKillsPerSpawn times over.
+            int populationCap = Math.Max(1, spawnCount) * MaxKillsPerSpawn;
+            return Math.Max(1, Math.Min(killCount, populationCap));
         }
 
         /*
