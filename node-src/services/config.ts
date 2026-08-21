@@ -40,7 +40,6 @@ export interface LauncherConfig {
   uiOptions: Partial<BtuiRendererOptions> & {
     iconVersion?: "old" | "new";
     disableMapPatching: boolean;
-    keepBtuiVisibleOnBlur: boolean;
     btuiPresentation: {
       mode: "inGame" | "companion";
       display?: {
@@ -73,7 +72,6 @@ export const defaultLauncherConfig: LauncherConfig = {
   loginOptions: { token: null, autoLogin: false, character: null, realm: null },
   uiOptions: {
     disableMapPatching: false,
-    keepBtuiVisibleOnBlur: false,
     btuiPresentation: { mode: "inGame" },
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "auto",
@@ -169,10 +167,6 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
       disableMapPatching:
         typeof ui.disableMapPatching === "boolean"
           ? ui.disableMapPatching
-          : false,
-      keepBtuiVisibleOnBlur:
-        typeof ui.keepBtuiVisibleOnBlur === "boolean"
-          ? ui.keepBtuiVisibleOnBlur
           : false,
       btuiPresentation: {
         mode: resolveBtuiPresentationMode({

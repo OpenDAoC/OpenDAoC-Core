@@ -237,8 +237,6 @@ export interface UiOptions extends BtuiRendererOptions {
   iconVersion?: "old" | "new";
   /** Keep installer, repair, and patch operations from changing ui/maps. */
   disableMapPatching?: boolean;
-  /** Keep companion BTUI windows visible while DAoC is not foreground. */
-  keepBtuiVisibleOnBlur: boolean;
   /** Whether BTUI is composited into DAoC or shown as desktop companion
    * windows, plus the monitor those companion windows belong to. */
   btuiPresentation?: BtuiPresentationOptions;

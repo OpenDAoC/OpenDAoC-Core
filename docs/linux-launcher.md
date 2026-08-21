@@ -76,9 +76,7 @@ Companion mode tracks the foreground DAoC/Camelot process on X11 through the
 standard `_NET_ACTIVE_WINDOW` and `_NET_WM_PID` properties when `xprop` is
 available. It hides companion panels non-destructively while another X11
 application is active and restores the same visible set when the game returns.
-The **Keep visible outside the game** setting disables that hide/restore policy;
-when it is enabled, companion panels remain visible while another application
-is active. On Windows, normal companion-panel mouse interaction uses the native
+On Windows, normal companion-panel mouse interaction uses the native
 no-activate style, so clicking a panel leaves DAoC focused; text fields are the
 intentional exception because they must temporarily receive keyboard focus.
 Native Wayland does not provide a compositor-independent global foreground

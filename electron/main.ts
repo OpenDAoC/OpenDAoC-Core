@@ -457,7 +457,6 @@ async function registerServiceCommands(): Promise<void> {
     (context.platform === "win32" || context.platform === "linux") &&
     process.env.BTUI_CEF_MODE !== "0";
   const initialConfig = await context.config.load();
-  let keepBtuiVisibleOnBlur = initialConfig.uiOptions.keepBtuiVisibleOnBlur;
   setBtuiPresentation(initialConfig.uiOptions.btuiPresentation);
   const cefActive = () =>
     cefAvailable && getBtuiPresentationMode() === "inGame";
@@ -849,11 +848,7 @@ async function registerServiceCommands(): Promise<void> {
   registerCommand("bt_store_apply", (args) => btStore.apply(args.patches));
   registerCommand("set_config", async (args) => {
     const result = await handlers.setConfig(args.val as never);
-    // Keep the host-side focus policy synchronized with settings changed by
-    // the launcher or an in-game settings window. The normalized config is
-    // authoritative, so malformed or legacy values cannot change behavior.
     const activeConfig = await handlers.getConfig();
-    keepBtuiVisibleOnBlur = activeConfig.uiOptions.keepBtuiVisibleOnBlur;
     sendRuntimeEvent(
       "btui-config-changed",
       args.val && typeof args.val === "object" && !Array.isArray(args.val)
@@ -1635,8 +1630,7 @@ async function registerServiceCommands(): Promise<void> {
   });
   stopCompanionFocusMonitor?.();
   const monitor = startCompanionFocusMonitor({
-    enabled: () =>
-      getBtuiPresentationMode() === "companion" && !keepBtuiVisibleOnBlur,
+    enabled: () => getBtuiPresentationMode() === "companion",
     isGameForeground,
     getVisibleWindowLabels: getVisibleCompanionWindowLabels,
     hideWindows: hideCompanionWindowsForFocus,
