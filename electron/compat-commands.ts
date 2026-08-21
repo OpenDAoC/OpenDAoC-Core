@@ -549,10 +549,15 @@ function sendWindowData(
         : requestedName === "Template"
           ? "Template"
           : undefined;
+  // localStorage is shared by every companion window on this origin, so a batch
+  // of windows opening together (PatchNotes + Tips + BTMenu on login) clobbers
+  // 'WindowExtraData' before the slower lazy routes mount and read it. Mirror
+  // the payload into the per-window global as well — that copy cannot be
+  // overwritten by another window, and readWindowExtraData prefers it.
   const script = `(() => {
     ${tab ? `localStorage.setItem("Tab", ${JSON.stringify(JSON.stringify({ tab }))}); window.dispatchEvent(new CustomEvent("btui-tab-updated", { detail: ${JSON.stringify({ tab })} }));` : ""}
     ${requestedName === "RealmWarMap" ? `localStorage.setItem("Map", ${JSON.stringify(JSON.stringify({ map: "Frontiers" }))});` : ""}
-    ${payload === undefined ? `localStorage.removeItem("WindowExtraData"); window.dispatchEvent(new CustomEvent("btui-window-extra-data"));` : `localStorage.setItem("WindowExtraData", ${JSON.stringify(JSON.stringify(payload))}); window.dispatchEvent(new CustomEvent("btui-window-extra-data", { detail: ${JSON.stringify(payload)} }));`}
+    ${payload === undefined ? `window.__btuiWindowExtraData = null; localStorage.removeItem("WindowExtraData"); window.dispatchEvent(new CustomEvent("btui-window-extra-data"));` : `window.__btuiWindowExtraData = ${JSON.stringify(payload)}; localStorage.setItem("WindowExtraData", ${JSON.stringify(JSON.stringify(payload))}); window.dispatchEvent(new CustomEvent("btui-window-extra-data", { detail: ${JSON.stringify(payload)} }));`}
   })()`;
   void window.webContents
     .executeJavaScript(script)
