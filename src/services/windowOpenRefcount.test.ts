@@ -65,6 +65,7 @@ const service = signalRService as unknown as {
   connect: () => Promise<void>;
   setWindowOpen: (name: string, isOpen: boolean) => Promise<void>;
   inWorld: boolean;
+  inWorldSurfaceReady: boolean;
   floatingUiOpenRequested: boolean;
   floatingUiInitialWindowPromise: Promise<void> | null;
   openWindows: Set<string>;
@@ -94,6 +95,7 @@ describe("setWindowOpen holder counting", () => {
     service.connection = { state: "Connected", connectionId: "c1", send };
     service.connect = async () => {};
     service.inWorld = false;
+    service.inWorldSurfaceReady = false;
     service.floatingUiOpenRequested = false;
     service.floatingUiInitialWindowPromise = null;
     service.openWindows.delete("FloatingUI");
@@ -155,6 +157,7 @@ describe("setWindowOpen holder counting", () => {
 
   it("creates and registers companion Floating UI when enabled mid-session", async () => {
     service.inWorld = true;
+    service.inWorldSurfaceReady = true;
 
     await (
       signalRService as unknown as {

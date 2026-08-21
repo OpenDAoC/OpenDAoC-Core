@@ -360,6 +360,21 @@ const nativeWindowControl =
     ? new WindowsWindowControl(createKoffiWin32Api())
     : undefined;
 
+interface CompanionGameFocusPolicy {
+  /** Whether DAoC owned the foreground before a companion window was shown. */
+  wasGameForeground(): boolean;
+  /** Restore DAoC after a show/z-order operation that may have activated BTUI. */
+  restoreGameFocus(): void;
+}
+
+let companionGameFocusPolicy: CompanionGameFocusPolicy | undefined;
+
+export function setCompanionGameFocusPolicy(
+  policy: CompanionGameFocusPolicy | undefined,
+): void {
+  companionGameFocusPolicy = policy;
+}
+
 const isLinuxWaylandSession =
   process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
 
@@ -731,6 +746,20 @@ export function showCompanionWindowInactive(
     getWindowLabel(window) !== "splashscreen"
   )
     return;
+  let restoreGameFocus = false;
+  try {
+    restoreGameFocus = companionGameFocusPolicy?.wasGameForeground() === true;
+  } catch (error) {
+    console.warn("[BTUI] Could not query DAoC foreground state", error);
+  }
+  const restoreGameFocusAfterShow = (): void => {
+    if (!restoreGameFocus) return;
+    try {
+      companionGameFocusPolicy?.restoreGameFocus();
+    } catch (error) {
+      console.warn("[BTUI] Could not restore DAoC focus", error);
+    }
+  };
   if (window.isMinimized()) window.restore();
   if (process.platform === "win32" || process.platform === "linux") {
     // showInactive preserves the game's focus on Linux/X11 as well as
@@ -741,10 +770,12 @@ export function showCompanionWindowInactive(
     else window.show();
     raiseCompanionWindowTopmost(window);
     restoreCompanionMouseInput(window);
+    restoreGameFocusAfterShow();
     return;
   }
   window.show();
   restoreCompanionMouseInput(window);
+  restoreGameFocusAfterShow();
 }
 
 export function getVisibleCompanionWindowLabels(): string[] {

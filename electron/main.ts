@@ -67,6 +67,7 @@ import {
   hideCompanionWindowsForFocus,
   registerCompatibilityCommands,
   restoreCompanionWindowsForFocus,
+  setCompanionGameFocusPolicy,
   showCompanionWindowInactive,
 } from "./compat-commands.js";
 import {
@@ -1285,6 +1286,12 @@ async function registerServiceCommands(): Promise<void> {
       setGameActivity("running");
       await applyConfiguredNameplatePatch("attached to already-running game");
       hideLauncherForGame();
+      if (
+        context.platform === "win32" &&
+        getBtuiPresentationMode() === "companion" &&
+        launcherOwnedDaocPid !== undefined
+      )
+        void focusGameProcessWhenReady(launcherOwnedDaocPid);
       if (useCefInGame) {
         const cefStatus = await withLauncherStage(
           "Starting the in-game UI runtime",
@@ -1433,6 +1440,8 @@ async function registerServiceCommands(): Promise<void> {
       setManagedGameActivity(true);
       setGameActivity("running");
       hideLauncherForGame();
+      if (getBtuiPresentationMode() === "companion")
+        void focusGameProcessWhenReady(launch.processId);
       void launch.exit.then(
         (exitCode) => {
           void recordGameExit({
@@ -1491,6 +1500,10 @@ async function registerServiceCommands(): Promise<void> {
     setManagedGameActivity(true);
     setGameActivity("running");
     hideLauncherForGame();
+    if (getBtuiPresentationMode() === "companion") {
+      const focusPid = launcherOwnedDaocPid;
+      if (focusPid !== undefined) void focusGameProcessWhenReady(focusPid);
+    }
     let gameDetected = false;
     let gameProcessId: number | undefined;
     const customLinuxCommand = config.uiOptions.linuxGameCustomCommand?.trim();
@@ -1595,6 +1608,28 @@ async function registerServiceCommands(): Promise<void> {
   const gamePidCacheTtlMs = 5_000;
   let gamePidCacheAt = 0;
   let gamePidCache: readonly number[] = [];
+  const focusGameProcessWhenReady = async (pid: number): Promise<void> => {
+    if (context.platform !== "win32" || !nativeWindowControl) return;
+
+    const deadline = Date.now() + 10_000;
+    let lastError: unknown;
+    while (Date.now() < deadline) {
+      try {
+        if (
+          nativeWindowControl.focusProcess(pid) &&
+          nativeWindowControl.isProcessForeground(pid)
+        )
+          return;
+      } catch (error) {
+        lastError = error;
+      }
+      await new Promise<void>((resolve) => setTimeout(resolve, 50));
+    }
+    console.warn("[Game focus] could not focus DAoC after launch", {
+      pid,
+      error: lastError,
+    });
+  };
   const getGamePids = async (): Promise<readonly number[]> => {
     const now = Date.now();
     if (now - gamePidCacheAt < gamePidCacheTtlMs) return gamePidCache;
@@ -1628,6 +1663,21 @@ async function registerServiceCommands(): Promise<void> {
     // foreground query uses the already-known game PID immediately.
     gamePidCacheAt = 0;
   });
+  if (context.platform === "win32" && nativeWindowControl) {
+    setCompanionGameFocusPolicy({
+      wasGameForeground: () => {
+        if (launcherOwnedDaocPid !== undefined)
+          return nativeWindowControl.isProcessForeground(launcherOwnedDaocPid);
+        return nativeWindowControl.isAnyProcessForeground(gamePidCache);
+      },
+      restoreGameFocus: () => {
+        const pid = launcherOwnedDaocPid ?? gamePidCache[0];
+        if (pid !== undefined) void focusGameProcessWhenReady(pid);
+      },
+    });
+  } else {
+    setCompanionGameFocusPolicy(undefined);
+  }
   stopCompanionFocusMonitor?.();
   const monitor = startCompanionFocusMonitor({
     enabled: () => getBtuiPresentationMode() === "companion",

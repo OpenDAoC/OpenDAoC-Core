@@ -141,6 +141,14 @@ export class SignalRService {
    *  known non-world state in `checkAlreadyInGame`. */
   private lastClientState: number | undefined;
   private inWorldSurfaceTimer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * Server OpenWindow messages can arrive during character select or the
+   * loading screen. Companion windows belong to the character in the world,
+   * so hold those requests until the stable state-4 transition opens the
+   * desktop surfaces.
+   */
+  private pendingCompanionOpenWindows: any[] = [];
+  private inWorldSurfaceReady = false;
   private floatingUiBatch: FloatingUiEventData[] = [];
   private floatingUiFlushQueued = false;
   /** The first native open also creates the window when a launch raced it.
@@ -243,6 +251,8 @@ export class SignalRService {
     this.cancelInWorldSurfaceTransition();
     this.resetFloatingUiTransport();
     this.lastClientState = undefined;
+    this.pendingCompanionOpenWindows = [];
+    this.inWorldSurfaceReady = false;
     this.companionWindowsToRestoreOnNextWorld = [];
 
     if (connection && connection.state !== HubConnectionState.Disconnected) {
@@ -508,6 +518,49 @@ export class SignalRService {
     }
   }
 
+  private shouldDeferCompanionOpenWindow(message: any): boolean {
+    return (
+      isTauri &&
+      !isCompanionWindow &&
+      !isLauncherCefMode &&
+      message?.Type === MessageType.OpenWindow &&
+      !this.inWorldSurfaceReady
+    );
+  }
+
+  private routeIncomingServerMessage(message: any): void {
+    if (this.shouldDeferCompanionOpenWindow(message)) {
+      this.pendingCompanionOpenWindows.push(message);
+      console.info(
+        "[SignalR] deferring companion BTUI window until the world is ready",
+        { windowName: message.Data?.WindowName },
+      );
+      return;
+    }
+    handleServerMessage(message);
+  }
+
+  /** Route launcher-host messages through the same companion-world gate as
+   * SignalR messages. The legacy host keybind uses this entry point. */
+  handleIncomingServerMessage(message: any): void {
+    this.routeIncomingServerMessage(message);
+  }
+
+  private flushPendingCompanionOpenWindows(): void {
+    if (
+      !this.inWorldSurfaceReady ||
+      this.pendingCompanionOpenWindows.length === 0
+    )
+      return;
+
+    const pending = this.pendingCompanionOpenWindows;
+    this.pendingCompanionOpenWindows = [];
+    console.info("[SignalR] releasing deferred companion BTUI windows", {
+      count: pending.length,
+    });
+    for (const message of pending) handleServerMessage(message);
+  }
+
   private scheduleInWorldSurfaceTransition(): void {
     this.cancelInWorldSurfaceTransition();
     this.inWorldSurfaceTimer = setTimeout(() => {
@@ -576,6 +629,7 @@ export class SignalRService {
       isCompanionWindow ||
       isLauncherCefMode ||
       !this.inWorld ||
+      !this.inWorldSurfaceReady ||
       !readFloatingUiEnabled() ||
       !hasEnabledFloatingUiAppearance(readFloatingUiAppearanceSettings()) ||
       this.floatingUiOpenRequested
@@ -638,6 +692,10 @@ export class SignalRService {
     if (!this.inWorld) return;
 
     await this.restoreWindowsForInGameState();
+
+    if (!this.inWorld) return;
+    this.inWorldSurfaceReady = true;
+    this.flushPendingCompanionOpenWindows();
 
     // A zone change replays the same states as a login. Restoring what the
     // player had up still applies — the sweep took it down either way — but
@@ -766,22 +824,21 @@ export class SignalRService {
     }
 
     try {
-      // Companion-mode SignalR connects before `run_command` launches DAoC.
-      // PlayerInfo can still contain the last character's zone at that point,
-      // so a zone-only check would open BTUI during character selection. The
-      // Electron process monitor is the authoritative launch/session gate for
-      // this backend; ClientStateUpdated(4) handles the later transition.
+      // A running DAoC process and cached PlayerInfo are not enough to prove
+      // that the selected character has reached the world. PlayerInfo remains
+      // valid on the character-select screen, which used to make this connect
+      // check open BTUI during login and steal focus from DAoC. Companion mode
+      // must wait for the authoritative ClientStateUpdated(4) transition.
       if (isTauri && !isLauncherCefMode) {
-        const gameRunning = await invoke<boolean>("is_game_running");
-        if (!gameRunning) {
-          console.info(
-            "[SignalR] DAoC is not running on connect; skipping auto-open",
-          );
-          this.autoOpenArmed = true;
-          return;
-        }
+        console.info(
+          "[SignalR] companion mode waits for ClientStateUpdated(4) before auto-open",
+        );
+        return;
       }
 
+      // The remaining path is used by the CEF/browser backend, where a
+      // connection can be established after the client has already entered the
+      // world and no ClientStateUpdated event is replayed.
       if (this.lastClientState !== undefined && this.lastClientState !== 4) {
         console.info(
           "[SignalR] client state is not in-world on connect; skipping auto-open",
@@ -892,6 +949,7 @@ export class SignalRService {
       const clientState = Number(message.State);
       this.lastClientState = clientState;
       this.inWorld = clientState === 4;
+      this.inWorldSurfaceReady = false;
 
       if (clientState === 4 && !isCompanionWindow) {
         if (isTauri) {
@@ -1291,7 +1349,7 @@ export class SignalRService {
           extraData,
         });
 
-        handleServerMessage({
+        this.routeIncomingServerMessage({
           Type: MessageType.OpenWindow,
           Data: {
             WindowName: message.WindowName,
@@ -1521,7 +1579,7 @@ export class SignalRService {
 
     connection.on("ServerMessage", (messageJson: string) => {
       try {
-        handleServerMessage(JSON.parse(messageJson));
+        this.routeIncomingServerMessage(JSON.parse(messageJson));
       } catch (error) {
         console.error("[SignalR] failed to parse server message", error);
       }

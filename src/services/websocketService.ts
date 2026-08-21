@@ -1,6 +1,5 @@
 import { listen } from "../runtime";
 import { MessageType } from "../websockets/MessageType";
-import { handleServerMessage } from "./serverMessageRouter";
 import {
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
@@ -106,7 +105,7 @@ export class WebSocketService {
         if (!this.pendingKeybind && !this.typing) {
           console.debug(`[WS Svc] got open window from host ${event.payload}`);
           const parsed = JSON.parse(event.payload);
-          handleServerMessage(parsed);
+          signalRService.handleIncomingServerMessage(parsed);
           this.pendingKeybind = true;
         }
         // Reset keybind listener after 15 seconds to avoid issues.

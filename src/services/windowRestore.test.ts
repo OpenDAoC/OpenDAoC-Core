@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MessageType } from "../websockets/MessageType";
 
 /**
  * BTUI is swept away for character select and put back on the way into the
@@ -13,6 +14,11 @@ const showCefWindows = vi.fn();
 const openWindow = vi.fn();
 const waitForBtuiMenuOnLoginEnabled = vi.fn();
 const readAutoOpenWindows = vi.fn();
+const testRuntime = vi.hoisted(() => ({
+  isLauncherCefMode: true,
+  isTauri: false,
+  routeServerMessage: vi.fn(),
+}));
 
 vi.mock("@microsoft/signalr", () => ({
   HubConnectionState: { Connected: "Connected" },
@@ -23,13 +29,20 @@ vi.mock("@microsoft/signalr-protocol-msgpack", () => ({
   MessagePackHubProtocol: class {},
 }));
 vi.mock("../http/http", () => ({
-  isLauncherCefMode: true,
-  isTauri: false,
+  get isLauncherCefMode() {
+    return testRuntime.isLauncherCefMode;
+  },
+  get isTauri() {
+    return testRuntime.isTauri;
+  },
+  isCompanionWindow: false,
   isCefInGame: false,
 }));
 vi.mock("../config", () => ({ CONFIG: {}, getLauncherHubUrl: () => "" }));
 vi.mock("../auth/token", () => ({ getBTToken: async () => "token" }));
-vi.mock("./serverMessageRouter", () => ({ handleServerMessage: vi.fn() }));
+vi.mock("./serverMessageRouter", () => ({
+  handleServerMessage: testRuntime.routeServerMessage,
+}));
 vi.mock("./btuiMenuOnLogin", () => ({
   waitForBtuiMenuOnLoginEnabled,
   setBtuiMenuOnLoginEnabled: vi.fn(),
@@ -65,8 +78,13 @@ const service = signalRService as unknown as {
   windowsToRestoreOnNextWorld: string[];
   sweepWindowsForCharacterSelect: () => Promise<void>;
   autoOpenForInGameState: () => Promise<void>;
+  checkAlreadyInGame: () => Promise<void>;
   lastClientState: number | undefined;
   inWorldSurfaceTimer: ReturnType<typeof setTimeout> | null;
+  inWorldSurfaceReady: boolean;
+  pendingCompanionOpenWindows: any[];
+  routeIncomingServerMessage: (message: any) => void;
+  flushPendingCompanionOpenWindows: () => void;
   scheduleInWorldSurfaceTransition: () => void;
   cancelInWorldSurfaceTransition: () => void;
 };
@@ -80,6 +98,10 @@ describe("BTUI window restore across character select", () => {
     readAutoOpenWindows.mockReset().mockResolvedValue([]);
     service.windowsToRestoreOnNextWorld = [];
     service.inWorld = false;
+    service.inWorldSurfaceReady = false;
+    service.pendingCompanionOpenWindows = [];
+    service.btMenuAutoOpenedForSession = false;
+    service.windowsAutoOpenedForSession = false;
     service.autoOpenArmed = true;
     service.btMenuAutoOpenedForSession = false;
     service.windowsAutoOpenedForSession = false;
@@ -134,6 +156,67 @@ describe("BTUI window restore across character select", () => {
   });
 });
 
+describe("companion server windows before the world is ready", () => {
+  beforeEach(() => {
+    testRuntime.isLauncherCefMode = false;
+    testRuntime.isTauri = true;
+    testRuntime.routeServerMessage.mockReset();
+    service.inWorld = false;
+    service.inWorldSurfaceReady = false;
+    service.pendingCompanionOpenWindows = [];
+  });
+
+  afterEach(() => {
+    testRuntime.isLauncherCefMode = true;
+    testRuntime.isTauri = false;
+  });
+
+  it("defers Patch Notes until the stable in-world transition", () => {
+    const message = {
+      Type: MessageType.OpenWindow,
+      Data: { WindowName: "PatchNotes" },
+    };
+
+    service.routeIncomingServerMessage(message);
+
+    expect(testRuntime.routeServerMessage).not.toHaveBeenCalled();
+    expect(service.pendingCompanionOpenWindows).toEqual([message]);
+
+    service.inWorld = true;
+    service.inWorldSurfaceReady = true;
+    service.flushPendingCompanionOpenWindows();
+
+    expect(testRuntime.routeServerMessage).toHaveBeenCalledWith(
+      message,
+      undefined,
+    );
+    expect(service.pendingCompanionOpenWindows).toEqual([]);
+  });
+
+  it("does not defer CEF or non-native server window routing", () => {
+    const message = {
+      Type: MessageType.OpenWindow,
+      Data: { WindowName: "PatchNotes" },
+    };
+
+    testRuntime.isLauncherCefMode = true;
+    service.routeIncomingServerMessage(message);
+
+    expect(testRuntime.routeServerMessage).toHaveBeenCalledWith(
+      message,
+      undefined,
+    );
+  });
+
+  it("does not infer the world from a running companion client on connect", async () => {
+    openWindow.mockReset();
+
+    await service.checkAlreadyInGame();
+
+    expect(openWindow).not.toHaveBeenCalled();
+  });
+});
+
 describe("stable in-world surface transition", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -144,6 +227,7 @@ describe("stable in-world surface transition", () => {
     service.cancelInWorldSurfaceTransition();
     service.windowsToRestoreOnNextWorld = ["floatingui", "map"];
     service.inWorld = true;
+    service.inWorldSurfaceReady = false;
     service.lastClientState = 4;
     service.autoOpenArmed = false;
   });
