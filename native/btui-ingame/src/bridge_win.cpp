@@ -69,11 +69,14 @@ constexpr std::uintptr_t kReloadCharacterIniVa = 0x0047e632U;
 constexpr std::uintptr_t kApplyChatLayoutVa = 0x004d1ab1U;
 constexpr std::uintptr_t kChatWindowVtableVa = 0x00952430U;
 constexpr std::uintptr_t kChatWindowDestructorVa = 0x00775882U;
+constexpr std::uintptr_t kChatWindowCountVa = 0x01494eacU;
 constexpr std::uintptr_t kPrimaryChatParentOffset = 0x0000001cU;
 constexpr std::uintptr_t kPrimaryChatTabOffset = 0x00036fc0U;
+constexpr std::uintptr_t kChatLayoutInitializedOffset = 0x000355fdU;
 constexpr std::uintptr_t kChatTabParentOffset = 0x0000007cU;
 constexpr std::uintptr_t kChatTabNameOffset = 0x000000c4U;
 constexpr std::size_t kMaximumChatTabName = 63U;
+constexpr std::size_t kMaximumLiveChatTabs = 32U;
 constexpr UINT kProfileIniMessage = WM_APP + 0x42U;
 constexpr float kPlayerNameplateRange = 1200.0f;
 
@@ -208,6 +211,13 @@ struct PendingProfileIniRequest
 };
 std::mutex g_profile_ini_mutex;
 std::optional<PendingProfileIniRequest> g_pending_profile_ini;
+std::mutex g_live_chat_cache_mutex;
+std::array<void*, kMaximumLiveChatTabs> g_live_chat_tabs{};
+std::size_t g_live_chat_tab_count{};
+void* g_live_chat_ui_manager{};
+std::uint32_t g_live_chat_reported_count{};
+ULONGLONG g_live_chat_cache_updated_at{};
+bool g_live_chat_cache_ready{};
 // BTUI positions are expressed in the same pixel coordinate space as the D3D
 // overlay. A DPI-virtualized Win32 client rect can be smaller than the actual
 // back buffer, which used to clamp windows before the visual bottom/right edge.
@@ -511,12 +521,12 @@ bool IsWritablePrivateRegion(const MEMORY_BASIC_INFORMATION& region)
     }
 }
 
-void* FindLiveChatWindow(const char* name, std::uintptr_t vtable_address)
+std::size_t CollectLiveChatWindows(
+    std::uintptr_t vtable_address, void** tabs, std::size_t capacity)
 {
-    if (name == nullptr || *name == '\0' || vtable_address == 0U) return nullptr;
-    const std::size_t name_length = strnlen(name, kMaximumChatTabName + 1U);
-    if (name_length == 0U || name_length > kMaximumChatTabName) return nullptr;
+    if (vtable_address == 0U || tabs == nullptr || capacity == 0U) return 0U;
 
+    std::size_t count{};
     SYSTEM_INFO system_info{};
     GetSystemInfo(&system_info);
     std::uintptr_t address = reinterpret_cast<std::uintptr_t>(
@@ -547,11 +557,8 @@ void* FindLiveChatWindow(const char* name, std::uintptr_t vtable_address)
                     if (*reinterpret_cast<const std::uintptr_t*>(candidate) !=
                         vtable_address)
                         continue;
-                    const char* candidate_name = reinterpret_cast<const char*>(
-                        candidate + kChatTabNameOffset);
-                    if (std::memcmp(candidate_name, name, name_length) == 0 &&
-                        candidate_name[name_length] == '\0')
-                        return reinterpret_cast<void*>(candidate);
+                    tabs[count++] = reinterpret_cast<void*>(candidate);
+                    if (count == capacity) return count;
                 }
             }
             __except (EXCEPTION_EXECUTE_HANDLER)
@@ -562,7 +569,137 @@ void* FindLiveChatWindow(const char* name, std::uintptr_t vtable_address)
         }
         address = end;
     }
+    return count;
+}
+
+bool ReadLiveChatState(
+    std::uintptr_t singleton_address, std::uintptr_t count_address,
+    void** ui_manager, std::uint32_t* reported_count, bool* initialized)
+{
+    if (singleton_address == 0U || count_address == 0U ||
+        ui_manager == nullptr || reported_count == nullptr ||
+        initialized == nullptr)
+        return false;
+    __try
+    {
+        *ui_manager = *reinterpret_cast<void**>(singleton_address);
+        *reported_count = *reinterpret_cast<const std::uint32_t*>(count_address);
+        *initialized = *ui_manager != nullptr &&
+            *reinterpret_cast<const std::uint8_t*>(
+                reinterpret_cast<std::uintptr_t>(*ui_manager) +
+                kChatLayoutInitializedOffset) != 0U;
+        return true;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return false;
+    }
+}
+
+void RefreshLiveChatCache()
+{
+    const std::uintptr_t singleton_address = GameAddress(kUiSingletonVa);
+    const std::uintptr_t count_address = GameAddress(kChatWindowCountVa);
+    const std::uintptr_t vtable_address = GameAddress(kChatWindowVtableVa);
+    void* ui_manager{};
+    std::uint32_t reported_count{};
+    bool initialized{};
+    if (vtable_address == 0U || !ReadLiveChatState(
+            singleton_address, count_address, &ui_manager, &reported_count,
+            &initialized))
+        return;
+    if (ui_manager == nullptr || !initialized)
+    {
+        std::scoped_lock lock(g_live_chat_cache_mutex);
+        g_live_chat_tab_count = 0U;
+        g_live_chat_ui_manager = nullptr;
+        g_live_chat_reported_count = 0U;
+        g_live_chat_cache_updated_at = 0U;
+        g_live_chat_cache_ready = false;
+        return;
+    }
+
+    {
+        std::scoped_lock lock(g_live_chat_cache_mutex);
+        if (g_live_chat_cache_ready && g_live_chat_ui_manager == ui_manager &&
+            g_live_chat_reported_count == reported_count)
+            return;
+    }
+
+    const ULONGLONG started_at = GetTickCount64();
+    std::array<void*, kMaximumLiveChatTabs> discovered{};
+    const std::size_t discovered_count = CollectLiveChatWindows(
+        vtable_address, discovered.data(), discovered.size());
+    void* current_ui_manager{};
+    std::uint32_t current_reported_count{};
+    bool current_initialized{};
+    if (!ReadLiveChatState(
+            singleton_address, count_address, &current_ui_manager,
+            &current_reported_count, &current_initialized) ||
+        current_ui_manager != ui_manager ||
+        current_reported_count != reported_count || !current_initialized)
+        return;
+
+    {
+        std::scoped_lock lock(g_live_chat_cache_mutex);
+        g_live_chat_tabs = discovered;
+        g_live_chat_tab_count = discovered_count;
+        g_live_chat_ui_manager = ui_manager;
+        g_live_chat_reported_count = reported_count;
+        g_live_chat_cache_updated_at = GetTickCount64();
+        g_live_chat_cache_ready = true;
+    }
+    std::wostringstream message;
+    message << L"Live chat cache refreshed: tabs=" << discovered_count
+            << L" scanMs=" << (GetTickCount64() - started_at) << L".";
+    DebugMessage(message.str().c_str());
+}
+
+bool LiveChatCacheReady()
+{
+    std::scoped_lock lock(g_live_chat_cache_mutex);
+    return g_live_chat_cache_ready;
+}
+
+void* FindCollectedChatWindow(
+    const char* name, void* const* tabs, std::size_t tab_count)
+{
+    if (name == nullptr || *name == '\0' || tabs == nullptr) return nullptr;
+    const std::size_t name_length = strnlen(name, kMaximumChatTabName + 1U);
+    if (name_length == 0U || name_length > kMaximumChatTabName) return nullptr;
+    __try
+    {
+        for (std::size_t index = 0U; index < tab_count; ++index)
+        {
+            const char* candidate_name = reinterpret_cast<const char*>(
+                reinterpret_cast<std::uintptr_t>(tabs[index]) +
+                kChatTabNameOffset);
+            if (std::memcmp(candidate_name, name, name_length) == 0 &&
+                candidate_name[name_length] == '\0')
+                return tabs[index];
+        }
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return nullptr;
+    }
     return nullptr;
+}
+
+void* ReadCollectedChatParent(void* tab, std::uintptr_t vtable_address)
+{
+    if (tab == nullptr || vtable_address == 0U) return nullptr;
+    __try
+    {
+        if (*reinterpret_cast<const std::uintptr_t*>(tab) != vtable_address)
+            return nullptr;
+        return *reinterpret_cast<void**>(
+            reinterpret_cast<std::uintptr_t>(tab) + kChatTabParentOffset);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return nullptr;
+    }
 }
 
 bool ApplyLiveChatLayouts(
@@ -578,12 +715,25 @@ bool ApplyLiveChatLayouts(
     std::ifstream input(ini);
     if (!input) return false;
 
+    const ULONGLONG started_at = GetTickCount64();
+    std::array<void*, kMaximumLiveChatTabs> live_chat_tabs{};
+    std::size_t live_chat_tab_count{};
+    ULONGLONG cache_updated_at{};
+    {
+        std::scoped_lock lock(g_live_chat_cache_mutex);
+        if (!g_live_chat_cache_ready) return false;
+        live_chat_tabs = g_live_chat_tabs;
+        live_chat_tab_count = g_live_chat_tab_count;
+        cache_updated_at = g_live_chat_cache_updated_at;
+    }
     bool in_panels = false;
     bool found_layout = false;
     bool any_applied = false;
     std::uint32_t applied_count{};
     std::uint32_t unavailable_count{};
     std::uint32_t failed_count{};
+    std::uint32_t duplicate_count{};
+    std::unordered_set<std::string> visited_names;
     std::string line;
     while (std::getline(input, line))
     {
@@ -599,6 +749,11 @@ bool ApplyLiveChatLayouts(
         if (equals == std::string::npos || comma == std::string::npos) continue;
         found_layout = true;
         const std::string name = line.substr(equals + 1U, comma - equals - 1U);
+        if (!visited_names.insert(name).second)
+        {
+            ++duplicate_count;
+            continue;
+        }
         std::vector<char> values(
             line.begin() + static_cast<std::ptrdiff_t>(comma + 1U), line.end());
         values.push_back('\0');
@@ -615,11 +770,9 @@ bool ApplyLiveChatLayouts(
         }
         else
         {
-            tab = FindLiveChatWindow(name.c_str(), chat_vtable_address);
-            if (tab != nullptr)
-                parent = *reinterpret_cast<void**>(
-                    reinterpret_cast<std::uintptr_t>(tab) +
-                    kChatTabParentOffset);
+            tab = FindCollectedChatWindow(
+                name.c_str(), live_chat_tabs.data(), live_chat_tab_count);
+            parent = ReadCollectedChatParent(tab, chat_vtable_address);
         }
         const std::wstring wide_name(name.begin(), name.end());
         if (tab == nullptr || parent == nullptr)
@@ -653,7 +806,10 @@ bool ApplyLiveChatLayouts(
     summary << L"Profile INI chat layout complete: found="
             << (found_layout ? 1 : 0) << L" applied=" << applied_count
             << L" unavailable=" << unavailable_count
-            << L" failed=" << failed_count << L".";
+            << L" failed=" << failed_count << L" duplicates="
+            << duplicate_count << L" liveTabs=" << live_chat_tab_count
+            << L" cacheAgeMs=" << (started_at - cache_updated_at)
+            << L" totalMs=" << (GetTickCount64() - started_at) << L".";
     DebugMessage(summary.str().c_str());
     // A snapshot can contain tab rows which the target character has not
     // created. Those rows are intentionally ignored; successfully applying at
@@ -718,6 +874,9 @@ void RefreshProfileIniRequest()
     const btui::ProfileIniRequestState request = g_registry->GetProfileIniRequest();
     if (request.request_sequence == 0U ||
         request.request_sequence == g_profile_ini_request_sequence)
+        return;
+    if (request.operation == btui::protocol::ProfileIniOperation::Reload &&
+        !LiveChatCacheReady())
         return;
     g_profile_ini_request_sequence = request.request_sequence;
     {
@@ -3164,6 +3323,7 @@ DWORD WINAPI InitializeBridge(void*)
                 if (g_registry) g_registry->TickBridgeHeartbeat();
                 RefreshNameplateRequest();
                 RefreshProfileIniRequest();
+                RefreshLiveChatCache();
                 RefreshWindows();
                 Sleep(250);
             }
