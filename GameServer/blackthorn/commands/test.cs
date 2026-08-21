@@ -70,6 +70,22 @@ namespace DOL.GS.Commands
 
             switch (args[1])
             {
+                case "killevent":
+                    if (PvPKillLogService.TryQueueTestKillFeedEvent(out string killDescription))
+                    {
+                        player.Out.SendMessage(
+                            $"Queued test RvR kill event: {killDescription}",
+                            eChatType.CT_Staff,
+                            eChatLoc.CL_SystemWindow);
+                    }
+                    else
+                    {
+                        player.Out.SendMessage(
+                            "Could not queue a test kill event. Check the kill-feed URL/secret and delivery queue.",
+                            eChatType.CT_Advise,
+                            eChatLoc.CL_SystemWindow);
+                    }
+                    break;
                 case "aggro":
                     ShowAggroDiagnostics(player);
                     break;

@@ -2658,6 +2658,7 @@ namespace DOL.GS
             base.OnLevelUp(previouslevel);
 
             OnDoAction(EPlayerAction.LevelUp, new LevelUpEventArgs(Name, Level, Realm));
+            PvPKillLogService.QueueLevelUpEvent(this);
             
             DbBattleground thidrankiBattleground = GetThidrankiBattleground();
             if (CurrentZone != null && CurrentZone.ID == 299 && Client.Account.PrivLevel <= (uint)ePrivLevel.Player && IsOverThidrankiCap(thidrankiBattleground))

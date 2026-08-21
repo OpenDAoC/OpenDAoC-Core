@@ -3352,6 +3352,12 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "redis_url", "Redis url?", "")]
         public static string REDIS_URL;
 
+        [ServerProperty("blackthorn", "rvr_kill_feed_url", "HTTPS endpoint that receives public RvR kill feed events", "")]
+        public static string RVR_KILL_FEED_URL;
+
+        [ServerProperty("blackthorn", "rvr_kill_feed_secret", "Shared secret used to authenticate RvR kill feed events", "")]
+        public static string RVR_KILL_FEED_SECRET;
+
         [ServerProperty("blackthorn", "enable_dynamic_quest_gen", "Enable dynamic quest generator?", false)]
         public static bool ENABLE_DYNAMIC_QUEST_GEN;
 
