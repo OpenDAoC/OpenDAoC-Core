@@ -76,6 +76,16 @@ import { writeFloatingUiEnabled } from "../btui/floating-ui/settings";
 import { signalRService } from "../services/signalRService";
 import { showWindowIfInGame } from "../websockets/handlers/OpenWindowHandler";
 import { requestBTUIWindowAction } from "../btui/runtime/windowControl";
+import { useWindowSettings } from "../btui/hooks/useWindowSettings";
+import {
+  DEFAULT_MOVING_OPACITY,
+  isMovingOpacityEnabled,
+  MOVING_OPACITY_WINDOWS,
+} from "../btui/movingOpacity";
+import {
+  MAX_WINDOW_OPACITY,
+  MIN_WINDOW_OPACITY_MOVING,
+} from "../btui/components/windowSettingsControls";
 import {
   publishPlayerSettingChange,
   type PlayerSettingPatch,
@@ -1167,6 +1177,55 @@ function BackupsPanel() {
   );
 }
 
+// -- Moving opacity ----------------------------------------------------------
+
+/**
+ * Which windows fade while the player runs, and how far.
+ *
+ * These are window settings rather than launcher settings, so they are written
+ * through the shared window settings store rather than this window's config
+ * snapshot: the windows themselves are other surfaces, and the store is what a
+ * change reaches them through while they are open.
+ */
+function MovingOpacityPanel() {
+  const [movingOpacity, updateMovingOpacity] = useWindowSettings(
+    "movingOpacity",
+    DEFAULT_MOVING_OPACITY,
+  );
+
+  return (
+    <>
+      <SettingsSectionLabel>Windows</SettingsSectionLabel>
+      <SettingsText tone="muted">
+        A window turned on here fades while your character is moving and returns
+        to its own opacity as soon as you stop.
+      </SettingsText>
+      <SettingsToggleGrid
+        items={MOVING_OPACITY_WINDOWS}
+        isEnabled={(entry) => isMovingOpacityEnabled(movingOpacity, entry.id)}
+        onToggled={(entry, next) =>
+          updateMovingOpacity({
+            windows: { ...movingOpacity.windows, [entry.id]: next },
+          })
+        }
+      />
+      <SettingsSectionLabel>Opacity while moving</SettingsSectionLabel>
+      <SettingSlider
+        title="Moving opacity"
+        valueLabel={`${Math.round(movingOpacity.opacity * 100)}%`}
+        description="How visible the windows above are while you move. Each window keeps its own opacity for when you stand still."
+        min={MIN_WINDOW_OPACITY_MOVING}
+        max={MAX_WINDOW_OPACITY}
+        step={0.05}
+        value={movingOpacity.opacity}
+        minLabel="0% · Invisible"
+        maxLabel="100% · No fade"
+        onChange={(next) => updateMovingOpacity({ opacity: next })}
+      />
+    </>
+  );
+}
+
 // -- Category renderer -------------------------------------------------------
 
 /**
@@ -1189,6 +1248,8 @@ export function SharedSettingsPanel({
       return <GameplayPanel config={config} onConfigChange={onConfigChange} />;
     case "interface":
       return <InterfacePanel config={config} onConfigChange={onConfigChange} />;
+    case "movingopacity":
+      return <MovingOpacityPanel />;
     case "minimenu":
       return <MiniMenuPanel config={config} onConfigChange={onConfigChange} />;
     case "effects":

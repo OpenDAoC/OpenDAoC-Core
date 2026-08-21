@@ -1800,6 +1800,32 @@ function createTray(iconPath: string): Tray {
   return tray;
 }
 
+/**
+ * Follow the running game's player state, for whichever BTUI backend is up.
+ *
+ * Starting is idempotent: game activity can be re-announced without the reader
+ * being torn down and rebuilt, which would mean resolving the player state from
+ * scratch each time.
+ */
+function startPlayerPositionReader(): void {
+  if (playerPositionMonitor) return;
+
+  playerPositionMonitor = startPlayerPositionMonitor({
+    api: createKoffiWin32Api(),
+    processes: createSystemProcessAdapter(),
+    logger: console,
+    publish(position: PlayerPosition | null) {
+      sendRuntimeEvent("player-position", position);
+      cefRealtimeRelay?.publish({ Type: "PlayerPosition", Data: position });
+    },
+  });
+}
+
+function stopPlayerPositionReader(): void {
+  playerPositionMonitor?.stop();
+  playerPositionMonitor = undefined;
+}
+
 let tray: Tray | undefined;
 let stopGameActivityMonitor: (() => void) | undefined;
 let stopCompanionFocusMonitor: (() => void) | undefined;
@@ -1808,6 +1834,7 @@ let stopDiscordActivityListener: (() => void) | undefined;
 let stopRendererGameActivityListener: (() => void) | undefined;
 let stopCompanionDisplayListeners: (() => void) | undefined;
 let stopLinuxRuntimePatchListener: (() => void) | undefined;
+let stopPlayerPositionActivityListener: (() => void) | undefined;
 let launcherManagedGame = false;
 let wakeGameActivityMonitor: (() => void) | undefined;
 let appQuitRequested = false;
@@ -1878,25 +1905,21 @@ void app
     if (getGameActivity() === "running") void discordPresence.setPlaying();
     else void discordPresence.setLauncher();
     stopGameActivityMonitor = startGameActivityMonitor();
-    // Companion BTUI windows run in their own Electron renderers and do not
-    // consume the in-game CEF player-position stream. The reader uses
-    // synchronous Win32 process-memory calls; starting it for companion mode
-    // can block Electron's main thread while DAoC is launching, which makes
-    // Windows report the launcher as hung. Only attach the reader when CEF is
-    // the active BTUI backend.
-    if (
-      process.platform === "win32" &&
-      getBtuiPresentationMode() === "inGame"
-    ) {
-      playerPositionMonitor = startPlayerPositionMonitor({
-        api: createKoffiWin32Api(),
-        processes: createSystemProcessAdapter(),
-        logger: console,
-        publish(position: PlayerPosition | null) {
-          sendRuntimeEvent("player-position", position);
-          cefRealtimeRelay?.publish({ Type: "PlayerPosition", Data: position });
-        },
+    // Live coordinates are wanted by both BTUI backends: in game they reach the
+    // CEF surfaces over the relay, and in companion mode the windows are
+    // ordinary Electron renderers listening for the same event. What both must
+    // avoid is the reader attaching while DAoC is still loading — resolving the
+    // player state means a synchronous read of the whole game module and a scan
+    // over it, and doing that repeatedly against a half-started game is what
+    // made Windows report the launcher as hung. So it follows the game rather
+    // than the launcher: it attaches once the game is up and lets go when it
+    // exits.
+    if (process.platform === "win32") {
+      stopPlayerPositionActivityListener = onGameActivityChanged((activity) => {
+        if (activity === "running") startPlayerPositionReader();
+        else if (activity === "stopped") stopPlayerPositionReader();
       });
+      if (getGameActivity() === "running") startPlayerPositionReader();
     }
     if (app.isPackaged)
       void checkForUpdates().catch((error) =>
@@ -1918,8 +1941,8 @@ app.on("before-quit", (event) => {
   stopCompanionDisplayListeners?.();
   stopCefRecoveryListener?.();
   stopNameplatePatchListener?.();
-  playerPositionMonitor?.stop();
-  playerPositionMonitor = undefined;
+  stopPlayerPositionActivityListener?.();
+  stopPlayerPositionReader();
   if (shutdownComplete) return;
 
   if (isUpdateQuitRequested()) {

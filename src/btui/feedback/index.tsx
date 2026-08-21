@@ -79,7 +79,7 @@ function Feedback() {
       width={SIZE.Width}
       height={SIZE.Height}
       containerClassName={`bg_bug w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
-      type={WindowType.Craft}
+      type={WindowType.Feedback}
       onWebsocketMessage={onWebsocketMessage}
     >
       <div id="mainBTdUI">

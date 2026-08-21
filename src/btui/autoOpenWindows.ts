@@ -2,6 +2,7 @@ import { invoke } from "../runtime";
 import { readTextFile } from "../runtime/fs";
 
 import { isBTUIRuntime, isCefInGame, isTauri } from "../http/http";
+import { COMPASS_ENABLED } from "./ezcompass/compassEnabled";
 import type { Config } from "../models/config";
 import { launcherConfigBaseDir } from "../storage";
 import {
@@ -25,7 +26,7 @@ export type AutoOpenWindow = {
   defaultEnabled: boolean;
 };
 
-export const AUTO_OPEN_WINDOWS: AutoOpenWindow[] = [
+const ALL_AUTO_OPEN_WINDOWS: AutoOpenWindow[] = [
   {
     id: "inventory",
     label: "Inventory",
@@ -57,6 +58,15 @@ export const AUTO_OPEN_WINDOWS: AutoOpenWindow[] = [
     defaultEnabled: false,
   },
 ];
+
+/**
+ * A window whose feature is shelved is not offered here either: the toggle
+ * would promise a window on login that nothing will open. The saved value is
+ * left on disk untouched, so it is still there when the feature comes back.
+ */
+export const AUTO_OPEN_WINDOWS: AutoOpenWindow[] = ALL_AUTO_OPEN_WINDOWS.filter(
+  (entry) => entry.id !== "ezcompass" || COMPASS_ENABLED,
+);
 
 /** The effect windows, which the Effect Windows settings tab offers alongside
  *  the Interface tab's full list so they can be found from either place. */

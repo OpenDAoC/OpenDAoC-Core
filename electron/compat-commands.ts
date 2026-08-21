@@ -30,6 +30,8 @@ import { isCompanionFocusSuppressed } from "./companion-focus.js";
 
 type Args = Record<string, unknown>;
 
+const TOOLTIP_OVERLAY_LABEL = "tooltip-overlay";
+
 interface WindowDescriptor {
   route: string;
   label: string;
@@ -299,7 +301,7 @@ const descriptors: Record<string, WindowDescriptor> = {
   },
   TooltipOverlay: {
     route: "/btui/tooltip-overlay",
-    label: "tooltip-overlay",
+    label: TOOLTIP_OVERLAY_LABEL,
     width: 1920,
     height: 1080,
     screenSized: true,
@@ -549,10 +551,15 @@ function sendWindowData(
         : requestedName === "Template"
           ? "Template"
           : undefined;
+  // localStorage is shared by every companion window on this origin, so a batch
+  // of windows opening together (PatchNotes + Tips + BTMenu on login) clobbers
+  // 'WindowExtraData' before the slower lazy routes mount and read it. Mirror
+  // the payload into the per-window global as well — that copy cannot be
+  // overwritten by another window, and readWindowExtraData prefers it.
   const script = `(() => {
     ${tab ? `localStorage.setItem("Tab", ${JSON.stringify(JSON.stringify({ tab }))}); window.dispatchEvent(new CustomEvent("btui-tab-updated", { detail: ${JSON.stringify({ tab })} }));` : ""}
     ${requestedName === "RealmWarMap" ? `localStorage.setItem("Map", ${JSON.stringify(JSON.stringify({ map: "Frontiers" }))});` : ""}
-    ${payload === undefined ? `localStorage.removeItem("WindowExtraData"); window.dispatchEvent(new CustomEvent("btui-window-extra-data"));` : `localStorage.setItem("WindowExtraData", ${JSON.stringify(JSON.stringify(payload))}); window.dispatchEvent(new CustomEvent("btui-window-extra-data", { detail: ${JSON.stringify(payload)} }));`}
+    ${payload === undefined ? `window.__btuiWindowExtraData = null; localStorage.removeItem("WindowExtraData"); window.dispatchEvent(new CustomEvent("btui-window-extra-data"));` : `window.__btuiWindowExtraData = ${JSON.stringify(payload)}; localStorage.setItem("WindowExtraData", ${JSON.stringify(JSON.stringify(payload))}); window.dispatchEvent(new CustomEvent("btui-window-extra-data", { detail: ${JSON.stringify(payload)} }));`}
   })()`;
   void window.webContents
     .executeJavaScript(script)
@@ -568,7 +575,12 @@ function enforcePermanentClickThrough(window: BrowserWindow): void {
   if (!permanentClickThroughWindows.has(window.id)) return;
   explicitInputFocusWindows.delete(window.id);
   window.setFocusable(false);
-  window.setIgnoreMouseEvents(true, { forward: true });
+  // The tooltip overlay never reads the mouse. Forwarding pointer moves into a
+  // screen-sized surface makes Chromium hit-test it on every move, which is what
+  // made the cursor flicker over small companion panels underneath it.
+  window.setIgnoreMouseEvents(true, {
+    forward: getWindowLabel(window) !== TOOLTIP_OVERLAY_LABEL,
+  });
   const hwnd = nativeWindowHandle(window);
   if (hwnd !== null) nativeWindowControl?.applyClickThrough(hwnd);
   mouseEnabled.set(window.webContents.id, false);
@@ -679,6 +691,20 @@ function keepFloatingUiBelowCompanionWindows(
     setCompanionAlwaysOnTop(candidate, true);
     moveCompanionTop(candidate);
   }
+  keepTooltipOverlayOnTop();
+}
+
+/**
+ * The tooltip overlay draws tooltips on behalf of the panel underneath it, so it
+ * has to sit above every companion window. Ordering is reasserted here — when a
+ * panel is raised — and never on hover: restacking a window under the cursor is
+ * what previously made hit testing oscillate between surfaces.
+ */
+function keepTooltipOverlayOnTop(): void {
+  const overlay = getWindow(TOOLTIP_OVERLAY_LABEL);
+  if (!overlay || overlay.isDestroyed() || !overlay.isVisible()) return;
+  setCompanionAlwaysOnTop(overlay, true);
+  moveCompanionTop(overlay);
 }
 
 function raiseCompanionWindowTopmost(window: BrowserWindow): void {
@@ -690,6 +716,8 @@ function raiseCompanionWindowTopmost(window: BrowserWindow): void {
     keepFloatingUiBelowCompanionWindows(window);
   else moveCompanionTop(window);
   enforcePermanentClickThrough(window);
+  if (getWindowLabel(window) !== TOOLTIP_OVERLAY_LABEL)
+    keepTooltipOverlayOnTop();
 }
 
 export function showCompanionWindowInactive(
@@ -980,13 +1008,10 @@ export function registerCompatibilityCommands(): void {
           !window.isVisible()
         )
           continue;
-        // Companion no longer creates tooltip overlays, and an old one must not
-        // be resurrected as a full-screen click-through surface on relogin.
-        if (label === "tooltip-overlay") {
-          closingWindows.push(waitForWindowClosed(window));
-          window.destroy();
-          continue;
-        }
+        // A tooltip left on the overlay belongs to a panel that is going away
+        // with this transition, so clear it before the surface is hidden.
+        if (label === TOOLTIP_OVERLAY_LABEL)
+          sendRuntimeEvent("bt-tooltip-hide", {}, label);
         hidden.push(label);
         sendRuntimeEvent("btui-window-hidden", { label }, label);
         // Electron 22 can leave a reused frameless BrowserWindow with a live
@@ -1011,7 +1036,6 @@ export function registerCompatibilityCommands(): void {
         if (typeof value !== "string")
           throw new TypeError("labels must contain only strings");
         const label = value.toLowerCase();
-        if (label === "tooltip-overlay") continue;
         const window = getWindow(label);
         if (window) {
           showCompanionWindowInactive(window);
@@ -1069,6 +1093,20 @@ export function registerCompatibilityCommands(): void {
       false,
     ),
   );
+  // A companion surface is a real window on the desktop, and a real window can
+  // only be seen through natively: CSS opacity blends the page against the
+  // window's own opaque plate, which reads as the window turning black. In game
+  // the surface is transparent to begin with, so there this is not needed.
+  //
+  // The result says whether the platform actually applied it — setOpacity does
+  // nothing on Linux — so the renderer can fall back to blending in CSS rather
+  // than dropping the setting on the floor.
+  registerCommand("set_current_window_opacity", (args, context) => {
+    const requested = Math.max(0, Math.min(1, finiteArg(args, "opacity")));
+    const window = senderWindow(context.senderId);
+    window.setOpacity(requested);
+    return Math.abs(window.getOpacity() - requested) < 0.001;
+  });
   // In game the bridge centres a surface on the D3D9 viewport it measures. A
   // companion BTUI window is a real window on a real desktop, so here the
   // display it is sitting on is the thing to centre it against.
