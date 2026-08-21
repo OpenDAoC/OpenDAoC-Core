@@ -999,9 +999,126 @@ namespace Blackthorn.GS
                 return closest;
             }
 
-            // Dungeons carry no town NPCs of their own, so nothing in-zone ever qualifies.
-            // Fall back to the closest eligible giver standing outside an entrance that leads here.
-            return FindQuestGiverOutsideDungeon(zone);
+            if (zone.IsDungeon)
+            {
+                // Dungeons carry no town NPCs of their own, so nothing in-zone ever qualifies.
+                // Fall back to the closest eligible giver standing outside an entrance that leads here.
+                return FindQuestGiverOutsideDungeon(zone);
+            }
+
+            return FindQuestGiverInNearestConnectedZone(zone, target);
+        }
+
+        private static GameNPC FindQuestGiverInNearestConnectedZone(Zone originZone, GameNPC target)
+        {
+            List<ZoneBounds> zoneBounds = WorldMgr.Zones.Values
+                .Where(zone => zone != null)
+                .Select(zone => new ZoneBounds(
+                    zone.ID,
+                    zone.ZoneRegion?.ID ?? 0,
+                    zone.XOffset,
+                    zone.YOffset,
+                    zone.Width,
+                    zone.Height,
+                    zone.InGame))
+                .ToList();
+
+            foreach (IReadOnlyList<ushort> layer in BuildAdjacentZoneSearchLayers(originZone.ID, zoneBounds))
+            {
+                GameNPC bestGiver = null;
+                double bestDistance = double.MaxValue;
+
+                foreach (ushort zoneId in layer)
+                {
+                    Zone searchZone = WorldMgr.GetZone(zoneId);
+                    GameNPC giver = FindClosestQuestGiverInZone(searchZone, npc => npc.GetDistanceTo(target), eRealm.None, out double distance);
+                    if (giver != null && distance < bestDistance)
+                    {
+                        bestDistance = distance;
+                        bestGiver = giver;
+                    }
+                }
+
+                // Graph distance takes priority over straight-line distance: do not skip a usable
+                // neighbouring zone for an NPC several zone crossings farther away.
+                if (bestGiver != null)
+                {
+                    return bestGiver;
+                }
+            }
+
+            return null;
+        }
+
+        internal readonly record struct ZoneBounds(
+            ushort Id,
+            ushort RegionId,
+            int X,
+            int Y,
+            int Width,
+            int Height,
+            bool InGame = true);
+
+        internal static IReadOnlyList<IReadOnlyList<ushort>> BuildAdjacentZoneSearchLayers(
+            ushort originZoneId,
+            IEnumerable<ZoneBounds> zones)
+        {
+            Dictionary<ushort, ZoneBounds> byId = zones?
+                .Where(zone => zone.InGame && zone.Width > 0 && zone.Height > 0)
+                .GroupBy(zone => zone.Id)
+                .ToDictionary(group => group.Key, group => group.First())
+                ?? new Dictionary<ushort, ZoneBounds>();
+
+            if (!byId.TryGetValue(originZoneId, out ZoneBounds origin))
+            {
+                return Array.Empty<IReadOnlyList<ushort>>();
+            }
+
+            List<ZoneBounds> regionZones = byId.Values
+                .Where(zone => zone.RegionId == origin.RegionId)
+                .OrderBy(zone => zone.Id)
+                .ToList();
+            HashSet<ushort> visited = new() { originZoneId };
+            List<ZoneBounds> frontier = new() { origin };
+            List<IReadOnlyList<ushort>> layers = new();
+
+            while (frontier.Count > 0)
+            {
+                List<ZoneBounds> next = regionZones
+                    .Where(candidate => !visited.Contains(candidate.Id)
+                        && frontier.Any(current => AreZonesAdjacent(current, candidate)))
+                    .ToList();
+
+                if (next.Count == 0)
+                {
+                    break;
+                }
+
+                foreach (ZoneBounds zone in next)
+                {
+                    visited.Add(zone.Id);
+                }
+
+                layers.Add(next.Select(zone => zone.Id).ToArray());
+                frontier = next;
+            }
+
+            return layers;
+        }
+
+        private static bool AreZonesAdjacent(ZoneBounds first, ZoneBounds second)
+        {
+            long firstRight = (long)first.X + first.Width;
+            long secondRight = (long)second.X + second.Width;
+            long firstBottom = (long)first.Y + first.Height;
+            long secondBottom = (long)second.Y + second.Height;
+
+            bool sharesVerticalEdge = (firstRight == second.X || secondRight == first.X)
+                && Math.Max(first.Y, second.Y) < Math.Min(firstBottom, secondBottom);
+            bool sharesHorizontalEdge = (firstBottom == second.Y || secondBottom == first.Y)
+                && Math.Max(first.X, second.X) < Math.Min(firstRight, secondRight);
+
+            return sharesVerticalEdge || sharesHorizontalEdge;
         }
 
         private static GameNPC FindClosestQuestGiverInZone(Zone zone, Func<GameNPC, double> distanceTo, eRealm requiredRealm, out double bestDistance)
@@ -1540,7 +1657,7 @@ namespace Blackthorn.GS
                 ZoneID = questZoneId,
                 Realm = (byte)questRealm,
                 GiverName = questGiver.Name,
-                GiverZone = questZone?.Description ?? zone.Description,
+                GiverZone = questGiver.CurrentZone?.Description ?? questZone?.Description ?? zone.Description,
                 MobType = anchor.DisplayName,
                 Tier = recommendedLevel,
             };
