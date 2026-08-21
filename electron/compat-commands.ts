@@ -30,6 +30,8 @@ import { isCompanionFocusSuppressed } from "./companion-focus.js";
 
 type Args = Record<string, unknown>;
 
+const TOOLTIP_OVERLAY_LABEL = "tooltip-overlay";
+
 interface WindowDescriptor {
   route: string;
   label: string;
@@ -299,7 +301,7 @@ const descriptors: Record<string, WindowDescriptor> = {
   },
   TooltipOverlay: {
     route: "/btui/tooltip-overlay",
-    label: "tooltip-overlay",
+    label: TOOLTIP_OVERLAY_LABEL,
     width: 1920,
     height: 1080,
     screenSized: true,
@@ -573,7 +575,12 @@ function enforcePermanentClickThrough(window: BrowserWindow): void {
   if (!permanentClickThroughWindows.has(window.id)) return;
   explicitInputFocusWindows.delete(window.id);
   window.setFocusable(false);
-  window.setIgnoreMouseEvents(true, { forward: true });
+  // The tooltip overlay never reads the mouse. Forwarding pointer moves into a
+  // screen-sized surface makes Chromium hit-test it on every move, which is what
+  // made the cursor flicker over small companion panels underneath it.
+  window.setIgnoreMouseEvents(true, {
+    forward: getWindowLabel(window) !== TOOLTIP_OVERLAY_LABEL,
+  });
   const hwnd = nativeWindowHandle(window);
   if (hwnd !== null) nativeWindowControl?.applyClickThrough(hwnd);
   mouseEnabled.set(window.webContents.id, false);
@@ -684,6 +691,20 @@ function keepFloatingUiBelowCompanionWindows(
     setCompanionAlwaysOnTop(candidate, true);
     moveCompanionTop(candidate);
   }
+  keepTooltipOverlayOnTop();
+}
+
+/**
+ * The tooltip overlay draws tooltips on behalf of the panel underneath it, so it
+ * has to sit above every companion window. Ordering is reasserted here — when a
+ * panel is raised — and never on hover: restacking a window under the cursor is
+ * what previously made hit testing oscillate between surfaces.
+ */
+function keepTooltipOverlayOnTop(): void {
+  const overlay = getWindow(TOOLTIP_OVERLAY_LABEL);
+  if (!overlay || overlay.isDestroyed() || !overlay.isVisible()) return;
+  setCompanionAlwaysOnTop(overlay, true);
+  moveCompanionTop(overlay);
 }
 
 function raiseCompanionWindowTopmost(window: BrowserWindow): void {
@@ -695,6 +716,8 @@ function raiseCompanionWindowTopmost(window: BrowserWindow): void {
     keepFloatingUiBelowCompanionWindows(window);
   else moveCompanionTop(window);
   enforcePermanentClickThrough(window);
+  if (getWindowLabel(window) !== TOOLTIP_OVERLAY_LABEL)
+    keepTooltipOverlayOnTop();
 }
 
 export function showCompanionWindowInactive(
@@ -985,13 +1008,10 @@ export function registerCompatibilityCommands(): void {
           !window.isVisible()
         )
           continue;
-        // Companion no longer creates tooltip overlays, and an old one must not
-        // be resurrected as a full-screen click-through surface on relogin.
-        if (label === "tooltip-overlay") {
-          closingWindows.push(waitForWindowClosed(window));
-          window.destroy();
-          continue;
-        }
+        // A tooltip left on the overlay belongs to a panel that is going away
+        // with this transition, so clear it before the surface is hidden.
+        if (label === TOOLTIP_OVERLAY_LABEL)
+          sendRuntimeEvent("bt-tooltip-hide", {}, label);
         hidden.push(label);
         sendRuntimeEvent("btui-window-hidden", { label }, label);
         // Electron 22 can leave a reused frameless BrowserWindow with a live
@@ -1016,7 +1036,6 @@ export function registerCompatibilityCommands(): void {
         if (typeof value !== "string")
           throw new TypeError("labels must contain only strings");
         const label = value.toLowerCase();
-        if (label === "tooltip-overlay") continue;
         const window = getWindow(label);
         if (window) {
           showCompanionWindowInactive(window);
