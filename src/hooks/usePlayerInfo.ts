@@ -46,7 +46,7 @@ export function useDeprecPlayerInfo() {
           craftSkills: [],
           regionName: "",
           zoneName: "",
-          zoneId: 0,
+          zoneId: -1,
           craftSkillValue: 0,
           thidParticipationEffort: 0,
           thidParticipationNextTick: 0,

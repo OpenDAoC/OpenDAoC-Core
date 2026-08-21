@@ -5,11 +5,13 @@ import {
   applyLiveGameBranding,
 } from "./game-branding.ts";
 import {
+  applyCameraDistancePatch,
   applyCharacterSelectPatches,
   applyClassicIconsDefaultPatch,
 } from "./game-patches.ts";
 import { applyNameplatePatch } from "./nameplate-patch.ts";
 import { applyNameplateTablePatch } from "./nameplate-table-patch.ts";
+import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
 import type { Win32Api } from "./win32-types.ts";
 
 const FIXED_GAME_IMAGE_BASE = 0x00400000n;
@@ -27,6 +29,8 @@ export interface NativeGameLaunchRequest {
   charSelectOffsets?: readonly unknown[];
   classButtonOffsets?: readonly unknown[];
   btuiRegistryPath?: string;
+  launcherConfigPath?: string;
+  clipboardPasteEnabled?: boolean;
 }
 
 export function quoteWindowsArgument(value: string): string {
@@ -118,22 +122,36 @@ async function waitForExit(api: Win32Api, handle: unknown): Promise<number> {
 export async function launchWindowsGameSuspended(
   api: Win32Api,
   request: NativeGameLaunchRequest,
-  onCreated?: (pid: number) => void,
 ): Promise<{ processId: number; exit: Promise<number> }> {
+  const environment =
+    request.btuiRegistryPath ||
+    request.launcherConfigPath ||
+    request.clipboardPasteEnabled !== undefined
+      ? {
+          ...globalThis.process.env,
+          ...(request.btuiRegistryPath
+            ? { BTUI_MVP_REGISTRY_PATH: request.btuiRegistryPath }
+            : {}),
+          ...(request.launcherConfigPath
+            ? { BTUI_LAUNCHER_CONFIG_PATH: request.launcherConfigPath }
+            : {}),
+          ...(request.clipboardPasteEnabled !== undefined
+            ? {
+                BTUI_CLIPBOARD_PASTE_ENABLED: request.clipboardPasteEnabled
+                  ? "1"
+                  : "0",
+              }
+            : {}),
+        }
+      : undefined;
   const process = api.createSuspendedProcess(
     request.gamePath,
     buildWindowsDaocCommandLine(request),
     path.dirname(request.gamePath),
-    request.btuiRegistryPath
-      ? {
-          ...globalThis.process.env,
-          BTUI_MVP_REGISTRY_PATH: request.btuiRegistryPath,
-        }
-      : undefined,
+    environment,
   );
   let resumed = false;
   try {
-    onCreated?.(process.processId);
     try {
       applyEncryptionPatch(api, process.processId);
     } catch (error) {
@@ -144,10 +162,19 @@ export async function launchWindowsGameSuspended(
     }
     await applyGameStartupBranding(api, process.processId, request.iconPath);
     applyClassicIconsDefaultPatch(api, process.processId);
+    applyCameraDistancePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
     // The image is mapped before a suspended process is returned, but the
     // loader has not populated Toolhelp's module list yet. Client 1.127 is a
     // fixed-base 32-bit image, as required by the absolute startup patches.
     applyNameplateTablePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+    try {
+      applySiegeVehiclePatch(api, process.processId, FIXED_GAME_IMAGE_BASE);
+    } catch (error) {
+      // Keep this optional runtime adjustment best-effort, like the Linux
+      // patcher, so a supported client can still launch if its collision
+      // state was changed by another tool.
+      console.warn("DAoC siege vehicle patch failed", error);
+    }
     if (request.monsterRange !== undefined)
       try {
         applyNameplatePatch(

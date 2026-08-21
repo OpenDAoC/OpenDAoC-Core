@@ -5,4 +5,5 @@ export const DEFAULT_INVENTORY_SETTINGS: Required<InventoryWindowSettings> = {
   showWeaponsTab: false,
   compareTooltips: true,
   layout: DEFAULT_INVENTORY_LAYOUT,
+  showActions: "buttonBar",
 };

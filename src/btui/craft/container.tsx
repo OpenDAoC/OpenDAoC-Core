@@ -16,6 +16,8 @@ import { useClientStore } from "../../store/clientStore";
 import {
   Suspense,
   lazy,
+  memo,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -63,10 +65,18 @@ const paneForTab = (tab: CraftTab): CraftPane =>
         ? "KeepReforge"
         : "Craft";
 
-const Craft = lazy(() => import("."));
-const Enhance = lazy(() => import("../enhance"));
-const TemplateBuilder = lazy(() => import("../templatebuilder"));
-const KeepReforge = lazy(() => import("../keepreforge/KeepReforgePanel"));
+const Craft = lazy(async () => ({
+  default: memo((await import(".")).default),
+}));
+const Enhance = lazy(async () => ({
+  default: memo((await import("../enhance")).default),
+}));
+const TemplateBuilder = lazy(async () => ({
+  default: memo((await import("../templatebuilder")).default),
+}));
+const KeepReforge = lazy(async () => ({
+  default: memo((await import("../keepreforge/KeepReforgePanel")).default),
+}));
 
 const CRAFT_TABS: CraftTab[] = [
   "CraftRecipes",
@@ -287,15 +297,32 @@ function CraftContainer() {
   const { showPicker, setIconVersion } = useIconVersion();
   const activePane = paneForTab(selectedTab);
   const showOrdersPanel = selectedTab === "CraftOrders";
-  const setShowOrdersPanel = (show: boolean) => {
+  const setShowOrdersPanel = useCallback((show: boolean) => {
     setSelectedTab(show ? "CraftOrders" : "CraftRecipes");
-  };
+  }, []);
   // The order board hands off to the builder; it is a tab now rather than a
   // second window, and the tab stays mounted, so the view request is tokenised.
-  const openTemplateBuilder = (view?: string) => {
+  const openTemplateBuilder = useCallback((view?: string) => {
     setTemplateViewRequest(view ? { view, token: Date.now() } : null);
     setSelectedTab("Template");
-  };
+  }, []);
+
+  const preloadCraftPane = useCallback((tab: string) => {
+    switch (paneForTab(tab as CraftTab)) {
+      case "Craft":
+        void import(".");
+        break;
+      case "Enhance":
+        void import("../enhance");
+        break;
+      case "Template":
+        void import("../templatebuilder");
+        break;
+      case "KeepReforge":
+        void import("../keepreforge/KeepReforgePanel");
+        break;
+    }
+  }, []);
   const selectedCraftSkillValue = playerInfo
     ? getCraftSkill(playerInfo, chosenCraftSkill)
     : 0;
@@ -323,7 +350,7 @@ function CraftContainer() {
     >
       <div
         className="ysabeau nine-slice-frame h-full w-full text-white"
-        style={{ "--nine-slice-border": "8px" } as CSSProperties}
+        style={{ "--nine-slice-border": "9px" } as CSSProperties}
       >
         <div className="relative h-full w-full overflow-hidden">
           {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
@@ -346,6 +373,7 @@ function CraftContainer() {
                 bare
                 className="craft-top-tabs mt-[20px] ml-[20px] block w-fit px-0 ysabeauBold "
                 value={selectedTab}
+                onTabIntent={preloadCraftPane}
                 onValueChange={(tab) => setSelectedTab(tab as CraftTab)}
                 tabs={[
                   { value: "CraftRecipes", label: "Craft Recipes" },

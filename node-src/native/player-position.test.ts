@@ -11,13 +11,21 @@ const MODULE_SIZE = 0x3000;
 const POINTER_ADDRESS = 0x0104_a7fcn;
 const STATE_ADDRESS = 0x04a1_0188n;
 
-function fixtureApi(): { api: Win32Api; closed: NativeHandle[] } {
+function fixtureApi(signatureOffset = 0x500): {
+  api: Win32Api;
+  closed: NativeHandle[];
+  reads: number[];
+} {
   const image = Buffer.alloc(MODULE_SIZE);
   image.writeUInt16LE(0x5a4d, 0);
   image.writeUInt32LE(0x80, 0x3c);
   image.writeUInt32LE(0x0000_4550, 0x80);
   image.writeUInt32LE(MODULE_SIZE, 0x80 + 0x50);
-  Buffer.from("a1fca70401668b4004668945f474", "hex").copy(image, 0x500);
+  Buffer.from("a1fca70401668b4004668945f474", "hex").copy(
+    image,
+    signatureOffset,
+  );
+  const reads: number[] = [];
 
   const statePointer = Buffer.alloc(4);
   statePointer.writeUInt32LE(Number(STATE_ADDRESS));
@@ -51,6 +59,7 @@ function fixtureApi(): { api: Win32Api; closed: NativeHandle[] } {
 
   return {
     closed,
+    reads,
     api: {
       enumerateModules: () => [
         { name: "game1127.dll", baseAddress: MODULE_BASE },
@@ -61,10 +70,20 @@ function fixtureApi(): { api: Win32Api; closed: NativeHandle[] } {
         _handle: NativeHandle,
         address: bigint,
         length: number,
-      ) => read(address, length),
+      ) => {
+        reads.push(length);
+        return read(address, length);
+      },
     } as unknown as Win32Api,
   };
 }
+
+const EXPECTED_POSITION = {
+  heading: 3273,
+  x: 642204,
+  y: 307192.28125,
+  z: 2946.125,
+};
 
 test("resolves the player state signature and reads build 1411 coordinates", () => {
   const { api, closed } = fixtureApi();
@@ -86,4 +105,30 @@ test("resolves the player state signature and reads build 1411 coordinates", () 
 
   reader.close();
   assert.equal(closed.length, 1);
+});
+
+test("attaching again does not scan the whole image a second time", () => {
+  // Attach once so the offset is remembered, whatever any earlier attach left.
+  new WindowsPlayerPositionReader(fixtureApi().api, 158240).read();
+
+  const second = fixtureApi();
+  assert.deepEqual(
+    new WindowsPlayerPositionReader(second.api, 158240).read(),
+    EXPECTED_POSITION,
+  );
+  assert.equal(second.reads.includes(MODULE_SIZE), false);
+});
+
+test("scans again when the game is not laid out as it was remembered", () => {
+  new WindowsPlayerPositionReader(fixtureApi(0x500).api, 158240).read();
+
+  // Same image size, signature somewhere else: the remembered offset no longer
+  // holds it, so trusting it would read the player state through whatever those
+  // bytes happen to be.
+  const moved = fixtureApi(0x900);
+  assert.deepEqual(
+    new WindowsPlayerPositionReader(moved.api, 158240).read(),
+    EXPECTED_POSITION,
+  );
+  assert.ok(moved.reads.includes(MODULE_SIZE));
 });

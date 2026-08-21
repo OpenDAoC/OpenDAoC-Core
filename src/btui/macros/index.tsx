@@ -11,6 +11,7 @@ import "./../components/tooltip.css";
 import "react-toastify/dist/ReactToastify.css";
 
 import { getCurrentWebviewWindow } from "../../runtime";
+import { isCompanionWindow } from "../../http/http";
 
 import { useListen } from "../../hooks/useListen";
 import {
@@ -433,7 +434,7 @@ function Sequences() {
 
   const handleWebsocketMsg = (wspayload: any) => {
     const message = wspayload.payload;
-    if (message.Type == MessageType.ClientState) {
+    if (message.Type == MessageType.ClientState && !isCompanionWindow) {
       getCurrentWebviewWindow().destroy();
     } else if (message.Type === MessageType.PlayerInfo) {
       setPlayerInfo(message.Data);
@@ -1539,7 +1540,7 @@ function Sequences() {
                         className={`w-[52px] h-[52px] rounded-md border transition-all ${
                           isSelected
                             ? "border-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.4)]"
-                            : "border-neutral-700/60 hover:border-amber-400/50 hover:scale-110"
+                            : "border-neutral-700/60 hover:border-amber-400/50 hover:brightness-125"
                         }`}
                         style={{
                           background: iconBackground(

@@ -3,11 +3,12 @@
   "devOptions": { "logLevel": "INFO", "localServer": false },
   "loginOptions": { "autoLogin": false },
   "uiOptions": {
-    "keepBtuiVisibleOnBlur": false,
+    "btuiPresentation": { "mode": "inGame" },
     "btuiWindowMode": "companion",
     "linuxGameLaunchMode": "manual",
     "linuxGameCustomCommand": "",
     "floatingUiEnabled": false,
+    "clipboardPasteEnabled": true,
     "floatingUiAppearance": {
       "damageDone": {
         "enabled": true,

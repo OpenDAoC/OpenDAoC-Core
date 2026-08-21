@@ -127,7 +127,7 @@ export function SettingsSelectField({
       <button
         ref={triggerRef}
         type="button"
-        className={triggerClassName}
+        className={`${triggerClassName} btui-settings-select-trigger`}
         aria-label={ariaLabel}
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
@@ -145,7 +145,7 @@ export function SettingsSelectField({
             ref={listRef}
             role="listbox"
             aria-label={ariaLabel}
-            className={listClassName}
+            className={`${listClassName} btui-settings-select-list`}
             style={listStyle}
           >
             {options.map((option) => (
@@ -155,11 +155,11 @@ export function SettingsSelectField({
                 role="option"
                 aria-selected={option.value === value}
                 style={optionStyle(option)}
-                className={
+                className={`${
                   option.value === value
                     ? selectedOptionClassName
                     : optionClassName
-                }
+                } btui-settings-select-option`}
                 onClick={() => {
                   onChange(option.value);
                   setOpen(false);

@@ -1,12 +1,25 @@
 import { BrowserWindow, type BrowserWindowConstructorOptions } from "electron";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { IPC, type WindowEventName } from "./contracts.js";
 
-const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+const moduleDir = __dirname;
 const preload = path.join(moduleDir, "preload.cjs");
 const windows = new Map<string, BrowserWindow>();
 let defaultIconPath: string | undefined;
+
+// Chromium zooms the entire page on Ctrl+wheel and on the Ctrl+[+/-/0]
+// accelerators. BTUI sizes its own windows, so browser zoom only fights the
+// layout and the Windows text-scale lock. Remember the factor the renderer
+// asked for and restore it whenever Chromium changes it behind our back.
+const lockedZoomFactors = new WeakMap<BrowserWindow, number>();
+
+export function setLockedZoomFactor(
+  window: BrowserWindow,
+  scaleFactor: number,
+): void {
+  lockedZoomFactors.set(window, scaleFactor);
+  window.webContents.setZoomFactor(scaleFactor);
+}
 
 export interface LauncherWindowOptions {
   label: string;
@@ -25,8 +38,41 @@ export interface LauncherWindowOptions {
   y?: number;
   alwaysOnTop?: boolean;
   focusable?: boolean;
+  backgroundThrottling?: boolean;
   frame?: boolean;
+  thickFrame?: boolean;
   shadow?: boolean;
+}
+
+/**
+ * Electron/Windows silently ignores setSize/setBounds for a BrowserWindow
+ * whose resizable flag is false. Companion windows intentionally disable OS
+ * edge resizing, but their renderer still has to shrink the transparent
+ * native surface to its actual BTUI layout. Temporarily permit only this
+ * synchronous programmatic resize, then restore the user's fixed frame.
+ */
+export function setWindowBoundsProgrammatically(
+  window: BrowserWindow,
+  bounds: Electron.Rectangle,
+  animate = false,
+): void {
+  const restoreFixedSize = !window.isResizable();
+  if (restoreFixedSize) window.setResizable(true);
+  try {
+    window.setBounds(bounds, animate);
+  } finally {
+    if (restoreFixedSize && !window.isDestroyed()) window.setResizable(false);
+  }
+}
+
+export function setWindowSizeProgrammatically(
+  window: BrowserWindow,
+  width: number,
+  height: number,
+  animate = false,
+): void {
+  const { x, y } = window.getBounds();
+  setWindowBoundsProgrammatically(window, { x, y, width, height }, animate);
 }
 
 function rendererUrl(route: string, label: string): string {
@@ -40,13 +86,27 @@ function rendererUrl(route: string, label: string): string {
 }
 
 function hardenWindow(window: BrowserWindow): void {
-  window.webContents.on("console-message", (details) => {
-    const { level, message, lineNumber: line, sourceId } = details;
-    const output = `[renderer:${level}] ${message} (${sourceId}:${line})`;
-    if (level === "error") console.error(output);
-    else if (level === "warning") console.warn(output);
-    else console.log(output);
+  window.webContents.on("zoom-changed", () => {
+    // Only user-driven zoom requests reach this event, so restoring the locked
+    // factor leaves ordinary wheel scrolling and the map's wheel zoom alone.
+    const locked = lockedZoomFactors.get(window) ?? 1;
+    if (window.webContents.getZoomFactor() !== locked)
+      window.webContents.setZoomFactor(locked);
   });
+  window.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown" || !(input.control || input.meta)) return;
+    if (!["+", "=", "-", "_", "0"].includes(input.key)) return;
+    event.preventDefault();
+  });
+  window.webContents.on(
+    "console-message",
+    (_event, level, message, line, sourceId) => {
+      const output = `[renderer:${level}] ${message} (${sourceId}:${line})`;
+      if (level >= 3) console.error(output);
+      else if (level >= 2) console.warn(output);
+      else console.log(output);
+    },
+  );
   window.webContents.on("render-process-gone", (_event, details) => {
     console.error("Renderer process exited", details);
   });
@@ -121,6 +181,7 @@ export function createLauncherWindow(
     show: options.show ?? false,
     skipTaskbar: options.skipTaskbar ?? false,
     backgroundColor: options.transparent ? "#00000000" : "#0c0a12",
+    thickFrame: options.thickFrame,
     webPreferences: {
       preload,
       contextIsolation: true,
@@ -129,7 +190,7 @@ export function createLauncherWindow(
       webSecurity: true,
       // Keep hidden launcher renderers throttled so they do not compete with
       // the game for CPU/GPU time on lower-end machines.
-      backgroundThrottling: true,
+      backgroundThrottling: options.backgroundThrottling ?? true,
       allowRunningInsecureContent: false,
       spellcheck: false,
     },
@@ -138,7 +199,11 @@ export function createLauncherWindow(
   windows.set(options.label, window);
   hardenWindow(window);
   wireWindowEvents(window);
-  window.once("closed", () => windows.delete(options.label));
+  window.once("closed", () => {
+    // A companion window may be replaced before Electron emits `closed`.
+    // Do not let the old window's delayed cleanup remove its replacement.
+    if (windows.get(options.label) === window) windows.delete(options.label);
+  });
   void window.loadURL(rendererUrl(options.route ?? "/", options.label));
   return window;
 }

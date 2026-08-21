@@ -5,6 +5,8 @@ import {
   readLauncherConfigFile,
 } from "../../launcherConfig";
 import type {
+  StatusEffectsFillX,
+  StatusEffectsFillY,
   StatusEffectsOrientation,
   StatusEffectsPolarity,
   UiOptions,
@@ -16,7 +18,12 @@ import {
   type BTStoreValue,
 } from "../hooks/useBTStore";
 
-export type { StatusEffectsOrientation, StatusEffectsPolarity };
+export type {
+  StatusEffectsFillX,
+  StatusEffectsFillY,
+  StatusEffectsOrientation,
+  StatusEffectsPolarity,
+};
 
 /**
  * Where both windows' layouts live while the game is running.
@@ -31,6 +38,11 @@ export const EFFECTS_STORE_KEY = "statusEffectWindows";
 
 export const DEFAULT_EFFECTS_ORIENTATION: StatusEffectsOrientation =
   "horizontal";
+
+/** The way the icons have always filled: from the top left corner, across and
+ *  then down. */
+export const DEFAULT_EFFECTS_FILL_X: StatusEffectsFillX = "leftToRight";
+export const DEFAULT_EFFECTS_FILL_Y: StatusEffectsFillY = "topToBottom";
 
 /** The key each polarity's window is known by outside itself: its CEF surface
  *  key, its legacy overlay label, and its `AUTO_OPEN_WINDOWS` id are all this
@@ -58,6 +70,9 @@ export type StatusEffectsLayout = {
   maxColumns: number;
   maxRows: number;
   scale: number;
+  /** The corner the icons grow from, one axis each. */
+  fillX: StatusEffectsFillX;
+  fillY: StatusEffectsFillY;
   /** Draw the window's full extent, so it can be placed before it has any
    *  effects in it to aim by. A placement aid, not a look. */
   showBounds: boolean;
@@ -65,6 +80,12 @@ export type StatusEffectsLayout = {
 
 const normalizeOrientation = (value: unknown): StatusEffectsOrientation =>
   value === "vertical" ? "vertical" : "horizontal";
+
+const normalizeFillX = (value: unknown): StatusEffectsFillX =>
+  value === "rightToLeft" ? "rightToLeft" : DEFAULT_EFFECTS_FILL_X;
+
+const normalizeFillY = (value: unknown): StatusEffectsFillY =>
+  value === "bottomToTop" ? "bottomToTop" : DEFAULT_EFFECTS_FILL_Y;
 
 const normalizeExtent = (value: unknown, fallback: number): number => {
   const extent = Math.round(Number(value));
@@ -86,8 +107,43 @@ export const normalizeEffectsLayout = (
   maxColumns: normalizeExtent(value?.maxColumns, DEFAULT_EFFECTS_MAX_COLUMNS),
   maxRows: normalizeExtent(value?.maxRows, DEFAULT_EFFECTS_MAX_ROWS),
   scale: normalizeEffectsScale(value?.scale),
+  fillX: normalizeFillX(value?.fillX),
+  fillY: normalizeFillY(value?.fillY),
   showBounds: Boolean(value?.showBounds),
 });
+
+/** The grid a window is drawn as: the whole window in game, and only the cells
+ *  the icons reach in the legacy overlay. */
+export type StatusEffectsExtent = { columns: number; rows: number };
+
+/**
+ * The cell the icon at `index` belongs in, as 1-based grid lines.
+ *
+ * Worked out here rather than left to the grid's own flow, which only ever
+ * fills from the top left: these windows fill from whichever corner the player
+ * chose. A reversed axis is mirrored within `extent` — the grid actually drawn
+ * — so the icons hug that side of the window rather than of a window that is
+ * not there.
+ */
+export const effectCell = (
+  layout: StatusEffectsLayout,
+  extent: StatusEffectsExtent,
+  index: number,
+): { column: number; row: number } => {
+  const vertical = layout.orientation === "vertical";
+  const column = vertical
+    ? Math.floor(index / layout.maxRows)
+    : index % layout.maxColumns;
+  const row = vertical
+    ? index % layout.maxRows
+    : Math.floor(index / layout.maxColumns);
+
+  return {
+    column:
+      layout.fillX === "rightToLeft" ? extent.columns - column : column + 1,
+    row: layout.fillY === "bottomToTop" ? extent.rows - row : row + 1,
+  };
+};
 
 export const effectsLayoutFromConfig = (
   uiOptions: Partial<UiOptions> | undefined,

@@ -26,6 +26,27 @@ if ($Version -notmatch '^[A-Za-z0-9._-]{1,80}$') {
 
 $runtimePath = (Resolve-Path -LiteralPath $RuntimeDir).Path
 $outputPath = [System.IO.Path]::GetFullPath($OutputDir)
+$protocolHeaderPath = [System.IO.Path]::GetFullPath(
+    (Join-Path $PSScriptRoot "..\native\btui-ingame\include\btui\protocol.h")
+)
+if (-not (Test-Path -LiteralPath $protocolHeaderPath -PathType Leaf)) {
+    throw "Native BTUI protocol header was not found: $protocolHeaderPath"
+}
+$protocolHeader = Get-Content -LiteralPath $protocolHeaderPath -Raw
+function Get-ProtocolConstant([string]$Name) {
+    $match = [regex]::Match(
+        $protocolHeader,
+        "constexpr\s+std::uint32_t\s+$Name\s*=\s*(\d+)\s*;"
+    )
+    if (-not $match.Success) {
+        throw "Could not resolve $Name from $protocolHeaderPath"
+    }
+    $value = [int]$match.Groups[1].Value
+    if ($value -le 0) { throw "$Name must be positive, received $value" }
+    return $value
+}
+$protocolVersion = Get-ProtocolConstant "kVersion"
+$registryVersion = Get-ProtocolConstant "kRegistryVersion"
 $requiredFiles = @(
     "btui_cef_host.exe",
     "btui_game_launcher.exe",
@@ -115,8 +136,8 @@ $manifest = [ordered]@{
     version = $Version
     platform = "windows"
     architecture = "x86"
-    protocolVersion = 3
-    registryVersion = 6
+    protocolVersion = $protocolVersion
+    registryVersion = $registryVersion
     archiveUrl = $ArchiveUrl
     archiveFile = [System.IO.Path]::GetFileName($archivePath)
     sha256 = $sha256

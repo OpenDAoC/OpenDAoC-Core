@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { WindowsChatInput } from "./chat-input.ts";
 import { applyLiveGameBranding } from "./game-branding.ts";
+import { applyCameraDistancePatch } from "./game-patches.ts";
 import { applyNameplatePatch } from "./nameplate-patch.ts";
+import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
 import {
   applyNameplateTablePatch,
   buildNameplateTablePatchPlan,
@@ -58,8 +60,12 @@ class FakeWin32 implements Win32Api {
   style = WS_EX_TRANSPARENT;
   closeCount = 0;
   shiftPressed = false;
+  leftButtonPressed = false;
   captionDragCount = 0;
+  disabledTransitionCount = 0;
+  topmostCount = 0;
   allocatedAddress = 0x3000000n;
+  executableAllocationCount = 0;
   title = "";
   iconPath = "";
 
@@ -108,6 +114,10 @@ class FakeWin32 implements Win32Api {
   allocateProcessMemory(): bigint {
     return this.allocatedAddress;
   }
+  allocateExecutableProcessMemory(): bigint {
+    this.executableAllocationCount++;
+    return this.allocatedAddress;
+  }
   getForegroundWindow(): bigint | null {
     return this.foreground;
   }
@@ -130,8 +140,17 @@ class FakeWin32 implements Win32Api {
     this.style = style;
   }
   setWindowPosition(): void {}
+  setWindowTopmost(): void {
+    this.topmostCount++;
+  }
   isShiftPressed(): boolean {
     return this.shiftPressed;
+  }
+  isLeftButtonPressed(): boolean {
+    return this.leftButtonPressed;
+  }
+  disableWindowTransitions(): void {
+    this.disabledTransitionCount++;
   }
   startCaptionDrag(): void {
     this.captionDragCount++;
@@ -151,6 +170,26 @@ class FakeWin32 implements Win32Api {
   }
   terminateProcess(): void {}
 }
+
+test("camera distance patch changes only the normal 500 value to 600", () => {
+  const fake = new FakeWin32();
+  const cameraDistance = Buffer.alloc(4);
+  cameraDistance.writeFloatLE(500);
+  const gmDistance = Buffer.alloc(4);
+  gmDistance.writeFloatLE(1500);
+  fake.memory.set(0x4ac5e0n, cameraDistance);
+  fake.memory.set(0x4ac5f9n, gmDistance);
+
+  applyCameraDistancePatch(fake, 42, 0x00400000n);
+
+  const patched = fake.memory.get(0x4ac5e0n);
+  assert.equal(patched?.readFloatLE(0), 600);
+  assert.equal(fake.memory.get(0x4ac5f9n)?.readFloatLE(0), 1500);
+  assert.deepEqual(
+    fake.writes.map(({ address }) => address),
+    [0x4ac5e0n],
+  );
+});
 
 class ScanningFakeWin32 extends FakeWin32 {
   readonly block = Buffer.alloc(1024);
@@ -211,6 +250,58 @@ test("nameplate patch validates original hook and writes cave before hook", () =
   );
   assert.equal(fake.writes[0].bytes.readFloatLE(0x3e), 2500);
   assert.equal(fake.closeCount, 1);
+});
+
+test("siege vehicle patch bypasses the passenger collision dismount branch", () => {
+  const fake = new FakeWin32();
+  fake.memory.set(0x42f6aen, Buffer.from([0x75, 0x5c]));
+
+  const result = applySiegeVehiclePatch(fake, 42, 0x00400000n);
+
+  assert.equal(result.patched, true);
+  assert.equal(
+    fake.memory.get(0x42f6aen)?.equals(Buffer.from([0xeb, 0x5c])),
+    true,
+  );
+  assert.equal(fake.writes[0].address, 0x42f6aen);
+  assert.equal(fake.closeCount, 1);
+});
+
+test("nameplate patch refreshes already-created monster entries", () => {
+  const fake = new FakeWin32();
+  fake.memory.set(
+    0x488ea1n,
+    Buffer.from([
+      0xd9, 0x45, 0x28, 0x51, 0xd8, 0x0d, 0xac, 0x78, 0x96, 0x00, 0x51, 0xd9,
+      0x5c, 0x24, 0x04, 0xd9, 0x05, 0x84, 0x76, 0x96, 0x00, 0xd9, 0x1c, 0x24,
+      0x6a, 0x00, 0xe8, 0xeb, 0xb3, 0xfe, 0xff,
+    ]),
+  );
+  const tableBase = 0x100000;
+  const entry = BigInt(tableBase + 0x334);
+  const rootObject = 0x200000n;
+  const cacheChild = 0x300000n;
+  const rangeArray = 0x400000n;
+  const dword = (value: number) => {
+    const bytes = Buffer.alloc(4);
+    bytes.writeUInt32LE(value);
+    return bytes;
+  };
+  fake.memory.set(0x489891n, dword(tableBase));
+  fake.memory.set(0x4898a5n, dword(2));
+  fake.memory.set(entry, dword(Number(rootObject)));
+  fake.memory.set(entry + 0x28n, dword(0x04));
+  fake.memory.set(rootObject + 0x118n, dword(Number(cacheChild)));
+  fake.memory.set(cacheChild + 0x28n, dword(Number(rangeArray)));
+  const rangeAddress = rangeArray + 0x04n;
+  const oldRange = Buffer.alloc(4);
+  oldRange.writeFloatLE(1200);
+  fake.memory.set(rangeAddress, oldRange);
+
+  const result = applyNameplatePatch(fake, 42, 2500);
+
+  assert.equal(result.refreshedMonsterEntries, 1);
+  assert.equal(fake.memory.get(rangeAddress)?.readFloatLE(0), 2500);
 });
 
 test("nameplate patch refuses unknown hook bytes without writing", () => {
@@ -302,6 +393,31 @@ test("window helpers preserve unrelated extended styles", () => {
   assert.equal(windows.isProcessForeground(42), true);
 });
 
+test("window helpers match the foreground against any game process identity", () => {
+  const fake = new FakeWin32();
+  const windows = new WindowsWindowControl(fake);
+  assert.equal(windows.isAnyProcessForeground([100, 42]), true);
+  assert.equal(windows.isAnyProcessForeground([100, 101]), false);
+  fake.foreground = null;
+  assert.equal(windows.isAnyProcessForeground([42]), false);
+});
+
+test("window helper restores mouse hit-testing without dropping no-activate", () => {
+  const fake = new FakeWin32();
+  fake.style = WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | 0x100n;
+  const windows = new WindowsWindowControl(fake);
+  windows.makeMouseInteractive(7n);
+  assert.equal(fake.style, WS_EX_NOACTIVATE | 0x100n);
+});
+
+test("window helpers permanently combine click-through and no-activate styles", () => {
+  const fake = new FakeWin32();
+  fake.style = 0x100n;
+  const windows = new WindowsWindowControl(fake);
+  windows.applyClickThrough(7n);
+  assert.equal(fake.style, 0x100n | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE);
+});
+
 test("window drag requires the physical Shift state before sending a caption drag", () => {
   const fake = new FakeWin32();
   const windows = new WindowsWindowControl(fake);
@@ -310,6 +426,35 @@ test("window drag requires the physical Shift state before sending a caption dra
   fake.shiftPressed = true;
   assert.equal(windows.startShiftDrag(7n), true);
   assert.equal(fake.captionDragCount, 1);
+});
+
+test("window drag button starts a caption drag without requiring Shift", () => {
+  const fake = new FakeWin32();
+  const windows = new WindowsWindowControl(fake);
+  windows.startDrag(7n);
+  assert.equal(fake.captionDragCount, 1);
+});
+
+test("window drag polling reads the physical left mouse button state", () => {
+  const fake = new FakeWin32();
+  const windows = new WindowsWindowControl(fake);
+  assert.equal(windows.isLeftButtonPressed(), false);
+  fake.leftButtonPressed = true;
+  assert.equal(windows.isLeftButtonPressed(), true);
+});
+
+test("window helpers disable DWM show and hide transitions", () => {
+  const fake = new FakeWin32();
+  const windows = new WindowsWindowControl(fake);
+  windows.disableTransitions(7n);
+  assert.equal(fake.disabledTransitionCount, 1);
+});
+
+test("window helpers reassert the native topmost band without activation", () => {
+  const fake = new FakeWin32();
+  const windows = new WindowsWindowControl(fake);
+  windows.makeTopmostNoActivate(7n);
+  assert.equal(fake.topmostCount, 1);
 });
 
 test("live game branding applies icon and title to the discovered game HWND", async () => {

@@ -1,6 +1,7 @@
 import { execFile, type ExecFileException } from "node:child_process";
 import { promisify } from "node:util";
 import type { WindowsInventoryQuery } from "../services/hwid.ts";
+import { resolveWindowsPowerShellPath } from "../services/processes.ts";
 
 export interface CommandExecutor {
   run(
@@ -15,7 +16,12 @@ export function createPowerShellExecutor(): CommandExecutor {
   return {
     async run(file, args) {
       try {
-        const result = await execFileAsync(file, [...args], {
+        const resolvedFile =
+          process.platform === "win32" &&
+          file.toLowerCase() === "powershell.exe"
+            ? resolveWindowsPowerShellPath()
+            : file;
+        const result = await execFileAsync(resolvedFile, [...args], {
           encoding: "utf8",
           windowsHide: true,
           maxBuffer: 4 * 1024 * 1024,

@@ -2,6 +2,17 @@ import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { BtuiRendererOptions } from "../../src/models/config.ts";
 import type { Environment, Platform } from "./types.ts";
+import { cloneSerializable } from "./clone.ts";
+
+function resolveBtuiPresentationMode(options: {
+  btuiPresentation?: { mode?: unknown };
+  btuiWindowMode?: unknown;
+}): "inGame" | "companion" {
+  const explicitMode = options.btuiPresentation?.mode;
+  if (explicitMode === "companion" || explicitMode === "inGame")
+    return explicitMode;
+  return options.btuiWindowMode === "companion" ? "companion" : "inGame";
+}
 
 /**
  * config.json as the launcher process sees it. The fields below are the ones it
@@ -29,7 +40,14 @@ export interface LauncherConfig {
   uiOptions: Partial<BtuiRendererOptions> & {
     iconVersion?: "old" | "new";
     disableMapPatching: boolean;
-    keepBtuiVisibleOnBlur: boolean;
+    btuiPresentation: {
+      mode: "inGame" | "companion";
+      display?: {
+        id: number;
+        label?: string;
+        bounds: { x: number; y: number; width: number; height: number };
+      };
+    };
     btuiWindowMode: string;
     linuxGameLaunchMode: string;
     linuxGameLaunchModeConfigured: boolean;
@@ -43,6 +61,7 @@ export interface LauncherConfig {
       playerRange: number;
       monsterRange: number;
     };
+    clipboardPasteEnabled: boolean;
   };
 }
 
@@ -53,7 +72,7 @@ export const defaultLauncherConfig: LauncherConfig = {
   loginOptions: { token: null, autoLogin: false, character: null, realm: null },
   uiOptions: {
     disableMapPatching: false,
-    keepBtuiVisibleOnBlur: false,
+    btuiPresentation: { mode: "inGame" },
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "auto",
     linuxGameLaunchModeConfigured: true,
@@ -67,6 +86,7 @@ export const defaultLauncherConfig: LauncherConfig = {
       playerRange: 1200,
       monsterRange: 1200,
     },
+    clipboardPasteEnabled: true,
   },
 };
 
@@ -108,6 +128,9 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
   const login = object(root.loginOptions);
   const ui = object(root.uiOptions);
   const nameplate = object(ui.nameplateDistancePatch);
+  const presentation = object(ui.btuiPresentation);
+  const presentationDisplay = object(presentation.display);
+  const presentationBounds = object(presentationDisplay.bounds);
   // The one place the launcher takes the file at its word. Every key it does
   // validate is written over this, so a field the launcher owns is still
   // exactly what the checks below make of it.
@@ -145,10 +168,33 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
         typeof ui.disableMapPatching === "boolean"
           ? ui.disableMapPatching
           : false,
-      keepBtuiVisibleOnBlur:
-        typeof ui.keepBtuiVisibleOnBlur === "boolean"
-          ? ui.keepBtuiVisibleOnBlur
-          : false,
+      btuiPresentation: {
+        mode: resolveBtuiPresentationMode({
+          btuiPresentation: presentation,
+          btuiWindowMode: ui.btuiWindowMode,
+        }),
+        ...(Number.isFinite(presentationDisplay.id) &&
+        Number.isFinite(presentationBounds.x) &&
+        Number.isFinite(presentationBounds.y) &&
+        Number.isFinite(presentationBounds.width) &&
+        Number.isFinite(presentationBounds.height)
+          ? {
+              display: {
+                id: Number(presentationDisplay.id),
+                ...(typeof presentationDisplay.label === "string" &&
+                presentationDisplay.label.trim()
+                  ? { label: presentationDisplay.label.trim() }
+                  : {}),
+                bounds: {
+                  x: Number(presentationBounds.x),
+                  y: Number(presentationBounds.y),
+                  width: Number(presentationBounds.width),
+                  height: Number(presentationBounds.height),
+                },
+              },
+            }
+          : {}),
+      },
       btuiWindowMode:
         typeof ui.btuiWindowMode === "string" ? ui.btuiWindowMode : "companion",
       linuxGameLaunchMode:
@@ -194,6 +240,10 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
             ? nameplate.monsterRange
             : 1200,
       },
+      clipboardPasteEnabled:
+        typeof ui.clipboardPasteEnabled === "boolean"
+          ? ui.clipboardPasteEnabled
+          : true,
     },
   };
 }
@@ -212,7 +262,7 @@ export class ConfigStore {
       );
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT")
-        return structuredClone(defaultLauncherConfig);
+        return cloneSerializable(defaultLauncherConfig);
       throw new Error(
         `Failed to load launcher config '${this.file}': ${(error as Error).message}`,
         { cause: error },

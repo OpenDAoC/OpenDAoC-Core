@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -12,6 +13,11 @@ import {
   parseLiveProductManifest,
   recoverLiveDigest,
 } from "./live-client.ts";
+import { loadHashCache, loadSecondaryHashCache } from "./client-patcher.ts";
+
+function sha256(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
 
 test("live CDN URLs reproduce the Mythic path hash", () => {
   const repo = new URL(
@@ -75,18 +81,18 @@ test("official RSA signatures recover the expected SHA-256 digest", () => {
   );
 });
 
-test("live preflight ignores an already-present unpacked official file", async () => {
+test("live preflight detects an invalid already-present official file", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-preflight-"));
   await writeFile(path.join(root, "game.dll"), "local file");
-  const signature = Buffer.concat([
-    Buffer.from([0, 127]),
-    Buffer.alloc(127),
-  ]).toString("base64");
+  const signature = Buffer.from(
+    "AIDldoR6QjSFefGSP2X1Ep5mYJHoTCq+jLi6sGDmnichELZQavlxXLBz+Jmzv9xXZRl7ABfJyEDanHcaJH6prldHVdK6yOP+/onRCU3WDsw8FA6DrCWWRTeg7ng8FynEyTbUGaUSJYXNnlSr7HyyhaGTLGScVWXKJ9ReT9fcw6caNw==",
+    "base64",
+  ).toString("base64");
   const fetcher: typeof globalThis.fetch = async (input) => {
     const url = String(input);
     if (url.includes("daoc-live.prod"))
       return new Response(
-        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="notes" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="notes" verifyunpacked="1"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
       );
     if (url.endsWith("/base/pkg.mft"))
       return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
@@ -103,7 +109,10 @@ test("live preflight ignores an already-present unpacked official file", async (
   });
   assert.equal(plan.totalFiles, 1);
   assert.equal(plan.presentFiles, 1);
-  assert.equal(plan.downloads.length, 0);
+  assert.deepEqual(
+    plan.downloads.map((file) => file.path),
+    ["game.dll"],
+  );
 });
 
 test("live preflight excludes Blackthorn-owned overlapping paths", async () => {
@@ -167,7 +176,7 @@ test("live repair skips ui/maps while still repairing other files", async () => 
     throw new Error(`Unexpected request ${url}`);
   };
 
-  const updater = new LiveClientUpdater(fetcher);
+  const updater = new LiveClientUpdater(fetcher, () => sha256("live"));
   const plan = await updater.prepare({
     gamePath: root,
     blackthornManifest: [],
@@ -191,7 +200,7 @@ test("live repair skips ui/maps while still repairing other files", async () => 
   assert.equal(await readFile(path.join(root, "live.dll"), "utf8"), "live");
 });
 
-test("live status does not request live repair for Blackthorn-only missing files", async () => {
+test("live status ignores Blackthorn-only missing files", async () => {
   const root = await mkdtemp(
     path.join(os.tmpdir(), "bt-live-blackthorn-only-"),
   );
@@ -215,7 +224,9 @@ test("live status does not request live repair for Blackthorn-only missing files
     throw new Error(`Unexpected request ${url}`);
   };
 
-  const status = await new LiveClientUpdater(fetcher).status({
+  const status = await new LiveClientUpdater(fetcher, () =>
+    sha256("x".repeat(10)),
+  ).status({
     gamePath: root,
     blackthornManifest: [
       { path: "blackthorn.dll", hash: "0".repeat(64), size: 10 },
@@ -224,13 +235,64 @@ test("live status does not request live repair for Blackthorn-only missing files
   });
 
   assert.equal(status.missingFiles, 0);
-  assert.equal(status.blackthornMissingFiles, 1);
+  assert.equal(status.blackthornMissingFiles, 0);
   assert.equal(status.needsInstall, false);
   assert.equal(status.needsLiveRepair, false);
+  assert.equal(status.cachedFiles, 1);
+  assert.equal(
+    (await loadSecondaryHashCache(root))["live.dll"]?.sha256,
+    sha256("x".repeat(10)),
+  );
+});
+
+test("live preflight populates and reuses the primary client hash cache", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-primary-cache-"));
+  const content = "cached";
+  await writeFile(path.join(root, "blackthorn.dll"), content);
+  const expectedHash = "a".repeat(64);
+  let hashCalls = 0;
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="notes" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+      );
+    if (url.endsWith("/base/pkg.mft"))
+      return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
+    if (url.endsWith("/base/files.mft"))
+      return new Response("<MythicMFT></MythicMFT>");
+    throw new Error(`Unexpected request ${url}`);
+  };
+  const updater = new LiveClientUpdater(fetcher, () => sha256(content));
+  const options = {
+    gamePath: root,
+    blackthornManifest: [
+      { path: "blackthorn.dll", hash: expectedHash, size: content.length },
+    ],
+    deleteManifest: { files: [], folders: [] },
+    blackthornHashFile: async () => {
+      hashCalls++;
+      return expectedHash;
+    },
+  };
+
+  const first = await updater.status(options);
+  assert.equal(first.blackthornMissingFiles, 0);
+  assert.equal(hashCalls, 1);
+  assert.equal(
+    (await loadHashCache(root))["blackthorn.dll"]?.hash,
+    expectedHash,
+  );
+
+  const second = await updater.status(options);
+  assert.equal(second.blackthornMissingFiles, 0);
+  assert.equal(hashCalls, 1);
 });
 
 test("live preflight excludes files and folders listed by delete.json", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-delete-filter-"));
+  await writeFile(path.join(root, "deleted.dll"), "obsolete");
+  await mkdir(path.join(root, "old"));
   const signature = Buffer.concat([
     Buffer.from([0, 127]),
     Buffer.alloc(127),
@@ -261,6 +323,7 @@ test("live preflight excludes files and folders listed by delete.json", async ()
 
   assert.equal(plan.totalFiles, 1);
   assert.equal(plan.presentFiles, 0);
+  assert.equal(plan.deletePendingFiles, 2);
   assert.deepEqual(
     plan.downloads.map((file) => file.path),
     ["current.dll"],
@@ -329,7 +392,9 @@ test("live update decompresses compressed Mythic payloads before installing", as
     throw new Error(`Unexpected request ${url}`);
   };
 
-  const updater = new LiveClientUpdater(fetcher);
+  const updater = new LiveClientUpdater(fetcher, () =>
+    sha256(content.toString()),
+  );
   const plan = await updater.prepare({
     gamePath: root,
     blackthornManifest: [],

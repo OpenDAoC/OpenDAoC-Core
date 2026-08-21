@@ -15,12 +15,15 @@ import {
   buildCefHostCommand,
   buildCefNameplateCommand,
   buildCefProfileIniCommand,
+  BTUI_CEF_PROTOCOL_VERSION,
+  BTUI_CEF_REGISTRY_VERSION,
   cefCacheRoot,
   cefRuntimeTarget,
   cefWindowCommandForRoute,
   createCefSessionPaths,
   validateCefRuntimeManifest,
 } from "./cef-coordinator.ts";
+
 import {
   ConfigStore,
   defaultLauncherConfig,
@@ -46,10 +49,31 @@ import {
 } from "./platform-runtime.ts";
 import {
   findDaocProcess,
+  findGameProcesses,
   isCamelotRunning,
   processParsers,
+  resolveWindowsPowerShellPath,
   resolveWindowsTasklistPath,
 } from "./processes.ts";
+
+test("launcher CEF contract matches the native protocol header", async () => {
+  const header = await readFile(
+    new URL(
+      "../../native/btui-ingame/include/btui/protocol.h",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const constant = (name: string): number => {
+    const match = header.match(
+      new RegExp(`constexpr\\s+std::uint32_t\\s+${name}\\s*=\\s*(\\d+)\\s*;`),
+    );
+    assert.ok(match, `Missing native protocol constant ${name}`);
+    return Number(match[1]);
+  };
+  assert.equal(BTUI_CEF_PROTOCOL_VERSION, constant("kVersion"));
+  assert.equal(BTUI_CEF_REGISTRY_VERSION, constant("kRegistryVersion"));
+});
 
 test("Windows process inspection does not depend on PATH", () => {
   assert.equal(
@@ -59,6 +83,17 @@ test("Windows process inspection does not depend on PATH", () => {
   assert.equal(
     resolveWindowsTasklistPath({ windir: "D:\\Windows", PATH: "" }),
     "D:\\Windows\\System32\\tasklist.exe",
+  );
+});
+
+test("Windows PowerShell resolution does not depend on PATH", () => {
+  assert.equal(
+    resolveWindowsPowerShellPath({ SystemRoot: "C:\\Windows", PATH: "" }),
+    "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+  );
+  assert.equal(
+    resolveWindowsPowerShellPath({ windir: "D:\\Windows", PATH: "" }),
+    "D:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
   );
 });
 
@@ -178,6 +213,14 @@ test("process parsers and matching handle launcher process names", () => {
     )?.pid,
     42,
   );
+  assert.deepEqual(
+    findGameProcesses([
+      { pid: 5, name: "umu-run", commandLine: "umu-run /game/game1127.dll" },
+      { pid: 42, name: "game1127.dll" },
+      { pid: 77, name: "camelot.bin" },
+    ]).map((record) => record.pid),
+    [42, 77],
+  );
 });
 
 test("DAoC argument creation validates port and redacts only the secret", () => {
@@ -282,6 +325,7 @@ test("Linux game launch preserves custom-command env and patches the detected PI
         pid: number;
         charPatch?: readonly string[];
         buttonPatch?: readonly string[];
+        monsterRange?: number;
       }
     | undefined;
   const child = Object.assign(new EventTarget(), {
@@ -327,24 +371,34 @@ test("Linux game launch preserves custom-command env and patches the detected PI
     realm: "Albion",
     customCommand: "exec wine custom-wrapper",
     winePrefix: "/prefixes/blackthorn",
+    launcherConfigPath: "/config/blackthorn.json",
+    clipboardPasteEnabled: false,
     charPatch: ["0x10"],
     buttonPatch: ["0x20"],
+    monsterRange: 2500,
   });
 
   assert.equal(invocation?.command, "sh");
   assert.deepEqual(invocation?.args, ["-lc", "exec wine custom-wrapper"]);
   assert.equal(invocation?.options.env?.BT_DAOC_PASSWORD, "secret");
   assert.equal(invocation?.options.env?.WINEPREFIX, "/prefixes/blackthorn");
+  assert.equal(
+    invocation?.options.env?.BTUI_LAUNCHER_CONFIG_PATH,
+    "/config/blackthorn.json",
+  );
+  assert.equal(invocation?.options.env?.BTUI_CLIPBOARD_PASTE_ENABLED, "0");
   assert.equal((await result.game).pid, 42);
   assert.deepEqual(patched, {
     pid: 42,
     charPatch: ["0x10"],
     buttonPatch: ["0x20"],
+    monsterRange: 2500,
   });
 });
 
 test("Linux game launch reports an early Wine exit with stderr", async () => {
   const commands: Array<{ command: string; args: readonly string[] }> = [];
+  let launchEnvironment: NodeJS.ProcessEnv | undefined;
   const stderr = new PassThrough();
   const child = Object.assign(new EventEmitter(), {
     pid: 91,
@@ -368,7 +422,12 @@ test("Linux game launch reports an early Wine exit with stderr", async () => {
       commands.push({ command, args });
       return { stdout: "", stderr: "", exitCode: 0 };
     },
-    spawn() {
+    spawn(
+      _command: string,
+      _args: readonly string[],
+      options: { env?: NodeJS.ProcessEnv },
+    ) {
+      launchEnvironment = options.env;
       queueMicrotask(() => {
         stderr.write("wine: missing 32-bit runtime");
         child.exitCode = 53;
@@ -388,8 +447,14 @@ test("Linux game launch reports an early Wine exit with stderr", async () => {
     account: "account",
     password: "secret",
     linuxLauncherHelper: "/runtime/btui_game_launcher.exe",
+    charPatch: ["0x10"],
+    buttonPatch: ["0x20"],
+    monsterRange: 2500,
   });
   await assert.rejects(result.game, /exit code 53.*missing 32-bit runtime/);
+  assert.equal(launchEnvironment?.BT_LAUNCHER_MONSTER_RANGE, "2500");
+  assert.equal(launchEnvironment?.BT_LAUNCHER_CHAR_PATCHES, "0x10");
+  assert.equal(launchEnvironment?.BT_LAUNCHER_BUTTON_PATCHES, "0x20");
   assert.deepEqual(commands.slice(0, 2), [
     { command: "wineserver", args: ["-k"] },
     { command: "wineserver", args: ["-w"] },
@@ -410,12 +475,31 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
   assert.equal(config.uiOptions.iconVersion, "new");
   assert.equal(config.uiOptions.disableMapPatching, false);
   assert.equal(config.uiOptions.nameplateDistancePatch.playerRange, 1200);
+  assert.equal(config.uiOptions.clipboardPasteEnabled, true);
   assert.equal(config.uiOptions.linuxGameLaunchMode, "auto");
   assert.equal(config.uiOptions.linuxGameLaunchModeConfigured, false);
+  assert.deepEqual(config.uiOptions.btuiPresentation, { mode: "inGame" });
   assert.deepEqual(config.keyBindings, { good: "F1" });
   await store.save(config);
   assert.equal((await store.load()).gamePath, "C:/DAoC/game1127.dll");
   assert.match(await readFile(store.file, "utf8"), /"gamePath"/);
+});
+
+test("config normalization migrates the legacy companion mode when the new mode is absent", () => {
+  const config = normalizeLauncherConfig({
+    uiOptions: { btuiWindowMode: "companion" },
+  });
+  assert.deepEqual(config.uiOptions.btuiPresentation, { mode: "companion" });
+});
+
+test("an explicit presentation mode takes precedence over the legacy mode", () => {
+  const config = normalizeLauncherConfig({
+    uiOptions: {
+      btuiWindowMode: "companion",
+      btuiPresentation: { mode: "inGame" },
+    },
+  });
+  assert.deepEqual(config.uiOptions.btuiPresentation, { mode: "inGame" });
 });
 
 test("config normalization keeps renderer-owned settings the launcher never reads", async () => {
@@ -428,6 +512,7 @@ test("config normalization keeps renderer-owned settings the launcher never read
     normalizeLauncherConfig({
       uiOptions: {
         iconVersion: "sideways",
+        clipboardPasteEnabled: false,
         statusEffectWindows,
         btuiAutoOpenWindows: { map: false },
       },
@@ -439,8 +524,32 @@ test("config normalization keeps renderer-owned settings the launcher never read
   assert.deepEqual(reloaded.uiOptions.statusEffectWindows, statusEffectWindows);
   assert.deepEqual(reloaded.uiOptions.btuiAutoOpenWindows, { map: false });
   assert.equal(reloaded.lastPatchVersion, "1.2.3");
+  assert.equal(reloaded.uiOptions.clipboardPasteEnabled, false);
   // Fields the launcher does validate are still its own, however they arrived.
   assert.equal(reloaded.uiOptions.iconVersion, undefined);
+});
+
+test("config normalization persists a validated companion display preference", () => {
+  const config = normalizeLauncherConfig({
+    uiOptions: {
+      btuiPresentation: {
+        mode: "companion",
+        display: {
+          id: 42,
+          label: "DELL U2720Q",
+          bounds: { x: -2560, y: -240, width: 2560, height: 1440 },
+        },
+      },
+    },
+  });
+  assert.deepEqual(config.uiOptions.btuiPresentation, {
+    mode: "companion",
+    display: {
+      id: 42,
+      label: "DELL U2720Q",
+      bounds: { x: -2560, y: -240, width: 2560, height: 1440 },
+    },
+  });
 });
 
 test("Linux config path preserves existing portable config before migrating to XDG", async () => {
@@ -634,14 +743,14 @@ test("CEF manifests and command specs retain the native host protocol", () => {
           version: "1.0.8",
           platform: "linux",
           architecture: "x64",
-          protocolVersion: 3,
+          protocolVersion: 4,
           registryVersion: 5,
           archiveUrl: "https://example.test/cef.zip",
           sha256: "a".repeat(64),
         },
         "linux-x64",
       ),
-    /Please contact a Blackthorn developer.*CEF runtime version mismatch/,
+    /CEF runtime 1\.0\.8 \(linux\/x64\).*targets linux-x64.*requires protocol 4 and registry 7; received protocol 4 and registry 5/,
   );
 });
 
@@ -689,6 +798,34 @@ test("ZIP extraction normalizes Windows separators on Linux", async () => {
       "utf8",
     ),
     "game",
+  );
+});
+
+test("ZIP extraction reports the failing entry and destination", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-zip-error-"));
+  const archive = path.join(directory, "windows-paths.zip");
+  const destination = path.join(directory, "extracted");
+  await writeFile(
+    archive,
+    Buffer.from(
+      "UEsDBBQAAAAIAI+N/lyMMSsjBgAAAAQAAAAvAAAARWxlY3Ryb25pYyBBcnRzXERhcmsgQWdlIG9mIENhbWVsb3RcY2FtZWxvdC5leGVLT8xNBQBQSwECFAAUAAAACACPjf5cjDErIwYAAAAEAAAALwAAAAAAAAAAAAAAAAAAAAAARWxlY3Ryb25pYyBBcnRzXERhcmsgQWdlIG9mIENhbWVsb3RcY2FtZWxvdC5leGVQSwUGAAAAAAEAAQBdAAAAUwAAAAAA",
+      "base64",
+    ),
+  );
+  await mkdir(destination, { recursive: true });
+  await writeFile(path.join(destination, "Electronic Arts"), "x");
+
+  await assert.rejects(
+    extractZipSecurely(archive, destination),
+    (error: unknown) => {
+      assert(error instanceof Error);
+      assert.match(
+        error.message,
+        /Failed to extract ZIP archive entry 'Electronic Arts\/Dark Age of Camelot\/camelot\.exe'/,
+      );
+      assert.match(error.message, /extracted/);
+      return true;
+    },
   );
 });
 

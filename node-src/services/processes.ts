@@ -14,6 +14,13 @@ import type {
 const execFileAsync = promisify(execFile);
 const DAOC_PROCESS_NAME = "game1127.dll";
 const CAMELOT_PROCESS_NAMES = new Set(["camelot.exe", "camelot.bin"]);
+const GAME_PROCESS_WRAPPER_NAMES = new Set([
+  "umu-run",
+  "wine",
+  "wine64",
+  "wine-preloader",
+  "wineserver",
+]);
 
 /**
  * Resolve Windows' built-in process listing utility without relying on the
@@ -27,6 +34,30 @@ export function resolveWindowsTasklistPath(
   return systemRoot
     ? path.win32.join(systemRoot, "System32", "tasklist.exe")
     : "tasklist.exe";
+}
+
+/**
+ * Resolve Windows PowerShell without relying on the launcher's inherited PATH.
+ *
+ * A packaged Electron app can be started with a restricted PATH even though
+ * Windows still provides the inbox PowerShell executable. The launcher uses
+ * PowerShell for hardware identity and a few Windows fallbacks, so a
+ * missing PATH entry must not make those features look unavailable.
+ */
+export function resolveWindowsPowerShellPath(
+  environment: Environment = process.env,
+): string {
+  const systemRoot =
+    environment.SystemRoot ?? environment.windir ?? environment.WINDIR;
+  return systemRoot
+    ? path.win32.join(
+        systemRoot,
+        "System32",
+        "WindowsPowerShell",
+        "v1.0",
+        "powershell.exe",
+      )
+    : "powershell.exe";
 }
 
 function parseTasklistCsv(text: string): ProcessRecord[] {
@@ -153,7 +184,11 @@ export function createSystemProcessAdapter(
     },
     async run(command, args, options) {
       try {
-        const result = await execFileAsync(command, [...args], {
+        const resolvedCommand =
+          platform === "win32" && command.toLowerCase() === "powershell.exe"
+            ? resolveWindowsPowerShellPath(environment)
+            : command;
+        const result = await execFileAsync(resolvedCommand, [...args], {
           windowsHide: platform === "win32",
           ...options,
           encoding: "utf8",
@@ -208,10 +243,52 @@ export function findDaocProcess(
   );
 }
 
-export function isCamelotRunning(records: readonly ProcessRecord[]): boolean {
-  return records.some((record) =>
-    normalizedNames(record).some((name) => CAMELOT_PROCESS_NAMES.has(name)),
+export function findCamelotProcess(
+  records: readonly ProcessRecord[],
+  excludedPids: ReadonlySet<number> = new Set(),
+): ProcessRecord | undefined {
+  return records.find(
+    (record) =>
+      !excludedPids.has(record.pid) &&
+      normalizedNames(record).some((name) => CAMELOT_PROCESS_NAMES.has(name)),
   );
+}
+
+/**
+ * Return the actual DAoC/Camelot process identities that can own the game
+ * window. Wrapper processes such as Wine or a launcher are deliberately not
+ * included unless their process name itself is the game executable.
+ */
+export function findGameProcesses(
+  records: readonly ProcessRecord[],
+  excludedPids: ReadonlySet<number> = new Set(),
+): ProcessRecord[] {
+  const matches = records.filter((record) => {
+    if (excludedPids.has(record.pid)) return false;
+    const names = normalizedNames(record);
+    return (
+      names.includes(DAOC_PROCESS_NAME) ||
+      names.some((name) => CAMELOT_PROCESS_NAMES.has(name))
+    );
+  });
+  const commandLineDaoc = records.filter((record) => {
+    if (
+      excludedPids.has(record.pid) ||
+      matches.some((match) => match.pid === record.pid) ||
+      normalizedNames(record).some((name) =>
+        GAME_PROCESS_WRAPPER_NAMES.has(name),
+      )
+    )
+      return false;
+    return (
+      record.commandLine?.toLowerCase().includes(DAOC_PROCESS_NAME) ?? false
+    );
+  });
+  return [...matches, ...commandLineDaoc];
+}
+
+export function isCamelotRunning(records: readonly ProcessRecord[]): boolean {
+  return findCamelotProcess(records) !== undefined;
 }
 
 export async function waitForDaocProcess(

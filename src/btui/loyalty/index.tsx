@@ -155,7 +155,7 @@ function LoyaltyWindow() {
             {
               width: SIZE.Width,
               height: SIZE.Height,
-              "--nine-slice-border": "7px",
+              "--nine-slice-border": "9px",
             } as CSSProperties
           }
         >

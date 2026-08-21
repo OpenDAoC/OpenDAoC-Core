@@ -3,6 +3,7 @@ import BTUIWindow from "../components/BTUIWindow";
 import { WindowType } from "../../util";
 import { MessageType } from "../../websockets/MessageType";
 import { getCurrentWebviewWindow } from "../../runtime";
+import { isCompanionWindow } from "../../http/http";
 import { useListen } from "../../hooks/useListen";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import CharacterPageHeader from "./CharacterPageHeader";
@@ -19,7 +20,7 @@ function CharacterPage() {
 
   const handlebtwebsocketmessage = (wspayload: any) => {
     const message = wspayload.payload;
-    if (message.Type === MessageType.ClientState) {
+    if (message.Type === MessageType.ClientState && !isCompanionWindow) {
       getCurrentWebviewWindow().destroy();
     } else if (message.Type === MessageType.PlayerInfo) {
       setPlayerInfo(message.Data);

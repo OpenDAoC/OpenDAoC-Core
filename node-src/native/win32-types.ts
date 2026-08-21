@@ -1,5 +1,24 @@
 export type NativeHandle = unknown;
 
+export class Win32Error extends Error {
+  public readonly operation: string;
+  public readonly win32Code: number;
+
+  public constructor(operation: string, win32Code: number) {
+    super(`${operation} failed with Win32 error ${win32Code}.`);
+    this.name = "Win32Error";
+    this.operation = operation;
+    this.win32Code = win32Code;
+  }
+}
+
+export function isWin32Error(
+  error: unknown,
+  win32Code: number,
+): error is Win32Error {
+  return error instanceof Win32Error && error.win32Code === win32Code;
+}
+
 export interface WindowRect {
   left: number;
   top: number;
@@ -50,6 +69,7 @@ export interface Win32Api {
     address: bigint,
   ): VirtualMemoryRegion | null;
   allocateProcessMemory(handle: NativeHandle, length: number): bigint;
+  allocateExecutableProcessMemory(handle: NativeHandle, length: number): bigint;
   createSuspendedProcess(
     executable: string,
     commandLine: string,
@@ -71,7 +91,10 @@ export interface Win32Api {
     rect: { x: number; y: number; width: number; height: number },
     noActivate: boolean,
   ): void;
+  setWindowTopmost(hwnd: bigint, noActivate: boolean): void;
   isShiftPressed(): boolean;
+  isLeftButtonPressed(): boolean;
+  disableWindowTransitions(hwnd: bigint): void;
   startCaptionDrag(hwnd: bigint): void;
   setWindowTitle(hwnd: bigint, title: string): void;
   setWindowIconFromFile(hwnd: bigint, iconPath: string): void;

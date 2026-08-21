@@ -22,3 +22,5 @@ export * from "./client-bootstrap.ts";
 export * from "./blake3.ts";
 export * from "./client-version.ts";
 export * from "./client-operations.ts";
+export * from "./regions-dat-patcher.ts";
+export * from "./btui-process-diagnostics.ts";

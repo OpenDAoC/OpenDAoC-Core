@@ -6,6 +6,7 @@ import {
   LinuxGamePatcher,
   type LinuxProcessMemory,
 } from "./linux-game-patcher.ts";
+import { buildNameplatePatchPlan } from "./nameplate.ts";
 
 const PID = 4242;
 const BASE = 0x100000;
@@ -18,6 +19,146 @@ test("Linux module lookup selects the executable game1127.dll mapping", () => {
   ].join("\n");
   assert.equal(findLinuxModuleBase(maps), BASE);
   assert.throws(() => findLinuxModuleBase("00400000-00401000 r-xp other"));
+});
+
+test("Linux siege patch bypasses the passenger collision dismount branch", async () => {
+  const events: string[] = [];
+  const writes: { address: number; bytes: Uint8Array }[] = [];
+  const executableSize = 0x600000;
+  const executable = new Uint8Array(executableSize);
+  executable.fill(0xcc, 0x100, 0x140);
+  const values = new Map<number, Uint8Array>();
+  const imageBase = BASE - 0x1000;
+  const address = (virtualAddress: number) =>
+    imageBase + (virtualAddress - 0x00400000);
+  const put = (virtualAddress: number, bytes: number[]) =>
+    values.set(address(virtualAddress), Uint8Array.from(bytes));
+
+  put(0x0042f6ae, [0x75, 0x5c]);
+  put(0x0042f66f, [0xd8, 0x05, 0x24, 0x76, 0x96, 0x00]);
+  put(0x0042f68d, [0xd8, 0x05, 0x24, 0x76, 0x96, 0x00]);
+  put(0x00465b71, [0xd9, 0xee, 0x50, 0xd9, 0x5d, 0xfc]);
+  const tolerance = new Uint8Array(4);
+  new DataView(tolerance.buffer).setFloat32(0, 256, true);
+  values.set(address(0x00967624), tolerance);
+  values.set(BASE + 0x3850f, Uint8Array.of(0x74));
+
+  const memory: LinuxProcessMemory = {
+    async signal(_pid, signal) {
+      events.push(signal);
+    },
+    async readMaps() {
+      return `${BASE.toString(16)}-${(BASE + executableSize).toString(16)} r-xp 00001000 08:01 1 /games/game1127.dll`;
+    },
+    async read(_pid, readAddress, length) {
+      if (readAddress === BASE && length === executableSize) return executable;
+      const value = values.get(readAddress);
+      if (!value || value.length < length)
+        throw new Error(
+          `unexpected read:${readAddress.toString(16)}:${length}`,
+        );
+      return value.slice(0, length);
+    },
+    async write(_pid, writeAddress, bytes) {
+      const copy = Uint8Array.from(bytes);
+      writes.push({ address: writeAddress, bytes: copy });
+      values.set(writeAddress, copy);
+    },
+  };
+
+  await new LinuxGamePatcher({ memory }).patchGame(PID, {
+    startupPatchApplied: true,
+  });
+
+  assert.deepEqual(values.get(address(0x0042f6ae)), Uint8Array.of(0xeb, 0x5c));
+  assert.deepEqual(
+    values.get(address(0x0042f66f)),
+    Uint8Array.of(0xd8, 0x05, 0x24, 0x76, 0x96, 0x00),
+  );
+  assert.deepEqual(
+    values.get(address(0x0042f68d)),
+    Uint8Array.of(0xd8, 0x05, 0x24, 0x76, 0x96, 0x00),
+  );
+  assert.deepEqual(
+    values.get(address(0x00465b71)),
+    Uint8Array.of(0xd9, 0xee, 0x50, 0xd9, 0x5d, 0xfc),
+  );
+  assert.ok(
+    writes.some(
+      ({ address: writeAddress, bytes }) =>
+        writeAddress === address(0x0042f6ae) &&
+        Buffer.from(bytes).equals(Buffer.from([0xeb, 0x5c])),
+    ),
+  );
+  assert.deepEqual(events, ["SIGSTOP", "SIGCONT", "SIGSTOP", "SIGCONT"]);
+});
+
+test("Linux runtime patching covers camera, classic icons, and nameplates", async () => {
+  const base = 0x00400000;
+  const values = new Map<number, Uint8Array>();
+  const writes: { address: number; bytes: Uint8Array }[] = [];
+  const address = (virtualAddress: number) =>
+    base + virtualAddress - 0x00400000;
+  const put = (virtualAddress: number, bytes: number[]) =>
+    values.set(address(virtualAddress), Uint8Array.from(bytes));
+  const putFill = (virtualAddress: number, length: number) =>
+    put(virtualAddress, new Array(length).fill(0xcc));
+
+  put(0x004ac5e0, [0x00, 0x00, 0xfa, 0x43]);
+  putFill(0x005dfb05, 12);
+  put(0x004fb6f2, [0x57, 0x57, 0x8d, 0x45, 0xf0, 0x50]);
+  putFill(0x005dfb20, 13);
+  put(0x0055f4fb, [0x33, 0xc0, 0x50, 0x50, 0x89, 0x45, 0xe8]);
+  put(
+    0x00488ea1,
+    [
+      0xd9, 0x45, 0x28, 0x51, 0xd8, 0x0d, 0xac, 0x78, 0x96, 0x00, 0x51, 0xd9,
+      0x5c, 0x24, 0x04, 0xd9, 0x05, 0x84, 0x76, 0x96, 0x00, 0xd9, 0x1c, 0x24,
+      0x6a, 0x00, 0xe8, 0xeb, 0xb3, 0xfe, 0xff,
+    ],
+  );
+  put(0x0043850f, [0x74]);
+
+  const memory: LinuxProcessMemory = {
+    async signal() {},
+    async readMaps() {
+      return `${base.toString(16)}-1000000 r-xp 00000000 08:01 1 /games/game1127.dll`;
+    },
+    async read(_pid, readAddress, length) {
+      const value = values.get(readAddress);
+      if (!value || value.length < length)
+        throw new Error(
+          `unexpected read:${readAddress.toString(16)}:${length}`,
+        );
+      return value.slice(0, length);
+    },
+    async write(_pid, writeAddress, bytes) {
+      const copy = Uint8Array.from(bytes);
+      writes.push({ address: writeAddress, bytes: copy });
+      values.set(writeAddress, copy);
+    },
+  };
+
+  await new LinuxGamePatcher({ memory }).patchGame(4242, {
+    startupPatchApplied: true,
+    monsterRange: 2500,
+  });
+
+  assert.deepEqual(
+    values.get(address(0x004ac5e0)),
+    Uint8Array.of(0x00, 0x00, 0x16, 0x44),
+  );
+  assert.ok(writes.some(({ address: value }) => value === address(0x005dfb05)));
+  assert.ok(writes.some(({ address: value }) => value === address(0x005dfb20)));
+  assert.ok(writes.some(({ address: value }) => value === address(0x00488ea1)));
+  assert.equal(
+    writes.filter(({ address: value }) =>
+      buildNameplatePatchPlan(2500).writes.some(
+        (write) => address(write.address) === value,
+      ),
+    ).length >= 2,
+    true,
+  );
 });
 
 test("Linux patching stops for encryption, always resumes, then applies offset patches", async () => {
@@ -93,4 +234,64 @@ test("Linux patch errors cannot leave the game suspended", async () => {
     postLoadTimeoutMs: 0,
   }).patchGame(PID, {});
   assert.deepEqual(signals, ["SIGSTOP", "SIGCONT"]);
+});
+
+test("Linux ptrace permission failures resume the game and log one actionable warning", async () => {
+  const signals: string[] = [];
+  const warnings: string[] = [];
+  const memory: LinuxProcessMemory = {
+    async signal(_pid, signal) {
+      signals.push(signal);
+    },
+    async readMaps() {
+      return "00400000-00600000 r-xp 00000000 08:01 1 /games/game1127.dll";
+    },
+    async read() {
+      throw Object.assign(new Error("permission denied"), { code: "EACCES" });
+    },
+    async write() {
+      throw new Error("unreachable");
+    },
+  };
+  const logger = {
+    debug() {},
+    info() {},
+    warn(message: string) {
+      warnings.push(message);
+    },
+    error() {
+      throw new Error("unexpected error log");
+    },
+  };
+
+  await new LinuxGamePatcher({ memory, logger, scanSize: 64 }).patchGame(
+    PID,
+    {},
+  );
+
+  assert.deepEqual(signals, ["SIGSTOP", "SIGCONT"]);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /ptrace_scope=0/);
+});
+
+test("Wine-side runtime patching skips the Linux /proc memory pass", async () => {
+  const memory: LinuxProcessMemory = {
+    async signal() {
+      throw new Error("unexpected Linux signal");
+    },
+    async readMaps() {
+      throw new Error("unexpected Linux maps read");
+    },
+    async read() {
+      throw new Error("unexpected Linux memory read");
+    },
+    async write() {
+      throw new Error("unexpected Linux memory write");
+    },
+  };
+
+  await new LinuxGamePatcher({ memory }).patchGame(PID, {
+    startupPatchApplied: true,
+    runtimePatchesApplied: true,
+  });
 });

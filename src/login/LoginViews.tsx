@@ -173,6 +173,33 @@ export function UpdateProgressView({
   );
 }
 
+interface ProgressActionProps {
+  label: string;
+  percent: number;
+}
+
+function ProgressAction({ label, percent }: ProgressActionProps) {
+  const clampedPercent = Math.min(Math.max(Math.floor(percent), 0), 100);
+
+  return (
+    <div
+      className="li-action-btn li-action-btn--progress"
+      role="status"
+      aria-live="polite"
+      aria-label={`${label} ${clampedPercent}%`}
+    >
+      <span
+        className="li-patch-bar-fill"
+        style={{ width: `${clampedPercent}%` }}
+        aria-hidden="true"
+      />
+      <span className="li-patch-bar-label">
+        {label} {clampedPercent}%
+      </span>
+    </div>
+  );
+}
+
 // --- Login Form ---
 
 interface LoginFormProps {
@@ -306,7 +333,7 @@ export function LoginForm({
               alt="Blackthorn"
               draggable={false}
             />
-            <p className="text-[13px] text-neutral-400 mt-5">
+            <p className="login-checking-credentials mt-5 text-[13px]">
               Checking credentials&hellip;
             </p>
           </div>
@@ -368,7 +395,7 @@ export function LoginForm({
                 </button>
                 {isEmailRecoveryUiEnabled && (
                   <button
-                    className="mt-3 text-xs uppercase tracking-[0.22em] text-neutral-400 transition hover:text-white"
+                    className="login-forgot-password mt-3 text-xs uppercase tracking-[0.22em] transition"
                     onClick={() => {
                       setShowReset(true);
                       setResetStatus("");
@@ -609,6 +636,7 @@ interface LoggedInViewProps {
   webShellContent?: React.ReactNode;
   showLinuxManualLaunchNotice?: boolean;
   clientUpdateState?: ClientUpdateState;
+  configLoaded?: boolean;
   gameRunning: boolean;
   liveClientPreflight: LiveClientPreflightState;
   cefRuntimeProgress?: {
@@ -653,6 +681,7 @@ interface LoggedInViewProps {
   };
   gamePath: string;
   onOpenSetGamePath: () => void;
+  onRetryClientCheck: () => void;
   onInstallGame: () => void;
   onPatchClient: () => void;
   onOpenSettings: () => void;
@@ -1109,6 +1138,7 @@ export function LoggedInView({
   webShellContent,
   showLinuxManualLaunchNotice = false,
   clientUpdateState,
+  configLoaded = true,
   gameRunning,
   liveClientPreflight,
   cefRuntimeProgress,
@@ -1127,6 +1157,7 @@ export function LoggedInView({
   serverStats,
   gamePath,
   onOpenSetGamePath,
+  onRetryClientCheck,
   onOpenSettings,
   onInstallGame,
   onPatchClient,
@@ -1151,16 +1182,54 @@ export function LoggedInView({
   const [selectedFriend, setSelectedFriend] =
     React.useState<LauncherFriendSummary | null>(null);
   const activeUpdateState = clientUpdateState;
+  const activeUpdateProgress =
+    activeUpdateState?.status === "checking" ||
+    activeUpdateState?.status === "patching"
+      ? activeUpdateState
+      : null;
+  const activeUpdateInProgress = activeUpdateProgress != null;
   const cefRuntimeCheckInProgress =
     cefRuntimeProgress != null && cefRuntimeProgress.phase !== "ready";
   const verificationInProgress =
-    activeUpdateState?.status === "checking" ||
-    (activeUpdateState?.status !== "patching" &&
-      (liveClientPreflight.status === "checking" || cefRuntimeCheckInProgress));
+    !configLoaded ||
+    (!activeUpdateInProgress &&
+      (liveClientPreflight.status === "idle" ||
+        liveClientPreflight.status === "checking" ||
+        cefRuntimeCheckInProgress));
+  const verificationPreparing =
+    !activeUpdateInProgress &&
+    (!configLoaded ||
+      liveClientPreflight.status === "idle" ||
+      (liveClientPreflight.status === "checking" &&
+        liveClientPreflight.phase === "preparing") ||
+      cefRuntimeCheckInProgress);
+  const verificationPercent = verificationPreparing
+    ? 0
+    : liveClientPreflight.totalFiles > 0
+      ? Math.min(
+          100,
+          Math.floor(
+            (liveClientPreflight.checkedFiles /
+              liveClientPreflight.totalFiles) *
+              100,
+          ),
+        )
+      : 0;
+  // Blackthorn files are repaired by the authoritative Enter the Realm
+  // update. This button is reserved for invalid/missing live-client files.
+  const clientRepairNeeded = liveClientPreflight.needsLiveRepair;
+  const clientPreflightError =
+    liveClientPreflight.status === "error"
+      ? liveClientPreflight.error ||
+        "Unable to verify the game files. Check your connection and try again."
+      : "";
+  const serverConnectionError =
+    serverStats.loaded && serverStats.status === "Offline"
+      ? "Unable to reach the Blackthorn servers. Check your internet connection, VPN, firewall, proxy, or antivirus settings, then try again."
+      : "";
   const clientUpdateInProgress =
     (activeUpdateState != null && activeUpdateState.status !== "idle") ||
-    liveClientPreflight.status === "checking" ||
-    cefRuntimeCheckInProgress;
+    verificationInProgress;
 
   React.useEffect(() => {
     if (!isAddFriendModalOpen && !selectedFriend) {
@@ -1242,7 +1311,10 @@ export function LoggedInView({
         : queueState.flowState === "launching"
           ? "Joining realm..."
           : "";
-  const launcherFeedback = queueState.error || launcherError || "";
+  const launcherFeedback =
+    queueState.error ||
+    (clientPreflightError || serverConnectionError ? "" : launcherError) ||
+    "";
 
   return (
     <div className="li-layout">
@@ -1449,6 +1521,12 @@ export function LoggedInView({
                     onConfirmVerification={onConfirmEmailVerification}
                   />
                 </div>
+              ) : isTauri && !configLoaded ? (
+                <ProgressAction
+                  key="startup-verification-progress"
+                  label="Verifying Files"
+                  percent={verificationPercent}
+                />
               ) : isTauri && !hasGamePath ? (
                 <>
                   <button className="li-action-btn" onClick={onOpenSetGamePath}>
@@ -1477,7 +1555,9 @@ export function LoggedInView({
                       height: "72px",
                       overflow:
                         showQueueReadyButton ||
-                        queueState.flowState === "queued"
+                        queueState.flowState === "queued" ||
+                        !!clientPreflightError ||
+                        !!serverConnectionError
                           ? "visible"
                           : "hidden",
                     }}
@@ -1487,44 +1567,59 @@ export function LoggedInView({
                         className="li-action-btn li-action-btn--checking mx-auto text-center [text-indent:0] pointer-events-none cursor-default opacity-[0.82]"
                         aria-live="polite"
                       >
-                        Playing...
+                        <span>Playing...</span>
                       </div>
+                    ) : activeUpdateProgress ? (
+                      <ProgressAction
+                        key="patching-progress"
+                        label={
+                          activeUpdateProgress.stage === "Scanning Files"
+                            ? "Scanning Files"
+                            : activeUpdateProgress.stage === "Preparing" ||
+                                activeUpdateProgress.stage === "Verifying Files"
+                              ? "Verifying Files"
+                              : activeUpdateProgress.operation ===
+                                    "repairing" ||
+                                  (activeUpdateProgress.operation ===
+                                    "entering-realm" &&
+                                    activeUpdateProgress.stage === "Installing")
+                                ? "Repairing"
+                                : activeUpdateProgress.stage === "Installing"
+                                  ? "Installing"
+                                  : "Patching"
+                        }
+                        percent={
+                          isNaN(activeUpdateProgress.percent)
+                            ? 0
+                            : activeUpdateProgress.percent
+                        }
+                      />
                     ) : verificationInProgress ? (
-                      <button
-                        type="button"
-                        disabled
-                        className="li-action-btn pointer-events-none cursor-default opacity-[0.72]"
+                      <ProgressAction
+                        key="verification-progress"
+                        label="Verifying Files"
+                        percent={verificationPercent}
+                      />
+                    ) : clientPreflightError ? (
+                      <div
+                        className="flex w-full max-w-[440px] flex-col items-center gap-3"
+                        role="alert"
                       >
-                        Verifying files...
-                      </button>
-                    ) : activeUpdateState?.status === "patching" ? (
-                      <div className="li-patch-bar-wrap">
-                        <div className="li-patch-bar-track">
-                          <div
-                            className="li-patch-bar-fill"
-                            style={{
-                              width: `${isNaN(activeUpdateState.percent) ? 0 : activeUpdateState.percent}%`,
-                            }}
-                          />
-                          <div className="li-patch-bar-label">
-                            {activeUpdateState.operation === "repairing" ||
-                            (activeUpdateState.operation === "entering-realm" &&
-                              activeUpdateState.stage === "Installing")
-                              ? "Repairing"
-                              : activeUpdateState.stage === "Installing"
-                                ? "Installing"
-                                : "Patching"}{" "}
-                            {isNaN(activeUpdateState.percent)
-                              ? 0
-                              : activeUpdateState.percent}
-                            %
-                          </div>
-                        </div>
-                        <div className="li-patch-file-name">
-                          {activeUpdateState.currentFile || "Preparing…"}
-                        </div>
+                        <textarea
+                          className="li-verification-error"
+                          aria-label="Client verification error details"
+                          value={clientPreflightError}
+                          readOnly
+                          spellCheck={false}
+                        />
+                        <button
+                          className="li-action-btn"
+                          onClick={onRetryClientCheck}
+                        >
+                          Retry Verification
+                        </button>
                       </div>
-                    ) : liveClientPreflight.needsLiveRepair ? (
+                    ) : clientRepairNeeded ? (
                       <button
                         className="li-action-btn"
                         onClick={
@@ -1537,6 +1632,19 @@ export function LoggedInView({
                           ? "Repair Game Files"
                           : "Install Game"}
                       </button>
+                    ) : serverConnectionError ? (
+                      <div
+                        className="li-inline-feedback"
+                        role="alert"
+                        style={{
+                          maxWidth: "440px",
+                          margin: 0,
+                          textAlign: "center",
+                          color: "#fca5a5",
+                        }}
+                      >
+                        {serverConnectionError}
+                      </div>
                     ) : queueState.flowState === "queued" ? (
                       <div className="flex w-full max-w-[420px] flex-col items-center gap-3">
                         <div className="w-full rounded-md border border-white/10 bg-black/40 px-4 py-3 text-center text-sm tracking-[0.12em] text-neutral-200">
@@ -1558,8 +1666,12 @@ export function LoggedInView({
                       </button>
                     ) : queueState.flowState === "requesting_queue" ||
                       queueState.flowState === "launching" ? (
-                      <button className="li-action-btn li-action-btn--checking">
-                        {queueStatusMessage}
+                      <button
+                        type="button"
+                        disabled
+                        className="li-action-btn li-action-btn--checking"
+                      >
+                        <span>{queueStatusMessage}</span>
                       </button>
                     ) : (
                       <button className="li-action-btn" onClick={onPlayNow}>
@@ -2131,6 +2243,28 @@ const LAUNCHER_SETTINGS_CATEGORIES: SettingsCategory[] = [
   ...SHARED_SETTINGS_CATEGORIES,
 ];
 
+interface BtuiProcessDiagnostic {
+  pid: number;
+  parentPid: number;
+  role: string;
+  detail: string;
+  memoryBytes: number;
+  pages: Array<{ key: string; route: string }>;
+}
+
+function formatProcessMemory(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "Memory unavailable";
+  return `${Math.max(1, Math.round(bytes / (1024 * 1024)))} MB`;
+}
+
+function formatBtuiPageName(key: string): string {
+  return key
+    .split(/[-_]/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
 export function SettingsPanel({
   config,
   pathError,
@@ -2179,6 +2313,11 @@ export function SettingsPanel({
   const [winePreflight, setWinePreflight] =
     React.useState<LinuxWinePreflightResult | null>(null);
   const [winePreflightRunning, setWinePreflightRunning] = React.useState(false);
+  const [btuiProcesses, setBtuiProcesses] = React.useState<
+    BtuiProcessDiagnostic[] | null
+  >(null);
+  const [btuiProcessError, setBtuiProcessError] = React.useState("");
+  const [btuiProcessesLoading, setBtuiProcessesLoading] = React.useState(false);
   // Opened from the launcher's own menu or from the in-game settings shortcut;
   // the second lands on the shared Gameplay tab rather than a window of its own.
   const [selected, setSelected] = React.useState<string>(
@@ -2216,6 +2355,30 @@ export function SettingsPanel({
         );
       });
   }, []);
+
+  const refreshBtuiProcesses = React.useCallback(async () => {
+    setBtuiProcessesLoading(true);
+    setBtuiProcessError("");
+    try {
+      setBtuiProcesses(
+        await invoke<BtuiProcessDiagnostic[]>("get_btui_processes"),
+      );
+    } catch (error) {
+      setBtuiProcessError(
+        error instanceof Error
+          ? error.message
+          : "Could not inspect BTUI processes.",
+      );
+    } finally {
+      setBtuiProcessesLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (selected === LAUNCHER_SETTINGS_CATEGORY.id && btuiProcesses === null) {
+      void refreshBtuiProcesses();
+    }
+  }, [btuiProcesses, refreshBtuiProcesses, selected]);
 
   const setDisableMapPatching = (disabled: boolean) => {
     commitConfig({
@@ -2539,6 +2702,64 @@ export function SettingsPanel({
                       </button>
                     ))}
                   </div>
+
+                  <div className="settings-section-label">BTUI Processes</div>
+                  <div className="settings-process-summary">
+                    <span>
+                      CEF uses separate, sandboxed processes for stability. A
+                      larger count is normal while several in-game windows are
+                      available.
+                    </span>
+                    <button
+                      type="button"
+                      className="settings-process-refresh"
+                      disabled={btuiProcessesLoading}
+                      onClick={() => void refreshBtuiProcesses()}
+                    >
+                      {btuiProcessesLoading ? "Checking..." : "Refresh"}
+                    </button>
+                  </div>
+                  {btuiProcessError ? (
+                    <div className="settings-feedback settings-feedback-err">
+                      {btuiProcessError}
+                    </div>
+                  ) : btuiProcesses && btuiProcesses.length > 0 ? (
+                    <div className="settings-process-list">
+                      {btuiProcesses.map((process) => (
+                        <div className="settings-process-row" key={process.pid}>
+                          <span className="settings-process-copy">
+                            <span className="settings-process-title">
+                              {process.role}
+                              {process.pages.length > 0
+                                ? ` — ${process.pages
+                                    .map((page) => formatBtuiPageName(page.key))
+                                    .join(", ")}`
+                                : ""}
+                            </span>
+                            <span className="settings-process-detail">
+                              {process.pages.length > 0
+                                ? process.pages
+                                    .map((page) => page.route || page.key)
+                                    .join(" · ")
+                                : process.detail}
+                            </span>
+                          </span>
+                          <span className="settings-process-stats">
+                            <span>PID {process.pid}</span>
+                            <span>
+                              {formatProcessMemory(process.memoryBytes)}
+                            </span>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="settings-process-empty">
+                      {btuiProcessesLoading
+                        ? "Inspecting BTUI processes..."
+                        : "No BTUI CEF processes are running."}
+                    </div>
+                  )}
 
                   {linuxRuntimeStatus?.isLinux && (
                     <>

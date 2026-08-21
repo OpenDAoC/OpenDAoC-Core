@@ -108,6 +108,8 @@ struct InputEvent
 {
     InputEventType type{InputEventType::None};
     std::uint32_t modifiers{ModifierNone};
+    // Mouse coordinates use the host input contract: physical frame pixels
+    // for the native Windows host and logical/DIP view pixels for Linux/Wine.
     std::int32_t x{};
     std::int32_t y{};
     std::int32_t delta_x{};

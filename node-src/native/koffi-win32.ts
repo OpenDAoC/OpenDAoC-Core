@@ -5,10 +5,20 @@ import type {
   Win32Api,
   WindowRect,
 } from "./win32-types.ts";
+import { Win32Error } from "./win32-types.ts";
 
 const PAGE_EXECUTE_READWRITE = 0x40;
+const PAGE_READWRITE = 0x04;
+const MEM_COMMIT = 0x1000;
+const MEM_RESERVE = 0x2000;
 const LIST_MODULES_32BIT = 0x01;
+const TOKEN_QUERY = 0x0008;
+const TOKEN_ADJUST_PRIVILEGES = 0x0020;
+const SE_PRIVILEGE_ENABLED = 0x0002;
+const ERROR_NOT_ALL_ASSIGNED = 1300;
 const GWL_EXSTYLE = -20;
+const SWP_NOSIZE = 0x0001;
+const SWP_NOMOVE = 0x0002;
 const SWP_NOZORDER = 0x0004;
 const SWP_NOACTIVATE = 0x0010;
 let sharedApi: Win32Api | undefined;
@@ -23,8 +33,10 @@ export function createKoffiWin32Api(): Win32Api {
   if (sharedApi) return sharedApi;
 
   const kernel32 = koffi.load("kernel32.dll");
+  const advapi32 = koffi.load("advapi32.dll");
   const psapi = koffi.load("psapi.dll");
   const user32 = koffi.load("user32.dll");
+  const dwmapi = koffi.load("dwmapi.dll");
   const HANDLE = koffi.pointer("HANDLE", koffi.opaque());
   const HWND = koffi.alias("HWND", HANDLE);
   const RECT = koffi.struct("BT_LAUNCHER_RECT", {
@@ -69,6 +81,18 @@ export function createKoffiWin32Api(): Win32Api {
     dwProcessId: "uint32_t",
     dwThreadId: "uint32_t",
   });
+  const LUID = koffi.struct("BT_LUID", {
+    LowPart: "uint32_t",
+    HighPart: "int32_t",
+  });
+  const LUID_AND_ATTRIBUTES = koffi.struct("BT_LUID_AND_ATTRIBUTES", {
+    Luid: LUID,
+    Attributes: "uint32_t",
+  });
+  const TOKEN_PRIVILEGES = koffi.struct("BT_TOKEN_PRIVILEGES", {
+    PrivilegeCount: "uint32_t",
+    Privileges: LUID_AND_ATTRIBUTES,
+  });
   const EnumWindowsCallback = koffi.proto(
     "__stdcall",
     "BT_ENUM_WINDOWS_CALLBACK",
@@ -89,6 +113,37 @@ export function createKoffiWin32Api(): Win32Api {
     "GetLastError",
     "uint32_t",
     [],
+  );
+  const GetCurrentProcess = kernel32.func(
+    "__stdcall",
+    "GetCurrentProcess",
+    HANDLE,
+    [],
+  );
+  const OpenProcessToken = advapi32.func(
+    "__stdcall",
+    "OpenProcessToken",
+    "int32_t",
+    [HANDLE, "uint32_t", koffi.out(koffi.pointer(HANDLE))],
+  );
+  const LookupPrivilegeValueW = advapi32.func(
+    "__stdcall",
+    "LookupPrivilegeValueW",
+    "int32_t",
+    ["str16", "str16", koffi.out(koffi.pointer(LUID))],
+  );
+  const AdjustTokenPrivileges = advapi32.func(
+    "__stdcall",
+    "AdjustTokenPrivileges",
+    "int32_t",
+    [
+      HANDLE,
+      "int32_t",
+      koffi.pointer(TOKEN_PRIVILEGES),
+      "uint32_t",
+      "uintptr_t",
+      "uintptr_t",
+    ],
   );
   const ReadProcessMemory = kernel32.func(
     "__stdcall",
@@ -252,6 +307,12 @@ export function createKoffiWin32Api(): Win32Api {
     "int32_t",
     "uint32_t",
   ]);
+  const DwmSetWindowAttribute = dwmapi.func(
+    "__stdcall",
+    "DwmSetWindowAttribute",
+    "int32_t",
+    [HWND, "uint32_t", koffi.pointer("void"), "uint32_t"],
+  );
   const GetAsyncKeyState = user32.func(
     "__stdcall",
     "GetAsyncKeyState",
@@ -291,7 +352,7 @@ export function createKoffiWin32Api(): Win32Api {
   const retainedIcons: NativeHandle[] = [];
 
   const failure = (operation: string) =>
-    new Error(`${operation} failed with Win32 error ${GetLastError()}.`);
+    new Win32Error(operation, GetLastError());
   const rawAddress = (value: NativeHandle): bigint => koffi.address(value);
   const requireHandle = (
     value: NativeHandle,
@@ -301,6 +362,46 @@ export function createKoffiWin32Api(): Win32Api {
     return value;
   };
   const pointerBytes = koffi.sizeof("uintptr_t");
+
+  // The packaged launcher is elevated, but SeDebugPrivilege is normally
+  // present in a disabled state. Enable it before opening a game that was
+  // started under a different administrator token.
+  const enableDebugPrivilege = (): boolean => {
+    const token: NativeHandle[] = [null];
+    if (
+      !OpenProcessToken(
+        GetCurrentProcess(),
+        TOKEN_QUERY | TOKEN_ADJUST_PRIVILEGES,
+        token,
+      ) ||
+      token[0] == null
+    )
+      return false;
+
+    try {
+      const luid = { LowPart: 0, HighPart: 0 };
+      if (!LookupPrivilegeValueW(null, "SeDebugPrivilege", luid)) return false;
+      if (
+        !AdjustTokenPrivileges(
+          token[0],
+          0,
+          {
+            PrivilegeCount: 1,
+            Privileges: { Luid: luid, Attributes: SE_PRIVILEGE_ENABLED },
+          },
+          0,
+          0n,
+          0n,
+        )
+      )
+        return false;
+      return GetLastError() !== ERROR_NOT_ALL_ASSIGNED;
+    } finally {
+      CloseHandle(token[0]);
+    }
+  };
+
+  enableDebugPrivilege();
 
   const api: Win32Api = {
     openProcess(pid, access) {
@@ -439,9 +540,28 @@ export function createKoffiWin32Api(): Win32Api {
     },
     allocateProcessMemory(handle, length) {
       const address = asBigInt(
-        VirtualAllocEx(handle, 0, length, 0x1000 | 0x2000, 0x04),
+        VirtualAllocEx(
+          handle,
+          0,
+          length,
+          MEM_COMMIT | MEM_RESERVE,
+          PAGE_READWRITE,
+        ),
       );
       if (address === 0n) throw failure("VirtualAllocEx");
+      return address;
+    },
+    allocateExecutableProcessMemory(handle, length) {
+      const address = asBigInt(
+        VirtualAllocEx(
+          handle,
+          0,
+          length,
+          MEM_COMMIT | MEM_RESERVE,
+          PAGE_EXECUTE_READWRITE,
+        ),
+      );
+      if (address === 0n) throw failure("VirtualAllocEx executable");
       return address;
     },
     createSuspendedProcess(executable, commandLine, cwd, environment) {
@@ -575,8 +695,28 @@ export function createKoffiWin32Api(): Win32Api {
       )
         throw failure("SetWindowPos");
     },
+    setWindowTopmost(hwnd, noActivate) {
+      const flags = SWP_NOMOVE | SWP_NOSIZE | (noActivate ? SWP_NOACTIVATE : 0);
+      // HWND_TOPMOST is the special insert-after value (HWND)-1. Reasserting
+      // it with SetWindowPos also moves an already-topmost window to the front
+      // of the topmost band, which Electron's setAlwaysOnTop(true) may not do.
+      if (!SetWindowPos(hwnd, koffi.as(-1, HWND), 0, 0, 0, 0, flags))
+        throw failure("SetWindowPos(HWND_TOPMOST)");
+    },
     isShiftPressed() {
       return (GetAsyncKeyState(0x10) & 0x8000) !== 0;
+    },
+    isLeftButtonPressed() {
+      return (GetAsyncKeyState(0x01) & 0x8000) !== 0;
+    },
+    disableWindowTransitions(hwnd) {
+      const disabled = Buffer.allocUnsafe(4);
+      disabled.writeInt32LE(1, 0);
+      const result = DwmSetWindowAttribute(hwnd, 3, disabled, disabled.length);
+      if (result < 0)
+        throw new Error(
+          `DwmSetWindowAttribute(DWMWA_TRANSITIONS_FORCEDISABLED) failed with HRESULT 0x${(result >>> 0).toString(16)}.`,
+        );
     },
     startCaptionDrag(hwnd) {
       // ReleaseCapture can legitimately return zero if Chromium released the

@@ -7,7 +7,7 @@ import { requestCefWindow } from "../btui/runtime/cefWindowRequest";
 import {
   clampFloatingUiFontSize,
   DEFAULT_FLOATING_UI_APPEARANCE,
-  DEFAULT_FLOATING_UI_POSITION,
+  getDefaultFloatingUiPosition,
   readFloatingUiPosition,
   writeFloatingUiPosition,
   FLOATING_UI_APPEARANCE_OPTIONS,
@@ -175,10 +175,10 @@ export function FloatingUiEditor({
     );
     writeFloatingUiAppearanceSettings(next);
     writeFloatingUiEnabled(enabled);
-    // Publishing the default sends the floating text back to where the manifest
-    // creates it, rather than leaving it wherever it was dragged until the next
+    // Publishing the default sends the floating text back to the centre of the
+    // screen, rather than leaving it wherever it was dragged until the next
     // login clears it.
-    writeFloatingUiPosition(DEFAULT_FLOATING_UI_POSITION);
+    writeFloatingUiPosition(getDefaultFloatingUiPosition());
     onConfigChange({
       ...config,
       uiOptions: {
@@ -222,7 +222,7 @@ export function FloatingUiEditor({
   };
 
   return (
-    <>
+    <div className="floating-ui-settings">
       <SettingsSectionLabel>Appearance</SettingsSectionLabel>
       <div className="settings-action-row flex flex-wrap items-center gap-2 px-1 py-[6px]">
         <SettingsButton onClick={openPositionEditor}>
@@ -366,6 +366,6 @@ export function FloatingUiEditor({
           );
         })}
       </div>
-    </>
+    </div>
   );
 }

@@ -217,6 +217,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   >(undefined);
   const [hoveredPolygon, setHoveredPolygon] =
     useState<HoveredPolygonState | null>(null);
+  const hoveredPolygonRef = useRef<ExplorationPolygon | null>(null);
   const discoveringRef = useRef(false);
   const hideTooltipTimeoutRef = useRef<number | null>(null);
   // Tracks locally-confirmed discoveries keyed by zoneId so stale server
@@ -304,6 +305,8 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
 
   const hideTooltip = () => {
     clearHideTooltipTimeout();
+    if (hoveredPolygonRef.current === null) return;
+    hoveredPolygonRef.current = null;
     setHoveredPolygon(null);
     dispatchAreaHover(null);
   };
@@ -311,8 +314,7 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
   const scheduleHideTooltip = () => {
     clearHideTooltipTimeout();
     hideTooltipTimeoutRef.current = window.setTimeout(() => {
-      setHoveredPolygon(null);
-      dispatchAreaHover(null);
+      hideTooltip();
       hideTooltipTimeoutRef.current = null;
     }, 90);
   };
@@ -322,6 +324,8 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
     polygon: ExplorationPolygon,
   ) => {
     clearHideTooltipTimeout();
+    if (hoveredPolygonRef.current === polygon) return;
+    hoveredPolygonRef.current = polygon;
     setHoveredPolygon({ polygon });
     dispatchAreaHover(polygon);
   };

@@ -24,6 +24,9 @@ export interface ClientFileManifestEntry {
   path: string;
   hash: string;
   size: number;
+  /** Local destination stays stable while runtime-owned files may download
+   * from an immutable, versioned source path. */
+  sourcePath?: string;
 }
 export interface DeleteManifest {
   files: string[];
@@ -37,6 +40,10 @@ export interface HashCacheEntry {
 export type HashCache = Record<string, HashCacheEntry>;
 
 export interface SecondaryHashCacheEntry {
+  /**
+   * A previously verified live-file digest. Size/mtime are only cache
+   * invalidation hints; they are never the integrity check for a new file.
+   */
   version: number;
   size: number;
   mtimeMs: number;
@@ -113,9 +120,13 @@ export class HttpsClientFileSource implements ClientFileSource {
     onProgress: (received: number) => void;
   }): Promise<void> {
     return downloadFile({
-      url: httpsUrl(this.baseUrl, options.entry.path),
+      url: httpsUrl(
+        this.baseUrl,
+        options.entry.sourcePath ?? options.entry.path,
+      ),
       destination: options.destination,
       fetch: this.fetcher,
+      headers: { "Cache-Control": "no-cache" },
       signal: options.signal,
       onProgress: options.onProgress,
     });
@@ -128,11 +139,16 @@ export async function fetchClientPatchManifests(options: {
   signal?: AbortSignal;
 }): Promise<{ client: ClientFileManifestEntry[]; delete: DeleteManifest }> {
   const fetcher = options.fetch ?? globalThis.fetch;
+  const cacheBust = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const fetchJson = async (
     relative: string,
     optional = false,
   ): Promise<unknown> => {
-    const response = await fetcher(httpsUrl(options.baseUrl, relative), {
+    const url = new URL(httpsUrl(options.baseUrl, relative));
+    url.searchParams.set("btuiManifest", cacheBust);
+    const response = await fetcher(url.toString(), {
+      cache: "no-store",
+      headers: { "Cache-Control": "no-cache" },
       signal: options.signal,
     });
     if (optional && response.status === 404) return {};
@@ -218,6 +234,10 @@ export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
   const seen = new Set<string>();
   return value.map((item, index) => {
     const entry = record(item);
+    const downloadPath = entry.downloadPath;
+    const downloadHash = entry.downloadHash;
+    const downloadSize = entry.downloadSize;
+    const normalizedSourcePath = entry.sourcePath;
     if (
       typeof entry.path !== "string" ||
       typeof entry.hash !== "string" ||
@@ -229,11 +249,45 @@ export function parseClientManifest(value: unknown): ClientFileManifestEntry[] {
       throw new Error(`Client manifest entry ${index} is invalid.`);
     }
     const safePath = safeManifestPath(entry.path);
+    const hasVersionedSource =
+      downloadPath !== undefined ||
+      downloadHash !== undefined ||
+      downloadSize !== undefined;
+    if (
+      hasVersionedSource &&
+      (typeof downloadPath !== "string" ||
+        typeof downloadHash !== "string" ||
+        typeof downloadSize !== "number" ||
+        !Number.isSafeInteger(downloadSize) ||
+        downloadSize < 0 ||
+        !/^[a-f\d]{64}$/i.test(downloadHash))
+    ) {
+      throw new Error(
+        `Client manifest entry ${index} has invalid download metadata.`,
+      );
+    }
+    const sourcePathValue = hasVersionedSource
+      ? downloadPath
+      : normalizedSourcePath;
+    if (sourcePathValue !== undefined && typeof sourcePathValue !== "string") {
+      throw new Error(
+        `Client manifest entry ${index} has an invalid source path.`,
+      );
+    }
+    const sourcePath =
+      sourcePathValue === undefined
+        ? undefined
+        : safeManifestPath(sourcePathValue);
     const key = safePath.toLowerCase();
     if (seen.has(key))
       throw new Error(`Client manifest contains duplicate path '${safePath}'.`);
     seen.add(key);
-    return { path: safePath, hash: entry.hash.toLowerCase(), size: entry.size };
+    return {
+      path: safePath,
+      hash: (downloadHash ?? (entry.hash as string)).toLowerCase(),
+      size: (downloadSize ?? entry.size) as number,
+      ...(sourcePath ? { sourcePath } : {}),
+    };
   });
 }
 
@@ -283,6 +337,12 @@ async function assertNoSymlinkPath(
 
 export async function loadHashCache(gamePath: string): Promise<HashCache> {
   return (await loadCombinedHashCache(gamePath)).primary;
+}
+
+export async function loadHashCaches(
+  gamePath: string,
+): Promise<CombinedHashCache> {
+  return loadCombinedHashCache(gamePath);
 }
 
 export async function loadSecondaryHashCache(
@@ -383,22 +443,34 @@ export async function saveHashCache(
   gamePath: string,
   cache: HashCache,
 ): Promise<void> {
-  const current = await loadCombinedHashCache(gamePath);
-  await saveCombinedHashCache(gamePath, {
-    primary: cache,
-    secondary: current.secondary,
-  });
+  await saveHashCaches(gamePath, { primary: cache });
 }
 
 export async function saveSecondaryHashCache(
   gamePath: string,
   cache: SecondaryHashCache,
 ): Promise<void> {
+  await saveHashCaches(gamePath, { secondary: cache });
+}
+
+/** Persist both cache generations together so a verifier cannot overwrite the
+ * other cache while it is being updated. */
+export async function saveHashCaches(
+  gamePath: string,
+  caches: { primary?: HashCache; secondary?: SecondaryHashCache },
+): Promise<void> {
   const current = await loadCombinedHashCache(gamePath);
   await saveCombinedHashCache(gamePath, {
-    primary: current.primary,
-    secondary: cache,
+    primary: caches.primary ?? current.primary,
+    secondary: caches.secondary ?? current.secondary,
   });
+}
+
+export async function saveHashCacheSnapshot(
+  gamePath: string,
+  cache: CombinedHashCache,
+): Promise<void> {
+  await saveCombinedHashCache(gamePath, cache);
 }
 
 async function removeEmptyParents(root: string, start: string): Promise<void> {

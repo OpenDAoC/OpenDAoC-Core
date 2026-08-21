@@ -9,7 +9,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 vi.mock("../http/http", () => ({ isCefInGame: true, isTauri: false }));
-vi.mock("../runtime", () => ({ emit: vi.fn(), invoke: vi.fn() }));
+vi.mock("../runtime", () => ({
+  emit: vi.fn(),
+  // The surface is in game here, so the shared store asks the launcher for its
+  // snapshot as soon as it is imported.
+  invoke: vi.fn().mockResolvedValue(undefined),
+  listen: vi.fn(),
+  hasElectronHost: () => false,
+}));
 
 const { handleServerMessage } = await import("./serverMessageRouter");
 const { MessageType } = await import("../websockets/MessageType");

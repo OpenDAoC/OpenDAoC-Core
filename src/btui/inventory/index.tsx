@@ -36,6 +36,7 @@ import { useIconVersion } from "../hooks/useIconVersion";
 import IconVersionPicker from "../components/IconVersionPicker";
 import {
   addConsignmentMerchantItem,
+  cancelSalvage,
   delveItemFromInventory,
   destroyItem,
   dropItem,
@@ -48,6 +49,7 @@ import {
   selfCraftItem,
   sellItems,
   setConsignmentMerchantPrice,
+  sortInventory,
   startTrade,
   switchWeaponSlot,
   toggleItemLock,
@@ -60,6 +62,7 @@ import { DRAG_THRESHOLD, ItemDragGhost, getSlotAtPoint } from "./itemDrag";
 import { useInventoryLayout } from "../hooks/useInventoryLayout";
 import { useWindowSettings } from "../hooks/useWindowSettings";
 import { DEFAULT_INVENTORY_SETTINGS } from "./inventorySettings";
+import type { InventoryShowActions } from "../../models/config";
 import { INVENTORY_LAYOUTS, INVENTORY_LAYOUT_ORDER } from "./layouts";
 import "react-toastify/dist/ReactToastify.css";
 import "../shared.css";
@@ -131,6 +134,34 @@ const isTargetedVaultType = (type: string) =>
 // icon-button row above the Items/Enc line rather than stacking on top of it,
 // so only the difference between the two counts.
 const WEAPONS_TAB_HEIGHT = 32;
+
+// Flow height the selected-item action row claims at the window's bottom
+// (mt-[12px] + the 26px buttons + the mb-[-20px] it gives back). Dropped from
+// the window when the actions live only in the context menu.
+const ACTIONS_ROW_HEIGHT = 18;
+
+// With the action row gone, the money/trade row is the last thing in the
+// window, so the frame's bottom border is all that sits under it. This much of
+// that slack is taken back too, leaving a ~5px gap below the trade button. The
+// row keeps its full size and gives the space back through a negative bottom
+// margin, so the item list is unaffected. Keep in step with the mb-[-16px] on
+// that row and the vault column's matching mb-[-14px].
+const ACTIONS_BOTTOM_TRIM = 16;
+
+const MENU_ITEM_CLASS =
+  "w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 hover:text-yellow-400 disabled:opacity-40";
+
+// The two-column form has to fit inside the Compact layout's 316px window, so
+// its rows are tighter than the single-column menu's and truncate rather than
+// wrap.
+const GRID_MENU_ITEM_CLASS =
+  "w-full truncate text-left px-2 py-0.5 text-[13px] rounded hover:bg-neutral-800 hover:text-yellow-400 disabled:opacity-40";
+
+const SHOW_ACTIONS_OPTIONS: { label: string; value: InventoryShowActions }[] = [
+  { label: "Button Bar", value: "buttonBar" },
+  { label: "Context Menu", value: "contextMenu" },
+  { label: "Both", value: "both" },
+];
 
 // The four weapon slots shown in the tab, with the grayscale placeholder icon
 // used while a slot is empty (matching the template builder's weapon row).
@@ -288,6 +319,11 @@ function InventoryWindow() {
   const { compareTooltips } = inventorySettings;
   const setCompareTooltips = (on: boolean) =>
     updateInventorySettings({ compareTooltips: on });
+  const { showActions } = inventorySettings;
+  const setShowActions = (value: InventoryShowActions) =>
+    updateInventorySettings({ showActions: value });
+  const showActionBar = showActions !== "contextMenu";
+  const showActionsInMenu = showActions !== "buttonBar";
   const { gear, refetchGear } = useEquippedGear(
     showWeaponsTab || compareTooltips,
   );
@@ -374,6 +410,8 @@ function InventoryWindow() {
   const [sortBy, setSortBy] = useState<SortKey>("bagSlot");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [isSalvaging, setIsSalvaging] = useState(false);
+  const [isCancellingSalvage, setIsCancellingSalvage] = useState(false);
+  const [isCondensingItems, setIsCondensingItems] = useState(false);
   const [isSellingItems, setIsSellingItems] = useState(false);
   const [isEquipping, setIsEquipping] = useState(false);
   const [isSwitchingWeaponSlot, setIsSwitchingWeaponSlot] = useState(false);
@@ -533,7 +571,7 @@ function InventoryWindow() {
 
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
-    const menuWidth = 280;
+    const menuWidth = showActionsInMenu ? 302 : 280;
     const menuHeight = 280;
 
     return {
@@ -546,7 +584,7 @@ function InventoryWindow() {
         Math.min(contextMenu.y + 2, viewportHeight - menuHeight - 8),
       ),
     };
-  }, [contextMenu]);
+  }, [contextMenu, showActionsInMenu]);
 
   const sortedItems = useMemo(() => {
     const next = [...inventoryItems];
@@ -1120,7 +1158,9 @@ function InventoryWindow() {
 
   const frameWidth = vaultMode ? layout.windowWidth * 2 : layout.windowWidth;
   const windowHeight =
-    layout.windowHeight + (showWeaponsTab ? WEAPONS_TAB_HEIGHT : 0);
+    layout.windowHeight +
+    (showWeaponsTab ? WEAPONS_TAB_HEIGHT : 0) -
+    (showActionBar ? 0 : ACTIONS_ROW_HEIGHT + ACTIONS_BOTTOM_TRIM);
   const invColumnWidth = layout.windowWidth - FRAME_BORDER_TOTAL;
   const vaultColumnWidth = layout.windowWidth;
 
@@ -1315,10 +1355,14 @@ function InventoryWindow() {
         return;
       }
       const direction = event.deltaY > 0 ? 1 : -1;
+      const wheelSteps = Math.max(
+        1,
+        Math.min(8, Math.round(Math.abs(event.deltaY) / 120)),
+      );
       const currentBag = Math.round(metrics.scrollTop / metrics.bagHeight);
       const target = Math.max(
         0,
-        Math.min(BAG_COUNT - 1, currentBag + direction),
+        Math.min(BAG_COUNT - 1, currentBag + direction * wheelSteps),
       );
       scrollToBag(target);
     };
@@ -1501,6 +1545,36 @@ function InventoryWindow() {
     }
   };
 
+  // The server salvages the batch over time, so while items are still queued the
+  // salvage button turns into a cancel button that stops the rest.
+  const onCancelSalvage = async () => {
+    if (isCancellingSalvage) {
+      return;
+    }
+
+    setIsCancellingSalvage(true);
+    try {
+      await cancelSalvage();
+      setSalvagingIds([]);
+    } finally {
+      setIsCancellingSalvage(false);
+    }
+  };
+
+  const onCondenseItems = async () => {
+    if (isCondensingItems) {
+      return;
+    }
+
+    setIsCondensingItems(true);
+    try {
+      await sortInventory();
+      setSelectedIds([]);
+    } finally {
+      setIsCondensingItems(false);
+    }
+  };
+
   // Flip the lock on every selected item; the server toggles each one, so a
   // mixed selection ends up inverted rather than uniformly locked.
   const onToggleLock = async () => {
@@ -1519,7 +1593,6 @@ function InventoryWindow() {
       setSelectedIds((previous) =>
         previous.filter((id) => !nowLockedIds.has(id)),
       );
-      await refetchInventory();
     } finally {
       setIsTogglingLock(false);
     }
@@ -1544,8 +1617,6 @@ function InventoryWindow() {
 
       setSellError(null);
       setSelectedIds([]);
-      await refetchInventory();
-
       const soldCount = response.soldCount || 0;
       const totalReceivedValue = Number(response.totalReceived || 0);
       const totalReceived = response.totalReceivedString || "0 copper";
@@ -1585,7 +1656,6 @@ function InventoryWindow() {
         await equipItem(item.objectId);
       }
       setSelectedIds([]);
-      await refetchInventory();
       if (showWeaponsTab || compareTooltips) {
         await refetchGear();
       }
@@ -1684,7 +1754,6 @@ function InventoryWindow() {
     try {
       await useItem(item.objectId);
       setSelectedIds([]);
-      await refetchInventory();
     } finally {
       setIsUsingItem(false);
     }
@@ -1699,7 +1768,6 @@ function InventoryWindow() {
     try {
       await repairItem(item.objectId);
       setSelectedIds([]);
-      await refetchInventory();
     } finally {
       setIsRepairingItem(false);
     }
@@ -1714,7 +1782,6 @@ function InventoryWindow() {
     try {
       await selfCraftItem(item.objectId);
       setSelectedIds([]);
-      await refetchInventory();
     } finally {
       setIsSelfCraftingItem(false);
     }
@@ -1746,7 +1813,6 @@ function InventoryWindow() {
     try {
       await dropItem(unlockedSelectedIds);
       setSelectedIds([]);
-      await refetchInventory();
     } finally {
       setIsDroppingItem(false);
     }
@@ -1761,7 +1827,6 @@ function InventoryWindow() {
     try {
       await destroyItem(unlockedSelectedIds);
       setSelectedIds([]);
-      await refetchInventory();
     } finally {
       setIsDestroyingItem(false);
     }
@@ -1894,7 +1959,7 @@ function InventoryWindow() {
       <div className="px-3 py-1 text-xs text-neutral-300">Salvage gains</div>
       {salvagePreviewItems.length === 0 && (
         <div className="px-3 py-1 text-xs text-neutral-500">
-          No salvage materials from selected items.
+          No salvage materials.
         </div>
       )}
       {salvagePreviewItems.length > 0 && (
@@ -1914,7 +1979,9 @@ function InventoryWindow() {
                   ),
                 }}
               ></div>
-              <div className="flex-1 truncate text-left">{material.name}</div>
+              <div className="min-w-0 flex-1 truncate text-left">
+                {material.name}
+              </div>
               <div className="text-neutral-300">x{material.count}</div>
             </div>
           ))}
@@ -1922,6 +1989,46 @@ function InventoryWindow() {
       )}
     </>
   );
+
+  const renderCompactInventoryAction = (itemClass = MENU_ITEM_CLASS) => (
+    <button
+      className={`${itemClass} text-neutral-100`}
+      disabled={isCondensingItems}
+      onClick={async () => {
+        await onCondenseItems();
+        closeMenus();
+      }}
+    >
+      Compact Inventory
+    </button>
+  );
+
+  // While the server is working through a salvage batch the entry cancels the
+  // rest instead, mirroring the action row's swap.
+  const renderSalvageAction = (itemClass = MENU_ITEM_CLASS) =>
+    salvagingIds.length > 0 ? (
+      <button
+        className={`${itemClass} text-neutral-100`}
+        disabled={isCancellingSalvage}
+        onClick={async () => {
+          await onCancelSalvage();
+          closeMenus();
+        }}
+      >
+        Cancel salvage
+      </button>
+    ) : (
+      <button
+        className={`${itemClass} text-neutral-100`}
+        disabled={salvageableSelectedIds.length === 0 || isSalvaging}
+        onClick={async () => {
+          await onBulkSalvage();
+          closeMenus();
+        }}
+      >
+        Salvage selected ({salvageableSelectedIds.length})
+      </button>
+    );
 
   const renderSelectionActions = (includePreview: boolean) => (
     <>
@@ -1932,23 +2039,14 @@ function InventoryWindow() {
         </>
       )}
 
-      <button
-        className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded disabled:opacity-40"
-        disabled={salvageableSelectedIds.length === 0 || isSalvaging}
-        onClick={async () => {
-          await onBulkSalvage();
-          closeMenus();
-        }}
-      >
-        Salvage selected ({salvageableSelectedIds.length})
-      </button>
+      {renderSalvageAction()}
 
       <div className="my-1 border-t border-neutral-700"></div>
       <button
         className={`w-full text-left px-3 py-1 text-sm rounded disabled:opacity-40 flex justify-between items-center ${
           sellError
             ? "bg-red-950/70 text-red-200"
-            : "text-neutral-100 hover:bg-neutral-800"
+            : "text-neutral-100 hover:bg-neutral-800 hover:text-yellow-400"
         }`}
         disabled={
           unlockedSelectedIds.length === 0 || isSellingItems || !!sellError
@@ -1977,6 +2075,115 @@ function InventoryWindow() {
       </button>
     </>
   );
+
+  // Everything the bottom action row offers, laid out in two columns for the
+  // context menu. Single-item actions run against the row that was right-
+  // clicked; the rest act on the whole selection.
+  const renderFullActions = (primaryItem: InventoryItem) => {
+    const canCraftOrRepair =
+      primaryItem.object_type >= 2 && primaryItem.object_type <= 45;
+
+    const runOn = async (action: () => Promise<void>) => {
+      await action();
+      closeMenus();
+    };
+
+    return (
+      // Content-sized columns so nothing but the 4px gap sits between them, and
+      // minmax(0, …) so a long row truncates instead of pushing the menu wider
+      // than the Compact layout's window.
+      <div className="grid grid-cols-[minmax(0,max-content)_minmax(0,max-content)] gap-x-1">
+        <div className="flex flex-col">
+          <button
+            className={`${GRID_MENU_ITEM_CLASS} text-neutral-100`}
+            disabled={isDelvingItem}
+            onClick={() => void runOn(() => onDelveItem(primaryItem))}
+          >
+            Delve
+          </button>
+          <button
+            className={`${GRID_MENU_ITEM_CLASS} text-neutral-100`}
+            disabled={isUsingItem || !primaryItem.chargeType}
+            onClick={() => void runOn(() => onUseItem(primaryItem))}
+          >
+            Use
+          </button>
+          <button
+            className={`${GRID_MENU_ITEM_CLASS} text-neutral-100`}
+            disabled={isRepairingItem || !canCraftOrRepair}
+            onClick={() => void runOn(() => onRepairItem(primaryItem))}
+          >
+            Repair
+          </button>
+          <button
+            className={`${GRID_MENU_ITEM_CLASS} text-neutral-100`}
+            disabled={isSelfCraftingItem || !canCraftOrRepair}
+            onClick={() => void runOn(() => onSelfCraftItem(primaryItem))}
+          >
+            Self Craft
+          </button>
+          {renderCompactInventoryAction(GRID_MENU_ITEM_CLASS)}
+          <button
+            className={`${GRID_MENU_ITEM_CLASS} text-neutral-100`}
+            disabled={selectedIds.length === 0 || isTogglingLock}
+            title="Locked items can't be sold, dropped, destroyed, traded, salvaged or moved into shared storage."
+            onClick={() => void runOn(onToggleLock)}
+          >
+            <span className="block">Lock/Unlock</span>
+            <span className="block pl-3">selected ({selectedIds.length})</span>
+          </button>
+        </div>
+
+        <div className="flex min-w-0 flex-col">
+          <button
+            className={`${GRID_MENU_ITEM_CLASS} text-neutral-100`}
+            disabled={unlockedSelectedIds.length === 0 || isDroppingItem}
+            onClick={() => void runOn(onDropItem)}
+          >
+            Drop selected ({unlockedSelectedIds.length})
+          </button>
+          <button
+            className={`${GRID_MENU_ITEM_CLASS} text-red-400`}
+            disabled={unlockedSelectedIds.length === 0 || isDestroyingItem}
+            onClick={() => void runOn(onDestroyItem)}
+          >
+            Destroy ({unlockedSelectedIds.length})
+          </button>
+          <button
+            className={`${GRID_MENU_ITEM_CLASS} ${
+              sellError ? "bg-red-950/70 text-red-200" : "text-neutral-100"
+            }`}
+            disabled={
+              unlockedSelectedIds.length === 0 || isSellingItems || !!sellError
+            }
+            onClick={async () => {
+              const soldSuccessfully = await onSellSelectedItems();
+              if (soldSuccessfully) {
+                closeMenus();
+              }
+            }}
+          >
+            {sellError ? (
+              <span className="block truncate text-xs font-semibold text-red-500">
+                {sellError.message}
+              </span>
+            ) : isSellingItems ? (
+              "Selling items..."
+            ) : (
+              `Sell selected (${unlockedSelectedIds.length})`
+            )}
+          </button>
+          {/* Indented to line up with the Lock/Unlock entry's second line:
+              the button's own px-2 plus the same pl-3 step. */}
+          <div className="pb-1 pl-5 pr-2">
+            <DAoCGold price={totalSellGold} small />
+          </div>
+          {renderSalvageAction(GRID_MENU_ITEM_CLASS)}
+          {renderSalvagePreview()}
+        </div>
+      </div>
+    );
+  };
 
   // Search and Vault sit in the top-left corner of the controls row when the
   // weapon slots are shown and inline with the other two when they aren't, so
@@ -2205,7 +2412,7 @@ function InventoryWindow() {
                       <div className="absolute right-0 top-[30px] z-[9999] min-w-[280px] rounded-md border border-neutral-700 bg-neutral-950/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-left text-neutral-100">
                         <div className="relative">
                           <button
-                            className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded flex justify-between items-center"
+                            className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 hover:text-yellow-400 rounded flex justify-between items-center"
                             onClick={() => {
                               setSortSubmenuOpen((open) => !open);
                               setLayoutSubmenuOpen(false);
@@ -2269,7 +2476,7 @@ function InventoryWindow() {
                                 return (
                                   <button
                                     key={option.label}
-                                    className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 flex justify-between items-center ${
+                                    className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 hover:text-yellow-400 flex justify-between items-center ${
                                       isActive
                                         ? "text-yellow-400"
                                         : "text-neutral-100"
@@ -2291,7 +2498,7 @@ function InventoryWindow() {
 
                         <div className="relative">
                           <button
-                            className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded flex justify-between items-center"
+                            className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 hover:text-yellow-400 rounded flex justify-between items-center"
                             onClick={() => {
                               setLayoutSubmenuOpen((open) => !open);
                               setSortSubmenuOpen(false);
@@ -2306,7 +2513,7 @@ function InventoryWindow() {
                               {INVENTORY_LAYOUT_ORDER.map((mode) => (
                                 <button
                                   key={mode}
-                                  className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 flex justify-between items-center ${
+                                  className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 hover:text-yellow-400 flex justify-between items-center ${
                                     layoutMode === mode
                                       ? "text-yellow-400"
                                       : "text-neutral-100"
@@ -2325,7 +2532,7 @@ function InventoryWindow() {
                         </div>
 
                         <button
-                          className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 flex justify-between items-center ${
+                          className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 hover:text-yellow-400 flex justify-between items-center ${
                             showWeaponsTab
                               ? "text-yellow-400"
                               : "text-neutral-100"
@@ -2340,7 +2547,7 @@ function InventoryWindow() {
                         </button>
 
                         <button
-                          className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 flex justify-between items-center ${
+                          className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 hover:text-yellow-400 flex justify-between items-center ${
                             compareTooltips
                               ? "text-yellow-400"
                               : "text-neutral-100"
@@ -2354,8 +2561,31 @@ function InventoryWindow() {
                           {compareTooltips && <span>✓</span>}
                         </button>
 
+                        <div className="border-t border-neutral-700 my-1" />
+                        <div className="px-3 py-1 text-xs text-neutral-400">
+                          Show Actions
+                        </div>
+                        {SHOW_ACTIONS_OPTIONS.map((option) => (
+                          <button
+                            key={option.value}
+                            className={`w-full text-left px-3 py-1 text-sm rounded hover:bg-neutral-800 hover:text-yellow-400 flex justify-between items-center ${
+                              showActions === option.value
+                                ? "text-yellow-400"
+                                : "text-neutral-100"
+                            }`}
+                            onClick={() => {
+                              setShowActions(option.value);
+                              closeMenus();
+                            }}
+                          >
+                            <span>{option.label}</span>
+                            {showActions === option.value && <span>✓</span>}
+                          </button>
+                        ))}
+                        <div className="border-t border-neutral-700 my-1" />
+
                         <button
-                          className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
+                          className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 hover:text-yellow-400 rounded"
                           onClick={() => {
                             onSelectAll();
                             closeMenus();
@@ -2365,7 +2595,7 @@ function InventoryWindow() {
                         </button>
 
                         <button
-                          className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 rounded"
+                          className="w-full text-left px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800 hover:text-yellow-400 rounded"
                           onClick={() => {
                             onClearSelection();
                             closeMenus();
@@ -2373,6 +2603,8 @@ function InventoryWindow() {
                         >
                           Clear
                         </button>
+
+                        {renderCompactInventoryAction()}
 
                         <div className="border-t border-neutral-700 my-1" />
 
@@ -2508,7 +2740,15 @@ function InventoryWindow() {
 
               {/* The right inset on this row and the action row below keeps
                   both clear of the bag icons at the window's right edge. */}
-              <div className="relative z-39 mx-[-12px] mt-auto flex translate-y-[0px] items-center justify-end gap-2 pr-[2px] pt-1">
+              {/* Without the action row below it this is the window's last row,
+                  so it moves in off the right edge and gives back
+                  ACTIONS_BOTTOM_TRIM of flow height — the window closes up by
+                  the same amount and the item list keeps its size. */}
+              <div
+                className={`relative z-39 mx-[-12px] mt-auto flex translate-y-[0px] items-center justify-end gap-2 pt-1 ${
+                  showActionBar ? "pr-[2px]" : "pr-[32px] mb-[-16px]"
+                }`}
+              >
                 <div className="absolute inset-y-0 left-1 flex items-center gap-0.5 text-sm text-neutral-300">
                   {selectedIds.length > 0 && (
                     <span className="whitespace-nowrap">
@@ -2642,179 +2882,206 @@ function InventoryWindow() {
                   flow space, and flex-1 hands that back to the list. Keep it in
                   step with the layouts' windowHeight and with the vault
                   column's matching spacer. */}
-              <div
-                className={`relative z-39 mb-[-20px] mt-[12px] flex translate-y-[-7px] items-center justify-end gap-[4px] pr-[16px] ${
-                  selectedIds.length > 0 ? "" : "invisible"
-                }`}
-                onClick={(event) => event.stopPropagation()}
-              >
-                <div className="absolute left-[-14px] flex items-center gap-[4px]">
-                  <BTTooltip tooltip="Sell selected item(s)">
-                    <span className="inline-flex">
-                      <button
-                        aria-label="Sell selected item(s)"
-                        disabled={
-                          unlockedSelectedIds.length === 0 ||
-                          isSellingItems ||
-                          !!sellError
-                        }
-                        onClick={() => {
-                          void onSellSelectedItems();
-                        }}
-                        className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
-                      >
-                        <img
-                          src="/client/ui/coins.webp"
-                          alt="Sell"
-                          className="h-[25px] w-auto"
-                        />
-                      </button>
-                    </span>
-                  </BTTooltip>
-                  <BTTooltip tooltip="Salvage selected item(s)">
-                    <span className="inline-flex">
-                      <button
-                        aria-label="Salvage selected item(s)"
-                        disabled={
-                          salvageableSelectedIds.length === 0 || isSalvaging
-                        }
-                        onClick={() => {
-                          void onBulkSalvage();
-                        }}
-                        className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
-                      >
-                        <img
-                          src="/client/ui/salvage.webp"
-                          alt="Salvage"
-                          className="h-[25px] w-auto"
-                        />
-                      </button>
-                    </span>
-                  </BTTooltip>
-                </div>
-                {(() => {
-                  const lastSelectedId = selectedIds[selectedIds.length - 1];
-                  const primaryItem = inventoryItems.find(
-                    (item) => item.objectId === lastSelectedId,
-                  );
-                  const canCraftOrRepair =
-                    !!primaryItem &&
-                    primaryItem.object_type >= 2 &&
-                    primaryItem.object_type <= 45;
-                  const footerButtons: {
-                    key: string;
-                    label: string;
-                    icon?: string;
-                    title: string;
-                    className: string;
-                    disabled: boolean;
-                    onClick: () => void;
-                  }[] = [
-                    {
-                      key: "use",
-                      label: "U",
-                      icon: "/client/ui/potion.webp",
-                      title: "Use item",
-                      className: "text-neutral-100",
-                      disabled:
-                        !primaryItem || isUsingItem || !primaryItem.chargeType,
-                      onClick: () => {
-                        if (primaryItem) void onUseItem(primaryItem);
-                      },
-                    },
-                    {
-                      key: "delve",
-                      label: "I",
-                      icon: "/client/ui/eye.webp",
-                      title: "Delve item",
-                      className: "text-neutral-100",
-                      disabled: !primaryItem || isDelvingItem,
-                      onClick: () => {
-                        if (primaryItem) void onDelveItem(primaryItem);
-                      },
-                    },
-                    {
-                      key: "repair",
-                      label: "R",
-                      icon: "/client/ui/hammer.webp",
-                      title: "Repair item",
-                      className: "text-neutral-100",
-                      disabled: isRepairingItem || !canCraftOrRepair,
-                      onClick: () => {
-                        if (primaryItem) void onRepairItem(primaryItem);
-                      },
-                    },
-                    {
-                      key: "craft",
-                      label: "C",
-                      icon: "/client/ui/gem.webp",
-                      title: "Self Craft",
-                      className: "text-neutral-100",
-                      disabled: isSelfCraftingItem || !canCraftOrRepair,
-                      onClick: () => {
-                        if (primaryItem) void onSelfCraftItem(primaryItem);
-                      },
-                    },
-                    {
-                      key: "drop",
-                      label: "D",
-                      icon: "/client/ui/drop.webp",
-                      title: "Drop select item(s)",
-                      className: "text-neutral-100",
-                      disabled:
-                        unlockedSelectedIds.length === 0 || isDroppingItem,
-                      onClick: () => {
-                        void onDropItem();
-                      },
-                    },
-                    {
-                      key: "destroy",
-                      label: "D",
-                      icon: "/client/ui/destroy.webp",
-                      title: "Destroy selected item(s)",
-                      className: "text-red-400",
-                      disabled:
-                        unlockedSelectedIds.length === 0 || isDestroyingItem,
-                      onClick: () => {
-                        void onDestroyItem();
-                      },
-                    },
-                    {
-                      key: "lock",
-                      label: "L",
-                      icon: "/client/ui/lock.webp",
-                      title:
-                        "Lock / unlock selected item(s). Locked items can't be sold, dropped, destroyed, traded, salvaged or moved into shared storage.",
-                      className: "text-neutral-100",
-                      disabled: selectedIds.length === 0 || isTogglingLock,
-                      onClick: () => {
-                        void onToggleLock();
-                      },
-                    },
-                  ];
-                  return footerButtons.map((button) => (
-                    <BTTooltip key={button.key} tooltip={button.title}>
+              {showActionBar && (
+                <div
+                  className={`relative z-39 mb-[-20px] mt-[12px] flex translate-y-[-7px] items-center justify-end gap-[4px] pr-[16px] ${
+                    selectedIds.length > 0 || salvagingIds.length > 0
+                      ? ""
+                      : "invisible"
+                  }`}
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  <div className="absolute left-[-14px] flex items-center gap-[4px]">
+                    <BTTooltip tooltip="Sell selected item(s)">
                       <span className="inline-flex">
                         <button
-                          disabled={button.disabled}
-                          onClick={button.onClick}
-                          className={`flex h-[26px] w-[26px] items-center justify-center rounded text-sm font-semibold hover:bg-neutral-800 disabled:opacity-40 ${button.className}`}
+                          aria-label="Sell selected item(s)"
+                          disabled={
+                            unlockedSelectedIds.length === 0 ||
+                            isSellingItems ||
+                            !!sellError
+                          }
+                          onClick={() => {
+                            void onSellSelectedItems();
+                          }}
+                          className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
                         >
-                          {button.icon ? (
-                            <img
-                              src={button.icon}
-                              alt={button.title}
-                              className="h-[25px] w-auto"
-                            />
-                          ) : (
-                            button.label
-                          )}
+                          <img
+                            src="/client/ui/coins.webp"
+                            alt="Sell"
+                            className="h-[25px] w-auto"
+                          />
                         </button>
                       </span>
                     </BTTooltip>
-                  ));
-                })()}
-              </div>
+                    {salvagingIds.length > 0 ? (
+                      <BTTooltip tooltip="Cancel the salvage in progress">
+                        <span className="inline-flex">
+                          <button
+                            aria-label="Cancel the salvage in progress"
+                            disabled={isCancellingSalvage}
+                            onClick={() => {
+                              void onCancelSalvage();
+                            }}
+                            className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
+                          >
+                            <img
+                              src="/client/ui/cancel.webp"
+                              alt="Cancel salvage"
+                              className="h-[25px] w-auto"
+                            />
+                          </button>
+                        </span>
+                      </BTTooltip>
+                    ) : (
+                      <BTTooltip tooltip="Salvage selected item(s)">
+                        <span className="inline-flex">
+                          <button
+                            aria-label="Salvage selected item(s)"
+                            disabled={
+                              salvageableSelectedIds.length === 0 || isSalvaging
+                            }
+                            onClick={() => {
+                              void onBulkSalvage();
+                            }}
+                            className="flex h-[26px] w-[26px] items-center justify-center rounded hover:bg-neutral-800 disabled:opacity-40"
+                          >
+                            <img
+                              src="/client/ui/salvage.webp"
+                              alt="Salvage"
+                              className="h-[25px] w-auto"
+                            />
+                          </button>
+                        </span>
+                      </BTTooltip>
+                    )}
+                  </div>
+                  {(() => {
+                    const lastSelectedId = selectedIds[selectedIds.length - 1];
+                    const primaryItem = inventoryItems.find(
+                      (item) => item.objectId === lastSelectedId,
+                    );
+                    const canCraftOrRepair =
+                      !!primaryItem &&
+                      primaryItem.object_type >= 2 &&
+                      primaryItem.object_type <= 45;
+                    const footerButtons: {
+                      key: string;
+                      label: string;
+                      icon?: string;
+                      title: string;
+                      className: string;
+                      disabled: boolean;
+                      onClick: () => void;
+                    }[] = [
+                      {
+                        key: "use",
+                        label: "U",
+                        icon: "/client/ui/potion.webp",
+                        title: "Use item",
+                        className: "text-neutral-100",
+                        disabled:
+                          !primaryItem ||
+                          isUsingItem ||
+                          !primaryItem.chargeType,
+                        onClick: () => {
+                          if (primaryItem) void onUseItem(primaryItem);
+                        },
+                      },
+                      {
+                        key: "delve",
+                        label: "I",
+                        icon: "/client/ui/eye.webp",
+                        title: "Delve item",
+                        className: "text-neutral-100",
+                        disabled: !primaryItem || isDelvingItem,
+                        onClick: () => {
+                          if (primaryItem) void onDelveItem(primaryItem);
+                        },
+                      },
+                      {
+                        key: "repair",
+                        label: "R",
+                        icon: "/client/ui/hammer.webp",
+                        title: "Repair item",
+                        className: "text-neutral-100",
+                        disabled: isRepairingItem || !canCraftOrRepair,
+                        onClick: () => {
+                          if (primaryItem) void onRepairItem(primaryItem);
+                        },
+                      },
+                      {
+                        key: "craft",
+                        label: "C",
+                        icon: "/client/ui/gem.webp",
+                        title: "Self Craft",
+                        className: "text-neutral-100",
+                        disabled: isSelfCraftingItem || !canCraftOrRepair,
+                        onClick: () => {
+                          if (primaryItem) void onSelfCraftItem(primaryItem);
+                        },
+                      },
+                      {
+                        key: "drop",
+                        label: "D",
+                        icon: "/client/ui/drop.webp",
+                        title: "Drop select item(s)",
+                        className: "text-neutral-100",
+                        disabled:
+                          unlockedSelectedIds.length === 0 || isDroppingItem,
+                        onClick: () => {
+                          void onDropItem();
+                        },
+                      },
+                      {
+                        key: "destroy",
+                        label: "D",
+                        icon: "/client/ui/destroy.webp",
+                        title: "Destroy selected item(s)",
+                        className: "text-red-400",
+                        disabled:
+                          unlockedSelectedIds.length === 0 || isDestroyingItem,
+                        onClick: () => {
+                          void onDestroyItem();
+                        },
+                      },
+                      {
+                        key: "lock",
+                        label: "L",
+                        icon: "/client/ui/lock.webp",
+                        title:
+                          "Lock / unlock selected item(s). Locked items can't be sold, dropped, destroyed, traded, salvaged or moved into shared storage.",
+                        className: "text-neutral-100",
+                        disabled: selectedIds.length === 0 || isTogglingLock,
+                        onClick: () => {
+                          void onToggleLock();
+                        },
+                      },
+                    ];
+                    return footerButtons.map((button) => (
+                      <BTTooltip key={button.key} tooltip={button.title}>
+                        <span className="inline-flex">
+                          <button
+                            disabled={button.disabled}
+                            onClick={button.onClick}
+                            className={`flex h-[26px] w-[26px] items-center justify-center rounded text-sm font-semibold hover:bg-neutral-800 disabled:opacity-40 ${button.className}`}
+                          >
+                            {button.icon ? (
+                              <img
+                                src={button.icon}
+                                alt={button.title}
+                                className="h-[25px] w-auto"
+                              />
+                            ) : (
+                              button.label
+                            )}
+                          </button>
+                        </span>
+                      </BTTooltip>
+                    ));
+                  })()}
+                </div>
+              )}
 
               <div
                 className="absolute right-[-13px] bottom-20 z-30 flex flex-col gap-[18px]"
@@ -2840,7 +3107,7 @@ function InventoryWindow() {
                       }
                     >
                       <div
-                        className="relative h-[22px] w-[20px] cursor-pointer select-none transition-transform hover:scale-110"
+                        className="relative h-[22px] w-[20px] cursor-pointer select-none transition-[filter] hover:brightness-125"
                         onClick={() => handleBagClick(bag)}
                         onDoubleClick={() => handleBagDoubleClick(bag)}
                         onMouseEnter={() => handleBagDragEnter(bag)}
@@ -3069,7 +3336,11 @@ function InventoryWindow() {
                     action row) with invisible spacers, so the vault list keeps a
                     fixed height and its S:X sits at the same spot as the
                     inventory's, regardless of whether a selection exists. */}
-                <div className="relative z-39 mt-auto flex translate-y-[7px] items-center justify-end gap-2 pt-1">
+                <div
+                  className={`relative z-39 mt-auto flex translate-y-[7px] items-center justify-end gap-2 pt-1 ${
+                    showActionBar ? "" : "mb-[-14px]"
+                  }`}
+                >
                   <div className="absolute inset-y-0 left-[34px] flex items-center gap-0.5 text-sm text-neutral-300">
                     {vaultSelectedIds.length > 0 && (
                       <span className="whitespace-nowrap">
@@ -3137,12 +3408,17 @@ function InventoryWindow() {
                   )}
                 </div>
 
-                <div
-                  className="invisible mb-[-20px] mt-[14px] flex items-center justify-end gap-[10px]"
-                  aria-hidden="true"
-                >
-                  <div className="h-[26px] w-[26px]" />
-                </div>
+                {/* Mirrors the inventory column's action row so both lists keep
+                    their bottoms aligned. With that row gone the row above
+                    absorbs the difference through its own negative margin. */}
+                {showActionBar && (
+                  <div
+                    className="invisible mb-[-20px] mt-[14px] flex items-center justify-end gap-[10px]"
+                    aria-hidden="true"
+                  >
+                    <div className="h-[26px] w-[26px]" />
+                  </div>
+                )}
               </div>
             )}
 
@@ -3441,15 +3717,30 @@ function InventoryWindow() {
         (() => {
           return createPortal(
             <div
-              className="fixed z-[9999] min-w-[260px] rounded-md border border-neutral-700 bg-neutral-950/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-neutral-100"
+              className={`fixed z-[9999] rounded-md border border-neutral-700 bg-neutral-950/95 shadow-[0_8px_20px_rgba(0,0,0,0.45)] p-1 text-neutral-100 ${
+                showActionsInMenu ? "max-w-[302px]" : "min-w-[260px]"
+              }`}
               style={{
                 left: contextMenuPosition.left,
                 top: contextMenuPosition.top,
               }}
               onClick={(event) => event.stopPropagation()}
-              onContextMenu={(event) => event.preventDefault()}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                closeMenus();
+              }}
             >
-              {renderSelectionActions(true)}
+              {showActionsInMenu ? (
+                renderFullActions(contextMenu.item)
+              ) : (
+                <>
+                  {renderSelectionActions(true)}
+
+                  <div className="my-1 border-t border-neutral-700"></div>
+                  {renderCompactInventoryAction()}
+                </>
+              )}
             </div>,
             document.body,
           );

@@ -8,16 +8,31 @@ import {
   filterClientManifest,
   filterDeleteManifest,
   HttpsClientFileSource,
+  type ClientFileManifestEntry,
   type ClientPatchProgress,
   type ClientPatchResult,
+  type DeleteManifest,
 } from "./client-patcher.ts";
-import { LiveClientUpdater, type LiveClientStatus } from "./live-client.ts";
+import {
+  LiveClientUpdater,
+  type LiveClientStatus,
+  type LiveClientUpdatePlan,
+  type LiveClientVerificationProgress,
+} from "./live-client.ts";
+import { patchCustomUiRegions } from "./regions-dat-patcher.ts";
 import type { ConfigStore } from "./config.ts";
 import { resolveLinuxGameRunner } from "./platform-runtime.ts";
 import type { Environment, Platform, ProcessAdapter } from "./types.ts";
 import type { SpawnOptions } from "node:child_process";
 
 const DEVELOPMENT_BRIDGE_PATH = "btui_game_bridge.dll";
+
+function hasDevelopmentBridgeOverride(environment?: Environment): boolean {
+  return Boolean(
+    environment?.BTUI_CEF_DEV_RUNTIME?.trim() ||
+      environment?.BTUI_CEF_DEV_BRIDGE?.trim(),
+  );
+}
 
 function withoutDevelopmentBridge<T extends { path: string }>(
   entries: T[],
@@ -29,11 +44,38 @@ function withoutDevelopmentBridge<T extends { path: string }>(
 
 export type ClientOperationProgress =
   | { event: "install-status"; status: "installing" | "launching" | "complete" }
+  | ({ event: "verification" } & LiveClientVerificationProgress)
   | ClientPatchProgress;
+
+export type ClientUpdateMode = "installing" | "repairing" | "entering-realm";
+
+export type ClientUpdateResult =
+  | ClientPatchResult
+  | {
+      status: "live-repair-required";
+      missingFiles: number;
+      presentFiles: number;
+      totalFiles: number;
+    };
+
+type PreparedClientUpdate = {
+  patchManifest: ClientFileManifestEntry[];
+  deleteManifest: DeleteManifest;
+  livePlan: LiveClientUpdatePlan;
+};
+
+type CachedClientUpdate = PreparedClientUpdate & {
+  gamePath: string;
+  disableMapPatching: boolean;
+};
 
 export class ClientOperations {
   private readonly patcher: ClientPatcher;
   private readonly liveUpdater: LiveClientUpdater;
+  private readonly hashFile: (file: string) => Promise<string>;
+  private preparedLiveRepair: CachedClientUpdate | undefined;
+  private completedLiveRepair: CachedClientUpdate | undefined;
+  private operationQueue: Promise<void> = Promise.resolve();
   private readonly options: {
     config: ConfigStore;
     bootstrap: ClientBootstrapInstaller;
@@ -41,6 +83,7 @@ export class ClientOperations {
     patchBaseUrl?: string;
     fetch?: typeof globalThis.fetch;
     patcher?: ClientPatcher;
+    hashFile?: (file: string) => Promise<string>;
     bootstrapRetryDelayMs?: number;
     platform?: Platform;
     environment?: Environment;
@@ -53,15 +96,17 @@ export class ClientOperations {
     patchBaseUrl?: string;
     fetch?: typeof globalThis.fetch;
     patcher?: ClientPatcher;
+    hashFile?: (file: string) => Promise<string>;
     bootstrapRetryDelayMs?: number;
     platform?: Platform;
     environment?: Environment;
   }) {
     this.options = options;
+    this.hashFile = options.hashFile ?? blake3File;
     this.patcher =
       options.patcher ??
       new ClientPatcher({
-        hashFile: blake3File,
+        hashFile: this.hashFile,
         source: new HttpsClientFileSource(
           options.patchBaseUrl ?? "https://client.blackthorn-daoc.com/",
           options.fetch,
@@ -70,7 +115,25 @@ export class ClientOperations {
     this.liveUpdater = new LiveClientUpdater(options.fetch);
   }
 
+  private withOperationLock<T>(operation: () => Promise<T>): Promise<T> {
+    const previous = this.operationQueue;
+    let release!: () => void;
+    this.operationQueue = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return previous.then(operation).finally(release);
+  }
+
   async installGame(
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: ClientOperationProgress) => void;
+    } = {},
+  ): Promise<{ installed: boolean; processId?: number }> {
+    return this.withOperationLock(() => this.installGameLocked(options));
+  }
+
+  private async installGameLocked(
     options: {
       signal?: AbortSignal;
       onProgress?: (progress: ClientOperationProgress) => void;
@@ -103,6 +166,15 @@ export class ClientOperations {
       onProgress?: (progress: ClientOperationProgress) => void;
     } = {},
   ): Promise<{ processId?: number }> {
+    return this.withOperationLock(() => this.patchClientLocked(options));
+  }
+
+  private async patchClientLocked(
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: ClientOperationProgress) => void;
+    } = {},
+  ): Promise<{ processId?: number }> {
     options.signal?.throwIfAborted();
     const { gamePath, disableMapPatching } = await this.clientSettings();
     await this.options.bootstrap.ensure(gamePath, options.signal, {
@@ -123,23 +195,192 @@ export class ClientOperations {
     options: {
       signal?: AbortSignal;
       onProgress?: (progress: ClientOperationProgress) => void;
+      mode?: ClientUpdateMode;
     } = {},
-  ): Promise<ClientPatchResult> {
+  ): Promise<ClientUpdateResult> {
+    return this.withOperationLock(() => this.clientUpdateLocked(options));
+  }
+
+  private async clientUpdateLocked(
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: ClientOperationProgress) => void;
+      mode?: ClientUpdateMode;
+    } = {},
+  ): Promise<ClientUpdateResult> {
     options.signal?.throwIfAborted();
     const { gamePath, disableMapPatching } = await this.clientSettings();
+    const mode = options.mode ?? "installing";
+    options.onProgress?.({ event: "stage", stage: "Installing" });
+
+    let prepared: PreparedClientUpdate;
+    let skipLiveClientUpdate = false;
+    if (mode === "repairing") {
+      const cached = this.preparedLiveRepair;
+      if (
+        cached &&
+        cached.gamePath === gamePath &&
+        cached.disableMapPatching === disableMapPatching
+      ) {
+        prepared = cached;
+      } else {
+        // The preflight is an optimization, not a prerequisite. It can be
+        // missing after a launcher restart, a renderer reload, or a config
+        // change between the check and the repair click. Rebuild the plan so
+        // Repair Game Files remains a complete, user-triggered operation.
+        this.preparedLiveRepair = undefined;
+        this.completedLiveRepair = undefined;
+        prepared = await this.prepareClientUpdate({
+          gamePath,
+          disableMapPatching,
+          signal: options.signal,
+          onProgress: (progress) =>
+            options.onProgress?.({ event: "verification", ...progress }),
+        });
+      }
+    } else if (mode === "entering-realm") {
+      const cached = this.completedLiveRepair;
+      if (
+        cached &&
+        cached.gamePath === gamePath &&
+        cached.disableMapPatching === disableMapPatching
+      ) {
+        // A successful live-only repair already has an authoritative live
+        // plan. Reuse it for launch so Enter the Realm does not immediately
+        // verify the same live files a second time. Blackthorn patching still
+        // uses the manifests captured by that preflight.
+        prepared = cached;
+        skipLiveClientUpdate = true;
+      } else {
+        this.completedLiveRepair = undefined;
+        this.preparedLiveRepair = undefined;
+        prepared = await this.prepareClientUpdate({
+          gamePath,
+          disableMapPatching,
+          signal: options.signal,
+          onProgress: (progress) =>
+            options.onProgress?.({ event: "verification", ...progress }),
+        });
+      }
+    } else {
+      this.preparedLiveRepair = undefined;
+      this.completedLiveRepair = undefined;
+      prepared = await this.prepareClientUpdate({
+        gamePath,
+        disableMapPatching,
+        signal: options.signal,
+        onProgress: (progress) =>
+          options.onProgress?.({ event: "verification", ...progress }),
+      });
+    }
+
+    const { patchManifest, deleteManifest, livePlan } = prepared;
+    if (
+      mode === "entering-realm" &&
+      !skipLiveClientUpdate &&
+      livePlan.downloads.length > 0
+    ) {
+      return {
+        status: "live-repair-required",
+        missingFiles: livePlan.downloads.length,
+        presentFiles: livePlan.presentFiles,
+        totalFiles: livePlan.totalFiles,
+      };
+    }
+    if (!skipLiveClientUpdate) {
+      await this.liveUpdater.update(livePlan, {
+        gamePath,
+        signal: options.signal,
+        onProgress: options.onProgress,
+      });
+    }
+
+    const patchCustomUi = async () => {
+      if (mode === "repairing") return;
+      const result = await patchCustomUiRegions(gamePath, options.signal);
+      if (result.changed.length > 0) {
+        console.info("[ClientPatcher] patched custom UI regions.dat files", {
+          files: result.changed,
+        });
+      }
+    };
+
+    // Repair Game Files is deliberately live-client-only. The preflight plan
+    // already excludes Blackthorn-owned paths and delete.json paths from its
+    // live download list. Do not apply delete.json or invoke the Blackthorn
+    // patcher here; both belong to the normal launch/update path.
+    if (mode === "repairing") {
+      this.preparedLiveRepair = undefined;
+      this.completedLiveRepair = {
+        ...prepared,
+        gamePath,
+        disableMapPatching,
+      };
+      return {
+        downloaded: [],
+        unchanged: [],
+        deleted: [],
+        cacheHits: 0,
+        filesHashed: 0,
+      };
+    }
+
+    if (
+      livePlan.blackthornMissingFiles === 0 &&
+      livePlan.deletePendingFiles === 0
+    ) {
+      if (skipLiveClientUpdate) this.completedLiveRepair = undefined;
+      await patchCustomUi();
+      return {
+        downloaded: [],
+        unchanged: [],
+        deleted: [],
+        cacheHits: 0,
+        filesHashed: 0,
+      };
+    }
+    // delete.json is read during preflight, but it is only applied once the
+    // live files have passed (or have been repaired) and an actual patch is
+    // about to start.
+    await applyDeleteManifest(gamePath, deleteManifest, {
+      disableMapPatching,
+    });
+    options.onProgress?.({ event: "stage", stage: "Patching" });
+    const result = await this.patcher.update({
+      gamePath,
+      manifest: patchManifest,
+      deleteManifest,
+      disableMapPatching,
+      signal: options.signal,
+      onProgress: (progress) => options.onProgress?.(progress),
+    });
+    if (skipLiveClientUpdate) this.completedLiveRepair = undefined;
+    await patchCustomUi();
+    return result;
+  }
+
+  private async prepareClientUpdate(options: {
+    gamePath: string;
+    disableMapPatching: boolean;
+    signal?: AbortSignal;
+    onProgress?: (progress: LiveClientVerificationProgress) => void;
+  }): Promise<PreparedClientUpdate> {
     const manifests = await fetchClientPatchManifests({
       baseUrl:
         this.options.patchBaseUrl ?? "https://client.blackthorn-daoc.com/",
       fetch: this.options.fetch,
       signal: options.signal,
     });
-    const developmentBridgeActive = Boolean(
-      this.options.environment?.BTUI_CEF_DEV_RUNTIME?.trim(),
+    const developmentBridgeActive = hasDevelopmentBridgeOverride(
+      this.options.environment,
     );
     const clientManifest = filterClientManifest(
       manifests.client,
-      disableMapPatching,
+      options.disableMapPatching,
     );
+    const patchManifest = developmentBridgeActive
+      ? withoutDevelopmentBridge(clientManifest)
+      : clientManifest;
     const baseDeleteManifest = developmentBridgeActive
       ? {
           ...manifests.delete,
@@ -150,74 +391,67 @@ export class ClientOperations {
       : manifests.delete;
     const deleteManifest = filterDeleteManifest(
       baseDeleteManifest,
-      disableMapPatching,
+      options.disableMapPatching,
     );
-    await applyDeleteManifest(gamePath, deleteManifest, {
-      disableMapPatching,
-    });
-    options.onProgress?.({ event: "stage", stage: "Installing" });
     const livePlan = await this.liveUpdater.prepare({
-      gamePath,
-      blackthornManifest: clientManifest,
+      gamePath: options.gamePath,
+      blackthornManifest: patchManifest,
       deleteManifest,
-      disableMapPatching,
+      disableMapPatching: options.disableMapPatching,
       signal: options.signal,
-    });
-    await this.liveUpdater.update(livePlan, {
-      gamePath,
-      signal: options.signal,
+      blackthornHashFile: this.hashFile,
       onProgress: options.onProgress,
     });
-    options.onProgress?.({ event: "stage", stage: "Patching" });
-    return this.patcher.update({
-      gamePath,
-      manifest: developmentBridgeActive
-        ? withoutDevelopmentBridge(clientManifest)
-        : clientManifest,
-      deleteManifest,
-      disableMapPatching,
-      signal: options.signal,
-      onProgress: (progress) => options.onProgress?.(progress),
-    });
+    return { patchManifest, deleteManifest, livePlan };
   }
 
   async checkLiveClient(
-    options: { signal?: AbortSignal } = {},
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: LiveClientVerificationProgress) => void;
+    } = {},
+  ): Promise<LiveClientStatus> {
+    return this.withOperationLock(() => this.checkLiveClientLocked(options));
+  }
+
+  private async checkLiveClientLocked(
+    options: {
+      signal?: AbortSignal;
+      onProgress?: (progress: LiveClientVerificationProgress) => void;
+    } = {},
   ): Promise<LiveClientStatus> {
     const { gamePath, disableMapPatching } = await this.clientSettings();
-    const manifests = await fetchClientPatchManifests({
-      baseUrl:
-        this.options.patchBaseUrl ?? "https://client.blackthorn-daoc.com/",
-      fetch: this.options.fetch,
-      signal: options.signal,
-    });
-    const baseDeleteManifest =
-      this.options.environment?.BTUI_CEF_DEV_RUNTIME?.trim()
-        ? {
-            ...manifests.delete,
-            files: manifests.delete.files.filter(
-              (file) => file.toLowerCase() !== DEVELOPMENT_BRIDGE_PATH,
-            ),
-          }
-        : manifests.delete;
-    const clientManifest = filterClientManifest(
-      manifests.client,
-      disableMapPatching,
-    );
-    const deleteManifest = filterDeleteManifest(
-      baseDeleteManifest,
-      disableMapPatching,
-    );
-    await applyDeleteManifest(gamePath, deleteManifest, {
-      disableMapPatching,
-    });
-    return this.liveUpdater.status({
+    this.preparedLiveRepair = undefined;
+    this.completedLiveRepair = undefined;
+    const prepared = await this.prepareClientUpdate({
       gamePath,
-      blackthornManifest: clientManifest,
-      deleteManifest,
       disableMapPatching,
       signal: options.signal,
+      onProgress: options.onProgress,
     });
+    const { livePlan } = prepared;
+    this.preparedLiveRepair = {
+      gamePath,
+      disableMapPatching,
+      patchManifest: prepared.patchManifest,
+      deleteManifest: prepared.deleteManifest,
+      livePlan,
+    };
+    const needsLiveRepair = livePlan.downloads.length > 0;
+    const needsInstall = needsLiveRepair;
+    const needsPatching =
+      livePlan.blackthornMissingFiles > 0 || livePlan.deletePendingFiles > 0;
+    return {
+      needsInstall,
+      needsLiveRepair,
+      needsPatching,
+      missingFiles: livePlan.downloads.length,
+      blackthornMissingFiles: livePlan.blackthornMissingFiles,
+      deletePendingFiles: livePlan.deletePendingFiles,
+      presentFiles: livePlan.presentFiles,
+      totalFiles: livePlan.totalFiles,
+      cachedFiles: Object.keys(livePlan.newCache).length,
+    };
   }
 
   private async clientSettings(): Promise<{
@@ -227,6 +461,14 @@ export class ClientOperations {
     const config = await this.options.config.load();
     const gamePath = config.gamePath.trim();
     if (!gamePath) throw new Error("Game path is empty.");
+    if (
+      (this.options.platform ?? process.platform) === "win32" &&
+      !path.win32.isAbsolute(gamePath)
+    ) {
+      throw new Error(
+        "The configured game path is not an absolute Windows folder path. Re-select the game folder in Launcher Settings.",
+      );
+    }
     return {
       gamePath,
       disableMapPatching: config.uiOptions.disableMapPatching,

@@ -6,6 +6,7 @@ import regionData from "../../data/region_data.json";
 
 import "react-toastify/dist/ReactToastify.css";
 import { hideCurrentBTUIWindow } from "../runtime/windowControl";
+import { isCompanionWindow } from "../../http/http";
 import { useQuery } from "@tanstack/react-query";
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { useGetQuests } from "../../hooks/useGetQuests";
@@ -589,7 +590,10 @@ function Map() {
     setSelectedQuestId,
     questMapMarkers,
     heatmapMarkers,
+    heatmapQuests,
     heatmapQuestIds,
+    hoveredHeatmapQuestId,
+    previewQuestHeatmap,
     toggleQuestHeatmap,
     clearQuestHeatmaps,
     selectedMarker,
@@ -607,6 +611,7 @@ function Map() {
     playerInfo,
     playerMarker,
     realmXZones,
+    currentMapZoneId: currentMap?.ZoneID,
     setOverrideMapZone,
   });
 
@@ -1183,7 +1188,9 @@ function Map() {
 
           <div className="flex w-full items-start justify-start gap-2 ysabeau">
             <div
-              className="relative border border-[#4a4540]/45"
+              className={`relative ${
+                isCompanionWindow ? "" : "border border-[#4a4540]/45"
+              }`}
               style={{ width: `${mapSize}px` }}
             >
               <Suspense fallback={null}>
@@ -1314,6 +1321,8 @@ function Map() {
                           showKeepNames={showKeepNames}
                           showDungeonNames={showDungeonNames}
                           heatmapMarkers={heatmapMarkers}
+                          heatmapQuests={heatmapQuests}
+                          hoveredHeatmapQuestId={hoveredHeatmapQuestId}
                           focusedMarkerId={focusedMarkerId}
                           connectedZones={connectedZones}
                           highlightedNamedPolygonIds={
@@ -1366,6 +1375,7 @@ function Map() {
                         npcName={npcQuestMarker?.name || "Quests"}
                         quests={npcOfferedQuests}
                         onSelectQuest={onSelectQuest}
+                        onPreviewQuestHeatmap={previewQuestHeatmap}
                         onClickBack={closeNpcQuestList}
                       />
                     </Suspense>
@@ -1390,6 +1400,7 @@ function Map() {
                           questCategories={questCategories}
                           selectedQuestId={selectedQuestId}
                           onSelectQuest={onSelectQuestFromPanel}
+                          onPreviewQuestHeatmap={previewQuestHeatmap}
                           heatmapQuestIds={heatmapQuestIds}
                           onToggleQuestHeatmap={toggleQuestHeatmap}
                           onClearQuestHeatmaps={clearQuestHeatmaps}

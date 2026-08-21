@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:http";
-import { access } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -17,11 +19,13 @@ const executablePath =
     : undefined;
 if (executablePath) await access(executablePath);
 else
-  await access(path.join(projectRoot, "dist-electron", "main.js")).catch(() => {
-    throw new Error(
-      "Electron output is missing. Run `npm run electron:build` before the smoke test.",
-    );
-  });
+  await access(path.join(projectRoot, "dist-electron", "main.cjs")).catch(
+    () => {
+      throw new Error(
+        "Electron output is missing. Run `npm run electron:build` before the smoke test.",
+      );
+    },
+  );
 
 const fixture = `<!doctype html>
 <html><head><meta charset="utf-8"><title>Blackthorn smoke fixture</title></head>
@@ -42,6 +46,73 @@ await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const address = server.address();
 assert(address && typeof address === "object");
 const rendererUrl = `http://127.0.0.1:${address.port}/`;
+const smokeEnvironment = { ...process.env };
+delete smokeEnvironment.ELECTRON_RUN_AS_NODE;
+
+const electronPackage = JSON.parse(
+  await readFile(
+    path.join(projectRoot, "node_modules", "electron", "package.json"),
+    "utf8",
+  ),
+);
+const electronMajor = Number(String(electronPackage.version).split(".")[0]);
+
+async function runLegacyElectronStartupSmoke() {
+  const electronExecutable =
+    executablePath ?? String(createRequire(import.meta.url)("electron"));
+  const child = spawn(electronExecutable, executablePath ? [] : [projectRoot], {
+    cwd: projectRoot,
+    env: {
+      ...smokeEnvironment,
+      ELECTRON_RENDERER_URL: rendererUrl,
+      BLACKTHORN_SMOKE_TEST: "1",
+      BTUI_CEF_MODE: "0",
+      NODE_ENV: "test",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let output = "";
+  child.stdout.on("data", (value) => {
+    output += String(value);
+  });
+  child.stderr.on("data", (value) => {
+    output += String(value);
+  });
+
+  const result = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => resolve({ running: true }), 5_000);
+    child.once("error", (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    child.once("exit", (code, signal) => {
+      clearTimeout(timer);
+      resolve({ running: false, code, signal });
+    });
+  });
+  if (!result.running) {
+    throw new Error(
+      `Electron 22 exited during startup (code=${result.code}, signal=${result.signal}).\n${output}`,
+    );
+  }
+  if (process.platform === "win32")
+    spawnSync("taskkill.exe", ["/PID", String(child.pid), "/T", "/F"]);
+  else child.kill();
+}
+
+// Playwright's Electron bridge injects --remote-debugging-port=0, which is
+// rejected by Electron 22 before the application entrypoint is evaluated.
+// Keep a direct process smoke for the Windows 8.1-compatible runtime and use
+// the richer renderer/IPC smoke below for newer Electron versions.
+if (electronMajor < 25) {
+  try {
+    await runLegacyElectronStartupSmoke();
+    console.log("Electron 22 startup smoke test passed");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+  process.exit(0);
+}
 
 let application;
 try {
@@ -50,7 +121,7 @@ try {
     args: executablePath ? [] : [projectRoot],
     cwd: projectRoot,
     env: {
-      ...process.env,
+      ...smokeEnvironment,
       ELECTRON_RENDERER_URL: rendererUrl,
       BLACKTHORN_SMOKE_TEST: "1",
       NODE_ENV: "test",

@@ -2,22 +2,72 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { replaceBTStoreState } from "../hooks/useBTStore";
 import {
-  DEFAULT_FLOATING_UI_POSITION,
+  DEFAULT_FLOATING_UI_STAGGER_MS,
+  FLOATING_UI_SIZE,
+  getDefaultFloatingUiPosition,
   normalizeFloatingUiPosition,
   readFloatingUiPosition,
+  readFloatingUiStaggerMs,
   writeFloatingUiPosition,
 } from "./settings";
+
+// jsdom reports a screen 0 pixels across, which is the one case the default
+// cannot be centred on, so anything about centring has to say how big it is.
+function withScreenSize(width: number, height: number, run: () => void) {
+  const originals = (["width", "height"] as const).map(
+    (key) =>
+      [key, Object.getOwnPropertyDescriptor(window.screen, key)] as const,
+  );
+  Object.defineProperty(window.screen, "width", {
+    configurable: true,
+    value: width,
+  });
+  Object.defineProperty(window.screen, "height", {
+    configurable: true,
+    value: height,
+  });
+  try {
+    run();
+  } finally {
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(window.screen, key, descriptor);
+    }
+  }
+}
 
 describe("where the floating combat text is drawn", () => {
   beforeEach(() => {
     replaceBTStoreState({});
   });
 
-  // Nothing has been chosen until the player drags the box, and the default is
-  // where the manifest creates the surface — so the text is where it has always
-  // been rather than in a corner.
-  it("starts where the surface is created", () => {
-    expect(readFloatingUiPosition()).toEqual(DEFAULT_FLOATING_UI_POSITION);
+  it("does not add a default delay before combat text appears", () => {
+    expect(DEFAULT_FLOATING_UI_STAGGER_MS).toBe(0);
+    expect(readFloatingUiStaggerMs()).toBe(0);
+  });
+
+  // Nothing has been chosen until the player drags the box, and combat text
+  // belongs over the character — so a player who never opens the position
+  // editor gets it centred rather than off to one side.
+  it("starts centred on the screen", () => {
+    withScreenSize(1920, 1080, () => {
+      expect(getDefaultFloatingUiPosition()).toEqual({
+        x: (1920 - FLOATING_UI_SIZE.width) / 2,
+        y: (1080 - FLOATING_UI_SIZE.height) / 2,
+      });
+      expect(readFloatingUiPosition()).toEqual(getDefaultFloatingUiPosition());
+    });
+  });
+
+  // A screen too small to hold the box would centre it off the top left, where
+  // none of the text can be read.
+  it("keeps the box on screen when it is bigger than the screen", () => {
+    withScreenSize(
+      FLOATING_UI_SIZE.width - 200,
+      FLOATING_UI_SIZE.height - 100,
+      () => {
+        expect(getDefaultFloatingUiPosition()).toEqual({ x: 0, y: 0 });
+      },
+    );
   });
 
   it("carries a chosen position to the window that draws the text", () => {
@@ -50,9 +100,9 @@ describe("where the floating combat text is drawn", () => {
         x: 200,
         y: undefined as unknown as number,
       }),
-    ).toEqual({ x: 200, y: DEFAULT_FLOATING_UI_POSITION.y });
+    ).toEqual({ x: 200, y: getDefaultFloatingUiPosition().y });
     expect(normalizeFloatingUiPosition(null)).toEqual(
-      DEFAULT_FLOATING_UI_POSITION,
+      getDefaultFloatingUiPosition(),
     );
   });
 });

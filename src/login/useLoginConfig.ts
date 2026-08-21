@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { getVersion, invoke } from "../runtime";
-import { readTextFile, exists, mkdir } from "../runtime/fs";
+import { readTextFile, exists } from "../runtime/fs";
 import { open } from "../runtime/dialog";
 import { getCurrentWindow } from "../runtime";
 import {
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
   LogFilter,
+  resolveBtuiPresentationMode,
 } from "../models/config";
-import { isTauri } from "../http/http";
+import { isTauri, setLauncherBtuiPresentation } from "../http/http";
 import * as path from "../runtime/path";
 import {
   DEFAULT_FLOATING_UI_APPEARANCE,
@@ -19,7 +20,7 @@ import {
   writeFloatingUiPosition,
   writeFloatingUiStaggerMs,
 } from "../btui/floating-ui/settings";
-import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
+import { launcherConfigBaseDir } from "../storage";
 import { commitConfigChange, readLauncherConfigFile } from "../launcherConfig";
 import { useListen } from "../hooks/useListen";
 import { isLinuxLauncher } from "../platform";
@@ -34,7 +35,7 @@ const DEFAULT_CONFIG: Config = {
   loginOptions: { autoLogin: false },
   uiOptions: {
     disableMapPatching: false,
-    keepBtuiVisibleOnBlur: false,
+    btuiPresentation: { mode: "inGame" },
     btuiWindowMode: "companion",
     linuxGameLaunchMode: "auto",
     linuxGameLaunchModeConfigured: true,
@@ -49,6 +50,7 @@ const DEFAULT_CONFIG: Config = {
       playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
       monsterRange: 1200,
     },
+    clipboardPasteEnabled: true,
   },
   keyBindings: {},
 };
@@ -89,6 +91,7 @@ export function useLoginConfig() {
   const [executablePath, setExecutablePath] = useState<string>("notfound");
   const executableDirectory = useRef<string>("");
   const [pathError, setPathError] = useState<string>("");
+  const [configLoaded, setConfigLoaded] = useState(false);
   // The login window lives for the whole session while the BTUI windows write
   // config.json of their own, so a save carries this window's changes over the
   // file as it stands rather than writing its startup copy back wholesale.
@@ -121,6 +124,9 @@ export function useLoginConfig() {
     try {
       const latest = (await readLauncherConfigFile()) as Config;
       savedConfigRef.current = { ...latest };
+      setLauncherBtuiPresentation(
+        resolveBtuiPresentationMode(latest.uiOptions),
+      );
       setConfig((current) => ({
         ...current,
         ...latest,
@@ -137,7 +143,6 @@ export function useLoginConfig() {
       ...config,
       uiOptions: {
         ...config.uiOptions,
-        keepBtuiVisibleOnBlur: config.uiOptions?.keepBtuiVisibleOnBlur ?? false,
         btuiWindowMode: config.uiOptions?.btuiWindowMode ?? "companion",
         linuxGameLaunchMode: config.uiOptions?.linuxGameLaunchMode ?? "auto",
         linuxGameCustomCommand: config.uiOptions?.linuxGameCustomCommand ?? "",
@@ -155,6 +160,12 @@ export function useLoginConfig() {
     };
     setConfig(nextConfig);
     void saveConfig(nextConfig);
+  });
+
+  useListen("btui-presentation-active", (event) => {
+    const mode = event.payload?.mode;
+    if (mode === "inGame" || mode === "companion")
+      setLauncherBtuiPresentation(mode);
   });
 
   const getClientVersion = async (selectedPath: string) => {
@@ -192,6 +203,7 @@ export function useLoginConfig() {
       ...config,
       gamePath: normalizedPath,
     };
+    setLauncherBtuiPresentation(resolveBtuiPresentationMode(conf.uiOptions));
     setConfig(conf);
     await saveConfig(conf);
     await getClientVersion(normalizedPath);
@@ -202,6 +214,7 @@ export function useLoginConfig() {
 
   const initialize = async (): Promise<InitResult> => {
     if (!isTauri) {
+      setConfigLoaded(true);
       return {
         config: DEFAULT_CONFIG,
         hwid: "",
@@ -225,11 +238,6 @@ export function useLoginConfig() {
     );
     setExecutablePath(executableDirPath);
 
-    // Ensure data directory exists
-    if (!(await exists(`data`, { baseDir: launcherDataBaseDir() }))) {
-      await mkdir(`data`, { baseDir: launcherDataBaseDir() });
-    }
-
     // Check if config exists
     const doesExist = await exists("config.json", {
       baseDir: launcherConfigBaseDir(),
@@ -242,7 +250,6 @@ export function useLoginConfig() {
         loginOptions: { autoLogin: false },
         uiOptions: {
           disableMapPatching: false,
-          keepBtuiVisibleOnBlur: false,
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "auto",
           linuxGameLaunchModeConfigured: true,
@@ -257,6 +264,7 @@ export function useLoginConfig() {
             playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
             monsterRange: 1200,
           },
+          clipboardPasteEnabled: true,
         },
         keyBindings: {},
       });
@@ -283,7 +291,9 @@ export function useLoginConfig() {
     conf.uiOptions = {
       ...conf.uiOptions,
       disableMapPatching: conf.uiOptions?.disableMapPatching ?? false,
-      keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
+      btuiPresentation: {
+        mode: resolveBtuiPresentationMode(conf.uiOptions),
+      },
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: migrateLinuxLaunchMode
         ? "auto"
@@ -299,6 +309,7 @@ export function useLoginConfig() {
       floatingUiAppearance: normalizeFloatingUiAppearanceMap(
         conf.uiOptions?.floatingUiAppearance,
       ),
+      clipboardPasteEnabled: conf.uiOptions?.clipboardPasteEnabled ?? true,
       nameplateDistancePatch: {
         enabled: true,
         playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
@@ -307,7 +318,9 @@ export function useLoginConfig() {
         ),
       },
     };
-    // Parallelize: get client version and HWID in parallel
+    // Parallelize client version and HWID lookup. HWID is required for the
+    // launcher session; if WMI/PowerShell cannot provide it, initialization
+    // must fail visibly instead of allowing an unbound login.
     const [, hwid] = await Promise.all([
       getClientVersion(conf.gamePath),
       invoke<string>("get_hwid", {
@@ -323,7 +336,9 @@ export function useLoginConfig() {
       conf.keyBindings = {};
       conf.uiOptions = {
         disableMapPatching: false,
-        keepBtuiVisibleOnBlur: false,
+        btuiPresentation: {
+          mode: resolveBtuiPresentationMode(conf.uiOptions),
+        },
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "auto",
         linuxGameLaunchModeConfigured: true,
@@ -338,6 +353,7 @@ export function useLoginConfig() {
           playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
           monsterRange: 1200,
         },
+        clipboardPasteEnabled: true,
       };
       await saveConfig(conf);
     }
@@ -346,6 +362,7 @@ export function useLoginConfig() {
       await saveConfig(conf);
     }
 
+    setLauncherBtuiPresentation(resolveBtuiPresentationMode(conf.uiOptions));
     setConfig(conf);
     writeFloatingUiAppearanceSettings(conf.uiOptions.floatingUiAppearance);
     writeFloatingUiEnabled(conf.uiOptions.floatingUiEnabled ?? false);
@@ -354,6 +371,7 @@ export function useLoginConfig() {
     );
     writeFloatingUiPosition(conf.uiOptions.floatingUiPosition);
     await saveConfig(conf);
+    setConfigLoaded(true);
 
     return { config: conf, hwid, lastUsername };
   };
@@ -399,6 +417,7 @@ export function useLoginConfig() {
     executableDirectory,
     pathError,
     setPathError,
+    configLoaded,
     saveConfig,
     reloadConfig,
     openSetGamePath,

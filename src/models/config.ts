@@ -8,6 +8,10 @@ export type InventoryLayoutMode =
   | "singleColumn"
   | "tall";
 
+/** Where the item actions are offered: the button bar at the window's bottom,
+ *  the right-click context menu, or both. */
+export type InventoryShowActions = "buttonBar" | "contextMenu" | "both";
+
 export enum LogFilter {
   /// A level lower than all log levels.
   Off = "OFF",
@@ -38,6 +42,39 @@ export interface LoginOptions {
 
 export type BtuiMenuOrientation = "horizontal" | "vertical";
 
+export type BtuiPresentationMode = "inGame" | "companion";
+
+/**
+ * Resolve the presentation mode while reading configs written by older
+ * launcher builds. Those builds persisted `btuiWindowMode` but did not always
+ * write the newer `btuiPresentation` object. An absent/invalid new value must
+ * therefore fall back to the legacy mode instead of silently becoming
+ * in-game.
+ */
+export function resolveBtuiPresentationMode(options?: {
+  btuiPresentation?: { mode?: unknown } | null;
+  btuiWindowMode?: unknown;
+}): BtuiPresentationMode {
+  const explicitMode = options?.btuiPresentation?.mode;
+  if (explicitMode === "companion" || explicitMode === "inGame")
+    return explicitMode;
+  return options?.btuiWindowMode === "companion" ? "companion" : "inGame";
+}
+
+/** A monitor identity that can survive ordinary Windows display reordering.
+ * `id` is preferred while it remains valid; the descriptive fields provide a
+ * fallback after docking, driver updates, or a display topology rebuild. */
+export interface BtuiDisplayPreference {
+  id: number;
+  label?: string;
+  bounds: { x: number; y: number; width: number; height: number };
+}
+
+export interface BtuiPresentationOptions {
+  mode: BtuiPresentationMode;
+  display?: BtuiDisplayPreference;
+}
+
 /** Where a window is held when its size or layout changes: against a screen
  *  corner, or on the screen's horizontal centre. "none" is the default and
  *  leaves the window wherever it was dragged. */
@@ -53,6 +90,13 @@ export type StatusEffectsOrientation = "horizontal" | "vertical";
 
 export type StatusEffectsPolarity = "positive" | "negative";
 
+/** Which end of a row icons are added at, and so which side of the window the
+ *  ones it is showing sit against. */
+export type StatusEffectsFillX = "leftToRight" | "rightToLeft";
+
+/** The same for a column: which end of it fills first. */
+export type StatusEffectsFillY = "topToBottom" | "bottomToTop";
+
 /** How one of the two effect windows lays its icons out. Buffs and debuffs are
  *  separate windows in separate places on screen, so they are configured apart
  *  from each other. */
@@ -65,6 +109,10 @@ export interface StatusEffectsWindowOptions {
   maxRows?: number;
   /** Size multiplier for the whole window, 1 being its natural size. */
   scale?: number;
+  /** Which side of the window the icons grow from horizontally. */
+  fillX?: StatusEffectsFillX;
+  /** Which end of the window the icons grow from vertically. */
+  fillY?: StatusEffectsFillY;
   /** Draw the window's extent while the player is positioning it. */
   showBounds?: boolean;
 }
@@ -111,6 +159,19 @@ export interface InventoryWindowSettings {
   /** Compare a hovered item against the equipped one in its slot. */
   compareTooltips?: boolean;
   layout?: InventoryLayoutMode;
+  showActions?: InventoryShowActions;
+}
+
+/**
+ * Dimming windows while the player is running, so the game behind them stays
+ * readable. Opting in is per window; the opacity they dim to is one value for
+ * all of them, because it is a look rather than a per-window preference.
+ */
+export interface MovingOpacitySettings {
+  /** The opacity an opted-in window drops to while the player is moving. */
+  opacity?: number;
+  /** Which windows dim, keyed by `WindowType` name. */
+  windows?: Record<string, boolean>;
 }
 
 /**
@@ -130,6 +191,8 @@ export interface BtuiRendererOptions {
    *  here rather than beside the position because it is a preference the player
    *  sets, while the position it produces stays the native bridge's to own. */
   windowAnchors?: Record<string, WindowAnchor>;
+  /** Which windows fade while the player is moving, and how far. */
+  movingOpacity?: MovingOpacitySettings;
   /** Lay the BTUI menu icons out in a row (default) or a column. */
   btuiMenuOrientation?: BtuiMenuOrientation;
   /** Pixels of space between BTUI menu items. */
@@ -174,7 +237,9 @@ export interface UiOptions extends BtuiRendererOptions {
   iconVersion?: "old" | "new";
   /** Keep installer, repair, and patch operations from changing ui/maps. */
   disableMapPatching?: boolean;
-  keepBtuiVisibleOnBlur: boolean;
+  /** Whether BTUI is composited into DAoC or shown as desktop companion
+   * windows, plus the monitor those companion windows belong to. */
+  btuiPresentation?: BtuiPresentationOptions;
   btuiWindowMode: "companion" | "x11Overlay";
   linuxGameLaunchMode: "manual" | "auto";
   linuxGameLaunchModeConfigured?: boolean;
@@ -184,6 +249,8 @@ export interface UiOptions extends BtuiRendererOptions {
   linuxWinePrefixPrompted?: boolean;
   floatingUiPosition?: FloatingUiPosition;
   nameplateDistancePatch: NameplateDistancePatchOptions;
+  /** Allow the native bridge to paste clipboard text into DAoC chat. */
+  clipboardPasteEnabled: boolean;
 }
 
 export interface FloatingUiPosition {

@@ -2,7 +2,7 @@
 import { getCurrentWindow } from "../runtime";
 import { LogicalSize } from "../runtime/geometry";
 import { getVersion, invoke } from "../runtime";
-import { readTextFile, exists, mkdir, writeTextFile } from "../runtime/fs";
+import { readTextFile, exists, writeTextFile } from "../runtime/fs";
 import { open } from "../runtime/dialog";
 import * as path from "../runtime/path";
 import { isTauri } from "../http/http";
@@ -23,7 +23,7 @@ import {
 import { useListen } from "./useListen";
 import { useUpdater } from "./useUpdater";
 import { LoginState } from "../types/login";
-import { launcherConfigBaseDir, launcherDataBaseDir } from "../storage";
+import { launcherConfigBaseDir } from "../storage";
 
 interface UseLoginSetupParams {
   setState: React.Dispatch<React.SetStateAction<LoginState>>;
@@ -39,7 +39,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     loginOptions: { autoLogin: false },
     uiOptions: {
       disableMapPatching: false,
-      keepBtuiVisibleOnBlur: false,
+      btuiPresentation: { mode: "inGame" },
       btuiWindowMode: "companion",
       linuxGameLaunchMode: "manual",
       linuxGameCustomCommand: "",
@@ -49,6 +49,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
         monsterRange: 1200,
       },
+      clipboardPasteEnabled: true,
     },
     keyBindings: {},
   });
@@ -171,9 +172,6 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     setDetails({ username: last_username, password: "" });
     const appVersion = await getVersion();
     setVersion(appVersion);
-    if (!(await exists("data", { baseDir: launcherDataBaseDir() }))) {
-      await mkdir("data", { baseDir: launcherDataBaseDir() });
-    }
     const executableDirPath: string = await invoke("get_exe_path");
     console.debug("executable", executableDirPath);
     executableDirectory.current = executableDirPath.replace(
@@ -191,7 +189,6 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         loginOptions: { autoLogin: false },
         uiOptions: {
           disableMapPatching: false,
-          keepBtuiVisibleOnBlur: false,
           btuiWindowMode: "companion",
           linuxGameLaunchMode: "manual",
           linuxGameCustomCommand: "",
@@ -201,6 +198,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
             playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
             monsterRange: 1200,
           },
+          clipboardPasteEnabled: true,
         },
         keyBindings: {},
       });
@@ -214,13 +212,13 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     conf.uiOptions = {
       ...conf.uiOptions,
       disableMapPatching: conf.uiOptions?.disableMapPatching ?? false,
-      keepBtuiVisibleOnBlur: conf.uiOptions?.keepBtuiVisibleOnBlur ?? false,
       btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
       linuxGameCustomCommand: conf.uiOptions?.linuxGameCustomCommand ?? "",
       floatingUiAppearance: normalizeFloatingUiAppearanceMap(
         conf.uiOptions?.floatingUiAppearance,
       ),
+      clipboardPasteEnabled: conf.uiOptions?.clipboardPasteEnabled ?? true,
       nameplateDistancePatch: {
         enabled: true,
         playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
@@ -245,7 +243,6 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       conf.loginOptions = { autoLogin: false };
       conf.keyBindings = {};
       conf.uiOptions = {
-        keepBtuiVisibleOnBlur: false,
         btuiWindowMode: "companion",
         linuxGameLaunchMode: "manual",
         linuxGameCustomCommand: "",
@@ -255,6 +252,7 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
           playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
           monsterRange: 1200,
         },
+        clipboardPasteEnabled: true,
       };
       await saveConfig(conf);
     }

@@ -676,7 +676,51 @@ bool SharedSurface::PopInput(protocol::InputEvent& event)
     if (!has_action) selected = latest_move;
 
     event = header.input_events[selected % protocol::kInputQueueCapacity];
-    StoreRelease(header.input_read_sequence, has_action ? selected + 1U : write);
+
+    // Wheel input is additive. Delivering every native wheel message to CEF
+    // separately makes a fast scroll spend time replaying old deltas after
+    // the pointer has already moved on. Coalesce the pending wheel run while
+    // preserving the ordering of clicks and key events. Mouse moves between
+    // wheel messages are state and can be discarded here; the newest wheel
+    // position is the one CEF should use for the combined event.
+    std::uint32_t consumed = selected;
+    if (event.type == protocol::InputEventType::MouseWheel)
+    {
+        for (std::uint32_t sequence = selected + 1U;
+             sequence != write;
+             ++sequence)
+        {
+            const protocol::InputEvent& pending =
+                header.input_events[sequence % protocol::kInputQueueCapacity];
+            if (pending.type == protocol::InputEventType::MouseMove)
+            {
+                continue;
+            }
+            if (pending.type != protocol::InputEventType::MouseWheel)
+            {
+                break;
+            }
+            // A direction reversal is meaningful to scrolling and to custom
+            // wheel controls such as map zoom. Leave that event for the next
+            // pass instead of cancelling the two gestures into one delta.
+            if ((event.delta_y != 0 && pending.delta_x != 0) ||
+                (event.delta_x != 0 && pending.delta_y != 0) ||
+                (event.delta_y != 0 && pending.delta_y != 0 &&
+                    ((event.delta_y < 0) != (pending.delta_y < 0))) ||
+                (event.delta_x != 0 && pending.delta_x != 0 &&
+                    ((event.delta_x < 0) != (pending.delta_x < 0))))
+            {
+                break;
+            }
+            event.x = pending.x;
+            event.y = pending.y;
+            event.delta_x += pending.delta_x;
+            event.delta_y += pending.delta_y;
+            consumed = sequence;
+        }
+    }
+
+    StoreRelease(header.input_read_sequence, has_action ? consumed + 1U : write);
     return true;
 }
 

@@ -1,4 +1,12 @@
-import { useMemo, useState, useEffect, useRef, Fragment } from "react";
+import {
+  Fragment,
+  Suspense,
+  lazy,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { FaPlus, FaSyncAlt } from "react-icons/fa";
 import Tooltip from "rc-tooltip";
@@ -7,6 +15,7 @@ import {
   BTDataCardHeader,
   BTEmptyState,
   BTIconTextButton,
+  BTSelect,
   BTTabsN,
   BTText,
   BTTextButton,
@@ -108,7 +117,6 @@ import {
   buildClassDropdownOptions,
   ClassDropdown,
 } from "../craftorder/ClassDropdown";
-import { NewCraftOrderModal } from "../craftorder/NewCraftOrderModal";
 import {
   ALL_ARMOR_RECIPES,
   ALL_CRAFTED_ITEM_RECIPES,
@@ -129,6 +137,7 @@ import {
   gemCost,
   getArmorTypeOptionsForClass,
   getBestCraftRecipeForSelection,
+  getCraftPieceLevelForSlot,
   getCraftPieceSectionLabel,
   getCraftRecipeVariantMeta,
   getClassWeaponObjectTypes,
@@ -171,6 +180,9 @@ import spellcraftData from "../../data/crafting/craft_spellcraft.json";
 
 // A craft order takes at most 3 bids before the server locks it as "bids_full".
 const DEFAULT_MAX_ORDER_BIDS = 3;
+const NewCraftOrderModal = lazy(
+  () => import("../craftorder/NewCraftOrderModal"),
+);
 
 // Left column equipment slots
 const EQUIPMENT_SLOTS_LEFT = [
@@ -2207,6 +2219,42 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     return "";
   };
 
+  // The recipe the inline slot editor forges from — it decides the piece's
+  // model, stats and, through its item level, how much imbue the piece holds.
+  const craftSelectedRecipe = useMemo(
+    () =>
+      craftSlot !== null && craftArmorType > 0
+        ? getBestCraftRecipeForSelection(
+            craftArmorType,
+            craftRecipeVariantKey,
+            craftSlot,
+            templateLevel,
+            getRealmForClass(builderClassId),
+          )
+        : null,
+    [
+      craftSlot,
+      craftArmorType,
+      craftRecipeVariantKey,
+      templateLevel,
+      builderClassId,
+    ],
+  );
+
+  // Imbue capacity scales with item level, so a template below 50 forges lower
+  // level pieces that hold proportionally less. Falls back to the tier the
+  // template would forge for the slot when no type is picked yet.
+  const craftPieceLevel =
+    craftSelectedRecipe?.item?.level ??
+    (craftSlot !== null
+      ? getCraftPieceLevelForSlot(
+          craftSlot,
+          templateLevel,
+          getRealmForClass(builderClassId),
+          getDefaultArmorTypeForSlot(craftSlot, builderClassId),
+        )
+      : effectiveCraftLevel(templateLevel));
+
   // Auto-apply crafted item to slot whenever effects change
   useEffect(() => {
     if (suppressAutoApplyRef.current) {
@@ -2262,19 +2310,10 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     craftedItem.objectId = `crafted_${craftSlot}`;
     craftedItem.name = craftItemName;
     craftedItem.slot = craftSlot;
-    const selectedRecipe =
-      craftArmorType > 0
-        ? getBestCraftRecipeForSelection(
-            craftArmorType,
-            craftRecipeVariantKey,
-            craftSlot,
-            templateLevel,
-            getRealmForClass(builderClassId),
-          )
-        : null;
+    const selectedRecipe = craftSelectedRecipe;
     craftedItem.model =
       selectedRecipe?.item?.model ?? getDefaultSlotModel(craftSlot);
-    craftedItem.level = 51;
+    craftedItem.level = craftPieceLevel;
     // The player's chosen quality is a floor — it's bumped up (never down) if
     // the bonuses picked need more room than it holds. Only armor and weapons
     // are spellcrafted, so only their quality answers to imbue.
@@ -2286,7 +2325,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         )
       : 0;
     const requiredQuality =
-      effectImbue > 0 ? getMinCraftQuality(effectImbue, 51) : null;
+      effectImbue > 0 ? getMinCraftQuality(effectImbue, craftPieceLevel) : null;
     const effectiveQuality = Math.max(
       craftQuality,
       requiredQuality ?? craftQuality,
@@ -2335,7 +2374,8 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     craftItemName,
     craftEffects,
     craftArmorType,
-    craftRecipeVariantKey,
+    craftSelectedRecipe,
+    craftPieceLevel,
     craftProcType,
     craftProcValue,
     craftChargeType,
@@ -2344,8 +2384,6 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     craftSlot,
     selectedDollSlot,
     isEditingDropItem,
-    templateLevel,
-    builderClassId,
   ]);
 
   // Open craft state for a doll slot inline (no modal)
@@ -2543,12 +2581,11 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
     return totalImbueCost(costs);
   }, [craftEffects]);
 
-  // Imbue capacity for the inline slot editor's crafted item. Level is fixed
-  // at 51 (the only level this editor crafts at), but quality follows the
-  // player's selected craftQuality rather than always assuming 100%.
+  // Imbue capacity for the inline slot editor's crafted item — the level and
+  // quality of the piece actually in the slot, not an assumed level 51 / 100%.
   const craftImbueCapacity = useMemo(
-    () => maxImbue(51, craftQuality) + CRAFT_OVERCHARGE_MAX,
-    [craftQuality],
+    () => maxImbue(craftPieceLevel, craftQuality) + CRAFT_OVERCHARGE_MAX,
+    [craftPieceLevel, craftQuality],
   );
 
   // Per-effect contribution display follows the same weighting as total imbue:
@@ -2820,10 +2857,22 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   };
 
   // ── Auto Spellcraft clear slots ─────────────────────────────────────────
+  // Only the spellcraft comes off. The piece itself — its name, type, quality
+  // and procs — is what the player already decided on, so it stays put.
   const handleAutoSpellcraftClearSlots = (slots: eInventorySlot[]) => {
     setItemsWithHistory((prev) => {
       const next = { ...prev };
-      for (const slot of slots) next[slot] = null;
+      for (const slot of slots) {
+        const existing = next[slot];
+        if (!existing) continue;
+        const stripped: any = { ...existing };
+        for (let i = 1; i <= 10; i++) {
+          delete stripped[`bonus${i}Type`];
+          delete stripped[`bonus${i}`];
+        }
+        stripped.utility = 0;
+        next[slot] = stripped;
+      }
       return next;
     });
   };
@@ -2831,30 +2880,53 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   // ── Auto Spellcraft apply ────────────────────────────────────────────────
   const handleAutoSpellcraftApply = (scResults: PieceResult[]) => {
     const builderClassInfo = ALL_CLASSES.find((c) => c.id === builderClassId);
+    const realm = getRealmForClass(builderClassId);
     setItemsWithHistory((prev) => {
       const next = { ...prev };
       for (const piece of scResults) {
         if (piece.gems.length === 0) continue;
         const slot = piece.slot;
         const existing = prev[slot] as InventoryItem | null | undefined;
+        // Gems need a piece to sit in. A slot that was empty gets the one the
+        // template would forge for it, so the item reads as a real item.
+        const defaults = ARMOR_SLOT_SET.has(slot)
+          ? {
+              objectType: getDefaultArmorTypeForSlot(slot, builderClassId),
+              variantKey: "",
+            }
+          : getDefaultWeaponTypeForSlot(slot, builderClassId);
+        const objectType = existing?.object_type || defaults.objectType;
+        const recipe = getBestCraftRecipeForSelection(
+          objectType,
+          existing ? "" : defaults.variantKey,
+          slot,
+          templateLevel,
+          realm,
+        );
         const item = new InventoryItem();
         item.id_nb = `crafted_${slot}`;
         item.objectId = `crafted_${slot}`;
-        item.name = (existing as any)?.name ?? "";
+        item.name = existing?.name || recipe?.name || "";
         item.slot = slot;
-        item.model = getDefaultSlotModel(slot);
-        item.level = 51;
+        item.model =
+          existing?.model || recipe?.item?.model || getDefaultSlotModel(slot);
+        item.level = piece.level;
         item.quality = piece.quality;
         item.price = 0;
         item.secondsSinceList = 0;
         item.count = 1;
         item.isTradable = false;
         item.object_type =
-          (existing as any)?.object_type ?? builderClassInfo?.armorType ?? 0;
-        item.item_type = 0;
-        item.hand = 0;
-        item.dps_af = 0;
-        item.spd_abs = 0;
+          objectType ||
+          recipe?.item?.object_type ||
+          builderClassInfo?.armorType ||
+          0;
+        item.item_type = existing?.item_type || recipe?.item?.item_type || 0;
+        item.hand = existing?.hand || recipe?.item?.hand || 0;
+        item.dps_af = existing?.dps_af || recipe?.item?.dps_af || 0;
+        item.spd_abs = existing?.spd_abs || recipe?.item?.spd_abs || 0;
+        item.damage_type =
+          existing?.damage_type || recipe?.item?.damage_type || 0;
         item.conditionPercent = 100;
         item.craftedBy = "Template Builder";
         item.procType = (existing as any)?.procType;
@@ -3296,7 +3368,32 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         <div
           className={`relative w-9 h-9 flex items-center justify-center flex-shrink-0 overflow-hidden${isDisabled ? " opacity-40 grayscale" : ""}`}
         >
-          {/* Imbue fill overlay — icon area only */}
+          {item && !isFromChatlog ? (
+            <div
+              style={{
+                background: getItemImageUrl2(item.model, 1.125, iconVersion),
+                backgroundRepeat: "no-repeat",
+              }}
+              className="w-9 h-9"
+            />
+          ) : (
+            <div
+              style={{
+                background: getItemImageUrl2(
+                  getDefaultSlotModel(slot),
+                  1.125,
+                  iconVersion,
+                ),
+                backgroundRepeat: "no-repeat",
+              }}
+              className={`w-9 h-9 grayscale ${
+                isFromChatlog
+                  ? "opacity-40"
+                  : "opacity-25 group-hover:opacity-40 transition-opacity"
+              }`}
+            />
+          )}
+          {/* Imbue fill overlay — tints the icon area up to the imbue used */}
           {isCrafted && imbuePct > 0 && (
             <div
               className="absolute top-0 left-0 right-0 pointer-events-none"
@@ -3318,33 +3415,6 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                 background:
                   "linear-gradient(to bottom, rgba(168,85,247,0.40), rgba(168,85,247,0.15))",
               }}
-            />
-          )}
-          {item && !isCrafted && !isFromChatlog ? (
-            <div
-              style={{
-                background: getItemImageUrl2(item.model, 1.125, iconVersion),
-                backgroundRepeat: "no-repeat",
-              }}
-              className="w-9 h-9"
-            />
-          ) : (
-            <div
-              style={{
-                background: getItemImageUrl2(
-                  getDefaultSlotModel(slot),
-                  1.125,
-                  iconVersion,
-                ),
-                backgroundRepeat: "no-repeat",
-              }}
-              className={`w-9 h-9 grayscale ${
-                isFromChatlog
-                  ? "opacity-40"
-                  : isCrafted
-                    ? "opacity-25"
-                    : "opacity-25 group-hover:opacity-40 transition-opacity"
-              }`}
             />
           )}
           {hoveredStatProperty !== null &&
@@ -4200,14 +4270,16 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         </div>
 
         {showNewOrderModal && (
-          <NewCraftOrderModal
-            playerClassId={playerInfo?.classId ?? builderClassId}
-            playerLevel={playerInfo?.level ?? templateLevel}
-            playerRealm={playerInfo?.realm}
-            ingredientPrices={craftIngredientPrices}
-            onPlaced={fetchMyPlacedOrders}
-            onClose={() => setShowNewOrderModal(false)}
-          />
+          <Suspense fallback={null}>
+            <NewCraftOrderModal
+              playerClassId={playerInfo?.classId ?? builderClassId}
+              playerLevel={playerInfo?.level ?? templateLevel}
+              playerRealm={playerInfo?.realm}
+              ingredientPrices={craftIngredientPrices}
+              onPlaced={fetchMyPlacedOrders}
+              onClose={() => setShowNewOrderModal(false)}
+            />
+          </Suspense>
         )}
       </div>
     );
@@ -4778,43 +4850,41 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                         </span>
 
                         {/* Type */}
-                        <select
+                        <BTSelect
+                          ariaLabel="Category"
                           value={effect.type}
-                          onChange={(e) =>
-                            handleEffectChange(
-                              effect.id,
-                              "type",
-                              e.target.value,
-                            )
+                          options={[
+                            { value: "", label: "Category" },
+                            ...getRowTypeOptions(
+                              effect,
+                              craftSlotIsSpellcrafted,
+                            ).map((t) => ({ value: t.value, label: t.label })),
+                          ]}
+                          onChange={(type) =>
+                            handleEffectChange(effect.id, "type", type)
                           }
                           className="w-28 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 text-neutral-300 focus:outline-none focus:border-amber-500/50 cursor-pointer"
-                        >
-                          <option value="" className="bg-neutral-900">
-                            Category
-                          </option>
-                          {getRowTypeOptions(
-                            effect,
-                            craftSlotIsSpellcrafted,
-                          ).map((t) => (
-                            <option
-                              key={t.value}
-                              value={t.value}
-                              className="bg-neutral-900"
-                            >
-                              {t.label}
-                            </option>
-                          ))}
-                        </select>
+                        />
 
                         {/* Effect */}
-                        <select
+                        <BTSelect
+                          ariaLabel="Effect"
                           value={effect.effect}
-                          onChange={(e) =>
-                            handleEffectChange(
-                              effect.id,
-                              "effect",
-                              parseInt(e.target.value),
+                          options={[
+                            { value: 0, label: "Select Effect" },
+                            ...getRowEffectOptions(
+                              effect,
+                              craftSlotIsSpellcrafted,
                             )
+                              .filter(
+                                (e) =>
+                                  e.value !== eProperty.Acuity ||
+                                  effect.effect === eProperty.Acuity,
+                              )
+                              .map((e) => ({ value: e.value, label: e.label })),
+                          ]}
+                          onChange={(value) =>
+                            handleEffectChange(effect.id, "effect", value)
                           }
                           disabled={!effect.type}
                           className={`flex-1 px-2 py-1.5 text-sm border focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
@@ -4822,26 +4892,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                               ? "bg-red-900/40 border-red-500/60 text-red-300 focus:border-red-400"
                               : "bg-neutral-900/60 border-neutral-700/50 text-neutral-300 focus:border-amber-500/50"
                           }`}
-                        >
-                          <option value={0} className="bg-neutral-900">
-                            Select Effect
-                          </option>
-                          {getRowEffectOptions(effect, craftSlotIsSpellcrafted)
-                            .filter(
-                              (e) =>
-                                e.value !== eProperty.Acuity ||
-                                effect.effect === eProperty.Acuity,
-                            )
-                            .map((e) => (
-                              <option
-                                key={e.value}
-                                value={e.value}
-                                className="bg-neutral-900"
-                              >
-                                {e.label}
-                              </option>
-                            ))}
-                        </select>
+                        />
 
                         {/* Duplicate warning */}
                         {isDuplicate && (
@@ -4864,50 +4915,42 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                         )}
 
                         {/* Value */}
-                        <select
+                        <BTSelect
+                          ariaLabel="Value"
                           value={effect.value}
-                          onChange={(e) =>
-                            handleEffectChange(
-                              effect.id,
-                              "value",
-                              parseInt(e.target.value),
-                            )
+                          options={[
+                            { value: 0, label: "—" },
+                            ...(effect.effect > 0
+                              ? (() => {
+                                  // Only a spellcrafted piece is limited to the
+                                  // values a gem actually comes in.
+                                  const gems = craftSlotIsSpellcrafted
+                                    ? getScGems(effect.effect)
+                                    : [];
+                                  const baseOpts =
+                                    gems.length > 0
+                                      ? gems
+                                          .map((g) => g.bonus)
+                                          .sort((a, b) => a - b)
+                                      : getValueOptions(effect.effect);
+                                  const allOpts =
+                                    effect.value > 0 &&
+                                    !baseOpts.includes(effect.value)
+                                      ? [effect.value, ...baseOpts]
+                                      : baseOpts;
+                                  return allOpts.map((v) => ({
+                                    value: v,
+                                    label: String(v),
+                                  }));
+                                })()
+                              : []),
+                          ]}
+                          onChange={(value) =>
+                            handleEffectChange(effect.id, "value", value)
                           }
                           disabled={!effect.effect}
                           className="w-16 px-2 py-1.5 text-sm bg-neutral-900/60 border border-neutral-700/50 text-neutral-300 text-center focus:outline-none focus:border-amber-500/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                        >
-                          <option value={0} className="bg-neutral-900">
-                            —
-                          </option>
-                          {effect.effect > 0 &&
-                            (() => {
-                              // Only a spellcrafted piece is limited to the
-                              // values a gem actually comes in.
-                              const gems = craftSlotIsSpellcrafted
-                                ? getScGems(effect.effect)
-                                : [];
-                              const baseOpts =
-                                gems.length > 0
-                                  ? gems
-                                      .map((g) => g.bonus)
-                                      .sort((a, b) => a - b)
-                                  : getValueOptions(effect.effect);
-                              const allOpts =
-                                effect.value > 0 &&
-                                !baseOpts.includes(effect.value)
-                                  ? [effect.value, ...baseOpts]
-                                  : baseOpts;
-                              return allOpts.map((v) => (
-                                <option
-                                  key={v}
-                                  value={v}
-                                  className="bg-neutral-900"
-                                >
-                                  {v}
-                                </option>
-                              ));
-                            })()}
-                        </select>
+                        />
 
                         {/* Imbue cost badge */}
                         {craftSlotIsSpellcrafted &&
@@ -6577,8 +6620,10 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
                           />
                           {isCurrentItemSpellcrafted &&
                             craftTotalImbue > 0 &&
-                            getMinCraftQuality(craftTotalImbue, 51) ===
-                              null && (
+                            getMinCraftQuality(
+                              craftTotalImbue,
+                              craftPieceLevel,
+                            ) === null && (
                               <BTTooltip tooltip="These bonuses don't fit even at 100% quality">
                                 <span className="text-[13px] text-red-400 flex-shrink-0">
                                   over
@@ -7838,24 +7883,26 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
         })()}
 
       {showSetupAsCraftedModal && selectedDollSlot !== null && (
-        <NewCraftOrderModal
-          initialSlot={selectedDollSlot}
-          playerClassId={builderClassId}
-          playerLevel={templateLevel}
-          playerRealm={getRealmForClass(builderClassId)}
-          ingredientPrices={craftIngredientPrices}
-          defaultQuality={defaultCraftQuality}
-          onAssign={(item) => {
-            const next = { ...items, [selectedDollSlot]: item };
-            setItemsWithHistory(next);
-            // Keep the slot selected and resync the inline editor from the
-            // assigned item, the same way undo/redo does, instead of closing
-            // it — the auto-apply effect is suppressed for this one update so
-            // it doesn't immediately rebuild over what was just assigned.
-            syncEditorFromSlot(selectedDollSlot, next);
-          }}
-          onClose={() => setShowSetupAsCraftedModal(false)}
-        />
+        <Suspense fallback={null}>
+          <NewCraftOrderModal
+            initialSlot={selectedDollSlot}
+            playerClassId={builderClassId}
+            playerLevel={templateLevel}
+            playerRealm={getRealmForClass(builderClassId)}
+            ingredientPrices={craftIngredientPrices}
+            defaultQuality={defaultCraftQuality}
+            onAssign={(item) => {
+              const next = { ...items, [selectedDollSlot]: item };
+              setItemsWithHistory(next);
+              // Keep the slot selected and resync the inline editor from the
+              // assigned item, the same way undo/redo does, instead of closing
+              // it — the auto-apply effect is suppressed for this one update so
+              // it doesn't immediately rebuild over what was just assigned.
+              syncEditorFromSlot(selectedDollSlot, next);
+            }}
+            onClose={() => setShowSetupAsCraftedModal(false)}
+          />
+        </Suspense>
       )}
 
       {/* Confirm a multi-item inventory import */}
@@ -8001,6 +8048,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
           activeWeaponSet={activeWeaponSet}
           disabledSlots={disabledSlots}
           templateLevel={templateLevel}
+          defaultQuality={defaultCraftQuality}
           onApply={handleAutoSpellcraftApply}
           onClearSlots={handleAutoSpellcraftClearSlots}
         />

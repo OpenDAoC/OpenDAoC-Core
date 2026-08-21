@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import regionData from "../../data/region_data.json";
 import { MapZone } from "../../models/MapZone";
 import { MapMarker } from "../../models/Quest";
@@ -84,6 +84,36 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const [cursorLoc, setCursorLoc] = useState<CursorLoc | null>(null);
+  const cursorLocFrameRef = useRef<number | null>(null);
+  const pendingCursorLocRef = useRef<CursorLoc | null>(null);
+  const displayedCursorLocRef = useRef<CursorLoc | null>(null);
+
+  const scheduleCursorLoc = (next: CursorLoc | null) => {
+    pendingCursorLocRef.current = next
+      ? { x: Math.round(next.x), y: Math.round(next.y) }
+      : null;
+    if (cursorLocFrameRef.current !== null) return;
+
+    cursorLocFrameRef.current = requestAnimationFrame(() => {
+      cursorLocFrameRef.current = null;
+      const nextLoc = pendingCursorLocRef.current;
+      const previousLoc = displayedCursorLocRef.current;
+      if (previousLoc?.x === nextLoc?.x && previousLoc?.y === nextLoc?.y) {
+        return;
+      }
+      displayedCursorLocRef.current = nextLoc;
+      setCursorLoc(nextLoc);
+    });
+  };
+
+  useEffect(
+    () => () => {
+      if (cursorLocFrameRef.current !== null) {
+        cancelAnimationFrame(cursorLocFrameRef.current);
+      }
+    },
+    [],
+  );
   const markerSizeScale =
     mapTransform.scale > 1 ? 1 - (1 - 1 / mapTransform.scale) * 0.2 : 1;
   // A whole realm is on screen at the default fit, where names would overlap
@@ -328,7 +358,7 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
         handleMouseMove(event);
         const rect = event.currentTarget.getBoundingClientRect();
         const cssScale = rect.width / event.currentTarget.offsetWidth || 1;
-        setCursorLoc(
+        scheduleCursorLoc(
           getCursorLocFromOverviewPixel(
             (event.clientX - rect.left) / cssScale,
             (event.clientY - rect.top) / cssScale,
@@ -338,7 +368,7 @@ const RealmOverviewMap: React.FC<RealmOverviewMapProps> = ({
       onMouseUp={handleMouseUp}
       onMouseLeave={() => {
         handleMouseLeave();
-        setCursorLoc(null);
+        scheduleCursorLoc(null);
       }}
       onClick={(event) => {
         // Zones and markers stop their own clicks, so this is empty space.

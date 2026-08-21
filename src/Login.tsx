@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import * as Sentry from "@sentry/react";
 import { useLocation } from "react-router-dom";
 import "./Login.css";
 
 import { getCurrentWindow, invoke } from "./runtime";
-import { isTauri } from "./http/http";
+import { isBTUIRuntime, isTauri } from "./http/http";
 import { CONFIG } from "./config";
 import { useListen } from "./hooks/useListen";
 
@@ -34,6 +35,7 @@ import { isLinuxLauncher } from "./platform";
 import { clearBrowserBTToken } from "./auth/browserToken";
 import { open } from "./runtime/dialog";
 import { useServerStatus } from "./hooks/useServerStatus";
+import { errorReportingService } from "./services/errorReportingService";
 
 const isdev = true;
 
@@ -48,6 +50,18 @@ const BG_IMAGES = [
 ];
 const BG_HOLD_MS = 6000;
 const BG_FADE_MS = 1200;
+
+async function withEnterRealmStage<T>(
+  stage: string,
+  operation: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`Enter the Realm failed while ${stage}: ${detail}`);
+  }
+}
 
 function Login() {
   const location = useLocation();
@@ -77,6 +91,7 @@ function Login() {
   const [bgNext, setBgNext] = useState(1);
   const [bgFading, setBgFading] = useState(false);
   const [backgroundsReady, setBackgroundsReady] = useState(false);
+  const lastReportedLauncherError = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -129,6 +144,7 @@ function Login() {
     executableDirectory,
     pathError,
     setPathError,
+    configLoaded,
     saveConfig,
     reloadConfig,
     openSetGamePath,
@@ -185,8 +201,8 @@ function Login() {
     checkForClientUpdates,
     checkLiveClient,
     liveClientPreflight,
-    markLiveClientReady,
   } = useCheckForClientUpdates();
+  const verifyAndPlayInFlight = useRef(false);
 
   // Close the splashscreen and show the launcher window once React has mounted
   useEffect(() => {
@@ -205,6 +221,8 @@ function Login() {
   };
 
   const logoutToLogin = () => {
+    Sentry.setUser(null);
+    Sentry.setTag("account_name", "");
     clearBrowserBTToken();
     returnToLogin();
   };
@@ -216,6 +234,24 @@ function Login() {
   useListen("game-activity", (event: { payload?: string }) => {
     setIsGameRunning(event.payload === "running");
   });
+
+  useListen(
+    "companion-game-session-ended",
+    (event: { payload?: { labels?: unknown } }) => {
+      const labels = event.payload?.labels;
+      if (!Array.isArray(labels)) return;
+      void signalRService
+        .handleCompanionGameSessionEnded(
+          labels.filter((label): label is string => typeof label === "string"),
+        )
+        .catch((error) =>
+          console.warn(
+            "[Login] failed to reset the companion game session",
+            error,
+          ),
+        );
+    },
+  );
 
   useEffect(() => {
     if (!isTauri) return;
@@ -304,29 +340,32 @@ function Login() {
 
   // --- Initialization ---
   useEffect(() => {
-    // Run initialization, update check, auto-login, and delve file deletion in parallel
+    // HWID is required before login. Keep update checks and cleanup parallel,
+    // but do not let auto-login race ahead of hardware identity initialization.
+    const initializeLauncher = initialize().then((result) => {
+      setDetails({ username: result.lastUsername, password: "" });
+      setHWID(result.hwid);
+      if (isTauri && result.config.gamePath) {
+        void checkLiveClient().catch((error) => {
+          console.warn("[ClientUpdate] live client preflight failed:", error);
+        });
+      }
+      if (
+        isLinuxLauncher() &&
+        !result.config.uiOptions?.linuxWinePrefixPrompted &&
+        !result.config.uiOptions?.linuxWinePrefix?.trim()
+      ) {
+        setShowWinePrefixPrompt(true);
+      }
+      setState((current) =>
+        current === "logged in" ? current : "ready to login",
+      );
+      return result;
+    });
+
     Promise.all([
-      initialize().then((result) => {
-        setDetails({ username: result.lastUsername, password: "" });
-        setHWID(result.hwid);
-        if (isTauri && result.config.gamePath) {
-          void checkLiveClient().catch((error) => {
-            console.warn("[ClientUpdate] live client preflight failed:", error);
-          });
-        }
-        if (
-          isLinuxLauncher() &&
-          !result.config.uiOptions?.linuxWinePrefixPrompted &&
-          !result.config.uiOptions?.linuxWinePrefix?.trim()
-        ) {
-          setShowWinePrefixPrompt(true);
-        }
-        setState((current) =>
-          current === "logged in" ? current : "ready to login",
-        );
-      }),
+      initializeLauncher.then(() => tryAutoLogin()),
       checkForUpdates(),
-      tryAutoLogin(),
       isTauri && !isLinuxLauncher()
         ? invoke("delete_delve_file").catch((error) => {
             console.warn("Failed to delete delve.txt:", error);
@@ -334,6 +373,12 @@ function Login() {
         : Promise.resolve(),
     ]).catch((error) => {
       console.error("Initialization error:", error);
+      setError(
+        error instanceof Error
+          ? `Hardware identity initialization failed: ${error.message}`
+          : "Hardware identity initialization failed. Check PowerShell/WMI access and retry the launcher.",
+      );
+      setState("ready to login");
     });
   }, []);
 
@@ -343,6 +388,70 @@ function Login() {
       console.log("Trypatch");
     }
   }, [state]);
+
+  useEffect(() => {
+    Sentry.setContext("launcher", {
+      environment: CONFIG.ENVIRONMENT,
+      launcherVersion: version || "unknown",
+      clientVersion: cVersion || "unknown",
+      platform: isLinuxLauncher() ? "linux" : isTauri ? "windows" : "web",
+      isBTUIRuntime,
+      isGameRunning,
+      isPlayerInGame,
+      loginState: state,
+    });
+
+    if (state !== "logged in") {
+      Sentry.setUser(null);
+      Sentry.setTag("account_name", "");
+      return;
+    }
+
+    const accountName =
+      accountHome?.accountName || details.username.replace(/_dev$/, "");
+    if (!accountName) return;
+
+    Sentry.setUser({
+      id: accountName,
+      username: accountName,
+      ...(accountHome?.displayName ? { name: accountHome.displayName } : {}),
+    });
+    Sentry.setTag("account_name", accountName);
+  }, [
+    accountHome?.accountName,
+    accountHome?.displayName,
+    cVersion,
+    details.username,
+    isGameRunning,
+    isPlayerInGame,
+    state,
+    version,
+  ]);
+
+  useEffect(() => {
+    const message = error.trim();
+    if (!message) {
+      lastReportedLauncherError.current = null;
+      return;
+    }
+    if (lastReportedLauncherError.current === message) return;
+
+    lastReportedLauncherError.current = message;
+    Sentry.withScope((scope) => {
+      scope.setTag("error_surface", "launcher");
+      scope.setTag(
+        "error_phase",
+        state === "logged in" ? "enter-realm" : "launcher",
+      );
+      scope.setContext("displayed_error", {
+        message,
+        loginState: state,
+        gameRunning: isGameRunning,
+        playerInGame: isPlayerInGame,
+      });
+      Sentry.captureException(new Error(message));
+    });
+  }, [error, isGameRunning, isPlayerInGame, state]);
 
   // --- Handlers ---
   const minimize = () => {
@@ -366,6 +475,16 @@ function Login() {
       return;
     }
 
+    void checkLiveClient().catch((error) => {
+      console.warn("[ClientUpdate] live client preflight failed:", error);
+    });
+  };
+
+  const retryClientVerification = () => {
+    setError("");
+    // A failed Enter the Realm CEF preparation must not leave its old
+    // progress event blocking the normal recovery button.
+    setCefRuntimeProgress(null);
     void checkLiveClient().catch((error) => {
       console.warn("[ClientUpdate] live client preflight failed:", error);
     });
@@ -397,37 +516,80 @@ function Login() {
   };
 
   const verifyAndPlay = async () => {
+    // A click and a toast command can arrive in the same render frame. Do not
+    // start a second authoritative verification while the first one is still
+    // running.
+    if (verifyAndPlayInFlight.current) return;
+    if (
+      queueState.flowState === "queued" ||
+      queueState.flowState === "requesting_queue" ||
+      queueState.flowState === "launching"
+    )
+      return;
+    verifyAndPlayInFlight.current = true;
     setError("");
+    // Start every Enter the Realm attempt from a clean runtime-progress state.
+    // The native installer only emits a terminal `ready` event on success; on
+    // failure, retaining `checking` would make the UI look permanently busy.
+    if (isTauri) setCefRuntimeProgress(null);
     try {
-      // Enter the Realm always performs the authoritative live + Blackthorn
-      // validation. The startup preflight is only an early warning and does
-      // not replace this check.
-      await Promise.all([
+      // Enter the Realm normally performs the authoritative live + Blackthorn
+      // update. After a successful live-only repair, the backend reuses that
+      // completed live plan and only performs any pending Blackthorn work.
+      const verificationResults = await Promise.allSettled([
         CONFIG.SKIP_CLIENT_PATCHER
           ? Promise.resolve()
-          : checkForClientUpdates({ operation: "entering-realm" }),
-        isTauri ? invoke("prepare_cef_runtime") : Promise.resolve(),
+          : withEnterRealmStage("updating the game files", () =>
+              checkForClientUpdates({ operation: "entering-realm" }),
+            ),
+        isTauri
+          ? withEnterRealmStage("preparing the in-game UI", () =>
+              invoke("prepare_cef_runtime"),
+            )
+          : Promise.resolve(),
       ]);
+      const failedVerification = verificationResults.find(
+        (result): result is PromiseRejectedResult =>
+          result.status === "rejected",
+      );
+      if (failedVerification) throw failedVerification.reason;
     } catch (error) {
+      if (isTauri) setCefRuntimeProgress(null);
       console.error(
         "[ClientPreflight] verification failed, aborting play:",
         error,
       );
-      setError(
-        typeof error === "string"
-          ? error
-          : "Client or in-game UI verification failed. Run Install Game or Patch Client and try again.",
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      const errorStack =
+        error instanceof Error
+          ? error.stack || "No stack trace available"
+          : "No stack trace available";
+      void errorReportingService.reportError(
+        `[ClientPreflight] ${errorMessage}`,
+        errorStack,
       );
+      setError(
+        error instanceof Error
+          ? error.message
+          : typeof error === "string"
+            ? error
+            : "Client or in-game UI verification failed. Run Install Game or Patch Client and try again.",
+      );
+      verifyAndPlayInFlight.current = false;
       return;
     }
-    await playNow();
+    try {
+      await playNow();
+    } finally {
+      verifyAndPlayInFlight.current = false;
+    }
   };
 
   const onInstallGame = async () => {
     setError("");
     try {
       await checkForClientUpdates();
-      markLiveClientReady();
     } catch (error) {
       console.error("[InstallGame] install failed:", error);
       setError(
@@ -441,15 +603,17 @@ function Login() {
   };
 
   const onPatchClient = async () => {
+    setError("");
     try {
       await checkForClientUpdates({ operation: "repairing" });
-      markLiveClientReady();
     } catch (error) {
       console.error("[PatchClient] update failed:", error);
       setError(
-        typeof error === "string"
-          ? error
-          : "Patch Client failed. Check the game path and try again.",
+        error instanceof Error
+          ? error.message
+          : typeof error === "string"
+            ? error
+            : "Patch Client failed. Check the game path and try again.",
       );
     }
   };
@@ -504,6 +668,7 @@ function Login() {
               (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
             }
             clientUpdateState={clientUpdateState}
+            configLoaded={configLoaded}
             gameRunning={isGameRunning}
             liveClientPreflight={liveClientPreflight}
             cefRuntimeProgress={cefRuntimeProgress}
@@ -525,6 +690,7 @@ function Login() {
             serverStats={serverStats}
             gamePath={config.gamePath}
             onOpenSetGamePath={handleOpenSetGamePath}
+            onRetryClientCheck={retryClientVerification}
             onInstallGame={onInstallGame}
             onPatchClient={onPatchClient}
             onOpenSettings={() => setState("settings")}
@@ -545,6 +711,7 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              configLoaded={configLoaded}
               gameRunning={isGameRunning}
               liveClientPreflight={liveClientPreflight}
               cefRuntimeProgress={cefRuntimeProgress}
@@ -566,6 +733,7 @@ function Login() {
               serverStats={serverStats}
               gamePath={config.gamePath}
               onOpenSetGamePath={handleOpenSetGamePath}
+              onRetryClientCheck={retryClientVerification}
               onInstallGame={onInstallGame}
               onPatchClient={onPatchClient}
               onOpenSettings={() => setState("settings")}
@@ -600,6 +768,7 @@ function Login() {
                 (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
               }
               clientUpdateState={clientUpdateState}
+              configLoaded={configLoaded}
               gameRunning={isGameRunning}
               liveClientPreflight={liveClientPreflight}
               cefRuntimeProgress={cefRuntimeProgress}
@@ -621,6 +790,7 @@ function Login() {
               serverStats={serverStats}
               gamePath={config.gamePath}
               onOpenSetGamePath={handleOpenSetGamePath}
+              onRetryClientCheck={retryClientVerification}
               onInstallGame={onInstallGame}
               onPatchClient={onPatchClient}
               onOpenSettings={() => setState("settings")}

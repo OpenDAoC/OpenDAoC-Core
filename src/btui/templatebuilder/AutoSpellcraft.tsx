@@ -28,6 +28,8 @@ import {
 } from "./ClassData";
 import {
   ACUITY_EXCLUDED_CLASS_IDS,
+  classBenefitsFromQuickness,
+  classUsesPower,
   getClassManaStat,
   getClassStatImportance,
   getTemplateCapForProperty,
@@ -42,6 +44,10 @@ import {
   type PieceResult,
   type GemPlacement,
 } from "./autoSpellcraftAlgo";
+import {
+  getCraftPieceLevelForSlot,
+  getDefaultArmorTypeForSlot,
+} from "../craftorder/craftData";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -109,6 +115,11 @@ const QUALITY_DROPDOWN_OPTIONS = [
 const PRIORITY_STORAGE_PREFIX = "templateBuilder_autoSpellcraft_priority_";
 const EXCLUDED_STORAGE_PREFIX = "templateBuilder_autoSpellcraft_excluded_";
 const QUALITY_STORAGE_PREFIX = "templateBuilder_autoSpellcraft_quality_";
+const DRAG_START_THRESHOLD_PX = 4;
+/** The solver has no overall deadline and its late phase can grind for minutes
+ *  without improving on what it already found, so a run that stops producing
+ *  better combinations for this long ends itself and keeps the best one. */
+const STAGNATION_TIMEOUT_MS = 60_000;
 
 export const AUTO_SC_STAT_LIST: StatTarget[] = [
   { property: eProperty.Strength, name: "Strength", max: 75 },
@@ -165,8 +176,11 @@ function buildStatList(classId: number, templateLevel: number): StatTarget[] {
   const classSkillSet = new Set(classSkillTargets.map((s) => s.property));
 
   const manaStat = getClassManaStat(classId);
+  // A class with no power pool gains nothing from Power gems.
+  const hasPowerPool = classId === 0 || classUsesPower(classId);
   // Remove caster stats that don't belong to this class.
   const filteredBaseStats = AUTO_SC_STAT_LIST.filter((s) => {
+    if (s.property === eProperty.MaxMana) return hasPowerPool;
     if (!CASTER_STATS.has(s.property)) return true;
     return s.property === manaStat;
   });
@@ -283,12 +297,21 @@ function loadPriorityListForClass(
   }
 }
 
+/** Stats excluded until the player says otherwise — kept in the list so they
+ *  stay one click away, unlike the stats the class simply cannot use. */
+function getDefaultExcludedStats(classId: number): Set<number> {
+  if (classId === 0 || classBenefitsFromQuickness(classId))
+    return new Set<number>();
+  return new Set<number>([eProperty.Quickness]);
+}
+
 function loadExcludedStatsForClass(
   classId: number,
   baseList: StatTarget[],
   templatePreferenceKey?: string,
 ): Set<number> {
-  if (typeof window === "undefined") return new Set<number>();
+  const defaults = getDefaultExcludedStats(classId);
+  if (typeof window === "undefined") return defaults;
   try {
     const raw = localStorage.getItem(
       getScopedExcludedStorageKey(classId, templatePreferenceKey),
@@ -296,16 +319,16 @@ function loadExcludedStatsForClass(
     // Backward-compatibility with previous class-scoped preference key.
     const legacyRaw =
       raw ?? localStorage.getItem(getExcludedStorageKey(classId));
-    if (!legacyRaw) return new Set<number>();
+    if (!legacyRaw) return defaults;
     const parsed = JSON.parse(legacyRaw);
-    if (!Array.isArray(parsed)) return new Set<number>();
+    if (!Array.isArray(parsed)) return defaults;
     const validProps = new Set(baseList.map((s) => s.property));
     const props = parsed.filter(
       (v): v is number => typeof v === "number" && validProps.has(v),
     );
     return new Set<number>(props);
   } catch {
-    return new Set<number>();
+    return defaults;
   }
 }
 
@@ -314,6 +337,7 @@ function loadExcludedStatsForClass(
 function normalizeSlotQualities(
   raw: unknown,
   slotsToDefault: eInventorySlot[] = [],
+  defaultQuality: number = DEFAULT_QUALITY,
 ): Record<number, number> {
   const next: Record<number, number> = {};
 
@@ -337,7 +361,7 @@ function normalizeSlotQualities(
       next[slot] !== EXCLUDED_QUALITY &&
       !QUALITY_OPTIONS.includes(next[slot])
     ) {
-      next[slot] = DEFAULT_QUALITY;
+      next[slot] = defaultQuality;
     }
   }
 
@@ -356,9 +380,10 @@ function areSlotQualitiesEqual(
 
 function loadSlotQualitiesForClass(
   classId: number,
+  defaultQuality: number,
   templatePreferenceKey?: string,
 ): Record<number, number> {
-  const defaults = normalizeSlotQualities({}, ARMOR_SLOTS);
+  const defaults = normalizeSlotQualities({}, ARMOR_SLOTS, defaultQuality);
   if (typeof window === "undefined") return defaults;
 
   try {
@@ -368,7 +393,11 @@ function loadSlotQualitiesForClass(
     const legacyRaw =
       raw ?? localStorage.getItem(getQualityStorageKey(classId));
     if (!legacyRaw) return defaults;
-    return normalizeSlotQualities(JSON.parse(legacyRaw), ARMOR_SLOTS);
+    return normalizeSlotQualities(
+      JSON.parse(legacyRaw),
+      ARMOR_SLOTS,
+      defaultQuality,
+    );
   } catch {
     return defaults;
   }
@@ -445,6 +474,66 @@ function isSlotQualityExcluded(
   slot: eInventorySlot,
 ): boolean {
   return slotQualities[slot] === EXCLUDED_QUALITY;
+}
+
+/** The piece a slot is planned against: a crafted item already in the slot, or
+ *  nothing — in which case the template forges a fresh one at its own level. */
+function getPlannedPiece(
+  item: InventoryItem | null | undefined,
+): InventoryItem | null {
+  return item != null && isCraftableItem(item) ? item : null;
+}
+
+/** Imbue capacity scales with item level, so the piece in the slot sets it.
+ *  An empty slot is planned as the piece the template would forge for it. */
+function getSlotLevel(
+  item: InventoryItem | null | undefined,
+  slot: eInventorySlot,
+  templateLevel: number,
+  classId: number,
+): number {
+  return (
+    getPlannedPiece(item)?.level ||
+    getCraftPieceLevelForSlot(
+      slot,
+      templateLevel,
+      getRealmForClass(classId),
+      getDefaultArmorTypeForSlot(slot, classId),
+    )
+  );
+}
+
+/** The quality a slot's plan starts from — the item's own when it holds one,
+ *  otherwise the builder's default quality setting. */
+function getSlotSeedQuality(
+  item: InventoryItem | null | undefined,
+  defaultQuality: number,
+): number {
+  const quality = getPlannedPiece(item)?.quality;
+  if (!quality) return defaultQuality;
+  return Math.min(100, Math.max(94, Math.floor(quality)));
+}
+
+/**
+ * Pulls slot qualities back to what the pieces in the slots say. A slot keeps
+ * whatever the user picked for as long as its item is unchanged; once the item
+ * (or the default) moves, the seed wins again. Excluded slots stay excluded.
+ */
+function applySeedQualities(
+  current: Record<number, number>,
+  seeds: Record<number, number>,
+  appliedSeeds: Record<number, number> | null,
+): Record<number, number> {
+  const next = { ...current };
+  let changed = false;
+  for (const [slotKey, seed] of Object.entries(seeds)) {
+    const slot = Number(slotKey);
+    if (appliedSeeds?.[slot] === seed) continue;
+    if (next[slot] === EXCLUDED_QUALITY || next[slot] === seed) continue;
+    next[slot] = seed;
+    changed = true;
+  }
+  return changed ? next : current;
 }
 
 function extractGems(item: InventoryItem | null | undefined): GemPlacement[] {
@@ -838,6 +927,7 @@ interface Props {
   activeWeaponSet: "dual" | "twohand" | "ranged";
   disabledSlots: Set<eInventorySlot>;
   templateLevel: number;
+  defaultQuality: number;
   onApply: (results: PieceResult[]) => void;
   onClearSlots: (slots: eInventorySlot[]) => void;
 }
@@ -850,6 +940,7 @@ export function AutoSpellcraft({
   activeWeaponSet,
   disabledSlots,
   templateLevel,
+  defaultQuality,
   onApply,
   onClearSlots,
 }: Props) {
@@ -867,12 +958,20 @@ export function AutoSpellcraft({
     ),
   );
   const [slotQualities, setSlotQualities] = useState<Record<number, number>>(
-    () => loadSlotQualitiesForClass(builderClassId, templatePreferenceKey),
+    () =>
+      loadSlotQualitiesForClass(
+        builderClassId,
+        defaultQuality,
+        templatePreferenceKey,
+      ),
   );
+  const [reseedToken, setReseedToken] = useState(0);
+  const appliedSeedQualitiesRef = useRef<Record<number, number> | null>(null);
   const [results, setResults] = useState<PieceResult[] | null>(null);
   const [liveResults, setLiveResults] = useState<PieceResult[] | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const rowRefs = useRef(new Map<number, HTMLDivElement>());
   const [openQualitySlot, setOpenQualitySlot] = useState<eInventorySlot | null>(
     null,
   );
@@ -889,11 +988,13 @@ export function AutoSpellcraft({
     ),
   );
   const abortRef = useRef<AbortController | null>(null);
+  const bestSoFarRef = useRef<PieceResult[] | null>(null);
   const itemListRef = useRef<HTMLDivElement>(null);
 
   const cancelActiveCalculation = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    bestSoFarRef.current = null;
     setIsCalculating(false);
     setProgress(null);
     setLiveResults(null);
@@ -928,14 +1029,23 @@ export function AutoSpellcraft({
       ),
     );
     setSlotQualities(
-      loadSlotQualitiesForClass(builderClassId, templatePreferenceKey),
+      loadSlotQualitiesForClass(
+        builderClassId,
+        defaultQuality,
+        templatePreferenceKey,
+      ),
     );
+    // Freshly loaded preferences know nothing about the pieces in the slots —
+    // make the next seed pass apply to every slot again.
+    appliedSeedQualitiesRef.current = null;
+    setReseedToken((token) => token + 1);
     setResults(null);
     setLiveResults(null);
   }, [
     builderClassId,
     classBasePriorityList,
     templatePreferenceKey,
+    defaultQuality,
     cancelActiveCalculation,
   ]);
 
@@ -984,10 +1094,41 @@ export function AutoSpellcraft({
 
   useEffect(() => {
     setSlotQualities((prev) => {
-      const next = normalizeSlotQualities(prev, allSCSlots);
+      const next = normalizeSlotQualities(prev, allSCSlots, defaultQuality);
       return areSlotQualitiesEqual(prev, next) ? prev : next;
     });
-  }, [allSCSlots]);
+  }, [allSCSlots, defaultQuality]);
+
+  const slotLevels = useMemo(() => {
+    const levels: Record<number, number> = {};
+    for (const slot of allSCSlots) {
+      levels[slot] = getSlotLevel(
+        items[slot] as InventoryItem | null | undefined,
+        slot,
+        templateLevel,
+        builderClassId,
+      );
+    }
+    return levels;
+  }, [allSCSlots, items, templateLevel, builderClassId]);
+
+  const seedQualities = useMemo(() => {
+    const seeds: Record<number, number> = {};
+    for (const slot of allSCSlots) {
+      seeds[slot] = getSlotSeedQuality(
+        items[slot] as InventoryItem | null | undefined,
+        defaultQuality,
+      );
+    }
+    return seeds;
+  }, [allSCSlots, items, defaultQuality]);
+
+  useEffect(() => {
+    setSlotQualities((prev) =>
+      applySeedQualities(prev, seedQualities, appliedSeedQualitiesRef.current),
+    );
+    appliedSeedQualitiesRef.current = seedQualities;
+  }, [seedQualities, reseedToken]);
 
   const craftableSlots = useMemo(
     () =>
@@ -1131,6 +1272,19 @@ export function AutoSpellcraft({
 
   // ── Handlers ─────────────────────────────────────────────────────────────────
 
+  /** Ends the run early and keeps the best combination found so far. */
+  const finishWithBestSoFar = useCallback(() => {
+    const controller = abortRef.current;
+    if (!controller) return;
+    const best = bestSoFarRef.current;
+    controller.abort();
+    abortRef.current = null;
+    setIsCalculating(false);
+    setProgress(null);
+    setLiveResults(null);
+    setResults(best);
+  }, []);
+
   const handleRun = useCallback(async () => {
     // Abort any in-flight calculation.
     cancelActiveCalculation();
@@ -1144,11 +1298,22 @@ export function AutoSpellcraft({
     setProgress({ done: 0, total: 1 });
     setResults(null);
     setLiveResults(null);
+    bestSoFarRef.current = null;
+
+    let stagnationTimer: ReturnType<typeof setTimeout> | undefined;
+    const restartStagnationTimer = (): void => {
+      clearTimeout(stagnationTimer);
+      stagnationTimer = setTimeout(() => {
+        if (isCurrentRun()) finishWithBestSoFar();
+      }, STAGNATION_TIMEOUT_MS);
+    };
+    restartStagnationTimer();
 
     try {
       const best = await runAutoSpellcraftOptimal({
         craftableSlots,
         slotQualities,
+        slotLevels,
         fixedBonuses,
         priorityList: effectivePriorityList,
         realm,
@@ -1157,9 +1322,13 @@ export function AutoSpellcraft({
           if (isCurrentRun()) setProgress({ done, total });
         },
         // Keep preview separate from final output. Final results are committed
-        // only once the run completes.
+        // only once the run completes — or when Stop takes the best so far.
         onBestUpdate: (r) => {
-          if (isCurrentRun()) setLiveResults(clonePieceResultsSnapshot(r));
+          if (!isCurrentRun()) return;
+          restartStagnationTimer();
+          const snapshot = clonePieceResultsSnapshot(r);
+          bestSoFarRef.current = snapshot;
+          setLiveResults(snapshot);
         },
         onCurrentUpdate: (r) => {
           if (isCurrentRun()) setLiveResults(clonePieceResultsSnapshot(r));
@@ -1170,6 +1339,7 @@ export function AutoSpellcraft({
         setResults(clonePieceResultsSnapshot(best));
       }
     } finally {
+      clearTimeout(stagnationTimer);
       if (abortRef.current === controller) {
         abortRef.current = null;
         setIsCalculating(false);
@@ -1180,11 +1350,15 @@ export function AutoSpellcraft({
   }, [
     craftableSlots,
     slotQualities,
+    slotLevels,
     fixedBonuses,
     effectivePriorityList,
     realm,
     cancelActiveCalculation,
+    finishWithBestSoFar,
   ]);
+
+  const handleStop = finishWithBestSoFar;
 
   const handleApply = useCallback(() => {
     if (!results) return;
@@ -1218,27 +1392,71 @@ export function AutoSpellcraft({
     [cancelActiveCalculation],
   );
 
-  const handleDragStart = (i: number) => setDragIndex(i);
-  const handleDragOver = (i: number, e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOverIndex(i);
-  };
-  const handleDrop = (target: number) => {
-    if (dragIndex !== null && dragIndex !== target) {
+  const moveStat = useCallback(
+    (from: number, to: number) => {
+      if (from === to) return;
       cancelActiveCalculation();
-      const next = [...priorityList];
-      const [moved] = next.splice(dragIndex, 1);
-      next.splice(target, 0, moved);
-      setPriorityList(next);
+      setPriorityList((prev) => {
+        const next = [...prev];
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        return next;
+      });
       setResults(null);
-    }
-    setDragIndex(null);
-    setDragOverIndex(null);
-  };
-  const handleDragEnd = () => {
-    setDragIndex(null);
-    setDragOverIndex(null);
-  };
+    },
+    [cancelActiveCalculation],
+  );
+
+  /** Nearest row to a pointer position, so dragging past either end still
+   * resolves to the first/last row. */
+  const findRowIndexAt = useCallback((clientY: number) => {
+    let best: number | null = null;
+    let bestDistance = Infinity;
+    rowRefs.current.forEach((el, index) => {
+      const rect = el.getBoundingClientRect();
+      const distance = Math.abs(clientY - (rect.top + rect.height / 2));
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = index;
+      }
+    });
+    return best;
+  }, []);
+
+  const handleRowPointerDown = useCallback(
+    (origIndex: number, e: React.PointerEvent) => {
+      if (isCalculating || e.button !== 0) return;
+      const startY = e.clientY;
+      let started = false;
+      let target = origIndex;
+
+      const onMove = (ev: PointerEvent) => {
+        if (!started) {
+          if (Math.abs(ev.clientY - startY) < DRAG_START_THRESHOLD_PX) return;
+          started = true;
+          setDragIndex(origIndex);
+        }
+        const over = findRowIndexAt(ev.clientY);
+        if (over !== null) {
+          target = over;
+          setDragOverIndex(over);
+        }
+      };
+      const onEnd = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onEnd);
+        window.removeEventListener("pointercancel", onEnd);
+        if (started) moveStat(origIndex, target);
+        setDragIndex(null);
+        setDragOverIndex(null);
+      };
+
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onEnd);
+      window.addEventListener("pointercancel", onEnd);
+    },
+    [findRowIndexAt, isCalculating, moveStat],
+  );
 
   /** Priority list sorted for display:
    * - Active stats with remaining deficit > 0 come first (in priority order)
@@ -1318,58 +1536,50 @@ export function AutoSpellcraft({
             aspectRatio: "2500 / 1643",
             maxWidth: "calc(100vw - 48px)",
             maxHeight: "calc(100vh - 48px)",
-            "--nine-slice-border": "8px",
+            "--nine-slice-border": "9px",
           } as CSSProperties
         }
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute top-0 right-0 w-5 h-5 opacity-0 pointer-events-auto"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="w-3.5 h-3.5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
-        </button>
-        <div className="relative flex h-[34px] flex-shrink-0 items-center justify-between px-4 pt-3">
-          <div className="relative z-10 flex flex-shrink-0 items-center gap-1.5">
-            <BTTextButton height={24} onClick={handleClear}>
+        <BTTooltip tooltip="Close">
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute right-0 top-0 z-30 h-[25px] w-[25px] cursor-pointer"
+          />
+        </BTTooltip>
+        <img
+          src="/client/ui/CloseCorner50.webp"
+          alt=""
+          draggable={false}
+          className="pointer-events-none absolute right-0 top-0 z-20 h-[24px] w-[24px]"
+        />
+        <div className="relative flex h-[34px] flex-shrink-0 items-center justify-between pl-4 pr-[30px] pt-3">
+          <div className="relative z-10 flex flex-shrink-0 items-center gap-2">
+            <BTTextButton className="w-[110px]" onClick={handleClear}>
               Clear Stats
             </BTTextButton>
+            <BTChip
+              surface="flat"
+              tone="highlight"
+              className="bt-border h-[32px] px-2 text-[13px]"
+            >
+              {craftableSlots.length} items
+            </BTChip>
+            {hasApplicableResults && (
+              <BTTextButton className="w-[90px]" onClick={handleApply}>
+                Apply
+              </BTTextButton>
+            )}
           </div>
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center pt-3">
             <div className="ysabeauBold text-lg text-white outlineText">
               Auto Spellcraft
             </div>
           </div>
-          <div className="relative z-10 flex flex-shrink-0 items-center gap-1.5">
-            <BTChip
-              surface="flat"
-              tone="highlight"
-              className="bt-border h-[24px] px-2 text-[13px]"
-            >
-              {craftableSlots.length} items
-            </BTChip>
-            {hasApplicableResults && (
-              <BTTextButton height={24} onClick={handleApply}>
-                Apply
-              </BTTextButton>
-            )}
+          <div className="relative z-10 flex flex-shrink-0 items-center gap-2">
             <BTTextButton
-              height={24}
-              className="min-w-[90px]"
+              className="w-[110px]"
               onClick={handleRun}
               disabled={craftableSlots.length === 0 || isCalculating}
             >
@@ -1401,28 +1611,41 @@ export function AutoSpellcraft({
                 "Calculate"
               )}
             </BTTextButton>
+            <BTTextButton
+              className="w-[90px]"
+              onClick={handleStop}
+              disabled={!isCalculating}
+            >
+              Stop
+            </BTTextButton>
           </div>
         </div>
 
         {/* ── Progress bar (visible while calculating) ── */}
         {isCalculating && progress && (
-          <div className="bt-border-b flex-shrink-0 bg-neutral-900/50 px-3 py-1">
-            <div className="mb-1 flex items-center justify-between">
-              <span className="text-[13px] text-neutral-400">
+          <div className="mt-[10px] flex-shrink-0 bg-neutral-900/50 px-3 py-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[14px] text-neutral-400">
                 Optimizing combinations…
               </span>
-              <span className="ysabeauBold text-[13px] tabular-nums text-neutral-300">
+              <span className="ysabeauBold text-[14px] tabular-nums text-neutral-300">
                 {progress.done} / {progress.total}
               </span>
             </div>
-            <div className="mb-1 text-[13px] text-neutral-500">
-              Changing quality/priority/excluded stats cancels the current run.
+            <div className="mb-1.5 text-[14px] leading-tight text-neutral-400">
+              <div>
+                Stop keeps the best combination so far, and the run ends once a
+                minute passes with no improvement.
+              </div>
+              <div>
+                Changing quality/priority/excluded stats cancels the run.
+              </div>
             </div>
             <BTProgressBar
               surface="flat"
               percent={progressPct}
-              className="h-[3px]"
-              fillClassName="bg-[#705837] bg-none transition-all duration-75"
+              className="bt-border h-[8px] p-0"
+              fillClassName="h-full bg-[#705837] bg-none transition-all duration-75"
             />
           </div>
         )}
@@ -1444,8 +1667,11 @@ export function AutoSpellcraft({
               const imbue = result
                 ? result.totalImbue
                 : totalImbueCostAlgo(displayGems.map((g) => g.imbue));
-              const quality = slotQualities[slot] ?? DEFAULT_QUALITY;
-              const budget = result ? result.budget : getItemBudget(quality);
+              const quality =
+                slotQualities[slot] ?? seedQualities[slot] ?? defaultQuality;
+              const budget = result
+                ? result.budget
+                : getItemBudget(quality, slotLevels[slot]);
               return (
                 <PieceCard
                   key={slot}
@@ -1510,7 +1736,7 @@ export function AutoSpellcraft({
               <div className="ysabeauBold text-sm uppercase text-neutral-400">
                 Stat Priority
               </div>
-              <div className="mt-0.5 text-[13px] text-neutral-500">
+              <div className="mt-0.5 text-[14px] text-neutral-400">
                 Drag rows to reorder priority — × excludes from spellcraft
               </div>
             </div>
@@ -1540,12 +1766,12 @@ export function AutoSpellcraft({
                   return (
                     <div
                       key={stat.property}
-                      draggable={!isCalculating}
-                      onDragStart={() => handleDragStart(origIndex)}
-                      onDragOver={(e) => handleDragOver(origIndex, e)}
-                      onDragEnter={(e) => handleDragOver(origIndex, e)}
-                      onDrop={() => handleDrop(origIndex)}
-                      onDragEnd={handleDragEnd}
+                      ref={(el) => {
+                        if (el) rowRefs.current.set(origIndex, el);
+                        else rowRefs.current.delete(origIndex);
+                      }}
+                      onPointerDown={(e) => handleRowPointerDown(origIndex, e)}
+                      style={{ touchAction: "none" }}
                       className={[
                         "bt-border flex select-none items-center gap-2 px-2.5 py-2",
                         "cursor-grab transition-colors duration-100 active:cursor-grabbing",
@@ -1606,6 +1832,7 @@ export function AutoSpellcraft({
                         }
                       >
                         <button
+                          onPointerDown={(e) => e.stopPropagation()}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleExclude(stat.property);

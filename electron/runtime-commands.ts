@@ -1,9 +1,15 @@
-import { app, BrowserWindow, dialog, net } from "electron";
+import { app, BrowserWindow, dialog } from "electron";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { downloadFile } from "../node-src/services/index.ts";
 import { registerCommand } from "./command-registry.js";
-import { getAllWindows } from "./window-manager.js";
+import {
+  getAllWindows,
+  getWindowLabel,
+  setLockedZoomFactor,
+} from "./window-manager.js";
+import { legacyFetch } from "./legacy-fetch.ts";
+import { persistCompanionWindow } from "./btui-presentation.js";
 
 function senderWindow(senderId: number): BrowserWindow {
   const window = getAllWindows().find(
@@ -20,13 +26,28 @@ function stringArg(args: Record<string, unknown>, name: string): string {
   return value;
 }
 
+// Electron's AppConfig directory is normally app.getPath("userData"), but
+// the launcher service deliberately uses the XDG config location on Linux
+// when that file already exists. Keep renderer file access on that same file
+// instead of allowing config reads and writes to split between two paths.
+let launcherConfigDirectory: string | undefined;
+
+export function setLauncherConfigFile(file: string): void {
+  if (!path.isAbsolute(file) || path.basename(file) !== "config.json")
+    throw new TypeError(
+      "Launcher config file must be an absolute config.json path",
+    );
+  launcherConfigDirectory = path.dirname(file);
+}
+
 function baseDirectory(value: unknown): string {
   switch (value) {
     case 2:
       return path.join(app.getPath("userData"), "cache");
     case 3:
-    case 13:
       return app.getPath("userData");
+    case 13:
+      return launcherConfigDirectory ?? app.getPath("userData");
     case 4:
     case 14:
       return app.getPath("appData");
@@ -125,7 +146,7 @@ export function registerRuntimeCommands(): void {
       args.options && typeof args.options === "object"
         ? (args.options as Record<string, unknown>)
         : {};
-    const headers = new Headers();
+    const headers: Array<[string, string]> = [];
     if (Array.isArray(options.headers)) {
       for (const entry of options.headers) {
         if (
@@ -134,10 +155,10 @@ export function registerRuntimeCommands(): void {
           typeof entry[0] === "string" &&
           typeof entry[1] === "string"
         )
-          headers.append(entry[0], entry[1]);
+          headers.push([entry[0], entry[1]]);
       }
     }
-    const response = await net.fetch(httpUrl(args.url), {
+    const response = await legacyFetch(httpUrl(args.url), {
       method: typeof options.method === "string" ? options.method : "GET",
       headers,
       body: typeof options.body === "string" ? options.body : undefined,
@@ -220,25 +241,8 @@ export function registerRuntimeCommands(): void {
   );
   registerCommand("runtime_save_window_state", async (args, context) => {
     const window = senderWindow(context.senderId);
-    const [width, height] = window.getSize();
-    const [x, y] = window.getPosition();
-    const flags = typeof args.flags === "number" ? args.flags : 0;
-    const stateDirectory = path.join(app.getPath("userData"), "window-state");
-    await mkdir(stateDirectory, { recursive: true });
-    await writeFile(
-      path.join(stateDirectory, `${window.id}.json`),
-      JSON.stringify({
-        flags,
-        x,
-        y,
-        width,
-        height,
-        maximized: window.isMaximized(),
-        visible: window.isVisible(),
-        fullscreen: window.isFullScreen(),
-      }),
-      "utf8",
-    );
+    void args.flags;
+    await persistCompanionWindow(getWindowLabel(window), window);
   });
   registerCommand("runtime_webview_set_zoom", (args, context) => {
     const value = args.scaleFactor;
@@ -249,7 +253,7 @@ export function registerRuntimeCommands(): void {
       value > 5
     )
       throw new Error("Invalid zoom factor");
-    senderWindow(context.senderId).webContents.setZoomFactor(value);
+    setLockedZoomFactor(senderWindow(context.senderId), value);
   });
   registerCommand("runtime_webview_set_focus", (_args, context) =>
     senderWindow(context.senderId).webContents.focus(),

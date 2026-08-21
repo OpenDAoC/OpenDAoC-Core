@@ -2,9 +2,11 @@ import "./../shared.css";
 import "react-toastify/dist/ReactToastify.css";
 import { useState } from "react";
 import { getCurrentWebviewWindow } from "../../runtime";
+import { isCompanionWindow } from "../../http/http";
 import { toast, ToastContainer } from "react-toastify";
 import BTUIWindow from "../components/BTUIWindow";
 import DAoCButton from "../components/DAoCButton";
+import { BTSelect } from "../design-system";
 import {
   FEEDBACK_CATEGORIES,
   FeedbackCategory,
@@ -28,7 +30,10 @@ function Feedback() {
   };
 
   const onWebsocketMessage = (wsMessage: any) => {
-    if (wsMessage.payload.Type === MessageType.ClientState) {
+    if (
+      wsMessage.payload.Type === MessageType.ClientState &&
+      !isCompanionWindow
+    ) {
       getCurrentWebviewWindow().destroy();
     }
   };
@@ -74,7 +79,7 @@ function Feedback() {
       width={SIZE.Width}
       height={SIZE.Height}
       containerClassName={`bg_bug w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
-      type={WindowType.Craft}
+      type={WindowType.Feedback}
       onWebsocketMessage={onWebsocketMessage}
     >
       <div id="mainBTdUI">
@@ -106,23 +111,18 @@ function Feedback() {
                       <label className="text-amber-100 font-semibold">
                         Category
                       </label>
-                      <select
+                      <BTSelect
+                        ariaLabel="Category"
                         value={category}
-                        onChange={(e) =>
-                          setCategory(e.target.value as FeedbackCategory)
+                        options={FEEDBACK_CATEGORIES.map((value) => ({
+                          value,
+                          label: value,
+                        }))}
+                        onChange={(value) =>
+                          setCategory(value as FeedbackCategory)
                         }
                         className="bg-neutral-700/70 border border-neutral-600 rounded-md p-2 text-amber-50 w-full"
-                      >
-                        {FEEDBACK_CATEGORIES.map((value) => (
-                          <option
-                            key={value}
-                            value={value}
-                            className="bg-neutral-800 text-amber-50"
-                          >
-                            {value}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     </div>
 
                     <div className="flex flex-col gap-2">

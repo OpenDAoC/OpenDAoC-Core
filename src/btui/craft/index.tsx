@@ -14,6 +14,7 @@ import {
   getCraftSkillName,
   getItemImageUrl2,
   getRealmName,
+  type IconVersion,
 } from "../../util";
 import { useIconVersion } from "../hooks/useIconVersion";
 
@@ -70,7 +71,9 @@ import {
   onBuyIngredients,
 } from "../utils/craftUtils";
 const OrderCraftModal = React.lazy(() => import("./OrderCraftModal"));
-import { NewCraftOrderModal } from "../craftorder/NewCraftOrderModal";
+const NewCraftOrderModal = React.lazy(
+  () => import("../craftorder/NewCraftOrderModal"),
+);
 import {
   BTButton,
   BTChip,
@@ -103,20 +106,21 @@ const CraftItemButton = React.memo(
     item,
     playerInfo,
     chosenCraftSkill,
-    selectedItem,
+    selected,
     onSelect,
     onAddToQueue,
     categoryName = "",
+    iconVersion,
   }: {
     item: CraftRecipe;
     playerInfo: PlayerInfo;
     chosenCraftSkill: eCraftingSkill;
-    selectedItem?: CraftRecipe;
+    selected: boolean;
     onSelect: (item: CraftRecipe) => void;
     onAddToQueue: (item: CraftRecipe, count: number) => void;
     categoryName?: string;
+    iconVersion: IconVersion;
   }) => {
-    const { iconVersion } = useIconVersion();
     const displayName = categoryName
       ? item.name.replace(" " + categoryName, "")
       : item.name;
@@ -132,14 +136,14 @@ const CraftItemButton = React.memo(
     );
 
     return (
-      <div className="flex w-full items-center gap-[4px]">
+      <div className="flex w-full items-center gap-[4px] [content-visibility:auto] [contain-intrinsic-size:0_27px]">
         <BTListRowButton
           tabIndex={-1}
           onFocus={(e) => e.target.blur()}
           onClick={() => onSelect(item)}
           compact
           surface="embedded"
-          selected={selectedItem === item}
+          selected={selected}
           className={`${difficultyClassName} min-w-0 flex-1 px-[6px] text-sm`}
         >
           <OverlayItemTooltip
@@ -641,27 +645,6 @@ function Craft({
 
   const [searchItemsToShow, setSearchItemsToShow] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [config] = useState<{
-    gamePath: string;
-    lastPatchVersion?: string;
-    devMode: boolean;
-    keyBindings?: {
-      craft: string;
-      map: string;
-      journal: string;
-    };
-  }>();
-  // let saved = localStorage.getItem("chosenCraftSkill");
-  // if (saved) {
-  //     setChosenCraftSkill(parseInt(saved));
-  // }
-
-  useEffect(() => {
-    // this hook will get called every time myArr has changed
-    // perform some action every time myArr is updated
-    console.debug("Updated State", config);
-  }, [config]);
-
   const fetchCraftRecipes = async (): Promise<CraftRecipesResponse> => {
     if (!playerInfo) return EMPTY_CRAFT_RECIPES;
     return fetchRecipesForSkill(chosenCraftSkill, playerInfo.realm);
@@ -669,7 +652,6 @@ function Craft({
 
   const key = `crafting_${chosenCraftSkill}_realm${playerInfo?.realm}_recipes`;
 
-  console.log(`[Craft] key ${key}`);
   const { data: craftRecipes } = useQuery({
     queryKey: [key],
     queryFn: fetchCraftRecipes,
@@ -705,7 +687,6 @@ function Craft({
   }, [craftRecipes, spellcraftRecipes]);
 
   const appConfig = useClientStore((state) => state.config);
-  console.log(`[Craft] appConfig: ${JSON.stringify(appConfig)}`);
 
   const { data: manualCraftCategories, refetch: refetchManualCraftCategories } =
     useQuery({
@@ -978,15 +959,17 @@ function Craft({
   };
 
   // Queue system functions
-  const addToQueue = (item?: CraftRecipe, count?: number) => {
-    const itemToAdd = item || selectedItem;
-    const countToAdd = count || countToCraft;
+  const addToQueue = useCallback((item: CraftRecipe, count: number) => {
+    if (!item) return;
 
-    if (!itemToAdd || craftQueue.length >= 10) return;
-
-    // Always add as a new separate entry
-    setCraftQueue([...craftQueue, { item: itemToAdd, count: countToAdd }]);
-  };
+    // Always add as a new separate entry. Use the functional form so this
+    // callback stays stable and recipe rows do not all rerender when the
+    // selected recipe changes.
+    setCraftQueue((currentQueue) => {
+      if (currentQueue.length >= 10) return currentQueue;
+      return [...currentQueue, { item, count }];
+    });
+  }, []);
 
   const removeFromQueue = (index: number) => {
     const newQueue = craftQueue.filter((_, i) => i !== index);
@@ -1042,7 +1025,6 @@ function Craft({
     setQueueProgress(0);
     setCraftingItem(null);
     setPercentage(0);
-    refetchInventory();
   };
 
   const calculateMaxCraftable = (): number => {
@@ -1090,12 +1072,9 @@ function Craft({
     updatePlayerInfo();
   };
   const onSearchChange = (e: any) => {
-    console.log("[Craft] onSearchChange search", e);
     setSearchTerm(e.target.value);
     const search = e.target.value.toLowerCase();
-    console.log("[Craft] onSearchChange we la search for '" + search + "'");
     if (!search) {
-      console.log("[Craft] onSearchChange nothin");
       setSearchItemsToShow([]);
       return;
     }
@@ -1105,7 +1084,6 @@ function Craft({
       for (let category of parent.children) {
         if (category.name === "All" || category.name === "all") continue;
 
-        console.log("[Craft] onSearchChange category", category);
         toShow.push(
           ...category.items.filter((item: any) =>
             item.name.toLowerCase().includes(search),
@@ -1114,7 +1092,6 @@ function Craft({
       }
     }
     toShow.sort((a, b) => a.skill - b.skill);
-    console.log("[Craft] onSearchChange toShow", toShow);
     setSearchItemsToShow(toShow);
   };
 
@@ -1329,7 +1306,6 @@ function Craft({
       const res = await startKeepReforge(orderId);
       if (res?.success) {
         await fetchKeepReforgeOrders();
-        refetchInventory();
       } else toast.error(res?.error ?? "Failed to start keep reforge");
     } catch (e) {
       console.error("[Craft] start keep reforge error", e);
@@ -1344,7 +1320,6 @@ function Craft({
     try {
       const res = await httpPost("craft/order/fulfill", { orderId });
       if (res?.success) {
-        refetchInventory();
         await fetchMyOrders();
         // One less order owed, so the active dots may be done.
         emitCraftOrdersChanged();
@@ -1786,9 +1761,10 @@ function Craft({
                         item={item}
                         playerInfo={playerInfo}
                         chosenCraftSkill={chosenCraftSkill}
-                        selectedItem={selectedItem}
+                        selected={selectedItem === item}
                         onSelect={setSelectedItem}
                         onAddToQueue={addToQueue}
+                        iconVersion={iconVersion}
                       />
                     ))}
                   {searchItemsToShow.length === 0 &&
@@ -1849,16 +1825,16 @@ function Craft({
                             </BTListRowButton>
                             {openedCategories.includes(category.name) &&
                               category.items.map((item: CraftRecipe) => (
-                                <div className="pl-[8px]">
+                                <div key={item.id_nb} className="pl-[8px]">
                                   <CraftItemButton
-                                    key={item.id_nb}
                                     item={item}
                                     playerInfo={playerInfo}
                                     chosenCraftSkill={chosenCraftSkill}
-                                    selectedItem={selectedItem}
+                                    selected={selectedItem === item}
                                     onSelect={setSelectedItem}
                                     onAddToQueue={addToQueue}
                                     categoryName={category.name}
+                                    iconVersion={iconVersion}
                                   />
                                 </div>
                               ))}
@@ -3069,7 +3045,7 @@ function Craft({
                                   style={{
                                     background: getItemImageUrl2(
                                       ingredient?.info?.model || 1,
-                                      1,
+                                      0.8125,
                                       iconVersion,
                                     ),
                                   }}
@@ -3285,7 +3261,6 @@ function Craft({
                           craftQueue,
                           calculateQueueIngredients,
                           buyIngredients,
-                          refetchInventory,
                           setBuyError,
                           selectedRecipe,
                         )
@@ -3335,7 +3310,6 @@ function Craft({
                                   craftQueue,
                                   calculateQueueIngredients,
                                   buyIngredients,
-                                  refetchInventory,
                                   setBuyError,
                                   selectedRecipe,
                                   true,
@@ -3396,17 +3370,19 @@ function Craft({
 
       {/* ── New Order Modal ───────────────────────────────────────────── */}
       {showNewOrderModal && (
-        <NewCraftOrderModal
-          playerClassId={playerInfo?.classId ?? 0}
-          playerLevel={playerInfo?.level ?? 50}
-          playerRealm={playerInfo?.realm}
-          ingredientPrices={ingredientPrices}
-          onPlaced={() => {
-            fetchMyOrders();
-            fetchOrdersList();
-          }}
-          onClose={() => setShowNewOrderModal(false)}
-        />
+        <React.Suspense fallback={null}>
+          <NewCraftOrderModal
+            playerClassId={playerInfo?.classId ?? 0}
+            playerLevel={playerInfo?.level ?? 50}
+            playerRealm={playerInfo?.realm}
+            ingredientPrices={ingredientPrices}
+            onPlaced={() => {
+              fetchMyOrders();
+              fetchOrdersList();
+            }}
+            onClose={() => setShowNewOrderModal(false)}
+          />
+        </React.Suspense>
       )}
     </div>
   );

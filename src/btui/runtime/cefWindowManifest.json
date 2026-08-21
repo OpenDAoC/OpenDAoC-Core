@@ -35,8 +35,8 @@
     {
       "key": "items",
       "path": "/btui/itemdatabase",
-      "width": 966,
-      "height": 612,
+      "width": 968,
+      "height": 614,
       "x": 900,
       "y": 80,
       "aliases": [{ "windowName": "Items" }]
@@ -66,7 +66,7 @@
     {
       "key": "group",
       "path": "/btui/group",
-      "width": 825,
+      "width": 700,
       "height": 535,
       "x": 80,
       "y": 120,
@@ -84,8 +84,8 @@
     {
       "key": "auctionhouse",
       "path": "/btui/auctionhouse",
-      "width": 959,
-      "height": 612,
+      "width": 961,
+      "height": 614,
       "x": 120,
       "y": 120,
       "aliases": [{ "windowName": "MarketExplorer", "toggle": true }]

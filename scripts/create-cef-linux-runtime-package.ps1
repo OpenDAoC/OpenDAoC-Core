@@ -13,6 +13,27 @@ if ($Version -notmatch '^[A-Za-z0-9._-]{1,80}$') {
 $runtimePath = (Resolve-Path -LiteralPath $RuntimeDir).Path
 $helperPath = (Resolve-Path -LiteralPath $WindowsHelper).Path
 $outputPath = [System.IO.Path]::GetFullPath($OutputDir)
+$protocolHeaderPath = [System.IO.Path]::GetFullPath(
+    (Join-Path $PSScriptRoot "..\native\btui-ingame\include\btui\protocol.h")
+)
+if (-not (Test-Path -LiteralPath $protocolHeaderPath -PathType Leaf)) {
+    throw "Native BTUI protocol header was not found: $protocolHeaderPath"
+}
+$protocolHeader = Get-Content -LiteralPath $protocolHeaderPath -Raw
+function Get-ProtocolConstant([string]$Name) {
+    $match = [regex]::Match(
+        $protocolHeader,
+        "constexpr\s+std::uint32_t\s+$Name\s*=\s*(\d+)\s*;"
+    )
+    if (-not $match.Success) {
+        throw "Could not resolve $Name from $protocolHeaderPath"
+    }
+    $value = [int]$match.Groups[1].Value
+    if ($value -le 0) { throw "$Name must be positive, received $value" }
+    return $value
+}
+$protocolVersion = Get-ProtocolConstant "kVersion"
+$registryVersion = Get-ProtocolConstant "kRegistryVersion"
 $stagingPath = Join-Path $outputPath "runtime-staging"
 $archiveName = "btui-cef-linux-x64-$Version.zip"
 $archivePath = Join-Path $outputPath $archiveName
@@ -48,8 +69,8 @@ $manifest = [ordered]@{
     version = $Version
     platform = "linux"
     architecture = "x64"
-    protocolVersion = 3
-    registryVersion = 6
+    protocolVersion = $protocolVersion
+    registryVersion = $registryVersion
     archiveUrl = "https://embedded.invalid/$archiveName"
     archiveFile = $archiveName
     sha256 = $sha256

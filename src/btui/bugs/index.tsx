@@ -3,10 +3,12 @@ import "./../components/tooltip.css";
 
 import "react-toastify/dist/ReactToastify.css";
 import { getCurrentWebviewWindow } from "../../runtime";
+import { isCompanionWindow } from "../../http/http";
 import BTUIWindow from "../components/BTUIWindow";
 import { useState, useEffect, ChangeEvent, useRef, CSSProperties } from "react";
 import { MessageType } from "../../websockets/MessageType";
 import { WindowType } from "../../util";
+import { SettingsSelectField } from "../../settings/selectField";
 import {
   BTButton,
   BTTextButton,
@@ -128,6 +130,19 @@ const BugCard = ({
   </button>
 );
 
+const BUG_CATEGORY_OPTIONS = [
+  { value: String(TicketCategory.World), label: "World" },
+  { value: String(TicketCategory.Mob), label: "Mob" },
+  { value: String(TicketCategory.Item), label: "Item" },
+  { value: String(TicketCategory.Ability), label: "Ability" },
+  { value: String(TicketCategory.Launcher), label: "Launcher" },
+  { value: String(TicketCategory.Website), label: "Website" },
+  { value: String(TicketCategory.Other), label: "Other" },
+  { value: String(TicketCategory.BTUI), label: "BT UI" },
+  { value: String(TicketCategory.Quest), label: "Quest" },
+  { value: String(TicketCategory.Class), label: "Class" },
+] as const;
+
 function Bugs() {
   // State for the bug creation form
   const [title, setTitle] = useState("");
@@ -204,7 +219,10 @@ function Bugs() {
   const onWebsocketMessage = (message: any) => {
     if (message.payload.Type === MessageType.UpdateInventory) {
       console.log("[Bugs] Getting inventory!");
-    } else if (message.payload.Type == MessageType.ClientState) {
+    } else if (
+      message.payload.Type == MessageType.ClientState &&
+      !isCompanionWindow
+    ) {
       //close the window when client state changes
       getCurrentWebviewWindow().destroy();
     }
@@ -479,7 +497,7 @@ function Bugs() {
       width={SIZE.Width}
       height={SIZE.Height}
       containerClassName=""
-      type={WindowType.Craft}
+      type={WindowType.Bugs}
       onWebsocketMessage={onWebsocketMessage}
       showCornerIcons
     >
@@ -490,7 +508,7 @@ function Bugs() {
           {
             width: SIZE.Width,
             height: SIZE.Height,
-            "--nine-slice-border": "8px",
+            "--nine-slice-border": "9px",
           } as CSSProperties
         }
       >
@@ -728,23 +746,18 @@ function Bugs() {
                       <label className="ysabeauBold text-sm text-neutral-200">
                         Category
                       </label>
-                      <select
-                        value={category}
-                        onChange={(e) =>
-                          setCategory(Number(e.target.value) as TicketCategory)
+                      <SettingsSelectField
+                        value={String(category)}
+                        options={BUG_CATEGORY_OPTIONS}
+                        onChange={(value) =>
+                          setCategory(Number(value) as TicketCategory)
                         }
-                        className="bt-field w-full px-[10px]"
-                      >
-                        <option value={TicketCategory.Launcher}>
-                          Launcher
-                        </option>
-                        <option value={TicketCategory.Class}>Class</option>
-                        <option value={TicketCategory.PvE}>PvE</option>
-                        <option value={TicketCategory.RvR}>RvR</option>
-                        <option value={TicketCategory.Thidranki}>
-                          Thidranki
-                        </option>
-                      </select>
+                        ariaLabel="Bug category"
+                        triggerClassName="bt-field flex w-full items-center justify-between gap-1 px-[10px] text-left"
+                        listClassName="bt-border overflow-y-auto bg-[#0a0a0a] p-1 shadow-[0_4px_12px_rgba(0,0,0,0.85)]"
+                        optionClassName="block w-full px-2 py-2 text-left text-[15px] text-neutral-200 hover:bg-neutral-800"
+                        selectedOptionClassName="block w-full bg-neutral-700 px-2 py-2 text-left text-[15px] text-white"
+                      />
                     </div>
 
                     <div className="mt-2 flex justify-center">

@@ -24,7 +24,7 @@ import "../shared.css";
 import "../components/tooltip.css";
 
 const WINDOW_WIDTH = 432;
-const FRAME_BORDER = 8;
+const FRAME_BORDER = 9;
 
 // The window grows to fit up to MAX_VISIBLE_ROLLS rolls, then scrolls. These
 // must stay in sync with the row height, the list gap, and the header/footer

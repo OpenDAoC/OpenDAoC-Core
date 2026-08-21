@@ -1,13 +1,16 @@
 import { httpGet, httpPost } from "../../http/http";
 
 export enum TicketCategory {
-  Unset = 0,
-  Launcher = 1,
-  Class = 2,
-  PvE = 3,
-  RvR = 4,
-  Thidranki = 5,
-  Other = 9999,
+  World = 1,
+  Mob = 2,
+  Item = 3,
+  Ability = 4,
+  Launcher = 5,
+  Website = 6,
+  Other = 7,
+  BTUI = 8,
+  Quest = 9,
+  Class = 10,
 }
 export class NewBugTicket {
   title!: string;

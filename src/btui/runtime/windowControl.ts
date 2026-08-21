@@ -79,6 +79,31 @@ export async function centerCurrentBTUIWindowX(): Promise<boolean> {
 }
 
 /**
+ * Fade this companion window itself, rather than what it draws.
+ *
+ * A companion surface is an ordinary desktop window with an opaque plate behind
+ * the page, so lowering the page's own opacity only blends it toward that plate
+ * and the window reads as going black. The window manager is the only thing that
+ * can genuinely see through it.
+ *
+ * Returns whether the host applied it. False means the platform does not do
+ * window opacity — it is a no-op on Linux — and the caller should fall back to
+ * blending in CSS.
+ */
+export async function setCurrentCompanionWindowOpacity(
+  opacity: number,
+): Promise<boolean> {
+  if (!isTauri && !window.blackthorn) return false;
+
+  try {
+    return (await invoke("set_current_window_opacity", { opacity })) === true;
+  } catch (_error) {
+    // An older launcher build has no such command; CSS still fades the page.
+    return false;
+  }
+}
+
+/**
  * Put this window at `x`, `y` on the game screen.
  *
  * The one way a window nobody can drag is moved at all: the floating combat

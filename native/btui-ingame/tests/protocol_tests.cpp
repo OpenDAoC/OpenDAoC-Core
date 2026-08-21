@@ -1,3 +1,4 @@
+#include "btui/hidden_browser_lifetime.h"
 #include "btui/shared_surface.h"
 #include "btui/window_registry.h"
 
@@ -30,6 +31,22 @@ int main()
     std::filesystem::remove(registry_path, ignored);
 
     bool passed = true;
+    {
+        using namespace std::chrono_literals;
+        const btui::HiddenBrowserLifetime::Clock::time_point start{};
+        btui::HiddenBrowserLifetime lifetime(5min);
+        lifetime.Observe(false, start);
+        passed &= Check(!lifetime.ShouldClose(start + 299s),
+            "hidden browser remains cached before five minutes");
+        lifetime.Observe(true, start + 299s);
+        passed &= Check(!lifetime.ShouldClose(start + 10min),
+            "showing a browser cancels hidden eviction");
+        lifetime.Observe(false, start + 11min);
+        passed &= Check(!lifetime.ShouldClose(start + 15min + 59s),
+            "a second hide starts a fresh eviction period");
+        passed &= Check(lifetime.ShouldClose(start + 16min),
+            "hidden browser expires after five minutes");
+    }
     {
         std::string error;
         btui::SharedSurface writer = btui::SharedSurface::Create(path, 8, 4, &error);
@@ -231,12 +248,15 @@ int main()
         wheel.type = btui::protocol::InputEventType::MouseWheel;
         wheel.delta_y = -120;
         passed &= Check(reader.PushInput(wheel), "wheel after mouse move enqueues");
+        wheel.x = 41;
+        wheel.delta_y = -120;
+        passed &= Check(reader.PushInput(wheel), "second wheel enqueues");
         move.x = 50;
         passed &= Check(reader.PushInput(move), "mouse move after wheel enqueues");
         passed &= Check(writer.PopInput(incoming) &&
             incoming.type == btui::protocol::InputEventType::MouseWheel &&
-            incoming.delta_y == -120,
-            "wheel events bypass stale mouse moves");
+            incoming.delta_y == -240 && incoming.x == 41,
+            "wheel events are coalesced past stale mouse moves");
         passed &= Check(writer.PopInput(incoming) &&
             incoming.type == btui::protocol::InputEventType::MouseMove &&
             incoming.x == 50,

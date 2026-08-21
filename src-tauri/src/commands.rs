@@ -789,15 +789,6 @@ pub fn get_token(state: State<AppState>) -> String {
 pub fn set_token(val: &str, state: State<AppState>) {
     let mut token = state.token.lock().unwrap();
     *token = val.to_string();
-
-    #[cfg(windows)]
-    crate::win_help::antimacro::set_current_bt_token(val);
-}
-
-#[tauri::command]
-pub fn set_launcher_account_name(account_name: &str) {
-    #[cfg(windows)]
-    crate::win_help::antimacro::set_current_account_name(account_name);
 }
 
 #[tauri::command]
@@ -911,11 +902,6 @@ pub(crate) fn shell_launch_file(
     }
 
     Ok(())
-}
-
-pub fn get_keep_btui_visible_on_blur(state: State<ConfigState>) -> bool {
-    let config = state.0.lock().unwrap();
-    config.ui_options.keep_btui_visible_on_blur
 }
 
 #[tauri::command]

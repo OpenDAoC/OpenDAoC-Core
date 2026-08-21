@@ -1,4 +1,5 @@
 #include "btui/shared_surface.h"
+#include "btui/hidden_browser_lifetime.h"
 #include "btui/window_registry.h"
 
 #include "include/cef_app.h"
@@ -20,6 +21,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <iostream>
 #include <memory>
@@ -52,11 +54,13 @@ constexpr char kWindowResizeMessage[] = "btui.windowResize";
 constexpr char kWindowRequestMessage[] = "btui.windowRequest";
 constexpr char kOpenExternalMessage[] = "btui.openExternal";
 constexpr char kAccessTokenChangedMessage[] = "btui.accessTokenChanged";
+constexpr char kRendererIdentityMessage[] = "btui.rendererIdentity";
 constexpr double kMaximumWindowScale = 1.5;
-// The bridge uploads complete OSR frames today. A stable 60 Hz cap keeps
-// scrolling responsive without making the CEF UI thread spend all of its time
-// copying frames that the game's render hook cannot present.
-constexpr int kBtuiFrameRate = 60;
+// Request a high interactive cadence for OSR scrolling. CEF documents this as
+// a maximum, so slower machines naturally produce fewer frames; keeping the
+// request above 60 also prevents a 120/144 Hz game from displaying the BTUI at
+// an unnecessarily low cadence.
+constexpr int kBtuiFrameRate = 120;
 
 struct WindowOptions
 {
@@ -234,6 +238,32 @@ std::string UrlOrigin(const std::string& url)
     return scheme + "://" + host + ":" + port;
 }
 
+/**
+ * The whole desktop, which no game viewport can be larger than.
+ *
+ * An overlay surface is allocated once and can never be resized past that
+ * allocation, so the screen it may one day have to cover - the player changing
+ * resolution, or a bridge that had not reported one yet when the surface was
+ * created - is reserved from the start rather than guessed from the viewport of
+ * the moment. Zero when it cannot be determined, which leaves the caller's own
+ * fallback in place.
+ */
+std::pair<std::uint32_t, std::uint32_t> DesktopSize()
+{
+#ifdef _WIN32
+    const int width = GetSystemMetrics(SM_CXVIRTUALSCREEN);
+    const int height = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+    if (width > 0 && height > 0)
+    {
+        return {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)};
+    }
+    return {static_cast<std::uint32_t>(std::max(0, GetSystemMetrics(SM_CXSCREEN))),
+        static_cast<std::uint32_t>(std::max(0, GetSystemMetrics(SM_CYSCREEN)))};
+#else
+    return {0U, 0U};
+#endif
+}
+
 void OpenExternalUrl(const std::string& url)
 {
 #ifdef _WIN32
@@ -391,20 +421,54 @@ private:
     CreateHandler create_handler_;
 };
 
-class HostLifetime
+class RendererPageTracker
 {
 public:
-    explicit HostLifetime(std::size_t browser_count) : remaining_(browser_count) {}
+    explicit RendererPageTracker(const std::filesystem::path& registry_path)
+        : directory_(registry_path.string() + ".renderers")
+    {
+        std::error_code error;
+        std::filesystem::remove_all(directory_, error);
+        error.clear();
+        std::filesystem::create_directories(directory_, error);
+        if (error)
+        {
+            std::cerr << "Could not create BTUI renderer diagnostics directory: "
+                      << error.message() << ".\n";
+        }
+    }
 
-    void BrowserClosed()
+    void Record(int browser_id, unsigned long process_id, const std::string& key,
+        std::string route)
     {
         CEF_REQUIRE_UI_THREAD();
-        if (remaining_ > 0) --remaining_;
-        if (remaining_ == 0) CefQuitMessageLoop();
+        route.erase(std::remove(route.begin(), route.end(), '\r'), route.end());
+        route.erase(std::remove(route.begin(), route.end(), '\n'), route.end());
+        const std::filesystem::path target = EntryPath(browser_id);
+        std::ofstream output(target, std::ios::trunc);
+        if (!output)
+        {
+            std::cerr << "Could not publish BTUI renderer identity for key='"
+                      << key << "'.\n";
+            return;
+        }
+        output << process_id << '\n' << key << '\n' << route << '\n';
+    }
+
+    void Remove(int browser_id)
+    {
+        CEF_REQUIRE_UI_THREAD();
+        std::error_code error;
+        std::filesystem::remove(EntryPath(browser_id), error);
     }
 
 private:
-    std::size_t remaining_{};
+    [[nodiscard]] std::filesystem::path EntryPath(int browser_id) const
+    {
+        return directory_ / (std::to_string(browser_id) + ".txt");
+    }
+
+    std::filesystem::path directory_;
 };
 
 class InputPumpTask final : public CefTask
@@ -427,15 +491,19 @@ class HostClient final :
     public CefRequestHandler
 {
 public:
+    using ClosedHandler = std::function<void(HostClient*)>;
+
     HostClient(
         WindowOptions options,
         std::shared_ptr<btui::SharedWindowRegistry> registry,
-        std::shared_ptr<HostLifetime> lifetime,
-        std::shared_ptr<HostWindowCoordinator> coordinator)
+        std::shared_ptr<HostWindowCoordinator> coordinator,
+        std::shared_ptr<RendererPageTracker> renderer_pages,
+        ClosedHandler closed_handler)
         : options_(std::move(options)),
           registry_(std::move(registry)),
-          lifetime_(std::move(lifetime)),
           coordinator_(std::move(coordinator)),
+          renderer_pages_(std::move(renderer_pages)),
+          closed_handler_(std::move(closed_handler)),
           allowed_origin_(UrlOrigin(options_.url))
     {
     }
@@ -508,20 +576,38 @@ public:
         }
         if (IsOverlay())
         {
-            // An overlay spans the game viewport, so it is created at the size
-            // the bridge has already published into a sibling surface. Before
-            // any bridge has reported one - a preloaded overlay, or a host
-            // started without the game - a common desktop resolution is
-            // reserved instead, which the surface can be resized down to but
-            // never up beyond.
+            // An overlay spans the game viewport, so it opens at the size the
+            // bridge has already published into a sibling surface, or at the
+            // desktop's size before any bridge has reported one - a host
+            // started without the game, or a tooltip asked for in the moment
+            // between injections.
+            //
+            // Its capacity is the whole desktop whatever it opened at, because
+            // that allocation is fixed for the life of the surface while the
+            // viewport is not. A view the surface has no room for is refused,
+            // and the bridge is then left stretching a frame that can never
+            // grow into the screen it is drawn across: tooltips came out
+            // magnified, distorted and away from what they described, for the
+            // rest of the session.
             const auto [viewport_width, viewport_height] =
                 coordinator_->ObservedViewportSize();
+            const auto [desktop_width, desktop_height] = DesktopSize();
+            const auto initial_width =
+                viewport_width != 0U ? viewport_width : desktop_width;
+            const auto initial_height =
+                viewport_height != 0U ? viewport_height : desktop_height;
+            options_.width = std::clamp(
+                initial_width != 0U ? initial_width : 1920u, 640u, 3840u);
+            options_.height = std::clamp(
+                initial_height != 0U ? initial_height : 1080u, 480u, 2160u);
             capacity_width = std::clamp(
-                viewport_width != 0U ? viewport_width : 1920u, 640u, 3840u);
+                std::max({viewport_width, desktop_width, options_.width}),
+                640u,
+                3840u);
             capacity_height = std::clamp(
-                viewport_height != 0U ? viewport_height : 1080u, 480u, 2160u);
-            options_.width = capacity_width;
-            options_.height = capacity_height;
+                std::max({viewport_height, desktop_height, options_.height}),
+                480u,
+                2160u);
         }
         physical_width_ = options_.width;
         physical_height_ = options_.height;
@@ -635,8 +721,21 @@ public:
         screen_info.depth = 32;
         screen_info.depth_per_component = 8;
         screen_info.is_monochrome = false;
+#ifdef _WIN32
+        // Preserve the existing Windows contract. The Windows path receives
+        // physical bridge coordinates and performs its explicit DIP
+        // conversion in ApplyInput.
         screen_info.rect = CefRect(
             0, 0, static_cast<int>(physical_width_), static_cast<int>(physical_height_));
+#else
+        // Linux CEF uses the screen rectangle as a logical/DIP rectangle. The
+        // painted buffer remains physical and is represented by
+        // device_scale_factor. Keeping this in the same coordinate space as
+        // GetViewRect prevents a resize from changing CEF's screen mapping
+        // underneath an otherwise unchanged mouse event.
+        screen_info.rect = CefRect(
+            0, 0, static_cast<int>(options_.width), static_cast<int>(options_.height));
+#endif
         screen_info.available_rect = screen_info.rect;
         return true;
     }
@@ -677,7 +776,9 @@ public:
         // OSR browsers need an explicit hidden-state notification. Without it,
         // a preloaded surface shown during character login can remain
         // throttled until the first mouse event wakes Chromium's compositor.
-        browser_->GetHost()->WasHidden(!surface_.GetState().visible);
+        const bool visible = surface_.GetState().visible;
+        browser_->GetHost()->WasHidden(!visible);
+        UpdateHiddenSince(visible);
         CefPostDelayedTask(TID_UI, new InputPumpTask(this), 2);
     }
 
@@ -695,6 +796,7 @@ public:
         closing_ = true;
         surface_.SetVisible(false);
         surface_.SetKeyboardCapture(false);
+        if (browser_ != nullptr) renderer_pages_->Remove(browser_->GetIdentifier());
         if (window_id_ != 0U)
         {
             coordinator_->Unregister(this);
@@ -702,11 +804,8 @@ public:
             window_id_ = 0;
         }
         browser_ = nullptr;
-        if (!closed_notified_)
-        {
-            closed_notified_ = true;
-            lifetime_->BrowserClosed();
-        }
+        hidden_lifetime_.Reset();
+        if (closed_handler_) closed_handler_(this);
     }
 
     void OnLoadEnd(CefRefPtr<CefBrowser>, CefRefPtr<CefFrame> frame, int) override
@@ -815,7 +914,7 @@ public:
     }
 
     bool OnProcessMessageReceived(
-        CefRefPtr<CefBrowser>,
+        CefRefPtr<CefBrowser> browser,
         CefRefPtr<CefFrame>,
         CefProcessId source_process,
         CefRefPtr<CefProcessMessage> message) override
@@ -824,6 +923,16 @@ public:
         if (source_process != PID_RENDERER)
         {
             return false;
+        }
+        if (message->GetName() == kRendererIdentityMessage && browser != nullptr)
+        {
+            CefRefPtr<CefListValue> arguments = message->GetArgumentList();
+            const unsigned long renderer_pid = std::strtoul(
+                arguments->GetString(0).ToString().c_str(), nullptr, 10);
+            renderer_pages_->Record(
+                browser->GetIdentifier(), renderer_pid, options_.key,
+                UrlPath(arguments->GetString(1).ToString()));
+            return true;
         }
         if (message->GetName() == kKeyboardCaptureMessage)
         {
@@ -923,14 +1032,33 @@ public:
         if (closing_ || browser_ == nullptr) return false;
         const auto now = std::chrono::steady_clock::now();
         PumpResizeRepaint(now);
-        if (now >= next_host_state_poll_)
+        const bool resize_pending = surface_.GetState().requested_view_sequence !=
+            resize_generation_;
+        if (now >= next_host_state_poll_ || resize_pending)
         {
             // This is a liveness signal, not a paint counter. Chromium can
             // stop painting a hidden or unchanged OSR browser while its host
             // remains perfectly healthy.
             surface_.TickHeartbeat();
             PollHostState(false);
-            next_host_state_poll_ = now + std::chrono::milliseconds(100);
+            // Normal state is deliberately polled slowly because this is a
+            // liveness check. During a native corner drag, however, the bridge
+            // publishes a coalesced stream of view sizes and the host should
+            // consume those at frame cadence instead of making the window
+            // visibly trail the pointer by 100ms.
+            const bool resize_still_pending =
+                surface_.GetState().requested_view_sequence != resize_generation_;
+            next_host_state_poll_ = now + (resize_still_pending
+                ? std::chrono::milliseconds(16)
+                : std::chrono::milliseconds(100));
+        }
+        if (!KeepsBrowserWhileHidden() && hidden_lifetime_.ShouldClose(now))
+        {
+            std::clog << "Closing hidden BTUI browser key='" << options_.key
+                      << "' after five minutes.\n";
+            closing_ = true;
+            browser_->GetHost()->CloseBrowser(true);
+            return false;
         }
         btui::protocol::InputEvent event{};
         int processed = 0;
@@ -946,17 +1074,24 @@ public:
     std::string RoutePath() const { return UrlPath(options_.url); }
     bool IsVisible() const { return surface_.GetState().visible; }
     btui::SurfaceState SurfaceSnapshot() const { return surface_.GetState(); }
+    bool IsClosing() const { return closing_; }
 
     // A screen-sized, click-through surface drawn above every window. The
     // bridge recognises the same key prefix and is what pins it to the origin
     // and sizes it to the viewport.
     bool IsOverlay() const { return options_.key.rfind("overlay-", 0) == 0; }
 
+    bool KeepsBrowserWhileHidden() const
+    {
+        return options_.key == "map" || options_.key == "craft";
+    }
+
     void SetVisible(bool visible)
     {
         CEF_REQUIRE_UI_THREAD();
         surface_.SetVisible(visible);
         if (browser_ != nullptr) browser_->GetHost()->WasHidden(!visible);
+        UpdateHiddenSince(visible);
         if (visible)
         {
             registry_->RaiseWindow(window_id_);
@@ -1008,6 +1143,11 @@ public:
     }
 
 private:
+    void UpdateHiddenSince(bool visible)
+    {
+        hidden_lifetime_.Observe(visible);
+    }
+
     /**
      * Chase a resize until the page has actually painted at the new size.
      *
@@ -1121,6 +1261,7 @@ private:
                 0);
             observed_visible_ = visible;
             visibility_initialized_ = true;
+            UpdateHiddenSince(visible);
         }
 
         if (surface_state.requested_view_width != 0U &&
@@ -1210,10 +1351,20 @@ private:
     {
         CefRefPtr<CefBrowserHost> host = browser_->GetHost();
         CefMouseEvent mouse{};
-        // Input arrives from the game in physical pixels, while CEF mouse
-        // events use the logical coordinates returned by GetViewRect.
+#ifdef _WIN32
+        // The native Windows bridge publishes physical pixels. Keep that
+        // contract unchanged; CEF mouse events use the logical coordinates
+        // returned by GetViewRect.
         mouse.x = static_cast<int>(static_cast<float>(event.x) / device_scale_factor_);
         mouse.y = static_cast<int>(static_cast<float>(event.y) / device_scale_factor_);
+#else
+        // On Linux the bridge is a Win32 process under Wine and publishes
+        // logical/DIP coordinates directly. Do not divide them by the
+        // current device scale: during a resize that scale can already be
+        // updated while the displayed frame is still from the old generation.
+        mouse.x = event.x;
+        mouse.y = event.y;
+#endif
         mouse.modifiers = CefModifiers(event.modifiers);
 
         switch (event.type)
@@ -1281,15 +1432,15 @@ private:
 
     WindowOptions options_;
     std::shared_ptr<btui::SharedWindowRegistry> registry_;
-    std::shared_ptr<HostLifetime> lifetime_;
     std::shared_ptr<HostWindowCoordinator> coordinator_;
+    std::shared_ptr<RendererPageTracker> renderer_pages_;
+    ClosedHandler closed_handler_;
     std::string allowed_origin_;
     btui::SharedSurface surface_;
     CefRefPtr<CefBrowser> browser_;
     std::uint32_t window_id_{};
     bool closing_{};
     bool input_focused_{};
-    bool closed_notified_{};
     bool load_complete_{};
     bool first_paint_logged_{};
     bool visibility_initialized_{};
@@ -1311,6 +1462,7 @@ private:
     float device_scale_factor_{1.0F};
     std::string pending_extra_data_json_;
     std::chrono::steady_clock::time_point next_host_state_poll_{};
+    btui::HiddenBrowserLifetime hidden_lifetime_;
     // The size of the last frame handed to the surface, and the size a resize
     // is still waiting to see. See PumpResizeRepaint.
     std::uint32_t last_paint_width_{};
@@ -1769,6 +1921,18 @@ public:
     CefRefPtr<CefBrowserProcessHandler> GetBrowserProcessHandler() override { return this; }
     CefRefPtr<CefRenderProcessHandler> GetRenderProcessHandler() override { return this; }
 
+    void OnBeforeCommandLineProcessing(
+        const CefString&,
+        CefRefPtr<CefCommandLine> command_line) override
+    {
+        if (command_line == nullptr) return;
+
+        // OSR otherwise treats each WM_MOUSEWHEEL message as a discrete jump.
+        // Keep Chromium's compositor scroll animation enabled so the content
+        // follows the wheel at frame rate instead of stepping between paints.
+        command_line->AppendSwitch("enable-smooth-scrolling");
+    }
+
     void OnBeforeChildProcessLaunch(CefRefPtr<CefCommandLine> command_line) override
     {
         const std::string process_type = command_line != nullptr
@@ -1793,12 +1957,12 @@ public:
             return;
         }
         registry_ = std::make_shared<btui::SharedWindowRegistry>(std::move(opened));
+        renderer_pages_ = std::make_shared<RendererPageTracker>(options_.registry_path);
         registry_->ResetHostState();
         if (!registry_->SetAccessToken(options_.access_token))
         {
             std::cerr << "Could not publish the initial BTUI access token.\n";
         }
-        lifetime_ = std::make_shared<HostLifetime>(options_.windows.size());
         coordinator_ = std::make_shared<HostWindowCoordinator>();
         coordinator_->SetCreateHandler([this](WindowOptions window) {
             CreateDynamicWindow(std::move(window));
@@ -1811,11 +1975,20 @@ public:
     }
 
     void OnContextCreated(
-        CefRefPtr<CefBrowser>,
-        CefRefPtr<CefFrame>,
+        CefRefPtr<CefBrowser> browser,
+        CefRefPtr<CefFrame> frame,
         CefRefPtr<CefV8Context> context) override
     {
         CEF_REQUIRE_RENDERER_THREAD();
+        if (browser != nullptr && frame != nullptr && frame->IsMain())
+        {
+            CefRefPtr<CefProcessMessage> identity =
+                CefProcessMessage::Create(kRendererIdentityMessage);
+            identity->GetArgumentList()->SetString(
+                0, std::to_string(CurrentProcessIdValue()));
+            identity->GetArgumentList()->SetString(1, frame->GetURL());
+            frame->SendProcessMessage(PID_BROWSER, identity);
+        }
         if (!options_.access_token.empty())
         {
             CefRefPtr<CefV8Value> storage = context->GetGlobal()->GetValue("localStorage");
@@ -1915,6 +2088,10 @@ private:
     void CreateDynamicWindow(WindowOptions window)
     {
         CEF_REQUIRE_UI_THREAD();
+        clients_.erase(
+            std::remove_if(clients_.begin(), clients_.end(),
+                [](const auto& client) { return client->IsClosing(); }),
+            clients_.end());
         if (window.key.empty() || window.url.empty() ||
             !IsValidKey(window.key) ||
             std::find_if(clients_.begin(), clients_.end(), [&](const auto& client) {
@@ -1923,8 +2100,18 @@ private:
         {
             return;
         }
+        known_windows_.insert_or_assign(window.key, window);
         CefRefPtr<HostClient> client =
-            new HostClient(std::move(window), registry_, lifetime_, coordinator_);
+            new HostClient(
+                std::move(window), registry_, coordinator_, renderer_pages_,
+                [this](HostClient* closed) {
+                    clients_.erase(
+                        std::remove_if(clients_.begin(), clients_.end(),
+                            [closed](const auto& client) {
+                                return client.get() == closed;
+                            }),
+                        clients_.end());
+                });
         if (!client->InitializeSurface() || !client->CreateBrowser()) return;
         clients_.push_back(client);
     }
@@ -1942,8 +2129,18 @@ private:
                     clients_.begin(), clients_.end(), [&](const auto& client) {
                         return client->Key() == command.key;
                     });
-                if (target != clients_.end())
+                if (target != clients_.end() && !(*target)->IsClosing())
                     (*target)->SetVisible(!(*target)->IsVisible());
+                else if (const auto known = known_windows_.find(command.key);
+                    known != known_windows_.end())
+                {
+                    CreateDynamicWindow(known->second);
+                    const auto created = std::find_if(
+                        clients_.begin(), clients_.end(), [&](const auto& client) {
+                            return client->Key() == command.key;
+                        });
+                    if (created != clients_.end()) (*created)->SetVisible(true);
+                }
                 continue;
             }
             if (command.type != static_cast<std::uint32_t>(
@@ -1970,8 +2167,9 @@ private:
 
     HostOptions options_;
     std::shared_ptr<btui::SharedWindowRegistry> registry_;
-    std::shared_ptr<HostLifetime> lifetime_;
     std::shared_ptr<HostWindowCoordinator> coordinator_;
+    std::shared_ptr<RendererPageTracker> renderer_pages_;
+    std::unordered_map<std::string, WindowOptions> known_windows_;
     std::vector<CefRefPtr<HostClient>> clients_;
     IMPLEMENT_REFCOUNTING(HostApp);
 };

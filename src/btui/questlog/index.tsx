@@ -10,6 +10,7 @@ import { isTauri } from "../../http/http";
 import { useGetQuests } from "../../hooks/useGetQuests";
 import { useListen } from "../../hooks/useListen";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
+import { groupQuestSteps, QuestStepGroup } from "../questState";
 
 const SIZE = {
   Width: 275,
@@ -17,7 +18,7 @@ const SIZE = {
 };
 
 const MAX_VISIBLE_QUESTS = 4;
-const MAX_VISIBLE_STEPS = 1;
+const MAX_VISIBLE_GROUPS = 1;
 const TITLE_HEIGHT = 27;
 
 const cleanQuestText = (text: string) =>
@@ -35,17 +36,29 @@ const getStepProgress = (step: QuestStep) => {
   return { current, max, percent };
 };
 
+// An OR group is one objective, so it contributes its best alternative rather
+// than every alternative - counting both would make the quest look twice as
+// long as it is.
+const getGroupProgressStep = (group: QuestStepGroup) =>
+  group.steps.reduce((best, step) =>
+    step.current / step.max > best.current / best.max ? step : best,
+  );
+
 const getQuestProgress = (quest: Quest) => {
-  const measurableSteps = quest.steps.filter((step) => step.max > 0);
-  if (measurableSteps.length === 0) {
+  const measurableGroups = groupQuestSteps(quest.steps)
+    .map((group) => ({ group, step: getGroupProgressStep(group) }))
+    .filter(({ step }) => step.max > 0);
+  if (measurableGroups.length === 0) {
     return null;
   }
 
-  const current = measurableSteps.reduce(
-    (total, step) => total + Math.min(step.current ?? 0, step.max),
+  const current = measurableGroups.reduce(
+    (total, { group, step }) =>
+      total +
+      (group.isComplete ? step.max : Math.min(step.current ?? 0, step.max)),
     0,
   );
-  const max = measurableSteps.reduce((total, step) => total + step.max, 0);
+  const max = measurableGroups.reduce((total, { step }) => total + step.max, 0);
 
   if (max <= 0) {
     return null;
@@ -57,8 +70,15 @@ const getQuestProgress = (quest: Quest) => {
 function QuestLog() {
   const { quests, refetchQuests, updateQuestProgress, isFetching, isFetched } =
     useGetQuests();
+  const isCompanionWindow =
+    new URLSearchParams(window.location.search).get("btuiHost") === "companion";
 
   useEffect(() => {
+    // Companion windows are ordinary desktop surfaces. The title-region
+    // click-through poll is only needed for the in-game overlay and would
+    // fight BTUIWindow's native mouse policy every 50 ms here.
+    if (isCompanionWindow) return;
+
     const updateClickThrough = () => {
       invoke("set_current_window_clickthrough_title_region", {
         titleHeight: TITLE_HEIGHT,
@@ -74,7 +94,7 @@ function QuestLog() {
         .setIgnoreCursorEvents(false)
         .catch(() => {});
     };
-  }, []);
+  }, [isCompanionWindow]);
 
   const trackedQuests = useMemo(() => {
     return (quests ?? [])
@@ -152,13 +172,14 @@ function QuestLog() {
           )}
 
           {trackedQuests.map((quest) => {
-            const visibleSteps = quest.steps
-              .filter((step) => !step.isComplete)
-              .slice(0, MAX_VISIBLE_STEPS);
-            const stepsToRender =
-              visibleSteps.length > 0
-                ? visibleSteps
-                : quest.steps.slice(0, MAX_VISIBLE_STEPS);
+            const stepGroups = groupQuestSteps(quest.steps);
+            const visibleGroups = stepGroups
+              .filter((group) => !group.isComplete)
+              .slice(0, MAX_VISIBLE_GROUPS);
+            const groupsToRender =
+              visibleGroups.length > 0
+                ? visibleGroups
+                : stepGroups.slice(0, MAX_VISIBLE_GROUPS);
             const questProgress = getQuestProgress(quest);
 
             return (
@@ -184,28 +205,34 @@ function QuestLog() {
                 )}
 
                 <div className="quest-log-steps">
-                  {stepsToRender.map((step) => {
-                    const stepProgress = getStepProgress(step);
+                  {groupsToRender.map((group) =>
+                    group.steps.map((step, index) => {
+                      const stepProgress = getStepProgress(step);
 
-                    return (
-                      <div
-                        key={step.id}
-                        className={`quest-log-step ${
-                          step.isComplete ? "is-complete" : ""
-                        }`}
-                      >
-                        <span className="quest-log-bullet" />
-                        <span className="quest-log-step-text">
-                          {step.description}
-                        </span>
-                        {stepProgress && (
-                          <span className="quest-log-step-count">
-                            {stepProgress.current}/{stepProgress.max}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
+                      return (
+                        <div key={step.id}>
+                          {index > 0 && (
+                            <div className="quest-log-step-or">or</div>
+                          )}
+                          <div
+                            className={`quest-log-step ${
+                              group.isComplete ? "is-complete" : ""
+                            }`}
+                          >
+                            <span className="quest-log-bullet" />
+                            <span className="quest-log-step-text">
+                              {step.description}
+                            </span>
+                            {stepProgress && (
+                              <span className="quest-log-step-count">
+                                {stepProgress.current}/{stepProgress.max}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    }),
+                  )}
                 </div>
               </div>
             );

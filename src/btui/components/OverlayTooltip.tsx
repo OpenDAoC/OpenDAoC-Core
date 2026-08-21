@@ -9,7 +9,7 @@ import {
 } from "react";
 import Tooltip from "rc-tooltip";
 import { emit, getCurrentWebviewWindow, invoke } from "../../runtime";
-import { isCefInGame, isInExecutable } from "../../http/http";
+import { isCefInGame, isCompanionWindow } from "../../http/http";
 import {
   getCefSurfaceGeometry,
   getGameScreenProjection,
@@ -135,9 +135,8 @@ function ensureOverlayWindow() {
   });
 }
 
-// Monotonic hover token shared by every trigger in this webview: any newer
-// enter/leave invalidates the async coordinate lookup of an older hover, so a
-// stale show can never resurrect a tooltip that was already hidden.
+// Shared hover generation lets every trigger invalidate the previous tooltip
+// immediately when the pointer leaves it.
 let hoverSequence = 0;
 
 interface Props {
@@ -166,8 +165,16 @@ export default function OverlayTooltip({
     return subscribeCefSurfaceGeometry(() => setHasCefGeometry(true));
   }, [hasCefGeometry]);
 
+  // Companion panels are desktop windows sized to their own frame, so a tooltip
+  // drawn inside one is clipped at its edge. They use the screen-sized overlay
+  // window, which the host keeps above every panel; nothing here changes z-order
+  // on hover, because restacking under the cursor is what previously made hit
+  // testing oscillate around small surfaces such as the Mini Menu.
+  //
+  // The launcher's own window is large enough to contain its tooltips and is
+  // not part of that stack, so it keeps drawing them in place.
   const useOverlay =
-    (isInExecutable() || (isCefInGame && hasCefGeometry)) && extra == null;
+    extra == null && (isCompanionWindow || (isCefInGame && hasCefGeometry));
   const activeRef = useRef(false);
 
   useEffect(() => {
@@ -221,10 +228,12 @@ export default function OverlayTooltip({
         currentWindow.outerPosition(),
         currentWindow.scaleFactor(),
       ]);
+      // A hover that ended while the window coordinates were being read must
+      // not resurrect a tooltip the pointer has already left.
       if (token !== hoverSequence) {
         return;
       }
-      const payload: TooltipShowPayload = {
+      void emit(TOOLTIP_SHOW_EVENT, {
         anchor: {
           x: position.x / scaleFactor + rect.left,
           y: position.y / scaleFactor + rect.top,
@@ -233,8 +242,7 @@ export default function OverlayTooltip({
         },
         placement,
         content,
-      };
-      void emit(TOOLTIP_SHOW_EVENT, payload);
+      } satisfies TooltipShowPayload);
     } catch (error) {
       console.error("[OverlayTooltip] failed to emit tooltip", error);
     }
@@ -261,7 +269,7 @@ export default function OverlayTooltip({
   if (!useOverlay) {
     return (
       <Tooltip
-        overlayClassName="pop-in"
+        overlayClassName="pop-in pointer-events-none"
         destroyTooltipOnHide={true}
         placement={placement}
         trigger={["hover"]}

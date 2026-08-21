@@ -1,18 +1,74 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import os from "node:os";
+import path from "node:path";
 import process from "node:process";
 import waitOn from "wait-on";
 import { context } from "esbuild";
-import { esmRequireBanner } from "../electron/esbuild-shared.mjs";
 
 const require = createRequire(import.meta.url);
 
+function run(command, args, options = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { stdio: "inherit", ...options });
+    child.once("error", reject);
+    child.once("exit", (code, signal) => {
+      if (code === 0) resolve();
+      else reject(new Error(`${command} exited with ${code ?? signal}`));
+    });
+  });
+}
+
+const developmentBridgeBuildRoot = path.resolve(
+  "native",
+  "btui-ingame",
+  "build-electron-dev",
+);
+const developmentBridgePath = path.join(
+  developmentBridgeBuildRoot,
+  "bin",
+  "Release",
+  "btui_game_bridge.dll",
+);
+
+if (process.platform === "win32") {
+  console.log("[Electron dev] Building the x86 CEF bridge...");
+  await run("cmake", [
+    "-S",
+    "native/btui-ingame",
+    "-B",
+    developmentBridgeBuildRoot,
+    "-A",
+    "Win32",
+    "-DBTUI_BUILD_BRIDGE=ON",
+    "-DBTUI_BUILD_CEF_HOST=OFF",
+    "-DBUILD_TESTING=OFF",
+  ]);
+  await run("cmake", [
+    "--build",
+    developmentBridgeBuildRoot,
+    "--config",
+    "Release",
+    "--target",
+    "btui_game_bridge",
+    "--parallel",
+  ]);
+  console.log(`[Electron dev] Bridge ready at ${developmentBridgePath}`);
+}
+
 const developmentEnv = {
   ...process.env,
+  // The renderer invokes its normal update check during startup. Development
+  // runs have no packaged app-update.yml, so leave that check opt-in.
+  VITE_SKIP_LAUNCHER_AUTO_UPDATE:
+    process.env.VITE_SKIP_LAUNCHER_AUTO_UPDATE ?? "true",
   ...(process.platform === "win32"
     ? {
         BTUI_CEF_MODE: process.env.BTUI_CEF_MODE ?? "1",
         VITE_BTUI_CEF_MODE: process.env.VITE_BTUI_CEF_MODE ?? "true",
+        BTUI_CEF_DEV_BRIDGE:
+          process.env.BTUI_CEF_DEV_BRIDGE?.trim() || developmentBridgePath,
       }
     : {}),
 };
@@ -22,6 +78,92 @@ let terminationPromise;
 
 function isRunning(child) {
   return child.exitCode === null && child.signalCode === null;
+}
+
+function isWindowsElevated() {
+  if (process.platform !== "win32") return true;
+  try {
+    return (
+      execFileSync(
+        "powershell.exe",
+        [
+          "-NoLogo",
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          "[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)",
+        ],
+        { encoding: "utf8", windowsHide: true },
+      )
+        .trim()
+        .toLowerCase() === "true"
+    );
+  } catch {
+    return false;
+  }
+}
+
+function powershellLiteral(value) {
+  return `'${value.replaceAll("'", "''")}'`;
+}
+
+function spawnElevatedWindowsElectron(electronPath, cwd, env) {
+  // ShellExecute-based elevation starts the child with a fresh environment
+  // block, so the development variables (renderer URL, CEF bridge, VITE_*)
+  // have to be handed over out of band and re-applied inside the elevated
+  // process before Electron starts.
+  const envFile = path.join(
+    os.tmpdir(),
+    `bt-launcher-dev-env-${process.pid}-${Date.now()}.json`,
+  );
+  const forwardedEnv = Object.fromEntries(
+    Object.entries(env).filter(
+      ([, value]) => typeof value === "string" && value !== "",
+    ),
+  );
+  writeFileSync(envFile, JSON.stringify(forwardedEnv), "utf8");
+  const removeEnvFile = () => {
+    try {
+      rmSync(envFile, { force: true });
+    } catch {
+      // The elevated process usually removes it first.
+    }
+  };
+  // The elevated shell owns Electron directly, so it holds a usable process
+  // handle and can stop Electron when this dev script goes away. A medium
+  // integrity process cannot kill the elevated tree itself.
+  const elevatedScript = [
+    `$envFile = ${powershellLiteral(envFile)}`,
+    "(Get-Content -Raw -LiteralPath $envFile | ConvertFrom-Json).PSObject.Properties | ForEach-Object { Set-Item -Path ('Env:' + $_.Name) -Value $_.Value }",
+    "Remove-Item -LiteralPath $envFile -Force -ErrorAction SilentlyContinue",
+    `Set-Location -LiteralPath ${powershellLiteral(cwd)}`,
+    `$app = Start-Process -FilePath ${powershellLiteral(electronPath)} -ArgumentList '.' -WorkingDirectory ${powershellLiteral(cwd)} -PassThru`,
+    `$devPid = ${process.pid}`,
+    "while (-not $app.HasExited) { if (-not (Get-Process -Id $devPid -ErrorAction SilentlyContinue)) { try { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue } catch { } ; break } ; Start-Sleep -Milliseconds 500 }",
+    "exit 0",
+  ].join("; ");
+  const encodedScript = Buffer.from(elevatedScript, "utf16le").toString(
+    "base64",
+  );
+  // Waiting on the elevated process by handle is unreliable from a medium
+  // integrity shell, so poll for the process instead.
+  const command = [
+    `$child = Start-Process -Verb RunAs -WindowStyle Hidden -FilePath 'powershell.exe' -ArgumentList '-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',${powershellLiteral(encodedScript)} -WorkingDirectory ${powershellLiteral(cwd)} -PassThru`,
+    "if (-not $child) { exit 1 }",
+    "while (Get-Process -Id $child.Id -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 500 }",
+    "exit 0",
+  ].join("; ");
+  console.log(
+    "[Electron dev] Requesting administrator rights for the launcher. Electron output goes to the launcher log; run this terminal as administrator to keep it inline.",
+  );
+  const child = spawn(
+    "powershell.exe",
+    ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command],
+    { stdio: "inherit", env, windowsHide: true },
+  );
+  child.once("exit", removeEnvFile);
+  child.once("error", removeEnvFile);
+  return child;
 }
 
 function waitForExit(child, timeout = 2_000) {
@@ -77,7 +219,7 @@ process.once("exit", () => {
 const shared = {
   bundle: true,
   platform: "node",
-  target: "node22",
+  target: "node16",
   sourcemap: true,
   loader: {
     ".dat": "text",
@@ -86,9 +228,8 @@ const shared = {
 const main = await context({
   ...shared,
   entryPoints: ["electron/main.ts"],
-  outfile: "dist-electron/main.js",
-  format: "esm",
-  banner: esmRequireBanner,
+  outfile: "dist-electron/main.cjs",
+  format: "cjs",
   external: [
     "electron",
     "electron-updater",
@@ -106,7 +247,7 @@ const preload = await context({
 });
 // A watch context does not guarantee that an existing output file has been
 // refreshed before Electron is spawned. Rebuild both entry points first so a
-// stale dist-electron/main.js cannot silently run old launcher behavior.
+// stale dist-electron/main.cjs cannot silently run old launcher behavior.
 await Promise.all([main.rebuild(), preload.rebuild()]);
 await Promise.all([main.watch(), preload.watch()]);
 
@@ -136,13 +277,18 @@ vite.once("error", (error) => {
 });
 await waitOn({ resources: ["http-get://127.0.0.1:1420"], timeout: 60_000 });
 
-const electron = spawn(require("electron"), ["."], {
-  stdio: "inherit",
-  env: {
-    ...developmentEnv,
-    ELECTRON_RENDERER_URL: "http://127.0.0.1:1420/",
-  },
-});
+const electronPath = require("electron");
+const electronEnv = {
+  ...developmentEnv,
+  ELECTRON_RENDERER_URL: "http://127.0.0.1:1420/",
+};
+const electron =
+  process.platform === "win32" && !isWindowsElevated()
+    ? spawnElevatedWindowsElectron(electronPath, process.cwd(), electronEnv)
+    : spawn(electronPath, ["."], {
+        stdio: "inherit",
+        env: electronEnv,
+      });
 children.add(electron);
 electron.once("error", (error) => {
   console.error("Failed to start Electron:", error);

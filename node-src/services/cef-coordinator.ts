@@ -3,6 +3,12 @@ import type { Environment } from "./types.ts";
 
 export type CefRuntimeTarget = "windows-x86" | "linux-x64";
 
+// Keep the launcher-side contract explicit. Runtime package manifests are
+// generated from native/btui-ingame/include/btui/protocol.h in the build
+// pipelines and must agree with these values.
+export const BTUI_CEF_PROTOCOL_VERSION = 4;
+export const BTUI_CEF_REGISTRY_VERSION = 7;
+
 export const DEFAULT_CEF_MANIFEST_URLS: Record<CefRuntimeTarget, string> = {
   "windows-x86":
     "https://client.blackthorn-daoc.com/cef/windows-x86/manifest.json",
@@ -121,10 +127,20 @@ export function validateCefRuntimeManifest(
       throw new Error(
         `CEF runtime manifest targets ${manifest.platform ?? "unknown"}/${manifest.architecture ?? "unknown"}, expected ${expectedTarget}.`,
       );
-    if (manifest.protocolVersion !== 3 || manifest.registryVersion !== 6)
+    if (
+      manifest.protocolVersion !== BTUI_CEF_PROTOCOL_VERSION ||
+      manifest.registryVersion !== BTUI_CEF_REGISTRY_VERSION
+    ) {
+      const actualProtocol = manifest.protocolVersion ?? "missing";
+      const actualRegistry = manifest.registryVersion ?? "missing";
       throw new Error(
-        "The in-game UI files are incompatible with this launcher version. Please contact a Blackthorn developer and mention a CEF runtime version mismatch.",
+        `The in-game UI files are incompatible with this launcher version. ` +
+          `CEF runtime ${manifest.version} (${manifest.platform ?? "unknown"}/${manifest.architecture ?? "unknown"}) ` +
+          `targets ${expectedTarget}, but the launcher requires protocol ${BTUI_CEF_PROTOCOL_VERSION} and registry ${BTUI_CEF_REGISTRY_VERSION}; ` +
+          `received protocol ${actualProtocol} and registry ${actualRegistry}. ` +
+          "Please contact a Blackthorn developer and include this complete message.",
       );
+    }
   }
   return manifest as CefRuntimeManifest;
 }
@@ -254,6 +270,7 @@ export function buildCefHostCommand(options: {
   manifest: CefWindowManifest;
   uiOrigin?: string;
   realtimeRelay?: { url: string; commandUrl: string; token: string };
+  disableGpu?: boolean;
   preloadWindows?: boolean;
   preloadWindowKeys?: readonly string[];
 }): CommandSpec {
@@ -303,6 +320,7 @@ export function buildCefHostCommand(options: {
     cwd: options.runtime,
     env: { ...process.env, BTUI_ACCESS_TOKEN: options.token },
     args: [
+      ...(options.disableGpu ? ["--disable-gpu"] : []),
       `--registry=${registry}`,
       `--cache-path=${path.join(session.nativeRoot, "cef-cache")}`,
       `--log-path=${path.join(session.nativeRoot, "btui-cef-native.log")}`,

@@ -176,13 +176,17 @@ test("HWID inventory adapters and composition retain platform semantics", async 
   });
   assert.equal(windows.cpu.length, 1);
   const linux = await getLinuxHardwareInventory({
-    run: async (command) => ({
+    run: async (command, args) => ({
       stdout:
-        command === "cat"
+        command === "cat" && args[0] === "/proc/cpuinfo"
           ? "model name : CPU\nmodel name : CPU\n"
-          : command === "lsblk"
-            ? "DISK\n"
-            : "eth0 UP aa:bb:cc:dd:ee:ff",
+          : command === "cat" && args[0] === "/etc/machine-id"
+            ? "machine-id\n"
+            : command === "cat" && args[0] === "/sys/class/dmi/id/product_uuid"
+              ? "product-uuid\n"
+              : command === "lsblk"
+                ? "DISK\n"
+                : "eth0 UP aa:bb:cc:dd:ee:ff",
       stderr: "",
       exitCode: 0,
     }),
@@ -205,7 +209,117 @@ test("HWID inventory adapters and composition retain platform semantics", async 
     "linux",
   );
   assert.equal(result, "final");
-  assert.equal(seen[0], "-<CPU><CPU>-<aa:bb:cc:dd:ee:ff>-<DISK>");
+  assert.equal(
+    seen[0],
+    "-<CPU><CPU>-<aa:bb:cc:dd:ee:ff>-<DISK>-<machine-id><product-uuid>",
+  );
+});
+
+test("Linux HWID remains usable when sandboxing hides storage and network identifiers", async () => {
+  const inventory = await getLinuxHardwareInventory({
+    run: async (_command, args) => ({
+      stdout:
+        args[0] === "/proc/cpuinfo"
+          ? "model name : CPU\n"
+          : args[0] === "/etc/machine-id"
+            ? "sandbox-machine-id\n"
+            : "",
+      stderr: "",
+      exitCode: 0,
+    }),
+  });
+  assert.deepEqual(inventory.storage, []);
+  assert.deepEqual(inventory.network, []);
+  assert.deepEqual(inventory.system, ["sandbox-machine-id"]);
+  await assert.doesNotReject(() =>
+    deriveHwid(
+      "12345678901234567890123456789012",
+      inventory,
+      {
+        hashText: (value) => value,
+        keyedHashText: () => "usable",
+      },
+      "linux",
+    ),
+  );
+});
+
+test("Linux HWID remains usable with only a CPU identifier", async () => {
+  await assert.doesNotReject(() =>
+    deriveHwid(
+      "12345678901234567890123456789012",
+      {
+        motherboard: [],
+        cpu: ["sandbox-cpu"],
+        ram: [],
+        network: [],
+        storage: [],
+      },
+      {
+        hashText: (value) => value,
+        keyedHashText: () => "cpu-only-linux-hwid",
+      },
+      "linux",
+    ),
+  );
+});
+
+test("HWID composition is independent of WMI enumeration order", async () => {
+  const hashes = {
+    hashText(value: string) {
+      return `<${value}>`;
+    },
+    keyedHashText(_key: Uint8Array, value: string) {
+      return value;
+    },
+  };
+  const first = await deriveHwid(
+    "12345678901234567890123456789012",
+    {
+      motherboard: ["board-b", "board-a"],
+      cpu: ["cpu-2", "cpu-1"],
+      ram: ["ram-b", "ram-a"],
+      network: ["mac-b", "mac-a"],
+      storage: ["disk-b", "disk-a"],
+    },
+    hashes,
+    "win32",
+  );
+  const second = await deriveHwid(
+    "12345678901234567890123456789012",
+    {
+      motherboard: ["board-a", "board-b"],
+      cpu: ["cpu-1", "cpu-2"],
+      ram: ["ram-a", "ram-b"],
+      network: ["mac-a", "mac-b"],
+      storage: ["disk-a", "disk-b"],
+    },
+    hashes,
+    "win32",
+  );
+  assert.equal(first, second);
+});
+
+test("HWID composition rejects an unusable Windows inventory", async () => {
+  await assert.rejects(
+    () =>
+      deriveHwid(
+        "12345678901234567890123456789012",
+        {
+          motherboard: [],
+          cpu: [],
+          ram: [],
+          network: [],
+          storage: [],
+        },
+        {
+          hashText: (value) => value,
+          keyedHashText: () => "unused",
+        },
+        "win32",
+      ),
+    /No usable CPU identifier/,
+  );
 });
 
 test("nameplate calculations clamp state options and reproduce hook/cave layout", () => {

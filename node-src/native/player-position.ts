@@ -45,22 +45,45 @@ export interface PlayerPosition {
   z: number;
 }
 
+function matchesSignature(image: Buffer, offset: number): boolean {
+  if (offset < 0 || offset + PLAYER_STATE_SIGNATURE.length > image.length)
+    return false;
+  for (let index = 0; index < PLAYER_STATE_SIGNATURE.length; index++) {
+    const expected = PLAYER_STATE_SIGNATURE[index];
+    if (expected !== null && image[offset + index] !== expected) return false;
+  }
+  return true;
+}
+
+/**
+ * The scan runs on the process that also draws the launcher, so it looks for
+ * the signature's first byte with `indexOf` — native code — and only enters JS
+ * for the handful of offsets that survive it. Walking all several million
+ * offsets in JS instead is slow enough to be seen as the launcher stalling.
+ */
 function findSignature(image: Buffer): number[] {
   const matches: number[] = [];
-  outer: for (
-    let offset = 0;
-    offset <= image.length - PLAYER_STATE_SIGNATURE.length;
-    offset++
+  for (
+    let offset = image.indexOf(PLAYER_STATE_SIGNATURE[0] as number);
+    offset !== -1;
+    offset = image.indexOf(PLAYER_STATE_SIGNATURE[0] as number, offset + 1)
   ) {
-    for (let index = 0; index < PLAYER_STATE_SIGNATURE.length; index++) {
-      const expected = PLAYER_STATE_SIGNATURE[index];
-      if (expected !== null && image[offset + index] !== expected)
-        continue outer;
-    }
-    matches.push(offset);
+    if (matchesSignature(image, offset)) matches.push(offset);
   }
   return matches;
 }
+
+/**
+ * Where the signature was found last time, so attaching to the same game build
+ * again costs one small read rather than another pass over the whole image.
+ *
+ * It is a hint, never trusted: the bytes at the remembered offset are checked
+ * against the signature before anything is read through them, and a miss simply
+ * falls back to the scan. One entry is enough — there is one game at a time.
+ */
+let rememberedSignatureOffset:
+  | { imageSize: number; offset: number }
+  | undefined;
 
 function imageSize(headers: Buffer): number {
   if (headers.length < MIN_IMAGE_SIZE || headers.readUInt16LE(0) !== 0x5a4d)
@@ -119,20 +142,11 @@ export class WindowsPlayerPositionReader {
         moduleBase,
         MIN_IMAGE_SIZE,
       );
-      const image = this.api.readProcessMemory(
+      const pointerAddress = this.resolvePointerAddress(
         handle,
         moduleBase,
         imageSize(headers),
       );
-      const matches = findSignature(image);
-      if (matches.length !== 1)
-        throw new Error(
-          `Expected one ${MODULE_NAME} player-state signature, found ${matches.length}.`,
-        );
-
-      // A1 <imm32> is mov eax,[absoluteAddress]. The immediate is the global
-      // variable that directly contains the current player-state pointer.
-      const pointerAddress = BigInt(image.readUInt32LE(matches[0] + 1));
       requireDaocAddress(pointerAddress);
       this.handle = handle;
       this.playerStatePointerAddress = pointerAddress;
@@ -140,6 +154,42 @@ export class WindowsPlayerPositionReader {
       this.api.closeHandle(handle);
       throw error;
     }
+  }
+
+  /**
+   * The global that holds the current player-state pointer.
+   *
+   * A1 <imm32> is mov eax,[absoluteAddress], so the immediate after the
+   * signature's first byte is the address wanted.
+   */
+  private resolvePointerAddress(
+    handle: NativeHandle,
+    moduleBase: bigint,
+    size: number,
+  ): bigint {
+    const remembered = rememberedSignatureOffset;
+    if (remembered?.imageSize === size) {
+      try {
+        const bytes = this.api.readProcessMemory(
+          handle,
+          moduleBase + BigInt(remembered.offset),
+          PLAYER_STATE_SIGNATURE.length,
+        );
+        if (matchesSignature(bytes, 0)) return BigInt(bytes.readUInt32LE(1));
+      } catch {
+        // The module is not laid out the way it was last time. Scan for it.
+      }
+    }
+
+    const image = this.api.readProcessMemory(handle, moduleBase, size);
+    const matches = findSignature(image);
+    if (matches.length !== 1)
+      throw new Error(
+        `Expected one ${MODULE_NAME} player-state signature, found ${matches.length}.`,
+      );
+
+    rememberedSignatureOffset = { imageSize: size, offset: matches[0] };
+    return BigInt(image.readUInt32LE(matches[0] + 1));
   }
 
   read(): PlayerPosition | null {

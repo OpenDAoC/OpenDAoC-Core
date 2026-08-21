@@ -18,6 +18,7 @@ vi.mock("../../http/http", () => ({
   isCefInGame: false,
   isLauncherCefMode: true,
   isTauri: true,
+  setLauncherBtuiPresentation: vi.fn(),
 }));
 vi.mock("../../services/errorReportingService", () => ({
   errorReportingService: { reportError: vi.fn() },
@@ -33,7 +34,7 @@ const lastRequest = () =>
 
 describe("opening a CEF window that is also a toggle", () => {
   beforeEach(() => {
-    invoke.mockClear();
+    invoke.mockReset().mockResolvedValue(undefined);
   });
 
   it("shows rather than toggles when the caller insists", async () => {
@@ -64,6 +65,27 @@ describe("opening a CEF window that is also a toggle", () => {
     expect(lastRequest()).toEqual({
       windowKey: "positiveeffects",
       action: "show",
+    });
+  });
+
+  it("routes server window requests to Electron when the host is in companion mode", async () => {
+    invoke.mockImplementation(async (command: string) => {
+      if (command === "get_btui_window_backend") return "companion";
+      return undefined;
+    });
+
+    await openWindow({ WindowName: "Map" }, undefined, { forceShow: true });
+    await openWindow({ WindowName: "PatchNotes" }, undefined, {
+      forceShow: true,
+    });
+
+    expect(invoke).toHaveBeenNthCalledWith(2, "open_webview_window", {
+      dto: { WindowName: "Map" },
+      extraData: { forceShow: true },
+    });
+    expect(invoke).toHaveBeenNthCalledWith(4, "open_webview_window", {
+      dto: { WindowName: "PatchNotes" },
+      extraData: { forceShow: true },
     });
   });
 });

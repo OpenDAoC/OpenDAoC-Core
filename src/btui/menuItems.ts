@@ -20,6 +20,9 @@ export type MenuItem = {
 /** The craft button also carries the craft-order bid badge. */
 export const CRAFT_ITEM_ID = "craft";
 
+/** The group button also carries the pending join-request badge. */
+export const GROUP_ITEM_ID = "group";
+
 export const MENU_ITEMS: MenuItem[] = [
   {
     id: "inventory",
@@ -38,7 +41,7 @@ export const MENU_ITEMS: MenuItem[] = [
     defaultEnabled: true,
   },
   {
-    id: "group",
+    id: GROUP_ITEM_ID,
     label: "Group",
     icon: "/btui-menu/group.png",
     btIcon: "/btui-menu/bt/group.webp",

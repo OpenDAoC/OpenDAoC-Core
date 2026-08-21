@@ -439,7 +439,15 @@ export const useMapPanZoom = ({
     const mouseY = (e.clientY - rect.top) / cssScale;
     // Use a slightly larger factor so rapid scrolling feels responsive
     // despite the lerp softening individual steps.
-    const zoomFactor = e.deltaY > 0 ? 0.85 : 1.18;
+    // The native input bridge may combine several same-direction wheel ticks
+    // before CEF sees them. Apply the full amount so map zoom keeps the same
+    // sensitivity as separate wheel messages.
+    const wheelSteps = Math.max(
+      1,
+      Math.min(8, Math.round(Math.abs(e.deltaY) / 120)),
+    );
+    const zoomFactor =
+      e.deltaY > 0 ? Math.pow(0.85, wheelSteps) : Math.pow(1.18, wheelSteps);
     // Accumulate into the target, not the rendered position, so fast
     // scroll events compound correctly even during mid-animation.
     if (

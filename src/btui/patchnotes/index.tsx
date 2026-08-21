@@ -11,7 +11,7 @@ const SIZE = {
   Width: 600,
   Height: 700,
 };
-const FRAME_BORDER = 8;
+const FRAME_BORDER = 9;
 
 const MOCK_NOTES = [
   "Patch 1.42",

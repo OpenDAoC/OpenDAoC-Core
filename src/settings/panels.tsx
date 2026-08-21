@@ -2,11 +2,19 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { invoke } from "../runtime";
 import { ask as confirm } from "../runtime/dialog";
-import { httpGet, httpPost, isCefInGame, isTauri } from "../http/http";
+import {
+  httpGet,
+  httpPost,
+  isCefInGame,
+  isLauncherCefMode,
+  isTauri,
+} from "../http/http";
 import {
   BtuiMenuOrientation,
   Config,
   FIXED_NAMEPLATE_PLAYER_RANGE,
+  StatusEffectsFillX,
+  StatusEffectsFillY,
   StatusEffectsOrientation,
   StatusEffectsPolarity,
 } from "../models/config";
@@ -65,8 +73,19 @@ import {
   type AutoOpenWindow,
 } from "../btui/autoOpenWindows";
 import { writeFloatingUiEnabled } from "../btui/floating-ui/settings";
+import { signalRService } from "../services/signalRService";
 import { showWindowIfInGame } from "../websockets/handlers/OpenWindowHandler";
 import { requestBTUIWindowAction } from "../btui/runtime/windowControl";
+import { useWindowSettings } from "../btui/hooks/useWindowSettings";
+import {
+  DEFAULT_MOVING_OPACITY,
+  isMovingOpacityEnabled,
+  MOVING_OPACITY_WINDOWS,
+} from "../btui/movingOpacity";
+import {
+  MAX_WINDOW_OPACITY,
+  MIN_WINDOW_OPACITY_MOVING,
+} from "../btui/components/windowSettingsControls";
 import {
   publishPlayerSettingChange,
   type PlayerSettingPatch,
@@ -80,6 +99,7 @@ import {
   SettingsButton,
   SettingsEmptyState,
   SettingsSectionLabel,
+  SettingsSelect,
   SettingsSubSectionLabel,
   SettingsText,
   SettingsToggleGrid,
@@ -133,7 +153,27 @@ function FloatingUiPanel({ config, onConfigChange }: ConfigPanelProps) {
             ariaLabel="Floating UI"
             onChange={(next) => {
               writeFloatingUiEnabled(next);
-              if (next) {
+              if (isTauri && !isCefInGame && !isLauncherCefMode) {
+                if (next) {
+                  void signalRService
+                    .ensureFloatingUiForCurrentGame()
+                    .catch((error) =>
+                      console.warn(
+                        "[Settings] Failed to enable companion Floating UI",
+                        error,
+                      ),
+                    );
+                } else {
+                  void signalRService
+                    .disableFloatingUi()
+                    .catch((error) =>
+                      console.warn(
+                        "[Settings] Failed to disable companion Floating UI feed",
+                        error,
+                      ),
+                    );
+                }
+              } else if (next) {
                 // An in-game CEF settings surface can create the overlay now.
                 // Launcher settings may be changed before DAoC exists; the
                 // client-state handler creates it on entering the world.
@@ -264,7 +304,11 @@ function GameplayPanel({ config, onConfigChange }: ConfigPanelProps) {
   };
 
   const applyRange = (nextRange: number) => {
-    if (!isTauri) return;
+    // The in-game settings page is a CEF surface, so it does not expose the
+    // launcher's Electron/Tauri bridge directly. `invoke` relays the command
+    // through the launcher in that case, which lets the running game receive
+    // the new range without a restart.
+    if (!isTauri && !isCefInGame) return;
     invoke("apply_nameplate_distance_patch", {
       playerRange: FIXED_NAMEPLATE_PLAYER_RANGE,
       monsterRange: nextRange,
@@ -298,6 +342,25 @@ function GameplayPanel({ config, onConfigChange }: ConfigPanelProps) {
       <QuestRumorsSetting />
 
       <SettingsSectionLabel>Keyboard</SettingsSectionLabel>
+      <SettingRow
+        title="Ctrl+V clipboard paste"
+        description="Paste clipboard text into DAoC chat. Large clipboards are limited to 2,048 characters; disable this if you do not use it."
+        control={
+          <SettingToggle
+            checked={config.uiOptions.clipboardPasteEnabled ?? true}
+            ariaLabel="Ctrl+V clipboard paste"
+            onChange={(next) =>
+              onConfigChange({
+                ...config,
+                uiOptions: {
+                  ...config.uiOptions,
+                  clipboardPasteEnabled: next,
+                },
+              })
+            }
+          />
+        }
+      />
       <SettingRow
         title="Blackthorn keybindings"
         description="Type /keyboard in game and bind Craft or BTMap. The game bridge handles these keys directly."
@@ -343,17 +406,29 @@ function InterfacePanel({ config, onConfigChange }: ConfigPanelProps) {
   const autoOpen = normalizeAutoOpenOverrides(
     config.uiOptions.btuiAutoOpenWindows,
   );
+  const presentation = config.uiOptions.btuiPresentation ?? {
+    mode: "inGame" as const,
+  };
 
   return (
     <>
+      <SettingsSectionLabel>Display</SettingsSectionLabel>
       <SettingRow
-        title="Keep visible outside the game"
-        description="Blackthorn UI windows stay open when DAoC loses focus."
+        title="BTUI location"
+        description="Show Blackthorn windows inside DAoC or as desktop windows on another monitor. Changes apply on the next game launch."
         control={
-          <SettingToggle
-            checked={config.uiOptions.keepBtuiVisibleOnBlur}
-            ariaLabel="Keep visible outside the game"
-            onChange={(next) => setUiOption("keepBtuiVisibleOnBlur", next)}
+          <SettingsSelect
+            value={presentation.mode}
+            ariaLabel="BTUI location"
+            options={[
+              { value: "inGame", label: "Inside DAoC" },
+              { value: "companion", label: "Companion display" },
+            ]}
+            onChange={(value) =>
+              setUiOption("btuiPresentation", {
+                mode: value === "companion" ? "companion" : "inGame",
+              })
+            }
           />
         }
       />
@@ -731,6 +806,36 @@ function EffectsWindowSettings({
                 ? "vertical"
                 : "horizontal";
               update("orientation", orientation);
+            }}
+          />
+        }
+      />
+      <SettingRow
+        title="Fill right to left"
+        control={
+          <SettingToggle
+            checked={layout.fillX === "rightToLeft"}
+            ariaLabel={`${title} fill right to left`}
+            onChange={(next) => {
+              const fillX: StatusEffectsFillX = next
+                ? "rightToLeft"
+                : "leftToRight";
+              update("fillX", fillX);
+            }}
+          />
+        }
+      />
+      <SettingRow
+        title="Fill bottom to top"
+        control={
+          <SettingToggle
+            checked={layout.fillY === "bottomToTop"}
+            ariaLabel={`${title} fill bottom to top`}
+            onChange={(next) => {
+              const fillY: StatusEffectsFillY = next
+                ? "bottomToTop"
+                : "topToBottom";
+              update("fillY", fillY);
             }}
           />
         }
@@ -1312,6 +1417,55 @@ function IniSettingsPanel() {
   );
 }
 
+// -- Moving opacity ----------------------------------------------------------
+
+/**
+ * Which windows fade while the player runs, and how far.
+ *
+ * These are window settings rather than launcher settings, so they are written
+ * through the shared window settings store rather than this window's config
+ * snapshot: the windows themselves are other surfaces, and the store is what a
+ * change reaches them through while they are open.
+ */
+function MovingOpacityPanel() {
+  const [movingOpacity, updateMovingOpacity] = useWindowSettings(
+    "movingOpacity",
+    DEFAULT_MOVING_OPACITY,
+  );
+
+  return (
+    <>
+      <SettingsSectionLabel>Windows</SettingsSectionLabel>
+      <SettingsText tone="muted">
+        A window turned on here fades while your character is moving and returns
+        to its own opacity as soon as you stop.
+      </SettingsText>
+      <SettingsToggleGrid
+        items={MOVING_OPACITY_WINDOWS}
+        isEnabled={(entry) => isMovingOpacityEnabled(movingOpacity, entry.id)}
+        onToggled={(entry, next) =>
+          updateMovingOpacity({
+            windows: { ...movingOpacity.windows, [entry.id]: next },
+          })
+        }
+      />
+      <SettingsSectionLabel>Opacity while moving</SettingsSectionLabel>
+      <SettingSlider
+        title="Moving opacity"
+        valueLabel={`${Math.round(movingOpacity.opacity * 100)}%`}
+        description="How visible the windows above are while you move. Each window keeps its own opacity for when you stand still."
+        min={MIN_WINDOW_OPACITY_MOVING}
+        max={MAX_WINDOW_OPACITY}
+        step={0.05}
+        value={movingOpacity.opacity}
+        minLabel="0% · Invisible"
+        maxLabel="100% · No fade"
+        onChange={(next) => updateMovingOpacity({ opacity: next })}
+      />
+    </>
+  );
+}
+
 // -- Category renderer -------------------------------------------------------
 
 /**
@@ -1336,6 +1490,8 @@ export function SharedSettingsPanel({
       return <IniSettingsPanel />;
     case "interface":
       return <InterfacePanel config={config} onConfigChange={onConfigChange} />;
+    case "movingopacity":
+      return <MovingOpacityPanel />;
     case "minimenu":
       return <MiniMenuPanel config={config} onConfigChange={onConfigChange} />;
     case "effects":

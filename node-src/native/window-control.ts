@@ -19,6 +19,16 @@ export class WindowsWindowControl {
     );
   }
 
+  isAnyProcessForeground(pids: readonly number[]): boolean {
+    const validPids = pids.filter((pid) => Number.isInteger(pid) && pid > 0);
+    if (validPids.length === 0) return false;
+    const foreground = this.api.getForegroundWindow();
+    return (
+      foreground !== null &&
+      validPids.includes(this.api.getWindowProcessId(foreground))
+    );
+  }
+
   focusProcess(pid: number): boolean {
     requirePid(pid);
     const hwnd = this.api.findTopLevelWindow(pid);
@@ -39,11 +49,28 @@ export class WindowsWindowControl {
     this.updateStyle(hwnd, (style) => style | WS_EX_NOACTIVATE);
   }
 
+  applyClickThrough(hwnd: bigint): void {
+    this.updateStyle(
+      hwnd,
+      (style) => style | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
+    );
+  }
+
   makeInteractive(hwnd: bigint): void {
     this.updateStyle(
       hwnd,
       (style) => style & ~WS_EX_NOACTIVATE & ~WS_EX_TRANSPARENT,
     );
+  }
+
+  /**
+   * Restore mouse hit-testing without changing the overlay's no-activate
+   * policy. Electron's setIgnoreMouseEvents(false) normally does this, but a
+   * hidden frameless window can retain WS_EX_TRANSPARENT on Windows after a
+   * hide/show cycle.
+   */
+  makeMouseInteractive(hwnd: bigint): void {
+    this.updateStyle(hwnd, (style) => style & ~WS_EX_TRANSPARENT);
   }
 
   enableInput(hwnd: bigint): void {
@@ -71,9 +98,32 @@ export class WindowsWindowControl {
 
   startShiftDrag(hwnd: bigint): boolean {
     if (hwnd === 0n) throw new Error("A non-zero HWND is required.");
-    if (!this.api.isShiftPressed()) return false;
-    this.api.startCaptionDrag(hwnd);
+    if (!this.isShiftPressed()) return false;
+    this.startDrag(hwnd);
     return true;
+  }
+
+  isShiftPressed(): boolean {
+    return this.api.isShiftPressed();
+  }
+
+  isLeftButtonPressed(): boolean {
+    return this.api.isLeftButtonPressed();
+  }
+
+  disableTransitions(hwnd: bigint): void {
+    if (hwnd === 0n) throw new Error("A non-zero HWND is required.");
+    this.api.disableWindowTransitions(hwnd);
+  }
+
+  makeTopmostNoActivate(hwnd: bigint): void {
+    if (hwnd === 0n) throw new Error("A non-zero HWND is required.");
+    this.api.setWindowTopmost(hwnd, true);
+  }
+
+  startDrag(hwnd: bigint): void {
+    if (hwnd === 0n) throw new Error("A non-zero HWND is required.");
+    this.api.startCaptionDrag(hwnd);
   }
 
   private updateStyle(

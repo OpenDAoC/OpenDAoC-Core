@@ -3,7 +3,6 @@ import {
   BrowserWindow,
   ipcMain,
   Menu,
-  net,
   protocol,
   screen,
   session,
@@ -11,8 +10,7 @@ import {
   Tray,
 } from "electron";
 import path from "node:path";
-import { access, mkdir, readFile, writeFile } from "node:fs/promises";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { access, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import {
   IPC,
   type UpdaterAction,
@@ -26,17 +24,18 @@ import {
   getWindow,
   getWindowLabel,
   sendRuntimeEvent,
+  setWindowSizeProgrammatically,
 } from "./window-manager.js";
 import {
   getGameActivity,
   onGameActivityChanged,
   setGameActivity,
 } from "./game-activity.js";
-import { AntiMacroSupervisor } from "./anti-macro.js";
 import { createDiscordPresenceService } from "./discord-presence.js";
 import {
   createSystemProcessAdapter,
   findDaocProcess,
+  findGameProcesses,
   getLinuxHardwareInventory,
   getWindowsHardwareInventory,
   isCamelotRunning,
@@ -48,35 +47,47 @@ import {
   cefRuntimeTarget,
   DEFAULT_CEF_MANIFEST_URLS,
   validateCefWindowManifest,
+  getWindowsBtuiProcessDiagnostics,
+  resolveLauncherConfigPath,
   type CefWindowManifest,
+  type LiveClientVerificationProgress,
 } from "../node-src/services/index.ts";
 import {
   createLauncherServiceContext,
   createLauncherServiceHandlers,
 } from "../node-src/integration.ts";
 import { blake3Text, keyedBlake3Text } from "./hashing.js";
-import { registerRuntimeCommands } from "./runtime-commands.js";
-import { isCefNativeCommand } from "./cef-native-commands.js";
+import {
+  registerRuntimeCommands,
+  setLauncherConfigFile,
+} from "./runtime-commands.js";
 import {
   dispatchProgressChannel,
+  closeCompanionWindowsForGameExit,
+  getVisibleCompanionWindowLabels,
   registerCompatibilityCommands,
+  showCompanionWindowInactive,
 } from "./compat-commands.js";
+import { createLauncherVisibilityController } from "./launcher-visibility.js";
 import {
   applyNameplatePatch,
   createKoffiWin32Api,
   PowerShellWmiQuery,
+  WindowsWindowControl,
   WindowsChatInput,
   type PlayerPosition,
   type ChatTextEncoding,
   type Win32Api,
   launchWindowsGameSuspended,
 } from "../node-src/native/index.ts";
+import { legacyFetch } from "./legacy-fetch.ts";
 import {
   checkForUpdates,
   downloadUpdate,
   getUpdaterState,
   initializeUpdater,
   installUpdate,
+  isUpdateQuitRequested,
   subscribeToUpdater,
 } from "./updater.js";
 import { getLogFilePath, initializeLogging } from "./logging.js";
@@ -86,6 +97,15 @@ import {
   startPlayerPositionMonitor,
   type PlayerPositionMonitor,
 } from "./player-position.js";
+import { CEF_NATIVE_COMMANDS } from "./cef-native-commands.js";
+import { recordGameExit } from "./game-crash-diagnostics.js";
+import {
+  getBtuiPresentationMode,
+  flushCompanionWindowStates,
+  hideCompanionWindows,
+  installCompanionDisplayListeners,
+  setBtuiPresentation,
+} from "./btui-presentation.js";
 
 initializeLogging();
 
@@ -117,6 +137,43 @@ async function materializeEmbeddedLauncherIcon(): Promise<string> {
   );
   await writeFile(temporaryIconPath, await readFile(bundledIconPath));
   return temporaryIconPath;
+}
+
+async function installDevelopmentBridgeOverride(
+  gamePath: string,
+): Promise<void> {
+  const sourceSetting = process.env.BTUI_CEF_DEV_BRIDGE?.trim();
+  if (
+    !sourceSetting ||
+    (process.platform !== "win32" && process.platform !== "linux")
+  )
+    return;
+
+  const source = path.resolve(sourceSetting);
+  const destination = path.join(
+    path.dirname(path.resolve(gamePath)),
+    "btui_game_bridge.dll",
+  );
+  if (path.resolve(source).toLowerCase() === destination.toLowerCase()) return;
+
+  await access(source).catch(() => {
+    throw new Error(`BTUI_CEF_DEV_BRIDGE was not found: ${source}`);
+  });
+  const backup = path.join(
+    path.dirname(destination),
+    "btui_game_bridge.dll.pre-local-cef.bak",
+  );
+  const destinationExists = await access(destination).then(
+    () => true,
+    () => false,
+  );
+  const backupExists = await access(backup).then(
+    () => true,
+    () => false,
+  );
+  if (destinationExists && !backupExists) await copyFile(destination, backup);
+  await copyFile(source, destination);
+  console.info("[CEF dev] Installed bridge override", { source, destination });
 }
 
 // Prefer the desktop portal for Linux file choosers, including older portal
@@ -151,17 +208,23 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 const gotLock =
-  process.env.BLACKTHORN_SMOKE_TEST === "1" ||
-  Boolean(process.env.ELECTRON_RENDERER_URL) ||
-  app.requestSingleInstanceLock();
-if (!gotLock) app.quit();
+  process.env.BLACKTHORN_SMOKE_TEST === "1" || app.requestSingleInstanceLock();
+if (!gotLock) {
+  // Do not let the normal graceful-shutdown handler turn this rejected second
+  // process into another tray instance. It has no windows or owned resources
+  // to flush, so exit before the rest of the launcher is registered.
+  app.exit(0);
+}
 
 let cefLifecycle: CefLifecycle | undefined;
 let cefRealtimeRelay: CefRealtimeRelay | undefined;
 let cefUiServer: CefUiServer | undefined;
 let stopCefRecoveryListener: (() => void) | undefined;
+let stopNameplatePatchListener: (() => void) | undefined;
 let shutdownComplete = false;
 let shutdownPromise: Promise<void> | undefined;
+const gracefulShutdownTimeoutMs = 5_000;
+const livePreflightControllers = new Map<number, AbortController>();
 const discordPresence = createDiscordPresenceService();
 let playerPositionMonitor: PlayerPositionMonitor | undefined;
 subscribeBTStoreUpdates((update) => {
@@ -187,6 +250,21 @@ function finite(value: unknown, name: string): number {
   if (typeof value !== "number" || !Number.isFinite(value))
     throw new TypeError(`${name} must be finite`);
   return value;
+}
+
+async function withLauncherStage<T>(
+  stage: string,
+  operation: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `${stage} failed: ${detail}`,
+      error instanceof Error ? { cause: error } : undefined,
+    );
+  }
 }
 
 function installIpc(): void {
@@ -223,13 +301,23 @@ function installIpc(): void {
     const window = trustedSender(event);
     switch (request.action) {
       case "close":
-        setTimeout(() => window.close(), 50);
+        if (
+          getWindowLabel(window) === "launcher" &&
+          getGameActivity() === "running"
+        )
+          minimizeLauncherToTray();
+        else setTimeout(() => window.close(), 50);
         break;
       case "destroy":
         setTimeout(() => window.destroy(), 50);
         break;
       case "minimize":
-        window.minimize();
+        if (
+          getWindowLabel(window) === "launcher" &&
+          getGameActivity() === "running"
+        )
+          hideLauncherForGame();
+        else window.minimize();
         break;
       case "maximize":
         window.maximize();
@@ -245,7 +333,13 @@ function installIpc(): void {
       case "startDragging":
         break;
       case "show":
-        window.show();
+        if (
+          (process.platform === "win32" || process.platform === "linux") &&
+          getBtuiPresentationMode() === "companion" &&
+          getWindowLabel(window) !== "launcher"
+        )
+          showCompanionWindowInactive(window);
+        else window.show();
         break;
       case "hide":
         window.hide();
@@ -266,7 +360,8 @@ function installIpc(): void {
         return { width, height };
       }
       case "setSize":
-        window.setSize(
+        setWindowSizeProgrammatically(
+          window,
           finite(request.width, "width"),
           finite(request.height, "height"),
         );
@@ -336,8 +431,7 @@ function registerCoreCommands(): void {
 }
 
 async function registerServiceCommands(): Promise<void> {
-  const electronFetch: typeof globalThis.fetch = (input, init) =>
-    net.fetch(input instanceof URL ? input.toString() : input, init);
+  const electronFetch: typeof globalThis.fetch = legacyFetch;
   // regions.dat is embedded into the Electron main bundle at build time. Keep
   // resourceRoot external because it still contains writable/bootstrap assets.
   const resourceRoot = app.isPackaged
@@ -349,20 +443,33 @@ async function registerServiceCommands(): Promise<void> {
     logger: console,
     fetch: electronFetch,
   });
+  // The service context is authoritative for config.json. In particular,
+  // Linux may resolve it to XDG_CONFIG_HOME rather than Electron's userData
+  // directory, so make renderer filesystem calls use that exact file too.
+  setLauncherConfigFile(context.config.file);
   await context.zones.loadText(embeddedRegionsDat);
   // CEF is the production BTUI runtime on Windows and under the selected Wine
   // runner on Linux. Packaged apps cannot rely on shell configuration.
-  const cefEnabled =
+  const cefAvailable =
     (context.platform === "win32" || context.platform === "linux") &&
     process.env.BTUI_CEF_MODE !== "0";
+  const initialConfig = await context.config.load();
+  setBtuiPresentation(initialConfig.uiOptions.btuiPresentation);
+  const cefActive = () =>
+    cefAvailable && getBtuiPresentationMode() === "inGame";
   console.info(
-    `[CEF] ${cefEnabled ? "enabled" : "disabled"} (platform=${context.platform}, BTUI_CEF_MODE=${process.env.BTUI_CEF_MODE ?? "unset"})`,
+    `[CEF] ${cefAvailable ? "available" : "disabled"}; renderer=${getBtuiPresentationMode()} (platform=${context.platform}, BTUI_CEF_MODE=${process.env.BTUI_CEF_MODE ?? "unset"})`,
   );
+  const disableCefGpu =
+    context.platform === "win32" && process.env.BTUI_CEF_DISABLE_GPU === "1";
+  if (disableCefGpu)
+    console.info(
+      "[CEF] hardware acceleration disabled by BTUI_CEF_DISABLE_GPU=1",
+    );
   let linuxWineCommand = process.env.BT_LAUNCHER_WINE_BINARY?.trim() || "wine";
   let linuxWineEnvironment: NodeJS.ProcessEnv = { ...process.env };
-  if (cefEnabled) {
+  if (cefAvailable) {
     const cefTarget = cefRuntimeTarget(context.platform, process.arch);
-    const initialConfig = await context.config.load();
     const manifestPath = path.join(
       app.getAppPath(),
       "src",
@@ -409,7 +516,10 @@ async function registerServiceCommands(): Promise<void> {
             throw new Error("Invalid native command payload.");
           const nativeCommand = (payload as { command?: unknown }).command;
           const args = (payload as { args?: unknown }).args;
-          if (!isCefNativeCommand(nativeCommand))
+          if (
+            typeof nativeCommand !== "string" ||
+            !CEF_NATIVE_COMMANDS.has(nativeCommand)
+          )
             throw new Error(
               `Native command '${String(nativeCommand)}' is not available to CEF windows.`,
             );
@@ -472,6 +582,7 @@ async function registerServiceCommands(): Promise<void> {
       realtimeRelay,
       logger: console,
       target: cefTarget,
+      disableGpu: disableCefGpu,
       platform: context.platform,
       environment: process.env,
       winePrefix: initialConfig.uiOptions.linuxWinePrefix,
@@ -497,17 +608,18 @@ async function registerServiceCommands(): Promise<void> {
     },
   });
   let cefRecovery: Promise<void> | undefined;
+  let cefShutdown: Promise<void> | undefined;
   const recoverCefForRunningGame = (): Promise<void> => {
-    if (!cefEnabled || !handlers.getToken()) return Promise.resolve();
+    if (!cefActive() || !handlers.getToken()) return Promise.resolve();
     if (cefRecovery) return cefRecovery;
 
-    cefRecovery = handlers
-      .getCefLifecycleStatus()
-      .then((status) =>
-        status.running
-          ? undefined
-          : handlers.startCefLifecycle(handlers.getToken()),
-      )
+    const shutdown = cefShutdown;
+    cefRecovery = (shutdown ?? Promise.resolve())
+      .then(() => handlers.getCefLifecycleStatus())
+      .then((status) => {
+        if (status.running || getGameActivity() !== "running") return;
+        return handlers.startCefLifecycle(handlers.getToken());
+      })
       .then((status) => {
         if (status)
           console.info("[CEF] lifecycle recovered for running game", status);
@@ -523,14 +635,35 @@ async function registerServiceCommands(): Promise<void> {
       });
     return cefRecovery;
   };
+  const shutdownCefForStoppedGame = (): Promise<void> => {
+    if (!cefLifecycle) return Promise.resolve();
+    if (cefShutdown) return cefShutdown;
+
+    const recovery = cefRecovery;
+    cefShutdown = (recovery ?? Promise.resolve())
+      .then(() => {
+        if (getGameActivity() !== "stopped") return;
+        return handlers.shutdownCefLifecycle();
+      })
+      .then(() => {
+        if (getGameActivity() === "stopped")
+          console.info("[CEF] lifecycle stopped after game exit");
+      })
+      .catch((error) => {
+        console.warn("[CEF] failed to stop lifecycle after game exit", error);
+      })
+      .finally(() => {
+        cefShutdown = undefined;
+      });
+    return cefShutdown;
+  };
   stopCefRecoveryListener = onGameActivityChanged((activity) => {
     if (activity === "running") void recoverCefForRunningGame();
+    if (activity === "stopped") void shutdownCefForStoppedGame();
   });
   const nativeApi: Win32Api | undefined =
     context.platform === "win32" ? createKoffiWin32Api() : undefined;
   const nativeChat = nativeApi ? new WindowsChatInput(nativeApi) : undefined;
-  const antiMacro = new AntiMacroSupervisor();
-  app.once("before-quit", () => antiMacro.stop());
   const requireWindowsNative = (): Win32Api => {
     if (!nativeApi)
       throw new Error("This native operation is only supported on Windows.");
@@ -543,6 +676,171 @@ async function registerServiceCommands(): Promise<void> {
     if (remembered > 0) return remembered;
     throw new Error("Could not find a running DAoC process.");
   };
+  const processIdentityQuery =
+    context.platform === "win32" ? new PowerShellWmiQuery() : undefined;
+  const escapeRegExp = (value: string): string =>
+    value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const commandLineHasToken = (commandLine: string, token: string): boolean =>
+    new RegExp(`(?:^|\\s)"?${escapeRegExp(token)}"?(?=\\s|$)`, "iu").test(
+      commandLine,
+    );
+  const findServerMatchedDaocPid = async (
+    serverHost: string,
+    port: number,
+  ): Promise<number | undefined> => {
+    if (!processIdentityQuery) return undefined;
+    const expectedHost = serverHost.toLowerCase().includes("localhost")
+      ? "127.0.0.1"
+      : serverHost.trim();
+    const rows = await processIdentityQuery.query(
+      "SELECT ProcessId, Name, CommandLine FROM Win32_Process WHERE Name = 'game1127.dll'",
+    );
+    const candidates = rows.filter((row) => {
+      const processId = Number(row.ProcessId);
+      const name = String(row.Name ?? "").toLowerCase();
+      const commandLine = String(row.CommandLine ?? "");
+      return (
+        Number.isInteger(processId) &&
+        processId > 0 &&
+        name === "game1127.dll" &&
+        commandLineHasToken(commandLine, expectedHost) &&
+        commandLineHasToken(commandLine, String(port))
+      );
+    });
+    if (candidates.length > 1)
+      throw new Error(
+        `Multiple game1127.dll processes match ${expectedHost}:${port}; refusing to patch an ambiguous process.`,
+      );
+    return candidates.length === 1
+      ? Number(candidates[0].ProcessId)
+      : undefined;
+  };
+  let launcherOwnedDaocPid: number | undefined;
+  const launcherOwnedNameplatePid = async (): Promise<number> => {
+    if (launcherOwnedDaocPid === undefined)
+      throw new Error(
+        "No launcher-owned game process is available for nameplate patching.",
+      );
+    const processes = await context.processes.list();
+    const owned = processes.find(
+      (record) =>
+        record.pid === launcherOwnedDaocPid &&
+        Boolean(findDaocProcess([record])),
+    );
+    if (!owned) {
+      throw new Error(
+        `Launcher-owned game process ${launcherOwnedDaocPid} is no longer running.`,
+      );
+    }
+    return launcherOwnedDaocPid;
+  };
+  let nameplatePatchQueue: Promise<void> = Promise.resolve();
+  const queueNameplatePatch = <T>(
+    operation: () => T | PromiseLike<T>,
+  ): Promise<T> => {
+    const result = nameplatePatchQueue.then(operation, operation);
+    nameplatePatchQueue = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  };
+  const applyConfiguredNameplatePatch = async (reason: string) => {
+    if (context.platform !== "win32") return;
+    try {
+      const config = await handlers.getConfig();
+      const options = config.uiOptions.nameplateDistancePatch;
+      if (!options.enabled) return;
+      if (launcherOwnedDaocPid === undefined) {
+        console.info(
+          "[Nameplate] skipped automatic patch; the running game was not launched by this launcher instance",
+          { reason },
+        );
+        return;
+      }
+
+      // A matching executable name is not enough: another DAoC instance may
+      // be connected to another server. Only patch a PID created by this
+      // launcher instance.
+      const processId = await launcherOwnedNameplatePid();
+      const result = await queueNameplatePatch(() =>
+        applyNameplatePatch(
+          requireWindowsNative(),
+          processId,
+          options.monsterRange,
+        ),
+      );
+      console.info("[Nameplate] configured patch applied", {
+        reason,
+        processId,
+        monsterRange: result.monsterRange,
+        refreshedMonsterEntries: result.refreshedMonsterEntries,
+        status: result.status,
+      });
+    } catch (error) {
+      console.warn("[Nameplate] configured patch could not be applied", {
+        reason,
+        error,
+      });
+    }
+  };
+  type LinuxRuntimePatchRequest = {
+    charPatch?: readonly string[];
+    buttonPatch?: readonly string[];
+    monsterRange?: number;
+  };
+  let pendingLinuxRuntimePatch: LinuxRuntimePatchRequest | undefined;
+  let linuxRuntimePatchQueue: Promise<void> = Promise.resolve();
+  const queueLinuxRuntimePatch = (
+    pid: number,
+    request: LinuxRuntimePatchRequest,
+  ): Promise<void> => {
+    const operation = linuxRuntimePatchQueue.then(
+      async () => {
+        await handlers.patchLinuxGame(pid, request);
+      },
+      async () => {
+        await handlers.patchLinuxGame(pid, request);
+      },
+    );
+    linuxRuntimePatchQueue = operation.then(
+      () => undefined,
+      () => undefined,
+    );
+    return operation;
+  };
+  const patchLinuxGameForActivity = async (
+    reason: string,
+    request: LinuxRuntimePatchRequest = pendingLinuxRuntimePatch ?? {},
+  ): Promise<void> => {
+    if (context.platform !== "linux") return;
+    const process = findDaocProcess(await context.processes.list());
+    if (!process) {
+      console.info("[LinuxPatch] no game1127.dll process found", { reason });
+      return;
+    }
+    await queueLinuxRuntimePatch(process.pid, request);
+    console.info("[LinuxPatch] runtime patch set applied", {
+      reason,
+      pid: process.pid,
+    });
+    if (pendingLinuxRuntimePatch === request)
+      pendingLinuxRuntimePatch = undefined;
+  };
+  stopLinuxRuntimePatchListener = onGameActivityChanged((activity) => {
+    if (
+      activity === "running" &&
+      context.platform === "linux" &&
+      !launcherManagedGame
+    )
+      void patchLinuxGameForActivity("external or manual Linux game").catch(
+        (error) => console.warn("[LinuxPatch] runtime patching failed", error),
+      );
+  });
+  stopNameplatePatchListener = onGameActivityChanged((activity) => {
+    if (activity === "running")
+      void applyConfiguredNameplatePatch("game activity became running");
+  });
   registerCommand("get_linux_runtime_status", () =>
     handlers.getLinuxRuntimeStatus(),
   );
@@ -556,6 +854,11 @@ async function registerServiceCommands(): Promise<void> {
     }),
   );
   registerCommand("get_launcher_log_path", () => getLogFilePath());
+  registerCommand("get_btui_processes", () =>
+    context.platform === "win32"
+      ? getWindowsBtuiProcessDiagnostics(new PowerShellWmiQuery())
+      : [],
+  );
   registerCommand("open_launcher_log", () => shell.openPath(getLogFilePath()));
   registerCommand("get_launcher_config_path", () =>
     handlers.getLauncherConfigPath(),
@@ -563,9 +866,27 @@ async function registerServiceCommands(): Promise<void> {
   registerCommand("get_config", () => handlers.getConfig());
   registerCommand("bt_store_get", () => btStore.getSnapshot());
   registerCommand("bt_store_apply", (args) => btStore.apply(args.patches));
-  registerCommand("set_config", (args) =>
-    handlers.setConfig(args.val as never),
-  );
+  registerCommand("set_config", async (args) => {
+    const result = await handlers.setConfig(args.val as never);
+    const activeConfig = await handlers.getConfig();
+    sendRuntimeEvent(
+      "btui-config-changed",
+      args.val && typeof args.val === "object" && !Array.isArray(args.val)
+        ? ((args.val as { uiOptions?: unknown }).uiOptions ?? {})
+        : {},
+    );
+    if (getGameActivity() !== "running") {
+      // Read the normalized config back. This preserves the legacy
+      // `btuiWindowMode` fallback when a renderer writes a config that does
+      // not yet contain `btuiPresentation`.
+      const active = setBtuiPresentation(
+        activeConfig.uiOptions.btuiPresentation,
+      );
+      if (active.mode === "inGame") hideCompanionWindows();
+      sendRuntimeEvent("btui-presentation-active", active, "launcher");
+    }
+    return result;
+  });
   registerCommand("set_icon_version", (args) => {
     if (args.version !== "old" && args.version !== "new")
       throw new Error("Icon version must be 'old' or 'new'.");
@@ -654,78 +975,175 @@ async function registerServiceCommands(): Promise<void> {
     }),
   );
   registerCommand("patch_client", () => handlers.patchClient());
-  registerCommand("check_live_client", (_args, sender) => {
-    const controller = new AbortController();
+  registerCommand("check_live_client", async (_args, sender) => {
     const senderWindow = senderWindowByWebContents(sender.senderId);
     if (!senderWindow)
       throw new Error("Live client check sender is unavailable");
+    livePreflightControllers
+      .get(sender.senderId)
+      ?.abort(new Error("Live client preflight superseded"));
+    const controller = new AbortController();
+    livePreflightControllers.set(sender.senderId, controller);
     const abort = () =>
       controller.abort(new Error("Live client check window closed"));
     senderWindow.webContents.once("destroyed", abort);
-    return handlers.checkLiveClient(controller.signal).finally(() => {
+    const startedAt = Date.now();
+    let lastProgressSentAt = 0;
+    let lastProgressPercent = -1;
+    console.info("[Client preflight] started");
+    const onProgress = (progress: LiveClientVerificationProgress) => {
+      if (livePreflightControllers.get(sender.senderId) !== controller) return;
+      const now = Date.now();
+      const terminal =
+        progress.phase === "verifying" &&
+        progress.checkedFiles >= progress.totalFiles;
+      const percent =
+        progress.phase === "verifying" && progress.totalFiles > 0
+          ? Math.floor((progress.checkedFiles / progress.totalFiles) * 100)
+          : -1;
+      const crossedMilestone =
+        percent >= 0 && percent >= lastProgressPercent + 5;
+      const enteredVerification =
+        progress.phase === "verifying" && lastProgressPercent < 0;
+      if (
+        terminal ||
+        enteredVerification ||
+        crossedMilestone ||
+        now - lastProgressSentAt >= 250
+      ) {
+        lastProgressSentAt = now;
+        if (percent >= 0) lastProgressPercent = percent;
+        sendRuntimeEvent("client-preflight-progress", progress, "launcher");
+      }
+    };
+    try {
+      const result = await handlers.checkLiveClient(
+        controller.signal,
+        onProgress,
+      );
+      console.info("[Client preflight] completed", {
+        ...result,
+        durationMs: Date.now() - startedAt,
+      });
+      return result;
+    } catch (error) {
+      console.error("[Client preflight] failed", {
+        durationMs: Date.now() - startedAt,
+        error,
+      });
+      throw error;
+    } finally {
       senderWindow.webContents.removeListener("destroyed", abort);
-    });
+      if (livePreflightControllers.get(sender.senderId) === controller)
+        livePreflightControllers.delete(sender.senderId);
+    }
   });
   registerCommand("client_update", async (args, sender) => {
     if (typeof args.channelId !== "string")
       throw new TypeError("channelId must be a string");
+    const mode =
+      args.mode === "installing" ||
+      args.mode === "repairing" ||
+      args.mode === "entering-realm"
+        ? args.mode
+        : "installing";
     const controller = new AbortController();
     const senderWindow = senderWindowByWebContents(sender.senderId);
     if (!senderWindow) throw new Error("Client update sender is unavailable");
     const abort = () =>
       controller.abort(new Error("Client update window closed"));
     senderWindow.webContents.once("destroyed", abort);
+    let lastVerificationProgressSentAt = 0;
+    let lastVerificationProgressPercent = -1;
     try {
-      return await handlers.clientUpdate((progress) => {
-        if (progress.event === "stage") {
-          dispatchProgressChannel(args.channelId as string, {
-            event: "stage",
-            data: { stage: progress.stage },
-          });
-        } else if (progress.event === "scanning") {
-          dispatchProgressChannel(args.channelId as string, {
-            event: "scanning",
-            data: {
-              file: progress.file,
-              fileNumber: progress.fileNumber,
-              total: progress.total,
-            },
-          });
-        } else if (progress.event === "download-plan") {
-          dispatchProgressChannel(args.channelId as string, {
-            event: "download-plan",
-            data: {
-              files: progress.files,
-              totalBytes: progress.totalBytes,
-            },
-          });
-        } else if (progress.event === "started") {
-          dispatchProgressChannel(args.channelId as string, {
-            event: "started",
-            data: {
-              file: progress.file,
-              fileNumber: progress.fileNumber,
-              total: progress.total,
-              contentLength: progress.contentLength,
-              stage: progress.stage,
-            },
-          });
-        } else if (progress.event === "progress") {
-          dispatchProgressChannel(args.channelId as string, {
-            event: "progress",
-            data: {
-              file: progress.file,
-              downloaded: progress.downloaded,
-              contentLength: progress.contentLength,
-            },
-          });
-        } else if (progress.event === "finished") {
-          dispatchProgressChannel(args.channelId as string, {
-            event: "finished",
-            data: { success: progress.success },
-          });
-        }
-      }, controller.signal);
+      return await handlers.clientUpdate(
+        (progress) => {
+          if (progress.event === "stage") {
+            dispatchProgressChannel(args.channelId as string, {
+              event: "stage",
+              data: { stage: progress.stage },
+            });
+          } else if (progress.event === "verification") {
+            const now = Date.now();
+            const terminal =
+              progress.phase === "verifying" &&
+              progress.checkedFiles >= progress.totalFiles;
+            const percent =
+              progress.phase === "verifying" && progress.totalFiles > 0
+                ? Math.floor(
+                    (progress.checkedFiles / progress.totalFiles) * 100,
+                  )
+                : -1;
+            const crossedMilestone =
+              percent >= 0 && percent >= lastVerificationProgressPercent + 5;
+            const enteredVerification =
+              progress.phase === "verifying" &&
+              lastVerificationProgressPercent < 0;
+            if (
+              !terminal &&
+              !enteredVerification &&
+              !crossedMilestone &&
+              now - lastVerificationProgressSentAt < 250
+            )
+              return;
+            lastVerificationProgressSentAt = now;
+            if (percent >= 0) lastVerificationProgressPercent = percent;
+            dispatchProgressChannel(args.channelId as string, {
+              event: "verification",
+              data: {
+                phase: progress.phase,
+                checkedFiles: progress.checkedFiles,
+                totalFiles: progress.totalFiles,
+                currentFile: progress.currentFile,
+              },
+            });
+          } else if (progress.event === "scanning") {
+            dispatchProgressChannel(args.channelId as string, {
+              event: "scanning",
+              data: {
+                file: progress.file,
+                fileNumber: progress.fileNumber,
+                total: progress.total,
+              },
+            });
+          } else if (progress.event === "download-plan") {
+            dispatchProgressChannel(args.channelId as string, {
+              event: "download-plan",
+              data: {
+                files: progress.files,
+                totalBytes: progress.totalBytes,
+              },
+            });
+          } else if (progress.event === "started") {
+            dispatchProgressChannel(args.channelId as string, {
+              event: "started",
+              data: {
+                file: progress.file,
+                fileNumber: progress.fileNumber,
+                total: progress.total,
+                contentLength: progress.contentLength,
+                stage: progress.stage,
+              },
+            });
+          } else if (progress.event === "progress") {
+            dispatchProgressChannel(args.channelId as string, {
+              event: "progress",
+              data: {
+                file: progress.file,
+                downloaded: progress.downloaded,
+                contentLength: progress.contentLength,
+              },
+            });
+          } else if (progress.event === "finished") {
+            dispatchProgressChannel(args.channelId as string, {
+              event: "finished",
+              data: { success: progress.success },
+            });
+          }
+        },
+        controller.signal,
+        mode,
+      );
     } finally {
       senderWindow.webContents.removeListener("destroyed", abort);
     }
@@ -734,15 +1152,15 @@ async function registerServiceCommands(): Promise<void> {
     const monsterRange =
       typeof args.monsterRange === "number" ? args.monsterRange : 1200;
     if (context.platform === "linux") {
-      if (!cefLifecycle)
-        throw new Error("BTUI lifecycle is unavailable for Linux nameplates.");
-      await cefLifecycle.requestNameplateRange(monsterRange);
-      return { status: "requested through BTUI bridge", monsterRange };
+      await queueLinuxRuntimePatch(await currentDaocPid(), { monsterRange });
+      return { status: "patched through Linux process memory", monsterRange };
     }
-    return applyNameplatePatch(
-      requireWindowsNative(),
-      await currentDaocPid(),
-      monsterRange,
+    return queueNameplatePatch(async () =>
+      applyNameplatePatch(
+        requireWindowsNative(),
+        await launcherOwnedNameplatePid(),
+        monsterRange,
+      ),
     );
   });
   registerCommand(
@@ -754,17 +1172,15 @@ async function registerServiceCommands(): Promise<void> {
       const config = await handlers.getConfig();
       const monsterRange = config.uiOptions.nameplateDistancePatch.monsterRange;
       if (context.platform === "linux") {
-        if (!cefLifecycle)
-          throw new Error(
-            "BTUI lifecycle is unavailable for Linux nameplates.",
-          );
-        await cefLifecycle.requestNameplateRange(monsterRange);
-        return { status: "requested through BTUI bridge", monsterRange };
+        await queueLinuxRuntimePatch(await currentDaocPid(), { monsterRange });
+        return { status: "patched through Linux process memory", monsterRange };
       }
-      return applyNameplatePatch(
-        requireWindowsNative(),
-        await currentDaocPid(),
-        monsterRange,
+      return queueNameplatePatch(async () =>
+        applyNameplatePatch(
+          requireWindowsNative(),
+          await launcherOwnedNameplatePid(),
+          monsterRange,
+        ),
       );
     },
   );
@@ -825,15 +1241,41 @@ async function registerServiceCommands(): Promise<void> {
       ? args.args.filter((value): value is string => typeof value === "string")
       : [];
     if (values.length < 4) throw new Error("Invalid DAoC launch arguments");
-    const gameAlreadyRunning = await handlers.isCamelotExeRunning();
+    const gameAlreadyRunning =
+      context.platform === "win32"
+        ? Boolean(findDaocProcess(await context.processes.list()))
+        : await handlers.isCamelotExeRunning();
+    const config = await handlers.getConfig();
+    const linuxPatchRequest = {
+      charPatch: Array.isArray(args.charSelectCombos)
+        ? args.charSelectCombos.filter(
+            (value): value is string => typeof value === "string",
+          )
+        : [],
+      buttonPatch: Array.isArray(args.classButtons)
+        ? args.classButtons.filter(
+            (value): value is string => typeof value === "string",
+          )
+        : [],
+      monsterRange: config.uiOptions.nameplateDistancePatch.enabled
+        ? config.uiOptions.nameplateDistancePatch.monsterRange
+        : undefined,
+    };
+    setBtuiPresentation(config.uiOptions.btuiPresentation);
+    const useCefInGame = cefActive();
+    if (useCefInGame) hideCompanionWindows();
+    sendRuntimeEvent(
+      "btui-presentation-active",
+      { mode: getBtuiPresentationMode() },
+      "launcher",
+    );
     console.info("[Game launch] starting", {
       gamePath: values[0],
       ip_port: `${values[1]}:10300`,
-      cefEnabled,
+      cefEnabled: useCefInGame,
       hasCharacter: Boolean(values[4]),
       realm: values[5],
     });
-    const config = await handlers.getConfig();
     if (context.platform === "linux") {
       linuxWineCommand =
         config.uiOptions.linuxWineExecutable?.trim() ||
@@ -865,19 +1307,51 @@ async function registerServiceCommands(): Promise<void> {
     ) {
       // This process was not created by this launch request, so the low-rate
       // external-process fallback remains responsible for noticing its exit.
+      if (context.platform === "win32") {
+        if (launcherOwnedDaocPid === undefined) {
+          const matchedPid = await findServerMatchedDaocPid(values[1], 10300);
+          if (matchedPid === undefined)
+            throw new Error(
+              "A game1127.dll process is already running, but it does not match the Blackthorn server. Close that client before launching.",
+            );
+          launcherOwnedDaocPid = matchedPid;
+        } else {
+          await launcherOwnedNameplatePid();
+        }
+      }
+      if (context.platform === "linux")
+        await patchLinuxGameForActivity(
+          "attached to already-running Linux game",
+          linuxPatchRequest,
+        );
       setManagedGameActivity(false);
       setGameActivity("running");
+      await applyConfiguredNameplatePatch("attached to already-running game");
       hideLauncherForGame();
-      if (cefEnabled) {
-        const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
+      if (
+        context.platform === "win32" &&
+        getBtuiPresentationMode() === "companion" &&
+        launcherOwnedDaocPid !== undefined
+      )
+        void focusGameProcessWhenReady(launcherOwnedDaocPid);
+      if (useCefInGame) {
+        const cefStatus = await withLauncherStage(
+          "Starting the in-game UI runtime",
+          () => handlers.startCefLifecycle(handlers.getToken()),
+        );
         console.info("[CEF] lifecycle attached to running game", cefStatus);
         return "Attached BTUI to running game";
       }
+      await cefLifecycle
+        ?.shutdown()
+        .catch((error) =>
+          console.warn("[CEF] could not stop inactive in-game renderer", error),
+        );
       return "Game already running";
     }
     if (
       context.platform === "linux" &&
-      (config.uiOptions.linuxGameLaunchMode !== "manual" || cefEnabled)
+      (config.uiOptions.linuxGameLaunchMode !== "manual" || useCefInGame)
     ) {
       const preflight = await handlers.checkLinuxWineSetup({
         wineExecutable: config.uiOptions.linuxWineExecutable,
@@ -897,10 +1371,18 @@ async function registerServiceCommands(): Promise<void> {
         );
       }
     }
+    if (useCefInGame) {
+      await withLauncherStage("Installing the in-game UI bridge", () =>
+        installDevelopmentBridgeOverride(values[0]),
+      );
+    }
     let cefRuntime: string | undefined;
     let cefBridgeRegistryPath: string | undefined;
-    if (cefEnabled) {
-      const cefStatus = await handlers.startCefLifecycle(handlers.getToken());
+    if (useCefInGame) {
+      const cefStatus = await withLauncherStage(
+        "Starting the in-game UI runtime",
+        () => handlers.startCefLifecycle(handlers.getToken()),
+      );
       cefRuntime = cefStatus.runtime;
       cefBridgeRegistryPath = cefStatus.bridgeRegistryPath;
       // The native Windows launch inherits this process's environment block,
@@ -910,11 +1392,50 @@ async function registerServiceCommands(): Promise<void> {
         process.env.BTUI_MVP_REGISTRY_PATH = cefBridgeRegistryPath;
       else delete process.env.BTUI_MVP_REGISTRY_PATH;
       console.info("[CEF] lifecycle ready before game launch", cefStatus);
+    } else {
+      delete process.env.BTUI_MVP_REGISTRY_PATH;
+      await cefLifecycle
+        ?.shutdown()
+        .catch((error) =>
+          console.warn("[CEF] could not stop inactive in-game renderer", error),
+        );
+
+      // Companion mode does not start the CEF UI host, but Linux automatic
+      // game launch still uses btui_game_launcher.exe to start and monitor
+      // DAoC through Wine. That helper is distributed with the runtime, so
+      // prepare the runtime without starting CEF itself.
+      const customLinuxCommand =
+        config.uiOptions.linuxGameCustomCommand?.trim();
+      if (
+        context.platform === "linux" &&
+        config.uiOptions.linuxGameLaunchMode !== "manual" &&
+        !customLinuxCommand
+      ) {
+        if (!cefLifecycle)
+          throw new Error(
+            "The Linux game-launch helper is unavailable. Enable the Linux runtime or configure a custom Wine command.",
+          );
+        cefRuntime = await withLauncherStage(
+          "Preparing the Linux game launcher",
+          () => handlers.prepareCefRuntime(),
+        );
+        console.info("[Linux] game-launch helper runtime ready", {
+          runtime: cefRuntime,
+        });
+      }
     }
     if (
       context.platform === "linux" &&
       config.uiOptions.linuxGameLaunchMode === "manual"
     ) {
+      pendingLinuxRuntimePatch = linuxPatchRequest;
+      if (gameAlreadyRunning) {
+        await patchLinuxGameForActivity(
+          "attached to manually launched Linux game",
+          linuxPatchRequest,
+        );
+        setGameActivity("running");
+      }
       console.info(
         gameAlreadyRunning
           ? "[Game launch] manual Linux mode attached to running DAoC"
@@ -924,57 +1445,70 @@ async function registerServiceCommands(): Promise<void> {
         ? "Attached to manually launched DAoC"
         : "Waiting for manually launched DAoC";
     }
+    const gameStartedAt = new Date();
     if (nativeApi) {
-      const iconPath = await materializeEmbeddedGameIcon();
-      const launch = await launchWindowsGameSuspended(
-        nativeApi,
-        {
-          gamePath: values[0],
-          ip: values[1],
-          port: 10300,
-          account: values[2],
-          password: values[3],
-          character: values[4],
-          realm: values[5],
-          iconPath,
-          monsterRange: config.uiOptions.nameplateDistancePatch.enabled
-            ? config.uiOptions.nameplateDistancePatch.monsterRange
-            : undefined,
-          charSelectOffsets: Array.isArray(args.charSelectCombos)
-            ? args.charSelectCombos
-            : [],
-          classButtonOffsets: Array.isArray(args.classButtons)
-            ? args.classButtons
-            : [],
-          btuiRegistryPath: cefBridgeRegistryPath,
-        },
-        (pid) =>
-          antiMacro.start(
-            path.join(
-              path.dirname(fileURLToPath(import.meta.url)),
-              "anti-macro-helper.cjs",
-            ),
-            pid,
-            values[2],
-            handlers.getToken(),
-          ),
+      const iconPath = await withLauncherStage(
+        "Preparing the game launch icon",
+        materializeEmbeddedGameIcon,
       );
+      const launch = await withLauncherStage(
+        "Creating and preparing the DAoC process",
+        () =>
+          launchWindowsGameSuspended(nativeApi, {
+            gamePath: values[0],
+            ip: values[1],
+            port: 10300,
+            account: values[2],
+            password: values[3],
+            character: values[4],
+            realm: values[5],
+            iconPath,
+            monsterRange: linuxPatchRequest.monsterRange,
+            charSelectOffsets: Array.isArray(args.charSelectCombos)
+              ? args.charSelectCombos
+              : [],
+            classButtonOffsets: Array.isArray(args.classButtons)
+              ? args.classButtons
+              : [],
+            btuiRegistryPath: cefBridgeRegistryPath,
+            launcherConfigPath: handlers.getLauncherConfigPath(),
+            clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
+          }),
+      );
+      launcherOwnedDaocPid = launch.processId;
       console.info("[Game launch] DAoC process created", {
         pid: launch.processId,
       });
       setManagedGameActivity(true);
       setGameActivity("running");
       hideLauncherForGame();
+      if (getBtuiPresentationMode() === "companion")
+        void focusGameProcessWhenReady(launch.processId);
       void launch.exit.then(
-        () => {
-          antiMacro.stop();
+        (exitCode) => {
+          void recordGameExit({
+            processId: launch.processId,
+            executable: values[0],
+            startedAt: gameStartedAt,
+            exitCode,
+            platform: context.platform,
+            logger: console,
+          }).catch((error) =>
+            console.warn("[Game crash] diagnostics could not be recorded", {
+              processId: launch.processId,
+              error,
+            }),
+          );
+          if (launcherOwnedDaocPid === launch.processId)
+            launcherOwnedDaocPid = undefined;
           // Native Windows launches expose the actual game process handle, so
           // restore the launcher immediately instead of waiting for tasklist.
           setManagedGameActivity(false);
           setGameActivity("stopped");
         },
         (error) => {
-          antiMacro.stop();
+          if (launcherOwnedDaocPid === launch.processId)
+            launcherOwnedDaocPid = undefined;
           console.warn("DAoC process exit watcher failed", error);
           setManagedGameActivity(false);
           setGameActivity("stopped");
@@ -982,43 +1516,60 @@ async function registerServiceCommands(): Promise<void> {
       );
       return "Game started";
     }
-    const result = await handlers.launchDaoc({
-      gamePath: values[0],
-      ip: values[1],
-      port: 10300,
-      account: values[2],
-      password: values[3],
-      character: values[4],
-      realm: values[5],
-      charPatch: Array.isArray(args.charSelectCombos)
-        ? args.charSelectCombos.filter(
-            (value): value is string => typeof value === "string",
-          )
-        : [],
-      buttonPatch: Array.isArray(args.classButtons)
-        ? args.classButtons.filter(
-            (value): value is string => typeof value === "string",
-          )
-        : [],
-      customCommand: config.uiOptions.linuxGameCustomCommand,
-      wineExecutable: config.uiOptions.linuxWineExecutable,
-      winePrefix: config.uiOptions.linuxWinePrefix,
-      linuxLauncherHelper: cefRuntime
-        ? path.join(cefRuntime, "btui_game_launcher.exe")
-        : undefined,
-      btuiRegistryPath: cefBridgeRegistryPath,
-    });
+    const result = await withLauncherStage("Starting DAoC through Wine", () =>
+      handlers.launchDaoc({
+        gamePath: values[0],
+        ip: values[1],
+        port: 10300,
+        account: values[2],
+        password: values[3],
+        character: values[4],
+        realm: values[5],
+        charPatch: linuxPatchRequest.charPatch,
+        buttonPatch: linuxPatchRequest.buttonPatch,
+        monsterRange: linuxPatchRequest.monsterRange,
+        customCommand: config.uiOptions.linuxGameCustomCommand,
+        wineExecutable: config.uiOptions.linuxWineExecutable,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+        linuxLauncherHelper: cefRuntime
+          ? path.join(cefRuntime, "btui_game_launcher.exe")
+          : undefined,
+        btuiRegistryPath: cefBridgeRegistryPath,
+        launcherConfigPath: handlers.getLauncherConfigPath(),
+        clipboardPasteEnabled: config.uiOptions.clipboardPasteEnabled,
+      }),
+    );
     setManagedGameActivity(true);
     setGameActivity("running");
     hideLauncherForGame();
+    if (getBtuiPresentationMode() === "companion") {
+      const focusPid = launcherOwnedDaocPid;
+      if (focusPid !== undefined) void focusGameProcessWhenReady(focusPid);
+    }
     let gameDetected = false;
+    let gameProcessId: number | undefined;
     const customLinuxCommand = config.uiOptions.linuxGameCustomCommand?.trim();
     if (context.platform === "linux" && !customLinuxCommand) {
       // The bundled Linux helper waits on the real DAoC child before it exits.
       // Its exit event is therefore the game lifecycle signal; no process scan
       // is needed while a launcher-owned game is active.
-      result.runner.once("exit", () => {
+      result.runner.once("exit", (exitCode, signal) => {
         if (!gameDetected) return;
+        if (gameProcessId !== undefined)
+          void recordGameExit({
+            processId: gameProcessId,
+            executable: values[0],
+            startedAt: gameStartedAt,
+            exitCode,
+            signal,
+            platform: context.platform,
+            logger: console,
+          }).catch((error) =>
+            console.warn("[Game crash] diagnostics could not be recorded", {
+              processId: gameProcessId,
+              error,
+            }),
+          );
         setManagedGameActivity(false);
         setGameActivity("stopped");
       });
@@ -1029,8 +1580,9 @@ async function registerServiceCommands(): Promise<void> {
       });
     }
     void result.game.then(
-      () => {
+      (record) => {
         gameDetected = true;
+        gameProcessId = record.pid;
         setGameActivity("running");
         // A user-provided Linux command may detach Wine from its shell. Keep
         // the low-rate external-process fallback enabled for that case; the
@@ -1058,8 +1610,11 @@ async function registerServiceCommands(): Promise<void> {
     return "Game started";
   });
   registerCommand("prepare_cef_runtime", async () => {
-    if (!cefEnabled || !cefLifecycle) return { enabled: false };
-    const runtime = await handlers.prepareCefRuntime();
+    if (!cefActive() || !cefLifecycle) return { enabled: false };
+    const runtime = await withLauncherStage(
+      "Preparing the in-game UI runtime",
+      () => handlers.prepareCefRuntime(),
+    );
     return { enabled: true, runtime };
   });
   registerCommand("request_cef_window", async (args) => {
@@ -1069,22 +1624,111 @@ async function registerServiceCommands(): Promise<void> {
     console.info("[CEF] window requested", {
       windowKey,
       action,
-      cefEnabled,
+      cefEnabled: cefActive(),
     });
-    if (!cefEnabled) throw new Error("CEF mode is not enabled.");
+    if (!cefActive()) throw new Error("CEF in-game mode is not active.");
     await handlers.controlCefWindow(windowKey, action);
     console.info("[CEF] window command completed", { windowKey, action });
   });
+  registerCommand("get_btui_window_backend", () =>
+    cefActive() ? "cef" : "companion",
+  );
   registerCommand("hide_all_cef_windows", async () => {
-    if (!cefEnabled) throw new Error("CEF mode is not enabled.");
+    if (!cefActive()) throw new Error("CEF in-game mode is not active.");
     const hidden = await handlers.hideAllCefWindows();
     console.info("[CEF] hid all windows", { hidden });
     return hidden;
   });
+
+  // Keep game-process identity caching only for the launch-time focus handoff.
+  // Companion panels themselves never poll foreground state: polling was able
+  // to hide a panel while it was being opened or interacted with, and could
+  // race the native input transition on Windows.
+  const nativeWindowControl = nativeApi
+    ? new WindowsWindowControl(nativeApi)
+    : undefined;
+  const gamePidCacheTtlMs = 5_000;
+  let gamePidCacheAt = 0;
+  let gamePidCache: readonly number[] = [];
+  const focusGameProcessWhenReady = async (pid: number): Promise<void> => {
+    if (context.platform !== "win32" || !nativeWindowControl) return;
+
+    const deadline = Date.now() + 10_000;
+    let lastError: unknown;
+    while (Date.now() < deadline) {
+      let candidates: readonly number[] = [pid];
+      try {
+        // The process returned by CreateProcessW is normally the visible
+        // client, but a launcher/helper chain can leave the visible top-level
+        // window on another matching game PID. Keep the original PID first
+        // for ownership, then try every currently detected game process.
+        candidates = [...new Set([pid, ...(await getGamePids())])];
+      } catch (error) {
+        lastError = error;
+      }
+      for (const candidate of candidates) {
+        try {
+          if (
+            nativeWindowControl.focusProcess(candidate) &&
+            nativeWindowControl.isProcessForeground(candidate)
+          )
+            return;
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      await new Promise<void>((resolve) => setTimeout(resolve, 50));
+    }
+    console.warn("[Game focus] could not focus DAoC after launch", {
+      pid,
+      error: lastError,
+    });
+  };
+  const getGamePids = async (): Promise<readonly number[]> => {
+    const now = Date.now();
+    if (now - gamePidCacheAt < gamePidCacheTtlMs) return gamePidCache;
+    const records = await context.processes.list();
+    gamePidCache = findGameProcesses(records).map((record) => record.pid);
+    gamePidCacheAt = now;
+    return gamePidCache;
+  };
+  const stopGamePidCacheListener = onGameActivityChanged(() => {
+    // A new/ended game process invalidates the long-lived identity cache.
+    gamePidCacheAt = 0;
+  });
+  stopCompanionLifecycleListener = () => {
+    stopGamePidCacheListener();
+    stopCompanionGameLifecycleListener();
+  };
+
+  const stopCompanionGameLifecycleListener = onGameActivityChanged(
+    (activity) => {
+      if (activity !== "stopped" || getBtuiPresentationMode() !== "companion")
+        return;
+
+      // Capture the visible labels before destroying the native surfaces. The
+      // next authoritative in-world transition recreates only this snapshot.
+      const labels = getVisibleCompanionWindowLabels();
+      sendRuntimeEvent("companion-game-session-ended", { labels }, "launcher");
+      void closeCompanionWindowsForGameExit(labels).catch((error) =>
+        console.warn(
+          "[BTUI] failed to close companion windows after game exit",
+          error,
+        ),
+      );
+    },
+  );
 }
 
 async function migrateLegacyConfig(): Promise<void> {
-  const target = path.join(app.getPath("userData"), "config.json");
+  // Resolve this with the same rule used by createLauncherServiceContext.
+  // Otherwise a Linux install with an existing XDG config would also create a
+  // second, inactive config.json in Electron's userData directory.
+  const target = await resolveLauncherConfigPath({
+    executableDirectory: app.getPath("userData"),
+    platform: process.platform,
+    environment: process.env,
+  });
   try {
     await readFile(target);
     return;
@@ -1121,16 +1765,18 @@ function startGameActivityMonitor(): () => void {
   let timer: NodeJS.Timeout | undefined;
   let polling = false;
   const schedule = () => {
-    if (stopped || launcherManagedGame || timer) return;
-    // This is only a fallback for games started outside the launcher. A game
-    // started by the launcher is tracked by its process exit event instead.
+    if (stopped || timer) return;
+    // The native process handle is the primary lifecycle signal for a game
+    // started by the launcher. Keep this scan as a fallback as well: if that
+    // watcher is delayed or fails, stale "running" state must not leave the
+    // launcher hidden in the tray indefinitely.
     timer = setTimeout(() => {
       timer = undefined;
       void poll();
     }, 5_000);
   };
   const poll = async () => {
-    if (stopped || launcherManagedGame || polling) return;
+    if (stopped || polling) return;
     polling = true;
     try {
       const processes = await adapter.list();
@@ -1150,7 +1796,12 @@ function startGameActivityMonitor(): () => void {
     }
   };
   const wake = () => {
-    if (!stopped && !launcherManagedGame && !polling && !timer) void poll();
+    if (stopped || polling) return;
+    if (timer) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+    void poll();
   };
   wakeGameActivityMonitor = wake;
   void poll();
@@ -1164,20 +1815,22 @@ function startGameActivityMonitor(): () => void {
 async function installAppProtocol(): Promise<void> {
   if (process.env.ELECTRON_RENDERER_URL) return;
   const rendererRoot = path.join(app.getAppPath(), "dist");
-  protocol.handle("blackthorn", (request) => {
+  protocol.registerFileProtocol("blackthorn", (request, callback) => {
     const url = new URL(request.url);
     const relative = decodeURIComponent(url.pathname).replace(/^\/+/, "");
     const candidate = path.resolve(rendererRoot, relative || "index.html");
     const allowed =
       candidate === rendererRoot ||
       candidate.startsWith(`${rendererRoot}${path.sep}`);
-    if (!allowed) return new Response("Forbidden", { status: 403 });
+    if (!allowed)
+      return callback({
+        data: Buffer.from("Forbidden"),
+        mimeType: "text/plain",
+      });
     const hasExtension = path.extname(candidate) !== "";
-    return net.fetch(
-      pathToFileURL(
-        hasExtension ? candidate : path.join(rendererRoot, "index.html"),
-      ).toString(),
-    );
+    callback({
+      path: hasExtension ? candidate : path.join(rendererRoot, "index.html"),
+    });
   });
 }
 
@@ -1203,10 +1856,7 @@ function createTray(iconPath: string): Tray {
     Menu.buildFromTemplate([
       {
         label: "Open Blackthorn Launcher",
-        click: () => {
-          getWindow("launcher")?.show();
-          getWindow("launcher")?.focus();
-        },
+        click: showLauncherFromTray,
       },
       {
         label: "Open Launcher Logs",
@@ -1216,21 +1866,53 @@ function createTray(iconPath: string): Tray {
       { label: "Quit", click: () => app.quit() },
     ]),
   );
-  tray.on("double-click", () => {
-    getWindow("launcher")?.show();
-    getWindow("launcher")?.focus();
-  });
+  tray.on("click", showLauncherFromTray);
+  tray.on("double-click", showLauncherFromTray);
   return tray;
+}
+
+/**
+ * Follow the running game's player state, for whichever BTUI backend is up.
+ *
+ * Starting is idempotent: game activity can be re-announced without the reader
+ * being torn down and rebuilt, which would mean resolving the player state from
+ * scratch each time.
+ */
+function startPlayerPositionReader(): void {
+  if (playerPositionMonitor) return;
+
+  playerPositionMonitor = startPlayerPositionMonitor({
+    api: createKoffiWin32Api(),
+    processes: createSystemProcessAdapter(),
+    logger: console,
+    publish(position: PlayerPosition | null) {
+      sendRuntimeEvent("player-position", position);
+      cefRealtimeRelay?.publish({ Type: "PlayerPosition", Data: position });
+    },
+  });
+}
+
+function stopPlayerPositionReader(): void {
+  playerPositionMonitor?.stop();
+  playerPositionMonitor = undefined;
 }
 
 let tray: Tray | undefined;
 let stopGameActivityMonitor: (() => void) | undefined;
+let stopCompanionLifecycleListener: (() => void) | undefined;
 let stopLauncherVisibilityListener: (() => void) | undefined;
 let stopDiscordActivityListener: (() => void) | undefined;
 let stopRendererGameActivityListener: (() => void) | undefined;
-let launcherHiddenForGame = false;
+let stopCompanionDisplayListeners: (() => void) | undefined;
+let stopLinuxRuntimePatchListener: (() => void) | undefined;
+let stopPlayerPositionActivityListener: (() => void) | undefined;
 let launcherManagedGame = false;
 let wakeGameActivityMonitor: (() => void) | undefined;
+let appQuitRequested = false;
+
+const launcherVisibility = createLauncherVisibilityController({
+  getLauncher: () => getWindow("launcher"),
+});
 
 function setManagedGameActivity(active: boolean): void {
   launcherManagedGame = active;
@@ -1238,29 +1920,22 @@ function setManagedGameActivity(active: boolean): void {
 }
 
 function hideLauncherForGame(): void {
-  const launcher = getWindow("launcher");
-  if (!launcher || launcher.isDestroyed() || launcherHiddenForGame) return;
-  launcherHiddenForGame = true;
-  // Hide the window completely while DAoC is running. This removes it from
-  // the taskbar and leaves the tray icon as the deliberate way back in.
-  launcher.setSkipTaskbar(true);
-  launcher.hide();
+  launcherVisibility.hideForGame();
 }
 
-function restoreLauncherAfterGame(): void {
-  if (!launcherHiddenForGame) return;
-  launcherHiddenForGame = false;
-  const launcher = getWindow("launcher");
-  if (!launcher || launcher.isDestroyed()) return;
-  launcher.setSkipTaskbar(false);
-  if (launcher.isMinimized()) launcher.restore();
-  launcher.show();
-  launcher.focus();
+function minimizeLauncherToTray(): void {
+  hideLauncherForGame();
+  // Reconcile immediately instead of waiting for the next scheduled scan.
+  // The game can have exited just before the player clicked the close button.
+  wakeGameActivityMonitor?.();
+}
+
+function showLauncherFromTray(): void {
+  launcherVisibility.showFromTray();
 }
 
 function updateLauncherVisibilityForGameActivity(activity: string): void {
-  if (activity === "running") hideLauncherForGame();
-  else if (activity === "stopped") restoreLauncherAfterGame();
+  launcherVisibility.updateForGameActivity(activity);
 }
 
 void app
@@ -1273,9 +1948,16 @@ void app
     registerCoreCommands();
     registerRuntimeCommands();
     registerCompatibilityCommands();
+    stopCompanionDisplayListeners = installCompanionDisplayListeners();
     await registerServiceCommands();
     const launcherIconPath = await materializeEmbeddedLauncherIcon();
-    createInitialWindows(launcherIconPath);
+    const { launcher } = createInitialWindows(launcherIconPath);
+    launcher.on("close", (event) => {
+      if (!appQuitRequested && getGameActivity() === "running") {
+        event.preventDefault();
+        minimizeLauncherToTray();
+      }
+    });
     tray = createTray(launcherIconPath);
     initializeUpdater();
     stopLauncherVisibilityListener = onGameActivityChanged(
@@ -1286,20 +1968,26 @@ void app
     });
     stopDiscordActivityListener = onGameActivityChanged((activity) => {
       if (activity === "running") void discordPresence.setPlaying();
-      else if (activity === "stopped") void discordPresence.clear();
+      else if (activity === "stopped") void discordPresence.setLauncher();
     });
     if (getGameActivity() === "running") void discordPresence.setPlaying();
+    else void discordPresence.setLauncher();
     stopGameActivityMonitor = startGameActivityMonitor();
+    // Live coordinates are wanted by both BTUI backends: in game they reach the
+    // CEF surfaces over the relay, and in companion mode the windows are
+    // ordinary Electron renderers listening for the same event. What both must
+    // avoid is the reader attaching while DAoC is still loading — resolving the
+    // player state means a synchronous read of the whole game module and a scan
+    // over it, and doing that repeatedly against a half-started game is what
+    // made Windows report the launcher as hung. So it follows the game rather
+    // than the launcher: it attaches once the game is up and lets go when it
+    // exits.
     if (process.platform === "win32") {
-      playerPositionMonitor = startPlayerPositionMonitor({
-        api: createKoffiWin32Api(),
-        processes: createSystemProcessAdapter(),
-        logger: console,
-        publish(position: PlayerPosition | null) {
-          sendRuntimeEvent("player-position", position);
-          cefRealtimeRelay?.publish({ Type: "PlayerPosition", Data: position });
-        },
+      stopPlayerPositionActivityListener = onGameActivityChanged((activity) => {
+        if (activity === "running") startPlayerPositionReader();
+        else if (activity === "stopped") stopPlayerPositionReader();
       });
+      if (getGameActivity() === "running") startPlayerPositionReader();
     }
     if (app.isPackaged)
       void checkForUpdates().catch((error) =>
@@ -1311,16 +1999,50 @@ void app
     app.exit(1);
   });
 app.on("before-quit", (event) => {
+  appQuitRequested = true;
   stopGameActivityMonitor?.();
+  stopCompanionLifecycleListener?.();
+  stopLinuxRuntimePatchListener?.();
   stopLauncherVisibilityListener?.();
   stopDiscordActivityListener?.();
   stopRendererGameActivityListener?.();
+  stopCompanionDisplayListeners?.();
   stopCefRecoveryListener?.();
-  playerPositionMonitor?.stop();
-  playerPositionMonitor = undefined;
+  stopNameplatePatchListener?.();
+  stopPlayerPositionActivityListener?.();
+  stopPlayerPositionReader();
   if (shutdownComplete) return;
+
+  if (isUpdateQuitRequested()) {
+    // The installer is already waiting for this process. Do not make it wait
+    // for network-backed CEF/Discord shutdown work, otherwise NSIS can spend
+    // a long time waiting or start the replacement while this instance still
+    // owns Electron's single-instance lock. Start cleanup on a best-effort
+    // basis, then let Electron exit immediately.
+    console.info(
+      "[Shutdown] launcher update restart requested; exiting without waiting for graceful cleanup",
+    );
+    shutdownComplete = true;
+    void Promise.all([
+      flushCompanionWindowStates().catch((error) =>
+        console.warn("Companion window state flush failed", error),
+      ),
+      cefLifecycle?.shutdown(),
+      cefRealtimeRelay?.stop(),
+      cefUiServer?.stop(),
+      discordPresence.shutdown(),
+    ]).catch((error) =>
+      console.warn("[Shutdown] best-effort update cleanup failed", error),
+    );
+    return;
+  }
+
   event.preventDefault();
-  shutdownPromise ??= Promise.all([
+  if (shutdownPromise) return;
+  const gracefulShutdown = Promise.all([
+    flushCompanionWindowStates().catch((error) =>
+      console.warn("Companion window state flush failed", error),
+    ),
     cefLifecycle
       ?.shutdown()
       .catch((error) => console.warn("CEF lifecycle shutdown failed", error)),
@@ -1332,20 +2054,30 @@ app.on("before-quit", (event) => {
     cefUiServer
       ?.stop()
       .catch((error) => console.warn("CEF UI server shutdown failed", error)),
-    discordPresence.shutdown(),
-  ])
-    .then(() => undefined)
-    .finally(() => {
+    discordPresence
+      .shutdown()
+      .catch((error) => console.warn("Discord shutdown failed", error)),
+  ]).then(() => "complete" as const);
+  const shutdownTimeout = new Promise<"timeout">((resolve) =>
+    setTimeout(() => resolve("timeout"), gracefulShutdownTimeoutMs),
+  );
+  shutdownPromise = Promise.race([gracefulShutdown, shutdownTimeout]).then(
+    (result) => {
       shutdownComplete = true;
-      app.quit();
-    });
+      if (result === "timeout") {
+        console.warn(
+          `[Shutdown] graceful cleanup exceeded ${gracefulShutdownTimeoutMs}ms; forcing launcher exit`,
+        );
+        app.exit(0);
+      } else {
+        app.quit();
+      }
+    },
+  );
 });
 
 app.on("second-instance", () => {
-  const launcher = getWindow("launcher");
-  if (launcher?.isMinimized()) launcher.restore();
-  launcher?.show();
-  launcher?.focus();
+  showLauncherFromTray();
 });
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();

@@ -20,8 +20,15 @@ vi.mock("../../http/http", () => ({
 vi.mock("../../services/errorReportingService", () => ({
   errorReportingService: { reportError: vi.fn() },
 }));
+// The compass is shelved, and a shelved window is not opened at all - which
+// would make every case below assert nothing. These cover the toggle handling
+// itself, which is what the feature comes back to, so they run with it on.
+vi.mock("../../btui/ezcompass/compassEnabled", () => ({
+  COMPASS_ENABLED: true,
+  COMPASS_WINDOW_ALIASES: ["EzCompass", "Compass"],
+}));
 
-const { openWindow } = await import("./OpenWindowHandler");
+const { openWindow, showWindowIfInGame } = await import("./OpenWindowHandler");
 
 const extraDataOf = () =>
   invoke.mock.calls[invoke.mock.calls.length - 1]?.[1]?.extraData;
@@ -80,5 +87,18 @@ describe("openWindow toggle handling", () => {
     );
 
     expect(extraDataOf()).toMatchObject({ scale: 100, forceShow: true });
+  });
+
+  it("opens a companion window when enabled from the launcher while the game runs", async () => {
+    invoke.mockResolvedValueOnce(true).mockResolvedValue(undefined);
+
+    showWindowIfInGame("FloatingUI");
+
+    await vi.waitFor(() =>
+      expect(invoke).toHaveBeenNthCalledWith(2, "open_webview_window", {
+        dto: { WindowName: "FloatingUI" },
+        extraData: { forceShow: true },
+      }),
+    );
   });
 });

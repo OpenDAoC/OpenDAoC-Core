@@ -4,13 +4,18 @@ import {
   type BTStoreValue,
 } from "../hooks/useBTStore";
 import { getCefWindowDefinition } from "../runtime/cefWindowRequest";
+import { getCefSurfaceGeometry } from "../runtime/cefSurfaceGeometry";
+import { isCefInGame } from "../../http/http";
 
 export const DEFAULT_FLOATING_UI_FONT_SIZE = 24;
 export const DEFAULT_FLOATING_UI_CRIT_FONT_SIZE = 32;
 const MIN_FLOATING_UI_FONT_SIZE = 0;
 const MAX_FLOATING_UI_FONT_SIZE = 48;
 
-export const DEFAULT_FLOATING_UI_STAGGER_MS = 350;
+// Combat text should be rendered as soon as the event arrives. Players can
+// still opt into spacing in the Floating UI editor, but the default must not
+// make damage numbers wait behind an artificial queue.
+export const DEFAULT_FLOATING_UI_STAGGER_MS = 0;
 export const MIN_FLOATING_UI_STAGGER_MS = 0;
 export const MAX_FLOATING_UI_STAGGER_MS = 1000;
 const DEFAULT_FONT = "Ysabeau Office";
@@ -34,12 +39,73 @@ export const FLOATING_UI_SIZE = {
   height: floatingUiWindow?.height ?? 256,
 } as const;
 
-/** Where the manifest creates the surface, which is where it sits until the
- *  player moves it. */
-export const DEFAULT_FLOATING_UI_POSITION: FloatingUiPosition = {
+/** Where the manifest creates the surface, which is where the text goes when
+ *  the screen cannot be measured and centring it is not possible. */
+const FALLBACK_FLOATING_UI_POSITION: FloatingUiPosition = {
   x: floatingUiWindow?.x ?? 800,
   y: floatingUiWindow?.y ?? 120,
 };
+
+/**
+ * How far off dead centre the default sits, in game pixels.
+ *
+ * Dead centre is where the character stands, so the text may want to sit a
+ * little above them rather than through them. Both are zero until playing with
+ * it says otherwise; this is the one knob to turn when it does.
+ */
+const DEFAULT_FLOATING_UI_OFFSET = { x: 0, y: 0 } as const;
+
+/**
+ * How big the screen the floating text is drawn on is, or null when nothing
+ * here can measure it.
+ *
+ * In game that is the game's viewport, which the host publishes alongside every
+ * surface's own geometry, so any surface — settings as much as the text itself
+ * — can ask. On the desktop it is the display the launcher is on, which is the
+ * game screen for a client running full screen.
+ */
+function readScreenSize(): { width: number; height: number } | null {
+  if (isCefInGame) {
+    const geometry = getCefSurfaceGeometry();
+    if (!geometry) return null;
+    return geometry.viewportWidth > 0 && geometry.viewportHeight > 0
+      ? { width: geometry.viewportWidth, height: geometry.viewportHeight }
+      : null;
+  }
+
+  if (typeof window === "undefined") return null;
+  const { width = 0, height = 0 } = window.screen ?? {};
+  return width > 0 && height > 0 ? { width, height } : null;
+}
+
+/**
+ * Where the floating text sits for a player who has never placed it: the middle
+ * of the screen, give or take the offset above.
+ *
+ * Combat text over the character is where most of it belongs, and centring by
+ * eye is the one placement a drag cannot do well, so a player who never opens
+ * the position editor should not have to.
+ */
+export function getDefaultFloatingUiPosition(): FloatingUiPosition {
+  const screen = readScreenSize();
+  if (!screen) return FALLBACK_FLOATING_UI_POSITION;
+
+  const center = (screenSize: number, boxSize: number, offset: number) =>
+    Math.max(0, Math.round((screenSize - boxSize) / 2) + offset);
+
+  return {
+    x: center(
+      screen.width,
+      FLOATING_UI_SIZE.width,
+      DEFAULT_FLOATING_UI_OFFSET.x,
+    ),
+    y: center(
+      screen.height,
+      FLOATING_UI_SIZE.height,
+      DEFAULT_FLOATING_UI_OFFSET.y,
+    ),
+  };
+}
 
 // The shared protocol carries a position as two unsigned 16-bit halves of one
 // field, and the bridge clamps whatever it is given to the game's viewport, so
@@ -54,9 +120,11 @@ function clampCoordinate(value: unknown, fallback: number): number {
 export function normalizeFloatingUiPosition(
   value: Partial<FloatingUiPosition> | null | undefined,
 ): FloatingUiPosition {
+  const fallback = getDefaultFloatingUiPosition();
+
   return {
-    x: clampCoordinate(value?.x, DEFAULT_FLOATING_UI_POSITION.x),
-    y: clampCoordinate(value?.y, DEFAULT_FLOATING_UI_POSITION.y),
+    x: clampCoordinate(value?.x, fallback.x),
+    y: clampCoordinate(value?.y, fallback.y),
   };
 }
 

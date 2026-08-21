@@ -1221,10 +1221,14 @@ export default function Chat() {
     : (pinnedMessagesByTab[activeTab.id] ?? []);
 
   useEffect(() => {
-    void signalRService.setWindowOpen("Chat", true);
+    void signalRService.setWindowOpen("Chat", true).catch((error) => {
+      console.warn("[BTChat] Failed to announce open chat window", error);
+    });
 
     return () => {
-      void signalRService.setWindowOpen("Chat", false);
+      void signalRService.setWindowOpen("Chat", false).catch((error) => {
+        console.warn("[BTChat] Failed to announce closed chat window", error);
+      });
     };
   }, []);
 
