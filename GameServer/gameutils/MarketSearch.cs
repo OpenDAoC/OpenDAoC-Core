@@ -105,7 +105,7 @@ namespace DOL.GS
                 get;
                 set;
             } 
-            public int btZoneId
+            public int? btZoneId
             {
                 get;
                 set;

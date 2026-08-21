@@ -381,8 +381,8 @@ namespace DOL.GS
                         startSteps,
                         BuildMarkerList(markers));
 
-                    var zone = WorldMgr.GetZone((ushort)availableQuest.ZoneId);
-                    if (zone == null)
+                    Zone zone = quest.Zone;
+                    if (zone?.ZoneRegion == null)
                     {
                         log.Error($"GetQuests No zone for {quest.Name}");
                         continue;
@@ -943,7 +943,7 @@ namespace DOL.GS
                 IsAreaQuest = isAreaQuest,
                 PlayerHas = false,
                 Zone = quest.Zone?.Description,
-                ZoneId = quest.Zone?.ID ?? 0,
+                ZoneId = quest.Zone?.ID,
                 Category = quest.Zone?.Description ?? quest.Category ?? "Blackthorn",
                 Markers = EmptyMarkers,
                 FinalRewards = GetCachedQuestRewardItems(quest, optional: false),
@@ -1069,7 +1069,7 @@ namespace DOL.GS
             IsAreaQuest = GetQuests.IsAreaQuest(quest);
 
             Zone = quest.Zone?.Description;
-            ZoneId = quest.Zone?.ID ?? 0;
+            ZoneId = quest.Zone?.ID;
             Category = quest.Category;
 
             FinalRewards = GetCachedQuestRewardItems(quest, optional: false);
@@ -1491,7 +1491,7 @@ namespace DOL.GS
         public bool IsFinished { get; set; }
         public bool PlayerHas { get; internal set; }
         public string Zone { get; internal set; }
-        public ushort ZoneId { get; internal set; }
+        public ushort? ZoneId { get; internal set; }
 
         public List<BTUIMapMarker> Markers
         {

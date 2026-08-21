@@ -148,7 +148,7 @@ namespace Blackthorn.GS
 			public bool IsFrontier { get; set; }
 
 			[JsonProperty("zoneId")]
-			public int ZoneId { get; set; }
+			public int? ZoneId { get; set; }
 
 			[JsonProperty("zoneName")]
 			public string ZoneName { get; set; }
@@ -1483,14 +1483,14 @@ namespace Blackthorn.GS
 
 		private static string BuildBeInZonePrerequisite(JsonQuestStepFile rawStep)
 		{
-			if (rawStep.ZoneId <= 0 && string.IsNullOrWhiteSpace(rawStep.ZoneName))
+			if (TryGetZoneId(rawStep, out ushort zoneId))
 			{
-				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' prerequisite 'BeInZone' must define zoneId or zoneName on the step.");
+				return $@"player => player.CurrentZone != null && player.CurrentZone.ID == {zoneId}";
 			}
 
-			if (rawStep.ZoneId > 0)
+			if (string.IsNullOrWhiteSpace(rawStep.ZoneName))
 			{
-				return $@"player => player.CurrentZone != null && player.CurrentZone.ID == {rawStep.ZoneId}";
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' prerequisite 'BeInZone' must define zoneId or zoneName on the step.");
 			}
 
 			string zoneName = EscapePredicateString(rawStep.ZoneName.Trim());
@@ -1865,9 +1865,9 @@ namespace Blackthorn.GS
 
 		private static string GetZoneTargetLabel(JsonQuestStepFile rawStep)
 		{
-			if (rawStep.ZoneId > 0)
+			if (TryGetZoneId(rawStep, out ushort zoneId))
 			{
-				return rawStep.ZoneId.ToString();
+				return zoneId.ToString();
 			}
 
 			if (!string.IsNullOrWhiteSpace(rawStep.ZoneName))
@@ -1890,12 +1890,32 @@ namespace Blackthorn.GS
 
 		private static string BuildZonePredicate(JsonQuestStepFile rawStep)
 		{
-			if (rawStep.ZoneId > 0)
+			if (TryGetZoneId(rawStep, out ushort zoneId))
 			{
-				return $"args => args.NewZone != null && args.NewZone.ID == {rawStep.ZoneId}";
+				return $"args => args.NewZone != null && args.NewZone.ID == {zoneId}";
+			}
+
+			if (string.IsNullOrWhiteSpace(rawStep.ZoneName))
+			{
+				throw new InvalidOperationException($"Quest step '{rawStep.StepId ?? rawStep.Order.ToString()}' must define zoneId or zoneName.");
 			}
 
 			return $"args => args.NewZone != null && string.Equals(args.NewZone.Description, \"{EscapePredicateString(rawStep.ZoneName.Trim())}\", StringComparison.OrdinalIgnoreCase)";
+		}
+
+		private static bool TryGetZoneId(JsonQuestStepFile rawStep, out ushort zoneId)
+		{
+			zoneId = 0;
+
+			int? rawZoneId = rawStep?.ZoneId;
+
+			if (!rawZoneId.HasValue || rawZoneId.Value < ushort.MinValue || rawZoneId.Value > ushort.MaxValue)
+			{
+				return false;
+			}
+
+			zoneId = (ushort)rawZoneId.Value;
+			return true;
 		}
 
 		private static string BuildAreaPredicate(JsonQuestStepFile rawStep)

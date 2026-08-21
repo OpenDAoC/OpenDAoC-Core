@@ -124,7 +124,7 @@ namespace DOL.GS.API.Realtime
                 !BlackthornWebSocket.TokenXPlayer.TryGetValue(token, out BTPlayer player) ||
                 player == null ||
                 request == null ||
-                request.ZoneId <= 0)
+                !TryResolvePingZoneId(request.ZoneId, out ushort pingZoneId))
             {
                 log.Warn($"SignalR map ping rejected because request resolution failed for connection '{Context.ConnectionId}'");
                 return Task.CompletedTask;
@@ -138,7 +138,7 @@ namespace DOL.GS.API.Realtime
                 x = request.X,
                 y = request.Y,
                 z = request.Z,
-                zoneId = (ushort)request.ZoneId,
+                zoneId = pingZoneId,
                 metadata = new
                 {
                     sender = player.Name,
@@ -156,6 +156,26 @@ namespace DOL.GS.API.Realtime
             }
 
             return Task.CompletedTask;
+        }
+
+        private static bool TryResolvePingZoneId(int? requestedZoneId, out ushort zoneId)
+        {
+            zoneId = 0;
+
+            if (!requestedZoneId.HasValue || requestedZoneId.Value < ushort.MinValue || requestedZoneId.Value > ushort.MaxValue)
+            {
+                return false;
+            }
+
+            ushort candidate = (ushort)requestedZoneId.Value;
+
+            if (!WorldMgr.Zones.TryGetValue(candidate, out Zone zone) || zone == null)
+            {
+                return false;
+            }
+
+            zoneId = candidate;
+            return true;
         }
 
         public Task SetWindowOpen(LauncherWindowStateRequest request)
@@ -287,7 +307,7 @@ namespace DOL.GS.API.Realtime
 
     public sealed class LauncherMapPingRequest
     {
-        public int ZoneId { get; set; }
+        public int? ZoneId { get; set; }
         public int X { get; set; }
         public int Y { get; set; }
         public int Z { get; set; }

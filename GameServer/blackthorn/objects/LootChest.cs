@@ -56,8 +56,8 @@ namespace DOL.GS
         {
             get
             {
-                string keySourceId = IsHiddenExplorationChest && HiddenExploreKeyZoneId != 0
-                    ? $"zone_{HiddenExploreKeyZoneId}"
+                string keySourceId = IsHiddenExplorationChest && HiddenExploreKeyZoneId.HasValue
+                    ? $"zone_{HiddenExploreKeyZoneId.Value}"
                     : InternalID;
 
                 return $"treasure_{keySourceId}_key";
@@ -70,7 +70,7 @@ namespace DOL.GS
         public bool IsHiddenExplorationChest { get; private set; }
         public string HiddenExploreKeySourceAreaId { get; private set; }
         public string HiddenExploreKeySourceAreaName { get; private set; }
-        public ushort HiddenExploreKeyZoneId { get; private set; }
+        public ushort? HiddenExploreKeyZoneId { get; private set; }
         public string HiddenExploreKeyZoneName { get; private set; }
         public List<DbItemTemplate> LootChoices { get; private set; } = new();
         private readonly object _playerLootChoicesLock = new();
