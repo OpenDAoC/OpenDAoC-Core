@@ -171,7 +171,7 @@ class FakeWin32 implements Win32Api {
   terminateProcess(): void {}
 }
 
-test("camera distance patch changes only the normal 500 value", () => {
+test("camera distance patch changes only the normal 500 value to 600", () => {
   const fake = new FakeWin32();
   const cameraDistance = Buffer.alloc(4);
   cameraDistance.writeFloatLE(500);
@@ -183,7 +183,7 @@ test("camera distance patch changes only the normal 500 value", () => {
   applyCameraDistancePatch(fake, 42, 0x00400000n);
 
   const patched = fake.memory.get(0x4ac5e0n);
-  assert.equal(patched?.readFloatLE(0), 700);
+  assert.equal(patched?.readFloatLE(0), 600);
   assert.equal(fake.memory.get(0x4ac5f9n)?.readFloatLE(0), 1500);
   assert.deepEqual(
     fake.writes.map(({ address }) => address),

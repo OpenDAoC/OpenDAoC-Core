@@ -4,7 +4,9 @@ import type { Win32Api } from "./win32-types.ts";
 const GAME_MODULE = "game1127.dll";
 const CAMERA_DISTANCE_OFFSET = 0xac5e0n;
 const CAMERA_DISTANCE_DEFAULT = Buffer.from([0x00, 0x00, 0xfa, 0x43]);
-const CAMERA_DISTANCE_PATCHED = Buffer.from([0x00, 0x00, 0x2f, 0x44]);
+// 600.0f (0x44160000, little-endian). Keep the runtime patch aligned with
+// the Linux and native in-game launcher implementations.
+const CAMERA_DISTANCE_PATCHED = Buffer.from([0x00, 0x00, 0x16, 0x44]);
 
 const checked = (
   memory: WindowsProcessMemory,

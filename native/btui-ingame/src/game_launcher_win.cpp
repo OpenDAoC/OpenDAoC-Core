@@ -527,7 +527,7 @@ bool patch_nameplate_table(HANDLE process) {
 bool patch_runtime(HANDLE process) {
     if (!apply_checked_patch(process, 0x004ac5e0,
                              {0x00, 0x00, 0xfa, 0x43},
-                             {0x00, 0x00, 0x7a, 0x44}))
+                             {0x00, 0x00, 0x16, 0x44}))
         return false;
     if (!apply_checked_patch(
             process, 0x005dfb05,
