@@ -25,6 +25,11 @@ namespace DOL.GS.Spells
             return ECSGameEffectFactory.Create(initParams, static (in i) => new TinderboxCampfireEffect(i));
         }
 
+        public override double GetSortDamage(GameLiving attacker)
+        {
+            return attacker is GamePlayer player ? Spell.Damage * TinderboxCampfireEffect.GetGroupScaledDamageAddMultiplier(player) : 0;
+        }
+
         public override void Handle(AttackData attackData, double effectiveness)
         {
             if (attackData.Attacker is not GamePlayer player)

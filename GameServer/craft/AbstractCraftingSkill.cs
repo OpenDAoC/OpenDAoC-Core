@@ -1546,6 +1546,8 @@ namespace DOL.GS
 
                 // Create enhanced version
                 DbItemUnique unique = new DbItemUnique(originalItem.Template);
+                unique.Color = originalItem.Color;
+                unique.Emblem = originalItem.Emblem;
                 DbItemData itemData = originalItem.GetItemData();
                 
                 // Apply enhancement effects

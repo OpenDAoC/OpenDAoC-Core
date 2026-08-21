@@ -22,7 +22,7 @@ Skill.Ability.SecRemaining:	  seconds remaining.
 
 ## Berserk
 Effects.BerserkEffect.Name:						Berserk
-Effects.BerserkEffect.InfoEffect:				This ability transforms the player into a Vendo beast and makes each hit that lands a critical hit, at the expense of any defensive abilities. It can be used one every seven minutes.
+Effects.BerserkEffect.InfoEffect:				This ability transforms the player into a Vendo beast and makes each hit that lands a critical hit, at the expense of any defensive abilities. It can be used once every seven minutes.
 Effects.BerserkEffect.StartFrenzy:		                You go into a berserker frenzy!
 Effects.BerserkEffect.AreaStartFrenzy:                  {0} goes into a berserker frenzy!
 Effects.BerserkEffect.EndFrenzy:		                Your berserker frenzy ends.

@@ -1826,7 +1826,10 @@ namespace DOL.GS
 		/// <param name="player"></param>
 		/// <returns>True if the NPC should show quest indicator, false otherwise</returns>
 		public virtual eQuestIndicator GetQuestIndicator(GamePlayer player)
-        { 
+        {
+			if (player != null && Realm != eRealm.None && Realm != player.Realm)
+				return eQuestIndicator.None;
+
 			if (player is BTPlayer btp && btp.FindNPC == this.Name && DateTime.UtcNow.Subtract(btp.FindNPCTime).TotalSeconds < 300)
 			{
                 return eQuestIndicator.Available;
