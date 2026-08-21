@@ -98,6 +98,10 @@ namespace DOL.GS.SalvageCalc
             // Apply global salvage multiplier
             count = SalvageCalculator.ApplyGlobalSalvageYieldMultiplier(count, item.IsCrafted);
 
+            // Recovered merchant equipment must see combat before it returns its
+            // normal DF salvage value. Purchased merchant equipment is unaffected.
+            count = ApplyRecoveredUnusedPenalty(count, item);
+
             // Mirror existing behavior: avoid 0 for armor/weapons
             if (count <= 0 && (GlobalConstants.IsArmor(item.Object_Type) || GlobalConstants.IsWeapon(item.Object_Type)))
                 count = 1;
@@ -113,6 +117,17 @@ namespace DOL.GS.SalvageCalc
                 MSRP = 0, // not meaningful for DF seal scaling; keep 0 to avoid MSRP-based messaging
                 Material = matId.Replace("_", " "),
             };
+        }
+
+        public static int ApplyRecoveredUnusedPenalty(int normalCount, DbInventoryItem item)
+        {
+            if (normalCount <= 0 || !DarknessFallsMerchantDropService.IsRecoveredDrop(item))
+                return normalCount;
+
+            if (GameInventoryItem.GetSalvageWornPercent(item) > 0)
+                return normalCount;
+
+            return Math.Max(1, (int)Math.Floor(normalCount * 0.25));
         }
 
         private static int GetMaterialType(DbInventoryItem item)
@@ -145,6 +160,9 @@ namespace DOL.GS.SalvageCalc
         {
             if (string.IsNullOrWhiteSpace(itemName))
                 return (-1, DarknessFallsSealTier.Unknown);
+
+            if (itemName.StartsWith(DarknessFallsMerchantDropService.RecoveredItemPrefix, StringComparison.OrdinalIgnoreCase))
+                itemName = itemName[DarknessFallsMerchantDropService.RecoveredItemPrefix.Length..];
 
             if (itemName.StartsWith("Exceptional", StringComparison.OrdinalIgnoreCase))
             {

@@ -1,3 +1,5 @@
+using System;
+
 namespace DOL.GS.PacketHandler.Client.v168
 {
     [PacketHandlerAttribute(PacketHandlerType.TCP, eClientPackets.PlayerDismountRequest, "Handles Player Dismount Request.", eClientStatus.PlayerInGame)]
@@ -7,6 +9,7 @@ namespace DOL.GS.PacketHandler.Client.v168
         {
             GamePlayer player = client.Player;
 
+            Console.WriteLine($"Dismount request 2");
             if (!player.IsRiding)
             {
                 ChatUtil.SendSystemMessage(player, "You are not riding any steed!");

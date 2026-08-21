@@ -66,6 +66,15 @@ namespace DOL.Database
         [JsonPropertyName("darknessFallsSealBonusRewardsClaimed")]
         public bool DarknessFallsSealBonusRewardsClaimed { get; set; }
 
+        [JsonPropertyName("darknessFallsMerchantDrop")]
+        public bool DarknessFallsMerchantDrop { get; set; }
+
+        [JsonPropertyName("darknessFallsMerchantLevelCap")]
+        public int DarknessFallsMerchantLevelCap { get; set; }
+
+        [JsonPropertyName("darknessFallsMerchantDropActivated")]
+        public bool DarknessFallsMerchantDropActivated { get; set; }
+
         [JsonPropertyName("rareAmplificationProcChanceApplied")]
         public bool RareAmplificationProcChanceApplied { get; set; }
 
@@ -460,6 +469,9 @@ namespace DOL.Database
                 SpellcraftEnhancementStatValue = additionalData.SpellcraftEnhancementStatValue,
                 DarknessFallsSealRewardMultiplier = additionalData.DarknessFallsSealRewardMultiplier,
                 DarknessFallsSealBonusRewardsClaimed = additionalData.DarknessFallsSealBonusRewardsClaimed,
+                DarknessFallsMerchantDrop = additionalData.DarknessFallsMerchantDrop,
+                DarknessFallsMerchantLevelCap = additionalData.DarknessFallsMerchantLevelCap,
+                DarknessFallsMerchantDropActivated = additionalData.DarknessFallsMerchantDropActivated,
                 RareAmplificationProcChanceApplied = additionalData.RareAmplificationProcChanceApplied,
                 RareAmplificationChargeBonusApplied = additionalData.RareAmplificationChargeBonusApplied,
                 ProcAmplification = CloneAmplificationProgress(additionalData.ProcAmplification),

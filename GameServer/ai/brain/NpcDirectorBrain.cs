@@ -38,6 +38,7 @@ public sealed class NpcDirectorBrain : StandardMobBrain
 
     public void HandleInteract(GamePlayer player) => _runtime?.OnInteract(player);
     public void HandleWhisper(GamePlayer player, string phrase) => _runtime?.OnWhisper(player, phrase);
+    public bool HandleReceiveItem(GamePlayer player, string itemId) => _runtime?.OnReceiveItem(player, itemId) == true;
     public void HandleReset() => _runtime?.OnReset();
     public void HandleDeath() => _runtime?.OnDeath();
 

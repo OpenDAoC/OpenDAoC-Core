@@ -14,7 +14,7 @@ public static class NpcDirectorRegistry
     private static readonly object Sync = new();
     private static IReadOnlyDictionary<string, NpcDirectorDefinition> _byId =
         new Dictionary<string, NpcDirectorDefinition>(StringComparer.OrdinalIgnoreCase);
-    private static string _directory;
+    private static string _directory = System.IO.Path.Combine(AppContext.BaseDirectory, "npc-director");
 
     public static int Count => _byId.Count;
     public static string DirectoryPath => _directory;

@@ -13,6 +13,16 @@ using DOL.Language;
 namespace DOL.GS.Quests
 {
     /// <summary>
+    /// Allows several live instances of one quest implementation type to coexist in
+    /// a player's journal. Scripted quests that do not implement this retain their
+    /// traditional one-active-instance-per-type behavior.
+    /// </summary>
+    public interface IQuestInstanceIdentity
+    {
+        string QuestInstanceIdentity { get; }
+    }
+
+    /// <summary>
     /// Declares the abstract quest class from which all user created
     /// quests must derive!
     /// </summary>

@@ -950,6 +950,7 @@ namespace DOL.GS
 			if (spellLine != null)
 			{
 				Spell procSpell = SkillBase.FindSpell(spellID, spellLine);
+				procSpell = DarknessFallsMerchantDropService.GetLevelScaledProcSpell(weapon, procSpell);
 
 				if (procSpell != null)
 				{
@@ -1027,6 +1028,7 @@ namespace DOL.GS
 			if (spellLine == null)
 				spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
 
+			spell = DarknessFallsMerchantDropService.GetLevelScaledProcSpell(armor, spell);
 			ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(this, spell, spellLine);
 			spellHandler?.StartSpell(attacker, armor);
 		}

@@ -12,6 +12,8 @@ namespace DOL.GS
 	public abstract class AbstractArea : IArea, ITranslatableObject
 	{
 		protected DbArea m_dbArea = null;
+		/// <summary>Stable Area table ObjectId used by typed quest/runtime references.</summary>
+		public string DatabaseObjectId => m_dbArea?.ObjectId;
 		protected bool m_canBroadcast = false;
 		/// <summary>
 		/// Variable holding whether or not players can broadcast in this area

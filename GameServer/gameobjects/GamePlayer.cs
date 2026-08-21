@@ -1220,8 +1220,11 @@ namespace DOL.GS
             attackComponent.StopAttack();
             Stealth(false);
             
-            if(this is BTPlayer btp)
-                FrontierCashoutService.AddParticipant(this.Name, btp.FrontierParticipant);
+            if (this is BTPlayer btp)
+            {
+                FrontierCashoutService.AddParticipant(Name, btp.FrontierParticipant);
+                btp.FrontierParticipant?.UpdateParticipator(null);
+            }
 
 
             if (IsOnHorse)
@@ -11087,6 +11090,12 @@ namespace DOL.GS
             ReceiveItemEventArgs args = new ReceiveItemEventArgs(sourcePlayer, source, item);
 
             Notify(GameLivingEvent.ReceiveItem, this, args);
+            global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.Progress(
+                this,
+                new global::Blackthorn.GS.QuestDirector.QuestDirectorObjectiveSignal(
+                    "collect-item",
+                    ItemId: item.Id_nb,
+                    Amount: Math.Max(1, item.Count)));
             if (this is BTPlayer btp)
             {
                 btp.OnDoAction(EPlayerAction.GiveItemToPlayer, args);
@@ -13435,6 +13444,7 @@ namespace DOL.GS
         private readonly Dictionary<AbstractQuest, byte> _questList = new(); // Value is the index to send to clients.
         private readonly Dictionary<int, PlayerRewardQuestProgress> _activeRewardQuestsById = new();
         private readonly Dictionary<string, PlayerRewardQuestProgress> _activeRewardQuestsByIdentity = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, AbstractQuest> _activeQuestsByInstanceIdentity = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<Type, AbstractQuest> _activeQuestsByType = new();
         private readonly Lock _questListLock = new();
         private List<AbstractQuest> _questListFinished = new();
@@ -13627,6 +13637,7 @@ namespace DOL.GS
                 _questList.Clear();
                 _activeRewardQuestsById.Clear();
                 _activeRewardQuestsByIdentity.Clear();
+                _activeQuestsByInstanceIdentity.Clear();
                 _activeQuestsByType.Clear();
             }
         }
@@ -13642,7 +13653,12 @@ namespace DOL.GS
 
         private AbstractQuest IsDoingQuestUnsafe(AbstractQuest quest)
         {
-            if (quest is RewardQuestBase rewardQuest)
+            if (quest is IQuestInstanceIdentity identified && !string.IsNullOrWhiteSpace(identified.QuestInstanceIdentity))
+            {
+                if (_activeQuestsByInstanceIdentity.TryGetValue(identified.QuestInstanceIdentity, out AbstractQuest activeQuest) && activeQuest.IsDoingQuest())
+                    return activeQuest;
+            }
+            else if (quest is RewardQuestBase rewardQuest)
             {
                 string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
                 PlayerRewardQuestProgress progress;
@@ -13672,7 +13688,9 @@ namespace DOL.GS
 
         private void AddActiveQuestIndexesUnsafe(AbstractQuest quest)
         {
-            if (quest is PlayerRewardQuestProgress rewardQuest)
+            if (quest is IQuestInstanceIdentity identified && !string.IsNullOrWhiteSpace(identified.QuestInstanceIdentity))
+                _activeQuestsByInstanceIdentity[identified.QuestInstanceIdentity] = quest;
+            else if (quest is PlayerRewardQuestProgress rewardQuest)
             {
                 _activeRewardQuestsById[rewardQuest.ID] = rewardQuest;
                 string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
@@ -13686,7 +13704,12 @@ namespace DOL.GS
 
         private void RemoveActiveQuestIndexesUnsafe(AbstractQuest quest)
         {
-            if (quest is PlayerRewardQuestProgress rewardQuest)
+            if (quest is IQuestInstanceIdentity identified && !string.IsNullOrWhiteSpace(identified.QuestInstanceIdentity))
+            {
+                if (_activeQuestsByInstanceIdentity.TryGetValue(identified.QuestInstanceIdentity, out AbstractQuest activeQuest) && ReferenceEquals(activeQuest, quest))
+                    _activeQuestsByInstanceIdentity.Remove(identified.QuestInstanceIdentity);
+            }
+            else if (quest is PlayerRewardQuestProgress rewardQuest)
             {
                 if (_activeRewardQuestsById.TryGetValue(rewardQuest.ID, out PlayerRewardQuestProgress progressById) && ReferenceEquals(progressById, rewardQuest))
                     _activeRewardQuestsById.Remove(rewardQuest.ID);

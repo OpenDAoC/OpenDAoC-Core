@@ -35,6 +35,7 @@ public sealed class NpcDirectorEventDefinition
 {
     public NpcDirectorEventType Type { get; init; }
     public string Phrase { get; init; }
+    public string ItemId { get; init; }
     public IReadOnlyList<NpcDirectorConditionDefinition> Conditions { get; init; } = Array.Empty<NpcDirectorConditionDefinition>();
     public IReadOnlyList<NpcDirectorActionDefinition> Actions { get; init; } = Array.Empty<NpcDirectorActionDefinition>();
 }
@@ -64,6 +65,7 @@ public sealed class NpcDirectorActionDefinition
     public string Value { get; init; }
     public string Text { get; init; }
     public int Number { get; init; }
+    public int SecondaryNumber { get; init; }
     public int DelayMs { get; init; }
     public IReadOnlyList<string> TextOptions { get; init; } = Array.Empty<string>();
 }
@@ -73,6 +75,7 @@ public enum NpcDirectorEventType
     Spawn,
     Interact,
     Whisper,
+    ReceiveItem,
     Aggro,
     CombatEnd,
     Reset,
@@ -113,5 +116,16 @@ public enum NpcDirectorActionType
     ReturnToSpawn,
     RestoreHealth,
     Emote,
+    AddThreat,
+    ClearThreat,
+    TurnTo,
+    FollowTarget,
+    StopFollowing,
+    SetModel,
+    SetSize,
+    SwitchWeapon,
+    PlayEffect,
+    SpawnNpcTemplate,
+    DespawnSummons,
     ResetEncounter
 }

@@ -513,27 +513,12 @@ namespace DOL.GS
 				return 0;
 			}
 
-			int pl = Math.Max(recipeLevel / 20, 1);
-            if (pl > playerLevel)
-			{
-				pl = playerLevel;
-			}
-
-			// Intended to prevent people from always PLing their 1-20 toons and making it a ghost town
-			// Players under 20 get xp as if killing greens
-            if (playerLevel < Properties.CRAFTING_XP_PLAYER_LEVEL_BOTTOM_TIER)
-            {
-                var greenConMobLevel = CharacterConLevelGrid.GetLevelFromCharacterConLevel(player.Level, (int)ConColor.Green);
-                if (pl > greenConMobLevel)
-                    pl = greenConMobLevel;
-            }
-			// Players under 40 get axp as if kill blues
-			else if (playerLevel < Properties.CRAFTING_XP_PLAYER_LEVEL_MIDDLE_TIER)
-            {
-                var blueConMobConLevel = CharacterConLevelGrid.GetLevelFromCharacterConLevel(player.Level, (int)ConColor.Blue);
-                if (pl > blueConMobConLevel)
-                    pl = blueConMobConLevel;
-            }
+			// Crafting XP should follow the recipe's actual con relative to the crafter,
+			// just as combat XP follows the con of the creature being killed. This keeps
+			// high-level green recipes from awarding XP as if they were yellow/orange
+			// encounters simply because their absolute recipe level is high.
+			int pl = GetXPMobLevelForRecipeCon(playerLevel, con);
+			pl = Math.Clamp(pl, 1, playerLevel);
 
 			long xp = GameServer.ServerRules.GetExperienceForLiving(pl) * 2;
 
@@ -567,6 +552,12 @@ namespace DOL.GS
             xp = (long)(xp * craftingTime);
 
             return xp;
+		}
+
+		public static int GetXPMobLevelForRecipeCon(int playerLevel, ConColor recipeCon)
+		{
+			int xpCon = Math.Min((int)recipeCon, (int)ConColor.Orange);
+			return CharacterConLevelGrid.GetLevelFromCharacterConLevel(playerLevel, xpCon);
 		}
 
 

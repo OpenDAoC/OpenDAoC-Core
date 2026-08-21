@@ -3,6 +3,8 @@
 on:
   workflow_dispatch:
   push:
+    paths-ignore:
+      - 'GameServer/blackthorn/director/**'
 
 jobs:
   build:

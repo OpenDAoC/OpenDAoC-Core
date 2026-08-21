@@ -105,6 +105,25 @@ public sealed class SalvageCalculatorTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void FreshLinenClothGloves_SalvageDoesNotReturnMoreClothThanRecipeConsumes()
+    {
+        const int glovesCrafted = 25;
+        const int linenSquaresPerRecipe = 4;
+        const int baseLinenSquaresSalvagedPerGlove = 8;
+        const int freshItemSalvageWearPercent = 0;
+
+        int linenSquaresConsumed = glovesCrafted * linenSquaresPerRecipe;
+        int linenSquaresReturned = glovesCrafted * SalvageCalculator.ApplyWornSalvageBonus(
+            baseLinenSquaresSalvagedPerGlove,
+            freshItemSalvageWearPercent);
+
+        Assert.Equal(100, linenSquaresConsumed);
+        Assert.Equal(100, linenSquaresReturned);
+        Assert.True(linenSquaresReturned <= linenSquaresConsumed);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void ApplyGlobalSalvageYieldMultiplier_DoesNotReduceCraftedItems()
     {
         double originalMultiplier = Properties.SALVAGE_YIELD_MULTIPLIER;

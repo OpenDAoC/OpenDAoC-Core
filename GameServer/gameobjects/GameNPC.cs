@@ -3101,6 +3101,10 @@ namespace DOL.GS
 				if (!base.Interact(player))
 					return false;
 
+				if (Brain is DOL.AI.Brain.NpcDirectorBrain npcDirectorBrain)
+					npcDirectorBrain.HandleInteract(player);
+				global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.HandleInteract(player, this);
+
 				if (player is BTPlayer pp)
 				{
 					var args = new InteractWithEventArgs(this, player);
@@ -3208,6 +3212,10 @@ namespace DOL.GS
 
 			if (source is not GamePlayer player || source.TargetObject is not GameLiving targetLiving)
 				return true;
+
+			if (Brain is DOL.AI.Brain.NpcDirectorBrain npcDirectorBrain)
+				npcDirectorBrain.HandleWhisper(player, text);
+			global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.HandleWhisper(player, this, text);
 
 			if (HandleTownCraftEquipmentNeedsWhisper(player, text))
 				return true;
@@ -3467,6 +3475,14 @@ namespace DOL.GS
 		public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
 			var eventArgs = new ReceiveItemEventArgs(source, this, item);
+			if (source is GamePlayer eventPlayer && item != null)
+			{
+				bool directorHandled = Brain is NpcDirectorBrain npcDirectorBrain
+					&& npcDirectorBrain.HandleReceiveItem(eventPlayer, item.Id_nb);
+				directorHandled |= global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.HandleReceiveItem(eventPlayer, this, item.Id_nb);
+				if (directorHandled)
+					return true;
+			}
 
 
             foreach (var quest in RewardQuestTemplates)

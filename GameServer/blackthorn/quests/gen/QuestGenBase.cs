@@ -393,7 +393,17 @@ namespace Blackthorn.GS
             return GetQuestRewards(killTarget, potentialStepEnemies, alchemyIngredients, RealmUtil.GetRealmForRegionId(killTarget.CurrentRegionID));
         }
 
+        public static List<DbItemTemplate> GetQuestRewards(GameNPC killTarget, List<GameNPC> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients, int rewardLevel)
+        {
+            return GetQuestRewards(killTarget, potentialStepEnemies, alchemyIngredients, RealmUtil.GetRealmForRegionId(killTarget.CurrentRegionID), rewardLevel);
+        }
+
         public static List<DbItemTemplate> GetQuestRewards(GameNPC killTarget, List<GameNPC> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients, eRealm realm)
+        {
+            return GetQuestRewards(killTarget, potentialStepEnemies, alchemyIngredients, realm, killTarget.Level);
+        }
+
+        private static List<DbItemTemplate> GetQuestRewards(GameNPC killTarget, List<GameNPC> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients, eRealm realm, int rewardLevel)
         {
             if (realm == eRealm.None)
             {
@@ -404,7 +414,7 @@ namespace Blackthorn.GS
             var lootItems = new List<DbItemTemplate>();
             if (lootList != null && lootList.Values.Count > 0)
             {
-                AddQuestRewardLootItems(lootList.Values, lootItems, killTarget.Level);
+                AddQuestRewardLootItems(lootList.Values, lootItems, rewardLevel);
             }
             List<string> lootListsAdded = new List<string>()
             {
@@ -419,7 +429,7 @@ namespace Blackthorn.GS
                 var otherNpcLootlist = LootGeneratorTemplateSets.GetLootTemplatesForName(npc.LootListID.ToLower());
                 if (otherNpcLootlist != null && otherNpcLootlist.Values != null)
                 {
-                    AddQuestRewardLootItems(otherNpcLootlist.Values, lootItems, killTarget.Level);
+                    AddQuestRewardLootItems(otherNpcLootlist.Values, lootItems, rewardLevel);
                     lootListsAdded.Add(npc.LootListID.ToLower());
                   //  if (lootItems.Count > 10) break;
                 }
@@ -500,11 +510,16 @@ namespace Blackthorn.GS
             foreach (DbLootTemplate lootTemplate in lootTemplates)
             {
                 DbItemTemplate item = StartDbCache.GetItemTemplate(lootTemplate.ItemTemplateID);
-                if (item != null && Math.Abs(item.Level - targetLevel) <= 3)
+                if (item != null && IsQuestRewardLevelEligible(item.Level, targetLevel))
                 {
                     lootItems.Add(item);
                 }
             }
+        }
+
+        public static bool IsQuestRewardLevelEligible(int itemLevel, int rewardLevel)
+        {
+            return Math.Abs(itemLevel - rewardLevel) <= 3;
         }
 
         private static List<DbItemTemplate> GetRealmSafeQuestRewards(GameNPC killTarget, List<GameNPC> potentialStepEnemies, List<DbItemTemplate> alchemyIngredients, eRealm realm, List<DbItemTemplate> candidateRewards)

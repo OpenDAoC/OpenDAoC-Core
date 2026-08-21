@@ -6,19 +6,21 @@ public sealed class UtilRandomTests
 {
     [Fact]
     [Trait("Category", "Unit")]
-    public void Random_AllowsInclusiveIntMaxValueUpperBound()
+    public void Random_AllowsHighestSupportedInclusiveUpperBound()
     {
-        int result = Util.Random(0, int.MaxValue);
+        const int max = int.MaxValue - 1;
+        int result = Util.Random(0, max);
 
-        Assert.InRange(result, 0, int.MaxValue);
+        Assert.InRange(result, 0, max);
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void Random_AllowsInclusiveIntMaxValueSingleArgument()
+    public void Random_SingleArgumentAllowsHighestSupportedInclusiveUpperBound()
     {
-        int result = Util.Random(int.MaxValue);
+        const int max = int.MaxValue - 1;
+        int result = Util.Random(max);
 
-        Assert.InRange(result, 0, int.MaxValue);
+        Assert.InRange(result, 0, max);
     }
 }

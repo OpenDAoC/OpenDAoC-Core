@@ -18,6 +18,7 @@ public sealed class NpcDirectorRuntime
     private readonly Dictionary<string, long> _nextCueTicks = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _completedCombatCues = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<ScheduledAction> _scheduled = new();
+    private readonly List<GameNPC> _summons = new();
     private bool _spawned;
     private bool _wasInCombat;
 
@@ -32,6 +33,7 @@ public sealed class NpcDirectorRuntime
 
     public void Reload(NpcDirectorDefinition definition)
     {
+        DespawnSummons();
         _definition = definition;
         Dispatch(NpcDirectorEventType.Reload, null);
     }
@@ -95,10 +97,32 @@ public sealed class NpcDirectorRuntime
     public void OnReset()
     {
         Dispatch(NpcDirectorEventType.Reset, null);
+        DespawnSummons();
         ResetCombatState();
     }
 
-    public void OnDeath() => Dispatch(NpcDirectorEventType.Death, null);
+    public void OnDeath()
+    {
+        Dispatch(NpcDirectorEventType.Death, null);
+        DespawnSummons();
+    }
+
+    public bool OnReceiveItem(GamePlayer player, string itemId)
+    {
+        bool handled = false;
+        IReadOnlyList<NpcDirectorEventDefinition> events = _definition.Events;
+        for (int i = 0; i < events.Count; i++)
+        {
+            NpcDirectorEventDefinition evt = events[i];
+            if (evt.Type != NpcDirectorEventType.ReceiveItem || !string.Equals(evt.ItemId, itemId, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!EvaluateAll(evt.Conditions, player))
+                continue;
+            handled = true;
+            Execute(evt.Actions, player);
+        }
+        return handled;
+    }
 
     private void Dispatch(NpcDirectorEventType type, GamePlayer eventPlayer)
     {
@@ -244,6 +268,47 @@ public sealed class NpcDirectorRuntime
                 if (Enum.TryParse(action.Value, true, out eEmote emote))
                     _body.Emote(emote);
                 break;
+            case NpcDirectorActionType.AddThreat:
+                if (target != null && target.IsAlive)
+                    _brain.AddToAggroList(target, action.Number);
+                break;
+            case NpcDirectorActionType.ClearThreat:
+                _brain.ClearAggroList();
+                break;
+            case NpcDirectorActionType.TurnTo:
+                if (target != null)
+                    _body.TurnTo(target, action.Number);
+                break;
+            case NpcDirectorActionType.FollowTarget:
+                if (target != null && target.IsAlive)
+                    _body.Follow(target, action.Number, action.SecondaryNumber);
+                break;
+            case NpcDirectorActionType.StopFollowing:
+                _body.StopFollowing();
+                break;
+            case NpcDirectorActionType.SetModel:
+                _body.Model = (ushort)action.Number;
+                break;
+            case NpcDirectorActionType.SetSize:
+                _body.Size = (byte)action.Number;
+                break;
+            case NpcDirectorActionType.SwitchWeapon:
+                if (Enum.TryParse(action.Value, true, out eActiveWeaponSlot weaponSlot))
+                    _body.SwitchWeapon(weaponSlot);
+                break;
+            case NpcDirectorActionType.PlayEffect:
+                if (target != null && ushort.TryParse(action.Value, out ushort effectId))
+                {
+                    foreach (GamePlayer viewer in _body.GetPlayersInRadius((ushort)action.Number))
+                        viewer.Out.SendSpellEffectAnimation(_body, target, effectId, 0, false, 1);
+                }
+                break;
+            case NpcDirectorActionType.SpawnNpcTemplate:
+                SpawnNpcTemplate(action, target);
+                break;
+            case NpcDirectorActionType.DespawnSummons:
+                DespawnSummons();
+                break;
             case NpcDirectorActionType.ResetEncounter:
                 OnReset();
                 _body.StopAttack();
@@ -260,6 +325,45 @@ public sealed class NpcDirectorRuntime
         if (selector.Equals("self", StringComparison.OrdinalIgnoreCase)) return _body;
         if (selector.Equals("event-player", StringComparison.OrdinalIgnoreCase)) return eventPlayer;
         return _entities.TryGetValue(selector, out GameLiving entity) && entity?.ObjectState == GameObject.eObjectState.Active ? entity : null;
+    }
+
+    private void SpawnNpcTemplate(NpcDirectorActionDefinition action, GameLiving target)
+    {
+        if (!int.TryParse(action.Value, out int templateId))
+            return;
+
+        NpcTemplate template = NpcTemplateMgr.GetTemplate(templateId);
+        if (template == null)
+            return;
+
+        for (int i = 0; i < action.Number; i++)
+        {
+            GameNPC summon = new();
+            summon.LoadTemplate(template);
+            summon.RespawnInterval = -1;
+            summon.CurrentRegion = _body.CurrentRegion;
+            summon.X = _body.X + Util.Random(-action.SecondaryNumber, action.SecondaryNumber);
+            summon.Y = _body.Y + Util.Random(-action.SecondaryNumber, action.SecondaryNumber);
+            summon.Z = _body.Z;
+            summon.Heading = _body.Heading;
+            if (!summon.AddToWorld())
+                continue;
+
+            _summons.Add(summon);
+            if (target != null && target.IsAlive && summon.Brain is StandardMobBrain summonBrain)
+                summonBrain.AddToAggroList(target, 100);
+        }
+    }
+
+    private void DespawnSummons()
+    {
+        for (int i = _summons.Count - 1; i >= 0; i--)
+        {
+            GameNPC summon = _summons[i];
+            if (summon?.ObjectState == GameObject.eObjectState.Active)
+                summon.RemoveFromWorld();
+        }
+        _summons.Clear();
     }
 
     private string Render(string text, GamePlayer eventPlayer, GameLiving target)

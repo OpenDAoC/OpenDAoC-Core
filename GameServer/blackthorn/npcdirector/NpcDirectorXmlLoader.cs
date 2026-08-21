@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Xml;
 using System.Xml.Linq;
+using DOL.GS;
 using DOL.GS.PacketHandler;
 
 namespace Blackthorn.GS.NpcDirector;
@@ -87,6 +88,7 @@ public static class NpcDirectorXmlLoader
                 case "on-spawn": events.Add(ParseEvent(child, NpcDirectorEventType.Spawn, sourcePath)); break;
                 case "on-interact": events.Add(ParseEvent(child, NpcDirectorEventType.Interact, sourcePath)); break;
                 case "on-whisper": events.Add(ParseEvent(child, NpcDirectorEventType.Whisper, sourcePath)); break;
+                case "on-receive-item": events.Add(ParseEvent(child, NpcDirectorEventType.ReceiveItem, sourcePath)); break;
                 case "on-aggro": events.Add(ParseEvent(child, NpcDirectorEventType.Aggro, sourcePath)); break;
                 case "on-combat-end": events.Add(ParseEvent(child, NpcDirectorEventType.CombatEnd, sourcePath)); break;
                 case "on-reset": events.Add(ParseEvent(child, NpcDirectorEventType.Reset, sourcePath)); break;
@@ -168,6 +170,7 @@ public static class NpcDirectorXmlLoader
         {
             Type = type,
             Phrase = type == NpcDirectorEventType.Whisper ? Required(element, "phrase", sourcePath) : null,
+            ItemId = type == NpcDirectorEventType.ReceiveItem ? Required(element, "itemId", sourcePath) : null,
             Conditions = ParseConditions(element.Element("conditions"), sourcePath),
             Actions = ParseActions(element.Element("actions") ?? element, sourcePath)
         };
@@ -259,6 +262,17 @@ public static class NpcDirectorXmlLoader
                 "return-to-spawn" => new() { Type = NpcDirectorActionType.ReturnToSpawn, Number = OptionalInt(element, "speed", 0, sourcePath, 0, short.MaxValue) },
                 "restore-health" => new() { Type = NpcDirectorActionType.RestoreHealth, Number = OptionalInt(element, "percent", 100, sourcePath, 1, 100) },
                 "emote" => new() { Type = NpcDirectorActionType.Emote, Value = ParseEmote(element, sourcePath) },
+                "add-threat" => new() { Type = NpcDirectorActionType.AddThreat, Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "amount", 100, sourcePath, 1, int.MaxValue) },
+                "clear-threat" => new() { Type = NpcDirectorActionType.ClearThreat },
+                "turn-to" => new() { Type = NpcDirectorActionType.TurnTo, Target = Optional(element, "target", "current-target"), Number = OptionalDuration(element, "duration", 0, sourcePath) },
+                "follow-target" => ParseFollowTarget(element, sourcePath),
+                "stop-following" => new() { Type = NpcDirectorActionType.StopFollowing },
+                "set-model" => new() { Type = NpcDirectorActionType.SetModel, Number = RequiredInt(element, "model", sourcePath, 1, ushort.MaxValue) },
+                "set-size" => new() { Type = NpcDirectorActionType.SetSize, Number = RequiredInt(element, "size", sourcePath, 1, byte.MaxValue) },
+                "switch-weapon" => new() { Type = NpcDirectorActionType.SwitchWeapon, Value = ParseWeaponSlot(element, sourcePath) },
+                "play-effect" => new() { Type = NpcDirectorActionType.PlayEffect, Value = RequiredInt(element, "effectId", sourcePath, 1, ushort.MaxValue).ToString(CultureInfo.InvariantCulture), Target = Optional(element, "target", "self"), Number = OptionalInt(element, "radius", 4096, sourcePath, 1, 65535) },
+                "spawn-npc-template" => new() { Type = NpcDirectorActionType.SpawnNpcTemplate, Value = RequiredInt(element, "templateId", sourcePath, 1, int.MaxValue).ToString(CultureInfo.InvariantCulture), Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "count", 1, sourcePath, 1, 50), SecondaryNumber = OptionalInt(element, "radius", 200, sourcePath, 0, 5000) },
+                "despawn-summons" => new() { Type = NpcDirectorActionType.DespawnSummons },
                 "reset-encounter" => new() { Type = NpcDirectorActionType.ResetEncounter },
                 _ => throw Error(sourcePath, element, $"Unknown action <{element.Name.LocalName}>.")
             };
@@ -273,6 +287,53 @@ public static class NpcDirectorXmlLoader
         if (!Enum.TryParse(value, true, out eEmote parsed) || !Enum.IsDefined(parsed))
             throw Error(sourcePath, element, $"Unknown emote '{value}'.");
         return parsed.ToString();
+    }
+
+    /// <summary>Parses the player-scoped event subset embedded by Quest Director steps.</summary>
+    public static IReadOnlyList<NpcDirectorEventDefinition> ParseQuestEvents(XElement npcElement, string sourcePath, bool allowEmpty = false)
+    {
+        RejectRawMovementCoordinates(npcElement, sourcePath);
+        List<NpcDirectorEventDefinition> events = new();
+        foreach (XElement child in npcElement.Elements())
+        {
+            switch (child.Name.LocalName)
+            {
+                case "on-interact": events.Add(ParseEvent(child, NpcDirectorEventType.Interact, sourcePath)); break;
+                case "on-whisper": events.Add(ParseEvent(child, NpcDirectorEventType.Whisper, sourcePath)); break;
+                case "on-receive-item": events.Add(ParseEvent(child, NpcDirectorEventType.ReceiveItem, sourcePath)); break;
+                default: throw Error(sourcePath, child, $"Quest-scoped NPC behavior only supports <on-interact>, <on-whisper>, and <on-receive-item>, not <{child.Name.LocalName}>.");
+            }
+        }
+        if (events.Count == 0 && !allowEmpty)
+            throw Error(sourcePath, npcElement, "A quest-scoped <npc> requires at least one event.");
+        foreach (NpcDirectorEventDefinition eventDefinition in events)
+        foreach (NpcDirectorActionDefinition action in eventDefinition.Actions)
+            if (action.DelayMs > 0)
+                throw Error(sourcePath, npcElement, "Quest-scoped NPC actions cannot use delay yet; delayed actions require the standalone NPC Director tick lifecycle.");
+        return events;
+    }
+
+    private static string ParseWeaponSlot(XElement element, string sourcePath)
+    {
+        string value = Required(element, "slot", sourcePath);
+        if (!Enum.TryParse(value, true, out eActiveWeaponSlot parsed) || !Enum.IsDefined(parsed))
+            throw Error(sourcePath, element, $"Unknown weapon slot '{value}'.");
+        return parsed.ToString();
+    }
+
+    private static NpcDirectorActionDefinition ParseFollowTarget(XElement element, string sourcePath)
+    {
+        int minimum = OptionalInt(element, "minimumDistance", 100, sourcePath, 0, 65535);
+        int maximum = OptionalInt(element, "maximumDistance", 5000, sourcePath, 1, 65535);
+        if (maximum < minimum)
+            throw Error(sourcePath, element, "maximumDistance must be greater than or equal to minimumDistance.");
+        return new NpcDirectorActionDefinition
+        {
+            Type = NpcDirectorActionType.FollowTarget,
+            Target = Optional(element, "target", "current-target"),
+            Number = minimum,
+            SecondaryNumber = maximum
+        };
     }
 
     private static IReadOnlyList<string> ParseRandomLines(XElement element, string sourcePath)

@@ -7,6 +7,16 @@ namespace Blackthorn.UnitTests;
 public sealed class NpcDirectorXmlLoaderTests
 {
     [Fact]
+    public void ParsesReceiveItemEvent()
+    {
+        const string xml = "<npc id=\"collector\" name=\"Collector\" model=\"1\" level=\"1\"><on-receive-item itemId=\"ancient_coin\"><actions><say-to-player target=\"event-player\">Thank you.</say-to-player></actions></on-receive-item></npc>";
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse(xml);
+        NpcDirectorEventDefinition evt = Assert.Single(definition.Events);
+        Assert.Equal(NpcDirectorEventType.ReceiveItem, evt.Type);
+        Assert.Equal("ancient_coin", evt.ItemId);
+    }
+
+    [Fact]
     public void ParsesNpcIdentityFromRootElement()
     {
         const string xml = """
@@ -144,6 +154,48 @@ public sealed class NpcDirectorXmlLoaderTests
     public void RejectsUnknownNpcEmote()
     {
         const string xml = "<npc id=\"mime\" name=\"Mime\" model=\"1\" level=\"1\"><on-interact><actions><emote name=\"DefinitelyNotAnEmote\" /></actions></on-interact></npc>";
+
+        Assert.Throws<NpcDirectorLoadException>(() => NpcDirectorXmlLoader.Parse(xml));
+    }
+
+    [Fact]
+    public void ParsesNamedEncounterActionSet()
+    {
+        const string xml = """
+            <npc id="boss" name="Boss" model="1" level="50">
+              <on-aggro><actions>
+                <add-threat target="event-player" amount="250" />
+                <clear-threat />
+                <turn-to target="current-target" duration="500ms" />
+                <follow-target target="current-target" minimumDistance="150" maximumDistance="3000" />
+                <stop-following />
+                <set-model model="1234" />
+                <set-size size="150" />
+                <switch-weapon slot="TwoHanded" />
+                <play-effect effectId="7011" target="self" radius="2500" />
+                <spawn-npc-template templateId="18804" count="3" radius="250" target="current-target" />
+                <despawn-summons />
+              </actions></on-aggro>
+            </npc>
+            """;
+
+        NpcDirectorActionDefinition[] actions = NpcDirectorXmlLoader.Parse(xml).Events[0].Actions.ToArray();
+
+        Assert.Equal(11, actions.Length);
+        Assert.Equal(NpcDirectorActionType.AddThreat, actions[0].Type);
+        Assert.Equal(250, actions[0].Number);
+        Assert.Equal(500, actions[2].Number);
+        Assert.Equal(150, actions[3].Number);
+        Assert.Equal(3000, actions[3].SecondaryNumber);
+        Assert.Equal(NpcDirectorActionType.SpawnNpcTemplate, actions[9].Type);
+        Assert.Equal(3, actions[9].Number);
+        Assert.Equal(250, actions[9].SecondaryNumber);
+    }
+
+    [Fact]
+    public void RejectsInvalidFollowDistanceRange()
+    {
+        const string xml = "<npc id=\"boss\" name=\"Boss\" model=\"1\" level=\"50\"><on-aggro><actions><follow-target minimumDistance=\"500\" maximumDistance=\"100\" /></actions></on-aggro></npc>";
 
         Assert.Throws<NpcDirectorLoadException>(() => NpcDirectorXmlLoader.Parse(xml));
     }

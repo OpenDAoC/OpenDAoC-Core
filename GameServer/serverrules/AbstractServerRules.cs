@@ -1738,6 +1738,7 @@ namespace DOL.GS.ServerRules
 
                 inventoryItem.IsCrafted = false;
                 inventoryItem.Creator = killedNpc.Name;
+                DarknessFallsMerchantDropService.InitializeDroppedItem(inventoryItem, itemTemplate);
 
                 // This may seem like an odd place for this code, but loot-generating code further up the line
                 // is dealing strictly with ItemTemplate objects, while you need the InventoryItem in order
