@@ -30,14 +30,24 @@ public static class NpcDirectorRegistry
         try
         {
             Dictionary<string, NpcDirectorDefinition> loadedById = new(StringComparer.OrdinalIgnoreCase);
+            List<string> errors = new();
             if (!string.IsNullOrWhiteSpace(_directory) && Directory.Exists(_directory))
             {
                 foreach (string path in Directory.EnumerateFiles(_directory, "*.npc.xml", SearchOption.AllDirectories))
                 {
-                    NpcDirectorDefinition definition = NpcDirectorXmlLoader.LoadFile(path);
-                    if (!loadedById.TryAdd(definition.Id, definition))
-                        throw new InvalidOperationException($"More than one NPC Director definition has id '{definition.Id}'.");
-                    ValidateDatabaseReferences(definition, path);
+                    try
+                    {
+                        NpcDirectorDefinition definition = NpcDirectorXmlLoader.LoadFile(path);
+                        ValidateDatabaseReferences(definition, path);
+                        if (!loadedById.TryAdd(definition.Id, definition))
+                            throw new InvalidOperationException($"More than one NPC Director definition has id '{definition.Id}'.");
+                    }
+                    catch (Exception exception)
+                    {
+                        string error = $"Skipped '{path}': {exception.Message}";
+                        errors.Add(error);
+                        Log.Error(error, exception);
+                    }
                 }
             }
 
@@ -47,6 +57,8 @@ public static class NpcDirectorRegistry
             }
 
             message = $"Loaded {loadedById.Count} NPC Director definition(s).";
+            if (errors.Count > 0)
+                message = $"{message} Skipped {errors.Count} invalid file(s). {string.Join(" | ", errors)}";
             Log.Info(message);
             return true;
         }

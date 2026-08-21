@@ -7,6 +7,31 @@ namespace Blackthorn.UnitTests;
 public sealed class NpcDirectorXmlLoaderTests
 {
     [Fact]
+    public void RegistryReloadLoadsValidDefinitionsWhenAnotherFileIsInvalid()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "npc-director-tests-" + System.Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "valid.npc.xml"), "<npc id=\"valid\" name=\"Valid\" model=\"1\" level=\"1\" />");
+            File.WriteAllText(Path.Combine(directory, "invalid.npc.xml"), "<npc id=\"invalid\" model=\"1\" level=\"1\" />");
+
+            Assert.True(NpcDirectorRegistry.Initialize(directory));
+            Assert.True(NpcDirectorRegistry.TryGetById("valid", out _));
+            Assert.False(NpcDirectorRegistry.TryGetById("invalid", out _));
+
+            Assert.True(NpcDirectorRegistry.Reload(out string message));
+            Assert.Contains("Loaded 1", message);
+            Assert.Contains("Skipped 1", message);
+            Assert.Contains("requires attribute 'name'", message);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
     public void ParsesReceiveItemEvent()
     {
         const string xml = "<npc id=\"collector\" name=\"Collector\" model=\"1\" level=\"1\"><on-receive-item itemId=\"ancient_coin\"><actions><say-to-player target=\"event-player\">Thank you.</say-to-player></actions></on-receive-item></npc>";
