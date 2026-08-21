@@ -4,10 +4,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using BlackthornLauncher;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
+using Newtonsoft.Json;
 
 namespace DOL.GS
 {
@@ -121,17 +123,24 @@ namespace DOL.GS
 
     public sealed class LiveGroupFinderService
     {
-        private const int FlagExpirationHours = 4;
+        internal const int FlagExpirationHours = 4;
         private const int LevelRange = 5;
         private const int MaxBufferSeconds = 60 * 60;
         private const int DeclinePauseSeconds = 5 * 60;
         private const int AccountCharacterCacheSeconds = 5 * 60;
         private const int OnlinePlayerSnapshotMilliseconds = 250;
+        private const int JoinRequestExpirationSeconds = 10 * 60;
+        private const int MaxPurposeLength = 120;
+        private const int MaxJoinRequestMessageLength = 200;
         private const string AccountCharacterCacheKeyPrefix = "group_window_characters_";
         public const double FullBufferExperienceBonusPercent = 0.20;
-        // Visibility is intentionally live-only: each newly-created group starts
-        // public, and its setting is released with the group object.
-        private readonly ConditionalWeakTable<Group, GroupVisibility> _groupVisibility = new();
+        // Visibility and purpose are intentionally live-only: each newly-created group starts
+        // public with no purpose, and its settings are released with the group object.
+        private readonly ConditionalWeakTable<Group, GroupSettings> _groupSettings = new();
+        // Join requests are live-only as well, keyed by the leader's character id so a leader
+        // who has not formed a group yet can still collect them.
+        private readonly ConcurrentDictionary<string, ConcurrentDictionary<string, GroupJoinRequestDto>> _joinRequestsByLeaderId =
+            new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, DbLfgFlag> _flagsByCharacterId =
             new(StringComparer.OrdinalIgnoreCase);
         private readonly object _flagLoadLock = new();
@@ -252,6 +261,9 @@ namespace DOL.GS
                     level = character.Level,
                     classId = character.Class,
                     realm = character.Realm,
+                    guildName = onlinePlayer != null
+                        ? NormalizeGuildName(onlinePlayer.GuildName)
+                        : GetGuildName(character),
                     isCurrent = currentCharacter != null && character.ObjectId == currentCharacter.ObjectId,
                     isFlaggedLfg = isFlaggedLfg,
                     isOnline = onlinePlayer != null,
@@ -289,6 +301,9 @@ namespace DOL.GS
                         level = currentCharacter.Level,
                         classId = currentCharacter.Class,
                         realm = currentCharacter.Realm,
+                        guildName = currentPlayer != null
+                            ? NormalizeGuildName(currentPlayer.GuildName)
+                            : GetGuildName(currentCharacter),
                         isCurrent = true,
                         isFlaggedLfg = currentGroup == null && myFlagsByCharacterId.ContainsKey(currentCharacter.ObjectId),
                         isOnline = currentPlayer != null,
@@ -315,13 +330,17 @@ namespace DOL.GS
                     isFull = groupMembers.Count >= 8,
                     isLeader = groupLeader == currentPlayer,
                     isPublic = GetGroupVisibility(currentGroup, groupLeader),
+                    purpose = GetGroupPurpose(currentGroup),
                     members = groupMembers
                 },
                 myCharacters = myCharacterDtos,
                 lfgCandidates = visibleCandidates,
                 publicGroups = currentCharacter == null
                     ? new List<PublicGroupDto>()
-                    : BuildPublicGroups(currentGroup, currentCharacter.Realm, onlinePlayers.Players)
+                    : BuildPublicGroups(currentGroup, currentCharacter.Realm, onlinePlayers.Players),
+                joinRequests = currentGroup != null && groupLeader != currentPlayer
+                    ? new List<GroupJoinRequestDto>()
+                    : GetPendingJoinRequests(currentPlayer?.InternalID)
             };
         }
 
@@ -333,8 +352,21 @@ namespace DOL.GS
             if (currentPlayer.Group.Leader != currentPlayer)
                 return new GroupWindowDto { success = false, error = "Only the group leader can change group visibility." };
 
-            GroupVisibility visibility = _groupVisibility.GetOrCreateValue(currentPlayer.Group);
-            visibility.isPublic = isPublic;
+            GroupSettings settings = _groupSettings.GetOrCreateValue(currentPlayer.Group);
+            settings.isPublic = isPublic;
+            return BuildWindow(accountName, currentPlayer);
+        }
+
+        public GroupWindowDto SetGroupPurpose(string accountName, BTPlayer currentPlayer, string purpose)
+        {
+            if (currentPlayer?.Group == null)
+                return new GroupWindowDto { success = false, error = "You must be in a group to set its purpose." };
+
+            if (currentPlayer.Group.Leader != currentPlayer)
+                return new GroupWindowDto { success = false, error = "Only the group leader can set the group purpose." };
+
+            GroupSettings settings = _groupSettings.GetOrCreateValue(currentPlayer.Group);
+            settings.purpose = NormalizeText(purpose, MaxPurposeLength);
             return BuildWindow(accountName, currentPlayer);
         }
 
@@ -343,7 +375,15 @@ namespace DOL.GS
             if (group == null || (leader ?? group.Leader) == null)
                 return false;
 
-            return !_groupVisibility.TryGetValue(group, out GroupVisibility visibility) || visibility.isPublic;
+            return !_groupSettings.TryGetValue(group, out GroupSettings settings) || settings.isPublic;
+        }
+
+        private string GetGroupPurpose(Group group)
+        {
+            if (group == null)
+                return null;
+
+            return _groupSettings.TryGetValue(group, out GroupSettings settings) ? settings.purpose : null;
         }
 
         private List<PublicGroupDto> BuildPublicGroups(Group currentGroup, int realm, GamePlayer[] onlinePlayers)
@@ -389,6 +429,7 @@ namespace DOL.GS
                     maxLevel = maxLevel,
                     memberCount = members.Count,
                     capacity = Properties.GROUP_MAX_MEMBER,
+                    purpose = GetGroupPurpose(group),
                     members = BuildPublicGroupMembers(members, leader)
                 });
             }
@@ -408,6 +449,7 @@ namespace DOL.GS
                     name = member.Name,
                     level = member.Level,
                     classId = member.CharacterClass?.ID ?? 0,
+                    guildName = NormalizeGuildName(member.GuildName),
                     isLeader = member == leader
                 });
             }
@@ -416,9 +458,10 @@ namespace DOL.GS
             return result;
         }
 
-        private sealed class GroupVisibility
+        private sealed class GroupSettings
         {
             public bool isPublic = true;
+            public string purpose;
         }
 
         public GroupWindowDto ReplaceFlags(string accountName, BTPlayer currentPlayer, IEnumerable<string> characterIds, string note)
@@ -512,6 +555,7 @@ namespace DOL.GS
                 }
 
                 flag.CharacterName = character.Name;
+                flag.GuildName = GetGuildName(character);
                 flag.Level = character.Level;
                 flag.ClassId = character.Class;
                 flag.Realm = character.Realm;
@@ -633,20 +677,16 @@ namespace DOL.GS
 
         private static string NormalizeNote(string note)
         {
-            if (string.IsNullOrWhiteSpace(note))
-                return null;
-
-            note = note.Trim();
-            return note.Length <= 120 ? note : note[..120];
+            return NormalizeText(note, 120);
         }
 
-        public GroupInviteResult InviteCandidate(GamePlayer inviter, string characterId)
+        public GroupInviteResult InviteCandidate(GamePlayer inviter, string characterId, string message = null)
         {
             EnsureFlagsLoaded();
             _flagStateLock.EnterReadLock();
             try
             {
-                return InviteCandidateCore(inviter, characterId);
+                return InviteCandidateCore(inviter, characterId, message);
             }
             finally
             {
@@ -654,7 +694,7 @@ namespace DOL.GS
             }
         }
 
-        private static GroupInviteResult InviteCandidateCore(GamePlayer inviter, string characterId)
+        private static GroupInviteResult InviteCandidateCore(GamePlayer inviter, string characterId, string message)
         {
             if (inviter == null)
                 return GroupInviteResult.Fail("You must be in the realm to invite a player.");
@@ -663,31 +703,46 @@ namespace DOL.GS
                 return GroupInviteResult.Fail("That LFG flag is no longer available.");
 
             DbLfgFlag flag = GetFlagByCharacterId(characterId);
+            // A player who asked to join through the group window is invitable even without an LFG flag.
+            bool hasPendingJoinRequest = Instance.HasPendingJoinRequest(inviter.InternalID, characterId);
 
-            if (flag == null || flag.ExpiresAt <= DateTime.UtcNow)
+            if ((flag == null || flag.ExpiresAt <= DateTime.UtcNow) && !hasPendingJoinRequest)
                 return GroupInviteResult.Fail("That LFG flag is no longer available.");
 
-            if (string.Equals(flag.AccountName, inviter.AccountName, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(flag.CharacterId, inviter.InternalID, StringComparison.OrdinalIgnoreCase))
+            if (flag != null &&
+                (string.Equals(flag.AccountName, inviter.AccountName, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(flag.CharacterId, inviter.InternalID, StringComparison.OrdinalIgnoreCase)))
             {
                 return GroupInviteResult.Fail("You can't invite yourself.");
             }
 
-            GamePlayer target = ClientService.Instance.GetPlayerByDBID(flag.CharacterId);
+            if (string.Equals(characterId, inviter.InternalID, StringComparison.OrdinalIgnoreCase))
+                return GroupInviteResult.Fail("You can't invite yourself.");
+
+            GamePlayer target = ClientService.Instance.GetPlayerByDBID(flag?.CharacterId ?? characterId);
             if (target == null)
             {
-                GameClient accountClient = ClientService.Instance.GetClientFromAccountName(flag.AccountName);
+                string targetName = flag?.CharacterName;
+                GameClient accountClient = flag == null
+                    ? null
+                    : ClientService.Instance.GetClientFromAccountName(flag.AccountName);
                 GamePlayer currentCharacter = accountClient?.Player;
 
                 if (currentCharacter != null && !string.IsNullOrWhiteSpace(currentCharacter.Name))
                 {
-                    string message = $"Your runner finds {currentCharacter.Name} in the field, not {flag.CharacterName}. Send word with /send {currentCharacter.Name} if you still wish to parley.";
-                    inviter.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                    return GroupInviteResult.Fail(message);
+                    string notFoundMessage = $"Your runner finds {currentCharacter.Name} in the field, not {targetName}. Send word with /send {currentCharacter.Name} if you still wish to parley.";
+                    inviter.Out.SendMessage(notFoundMessage, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return GroupInviteResult.Fail(notFoundMessage);
                 }
 
-                return GroupInviteResult.Fail($"{flag.CharacterName} is no longer in the realm.");
+                return GroupInviteResult.Fail(
+                    string.IsNullOrWhiteSpace(targetName)
+                        ? "That player is no longer in the realm."
+                        : $"{targetName} is no longer in the realm.");
             }
+
+            if (string.Equals(target.AccountName, inviter.AccountName, StringComparison.OrdinalIgnoreCase))
+                return GroupInviteResult.Fail("You can't invite yourself.");
 
             if (inviter.Group != null && inviter.Group.Leader != inviter)
                 return GroupInviteResult.Fail("You are not the leader of your group.");
@@ -701,11 +756,205 @@ namespace DOL.GS
             if (target.Group != null)
                 return GroupInviteResult.Fail("The player is still in a group.");
 
+            string tell = NormalizeText(message, MaxJoinRequestMessageLength);
+            if (tell != null)
+                inviter.SendPrivateMessage(target, tell);
+
+            Instance.RemoveJoinRequest(inviter.InternalID, target.InternalID);
             inviter.Out.SendMessage($"You have invited {target.Name} to join your group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             target.Out.SendGroupInviteCommand(inviter, $"{inviter.Name} has invited you to join\n{inviter.GetPronoun(1, false)} group. Do you wish to join?");
             target.Out.SendMessage($"{inviter.Name} has invited you to join {inviter.GetPronoun(1, false)} group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             return GroupInviteResult.Success($"Invitation sent to {target.Name}.");
+        }
+
+        /// <summary>
+        /// Sends the group leader a tell from <paramref name="requester"/> plus a launcher notification
+        /// carrying the requester's details, which the leader answers with an invite or a decline.
+        /// </summary>
+        public GroupJoinRequestResult RequestToJoinGroup(BTPlayer requester, string leaderCharacterId, string message)
+        {
+            if (requester == null)
+                return GroupJoinRequestResult.Fail("You must be in the realm to ask to join a group.");
+
+            if (requester.Group != null)
+                return GroupJoinRequestResult.Fail("You are already in a group.");
+
+            if (string.IsNullOrWhiteSpace(leaderCharacterId))
+                return GroupJoinRequestResult.Fail("That group is no longer available.");
+
+            if (string.Equals(leaderCharacterId, requester.InternalID, StringComparison.OrdinalIgnoreCase))
+                return GroupJoinRequestResult.Fail("You can't ask to join your own group.");
+
+            GamePlayer leader = ClientService.Instance.GetPlayerByDBID(leaderCharacterId);
+            if (leader == null)
+                return GroupJoinRequestResult.Fail("That group leader is no longer in the realm.");
+
+            if (string.Equals(leader.AccountName, requester.AccountName, StringComparison.OrdinalIgnoreCase))
+                return GroupJoinRequestResult.Fail("You can't ask to join your own group.");
+
+            Group group = leader.Group;
+            if (group != null && group.Leader != leader)
+                return GroupJoinRequestResult.Fail("That player no longer leads the group.");
+
+            if (group != null && group.MemberCount >= GameServer.ServerRules.GetGroupCap(leader, requester))
+                return GroupJoinRequestResult.Fail("The group is full.");
+
+            if (!GameServer.ServerRules.IsAllowedToGroup(leader, requester, true))
+                return GroupJoinRequestResult.Fail("You cannot join that group.");
+
+            string tell = NormalizeText(message, MaxJoinRequestMessageLength)
+                ?? "I would like to join your group.";
+
+            if (!requester.SendPrivateMessage(leader, tell))
+                return GroupJoinRequestResult.Fail($"{leader.Name} could not be reached.");
+
+            DateTime now = DateTime.UtcNow;
+            GroupJoinRequestDto request = new()
+            {
+                requestId = Guid.NewGuid().ToString(),
+                leaderCharacterId = leader.InternalID,
+                characterId = requester.InternalID,
+                name = requester.Name,
+                level = requester.Level,
+                classId = requester.CharacterClass?.ID ?? 0,
+                className = requester.CharacterClass?.Name,
+                guildName = NormalizeGuildName(requester.GuildName),
+                realm = (int)requester.Realm,
+                message = tell,
+                requestedAt = now,
+                expiresAt = now.AddSeconds(JoinRequestExpirationSeconds)
+            };
+
+            ConcurrentDictionary<string, GroupJoinRequestDto> requests = _joinRequestsByLeaderId.GetOrAdd(
+                leader.InternalID,
+                static _ => new ConcurrentDictionary<string, GroupJoinRequestDto>(StringComparer.OrdinalIgnoreCase));
+            PruneExpiredJoinRequests(requests, now);
+            requests[requester.InternalID] = request;
+
+            NotifyLeaderOfJoinRequest(leader, request);
+            return GroupJoinRequestResult.Success($"Your request was sent to {leader.Name}.");
+        }
+
+        public GroupJoinRequestResult DeclineJoinRequest(BTPlayer leader, string requesterCharacterId)
+        {
+            if (leader == null)
+                return GroupJoinRequestResult.Fail("You must be in the realm to answer a request.");
+
+            if (string.IsNullOrWhiteSpace(requesterCharacterId))
+                return GroupJoinRequestResult.Fail("That request is no longer pending.");
+
+            if (!_joinRequestsByLeaderId.TryGetValue(leader.InternalID, out ConcurrentDictionary<string, GroupJoinRequestDto> requests) ||
+                !requests.TryRemove(requesterCharacterId, out GroupJoinRequestDto request))
+            {
+                return GroupJoinRequestResult.Fail("That request is no longer pending.");
+            }
+
+            GamePlayer requester = ClientService.Instance.GetPlayerByDBID(requesterCharacterId);
+            requester?.Out.SendMessage(
+                $"{leader.Name} declined your request.",
+                eChatType.CT_Send,
+                eChatLoc.CL_ChatWindow);
+
+            return GroupJoinRequestResult.Success($"You declined {request.name}'s request.");
+        }
+
+        public List<GroupJoinRequestDto> GetPendingJoinRequests(string leaderCharacterId)
+        {
+            if (string.IsNullOrWhiteSpace(leaderCharacterId) ||
+                !_joinRequestsByLeaderId.TryGetValue(leaderCharacterId, out ConcurrentDictionary<string, GroupJoinRequestDto> requests))
+            {
+                return new List<GroupJoinRequestDto>();
+            }
+
+            DateTime now = DateTime.UtcNow;
+            PruneExpiredJoinRequests(requests, now);
+
+            List<GroupJoinRequestDto> pending = new(requests.Count);
+            foreach (GroupJoinRequestDto request in requests.Values)
+            {
+                // A requester who logged off or found a group in the meantime is no longer invitable.
+                GamePlayer requester = ClientService.Instance.GetPlayerByDBID(request.characterId);
+                if (requester == null || requester.Group != null)
+                {
+                    requests.TryRemove(request.characterId, out _);
+                    continue;
+                }
+
+                pending.Add(request);
+            }
+
+            pending.Sort(static (left, right) => right.requestedAt.CompareTo(left.requestedAt));
+            return pending;
+        }
+
+        private bool HasPendingJoinRequest(string leaderCharacterId, string requesterCharacterId)
+        {
+            if (string.IsNullOrWhiteSpace(leaderCharacterId) ||
+                string.IsNullOrWhiteSpace(requesterCharacterId) ||
+                !_joinRequestsByLeaderId.TryGetValue(leaderCharacterId, out ConcurrentDictionary<string, GroupJoinRequestDto> requests) ||
+                !requests.TryGetValue(requesterCharacterId, out GroupJoinRequestDto request))
+            {
+                return false;
+            }
+
+            if (request.expiresAt > DateTime.UtcNow)
+                return true;
+
+            requests.TryRemove(requesterCharacterId, out _);
+            return false;
+        }
+
+        private void RemoveJoinRequest(string leaderCharacterId, string requesterCharacterId)
+        {
+            if (string.IsNullOrWhiteSpace(leaderCharacterId) || string.IsNullOrWhiteSpace(requesterCharacterId))
+                return;
+
+            if (_joinRequestsByLeaderId.TryGetValue(leaderCharacterId, out ConcurrentDictionary<string, GroupJoinRequestDto> requests))
+                requests.TryRemove(requesterCharacterId, out _);
+        }
+
+        private static void PruneExpiredJoinRequests(ConcurrentDictionary<string, GroupJoinRequestDto> requests, DateTime now)
+        {
+            foreach (GroupJoinRequestDto request in requests.Values)
+            {
+                if (request.expiresAt <= now)
+                    requests.TryRemove(request.characterId, out _);
+            }
+        }
+
+        private static void NotifyLeaderOfJoinRequest(GamePlayer leader, GroupJoinRequestDto request)
+        {
+            string token = BlackthornWebSocket.GetPlayerToken(leader);
+            if (string.IsNullOrWhiteSpace(token))
+                return;
+
+            string payload = JsonConvert.SerializeObject(new
+            {
+                Type = BTWebSocketMessageType.GroupJoinRequest,
+                Data = request
+            });
+            _ = BlackthornWebSocket.SendToLauncherAsync(token, payload);
+        }
+
+        private static string GetGuildName(DbCoreCharacter character)
+        {
+            // GuildMgr keeps every guild in memory, so this stays off the database.
+            return NormalizeGuildName(GuildMgr.GetGuildByGuildID(character?.GuildID)?.Name);
+        }
+
+        private static string NormalizeGuildName(string guildName)
+        {
+            return string.IsNullOrWhiteSpace(guildName) ? null : guildName;
+        }
+
+        private static string NormalizeText(string value, int maxLength)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+
+            value = value.Trim();
+            return value.Length <= maxLength ? value : value[..maxLength];
         }
 
         private List<GroupWindowCandidateDto> BuildVisibleCandidates(
@@ -766,6 +1015,10 @@ namespace DOL.GS
                     level = flag.Level,
                     classId = flag.ClassId,
                     realm = flag.Realm,
+                    // An online candidate's guild is read live; the flag's snapshot covers offline alts.
+                    guildName = onlinePlayers.TryGetByCharacterId(flag.CharacterId, out GamePlayer flaggedPlayer)
+                        ? NormalizeGuildName(flaggedPlayer.GuildName)
+                        : NormalizeGuildName(flag.GuildName),
                     accountContactCharacterName = GetContactCharacterName(flag, onlinePlayers),
                     flaggedAt = AsUtc(flag.FlaggedAt),
                     expiresAt = AsUtc(flag.ExpiresAt),
@@ -1049,6 +1302,7 @@ namespace DOL.GS
                         level = player.Level,
                         classId = player.CharacterClass?.ID ?? 0,
                         realm = (int)player.Realm,
+                        guildName = NormalizeGuildName(player.GuildName),
                         isLeader = groupLeader == player,
                         isMe = currentPlayer.InternalID == player.InternalID,
                         isOnline = true,
@@ -1072,6 +1326,9 @@ namespace DOL.GS
                     level = currentCharacter.Level,
                     classId = currentCharacter.Class,
                     realm = currentCharacter.Realm,
+                    guildName = currentPlayer != null
+                        ? NormalizeGuildName(currentPlayer.GuildName)
+                        : GetGuildName(currentCharacter),
                     isLeader = true,
                     isMe = true,
                     isOnline = currentPlayer != null,
@@ -1597,6 +1854,7 @@ namespace DOL.GS
         public List<GroupWindowCharacterDto> myCharacters { get; set; } = new List<GroupWindowCharacterDto>();
         public List<GroupWindowCandidateDto> lfgCandidates { get; set; } = new List<GroupWindowCandidateDto>();
         public List<PublicGroupDto> publicGroups { get; set; } = new List<PublicGroupDto>();
+        public List<GroupJoinRequestDto> joinRequests { get; set; } = new List<GroupJoinRequestDto>();
     }
 
     public class GroupWindowGroupDto
@@ -1608,6 +1866,7 @@ namespace DOL.GS
         public bool isFull { get; set; }
         public bool isLeader { get; set; }
         public bool isPublic { get; set; } = true;
+        public string purpose { get; set; }
         public List<GroupWindowMemberDto> members { get; set; } = new List<GroupWindowMemberDto>();
     }
 
@@ -1620,6 +1879,7 @@ namespace DOL.GS
         public int maxLevel { get; set; }
         public int memberCount { get; set; }
         public int capacity { get; set; }
+        public string purpose { get; set; }
         public List<PublicGroupMemberDto> members { get; set; } = new List<PublicGroupMemberDto>();
     }
 
@@ -1629,6 +1889,7 @@ namespace DOL.GS
         public string name { get; set; }
         public int level { get; set; }
         public int classId { get; set; }
+        public string guildName { get; set; }
         public bool isLeader { get; set; }
     }
 
@@ -1649,6 +1910,7 @@ namespace DOL.GS
         public int level { get; set; }
         public int classId { get; set; }
         public int realm { get; set; }
+        public string guildName { get; set; }
         public bool isCurrent { get; set; }
         public bool isFlaggedLfg { get; set; }
         public bool isOnline { get; set; }
@@ -1678,6 +1940,48 @@ namespace DOL.GS
         public GroupBonusBreakdownDto projectedBonusBreakdown { get; set; }
         public double bonusDeltaPercent { get; set; }
         public bool canInvite { get; set; }
+    }
+
+    public class GroupJoinRequestDto
+    {
+        public string requestId { get; set; }
+        public string leaderCharacterId { get; set; }
+        public string characterId { get; set; }
+        public string name { get; set; }
+        public int level { get; set; }
+        public int classId { get; set; }
+        public string className { get; set; }
+        public string guildName { get; set; }
+        public int realm { get; set; }
+        public string message { get; set; }
+        public DateTime requestedAt { get; set; }
+        public DateTime expiresAt { get; set; }
+    }
+
+    public class GroupJoinRequestResult
+    {
+        public bool success { get; set; }
+        public string message { get; set; }
+        public string error { get; set; }
+
+        public static GroupJoinRequestResult Success(string message)
+        {
+            return new GroupJoinRequestResult
+            {
+                success = true,
+                message = message
+            };
+        }
+
+        public static GroupJoinRequestResult Fail(string error)
+        {
+            return new GroupJoinRequestResult
+            {
+                success = false,
+                error = error,
+                message = error
+            };
+        }
     }
 
     public class GroupInviteResult

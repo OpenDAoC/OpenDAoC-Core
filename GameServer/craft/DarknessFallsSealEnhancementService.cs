@@ -12,6 +12,13 @@ namespace DOL.GS
         public const string RewardMultiplierMetadataKey = "darknessFallsSealRewardMultiplier";
         public const string BonusRewardsClaimedMetadataKey = "darknessFallsSealBonusRewardsClaimed";
 
+        private static readonly Dictionary<string, string[]> EquivalentSealIds = new(StringComparer.Ordinal)
+        {
+            { "EmeraldSeal", new[] { "EmeraldSeal", "FieryEmeraldSeal" } },
+            { "SapphireSeal", new[] { "SapphireSeal", "FierySapphireSeal" } },
+            { "DiamondSeal", new[] { "DiamondSeal", "FieryDiamondSeal", "MasterDaemonSeal" } }
+        };
+
         public static bool IsAvailable(GamePlayer enhancer, DbInventoryItem item, eCraftingSkill skill, out string error)
         {
             error = null;
@@ -85,11 +92,12 @@ namespace DOL.GS
             if (!TryGetSealCost(item, out string sealId, out int amount, out error))
                 return false;
 
-            List<DbInventoryItem> seals = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                .Where(backpackItem => backpackItem != null && string.Equals(backpackItem.Id_nb, sealId, StringComparison.Ordinal))
-                .ToList();
+            List<DbInventoryItem> seals = GetMatchingSeals(player, sealId);
 
-            int available = seals.Sum(seal => seal.Count);
+            int available = 0;
+            foreach (DbInventoryItem seal in seals)
+                available += seal.Count;
+
             if (available < amount)
             {
                 error = $"You need {amount} {GetSealDisplayName(sealId)} to enhance this item, but you only have {available}.";
@@ -107,6 +115,65 @@ namespace DOL.GS
             }
 
             return true;
+        }
+
+        public static IReadOnlyList<string> GetAcceptedSealIds(string sealId)
+        {
+            if (sealId != null && EquivalentSealIds.TryGetValue(sealId, out string[] acceptedIds))
+                return acceptedIds;
+
+            return sealId == null ? Array.Empty<string>() : new[] { sealId };
+        }
+
+        public static bool IsAcceptedSeal(string sealId, string candidateId)
+        {
+            if (candidateId == null)
+                return false;
+
+            IReadOnlyList<string> acceptedIds = GetAcceptedSealIds(sealId);
+            for (int i = 0; i < acceptedIds.Count; i++)
+            {
+                if (string.Equals(acceptedIds[i], candidateId, StringComparison.Ordinal))
+                    return true;
+            }
+
+            return false;
+        }
+
+        public static int CountSeals(GamePlayer player, string sealId)
+        {
+            ICollection<DbInventoryItem> backpack = player?.Inventory?.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            if (backpack == null)
+                return 0;
+
+            int count = 0;
+            foreach (DbInventoryItem backpackItem in backpack)
+            {
+                if (backpackItem != null && IsAcceptedSeal(sealId, backpackItem.Id_nb))
+                    count += backpackItem.Count;
+            }
+
+            return count;
+        }
+
+        private static List<DbInventoryItem> GetMatchingSeals(GamePlayer player, string sealId)
+        {
+            List<DbInventoryItem> seals = new();
+            ICollection<DbInventoryItem> backpack = player?.Inventory?.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            if (backpack == null)
+                return seals;
+
+            IReadOnlyList<string> acceptedIds = GetAcceptedSealIds(sealId);
+            for (int i = 0; i < acceptedIds.Count; i++)
+            {
+                foreach (DbInventoryItem backpackItem in backpack)
+                {
+                    if (backpackItem != null && string.Equals(backpackItem.Id_nb, acceptedIds[i], StringComparison.Ordinal))
+                        seals.Add(backpackItem);
+                }
+            }
+
+            return seals;
         }
 
         public static void MarkForDoubleRewards(DbInventoryItem item)

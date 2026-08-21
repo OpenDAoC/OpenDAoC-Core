@@ -6195,16 +6195,19 @@ namespace DOL.GS
             return WeaponBaseSpecLevel((eObjectType) weapon.Object_Type, weapon.SlotPosition);
         }
 
-        /// <summary>
-        /// Gets the weaponskill of weapon
-        /// </summary>
-        public override double GetWeaponSkill(DbInventoryItem weapon)
+        public override int GetClassBaseWeaponSkill(DbInventoryItem weapon)
         {
             if (weapon == null)
                 return 0;
 
-            int classBaseWeaponSkill = (eInventorySlot) weapon.SlotPosition is eInventorySlot.DistanceWeapon ? CharacterClass.WeaponSkillRangedBase : CharacterClass.WeaponSkillBase;
-            double weaponSkill = LevelToUse * classBaseWeaponSkill / 200.0 * (1 + 0.01 * GetWeaponStat(weapon) / 2) * Effectiveness;
+            return (eInventorySlot) weapon.SlotPosition is eInventorySlot.DistanceWeapon ?
+                CharacterClass.WeaponSkillRangedBase :
+                CharacterClass.WeaponSkillBase;
+        }
+
+        public override double GetWeaponSkill(int weaponStat, int classBaseWeaponSkill)
+        {
+            double weaponSkill = LevelToUse * classBaseWeaponSkill * 0.005 * (1 + weaponStat * 0.005) * Effectiveness;
             return Math.Max(1, weaponSkill * GetModified(eProperty.WeaponSkill) * 0.01);
         }
 
@@ -11101,16 +11104,18 @@ namespace DOL.GS
                 btp.OnDoAction(EPlayerAction.GiveItemToPlayer, args);
             }
 
+            string itemName = item.PackSize > 1 ? $"{item.PackSize} {item.Name}" : item.GetName(0, false);
+
             if (source == null)
             {
-                Out.SendMessage(String.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ReceiveItem.Receive", item.GetName(0, false))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
+                Out.SendMessage(String.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ReceiveItem.Receive", itemName)), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
             }
             else
             {
                 if (source is GameNPC)
-                    Out.SendMessage(String.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ReceiveItem.ReceiveFrom", item.GetName(0, false), source.GetName(0, false, Client.Account.Language, (source as GameNPC)))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage(String.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ReceiveItem.ReceiveFrom", itemName, source.GetName(0, false, Client.Account.Language, (source as GameNPC)))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
                 else
-                    Out.SendMessage(String.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ReceiveItem.ReceiveFrom", item.GetName(0, false), source.GetName(0, false))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
+                    Out.SendMessage(String.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.ReceiveItem.ReceiveFrom", itemName, source.GetName(0, false))), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
             }
 
             //if (source is gameplayer)
@@ -12394,6 +12399,7 @@ namespace DOL.GS
                     _questListFinished.Clear();
                     _finishedRewardQuestsById.Clear();
                     _finishedRewardQuestsByIdentity.Clear();
+                    _finishedRewardQuestsByDailyCategory.Clear();
                 }
 
                 int activeQuestCount = 0;
@@ -13450,6 +13456,7 @@ namespace DOL.GS
         private List<AbstractQuest> _questListFinished = new();
         private readonly Dictionary<int, List<PlayerRewardQuestProgress>> _finishedRewardQuestsById = new();
         private readonly Dictionary<string, List<PlayerRewardQuestProgress>> _finishedRewardQuestsByIdentity = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, List<PlayerRewardQuestProgress>> _finishedRewardQuestsByDailyCategory = new(StringComparer.OrdinalIgnoreCase);
         private readonly Lock _questListFinishedLock = new();
         public ECSGameTimer QuestActionTimer;
 
@@ -13981,6 +13988,59 @@ namespace DOL.GS
             }
         }
 
+        /// <summary>
+        /// UTC instant this character last completed any quest belonging to the given daily rotation
+        /// category, or DateTime.MinValue when none was ever completed. Completing one quest in a
+        /// category consumes that category for the rest of the rotation window, whichever quest in it
+        /// the player happened to be carrying.
+        /// </summary>
+        /// <summary>
+        /// True when this character is currently carrying a quest from the given daily rotation
+        /// category. A category holds one quest at a time, so the newly rotated-in quest is only
+        /// offered once the carried one is dropped or turned in.
+        /// </summary>
+        internal bool IsDoingDailyRotationQuest(string category)
+        {
+            if (string.IsNullOrEmpty(category))
+                return false;
+
+            lock (_questListLock)
+            {
+                foreach (AbstractQuest quest in _questList.Keys)
+                {
+                    if (quest is PlayerRewardQuestProgress { IsDailyRotationQuest: true } rewardQuest
+                        && string.Equals(rewardQuest.Category, category, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        internal DateTime GetLastDailyRotationCompletionUtc(string category)
+        {
+            if (string.IsNullOrEmpty(category))
+                return DateTime.MinValue;
+
+            lock (_questListFinishedLock)
+            {
+                if (!_finishedRewardQuestsByDailyCategory.TryGetValue(category, out List<PlayerRewardQuestProgress> finishedQuests))
+                    return DateTime.MinValue;
+
+                DateTime lastCompletedUtc = DateTime.MinValue;
+
+                foreach (PlayerRewardQuestProgress finishedQuest in finishedQuests)
+                {
+                    DbCharacterXRewardQuest charQuest = finishedQuest.CharDataQuest;
+
+                    if (charQuest != null && charQuest.LastCompletedUtc > lastCompletedUtc)
+                        lastCompletedUtc = charQuest.LastCompletedUtc;
+                }
+
+                return lastCompletedUtc;
+            }
+        }
+
         private void AddFinishedRewardQuestIndexesUnsafe(AbstractQuest quest)
         {
             if (quest is not PlayerRewardQuestProgress rewardQuest)
@@ -13991,6 +14051,9 @@ namespace DOL.GS
             string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
             if (!string.IsNullOrEmpty(identityCode))
                 AddFinishedRewardQuestIndexEntry(_finishedRewardQuestsByIdentity, identityCode, rewardQuest);
+
+            if (rewardQuest.IsDailyRotationQuest && !string.IsNullOrEmpty(rewardQuest.Category))
+                AddFinishedRewardQuestIndexEntry(_finishedRewardQuestsByDailyCategory, rewardQuest.Category, rewardQuest);
         }
 
         private void RemoveFinishedRewardQuestIndexesUnsafe(AbstractQuest quest)
@@ -14003,6 +14066,9 @@ namespace DOL.GS
             string identityCode = PlayerRewardQuestProgress.GetQuestIdentityCode(rewardQuest);
             if (!string.IsNullOrEmpty(identityCode))
                 RemoveFinishedRewardQuestIndexEntry(_finishedRewardQuestsByIdentity, identityCode, rewardQuest);
+
+            if (rewardQuest.IsDailyRotationQuest && !string.IsNullOrEmpty(rewardQuest.Category))
+                RemoveFinishedRewardQuestIndexEntry(_finishedRewardQuestsByDailyCategory, rewardQuest.Category, rewardQuest);
         }
 
         private static void AddFinishedRewardQuestIndexEntry<TKey>(

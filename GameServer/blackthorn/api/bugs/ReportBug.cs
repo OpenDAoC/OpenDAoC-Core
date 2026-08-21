@@ -279,7 +279,7 @@ namespace DOL.GS
                 var dbTicket = new DBTicket
                 {
                     ID = ticketId,
-                    OwnerID = player?.InternalID ?? Safe(bugReport.reporterId, "discord-agent"),
+                    OwnerID = player?.AccountName ?? Safe(bugReport.reporterId, "discord-agent"),
                     OwnerName = player?.Name ?? Safe(bugReport.reporterName, "Discord"),
                     OwnerType = player != null ? "game" : "discord",
                     Title = title,

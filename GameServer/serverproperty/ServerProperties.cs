@@ -491,13 +491,13 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// The first factor in the PVE mob damage equation. Lower hits harder.
 		/// </summary>
-		[ServerProperty("atlas", "pve_mob_damage_f1", "The first factor in the PVE mob damage equation. Lower hits harder.", 3.2)]
+		[ServerProperty("atlas", "pve_mob_damage_f1", "The first factor in the PVE mob damage equation. Lower hits harder.", 2.5)]
 		public static double PVE_MOB_DAMAGE_F1;
 
 		/// <summary>
 		/// The second factor in the PVE mob damage equation. Lower hits harder.
 		/// </summary>
-		[ServerProperty("atlas", "pve_mob_damage_f2", "The second factor in the PVE mob damage equation. Lower hits harder.", 150.0)]
+		[ServerProperty("atlas", "pve_mob_damage_f2", "The second factor in the PVE mob damage equation. Lower hits harder.", 120.0)]
 		public static double PVE_MOB_DAMAGE_F2;
 
 		/// <summary>
@@ -831,7 +831,7 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("world", "check_los_before_aggro", "Should we perform LoS checks before allowing standard NPCs to aggro from proximity.", true)]
 		public static bool CHECK_LOS_BEFORE_AGGRO;
 
-		[ServerProperty("world", "check_los_before_aggro_fnf", "Should we perform LoS checks before allowing FnF turrets to aggro from proximity. If false, they will attempt to cast behind walls.", true)]
+		[ServerProperty("world", "check_los_before_aggro_fnf", "Should we perform LoS checks before allowing FnF turrets to aggro from proximity. If false, they will attempt to cast behind walls.", false)]
 		public static bool CHECK_LOS_BEFORE_AGGRO_FNF;
 
 		[ServerProperty("world", "check_los_during_npc_ranged_attack", "Should NPCs perform LoS checks during ranged attacks.", false)]
@@ -3325,6 +3325,18 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "realm_task_reward_yellows_worth", "realm_task_reward_yellows_worth", 10)]
         public static int REALM_TASK_REWARD_YELLOWS_WORTH;
 
+        [ServerProperty("blackthorn", "daily_quest_rotation_enabled", "Enable the daily rotating realm quests. One quest per realm is offerable at a time.", true)]
+        public static bool DAILY_QUEST_ROTATION_ENABLED;
+
+        [ServerProperty("blackthorn", "daily_quest_rotation_hour", "Local hour of day (0-23) at which the daily quest rotates.", 20)]
+        public static int DAILY_QUEST_ROTATION_HOUR;
+
+        [ServerProperty("blackthorn", "daily_quest_rotation_utc_offset_hours", "Fixed UTC offset in hours used to resolve the rotation hour. -5 is US Eastern with no daylight saving.", -5)]
+        public static int DAILY_QUEST_ROTATION_UTC_OFFSET_HOURS;
+
+        [ServerProperty("blackthorn", "daily_quest_rotation_categories", "; delimited list of RewardQuest.Category values that form the daily rotation pools. Each category rotates its own quest per realm, and a player may complete one quest from each category per rotation.", "Daily;Daily_Group")]
+        public static string DAILY_QUEST_ROTATION_CATEGORIES;
+
         [ServerProperty("blackthorn", "enable_item_price_update_script", "ENABLE_ITEM_PRICE_UPDATE_SCRIPT", false)]
         public static bool ENABLE_ITEM_PRICE_UPDATE_SCRIPT;
 
@@ -3384,6 +3396,9 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "discourse_forum_url", "Base URL for the Discourse forum", "https://forum.blackthorn-daoc.com")]
         public static string DISCOURSE_FORUM_URL;
+
+        [ServerProperty("blackthorn", "forum_sso_return_urls", "Semicolon-separated exact callback URLs allowed for forum SSO in addition to the legacy Discourse forum origin", "https://forumm.blackthorn-daoc.com/game-callback.php")]
+        public static string FORUM_SSO_RETURN_URLS;
 
         [ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
         public static string DISCORD_BLACKTHORN_ERRORS_WEBHOOK;

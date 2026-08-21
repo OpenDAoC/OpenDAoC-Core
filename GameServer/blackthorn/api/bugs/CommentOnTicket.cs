@@ -67,7 +67,7 @@ namespace DOL.GS
                     {
                         // Check if the player is a GM
                         bool isGM = player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM;
-                        ownerId = isGM ? $"developer-{player.InternalID}" : player.InternalID;
+                        ownerId = isGM ? $"developer-{player.InternalID}" : player.AccountName;
                         ownerName = player.Name;
                         ownerType = "game";
                     }

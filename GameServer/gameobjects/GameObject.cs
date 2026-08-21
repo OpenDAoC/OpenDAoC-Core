@@ -1456,7 +1456,7 @@ namespace DOL.GS
 
 		#region ObjectsInRadius
 
-		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, int radiusToCheck) where T : GameObject, IPooledList<T>
+		public List<T> GetObjectsInRadius<T>(eGameObjectType objectType, int radiusToCheck, bool ignoreCache = false) where T : GameObject, IPooledList<T>
 		{
 			List<T> result = GameLoop.GetListForTick<T>();
 
@@ -1467,9 +1467,9 @@ namespace DOL.GS
 			return result;
 		}
 
-		public List<GamePlayer> GetPlayersInRadius(ushort radiusToCheck)
+		public List<GamePlayer> GetPlayersInRadius(ushort radiusToCheck, bool ignoreCache = false)
 		{
-			return GetObjectsInRadius<GamePlayer>(eGameObjectType.PLAYER, radiusToCheck);
+			return GetObjectsInRadius<GamePlayer>(eGameObjectType.PLAYER, radiusToCheck, ignoreCache);
 		}
 
 		public List<GameNPC> GetNPCsInRadius(int radiusToCheck)

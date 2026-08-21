@@ -17,13 +17,14 @@ namespace DOL.GS.Services
 
         public static void DeliverPendingForPlayer(GamePlayer player)
         {
-            if (player == null || string.IsNullOrWhiteSpace(player.ObjectId))
+            if (player == null || string.IsNullOrWhiteSpace(player.ObjectId) || string.IsNullOrWhiteSpace(player.AccountName))
             {
                 return;
             }
 
             List<DBPendingIngameMessage> pendingMessages = GameServer.Database.SelectObjects<DBPendingIngameMessage>(
                 DB.Column("OwnerID").IsEqualTo(player.ObjectId)
+                    .Or(DB.Column("OwnerID").IsEqualTo(player.AccountName))
             );
 
             if (pendingMessages == null || pendingMessages.Count == 0)

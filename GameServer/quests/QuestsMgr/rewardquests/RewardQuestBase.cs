@@ -75,6 +75,7 @@ namespace DOL.GS.Quests
         private long m_rewardMoney;
         private long m_rewardXP;
         private double m_rewardForLevelXP;
+        private bool m_usePlayerLevelForXPReward;
         private long m_rewardCLXP;
         private long m_rewardRP;
         private long m_rewardBP;
@@ -302,11 +303,24 @@ namespace DOL.GS.Quests
             get;
             set;
         }
+        private string m_category;
         public string Category
         {
-            get;
-            set;
+            get { return m_category; }
+            set
+            {
+                m_category = value;
+                IsDailyRotationQuest = DailyQuestRotationManager.IsRotationCategory(value);
+            }
         }
+
+        /// <summary>
+        /// True when this quest belongs to one of the daily rotation pools. Cached from
+        /// <see cref="Category"/> so the offer-time gate stays a field read on the overwhelmingly
+        /// common non-daily path.
+        /// </summary>
+        public bool IsDailyRotationQuest { get; private set; }
+
         public List<GameObject> Givers
         {
             get;
@@ -464,6 +478,7 @@ namespace DOL.GS.Quests
                 m_rewardMoney = baseQuest.m_rewardMoney;
                 m_rewardXP = baseQuest.m_rewardXP;
                 m_rewardForLevelXP = baseQuest.m_rewardForLevelXP;
+                m_usePlayerLevelForXPReward = baseQuest.m_usePlayerLevelForXPReward;
                 m_rewardCLXP = baseQuest.m_rewardCLXP;
                 m_rewardRP = baseQuest.m_rewardRP;
                 m_rewardBP = baseQuest.m_rewardBP;
@@ -640,6 +655,7 @@ namespace DOL.GS.Quests
             m_rewardMoney = dataQuest.RewardMoney;
             m_rewardXP = dataQuest.RewardXP;
             m_rewardForLevelXP = dataQuest.RewardForLevelXP;
+            m_usePlayerLevelForXPReward = dataQuest.UsePlayerLevelForXPReward;
             m_rewardCLXP = dataQuest.RewardCLXP;
             m_rewardRP = dataQuest.RewardRP;
             m_rewardBP = dataQuest.RewardBP;
@@ -882,6 +898,7 @@ namespace DOL.GS.Quests
                 foreach (Trigger trigger in goal.Triggers)
                 { 
                     if (trigger == null) continue;
+                    trigger.ApplyQuestStepConstraints(goal);
                     if (string.IsNullOrEmpty(trigger.DBTrigger?.Target)) continue; //A lot of triggers will probably have an empty trigger, this might cause no markers for some quests
                     if (trigger.DBTrigger.Type == EPlayerAction.KillMob.GetStringValue()
                         || trigger.DBTrigger.Type == EPlayerAction.LootItem.GetStringValue())
@@ -1031,7 +1048,7 @@ namespace DOL.GS.Quests
                             DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(reward.ItemTemplateID);
                             if (item != null)
                             {
-                                m_optionalRewards.Add(item);
+                                AddRewardTemplates(m_optionalRewards, reward, item);
                             }
                             else
                             {
@@ -1058,7 +1075,7 @@ namespace DOL.GS.Quests
                             DbItemTemplate item = GameServer.Database.FindObjectByKey<DbItemTemplate>(reward.ItemTemplateID);
                             if (item != null)
                             {
-                                m_finalRewards.Add(item);
+                                AddRewardTemplates(m_finalRewards, reward, item);
                             }
                             else
                             {
@@ -1113,6 +1130,38 @@ namespace DOL.GS.Quests
 
 
         /// <summary>
+        /// Whether a goal counts as done: either its own progress is met, or a sibling in the same
+        /// alternative goal group met theirs. Goals with GoalGroup 0 are individually required.
+        /// </summary>
+        public bool IsGoalSatisfied(DQRQuestGoal goal)
+        {
+            return AlternativeGoalRule.IsSatisfied(m_goals, goal);
+        }
+
+        /// <summary>
+        /// Whether the goal with the given id belongs to an alternative goal group and is currently
+        /// progressable. Used to route trigger advances to a goal that is active alongside CurrentGoal.
+        /// </summary>
+        public bool IsActiveAlternativeGoal(int stepId)
+        {
+            if (m_goals == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < m_goals.Count; i++)
+            {
+                DQRQuestGoal goal = m_goals[i];
+                if (goal == null || goal.ID != stepId)
+                    continue;
+
+                return goal.GoalGroup > 0 && goal.IsActive && !IsGoalSatisfied(goal);
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// Checks if all the goals for this quest are completed
         /// </summary>
         /// <returns>true if all goals are completed</returns>
@@ -1124,7 +1173,7 @@ namespace DOL.GS.Quests
                 {
                     return true;
                 }
-                if (!goal.IsAchieved)
+                if (!IsGoalSatisfied(goal))
                 {
                     return false;
                 }
@@ -1151,7 +1200,7 @@ namespace DOL.GS.Quests
                 }*/
                 foreach (var goal in Goals)
                 {
-                    if (!goal.IsAchieved)
+                    if (!IsGoalSatisfied(goal))
                     {
                         CurrentGoal = goal;
                     }
@@ -1529,6 +1578,107 @@ namespace DOL.GS.Quests
 
             return reward.QuestID == m_questID;
         }
+
+        /// <summary>
+        /// Resolves a reward row to the template that will be handed to the player.
+        ///
+        /// When the row asks for more than one item, the cached template is cloned and the copy's
+        /// PackSize is raised to that count. Everything downstream builds the inventory item from
+        /// PackSize while taking identity from Id_nb, so the player receives a real stack of the
+        /// original item rather than a look-alike with a different Id_nb.
+        /// </summary>
+        /// <summary>
+        /// Hands a reward item over, falling back to the personal vault when the backpack refuses it.
+        ///
+        /// The frontier resource carry cap is a limit on what a player may walk around with, not on
+        /// what they may own, so a reward that breaches it belongs in the vault rather than on the
+        /// floor. Ordinary "backpack is full" refusals take the same route.
+        /// </summary>
+        protected static void GiveRewardItem(GamePlayer player, DbItemTemplate template)
+        {
+            DbInventoryItem item = template is DbItemUnique unique
+                ? GameInventoryItem.Create(unique)
+                : GameInventoryItem.Create(template);
+
+            if (player.ReceiveItem(null, item))
+            {
+                return;
+            }
+
+            eInventorySlot vaultSlot = player.Inventory.FindFirstEmptySlot(eInventorySlot.FirstVault, eInventorySlot.LastVault);
+
+            if (vaultSlot != eInventorySlot.Invalid && player.Inventory.AddItem(vaultSlot, item))
+            {
+                InventoryLogging.LogInventoryAction("(QUEST)", player, eInventoryActionType.Quest, item.Template, item.Count);
+                player.Out.SendMessage(
+                    $"You cannot carry {item.Count} {item.Name} right now, so it was placed in your personal vault.",
+                    eChatType.CT_Important,
+                    eChatLoc.CL_PopupWindow);
+                return;
+            }
+
+            player.CreateItemOnTheGround(item);
+            player.Out.SendMessage(
+                $"Your backpack and personal vault are both full, {item.Name} is dropped on the ground.",
+                eChatType.CT_Important,
+                eChatLoc.CL_PopupWindow);
+        }
+
+        private void AddRewardTemplates(List<DbItemTemplate> target, DBRewardQuestReward reward, DbItemTemplate template)
+        {
+            int before = target.Count;
+            AddRewardCount(target, template, reward.Count);
+
+            if (target.Count - before > MaxRewardStacks)
+            {
+                log.Error($"DataQuest [{m_questID}]: reward {reward.ItemTemplateID} asks for {reward.Count} but stacks to {template.MaxCount}, needing more than {MaxRewardStacks} stacks. Truncated.");
+            }
+        }
+
+        /// <summary>
+        /// The most stacks one reward row may expand into. The reward window writes its item count
+        /// as a single byte and only renders a handful of entries, so a runaway count is truncated
+        /// rather than allowed to flood it.
+        /// </summary>
+        public const int MaxRewardStacks = 8;
+
+        /// <summary>
+        /// Appends the templates to hand over for a reward asking for <paramref name="count"/> items.
+        ///
+        /// A count of 0 or 1 appends the template untouched, so its own PackSize still applies.
+        /// Higher counts are split into stacks of at most MaxCount, each a clone of the original
+        /// carrying the same Id_nb. Identity therefore stays with the real item — which is what
+        /// currency and collection checks key on — while quantity rides on PackSize.
+        /// </summary>
+        public static void AddRewardCount(List<DbItemTemplate> target, DbItemTemplate template, int count)
+        {
+            if (template == null)
+            {
+                return;
+            }
+
+            if (count < 2)
+            {
+                target.Add(template);
+                return;
+            }
+
+            int stackSize = Math.Max(1, template.MaxCount);
+            int remaining = count;
+
+            for (int stacks = 0; remaining > 0 && stacks < MaxRewardStacks; stacks++)
+            {
+                int chunk = Math.Min(remaining, stackSize);
+                remaining -= chunk;
+
+                DbItemTemplate stacked = (DbItemTemplate)template.Clone();
+                stacked.PackSize = chunk;
+                stacked.AllowAdd = false;
+                stacked.AllowDelete = false;
+                target.Add(stacked);
+            }
+        }
+
         public static DbCharacterXRewardQuest GetCharacterQuest(GamePlayer player, RewardQuestBase baseQuest, bool create)
         {
             string dataQuestCode = NormalizeDataQuestCode(baseQuest);
@@ -1772,16 +1922,7 @@ namespace DOL.GS.Quests
         /// </summary>
         public virtual long RewardXP
         {
-            get
-            {
-                if (m_rewardForLevelXP <= 0)
-                {
-                    return m_rewardXP;
-                }
-
-                int rewardLevel = GetRewardForLevel();
-                return (long)(m_rewardForLevelXP * GetExperienceForLiving(rewardLevel));
-            }
+            get { return GetRewardXPForRewardLevel(playerLevel: 0); }
         }
 
         public virtual long EffectiveRewardXP(GamePlayer player)
@@ -1801,7 +1942,7 @@ namespace DOL.GS.Quests
 
         public virtual long EffectiveRewardXPForLevel(int playerLevel, bool capRewardToPlayerLevel)
         {
-            long baseRewardXp = GetRewardXPForRewardLevel();
+            long baseRewardXp = GetRewardXPForRewardLevel(playerLevel);
             if (!capRewardToPlayerLevel)
             {
                 return baseRewardXp;
@@ -1824,14 +1965,16 @@ namespace DOL.GS.Quests
             return Math.Min(baseRewardXp, inFieldXpCap);
         }
 
-        private long GetRewardXPForRewardLevel()
+        private long GetRewardXPForRewardLevel(int playerLevel)
         {
             if (m_rewardForLevelXP <= 0)
             {
                 return m_rewardXP;
             }
 
-            int rewardLevel = GetRewardForLevel();
+            int rewardLevel = m_usePlayerLevelForXPReward && playerLevel > 0
+                ? playerLevel
+                : GetRewardForLevel();
             return (long)(m_rewardForLevelXP * GetExperienceForLiving(rewardLevel));
         }
 
@@ -2078,7 +2221,7 @@ namespace DOL.GS.Quests
                 m_questPlayer.Debug($"Going to next step");
                 foreach (var goal in Goals.OrderBy(a => a.GoalIndex))
                 {
-                    if (goal.Current < goal.Target)
+                    if (!IsGoalSatisfied(goal))
                     {
                         CurrentGoal = goal;
                         CurrentGoal.Load();
@@ -2132,7 +2275,7 @@ namespace DOL.GS.Quests
 
                         foreach (var goal in Goals.OrderBy(a => a.GoalIndex))
                         {
-                            if (goal.Current < goal.Target)
+                            if (!IsGoalSatisfied(goal))
                             {
                                 CurrentGoal = goal;
                                 CurrentGoal.OnAdvanceToStep(m_questPlayer as BTPlayer);
@@ -2206,7 +2349,7 @@ namespace DOL.GS.Quests
                     btp2.OnDoAction(EPlayerAction.QuestStepFininshed, new QuestStepFininshedEventArgs(this.ID, goalToAdvance.ID));
                 }
 
-                DQRQuestGoal nextGoal = Goals.OrderBy(a => a.GoalIndex).FirstOrDefault(g => g.Current < g.Target);
+                DQRQuestGoal nextGoal = Goals.OrderBy(a => a.GoalIndex).FirstOrDefault(g => !IsGoalSatisfied(g));
                 if (nextGoal != null)
                 {
                     CurrentGoal = nextGoal;
@@ -2274,16 +2417,31 @@ namespace DOL.GS.Quests
 
             if (IsInFieldQuest)
             {
-                foreach (var goal in Goals.Where(g => !g.IsAchieved && g.Type != DQRQuestGoal.GoalType.InteractFinish))
+                foreach (var goal in Goals)
                 {
-                    goal.IsActive = true;
+                    if (goal.Type != DQRQuestGoal.GoalType.InteractFinish && !IsGoalSatisfied(goal))
+                    {
+                        goal.IsActive = true;
+                    }
                 }
                 return;
             }
 
-            if (CurrentGoal != null && CurrentGoal.Current < CurrentGoal.Target)
+            if (CurrentGoal != null && !IsGoalSatisfied(CurrentGoal))
             {
                 CurrentGoal.IsActive = true;
+
+                // Alternative goals run alongside the current one so the player can progress either path.
+                if (CurrentGoal.GoalGroup > 0)
+                {
+                    foreach (var goal in Goals)
+                    {
+                        if (goal.GoalGroup == CurrentGoal.GoalGroup && !IsGoalSatisfied(goal))
+                        {
+                            goal.IsActive = true;
+                        }
+                    }
+                }
             }
         }
 
@@ -2585,7 +2743,7 @@ namespace DOL.GS.Quests
                 }
 
                 hasNonFinishObjectives = true;
-                if (!goal.IsAchieved)
+                if (!IsGoalSatisfied(goal))
                 {
                     return false;
                 }
@@ -2830,7 +2988,8 @@ namespace DOL.GS.Quests
                             },
                             experience = effectiveRewardXP,
                             configuredRewardXP = m_rewardXP,
-                            rewardForLevelXP = m_rewardForLevelXP
+                            rewardForLevelXP = m_rewardForLevelXP,
+                            usePlayerLevelForXPReward = m_usePlayerLevelForXPReward
                         });
                     }
 
@@ -2843,7 +3002,7 @@ namespace DOL.GS.Quests
                     {
                         if (item != null)
                         {
-                            GiveItem(m_questPlayer, item);
+                            GiveRewardItem(m_questPlayer, item);
                         }
                     }
 
@@ -2851,7 +3010,7 @@ namespace DOL.GS.Quests
                     {
                         if (item != null)
                         {
-                            GiveItem(m_questPlayer, item);
+                            GiveRewardItem(m_questPlayer, item);
                         }
                     }
 
@@ -2869,7 +3028,7 @@ namespace DOL.GS.Quests
                     if (RewardMoney > 0)
                     {
                         m_questPlayer.AddMoney(EMoneySource.QuestReward, RewardMoney);
-                        m_questPlayer.SendSystemMessage($"You are awarded {Money.GetString(RewardMoney)} ({RewardMoney} copper)!");
+                        m_questPlayer.SendSystemMessage($"You are awarded {Money.GetString(RewardMoney)}!");
                         InventoryLogging.LogInventoryAction("(QUEST;" + Name + ")", QuestPlayer, eInventoryActionType.Quest, RewardMoney);
                     }
                     if (m_rewardType != 0 && !string.IsNullOrEmpty(m_reward))
@@ -2900,8 +3059,10 @@ namespace DOL.GS.Quests
                 }
             }
 
+            DateTime completedUtc = DateTime.UtcNow;
             m_charQuest.Step = 0;
             m_charQuest.Count++;
+            m_charQuest.LastCompletedUtc = completedUtc;
             ClearDQCustomProperties();
 
             if (Name != "Treasure Chest")
@@ -2927,7 +3088,12 @@ namespace DOL.GS.Quests
                 {
                     rewardQuest.CharDataQuest.Step = 0;
                     rewardQuest.CharDataQuest.Count++;
+                    rewardQuest.CharDataQuest.LastCompletedUtc = completedUtc;
                     addq = false;
+
+                    if (IsDailyRotationQuest)
+                        rewardQuest.SaveIntoDatabase();
+
                     break;
                 }
             }
@@ -2935,6 +3101,9 @@ namespace DOL.GS.Quests
             if (addq)
             {
                 m_questPlayer.AddFinishedQuest(this);
+
+                if (IsDailyRotationQuest)
+                    SaveIntoDatabase();
             }
 
 

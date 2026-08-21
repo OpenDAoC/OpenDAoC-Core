@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -704,8 +704,6 @@ namespace DOL.GS
 				}
 			}
 		}
-
-		public override bool IsUnderwater => (m_flags & eFlags.SWIMMING) is eFlags.SWIMMING || base.IsUnderwater;
 
 		/// <summary>
 		/// Shows wether any player sees that mob
@@ -2685,7 +2683,7 @@ namespace DOL.GS
 
 					switch (Faction.GetStandingToFaction(player))
 					{
-						case Faction.Standing.Aggresive:
+						case Faction.Standing.Aggressive:
 						{
 							translationString = "GameNPC.GetAggroLevelString.Aggressive1";
 							break;
@@ -2872,7 +2870,7 @@ namespace DOL.GS
 						GetAggroLevelString(player, false),
 						extra);
 
-						if (!player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetConLevel(this) >= (int)ConColor.Green)
+						if (this is not GameSummonedPet && Brain is not IControlledBrain && !player.HasPlayerKilledMob(GetFirstKillTrackingKey(player)) && GameServer.ServerRules.IsAllowedToAttack(player, this, true) && player.GetConLevel(this) >= (int)ConColor.Green)
 						{
 							message += $" This monster will grant First Kill experience.";
 						}
@@ -3477,7 +3475,7 @@ namespace DOL.GS
 			var eventArgs = new ReceiveItemEventArgs(source, this, item);
 			if (source is GamePlayer eventPlayer && item != null)
 			{
-				bool directorHandled = Brain is NpcDirectorBrain npcDirectorBrain
+				bool directorHandled = Brain is DOL.AI.Brain.NpcDirectorBrain npcDirectorBrain
 					&& npcDirectorBrain.HandleReceiveItem(eventPlayer, item.Id_nb);
 				directorHandled |= global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.HandleReceiveItem(eventPlayer, this, item.Id_nb);
 				if (directorHandled)
@@ -4333,11 +4331,14 @@ namespace DOL.GS
 			StartAttack(target);
 		}
 
-		private double damageFactor = 1;
-
-		public override double GetWeaponSkill(DbInventoryItem weapon)
+		public override int GetClassBaseWeaponSkill(DbInventoryItem weapon)
 		{
-			double weaponSkill = Math.Max(1, (int) Level) * 2.5 * (1 + 0.01 * (GetWeaponStat(weapon) + 30) / 2);
+			return 440;
+		}
+
+		public override double GetWeaponSkill(int weaponStat, int classBaseWeaponSkill)
+		{
+			double weaponSkill = Math.Max(1, (int) Level) * classBaseWeaponSkill * 0.005 * (1 + weaponStat * 0.005);
 			return Math.Max(1, weaponSkill * GetModified(eProperty.WeaponSkill) * 0.01);
 		}
 
@@ -5858,12 +5859,10 @@ namespace DOL.GS
 			LoadTemplate(template);
 		}
 
-		private double m_campBonus = 1;
-
 		public virtual bool CanAwardKillCredit => false;
-		public virtual double CampBonus { get => m_campBonus; set => m_campBonus = value; }
+		public virtual double CampBonus { get; set; } = 1;
 		public override double MaxHealthScalingFactor => IsNamed ? 2 : base.MaxHealthScalingFactor;
-		public double DamageFactor { get => damageFactor; set => damageFactor = value; }
+		public double DamageFactor { get; set; } = 1;
 
 		public override byte GetDisplayLevel(GamePlayer player)
         {

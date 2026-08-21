@@ -445,12 +445,23 @@ public class ExplorationAreaControllerNPC : NPCArea
 
         if (!CountsAsExplorationPoint) return;
 
-        if (player.Level >= 2 && player.TryQueueExplorationForSave(this.InternalID, "area"))
+        if (player.Level >= 2)
         {
-            player.OnExplorationChanged();
-            player.Out.SendMessage($"You have discovered {this.Name}", PacketHandler.eChatType.CT_ScreenCenter, PacketHandler.eChatLoc.CL_SystemWindow);
-            LootChest.TrySpawnForDiscoveredArea(this, player);
+            bool alreadyExplored = player.ExploreList.Contains(this.InternalID);
+            bool newlyDiscovered = false;
+            if (!alreadyExplored)
+            {
+                if (player.TryQueueExplorationForSave(this.InternalID, "area"))
+                {
+                    newlyDiscovered = true;
+                    player.OnExplorationChanged();
+                    player.Out.SendMessage($"You have discovered {this.Name}", PacketHandler.eChatType.CT_ScreenCenter, PacketHandler.eChatLoc.CL_SystemWindow);
+                }
+            }
 
+            LootChest.TrySpawnForDiscoveredArea(this, player, alreadyExplored);
+
+            if (!newlyDiscovered) return;
 
             int mult = 1; ;
             if (player.Level <= 5)

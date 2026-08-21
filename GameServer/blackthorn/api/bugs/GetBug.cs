@@ -113,7 +113,7 @@ namespace DOL.GS
                             hasVoted = hasVoted,
                             voteCount = voteCount,
                             comments = comments,
-                            isOwner = bug.OwnerID == player?.InternalID,
+                            isOwner = string.Equals(bug.OwnerID, player?.AccountName, StringComparison.OrdinalIgnoreCase),
                             screenshots = metadata?.Screenshots ?? new List<string>()
                         }
                     }

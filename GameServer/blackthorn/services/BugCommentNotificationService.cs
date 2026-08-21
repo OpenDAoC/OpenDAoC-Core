@@ -25,7 +25,7 @@ namespace DOL.GS.Services
                 : comment.OwnerName;
             string message = BuildBugCommentMessage(ticket.Title, senderName, comment.Text);
 
-            var owner = ClientService.Instance.GetPlayerByID(ticket.OwnerID);
+            GamePlayer owner = ClientService.Instance.GetClientFromAccountName(ticket.OwnerID)?.Player;
             if (owner != null)
             {
                 owner.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);

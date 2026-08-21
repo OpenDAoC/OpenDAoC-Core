@@ -353,20 +353,12 @@ namespace DOL.GS.Services
             if (!isGameTicket && !isWebsiteTicket)
                 return fallbackName;
 
-            string accountName = ticket.OwnerID;
-            if (isGameTicket && !string.IsNullOrWhiteSpace(ticket.OwnerID))
-            {
-                DbCoreCharacter character = BTUtils.GetPlayer(ticket.OwnerID);
-                if (!string.IsNullOrWhiteSpace(character?.AccountName))
-                    accountName = character.AccountName;
-            }
-
-            if (string.IsNullOrWhiteSpace(accountName))
+            if (string.IsNullOrWhiteSpace(ticket.OwnerID))
                 return fallbackName;
 
-            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(accountName);
+            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(ticket.OwnerID);
             return string.IsNullOrWhiteSpace(account?.DisplayName)
-                ? accountName
+                ? ticket.OwnerID
                 : account.DisplayName.Trim();
         }
 

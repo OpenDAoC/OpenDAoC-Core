@@ -1,7 +1,9 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using Blackthorn.GS;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Logging;
@@ -14,6 +16,13 @@ namespace DOL.GS
 		private DbScoutingPost m_dbPost;
 
 		private const int REFRESH_RADIUS = 1000;
+
+		/// <summary>
+		/// How far from the post a realm mate counts as having helped take it. Wider than
+		/// <see cref="CaptureRadius"/> so players fighting off the defenders still earn the capture.
+		/// </summary>
+		private const ushort CAPTURE_CREDIT_RADIUS = 2000;
+
 		private const int MIN_REFRESH_INTERVAL = 5 * 60 * 1000;
 		internal const int SCOUT_REPORT_COOLDOWN_MS = 60 * 1000;
 		internal const string SCOUT_REPORT_COOLDOWN = "ScoutReportCooldown";
@@ -324,6 +333,8 @@ namespace DOL.GS
 
 			ScoutingPostService.Instance.OnPostCaptured(this, oldRealm, Realm, capturer);
 
+			NotifyCaptureQuestGoals(capturer, oldRealm);
+
 			ScoutingPostService.Instance.DisplayScoutReport(capturer);
 			capturer.TempProperties.SetProperty(SCOUT_REPORT_COOLDOWN, DateTime.Now);
 			ApplyStealthPrevention(capturer);
@@ -332,6 +343,29 @@ namespace DOL.GS
 			StartDecayTimer();
 
 			SaveToDatabase();
+		}
+
+		/// <summary>
+		/// Credits the capture to every player of the capturing realm holding the post, regardless of
+		/// which group they are in, so a camp taken by several groups advances all of their quests.
+		/// </summary>
+		private void NotifyCaptureQuestGoals(GamePlayer capturer, eRealm previousRealm)
+		{
+			ScoutCampCapturedEventArgs captureArgs = new(this, previousRealm, Realm);
+			bool capturerCredited = false;
+
+			foreach (GamePlayer player in GetPlayersInRadius(CAPTURE_CREDIT_RADIUS))
+			{
+				if (player is not BTPlayer nearbyPlayer || nearbyPlayer.Realm != Realm)
+					continue;
+
+				nearbyPlayer.OnDoAction(EPlayerAction.CaptureScoutCamp, captureArgs);
+				capturerCredited |= nearbyPlayer == capturer;
+			}
+
+			// The capturer always earns the capture, even standing at the edge of the credit radius.
+			if (!capturerCredited && capturer is BTPlayer capturingPlayer)
+				capturingPlayer.OnDoAction(EPlayerAction.CaptureScoutCamp, captureArgs);
 		}
 
 		public void CancelCapture(string reason)

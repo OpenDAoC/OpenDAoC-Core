@@ -44,6 +44,7 @@ namespace DOL.Database
         private int m_yOffset;
         private int m_zoneID;
         private int m_index;
+        private int m_goalGroup;
         private ushort m_TargetRegionID;
 
         private object m_playerRequirement;
@@ -211,6 +212,17 @@ namespace DOL.Database
         {
             get { return m_index; }
             set { m_index = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// Alternative goal group. 0 = this goal is individually required.
+        /// Goals sharing a non-zero group are satisfied as a set when any one of them reaches its target.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public int GoalGroup
+        {
+            get { return m_goalGroup; }
+            set { m_goalGroup = value; Dirty = true; }
         }
 
 
