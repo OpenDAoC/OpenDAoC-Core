@@ -163,6 +163,18 @@ export interface InventoryWindowSettings {
 }
 
 /**
+ * Dimming windows while the player is running, so the game behind them stays
+ * readable. Opting in is per window; the opacity they dim to is one value for
+ * all of them, because it is a look rather than a per-window preference.
+ */
+export interface MovingOpacitySettings {
+  /** The opacity an opted-in window drops to while the player is moving. */
+  opacity?: number;
+  /** Which windows dim, keyed by `WindowType` name. */
+  windows?: Record<string, boolean>;
+}
+
+/**
  * The UI options only the renderer ever reads. The launcher process stores them
  * in config.json and hands them back untouched, so this interface is the one
  * place they are declared — node-src imports it rather than restating it, and a
@@ -179,6 +191,8 @@ export interface BtuiRendererOptions {
    *  here rather than beside the position because it is a preference the player
    *  sets, while the position it produces stays the native bridge's to own. */
   windowAnchors?: Record<string, WindowAnchor>;
+  /** Which windows fade while the player is moving, and how far. */
+  movingOpacity?: MovingOpacitySettings;
   /** Lay the BTUI menu icons out in a row (default) or a column. */
   btuiMenuOrientation?: BtuiMenuOrientation;
   /** Pixels of space between BTUI menu items. */

@@ -34,7 +34,8 @@ type WindowSettingsKey =
   | "mapSettings"
   | "inventorySettings"
   | "windowOpacity"
-  | "windowAnchors";
+  | "windowAnchors"
+  | "movingOpacity";
 
 type SettingsOf<K extends WindowSettingsKey> = NonNullable<UiOptions[K]>;
 

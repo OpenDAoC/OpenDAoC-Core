@@ -32,7 +32,7 @@ function PlayerDashboard() {
       <BTUIWindow
         width={1200}
         height={700}
-        type={WindowType.AuctionHouse}
+        type={WindowType.Dashboard}
         containerClassName="bg_152p w-[1200px] h-[700px]"
       >
         <div className="flex items-center justify-center h-full text-white">
@@ -70,7 +70,7 @@ function PlayerDashboard() {
     <BTUIWindow
       width={SIZE.Width}
       height={SIZE.Height}
-      type={WindowType.AuctionHouse}
+      type={WindowType.Dashboard}
       containerClassName={`bg_152p w-[${SIZE.Width}px] h-[${SIZE.Height}px]`}
     >
       <div className="flex flex-col h-full text-white select-none">

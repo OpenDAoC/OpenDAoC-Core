@@ -4,6 +4,8 @@
  * category above these; everything else is shared.
  */
 
+import { COMPASS_ENABLED } from "../btui/ezcompass/compassEnabled";
+
 export interface SettingsCategory {
   id: string;
   label: string;
@@ -41,6 +43,11 @@ const ALL_SHARED_CATEGORIES: SettingsCategory[] = [
     description: "How the buff and debuff icons are laid out.",
   },
   {
+    id: "movingopacity",
+    label: "Moving Opacity",
+    description: "Fade Blackthorn UI windows while your character is moving.",
+  },
+  {
     id: "compass",
     label: "Compass - EXPERIMENTAL, INCOMPLETE FEATURE",
     description: "The in-game compass.",
@@ -54,7 +61,9 @@ const ALL_SHARED_CATEGORIES: SettingsCategory[] = [
 
 export const SHARED_SETTINGS_CATEGORIES: SettingsCategory[] =
   ALL_SHARED_CATEGORIES.filter(
-    (category) => category.id !== "backups" || SHOW_UI_BACKUPS,
+    (category) =>
+      (category.id !== "backups" || SHOW_UI_BACKUPS) &&
+      (category.id !== "compass" || COMPASS_ENABLED),
   );
 
 /**

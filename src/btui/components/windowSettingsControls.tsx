@@ -12,8 +12,20 @@ import type { WindowAnchor } from "../../models/config";
  * offered from: a window's own right-click menu, and the settings panel that
  * stands in for it when the window is too small to draw one.
  */
-
+/**
+ * A window's own opacity stops short of invisible on purpose: it is what the
+ * window is left at, and a player who drags it to nothing has no way of finding
+ * the window again to drag it back.
+ */
 export const MIN_WINDOW_OPACITY = 0.1;
+
+/**
+ * Fading while moving is allowed all the way to invisible. It is a state the
+ * window comes straight back out of the moment the player stands still, so
+ * there is nothing to lose it in.
+ */
+export const MIN_WINDOW_OPACITY_MOVING = 0;
+
 export const MAX_WINDOW_OPACITY = 1;
 
 /**

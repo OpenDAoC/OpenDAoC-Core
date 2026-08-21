@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { getCurrentWebviewWindow, invoke } from "../../runtime";
+import { getCurrentWebviewWindow } from "../../runtime";
 import { isCefInGame } from "../../http/http";
 import { useListen } from "../../hooks/useListen";
 import { subscribeTooltip } from "../components/tooltipOverlayChannel";
@@ -29,11 +29,47 @@ export default function TooltipOverlayWindow() {
   const [request, setRequest] = useState<TooltipShowPayload | null>(null);
   // This window's own screen origin, to map screen coords into client coords.
   const originRef = useRef({ x: 0, y: 0 });
+  const [originVersion, setOriginVersion] = useState(0);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [position, setPosition] = useState<{
     left: number;
     top: number;
   } | null>(null);
+
+  // This surface spans a whole display, so its own origin is what turns the
+  // screen-space anchor sent by the hovered window into a client position. It is
+  // read once on mount and refreshed alongside each tooltip, in case the overlay
+  // was rehomed onto another display in between.
+  //
+  // Nothing here touches z-order. The host raises this window above the
+  // companion panels whenever one of them is raised; doing it on hover instead
+  // restacked a window under the cursor and made hit testing oscillate.
+  const readOrigin = async () => {
+    try {
+      const currentWindow = getCurrentWebviewWindow();
+      const [outerPosition, scaleFactor] = await Promise.all([
+        currentWindow.outerPosition(),
+        currentWindow.scaleFactor(),
+      ]);
+      const next = {
+        x: outerPosition.x / scaleFactor,
+        y: outerPosition.y / scaleFactor,
+      };
+      const current = originRef.current;
+      if (next.x === current.x && next.y === current.y) {
+        return;
+      }
+      originRef.current = next;
+      // The read resolves after the tooltip has already been placed, so a moved
+      // overlay has to ask for the placement to be redone against the new origin.
+      setOriginVersion((version) => version + 1);
+    } catch (_error) {}
+  };
+
+  useEffect(() => {
+    if (isCefInGame) return;
+    void readOrigin();
+  }, []);
 
   useListen(TOOLTIP_SHOW_EVENT, (event: any) => {
     const payload = event?.payload as TooltipShowPayload | undefined;
@@ -42,22 +78,7 @@ export default function TooltipOverlayWindow() {
     }
     setRequest(payload);
     setPosition(null);
-    const currentWindow = getCurrentWebviewWindow();
-    // Every BTUI window is always-on-top; Electron's moveTop() re-orders this
-    // one back above the other companion surfaces without activating it.
-    void invoke("raise_window_topmost");
-    void (async () => {
-      try {
-        const [outerPosition, scaleFactor] = await Promise.all([
-          currentWindow.outerPosition(),
-          currentWindow.scaleFactor(),
-        ]);
-        originRef.current = {
-          x: outerPosition.x / scaleFactor,
-          y: outerPosition.y / scaleFactor,
-        };
-      } catch (_error) {}
-    })();
+    void readOrigin();
   });
 
   useListen(TOOLTIP_HIDE_EVENT, () => {
@@ -182,7 +203,7 @@ export default function TooltipOverlayWindow() {
       Math.min(top, viewHeight - height - EDGE_MARGIN),
     );
     setPosition({ left, top });
-  }, [request]);
+  }, [request, originVersion]);
 
   return (
     <div className="ysabeau pointer-events-none fixed inset-0 overflow-hidden">

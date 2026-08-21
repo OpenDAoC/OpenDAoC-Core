@@ -42,11 +42,27 @@ function normalizePosition(value: unknown): PlayerPosition {
   };
 }
 
+/**
+ * Every sample the position feed produces, handed over without any state of its
+ * own. `usePlayerPosition` renders the latest one; a caller that only cares
+ * whether the numbers are changing can watch them without re-rendering 10 times
+ * a second.
+ */
+export function usePlayerPositionSamples(
+  onSample: (position: PlayerPosition) => void,
+): void {
+  useListen("player-position", (event) =>
+    onSample(normalizePosition(event.payload)),
+  );
+  useListen(CEF_POSITION_EVENT, (event) =>
+    onSample(normalizePosition(event.payload?.Data)),
+  );
+}
+
 /** Live DAoC coordinates sampled by the Electron main process at 10 Hz. */
 export function usePlayerPosition(): PlayerPosition {
   const [position, setPosition] = useState<PlayerPosition>(EMPTY_POSITION);
-  const adopt = useCallback((value: unknown) => {
-    const next = normalizePosition(value);
+  const adopt = useCallback((next: PlayerPosition) => {
     setPosition((previous) =>
       previous.x === next.x &&
       previous.y === next.y &&
@@ -57,14 +73,13 @@ export function usePlayerPosition(): PlayerPosition {
     );
   }, []);
 
-  useListen("player-position", (event) => adopt(event.payload));
-  useListen(CEF_POSITION_EVENT, (event) => adopt(event.payload?.Data));
+  usePlayerPositionSamples(adopt);
 
   useEffect(() => {
     let cancelled = false;
     void invoke<unknown>("get_player_position")
       .then((value) => {
-        if (!cancelled) adopt(value);
+        if (!cancelled) adopt(normalizePosition(value));
       })
       .catch(() => {
         // Browser previews and older launchers do not expose this command.
