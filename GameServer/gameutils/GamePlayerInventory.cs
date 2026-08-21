@@ -292,7 +292,7 @@ namespace DOL.GS
 
         private bool AddItem(eInventorySlot slot, DbInventoryItem item, bool markForAddition)
         {
-            if (WouldExceedFrontierResourceCarryCap(item, Math.Max(1, item?.Count ?? 0)))
+            if (WouldExceedFrontierResourceCarryCap(item, Math.Max(1, item?.Count ?? 0), slot))
                 return false;
 
             if (!base.AddItem(slot, item))
@@ -342,7 +342,7 @@ namespace DOL.GS
 
         public override bool AddTemplate(DbInventoryItem sourceItem, int count, eInventorySlot minSlot, eInventorySlot maxSlot)
         {
-            if (WouldExceedFrontierResourceCarryCap(sourceItem, count))
+            if (WouldExceedFrontierResourceCarryCap(sourceItem, count, minSlot))
                 return false;
 
             bool added = base.AddTemplate(sourceItem, count, minSlot, maxSlot);
@@ -427,10 +427,25 @@ namespace DOL.GS
                 return false;
             }
 
-            if (WouldExceedFrontierResourceCarryCap(item, count))
+            if (item != null && WouldExceedFrontierResourceCarryCap(item, count, (eInventorySlot)item.SlotPosition))
                 return false;
 
             return base.AddCountToStack(item, count);
+        }
+
+        /// <summary>
+        /// The frontier resource cap limits what a player can carry, and is counted over the
+        /// backpack alone. Enforcing it on a destination outside the backpack — a vault slot, say —
+        /// would block storage the rule was never meant to restrict.
+        /// </summary>
+        private static bool IsCarriedSlot(eInventorySlot slot)
+        {
+            return slot >= eInventorySlot.FirstBackpack && slot <= eInventorySlot.LastBackpack;
+        }
+
+        private bool WouldExceedFrontierResourceCarryCap(DbInventoryItem item, int count, eInventorySlot destination)
+        {
+            return IsCarriedSlot(destination) && WouldExceedFrontierResourceCarryCap(item, count);
         }
 
         private bool WouldExceedFrontierResourceCarryCap(DbInventoryItem item, int count)

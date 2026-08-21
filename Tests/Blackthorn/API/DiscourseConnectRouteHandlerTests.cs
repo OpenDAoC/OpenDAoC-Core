@@ -17,6 +17,7 @@ namespace DOL.GS.Blackthorn.API
     {
         private const string Secret = "test-discourse-secret";
         private const string ForumUrl = "https://forum.blackthorn-daoc.com";
+        private const string PhpBbCallbackUrl = "https://forumm.blackthorn-daoc.com/game-callback.php";
 
         [Test]
         public async Task Connect_UsesDisplayNameForDiscourseUsernameAndName()
@@ -51,6 +52,7 @@ namespace DOL.GS.Blackthorn.API
                 ClassicAssert.AreEqual("accountlogin@example.com", payload["email"]);
                 ClassicAssert.AreEqual("Forum_Hero", payload["username"]);
                 ClassicAssert.AreEqual("Forum Hero", payload["name"]);
+                ClassicAssert.AreEqual("false", payload["blackthorn_staff"]);
                 ClassicAssert.AreEqual("false", payload["require_activation"]);
             }
             finally
@@ -88,6 +90,86 @@ namespace DOL.GS.Blackthorn.API
             {
                 Properties.DISCOURSE_CONNECT_SECRET = oldSecret;
                 Properties.DISCOURSE_FORUM_URL = oldForumUrl;
+            }
+        }
+
+        [TestCase(5, "false")]
+        [TestCase(6, "true")]
+        public async Task Connect_DerivesStaffClaimFromServerSidePrivilegeLevel(int privilegeLevel, string expectedStaff)
+        {
+            await using ApiEndpointTestHost host = await ApiEndpointTestHost.StartAsync();
+            string oldSecret = Properties.DISCOURSE_CONNECT_SECRET;
+            string oldForumUrl = Properties.DISCOURSE_FORUM_URL;
+
+            try
+            {
+                Properties.DISCOURSE_CONNECT_SECRET = Secret;
+                Properties.DISCOURSE_FORUM_URL = ForumUrl;
+
+                string accountName = $"stafflevel{privilegeLevel}";
+                DbAccount account = CreateVerifiedAccount(accountName, $"Staff Level {privilegeLevel}");
+                account.PrivLevel = (uint) privilegeLevel;
+                host.Database.AddObject(account);
+                string token = host.SignInAccount(accountName);
+
+                using HttpRequestMessage request = CreateSsoRequest(token);
+                HttpResponseMessage response = await host.Client.SendAsync(request);
+                string responseBody = await response.Content.ReadAsStringAsync();
+
+                ClassicAssert.AreEqual(HttpStatusCode.Redirect, response.StatusCode, responseBody);
+                Dictionary<string, string> redirectQuery = ParseQueryString(response.Headers.Location.Query);
+                Dictionary<string, string> payload = ParseQueryString(Encoding.UTF8.GetString(
+                    Convert.FromBase64String(redirectQuery["sso"])));
+                ClassicAssert.AreEqual(expectedStaff, payload["blackthorn_staff"]);
+            }
+            finally
+            {
+                Properties.DISCOURSE_CONNECT_SECRET = oldSecret;
+                Properties.DISCOURSE_FORUM_URL = oldForumUrl;
+            }
+        }
+
+        [TestCase(PhpBbCallbackUrl, HttpStatusCode.Redirect)]
+        [TestCase("https://forumm.blackthorn-daoc.com/GAME-CALLBACK.php", HttpStatusCode.BadRequest)]
+        [TestCase("https://forumm.blackthorn-daoc.com/game-callback.php/extra", HttpStatusCode.BadRequest)]
+        [TestCase("https://forumm.blackthorn-daoc.com/game-callback.php?next=https://evil.example", HttpStatusCode.BadRequest)]
+        [TestCase("https://forumm.blackthorn-daoc.com/other-callback.php", HttpStatusCode.BadRequest)]
+        public async Task Connect_RequiresExactConfiguredPhpBbCallback(string returnUrl, HttpStatusCode expectedStatus)
+        {
+            await using ApiEndpointTestHost host = await ApiEndpointTestHost.StartAsync();
+            string oldSecret = Properties.DISCOURSE_CONNECT_SECRET;
+            string oldForumUrl = Properties.DISCOURSE_FORUM_URL;
+            string oldReturnUrls = Properties.FORUM_SSO_RETURN_URLS;
+
+            try
+            {
+                Properties.DISCOURSE_CONNECT_SECRET = Secret;
+                Properties.DISCOURSE_FORUM_URL = ForumUrl;
+                Properties.FORUM_SSO_RETURN_URLS = PhpBbCallbackUrl;
+
+                const string accountName = "phpbbaccount";
+                host.Database.AddObject(CreateVerifiedAccount(accountName, "phpBB Hero"));
+                string token = host.SignInAccount(accountName);
+
+                using HttpRequestMessage request = CreateSsoRequest(token, returnUrl);
+                HttpResponseMessage response = await host.Client.SendAsync(request);
+                string responseBody = await response.Content.ReadAsStringAsync();
+
+                ClassicAssert.AreEqual(expectedStatus, response.StatusCode, responseBody);
+                if (expectedStatus == HttpStatusCode.Redirect)
+                {
+                    ClassicAssert.AreEqual(PhpBbCallbackUrl, response.Headers.Location.GetLeftPart(UriPartial.Path));
+                }
+                else
+                {
+                    ClassicAssert.AreEqual("Invalid forum return URL.", responseBody);
+                }
+            }
+            finally
+            {
+                Properties.DISCOURSE_CONNECT_SECRET = oldSecret;
+                Properties.DISCOURSE_FORUM_URL = oldForumUrl;
+                Properties.FORUM_SSO_RETURN_URLS = oldReturnUrls;
             }
         }
 
@@ -167,9 +249,9 @@ namespace DOL.GS.Blackthorn.API
             };
         }
 
-        private static HttpRequestMessage CreateSsoRequest(string token)
+        private static HttpRequestMessage CreateSsoRequest(string token, string returnUrl = "https://forum.blackthorn-daoc.com/session/sso_login")
         {
-            string payload = "nonce=test-nonce&return_sso_url=https%3A%2F%2Fforum.blackthorn-daoc.com%2Fsession%2Fsso_login";
+            string payload = $"nonce=test-nonce&return_sso_url={Uri.EscapeDataString(returnUrl)}";
             string sso = Convert.ToBase64String(Encoding.UTF8.GetBytes(payload));
             string sig = ComputeHmacHex(sso, Secret);
 

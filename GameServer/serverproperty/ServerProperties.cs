@@ -3391,6 +3391,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "discourse_forum_url", "Base URL for the Discourse forum", "https://forum.blackthorn-daoc.com")]
         public static string DISCOURSE_FORUM_URL;
 
+        [ServerProperty("blackthorn", "forum_sso_return_urls", "Semicolon-separated exact callback URLs allowed for forum SSO in addition to the legacy Discourse forum origin", "https://forumm.blackthorn-daoc.com/game-callback.php")]
+        public static string FORUM_SSO_RETURN_URLS;
+
         [ServerProperty("blackthorn", "discord_blackthorn_errors_webhook", "errors webook hurl", "")]
         public static string DISCORD_BLACKTHORN_ERRORS_WEBHOOK;
 

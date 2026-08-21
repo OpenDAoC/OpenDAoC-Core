@@ -104,6 +104,7 @@ namespace DOL.GS
                     ["email"] = account.Mail.Trim(),
                     ["username"] = BuildDiscourseUsername(displayName),
                     ["name"] = displayName,
+                    ["blackthorn_staff"] = account.PrivLevel > 5 ? "true" : "false",
                     ["require_activation"] = "false"
                 };
 
@@ -285,15 +286,44 @@ namespace DOL.GS
 
         private static bool IsAllowedDiscourseReturnUrl(string returnUrl)
         {
-            if (!Uri.TryCreate(returnUrl, UriKind.Absolute, out Uri returnUri)
-                || !Uri.TryCreate(Properties.DISCOURSE_FORUM_URL, UriKind.Absolute, out Uri forumUri))
+            if (!TryCreateSafeHttpReturnUri(returnUrl, out Uri returnUri))
             {
                 return false;
             }
 
-            return string.Equals(returnUri.Scheme, forumUri.Scheme, StringComparison.OrdinalIgnoreCase)
+            // Preserve DiscourseConnect's existing same-origin callback behavior.
+            if (TryCreateSafeHttpReturnUri(Properties.DISCOURSE_FORUM_URL, out Uri forumUri)
+                && string.Equals(returnUri.Scheme, forumUri.Scheme, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(returnUri.Host, forumUri.Host, StringComparison.OrdinalIgnoreCase)
-                && returnUri.Port == forumUri.Port;
+                && returnUri.Port == forumUri.Port)
+            {
+                return true;
+            }
+
+            // Other forum software must use an explicitly configured, exact callback URL.
+            return (Properties.FORUM_SSO_RETURN_URLS ?? string.Empty)
+                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Any(configuredUrl => TryCreateSafeHttpReturnUri(configuredUrl, out Uri allowedUri)
+                    && string.Equals(returnUri.Scheme, allowedUri.Scheme, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(returnUri.Host, allowedUri.Host, StringComparison.OrdinalIgnoreCase)
+                    && returnUri.Port == allowedUri.Port
+                    && string.Equals(returnUri.GetComponents(UriComponents.PathAndQuery, UriFormat.UriEscaped),
+                        allowedUri.GetComponents(UriComponents.PathAndQuery, UriFormat.UriEscaped),
+                        StringComparison.Ordinal));
+        }
+
+        private static bool TryCreateSafeHttpReturnUri(string value, out Uri uri)
+        {
+            if (!Uri.TryCreate(value, UriKind.Absolute, out uri)
+                || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp)
+                || !string.IsNullOrEmpty(uri.UserInfo)
+                || !string.IsNullOrEmpty(uri.Fragment))
+            {
+                uri = null;
+                return false;
+            }
+
+            return true;
         }
 
         private static string BuildForumUrl(string path)

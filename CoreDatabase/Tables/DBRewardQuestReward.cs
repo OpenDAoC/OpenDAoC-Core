@@ -32,6 +32,7 @@ namespace DOL.Database
         private string m_itemTemplateID;
         private bool m_isOptional;
         private string m_classRequirement;
+        private int m_count;
 
         /// <summary>
         /// The ID of the quest this reward belongs to
@@ -78,6 +79,18 @@ namespace DOL.Database
         {
             get { return m_classRequirement; }
             set { m_classRequirement = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// How many of the item to hand over. 0 or 1 both mean a single item, in which case the
+        /// template's own PackSize applies. Anything higher overrides the pack size for this reward
+        /// only, so a stack can be granted without cloning the item template.
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public int Count
+        {
+            get { return m_count; }
+            set { m_count = value; Dirty = true; }
         }
     }
 }

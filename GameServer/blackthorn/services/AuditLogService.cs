@@ -191,7 +191,11 @@ namespace DOL.GS.Services
 				platinum = player.Platinum,
 				gold = player.Gold,
 				silver = player.Silver,
-				copper = player.Copper
+				copper = player.Copper,
+				zoneId = player.CurrentZone?.ID ?? 0,
+				x = player.X,
+				y = player.Y,
+				z = player.Z
 			};
 		}
 
