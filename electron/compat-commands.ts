@@ -26,7 +26,6 @@ import {
   preferredCompanionWorkArea,
   registerCompanionWindow,
 } from "./btui-presentation.js";
-import { isCompanionFocusSuppressed } from "./companion-focus.js";
 
 type Args = Record<string, unknown>;
 
@@ -355,25 +354,15 @@ const floatingUiReadyWindows = new Set<number>();
 const pendingFloatingUiEvents: unknown[] = [];
 const MAX_PENDING_FLOATING_UI_EVENTS = 1000;
 let companionWindowTransition: Promise<void> = Promise.resolve();
+interface CompanionStartupState {
+  nativeReady: boolean;
+}
+
+const companionStartupStates = new Map<number, CompanionStartupState>();
 const nativeWindowControl =
   process.platform === "win32"
     ? new WindowsWindowControl(createKoffiWin32Api())
     : undefined;
-
-interface CompanionGameFocusPolicy {
-  /** Whether DAoC owned the foreground before a companion window was shown. */
-  wasGameForeground(): boolean;
-  /** Restore DAoC after a show/z-order operation that may have activated BTUI. */
-  restoreGameFocus(): void;
-}
-
-let companionGameFocusPolicy: CompanionGameFocusPolicy | undefined;
-
-export function setCompanionGameFocusPolicy(
-  policy: CompanionGameFocusPolicy | undefined,
-): void {
-  companionGameFocusPolicy = policy;
-}
 
 const isLinuxWaylandSession =
   process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
@@ -394,7 +383,15 @@ function setCompanionAlwaysOnTop(
 function moveCompanionTop(window: BrowserWindow): void {
   // Native Wayland does not support programmatic z-order changes. The
   // always-on-top state remains valid, but moveTop must be skipped there.
-  if (!isLinuxWaylandSession) window.moveTop();
+  if (isLinuxWaylandSession) return;
+
+  // Do not synchronously call SetWindowPos from the Electron main process on
+  // Windows. It can block while Chromium is creating a companion renderer and
+  // make the game input appear frozen. setAlwaysOnTop() already places these
+  // surfaces in the topmost band; ordering is cosmetic and is not worth a
+  // blocking native z-order operation.
+  if (process.platform === "win32") return;
+  window.moveTop();
 }
 
 function queueCompanionWindowTransition<T>(work: () => Promise<T>): Promise<T> {
@@ -615,15 +612,12 @@ function restoreCompanionMouseInput(window: BrowserWindow): void {
   }
 
   explicitInputFocusWindows.delete(window.id);
-  // Keep hit-testing enabled so Chromium receives complete mouse press,
-  // release, wheel and drag sequences. On Windows the native no-activate
-  // style prevents the click from changing the OS foreground window without
-  // using Electron's setFocusable(false), which can suppress mousedown in a
-  // frameless Chromium surface.
-  window.setFocusable(true);
+  // Electron's Windows focusable:false option is the stable creation-time
+  // implementation of WS_EX_NOACTIVATE. Keep hit-testing enabled separately:
+  // this lets buttons, drag handles and wheel controls receive mouse input
+  // without making the companion surface the foreground window.
+  window.setFocusable(process.platform !== "win32");
   window.setIgnoreMouseEvents(false);
-  const hwnd = nativeWindowHandle(window);
-  if (hwnd !== null) nativeWindowControl?.applyNoActivate(hwnd);
   mouseEnabled.set(window.webContents.id, true);
 }
 
@@ -631,46 +625,23 @@ function focusCompanionInput(window: BrowserWindow): void {
   explicitInputFocusWindows.add(window.id);
   window.setFocusable(true);
   window.setIgnoreMouseEvents(false);
-  const hwnd = nativeWindowHandle(window);
-  if (hwnd !== null) nativeWindowControl?.makeInteractive(hwnd);
   window.focus();
 }
 
-function installCompanionNoActivateHook(window: BrowserWindow): void {
+function installCompanionInputBlurHandler(window: BrowserWindow): void {
+  const windowId = window.id;
   const onBlur = () => {
-    if (explicitInputFocusWindows.has(window.id))
+    if (explicitInputFocusWindows.has(windowId))
       restoreCompanionMouseInput(window);
   };
   window.on("blur", onBlur);
   window.once("closed", () => {
     window.off("blur", onBlur);
-    explicitInputFocusWindows.delete(window.id);
+    // Electron emits `closed` after the native BrowserWindow is destroyed.
+    // Use the captured ID; reading window.id in this callback throws
+    // "Object has been destroyed" and aborts the state-transition command.
+    explicitInputFocusWindows.delete(windowId);
   });
-
-  if (process.platform !== "win32") return;
-  const mouseActivate = 0x0021;
-  try {
-    window.hookWindowMessage(mouseActivate, () => {
-      if (
-        window.isDestroyed() ||
-        explicitInputFocusWindows.has(window.id) ||
-        permanentClickThroughWindows.has(window.id)
-      )
-        return;
-      const hwnd = nativeWindowHandle(window);
-      if (hwnd !== null) nativeWindowControl?.applyNoActivate(hwnd);
-    });
-    window.once("closed", () => {
-      if (!window.isDestroyed()) window.unhookWindowMessage(mouseActivate);
-    });
-  } catch (error) {
-    // Older Electron builds may not expose native message hooks. The
-    // WS_EX_NOACTIVATE style remains the primary protection in that case.
-    console.warn(
-      "[BTUI] Could not install companion mouse activation hook",
-      error,
-    );
-  }
 }
 
 function registerPermanentClickThrough(window: BrowserWindow): void {
@@ -723,9 +694,8 @@ function keepTooltipOverlayOnTop(): void {
 }
 
 function raiseCompanionWindowTopmost(window: BrowserWindow): void {
-  // Keep z-order changes inside Electron. Synchronous Koffi/Win32 calls here
-  // run on Electron's main thread and can block Chromium while a companion
-  // renderer is starting, which makes the whole launcher stop responding.
+  // This is an explicit z-order request only. Normal companion opening relies
+  // on the alwaysOnTop BrowserWindow option and avoids this synchronous path.
   setCompanionAlwaysOnTop(window, true);
   if (getWindowLabel(window) === "floatingui")
     keepFloatingUiBelowCompanionWindows(window);
@@ -735,47 +705,28 @@ function raiseCompanionWindowTopmost(window: BrowserWindow): void {
     keepTooltipOverlayOnTop();
 }
 
-export function showCompanionWindowInactive(
-  window: BrowserWindow,
-  options: { allowFocusSuppressed?: boolean } = {},
-): void {
-  if (
-    !options.allowFocusSuppressed &&
-    isCompanionFocusSuppressed() &&
-    getWindowLabel(window) !== "launcher" &&
-    getWindowLabel(window) !== "splashscreen"
-  )
-    return;
-  let restoreGameFocus = false;
-  try {
-    restoreGameFocus = companionGameFocusPolicy?.wasGameForeground() === true;
-  } catch (error) {
-    console.warn("[BTUI] Could not query DAoC foreground state", error);
-  }
-  const restoreGameFocusAfterShow = (): void => {
-    if (!restoreGameFocus) return;
-    try {
-      companionGameFocusPolicy?.restoreGameFocus();
-    } catch (error) {
-      console.warn("[BTUI] Could not restore DAoC focus", error);
-    }
-  };
+export function showCompanionWindowInactive(window: BrowserWindow): void {
+  // Apply the input policy before the visibility transition. Companion
+  // windows are created non-focusable on Windows, so this only restores
+  // hit-testing; it does not run a native focus or z-order operation.
+  restoreCompanionMouseInput(window);
   if (window.isMinimized()) window.restore();
   if (process.platform === "win32" || process.platform === "linux") {
+    // Reassert the Electron topmost band immediately before showing. The
+    // BrowserWindow option is not reliable after a hidden window has been
+    // recreated/restored, and without this the companion is visible but ends
+    // up underneath the fullscreen game window. setAlwaysOnTop changes z-order
+    // without activating the window, unlike the old native click-time hook.
+    setCompanionAlwaysOnTop(window, true);
     // showInactive preserves the game's focus on Linux/X11 as well as
     // Windows. Electron cannot provide that operation on native Wayland, so
     // use show there and still keep the companion above the game.
     if (process.platform !== "linux" || !isLinuxWaylandSession)
       window.showInactive();
     else window.show();
-    raiseCompanionWindowTopmost(window);
-    restoreCompanionMouseInput(window);
-    restoreGameFocusAfterShow();
     return;
   }
   window.show();
-  restoreCompanionMouseInput(window);
-  restoreGameFocusAfterShow();
 }
 
 export function getVisibleCompanionWindowLabels(): string[] {
@@ -785,38 +736,45 @@ export function getVisibleCompanionWindowLabels(): string[] {
 }
 
 /**
- * Focus transitions use this non-destructive path. It never destroys a
- * renderer, changes geometry, or recreates a window, so the restore operation
- * can bring back exactly the panels that were visible before focus was lost.
+ * End the native companion-window session at a real game-process boundary.
+ *
+ * Character-select transitions intentionally preserve the renderer state, but
+ * a process exit must retire every native surface. Reusing a hidden frameless
+ * BrowserWindow across a new game session is what allows stale no-activate /
+ * mouse-hit state to survive and produce a visible, dead window. The launcher
+ * renderer receives the labels before this runs and recreates them once the
+ * next authoritative in-world state is reached.
  */
-export function hideCompanionWindowsForFocus(
+export function closeCompanionWindowsForGameExit(
   labels: readonly string[],
 ): Promise<void> {
-  const wanted = new Set(labels);
   return queueCompanionWindowTransition(async () => {
+    await flushCompanionWindowStates();
+
+    const closingWindows: Promise<void>[] = [];
     for (const { label, window } of getRegisteredCompanionWindows()) {
-      if (!wanted.has(label) || window.isDestroyed() || !window.isVisible())
+      if (
+        window.isDestroyed() ||
+        getWindowLabel(window) === "launcher" ||
+        getWindowLabel(window) === "splashscreen"
+      )
         continue;
-      window.hide();
+
+      if (label === "floatingui") pendingFloatingUiEvents.splice(0);
       sendRuntimeEvent("btui-window-hidden", { label }, label);
+      closingWindows.push(waitForWindowClosed(window));
+      // Destroy every companion surface here, including ones that were already
+      // hidden by an earlier transition. A clean native handle is part of the
+      // session reset and avoids carrying a click-through style or renderer
+      // process into the next game. Only labels from the exit snapshot are
+      // restored later.
+      window.destroy();
     }
+    await Promise.all(closingWindows);
   });
 }
 
-export function restoreCompanionWindowsForFocus(
-  labels: readonly string[],
-): Promise<void> {
-  const wanted = new Set(labels);
-  return queueCompanionWindowTransition(async () => {
-    for (const { label, window } of getRegisteredCompanionWindows()) {
-      if (!wanted.has(label) || window.isDestroyed() || window.isVisible())
-        continue;
-      showCompanionWindowInactive(window, { allowFocusSuppressed: true });
-      notifyCompanionWindowShown(window);
-    }
-  });
-}
-
+/** Notify the renderer after a companion surface has become visible. */
 function notifyCompanionWindowShown(window: BrowserWindow): void {
   const label = getWindowLabel(window);
   const descriptor = Object.values(descriptors).find(
@@ -832,6 +790,61 @@ function notifyCompanionWindowShown(window: BrowserWindow): void {
     },
     label,
   );
+}
+
+/**
+ * Reveal a newly-created companion surface as soon as Electron's
+ * ready-to-show event fires. The native window is created at the descriptor's
+ * final dimensions, so waiting for a second renderer handshake only adds
+ * latency and creates a deadlock risk when a renderer fails to announce it.
+ * Companion mode does not wait for a desktop foreground probe.
+ */
+async function showCompanionWindowWhenReady(
+  window: BrowserWindow,
+): Promise<void> {
+  // The queued session cleanup may destroy this BrowserWindow while the
+  // reveal is waiting its turn. Capture the ID before the await; Electron
+  // throws if a destroyed BrowserWindow is queried for window.id.
+  const windowId = window.id;
+  const state = companionStartupStates.get(windowId);
+  if (
+    !state ||
+    !state.nativeReady ||
+    window.isDestroyed() ||
+    window.isVisible()
+  )
+    return;
+
+  if (window.isDestroyed() || window.isVisible()) return;
+  try {
+    // Serialize the reveal with the session transition queue so a game-exit
+    // cleanup cannot destroy the surface between the readiness check and
+    // showInactive(). This queue never performs focus or z-order work.
+    await queueCompanionWindowTransition(async () => {
+      if (window.isDestroyed() || window.isVisible()) {
+        return;
+      }
+      showCompanionWindowInactive(window);
+    });
+  } catch (error) {
+    console.warn(
+      "[BTUI] Could not reveal companion window after startup",
+      error,
+    );
+    return;
+  }
+  companionStartupStates.delete(windowId);
+  if (!window.isDestroyed() && window.isVisible())
+    notifyCompanionWindowShown(window);
+}
+
+async function markCompanionRendererReady(
+  window: BrowserWindow,
+): Promise<void> {
+  // Kept for older renderer bundles. New companion windows reveal from
+  // Electron's ready-to-show event and do not depend on this acknowledgement.
+  if (companionStartupStates.has(window.id))
+    await showCompanionWindowWhenReady(window);
 }
 
 function flushPendingFloatingUiEvents(window: BrowserWindow): void {
@@ -883,6 +896,13 @@ async function openWebview(args: Args): Promise<void> {
     applyInteractiveTransparentShape(existing, descriptor);
     if (descriptor.clickThrough) registerPermanentClickThrough(existing);
     sendWindowData(existing, descriptor, requestedName, extra);
+    const startupState = companionStartupStates.get(existing.id);
+    if (startupState) {
+      // A duplicate OpenWindow can arrive before Chromium has painted. Keep
+      // the single pending show attached to ready-to-show.
+      void showCompanionWindowWhenReady(existing);
+      return;
+    }
     showCompanionWindowInactive(existing);
     sendRuntimeEvent(
       "force_show",
@@ -915,6 +935,11 @@ async function openWebview(args: Args): Promise<void> {
       (process.platform === "win32" || process.platform === "linux") &&
       Boolean(descriptor.clickThrough || descriptor.transparentSurface),
     skipTaskbar: process.platform === "win32",
+    // Companion panels must remain clickable without becoming the foreground
+    // application. Electron applies the Windows no-activate style when the
+    // native window is created, before Chromium can process mouse input.
+    // Text fields temporarily opt into focus through set_btui_input_focus.
+    focusable: process.platform !== "win32",
     alwaysOnTop: process.platform === "win32" || process.platform === "linux",
     frame:
       (process.platform === "win32" || process.platform === "linux") &&
@@ -953,7 +978,16 @@ async function openWebview(args: Args): Promise<void> {
   registerCompanionWindow(descriptor.label, window, {
     screenSized: descriptor.screenSized,
   });
-  if (!descriptor.clickThrough) installCompanionNoActivateHook(window);
+  const startupState: CompanionStartupState = {
+    nativeReady: false,
+  };
+  companionStartupStates.set(window.id, startupState);
+  const windowId = window.id;
+  window.once("closed", () => {
+    // The `closed` event runs after destruction, so do not read window.id.
+    companionStartupStates.delete(windowId);
+  });
+  if (!descriptor.clickThrough) installCompanionInputBlurHandler(window);
   if (descriptor.label === "floatingui") {
     const windowId = window.id;
     floatingUiReadyWindows.delete(windowId);
@@ -968,15 +1002,11 @@ async function openWebview(args: Args): Promise<void> {
   if (descriptor.clickThrough) {
     registerPermanentClickThrough(window);
   }
-  // Newly-created BTUI windows start hidden so they do not flash before their
-  // route is ready. The renderer's ready-to-show sizing path handles the
-  // first companion surface; the host listener is also the fallback for
-  // routes such as the transparent tooltip surface that have no BTUIWindow.
+  // Newly-created BTUI windows remain hidden until Electron has painted them
+  // once, then reveal immediately and independently of desktop focus.
   window.once("ready-to-show", () => {
-    if (!window.isDestroyed()) {
-      showCompanionWindowInactive(window);
-      notifyCompanionWindowShown(window);
-    }
+    startupState.nativeReady = true;
+    void showCompanionWindowWhenReady(window);
   });
   window.webContents.once("did-finish-load", () =>
     sendWindowData(window, descriptor, requestedName, extra),
@@ -994,6 +1024,13 @@ export function dispatchProgressChannel(
 
 export function registerCompatibilityCommands(): void {
   registerCommand("list_btui_displays", () => listBtuiDisplays());
+  registerCommand("suppress_btui_window_border", (_args, context) => {
+    // Legacy BTUI surfaces ask the native host to remove the OS-drawn border.
+    // Companion windows already create with no frame/shadow, but registering
+    // the command keeps the shared renderer contract valid in Electron too.
+    const window = senderWindow(context.senderId);
+    if (!window.isDestroyed()) window.setHasShadow(false);
+  });
   registerCommand("window_close", (_args, context) =>
     senderWindow(context.senderId).close(),
   );
@@ -1238,12 +1275,16 @@ export function registerCompatibilityCommands(): void {
 
     window.setFocusable(false);
     enforcePermanentClickThrough(window);
-    // Companion windows are already shown by the host's ready-to-show path.
-    // Showing them again here re-enters the z-order path during initial
-    // renderer setup and was the source of the startup hang/flicker. Keep the
-    // legacy show behavior for non-companion hosts.
+    // Companion windows are revealed by the Electron ready-to-show path. Keep
+    // the legacy show behavior only for non-companion native hosts.
     if (!window.webContents.getURL().includes("btuiHost=companion"))
       showCompanionWindowInactive(window);
+  });
+  registerCommand("companion_window_ready", (_args, context) => {
+    const window = senderWindow(context.senderId);
+    if (!isCompanionWindow(window))
+      throw new Error("Only companion windows can become ready.");
+    return markCompanionRendererReady(window);
   });
   registerCommand("set_btui_input_focus", async (args, context) => {
     const window = senderWindow(context.senderId);
@@ -1257,12 +1298,10 @@ export function registerCompatibilityCommands(): void {
       if (args.focused) focusCompanionInput(window);
       else {
         const wasExplicitlyFocused = explicitInputFocusWindows.has(window.id);
+        const shouldBlur =
+          wasExplicitlyFocused && !window.isDestroyed() && window.isFocused();
+        if (shouldBlur) window.blur();
         restoreCompanionMouseInput(window);
-        // Return to the foreground window that was active before the explicit
-        // text-input exception. Normal mouse interaction never reaches this
-        // path, so it does not repeatedly call a foreground API or steal
-        // focus from DAoC.
-        if (wasExplicitlyFocused && window.isFocused()) window.blur();
       }
       return;
     }
@@ -1335,13 +1374,14 @@ export function registerCompatibilityCommands(): void {
     const window = senderWindow(context.senderId);
     raiseCompanionWindowTopmost(window);
   });
-  registerCommand("floating_ui_ready", (_args, context) => {
+  registerCommand("floating_ui_ready", async (_args, context) => {
     const window = senderWindow(context.senderId);
     if (getWindowLabel(window) !== "floatingui")
       throw new Error("Only the FloatingUI window can become ready.");
 
     floatingUiReadyWindows.add(window.id);
     flushPendingFloatingUiEvents(window);
+    await markCompanionRendererReady(window);
     return true;
   });
   registerCommand("send_floating_ui_batch", (args) => {

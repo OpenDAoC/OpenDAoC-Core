@@ -321,6 +321,43 @@ test("CEF runtime cleanup preserves an outdated generation that is locked", asyn
   );
 });
 
+test("CEF runtime cleanup removes legacy generations with variable hash suffixes", async () => {
+  const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-cleanup-legacy-"));
+  const legacyRuntimes = [
+    "cef150-p3-r6-74aa3a0702187",
+    "cef150-p3-r6-27234f7f3a0",
+    "cef150-p4-r6-a9d817fb1263",
+  ].map((name) => path.join(cache, name));
+  for (const runtime of legacyRuntimes) await writeRuntime(runtime);
+  const unrelated = path.join(cache, "not-a-cef-runtime");
+  await mkdir(unrelated, { recursive: true });
+  await writeFile(path.join(unrelated, "keep.txt"), "keep");
+
+  const installer = new CefRuntimeInstaller(
+    cache,
+    "https://example.test/manifest.json",
+    {
+      async fetchManifest() {
+        return runtimeManifest;
+      },
+      async downloadArchive(_manifest, destination) {
+        await writeFile(destination, "zip");
+      },
+      async extractArchive(_archive, destination) {
+        await writeRuntime(destination);
+      },
+    },
+  );
+
+  const installed = await installer.ensure();
+  await installer.confirmRuntime(installed);
+  await installer.cleanupOutdated(installed);
+
+  for (const runtime of legacyRuntimes)
+    await assert.rejects(stat(runtime), { code: "ENOENT" });
+  assert.equal((await stat(unrelated)).isDirectory(), true);
+});
+
 test("CEF runtime installer bypasses an invalid runtime locked by another process", async () => {
   const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-locked-"));
   const runtimeId = `1.2.3-${"a".repeat(12)}`;

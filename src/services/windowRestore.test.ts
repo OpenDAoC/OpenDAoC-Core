@@ -76,11 +76,12 @@ const service = signalRService as unknown as {
   btMenuAutoOpenedForSession: boolean;
   windowsAutoOpenedForSession: boolean;
   windowsToRestoreOnNextWorld: string[];
+  companionWindowsToRestoreOnNextWorld: string[];
   sweepWindowsForCharacterSelect: () => Promise<void>;
   autoOpenForInGameState: () => Promise<void>;
   checkAlreadyInGame: () => Promise<void>;
+  rememberCompanionWindowsForNextWorld: (labels: readonly string[]) => void;
   lastClientState: number | undefined;
-  inWorldSurfaceTimer: ReturnType<typeof setTimeout> | null;
   inWorldSurfaceReady: boolean;
   pendingCompanionOpenWindows: any[];
   routeIncomingServerMessage: (message: any) => void;
@@ -97,6 +98,7 @@ describe("BTUI window restore across character select", () => {
     waitForBtuiMenuOnLoginEnabled.mockReset().mockResolvedValue(false);
     readAutoOpenWindows.mockReset().mockResolvedValue([]);
     service.windowsToRestoreOnNextWorld = [];
+    service.companionWindowsToRestoreOnNextWorld = [];
     service.inWorld = false;
     service.inWorldSurfaceReady = false;
     service.pendingCompanionOpenWindows = [];
@@ -153,6 +155,18 @@ describe("BTUI window restore across character select", () => {
 
     expect(showCefWindows).not.toHaveBeenCalled();
     expect(service.windowsToRestoreOnNextWorld).toEqual(["map"]);
+  });
+
+  it("merges game-exit labels with later character-select sweeps", async () => {
+    service.rememberCompanionWindowsForNextWorld(["Map", "craft"]);
+    hideAllCefWindows.mockResolvedValue([]);
+
+    await service.sweepWindowsForCharacterSelect();
+
+    expect(service.companionWindowsToRestoreOnNextWorld).toEqual([
+      "map",
+      "craft",
+    ]);
   });
 });
 
@@ -217,9 +231,8 @@ describe("companion server windows before the world is ready", () => {
   });
 });
 
-describe("stable in-world surface transition", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
+describe("immediate in-world surface transition", () => {
+  beforeEach(async () => {
     showCefWindows.mockReset().mockResolvedValue(undefined);
     openWindow.mockReset().mockResolvedValue(undefined);
     waitForBtuiMenuOnLoginEnabled.mockReset().mockResolvedValue(false);
@@ -232,29 +245,21 @@ describe("stable in-world surface transition", () => {
     service.autoOpenArmed = false;
   });
 
-  afterEach(() => {
-    service.cancelInWorldSurfaceTransition();
-    vi.useRealTimers();
-  });
-
-  it("waits for a stable state 4 and does not reopen restored Floating UI", async () => {
+  it("opens on the authoritative state-4 transition without a delay", async () => {
     service.scheduleInWorldSurfaceTransition();
-    await vi.advanceTimersByTimeAsync(1_999);
-    expect(showCefWindows).not.toHaveBeenCalled();
-
-    await vi.advanceTimersByTimeAsync(1);
+    await Promise.resolve();
     await Promise.resolve();
 
     expect(showCefWindows).toHaveBeenCalledWith(["floatingui", "map"]);
     expect(openWindow).not.toHaveBeenCalled();
   });
 
-  it("cancels restoration when the client leaves state 4", async () => {
+  it("does not open when the client leaves state 4 before the queued transition", async () => {
     service.scheduleInWorldSurfaceTransition();
     service.inWorld = false;
     service.lastClientState = 5;
-    service.cancelInWorldSurfaceTransition();
-    await vi.advanceTimersByTimeAsync(2_000);
+    await Promise.resolve();
+    await Promise.resolve();
 
     expect(showCefWindows).not.toHaveBeenCalled();
   });

@@ -355,35 +355,6 @@ export function installCompanionDisplayListeners(): () => void {
   };
 }
 
-export function setCompanionWindowsAlwaysOnTop(enabled: boolean): void {
-  const entries = [...companionWindows.entries()];
-  // Raised bottom-up: the passive combat-text surface below every panel, and the
-  // tooltip overlay above them, since it draws the tooltips they ask for.
-  const orderedEntries = [
-    ...entries.filter(([label]) => label === "floatingui"),
-    ...entries.filter(
-      ([label]) => label !== "floatingui" && label !== "tooltip-overlay",
-    ),
-    ...entries.filter(([label]) => label === "tooltip-overlay"),
-  ];
-
-  for (const [, { window }] of orderedEntries) {
-    if (window.isDestroyed()) continue;
-    if (process.platform === "win32") {
-      window.setAlwaysOnTop(enabled, enabled ? "screen-saver" : "normal");
-    } else if (process.platform === "linux") {
-      window.setAlwaysOnTop(enabled);
-    } else {
-      window.setAlwaysOnTop(enabled, enabled ? "screen-saver" : "normal");
-    }
-    if (
-      enabled &&
-      !(process.platform === "linux" && process.env.WAYLAND_DISPLAY)
-    )
-      window.moveTop();
-  }
-}
-
 export async function flushCompanionWindowStates(): Promise<void> {
   await Promise.all(
     [...companionWindows.entries()].map(([label, { window }]) =>

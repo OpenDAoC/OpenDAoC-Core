@@ -235,6 +235,24 @@ function Login() {
     setIsGameRunning(event.payload === "running");
   });
 
+  useListen(
+    "companion-game-session-ended",
+    (event: { payload?: { labels?: unknown } }) => {
+      const labels = event.payload?.labels;
+      if (!Array.isArray(labels)) return;
+      void signalRService
+        .handleCompanionGameSessionEnded(
+          labels.filter((label): label is string => typeof label === "string"),
+        )
+        .catch((error) =>
+          console.warn(
+            "[Login] failed to reset the companion game session",
+            error,
+          ),
+        );
+    },
+  );
+
   useEffect(() => {
     if (!isTauri) return;
     let cancelled = false;

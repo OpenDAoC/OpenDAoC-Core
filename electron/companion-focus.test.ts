@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   createX11GameForegroundProbe,
+  hasFocusedCompanionWindow,
   isCompanionFocusSuppressed,
   startCompanionFocusMonitor,
   x11ForegroundParsers,
@@ -11,6 +12,23 @@ const nextTurn = () =>
   new Promise<void>((resolve) => {
     setImmediate(resolve);
   });
+
+test("a focused companion panel is a valid foreground state", () => {
+  assert.equal(
+    hasFocusedCompanionWindow([
+      { label: "launcher", focused: false },
+      { label: "patchnotes", focused: true },
+    ]),
+    true,
+  );
+  assert.equal(
+    hasFocusedCompanionWindow([
+      { label: "launcher", focused: true },
+      { label: "splashscreen", focused: false },
+    ]),
+    false,
+  );
+});
 
 test("companion focus restores only the panels that were visible", async () => {
   let focused = true;
@@ -99,6 +117,43 @@ test("disabling the focus policy restores panels hidden by the policy", async ()
   assert.deepEqual(restored, [["map"]]);
   assert.deepEqual(visible, ["map"]);
   assert.equal(isCompanionFocusSuppressed(), false);
+  monitor.stop();
+});
+
+test("a game-session reset discards hidden panels without restoring them", async () => {
+  let focused = false;
+  let visible = ["map", "craft"];
+  const hidden: string[][] = [];
+  const restored: string[][] = [];
+  const monitor = startCompanionFocusMonitor({
+    enabled: () => true,
+    isGameForeground: async () => focused,
+    getVisibleWindowLabels: () => visible,
+    hideWindows: async (labels) => {
+      hidden.push([...labels]);
+      visible = visible.filter((label) => !labels.includes(label));
+    },
+    restoreWindows: async (labels) => {
+      restored.push([...labels]);
+      visible = [...labels];
+    },
+    pollIntervalMs: 10_000,
+    stableSamples: 1,
+  });
+
+  await nextTurn();
+  await monitor.poll();
+  assert.deepEqual(hidden, [["map", "craft"]]);
+
+  const discarded = monitor.discardHiddenWindows();
+  assert.deepEqual(discarded, ["map", "craft"]);
+  assert.deepEqual(restored, []);
+  assert.equal(isCompanionFocusSuppressed(), false);
+
+  focused = true;
+  await monitor.poll();
+  assert.deepEqual(restored, []);
+  assert.deepEqual(visible, []);
   monitor.stop();
 });
 

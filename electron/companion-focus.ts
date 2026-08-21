@@ -2,6 +2,21 @@ import type { ProcessAdapter } from "../node-src/services/types.ts";
 
 export type ForegroundProbe = () => Promise<boolean | undefined>;
 
+/**
+ * A companion panel is allowed to own the foreground while the player is
+ * interacting with it. Windows can legitimately refuse a programmatic
+ * foreground transfer back to the game after an overlay has been shown, so
+ * the panel itself is also a valid foreground state for the focus policy.
+ */
+export function hasFocusedCompanionWindow(
+  windows: readonly { label: string; focused: boolean }[],
+): boolean {
+  return windows.some(
+    ({ label, focused }) =>
+      focused && label !== "launcher" && label !== "splashscreen",
+  );
+}
+
 export interface CompanionFocusMonitorOptions {
   enabled: () => boolean;
   isGameForeground: ForegroundProbe;
@@ -16,6 +31,14 @@ export interface CompanionFocusMonitorOptions {
 export interface CompanionFocusMonitor {
   stop(): void;
   poll(): Promise<void>;
+  /**
+   * Forget the windows hidden by the focus policy without showing them again.
+   *
+   * A game-process exit is a session boundary, not an ordinary focus change.
+   * The next session must restore through the authoritative client-state
+   * transition, otherwise the focus monitor can race character-select cleanup.
+   */
+  discardHiddenWindows(): readonly string[];
 }
 
 let companionFocusSuppressed = false;
@@ -48,6 +71,17 @@ export function startCompanionFocusMonitor(
   let appliedFocus: boolean | undefined;
   let hiddenLabels: string[] | undefined;
   let draining = false;
+
+  const discardHiddenWindows = (): readonly string[] => {
+    const labels = hiddenLabels ? [...hiddenLabels] : [];
+    hiddenLabels = undefined;
+    candidate = undefined;
+    candidateCount = 0;
+    desiredFocus = undefined;
+    appliedFocus = undefined;
+    setCompanionFocusSuppressed(false);
+    return labels;
+  };
 
   const restoreHiddenWindowsWhileDisabled = async (): Promise<void> => {
     candidate = undefined;
@@ -180,11 +214,11 @@ export function startCompanionFocusMonitor(
     stopped = true;
     if (timer) clearTimeout(timer);
     timer = undefined;
-    setCompanionFocusSuppressed(false);
+    discardHiddenWindows();
   };
 
   void poll();
-  return { stop, poll };
+  return { stop, poll, discardHiddenWindows };
 }
 
 function parseActiveWindowId(output: string): string | undefined {

@@ -11,7 +11,7 @@ import {
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
 import { isCefInGame, isInExecutable, isTauri } from "../../http/http";
-import { invoke, listen } from "../../runtime";
+import { hasElectronHost, invoke, listen } from "../../runtime";
 import { MessageType } from "../../websockets/MessageType";
 import { info, warn } from "../../runtime/log";
 import { saveWindowGeometry, StateFlags } from "../windowState";
@@ -395,6 +395,7 @@ export default function BTUIWindow({
   const windowsOverlayFocus = supportsWindowsOverlayFocus();
   const companionQuery = new URLSearchParams(window.location.search);
   const isCompanionWindow = companionQuery.get("btuiHost") === "companion";
+  const isElectronCompanionWindow = isCompanionWindow && hasElectronHost();
 
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const resizeMode = resizeConfig?.mode ?? "scale";
@@ -843,13 +844,10 @@ export default function BTUIWindow({
     console.debug("[BTUIWindow] path", window.location.pathname);
 
     if (payload.payload.url === window.location.pathname) {
-      // Only update React state here. Rust already called unminimize() to
-      // show the window and will call set_foreground(game) after — the
-      // WinEvent hook also returns focus to the game the moment it sees the
-      // BTUI window activated without input-mode being set.
-      // Do NOT call show()/setAlwaysOnTop()/set_game_focused here: those
-      // Win32 calls from the frontend happen AFTER Rust has already given
-      // keyboard focus back to the game, which would re-steal it.
+      // The native host owns visibility, z-order, and focus. The renderer only
+      // updates its content state here.
+      // Avoid another show/focus operation here because it can reactivate the
+      // overlay after the host has deliberately shown it without focus.
       setIsClosed(false);
       setIsBTUIWindowActive(true);
       // Reset isIngame to true: if the game is requesting this window to be
@@ -863,10 +861,9 @@ export default function BTUIWindow({
   });
 
   const [initialised, setInitialised] = useState(false);
-  // Guard so we only call apply_btui_noactivate once per window lifetime.
-  // WS_EX_NOACTIVATE is applied after the first successful show() so that
-  // WebView2's compositor has already initialised before we suppress future
-  // OS activations.  Subsequent show/hide cycles keep the style as-is.
+  // Legacy native hosts still need one no-activate handshake. Electron
+  // companion windows are created with their no-activate policy already set,
+  // so they skip this post-paint IPC entirely.
   const noactivateAppliedRef = useRef(false);
 
   useEffect(() => {
@@ -904,19 +901,30 @@ export default function BTUIWindow({
             setIsBTUIWindowActive(true);
             setIsIngame(true);
           } else if (!initialised && isCompanionWindow) {
-            // Electron shows companion windows from the host's
-            // ready-to-show event. Do not show them a second time from the
-            // renderer: that creates a z-order/focus race during startup.
+            // The Electron host reveals the window after ready-to-show. Keep
+            // this renderer-side state update separate from native visibility.
             setIsClosed(false);
             setIsBTUIWindowActive(true);
             setIsIngame(true);
           }
           // Mark content as visible (removes opacity-0 placeholder class).
           setInitialised(true);
-          // Apply WS_EX_NOACTIVATE now that WebView2 has rendered at least once.
-          // After this, every click on the overlay reaches the webview normally
-          // but never steals keyboard focus or audio priority from the game.
-          if (windowsOverlayFocus && !noactivateAppliedRef.current) {
+          if (!initialised && isCompanionWindow && !isElectronCompanionWindow) {
+            void invoke("companion_window_ready").catch((error) =>
+              console.warn(
+                "[BTUIWindow] failed to announce companion readiness",
+                error,
+              ),
+            );
+          }
+          // Legacy hosts apply WS_EX_NOACTIVATE after the first paint. Electron
+          // companion windows use BrowserWindow's creation-time focusable:false
+          // option instead, before Chromium can process mouse input.
+          if (
+            windowsOverlayFocus &&
+            !isElectronCompanionWindow &&
+            !noactivateAppliedRef.current
+          ) {
             noactivateAppliedRef.current = true;
             invoke("apply_btui_noactivate")
               .then(() => {
@@ -966,6 +974,7 @@ export default function BTUIWindow({
     windowResizeDelta,
     windowScale,
     windowsOverlayFocus,
+    isElectronCompanionWindow,
     queueNativeWindowResize,
   ]);
 

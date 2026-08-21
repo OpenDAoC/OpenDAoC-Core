@@ -52,11 +52,6 @@ type FloatingUiEventData = {
   stepDisplayText?: string;
 };
 
-// Client state 4 can be a transient report while DAoC is changing display
-// surfaces around character selection. Do not create or raise native BTUI
-// windows until the client has remained in-world long enough to be stable.
-const IN_WORLD_SURFACE_STABILITY_MS = 2_000;
-
 // The launcher renderer owns global window actions. Companion windows still
 // keep a SignalR connection for their feed state, but letting each surface
 // execute OpenWindowRequested would make every open command fan out into one
@@ -140,7 +135,6 @@ export class SignalRService {
    *  zone while character select is on screen, so it must not override a
    *  known non-world state in `checkAlreadyInGame`. */
   private lastClientState: number | undefined;
-  private inWorldSurfaceTimer: ReturnType<typeof setTimeout> | null = null;
   /**
    * Server OpenWindow messages can arrive during character select or the
    * loading screen. Companion windows belong to the character in the world,
@@ -251,6 +245,7 @@ export class SignalRService {
     this.cancelInWorldSurfaceTransition();
     this.resetFloatingUiTransport();
     this.lastClientState = undefined;
+    this.inWorld = false;
     this.pendingCompanionOpenWindows = [];
     this.inWorldSurfaceReady = false;
     this.companionWindowsToRestoreOnNextWorld = [];
@@ -258,6 +253,41 @@ export class SignalRService {
     if (connection && connection.state !== HubConnectionState.Disconnected) {
       await connection.stop();
     }
+  }
+
+  /**
+   * Remember companion surfaces that were retired because the game process
+   * ended. The native windows are deliberately recreated only after the next
+   * authoritative in-world transition, so this list must survive empty or
+   * repeated character-select sweeps in between.
+   */
+  rememberCompanionWindowsForNextWorld(labels: readonly string[]): void {
+    const known = new Set(this.companionWindowsToRestoreOnNextWorld);
+    for (const label of labels) {
+      if (typeof label !== "string") continue;
+      const normalized = label.trim().toLowerCase();
+      if (normalized) known.add(normalized);
+    }
+    this.companionWindowsToRestoreOnNextWorld = [...known];
+  }
+
+  /**
+   * Reset the renderer-side session when Electron detects a game-process exit
+   * that did not produce a final ClientStateUpdated message. This keeps late
+   * combat/open-window messages from reviving the old session.
+   */
+  async handleCompanionGameSessionEnded(
+    labels: readonly string[],
+  ): Promise<void> {
+    this.rememberCompanionWindowsForNextWorld(labels);
+    this.inWorld = false;
+    this.cancelInWorldSurfaceTransition();
+    this.pendingCompanionOpenWindows = [];
+    this.inWorldSurfaceReady = false;
+    this.autoOpenArmed = true;
+    this.btMenuAutoOpenedForSession = false;
+    this.windowsAutoOpenedForSession = false;
+    await this.releaseCompanionFloatingUiWindow();
   }
 
   isConnected(): boolean {
@@ -512,10 +542,9 @@ export class SignalRService {
   }
 
   private cancelInWorldSurfaceTransition(): void {
-    if (this.inWorldSurfaceTimer !== null) {
-      clearTimeout(this.inWorldSurfaceTimer);
-      this.inWorldSurfaceTimer = null;
-    }
+    // State 4 is the authoritative spawn event. The queued transition checks
+    // the latest state before doing any work, so there is no stability timer
+    // to cancel and no artificial delay before Patch Notes or auto-open UI.
   }
 
   private shouldDeferCompanionOpenWindow(message: any): boolean {
@@ -563,38 +592,33 @@ export class SignalRService {
 
   private scheduleInWorldSurfaceTransition(): void {
     this.cancelInWorldSurfaceTransition();
-    this.inWorldSurfaceTimer = setTimeout(() => {
-      this.inWorldSurfaceTimer = null;
+    this.queueWindowTransition(async () => {
       if (!this.inWorld || this.lastClientState !== 4) return;
-      this.queueWindowTransition(async () => {
-        if (!this.inWorld || this.lastClientState !== 4) return;
+      // Restoration may already include the persistent Floating UI. Avoid a
+      // second native show request for the same state transition.
+      const restoresFloatingUi =
+        this.windowsToRestoreOnNextWorld.includes("floatingui");
+      await this.autoOpenForInGameState();
+      if (!this.inWorld || this.lastClientState !== 4) return;
 
-        // Restoration may already include the persistent Floating UI. Avoid a
-        // second native show request for the same state transition.
-        const restoresFloatingUi =
-          this.windowsToRestoreOnNextWorld.includes("floatingui");
-        await this.autoOpenForInGameState();
-        if (!this.inWorld || this.lastClientState !== 4) return;
-
-        if (
-          isLauncherCefMode &&
-          !restoresFloatingUi &&
-          readFloatingUiEnabled() &&
-          hasEnabledFloatingUiAppearance(readFloatingUiAppearanceSettings())
-        ) {
-          await openWindow({ WindowName: "FloatingUI" }, undefined, {
-            forceShow: true,
-          }).catch((error) =>
-            console.warn(
-              "[FloatingUI] failed to create persistent CEF surface",
-              error,
-            ),
-          );
-        } else if (!isLauncherCefMode) {
-          this.ensureCompanionFloatingUiWindow();
-        }
-      });
-    }, IN_WORLD_SURFACE_STABILITY_MS);
+      if (
+        isLauncherCefMode &&
+        !restoresFloatingUi &&
+        readFloatingUiEnabled() &&
+        hasEnabledFloatingUiAppearance(readFloatingUiAppearanceSettings())
+      ) {
+        await openWindow({ WindowName: "FloatingUI" }, undefined, {
+          forceShow: true,
+        }).catch((error) =>
+          console.warn(
+            "[FloatingUI] failed to create persistent CEF surface",
+            error,
+          ),
+        );
+      } else if (!isLauncherCefMode) {
+        this.ensureCompanionFloatingUiWindow();
+      }
+    });
   }
 
   private resetFloatingUiTransport(): void {
@@ -767,7 +791,7 @@ export class SignalRService {
     });
     if (hidden.length > 0) this.windowsToRestoreOnNextWorld = hidden;
     if (hiddenCompanion.length > 0)
-      this.companionWindowsToRestoreOnNextWorld = hiddenCompanion;
+      this.rememberCompanionWindowsForNextWorld(hiddenCompanion);
   }
 
   /**

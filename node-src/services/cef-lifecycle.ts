@@ -61,7 +61,11 @@ function runtimeDirectoryName(manifest: CefRuntimeManifest): string {
 }
 
 function isRuntimeCacheDirectory(name: string): boolean {
-  return /^[\w.-]+-[a-f\d]{12}(?:-[a-f\d-]{36})?$/i.test(name);
+  // Current generations use a 12-character SHA-256 prefix. Older launcher
+  // releases used the same version/hash shape but did not consistently keep
+  // the hash prefix at 12 characters (for example cef150-p3-r6-27234f7f3a0).
+  // Keep accepting those legacy generations so an update can remove them.
+  return /^[\w.-]+-[a-f\d]{8,64}(?:-[a-f\d-]{36})?$/i.test(name);
 }
 
 function redactCefDiagnostic(value: string): string {
@@ -613,14 +617,17 @@ export class CefRuntimeInstaller {
     }
 
     for (const entry of entries) {
-      if (
-        !entry.isDirectory() ||
-        !isRuntimeCacheDirectory(entry.name) ||
-        entry.name === path.basename(keep)
-      )
-        continue;
+      if (!entry.isDirectory() || entry.name === path.basename(keep)) continue;
 
       const runtime = path.join(this.cacheRoot, entry.name);
+      // The cache is launcher-owned, but older releases did not always use
+      // the current fixed-width hash suffix. A valid CEF runtime is therefore
+      // also a cleanup candidate even when its legacy directory name does not
+      // match the modern naming convention.
+      const isRuntime =
+        isRuntimeCacheDirectory(entry.name) ||
+        (await isValidCefRuntime(runtime, this.target));
+      if (!isRuntime) continue;
       try {
         await retryFileOperation(() =>
           (this.dependencies.removePath ?? rm)(runtime, {
@@ -1079,7 +1086,10 @@ export class CefLifecycle {
     // previous launcher must be recreated with this launcher's relay state.
     if (hosts.length > 0) {
       for (const host of hosts) await this.options.terminate(host.pid);
-      await this.delay(250, signal);
+      // Do not begin runtime cleanup while an old host still has libcef or a
+      // child process loaded from its generation. On Windows that race leaves
+      // the old directory behind even though the host was terminated.
+      await this.waitForHostsToExit(runtime);
       hosts = [];
     }
     const registryPath = this.session!.nativeRegistry;

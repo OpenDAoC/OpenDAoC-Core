@@ -63,17 +63,11 @@ import {
 } from "./runtime-commands.js";
 import {
   dispatchProgressChannel,
+  closeCompanionWindowsForGameExit,
   getVisibleCompanionWindowLabels,
-  hideCompanionWindowsForFocus,
   registerCompatibilityCommands,
-  restoreCompanionWindowsForFocus,
-  setCompanionGameFocusPolicy,
   showCompanionWindowInactive,
 } from "./compat-commands.js";
-import {
-  createX11GameForegroundProbe,
-  startCompanionFocusMonitor,
-} from "./companion-focus.js";
 import { createLauncherVisibilityController } from "./launcher-visibility.js";
 import {
   applyNameplatePatch,
@@ -111,7 +105,6 @@ import {
   hideCompanionWindows,
   installCompanionDisplayListeners,
   setBtuiPresentation,
-  setCompanionWindowsAlwaysOnTop,
 } from "./btui-presentation.js";
 
 initializeLogging();
@@ -215,10 +208,13 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 const gotLock =
-  process.env.BLACKTHORN_SMOKE_TEST === "1" ||
-  Boolean(process.env.ELECTRON_RENDERER_URL) ||
-  app.requestSingleInstanceLock();
-if (!gotLock) app.quit();
+  process.env.BLACKTHORN_SMOKE_TEST === "1" || app.requestSingleInstanceLock();
+if (!gotLock) {
+  // Do not let the normal graceful-shutdown handler turn this rejected second
+  // process into another tray instance. It has no windows or owned resources
+  // to flush, so exit before the rest of the launcher is registered.
+  app.exit(0);
+}
 
 let cefLifecycle: CefLifecycle | undefined;
 let cefRealtimeRelay: CefRealtimeRelay | undefined;
@@ -1598,10 +1594,10 @@ async function registerServiceCommands(): Promise<void> {
     return hidden;
   });
 
-  // Companion windows are desktop overlays, so their visibility follows the
-  // real DAoC/Camelot foreground process rather than Electron's own focus
-  // state. Cache identities briefly because tasklist/ps is much more
-  // expensive than the foreground-window query itself.
+  // Keep game-process identity caching only for the launch-time focus handoff.
+  // Companion panels themselves never poll foreground state: polling was able
+  // to hide a panel while it was being opened or interacted with, and could
+  // race the native input transition on Windows.
   const nativeWindowControl = nativeApi
     ? new WindowsWindowControl(nativeApi)
     : undefined;
@@ -1614,14 +1610,26 @@ async function registerServiceCommands(): Promise<void> {
     const deadline = Date.now() + 10_000;
     let lastError: unknown;
     while (Date.now() < deadline) {
+      let candidates: readonly number[] = [pid];
       try {
-        if (
-          nativeWindowControl.focusProcess(pid) &&
-          nativeWindowControl.isProcessForeground(pid)
-        )
-          return;
+        // The process returned by CreateProcessW is normally the visible
+        // client, but a launcher/helper chain can leave the visible top-level
+        // window on another matching game PID. Keep the original PID first
+        // for ownership, then try every currently detected game process.
+        candidates = [...new Set([pid, ...(await getGamePids())])];
       } catch (error) {
         lastError = error;
+      }
+      for (const candidate of candidates) {
+        try {
+          if (
+            nativeWindowControl.focusProcess(candidate) &&
+            nativeWindowControl.isProcessForeground(candidate)
+          )
+            return;
+        } catch (error) {
+          lastError = error;
+        }
       }
       await new Promise<void>((resolve) => setTimeout(resolve, 50));
     }
@@ -1638,59 +1646,32 @@ async function registerServiceCommands(): Promise<void> {
     gamePidCacheAt = now;
     return gamePidCache;
   };
-  const x11Probe =
-    context.platform === "linux"
-      ? createX11GameForegroundProbe({
-          processes: context.processes,
-          getGamePids,
-          environment: process.env,
-        })
-      : undefined;
-  const isGameForeground = async (): Promise<boolean | undefined> => {
-    const pids = await getGamePids();
-    if (pids.length === 0) return false;
-    if (context.platform === "win32" && nativeWindowControl)
-      return nativeWindowControl.isAnyProcessForeground(pids);
-    if (x11Probe) return x11Probe();
-    // macOS and compositors without a global foreground-window API cannot
-    // identify another application's active process safely. Keep the current
-    // companion state in that case instead of hiding it based on a guess.
-    return undefined;
-  };
   const stopGamePidCacheListener = onGameActivityChanged(() => {
-    // A new/ended game process invalidates the long-lived identity cache. A
-    // focus change alone never needs a fresh process listing because the
-    // foreground query uses the already-known game PID immediately.
+    // A new/ended game process invalidates the long-lived identity cache.
     gamePidCacheAt = 0;
   });
-  if (context.platform === "win32" && nativeWindowControl) {
-    setCompanionGameFocusPolicy({
-      wasGameForeground: () => {
-        if (launcherOwnedDaocPid !== undefined)
-          return nativeWindowControl.isProcessForeground(launcherOwnedDaocPid);
-        return nativeWindowControl.isAnyProcessForeground(gamePidCache);
-      },
-      restoreGameFocus: () => {
-        const pid = launcherOwnedDaocPid ?? gamePidCache[0];
-        if (pid !== undefined) void focusGameProcessWhenReady(pid);
-      },
-    });
-  } else {
-    setCompanionGameFocusPolicy(undefined);
-  }
-  stopCompanionFocusMonitor?.();
-  const monitor = startCompanionFocusMonitor({
-    enabled: () => getBtuiPresentationMode() === "companion",
-    isGameForeground,
-    getVisibleWindowLabels: getVisibleCompanionWindowLabels,
-    hideWindows: hideCompanionWindowsForFocus,
-    restoreWindows: restoreCompanionWindowsForFocus,
-    logger: console,
-  });
-  stopCompanionFocusMonitor = () => {
-    monitor.stop();
+  stopCompanionLifecycleListener = () => {
     stopGamePidCacheListener();
+    stopCompanionGameLifecycleListener();
   };
+
+  const stopCompanionGameLifecycleListener = onGameActivityChanged(
+    (activity) => {
+      if (activity !== "stopped" || getBtuiPresentationMode() !== "companion")
+        return;
+
+      // Capture the visible labels before destroying the native surfaces. The
+      // next authoritative in-world transition recreates only this snapshot.
+      const labels = getVisibleCompanionWindowLabels();
+      sendRuntimeEvent("companion-game-session-ended", { labels }, "launcher");
+      void closeCompanionWindowsForGameExit(labels).catch((error) =>
+        console.warn(
+          "[BTUI] failed to close companion windows after game exit",
+          error,
+        ),
+      );
+    },
+  );
 }
 
 async function migrateLegacyConfig(): Promise<void> {
@@ -1872,7 +1853,7 @@ function stopPlayerPositionReader(): void {
 
 let tray: Tray | undefined;
 let stopGameActivityMonitor: (() => void) | undefined;
-let stopCompanionFocusMonitor: (() => void) | undefined;
+let stopCompanionLifecycleListener: (() => void) | undefined;
 let stopLauncherVisibilityListener: (() => void) | undefined;
 let stopDiscordActivityListener: (() => void) | undefined;
 let stopRendererGameActivityListener: (() => void) | undefined;
@@ -1938,9 +1919,6 @@ void app
     );
     stopRendererGameActivityListener = onGameActivityChanged((activity) => {
       sendRuntimeEvent("game-activity", activity, "launcher");
-      setCompanionWindowsAlwaysOnTop(
-        activity === "running" && getBtuiPresentationMode() === "companion",
-      );
     });
     stopDiscordActivityListener = onGameActivityChanged((activity) => {
       if (activity === "running") void discordPresence.setPlaying();
@@ -1977,7 +1955,7 @@ void app
 app.on("before-quit", (event) => {
   appQuitRequested = true;
   stopGameActivityMonitor?.();
-  stopCompanionFocusMonitor?.();
+  stopCompanionLifecycleListener?.();
   stopLinuxRuntimePatchListener?.();
   stopLauncherVisibilityListener?.();
   stopDiscordActivityListener?.();
