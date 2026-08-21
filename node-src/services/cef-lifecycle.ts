@@ -5,6 +5,7 @@ import {
   chmod,
   copyFile,
   mkdir,
+  readdir,
   readFile,
   rename,
   rm,
@@ -57,6 +58,10 @@ interface CefRuntimeReceipt {
 
 function runtimeDirectoryName(manifest: CefRuntimeManifest): string {
   return `${manifest.version}-${manifest.sha256.slice(0, 12).toLowerCase()}`;
+}
+
+function isRuntimeCacheDirectory(name: string): boolean {
+  return /^[\w.-]+-[a-f\d]{12}(?:-[a-f\d-]{36})?$/i.test(name);
 }
 
 function redactCefDiagnostic(value: string): string {
@@ -156,6 +161,8 @@ export interface CefRuntimeInstallerDependencies {
 }
 
 const CEF_FILE_OPERATION_RETRY_DELAYS_MS = [100, 250, 500, 1_000] as const;
+const CEF_HOST_EXIT_POLL_ATTEMPTS = 20;
+const CEF_HOST_EXIT_POLL_DELAY_MS = 50;
 
 function isTransientFileAccessError(error: unknown): boolean {
   if (error === null || typeof error !== "object" || !("code" in error))
@@ -452,18 +459,12 @@ export class CefRuntimeInstaller {
     const runtime = path.join(this.cacheRoot, runtimeId);
     if (await this.runtimeMatchesManifest(runtime, manifest)) {
       this.logger?.info(
-        "[CEF installer] activating valid cached manifest version",
+        "[CEF installer] found valid cached manifest version awaiting activation",
         {
           version: manifest.version,
           runtime,
         },
       );
-      await this.activate(runtimeId);
-      this.onProgress?.({
-        phase: "ready",
-        percent: 100,
-        version: manifest.version,
-      });
       return runtime;
     }
     this.logger?.warn(
@@ -494,7 +495,9 @@ export class CefRuntimeInstaller {
       await this.writeRuntimeReceipt(staging, manifest);
       // A stale CEF host or antivirus scanner can keep an invalid cached
       // executable locked on Windows. Prefer the stable hash-based directory,
-      // but never make a successful update depend on deleting that old cache.
+      // but never make a successful update depend on deleting that invalid
+      // cache. The previous working runtime is cleaned up only after the new
+      // host has started successfully in cleanupOutdated().
       let installedRuntimeId = runtimeId;
       let installedRuntime = runtime;
       try {
@@ -523,16 +526,118 @@ export class CefRuntimeInstaller {
           ),
         );
       }
-      await this.activate(installedRuntimeId);
-      this.onProgress?.({
-        phase: "ready",
-        percent: 100,
-        version: manifest.version,
-      });
       return installedRuntime;
     } finally {
       await rm(archive, { force: true });
       await rm(staging, { recursive: true, force: true });
+    }
+  }
+
+  /**
+   * Make a prepared runtime the persistent active runtime only after its host
+   * has started successfully. Keeping this separate from install() preserves
+   * the previous active marker if CEF fails during startup.
+   */
+  async confirmRuntime(runtime: string): Promise<void> {
+    const cacheRoot = path.resolve(this.cacheRoot);
+    const resolvedRuntime = path.resolve(runtime);
+    if (path.dirname(resolvedRuntime) !== cacheRoot) {
+      this.logger?.debug(
+        "[CEF installer] skipping activation for non-cache runtime",
+        { runtime },
+      );
+      return;
+    }
+
+    const runtimeId = path.basename(resolvedRuntime);
+    if (!isRuntimeCacheDirectory(runtimeId))
+      throw new Error(`CEF runtime directory name is invalid: ${runtimeId}`);
+    if (!(await isValidCefRuntime(resolvedRuntime, this.target)))
+      throw new Error("Cannot activate an incomplete CEF runtime.");
+    const receipt = await this.readRuntimeReceipt(resolvedRuntime);
+    if (
+      !receipt ||
+      receipt.target !== this.target ||
+      receipt.protocolVersion !== BTUI_CEF_PROTOCOL_VERSION ||
+      receipt.registryVersion !== BTUI_CEF_REGISTRY_VERSION
+    )
+      throw new Error("Cannot activate a CEF runtime with an invalid receipt.");
+
+    await this.activate(runtimeId);
+    this.logger?.info("[CEF installer] activated confirmed runtime", {
+      runtime: resolvedRuntime,
+    });
+    this.onProgress?.({
+      phase: "ready",
+      percent: 100,
+      version: receipt.version ?? runtimeId,
+    });
+  }
+
+  /**
+   * Remove old runtime generations after the selected runtime has been
+   * confirmed as active and usable by CefLifecycle. Cleanup is deliberately
+   * best-effort: a running process or antivirus scanner may still hold an old
+   * directory, and preserving that directory is safer than interrupting the
+   * working runtime.
+   */
+  async cleanupOutdated(keepRuntime: string): Promise<void> {
+    const cacheRoot = path.resolve(this.cacheRoot);
+    const keep = path.resolve(keepRuntime);
+    if (path.dirname(keep) !== cacheRoot) {
+      this.logger?.debug(
+        "[CEF installer] skipping runtime cleanup for non-cache runtime",
+        { runtime: keepRuntime, cacheRoot: this.cacheRoot },
+      );
+      return;
+    }
+
+    const active = await this.activeRuntime();
+    if (!active || path.resolve(active) !== keep) {
+      this.logger?.warn(
+        "[CEF installer] skipped outdated runtime cleanup; active runtime changed or is invalid",
+        { requestedRuntime: keepRuntime, activeRuntime: active ?? "none" },
+      );
+      return;
+    }
+
+    let entries;
+    try {
+      entries = await readdir(this.cacheRoot, { withFileTypes: true });
+    } catch (error) {
+      this.logger?.warn(
+        "[CEF installer] could not scan the CEF runtime cache for cleanup",
+        { cacheRoot: this.cacheRoot, error },
+      );
+      return;
+    }
+
+    for (const entry of entries) {
+      if (
+        !entry.isDirectory() ||
+        !isRuntimeCacheDirectory(entry.name) ||
+        entry.name === path.basename(keep)
+      )
+        continue;
+
+      const runtime = path.join(this.cacheRoot, entry.name);
+      try {
+        await retryFileOperation(() =>
+          (this.dependencies.removePath ?? rm)(runtime, {
+            recursive: true,
+            force: true,
+          }),
+        );
+        this.logger?.info("[CEF installer] removed outdated runtime", {
+          runtime,
+          activeRuntime: keepRuntime,
+        });
+      } catch (error) {
+        this.logger?.warn(
+          "[CEF installer] could not remove outdated runtime; preserving it",
+          { runtime, activeRuntime: keepRuntime, error },
+        );
+      }
     }
   }
 
@@ -740,6 +845,8 @@ export class CefLifecycle {
     this.options.logger?.info(
       "[CEF lifecycle] authenticated and surfaces hidden",
     );
+    await this.options.installer.confirmRuntime(this.runtime);
+    await this.options.installer.cleanupOutdated(this.runtime);
     this.injecting = false;
     this.bridgeReady = false;
     void this.watchForBridge(this.controller.signal).catch((error) =>
@@ -932,6 +1039,7 @@ export class CefLifecycle {
       for (const host of await this.hostProcesses(this.runtime)) {
         await this.options.terminate(host.pid).catch(() => undefined);
       }
+      await this.waitForHostsToExit(this.runtime);
     }
     if (this.session?.ephemeral)
       await rm(this.session.nativeRoot, { recursive: true, force: true }).catch(
@@ -942,6 +1050,22 @@ export class CefLifecycle {
           ),
       );
     this.session = undefined;
+  }
+
+  private async waitForHostsToExit(runtime: string): Promise<void> {
+    for (let attempt = 0; attempt < CEF_HOST_EXIT_POLL_ATTEMPTS; attempt++) {
+      if ((await this.hostProcesses(runtime)).length === 0) return;
+      await new Promise<void>((resolve) =>
+        setTimeout(resolve, CEF_HOST_EXIT_POLL_DELAY_MS),
+      );
+    }
+
+    const remaining = await this.hostProcesses(runtime);
+    if (remaining.length > 0)
+      this.options.logger?.warn(
+        "[CEF lifecycle] host processes did not exit after shutdown",
+        { runtime, pids: remaining.map((host) => host.pid) },
+      );
   }
 
   private async ensureHost(signal: AbortSignal): Promise<void> {

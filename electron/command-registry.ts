@@ -11,28 +11,87 @@ type NativeFailure = NodeJS.ErrnoException & {
   syscall?: string;
 };
 
-function failureDetails(error: unknown): string {
-  if (!(error instanceof Error)) return String(error);
+function failureChain(error: unknown): unknown[] {
+  const chain: unknown[] = [];
+  const seen = new Set<unknown>();
+  let current = error;
+  while (current && !seen.has(current)) {
+    seen.add(current);
+    chain.push(current);
+    current =
+      current instanceof Error
+        ? (current as Error & { cause?: unknown }).cause
+        : undefined;
+  }
+  return chain;
+}
 
-  const failure = error as NativeFailure;
-  const details = [error.message || error.name];
-  if (failure.code && !error.message.includes(failure.code))
-    details.push(`code=${failure.code}`);
-  if (failure.syscall && !error.message.includes(failure.syscall))
-    details.push(`syscall=${failure.syscall}`);
-  if (failure.path && !error.message.includes(failure.path))
-    details.push(`path=${failure.path}`);
-  if (failure.dest && !error.message.includes(failure.dest))
-    details.push(`destination=${failure.dest}`);
+function failureDetails(error: unknown): string {
+  const chain = failureChain(error);
+  if (chain.length === 0) return String(error);
+
+  const details: string[] = [];
+  for (const current of chain) {
+    if (!(current instanceof Error)) {
+      const message = String(current);
+      if (!details.some((detail) => detail.includes(message)))
+        details.push(message);
+      continue;
+    }
+    const failure = current as NativeFailure;
+    const message = current.message || current.name;
+    if (message && !details.some((detail) => detail.includes(message)))
+      details.push(message);
+    const fields: Array<[string, unknown]> = [
+      ["code", failure.code],
+      ["syscall", failure.syscall],
+      ["path", failure.path],
+      ["destination", failure.dest],
+    ];
+    for (const [label, value] of fields) {
+      if (value !== undefined && value !== null) {
+        const detail = `${label}=${String(value)}`;
+        if (!details.some((item) => item.includes(detail)))
+          details.push(detail);
+      }
+    }
+  }
   return details.join("; ");
+}
+
+function failureCode(error: unknown): string {
+  for (const current of failureChain(error)) {
+    if (current && typeof current === "object" && "code" in current) {
+      const code = String(
+        (current as { code?: unknown }).code ?? "",
+      ).toUpperCase();
+      if (code) return code;
+    }
+    if (current instanceof Error) {
+      const match = current.message.match(
+        /\b(EACCES|EPERM|EBUSY|ENOSPC|ENOENT|EBADMSG|EINVAL)\b/i,
+      );
+      if (match) return match[1].toUpperCase();
+    }
+  }
+  return "";
 }
 
 function failureGuidance(command: string, error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  const code =
-    error && typeof error === "object" && "code" in error
-      ? String((error as { code?: unknown }).code ?? "")
-      : (message.match(/\b(EACCES|EPERM)\b/i)?.[1]?.toUpperCase() ?? "");
+  const code = failureCode(error);
+
+  if (command === "prepare_cef_runtime") {
+    if (code === "EPERM" || code === "EACCES")
+      return " Windows blocked a runtime file. Close DAoC and any leftover Blackthorn/CEF processes, then check antivirus, Controlled Folder Access, and permissions for %LOCALAPPDATA%\\Blackthorn\\btui-cef.";
+    if (code === "EBUSY")
+      return " A runtime file is locked. Close DAoC and any leftover Blackthorn/CEF processes, then retry.";
+    if (code === "ENOSPC")
+      return " The runtime could not be extracted because the drive is out of space. Free disk space and retry.";
+    if (code === "EBADMSG" || code === "EINVAL" || /ZIP archive/i.test(message))
+      return " The in-game UI runtime archive could not be installed. Retry the download; if it continues, clear %LOCALAPPDATA%\\Blackthorn\\btui-cef and try again.";
+  }
+
   if (code !== "EPERM" && code !== "EACCES") return "";
 
   switch (command) {
@@ -79,7 +138,7 @@ export async function invokeCommand(
   } catch (error) {
     const detail = failureDetails(error);
     const guidance = failureGuidance(name, error);
-    console.error(`[IPC] Native command failed: ${name}`, error);
+    console.error(`[IPC] Native command failed: ${name}: ${detail}`, error);
     throw new Error(
       `Native command "${name}" failed: ${detail}.${guidance}`,
       error instanceof Error ? { cause: error } : undefined,

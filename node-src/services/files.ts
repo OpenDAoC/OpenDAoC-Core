@@ -6,6 +6,33 @@ import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { Open } from "unzipper";
 
+type FileSystemFailure = Error & {
+  code?: unknown;
+  syscall?: unknown;
+  path?: unknown;
+  dest?: unknown;
+};
+
+function fileSystemErrorDetails(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+
+  const failure = error as FileSystemFailure;
+  const details = [error.message || error.name];
+  const fields: Array<[string, unknown]> = [
+    ["code", failure.code],
+    ["syscall", failure.syscall],
+    ["path", failure.path],
+    ["destination", failure.dest],
+  ];
+  for (const [label, value] of fields) {
+    if (value !== undefined && value !== null) {
+      const detail = `${label}=${String(value)}`;
+      if (!details.some((item) => item.includes(detail))) details.push(detail);
+    }
+  }
+  return details.join("; ");
+}
+
 /** SHA-256 utility for updater/runtime integrity. The legacy Rust hash_text command used BLAKE3. */
 export function sha256Text(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
@@ -120,7 +147,10 @@ export async function extractZipSecurely(
   try {
     directory = await Open.file(archive);
   } catch (error) {
-    throw new Error("Failed to inspect ZIP archive.", { cause: error });
+    throw new Error(
+      `Failed to inspect ZIP archive '${archive}': ${fileSystemErrorDetails(error)}`,
+      { cause: error },
+    );
   }
   const normalizedEntries = directory.files.map((entry) => ({
     entry,
@@ -136,22 +166,32 @@ export async function extractZipSecurely(
   const selectedEntries = filterEntry
     ? normalizedEntries.filter(({ path: entry }) => filterEntry(entry))
     : normalizedEntries;
-  await mkdir(destination, { recursive: true });
   try {
+    await mkdir(destination, { recursive: true });
     let completedEntries = 0;
     onProgress?.(completedEntries, selectedEntries.length);
     for (const { entry, path: normalized } of selectedEntries) {
       const target = path.join(destination, ...normalized.split("/"));
-      if (entry.type === "Directory" || normalized.endsWith("/")) {
-        await mkdir(target, { recursive: true });
+      try {
+        if (entry.type === "Directory" || normalized.endsWith("/")) {
+          await mkdir(target, { recursive: true });
+          onProgress?.(++completedEntries, selectedEntries.length);
+          continue;
+        }
+        await mkdir(path.dirname(target), { recursive: true });
+        await pipeline(entry.stream(), createWriteStream(target));
         onProgress?.(++completedEntries, selectedEntries.length);
-        continue;
+      } catch (error) {
+        throw new Error(
+          `Failed to extract ZIP archive entry '${normalized}' to '${target}': ${fileSystemErrorDetails(error)}`,
+          { cause: error },
+        );
       }
-      await mkdir(path.dirname(target), { recursive: true });
-      await pipeline(entry.stream(), createWriteStream(target));
-      onProgress?.(++completedEntries, selectedEntries.length);
     }
   } catch (error) {
-    throw new Error("Failed to extract ZIP archive.", { cause: error });
+    throw new Error(
+      `Failed to extract ZIP archive into '${destination}': ${fileSystemErrorDetails(error)}`,
+      { cause: error },
+    );
   }
 }

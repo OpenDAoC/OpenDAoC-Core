@@ -61,6 +61,41 @@ test("CEF lifecycle shutdown tolerates a managed host that already exited", asyn
   await assert.doesNotReject(lifecycle.shutdown());
 });
 
+test("CEF lifecycle shutdown terminates orphaned host processes", async () => {
+  const runtime = path.join(os.tmpdir(), "bt-cef-orphan-runtime");
+  let records: ProcessRecord[] = [
+    {
+      pid: 501,
+      name: "btui_cef_host.exe",
+      executable: path.join(runtime, "btui_cef_host.exe"),
+      commandLine: path.join(runtime, "btui_cef_host.exe"),
+    },
+  ];
+  const terminated: number[] = [];
+  const lifecycle = new CefLifecycle({
+    installer: {} as never,
+    processes: {
+      async list() {
+        return records;
+      },
+      async run() {
+        return { stdout: "", stderr: "", exitCode: 0 };
+      },
+    } as never,
+    windows,
+    terminate: async (pid) => {
+      terminated.push(pid);
+      records = records.filter((process) => process.pid !== pid);
+    },
+  });
+  (lifecycle as unknown as { runtime: string }).runtime = runtime;
+
+  await lifecycle.shutdown();
+
+  assert.deepEqual(terminated, [501]);
+  assert.deepEqual(records, []);
+});
+
 const windows = {
   version: 1,
   windows: [
@@ -164,7 +199,7 @@ async function writeRuntimeReceipt(
   );
 }
 
-test("CEF runtime installer downloads, validates and atomically activates cache", async () => {
+test("CEF runtime installer validates before activation and atomically activates on confirmation", async () => {
   const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-"));
   let downloads = 0;
   const installer = new CefRuntimeInstaller(
@@ -185,6 +220,10 @@ test("CEF runtime installer downloads, validates and atomically activates cache"
   );
   const runtime = await installer.ensure();
   assert.equal(await isValidCefRuntime(runtime), true);
+  await assert.rejects(readFile(path.join(cache, "active-version.txt")), {
+    code: "ENOENT",
+  });
+  await installer.confirmRuntime(runtime);
   assert.equal(
     await readFile(path.join(cache, "active-version.txt"), "utf8"),
     `1.2.3-${"a".repeat(12)}`,
@@ -194,6 +233,91 @@ test("CEF runtime installer downloads, validates and atomically activates cache"
   assert.equal(
     (await stat(path.join(runtime, "btui_cef_host.exe"))).isFile(),
     true,
+  );
+});
+
+test("CEF runtime installer removes old generations only after cleanup is requested", async () => {
+  const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-cleanup-"));
+  const oldRuntime = path.join(cache, `0.9.0-${"b".repeat(12)}`);
+  await writeRuntime(oldRuntime);
+  await writeRuntimeReceipt(oldRuntime, {
+    ...runtimeManifest,
+    version: "0.9.0",
+    sha256: "b".repeat(64),
+  });
+  const installer = new CefRuntimeInstaller(
+    cache,
+    "https://example.test/manifest.json",
+    {
+      async fetchManifest() {
+        return runtimeManifest;
+      },
+      async downloadArchive(_manifest, destination) {
+        await writeFile(destination, "zip");
+      },
+      async extractArchive(_archive, destination) {
+        await writeRuntime(destination);
+      },
+    },
+  );
+
+  const installed = await installer.ensure();
+  assert.equal((await stat(oldRuntime)).isDirectory(), true);
+  await installer.confirmRuntime(installed);
+  await installer.cleanupOutdated(installed);
+  await assert.rejects(stat(oldRuntime), { code: "ENOENT" });
+  assert.equal((await stat(installed)).isDirectory(), true);
+});
+
+test("CEF runtime cleanup preserves an outdated generation that is locked", async () => {
+  const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-cleanup-locked-"));
+  const oldRuntime = path.join(cache, `0.9.0-${"b".repeat(12)}`);
+  await writeRuntime(oldRuntime);
+  await writeRuntimeReceipt(oldRuntime, {
+    ...runtimeManifest,
+    version: "0.9.0",
+    sha256: "b".repeat(64),
+  });
+  const warnings: string[] = [];
+  const installer = new CefRuntimeInstaller(
+    cache,
+    "https://example.test/manifest.json",
+    {
+      async fetchManifest() {
+        return runtimeManifest;
+      },
+      async downloadArchive(_manifest, destination) {
+        await writeFile(destination, "zip");
+      },
+      async extractArchive(_archive, destination) {
+        await writeRuntime(destination);
+      },
+      async removePath(target, options) {
+        if (target === oldRuntime)
+          throw Object.assign(new Error("operation not permitted"), {
+            code: "EPERM",
+          });
+        await rm(target, options);
+      },
+    },
+    {
+      logger: {
+        debug() {},
+        info() {},
+        warn: (message) => warnings.push(message),
+        error() {},
+      },
+    },
+  );
+
+  const installed = await installer.ensure();
+  await installer.confirmRuntime(installed);
+  await installer.cleanupOutdated(installed);
+  assert.equal((await stat(oldRuntime)).isDirectory(), true);
+  assert.ok(
+    warnings.includes(
+      "[CEF installer] could not remove outdated runtime; preserving it",
+    ),
   );
 });
 
@@ -233,6 +357,7 @@ test("CEF runtime installer bypasses an invalid runtime locked by another proces
   assert.match(path.basename(installed), new RegExp(`^${runtimeId}-`));
   assert.notEqual(installed, lockedRuntime);
   assert.equal(await isValidCefRuntime(installed), true);
+  await installer.confirmRuntime(installed);
   assert.equal(
     await readFile(path.join(cache, "active-version.txt"), "utf8"),
     path.basename(installed),

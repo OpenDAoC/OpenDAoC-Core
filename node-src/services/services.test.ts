@@ -794,6 +794,34 @@ test("ZIP extraction normalizes Windows separators on Linux", async () => {
   );
 });
 
+test("ZIP extraction reports the failing entry and destination", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-zip-error-"));
+  const archive = path.join(directory, "windows-paths.zip");
+  const destination = path.join(directory, "extracted");
+  await writeFile(
+    archive,
+    Buffer.from(
+      "UEsDBBQAAAAIAI+N/lyMMSsjBgAAAAQAAAAvAAAARWxlY3Ryb25pYyBBcnRzXERhcmsgQWdlIG9mIENhbWVsb3RcY2FtZWxvdC5leGVLT8xNBQBQSwECFAAUAAAACACPjf5cjDErIwYAAAAEAAAALwAAAAAAAAAAAAAAAAAAAAAARWxlY3Ryb25pYyBBcnRzXERhcmsgQWdlIG9mIENhbWVsb3RcY2FtZWxvdC5leGVQSwUGAAAAAAEAAQBdAAAAUwAAAAAA",
+      "base64",
+    ),
+  );
+  await mkdir(destination, { recursive: true });
+  await writeFile(path.join(destination, "Electronic Arts"), "x");
+
+  await assert.rejects(
+    extractZipSecurely(archive, destination),
+    (error: unknown) => {
+      assert(error instanceof Error);
+      assert.match(
+        error.message,
+        /Failed to extract ZIP archive entry 'Electronic Arts\/Dark Age of Camelot\/camelot\.exe'/,
+      );
+      assert.match(error.message, /extracted/);
+      return true;
+    },
+  );
+});
+
 test("integration context exposes shell-neutral handlers", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "bt-context-"));
   const processes = {

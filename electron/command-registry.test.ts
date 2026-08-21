@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { invokeCommand, registerCommand } from "./command-registry.ts";
+
+test("native command errors expose filesystem details and CEF guidance", async () => {
+  const unregister = registerCommand("prepare_cef_runtime", async () => {
+    const error = Object.assign(
+      new Error(
+        "Failed to extract ZIP archive entry 'bin/btui_cef_host.exe' to 'C:\\Users\\player\\AppData\\Local\\Blackthorn\\btui-cef\\installing\\bin\\btui_cef_host.exe'",
+      ),
+      {
+        code: "EPERM",
+        path: "C:\\Users\\player\\AppData\\Local\\Blackthorn\\btui-cef\\installing\\bin\\btui_cef_host.exe",
+      },
+    );
+    throw new Error("Preparing the in-game UI runtime failed", {
+      cause: error,
+    });
+  });
+
+  try {
+    await assert.rejects(
+      invokeCommand("prepare_cef_runtime", {}, 1),
+      (error: unknown) => {
+        assert(error instanceof Error);
+        assert.match(error.message, /EPERM/);
+        assert.match(error.message, /btui_cef_host\.exe/);
+        assert.match(error.message, /Windows blocked a runtime file/);
+        return true;
+      },
+    );
+  } finally {
+    unregister();
+  }
+});

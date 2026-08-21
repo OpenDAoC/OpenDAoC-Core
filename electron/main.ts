@@ -589,17 +589,18 @@ async function registerServiceCommands(): Promise<void> {
     },
   });
   let cefRecovery: Promise<void> | undefined;
+  let cefShutdown: Promise<void> | undefined;
   const recoverCefForRunningGame = (): Promise<void> => {
     if (!cefActive() || !handlers.getToken()) return Promise.resolve();
     if (cefRecovery) return cefRecovery;
 
-    cefRecovery = handlers
-      .getCefLifecycleStatus()
-      .then((status) =>
-        status.running
-          ? undefined
-          : handlers.startCefLifecycle(handlers.getToken()),
-      )
+    const shutdown = cefShutdown;
+    cefRecovery = (shutdown ?? Promise.resolve())
+      .then(() => handlers.getCefLifecycleStatus())
+      .then((status) => {
+        if (status.running || getGameActivity() !== "running") return;
+        return handlers.startCefLifecycle(handlers.getToken());
+      })
       .then((status) => {
         if (status)
           console.info("[CEF] lifecycle recovered for running game", status);
@@ -615,8 +616,31 @@ async function registerServiceCommands(): Promise<void> {
       });
     return cefRecovery;
   };
+  const shutdownCefForStoppedGame = (): Promise<void> => {
+    if (!cefLifecycle) return Promise.resolve();
+    if (cefShutdown) return cefShutdown;
+
+    const recovery = cefRecovery;
+    cefShutdown = (recovery ?? Promise.resolve())
+      .then(() => {
+        if (getGameActivity() !== "stopped") return;
+        return handlers.shutdownCefLifecycle();
+      })
+      .then(() => {
+        if (getGameActivity() === "stopped")
+          console.info("[CEF] lifecycle stopped after game exit");
+      })
+      .catch((error) => {
+        console.warn("[CEF] failed to stop lifecycle after game exit", error);
+      })
+      .finally(() => {
+        cefShutdown = undefined;
+      });
+    return cefShutdown;
+  };
   stopCefRecoveryListener = onGameActivityChanged((activity) => {
     if (activity === "running") void recoverCefForRunningGame();
+    if (activity === "stopped") void shutdownCefForStoppedGame();
   });
   const nativeApi: Win32Api | undefined =
     context.platform === "win32" ? createKoffiWin32Api() : undefined;
