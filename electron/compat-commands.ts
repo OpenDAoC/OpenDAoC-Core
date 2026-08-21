@@ -1069,6 +1069,20 @@ export function registerCompatibilityCommands(): void {
       false,
     ),
   );
+  // A companion surface is a real window on the desktop, and a real window can
+  // only be seen through natively: CSS opacity blends the page against the
+  // window's own opaque plate, which reads as the window turning black. In game
+  // the surface is transparent to begin with, so there this is not needed.
+  //
+  // The result says whether the platform actually applied it — setOpacity does
+  // nothing on Linux — so the renderer can fall back to blending in CSS rather
+  // than dropping the setting on the floor.
+  registerCommand("set_current_window_opacity", (args, context) => {
+    const requested = Math.max(0, Math.min(1, finiteArg(args, "opacity")));
+    const window = senderWindow(context.senderId);
+    window.setOpacity(requested);
+    return Math.abs(window.getOpacity() - requested) < 0.001;
+  });
   // In game the bridge centres a surface on the D3D9 viewport it measures. A
   // companion BTUI window is a real window on a real desktop, so here the
   // display it is sitting on is the thing to centre it against.

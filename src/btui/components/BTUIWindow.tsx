@@ -28,6 +28,7 @@ import { supportsWindowsOverlayFocus } from "../../platform";
 import {
   hideCurrentBTUIWindow,
   setCurrentBTUIWindowAnchor,
+  setCurrentCompanionWindowOpacity,
   subscribeBTUIWindowAction,
 } from "../runtime/windowControl";
 import {
@@ -480,6 +481,11 @@ export default function BTUIWindow({
     fadesWhileMoving && isPlayerMoving
       ? clampMovingOpacity(movingOpacity.opacity)
       : windowOpacity;
+  // Companion windows are faded by the window manager rather than in CSS, which
+  // is the only way a desktop window is seen through. Assumed to work until the
+  // host says otherwise, so the two never both apply and dim the window twice.
+  const [nativeOpacityApplied, setNativeOpacityApplied] =
+    useState(isCompanionWindow);
   const [savedWindowAnchors, updateWindowAnchors] = useWindowSettings(
     "windowAnchors",
     EMPTY_WINDOW_ANCHORS,
@@ -1429,6 +1435,20 @@ export default function BTUIWindow({
   // Nothing is drawn, so nothing should answer the mouse: a window faded out
   // entirely must not hover, drag or click where the player cannot see it.
   const isFullyFaded = effectiveOpacity <= 0;
+  useEffect(() => {
+    if (!isCompanionWindow) return;
+
+    let cancelled = false;
+    void setCurrentCompanionWindowOpacity(effectiveOpacity).then((applied) => {
+      if (!cancelled) setNativeOpacityApplied(applied);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveOpacity, isCompanionWindow]);
+  // Whichever of the two actually fades this window; never both.
+  const cssOpacity =
+    isCompanionWindow && nativeOpacityApplied ? undefined : effectiveOpacity;
   // A scale(1) transform still forces Chromium to composite the entire BTUI
   // page as a transformed layer. That makes scrolling inside every window
   // look less direct in CEF OSR. Keep the transform only when it changes the
@@ -1487,10 +1507,13 @@ export default function BTUIWindow({
           transform: hasScaleTransform ? `scale(${windowScale})` : undefined,
           transformOrigin: hasScaleTransform ? "top left" : undefined,
           willChange: isResizing && hasScaleTransform ? "transform" : undefined,
-          opacity: effectiveOpacity,
+          opacity: cssOpacity,
           // Only where opacity actually changes on its own: everywhere else a
           // transition would also catch the window being shown or hidden.
-          transition: fadesWhileMoving ? "opacity 150ms linear" : undefined,
+          transition:
+            fadesWhileMoving && cssOpacity != null
+              ? "opacity 150ms linear"
+              : undefined,
           pointerEvents: isFullyFaded ? "none" : undefined,
           overflow: "hidden",
         }}
