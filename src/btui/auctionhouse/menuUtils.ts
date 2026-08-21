@@ -76,7 +76,12 @@ function addShieldTypesToMenu(menus: Menu[]): void {
   const weaponsMenu = menus.find((m) => m.name === "Weapons");
   const shieldMenu = weaponsMenu?.children?.find((c) => c.name === "Shield");
   if (shieldMenu?.children) {
-    shieldMenu.children.push(...SHIELD_TYPES);
+    shieldMenu.children.push(
+      ...SHIELD_TYPES.map((shield) => ({
+        ...shield,
+        key: `${shieldMenu.key}.${shield.name}`,
+      })),
+    );
   }
 }
 
