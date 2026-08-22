@@ -17,7 +17,6 @@ namespace DOL.GS
         private const int LORD_KILL_CONTRIBUTION = 100;
         private const int DIE_TO_PLAYER_CONTRIBUTION = 15;
         private const int WALL_REPAIR_CONTRIBUTION = 5;
-        private const int KEEP_SUPPLY_CONTRIBUTION = 5;
 
         private static long AWARD_INTERVAL = Properties.FRONTIER_PARTICIPATION_AWARD_INTERVAL * 60000;
 
@@ -183,11 +182,6 @@ namespace DOL.GS
                     awardAmount = CalculateAwardFromParticipation(killer, partType);
                     effortResult = killer.AddEffortAndGetTotal(awardAmount);
                     break;
-                case eParticipationType.KeepSupply:
-                    activeParticipant = killer;
-                    awardAmount = CalculateAwardFromParticipation(killer, partType);
-                    effortResult = killer.AddEffortAndGetTotal(awardAmount);
-                    break;
             }
             if(activeParticipant == null) return;
 
@@ -279,9 +273,6 @@ namespace DOL.GS
                 case eParticipationType.WallRepair:
                     value = WALL_REPAIR_CONTRIBUTION;
                     break;
-                case eParticipationType.KeepSupply:
-                    value = KEEP_SUPPLY_CONTRIBUTION;
-                    break;
             }
 
             return Math.Max(0, value);
@@ -336,11 +327,26 @@ namespace DOL.GS
             AddPlayerParticipation(repairer.FrontierParticipant, eParticipationType.WallRepair);
         }
 
-        public static void PlayerSuppliesKeep(BTPlayer supplier)
+        public static void PlayerSuppliesKeep(BTPlayer supplier, int depositedAmount)
         {
             if (supplier == null) return;
             if (supplier.CurrentRegionID == 249) return; // Don't count Darkness Falls
-            AddPlayerParticipation(supplier.FrontierParticipant, eParticipationType.KeepSupply);
+            if (depositedAmount <= 0) return;
+
+            int amount = supplier.FrontierParticipant.RecordKeepSupplyDeposit(depositedAmount);
+            if (amount <= 0) return;
+
+            var effortResult = supplier.FrontierParticipant.AddEffortAndGetTotal(amount);
+            if (effortResult.gained > 0)
+            {
+                SendContributionUpdateMessage(supplier.FrontierParticipant, effortResult.gained, effortResult.totalEffort);
+                if (supplier.Settings != null)
+                {
+                    supplier.Settings.TotalEffort = effortResult.totalEffort;
+                    supplier.Settings.LastBountyUpdate = DateTime.UtcNow;
+                    supplier.Settings.Dirty = true;
+                }
+            }
         }
 
         public static void PlayerCapturesSupplyCamp(BTPlayer capturer)

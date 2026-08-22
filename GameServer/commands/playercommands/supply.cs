@@ -168,8 +168,8 @@ namespace DOL.GS.Commands
 			KeepSupplyStorage.AddSupplies(keep, toDeposit);
 
 			// Only award contribution for supplies the player actually brought in.
-			if (player is BTPlayer btPlayer && btPlayer.FrontierParticipant.RecordKeepSupplyDeposit(toDeposit) > 0)
-				FrontierParticipationService.PlayerSuppliesKeep(btPlayer);
+			if (player is BTPlayer btPlayer)
+				FrontierParticipationService.PlayerSuppliesKeep(btPlayer, toDeposit);
 
 			player.Out.SendMessage($"You deposited {toDeposit} supplies to {keep.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
