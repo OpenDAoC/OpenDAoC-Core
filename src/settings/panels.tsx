@@ -432,6 +432,12 @@ function InterfacePanel({ config, onConfigChange }: ConfigPanelProps) {
           />
         }
       />
+      {presentation.mode === "companion" && (
+        <SettingsText tone="danger" bold>
+          Experimental: Companion display currently has known bugs. Use Inside
+          DAoC for the stable experience.
+        </SettingsText>
+      )}
       <SettingRow
         title="Show tips on login"
         description="Display the tips window when you log in and start horse routes."

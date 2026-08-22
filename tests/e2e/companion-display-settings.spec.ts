@@ -13,10 +13,17 @@ test("interface settings expose companion display mode", async ({ page }) => {
 
   const location = page.getByLabel("BTUI location");
   await expect(location).toBeVisible({ timeout: 20_000 });
+  await expect(location).toContainText("Inside DAoC");
+  await expect(
+    page.getByText("Experimental: Companion display currently has known bugs."),
+  ).not.toBeVisible();
+
   await location.click();
   await page.getByRole("option", { name: "Companion display" }).click();
 
-  await expect(page.getByLabel("Companion display")).toBeVisible();
+  await expect(
+    page.getByText("Experimental: Companion display currently has known bugs."),
+  ).toBeVisible();
   await expect(
     page.getByText("Changes apply on the next game launch."),
   ).toBeVisible();
