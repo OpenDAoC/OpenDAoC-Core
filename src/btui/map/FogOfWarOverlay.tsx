@@ -4,6 +4,7 @@ import { MapZone } from "../../models/MapZone";
 import {
   EXPLORATION_POLYGONS_CACHE_CLEARED_EVENT,
   getCachedExplorationPolygons,
+  isPlayerNotReadyResponse,
   loadDiscoveredIds,
   pointInPolygon,
   saveDiscoveredIds,
@@ -410,6 +411,13 @@ const FogOfWarOverlay: React.FC<FogOfWarOverlayProps> = ({
       .then((data) => {
         // Discard if player has already switched to a different zone
         if (currentZoneRef.current !== zoneId) return;
+        // Asked before the player existed. Marking the zone loaded here would
+        // read as "no fog in this zone" and end the asking for good, leaving
+        // the zone unfogged for the rest of the session.
+        if (isPlayerNotReadyResponse(data)) {
+          scheduleFetchRetry(zoneId);
+          return;
+        }
         // Zone has no fog-of-war data - mark as loaded with zero polygons so
         // the overlay is not shown.
         if (!data?.success) {

@@ -13,7 +13,24 @@ export interface ExplorationPolygonsResult {
   success: boolean;
   polygons: ExplorationPolygon[];
   tome?: NamedTomeStatus;
+  isValid?: boolean;
+  error?: string;
 }
+
+/**
+ * The server answers this endpoint before the player it belongs to exists -
+ * a window opened at character select asks, and the login that follows is what
+ * produces the player. That answer carries no zone data and no tome, and is not
+ * the same thing as a zone that genuinely has neither: it means ask again.
+ *
+ * The string is a contract with blackthorn-core, which is why it lives here
+ * rather than at each of the three call sites.
+ */
+const NO_PLAYER_ERROR = "no player found";
+
+export const isPlayerNotReadyResponse = (
+  data?: ExplorationPolygonsResult,
+): boolean => data?.success === false && data.error === NO_PLAYER_ERROR;
 
 const explorationPolygonResponses = new Map<
   number,
@@ -23,6 +40,42 @@ const explorationPolygonRequests = new Map<
   number,
   Promise<ExplorationPolygonsResult>
 >();
+
+type ExplorationPolygonsListener = (
+  zoneId: number,
+  data: ExplorationPolygonsResult,
+) => void;
+
+const explorationPolygonListeners = new Set<ExplorationPolygonsListener>();
+
+/**
+ * Every caller of this endpoint gets the same payload, and most of them read
+ * only the part they came for - the fog overlay wants the polygons, the tome
+ * counter wants `tome`. A response fetched for one of them is still the newest
+ * answer there is for all of them, so it is announced rather than left to the
+ * caller that happened to ask.
+ */
+export function subscribeExplorationPolygons(
+  listener: ExplorationPolygonsListener,
+): () => void {
+  explorationPolygonListeners.add(listener);
+  return () => {
+    explorationPolygonListeners.delete(listener);
+  };
+}
+
+function publishExplorationPolygons(
+  zoneId: number,
+  data: ExplorationPolygonsResult,
+): void {
+  for (const listener of explorationPolygonListeners) {
+    try {
+      listener(zoneId, data);
+    } catch (error) {
+      console.warn("[Map] Exploration polygons listener failed", error);
+    }
+  }
+}
 
 function normalizePlayerName(playerName?: string): string | undefined {
   const normalized = playerName?.trim().toLowerCase();
@@ -94,10 +147,19 @@ export function getCachedExplorationPolygons(
 
   const request = getExplorationPolygons(zoneId)
     .then((data) => {
+      // Not an answer, so nothing downstream should be told it is one. Caching
+      // it would hand the same emptiness to every reader for the next five
+      // seconds, and the cache exists to coalesce reads of a real payload - the
+      // catch below refuses to store failures for the same reason.
+      if (isPlayerNotReadyResponse(data)) {
+        return data;
+      }
+
       explorationPolygonResponses.set(zoneId, {
         expiresAt: Date.now() + EXPLORATION_POLYGONS_CACHE_MS,
         data,
       });
+      publishExplorationPolygons(zoneId, data);
       return data;
     })
     .catch((error) => {

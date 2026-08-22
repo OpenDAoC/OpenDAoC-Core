@@ -53,6 +53,9 @@ import { useWindowSettings } from "../hooks/useWindowSettings";
 import {
   getCachedExplorationPolygons,
   invalidateExplorationPolygonsCache,
+  isPlayerNotReadyResponse,
+  subscribeExplorationPolygons,
+  ExplorationPolygonsResult,
 } from "./exploration";
 import { buildTownClusters, TownCluster } from "./townClustering";
 import { BTWindowShell, BTTooltip } from "../design-system";
@@ -99,6 +102,12 @@ const MAP_VIEW_STORAGE_KEY = "btui-map-last-view";
 const LEGACY_MAP_OBJECT_STORAGE_KEY = "allmapobjects";
 const BASE_MAP_SIZE = 588;
 const SINGLE_ZONE_TRANSFORM = { x: 0, y: 0, scale: 1 };
+// The server answers "no player found" until the login it is waiting on
+// completes, so a read that lands early is retried rather than believed. The
+// attempts are bounded: giving up leaves the count to the next read of the
+// endpoint, which is a far more likely rescue than a fourth timer.
+const TOME_NOT_READY_RETRY_MS = 1500;
+const TOME_NOT_READY_RETRIES = 3;
 const FRONTIERS_OVERVIEW_TRANSFORM = { x: -413, y: 262, scale: 0.176 };
 
 const readPersistedMapView = (): PersistedMapView => {
@@ -161,6 +170,41 @@ const normalizeSharedLocationPayload = (
     x,
     y,
     z: Number.isFinite(z) ? z : undefined,
+  };
+};
+
+const deriveNamedTomeProgress = (
+  zoneId: number,
+  response: ExplorationPolygonsResult | undefined,
+) => {
+  const polygons = response?.polygons ?? [];
+  const fallbackCurrent = polygons.reduce(
+    (sum, polygon) =>
+      sum + (polygon.tooltip?.monsters?.namedDiscoveredCount ?? 0),
+    0,
+  );
+  const fallbackMax = polygons.reduce(
+    (sum, polygon) => sum + (polygon.tooltip?.monsters?.namedCount ?? 0),
+    0,
+  );
+  const missingPolygonIds = polygons
+    .filter((polygon) =>
+      (polygon.progress?.missing ?? []).some(
+        (missing) => missing.type === "Named",
+      ),
+    )
+    .map((polygon) => polygon.npcId);
+  const tome = response?.tome;
+
+  return {
+    current: tome?.current ?? fallbackCurrent,
+    max: tome?.max ?? fallbackMax,
+    missingPolygonIds,
+    loading: false,
+    loadedZoneId: zoneId,
+    status: tome?.status,
+    tomeName: tome?.tomeName,
+    redeemer: tome?.redeemer ?? null,
   };
 };
 
@@ -462,56 +506,97 @@ function Map() {
     void handleShowMissingExploration();
   }, [currentMap?.ZoneID]);
 
+  // The zone whose tome the panel is currently showing. Reads are in flight
+  // across zone changes now that arriving in a zone starts several, and a
+  // response for the zone the player just left must not land on top of the one
+  // they are in.
+  const tomeZoneRef = useRef<number | undefined>(undefined);
+
+  const tomeRetryRef = useRef<{
+    zoneId?: number;
+    attempts: number;
+    timeout?: number;
+  }>({ attempts: 0 });
+
+  const clearTomeRetry = () => {
+    if (tomeRetryRef.current.timeout != null) {
+      window.clearTimeout(tomeRetryRef.current.timeout);
+    }
+    tomeRetryRef.current = { attempts: 0 };
+  };
+
+  const scheduleTomeRetry = (zoneId: number, highlight?: boolean) => {
+    if (tomeRetryRef.current.zoneId !== zoneId) {
+      clearTomeRetry();
+      tomeRetryRef.current.zoneId = zoneId;
+    }
+
+    if (tomeRetryRef.current.attempts >= TOME_NOT_READY_RETRIES) {
+      // Out of attempts. Stop claiming to be loading, and leave the count to
+      // whatever reads the endpoint next - the player arriving, a zone change,
+      // or another window's fetch arriving through the subscription below.
+      setNamedTomeProgress((prev) => ({ ...prev, loading: false }));
+      return;
+    }
+
+    tomeRetryRef.current.attempts += 1;
+    tomeRetryRef.current.timeout = window.setTimeout(() => {
+      if (tomeZoneRef.current !== zoneId) return;
+      void loadNamedTomeProgress(zoneId, {
+        highlight,
+        silent: true,
+        force: true,
+      });
+    }, TOME_NOT_READY_RETRY_MS);
+  };
+
   const loadNamedTomeProgress = async (
     zoneId: number,
-    options?: { highlight?: boolean; silent?: boolean },
+    options?: { highlight?: boolean; silent?: boolean; force?: boolean },
   ) => {
+    const isStale = () =>
+      tomeZoneRef.current !== undefined && tomeZoneRef.current !== zoneId;
+
     if (!options?.silent) {
       setNamedTomeProgress((prev) => ({ ...prev, loading: true }));
     }
     try {
-      const response = await getCachedExplorationPolygons(zoneId);
-      const polygons = response?.polygons ?? [];
-      const fallbackCurrent = polygons.reduce(
-        (sum, polygon) =>
-          sum + (polygon.tooltip?.monsters?.namedDiscoveredCount ?? 0),
-        0,
-      );
-      const fallbackMax = polygons.reduce(
-        (sum, polygon) => sum + (polygon.tooltip?.monsters?.namedCount ?? 0),
-        0,
-      );
-      const missingPolygonIds = polygons
-        .filter((polygon) =>
-          (polygon.progress?.missing ?? []).some(
-            (missing) => missing.type === "Named",
-          ),
-        )
-        .map((polygon) => polygon.npcId);
-      const tome = response?.tome;
+      const response = await getCachedExplorationPolygons(zoneId, {
+        force: options?.force,
+      });
 
-      const nextProgress = {
-        current: tome?.current ?? fallbackCurrent,
-        max: tome?.max ?? fallbackMax,
-        missingPolygonIds,
-        loading: false,
-        loadedZoneId: zoneId,
-        status: tome?.status,
-        tomeName: tome?.tomeName,
-        redeemer: tome?.redeemer ?? null,
-      };
+      // The server has no player to answer for yet. Deriving from this would
+      // put 0/0 on screen, which the panel renders as "Named -" - the zone
+      // saying it has no tome at all, which is not what was asked or answered.
+      if (isPlayerNotReadyResponse(response)) {
+        if (!isStale()) {
+          setNamedTomeProgress((prev) => ({ ...prev, loading: true }));
+          scheduleTomeRetry(zoneId, options?.highlight);
+        }
+        return null;
+      }
+
+      const nextProgress = deriveNamedTomeProgress(zoneId, response);
+
+      if (isStale()) {
+        return nextProgress;
+      }
 
       setNamedTomeProgress(nextProgress);
 
       if (options?.highlight) {
         setHighlightedNamedPolygonIds(
-          tome?.status === "ready" ? [] : missingPolygonIds,
+          nextProgress.status === "ready" ? [] : nextProgress.missingPolygonIds,
         );
       }
 
       return nextProgress;
     } catch (error) {
       console.error("[Map] Failed to load named tome progress", error);
+      if (isStale()) {
+        return null;
+      }
+
       setNamedTomeProgress({
         current: 0,
         max: 0,
@@ -526,9 +611,25 @@ function Map() {
     }
   };
 
+  // The tome count is pulled, not pushed the way the explore percentage beside
+  // it is. The character is part of what triggers the pull because logging in
+  // doesn't change the zone id - the map is usually already showing the zone
+  // the player appears in - so the zone id alone would never ask again for the
+  // one read that matters.
+  const activeCharacterName = playerInfo?.isValid ? playerInfo.name : undefined;
+  const tomeCharacterRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     setHighlightedNamedPolygonIds([]);
-    if (!currentMap || currentMap.ZoneName === "Overview") {
+    const characterChanged = tomeCharacterRef.current !== activeCharacterName;
+    tomeCharacterRef.current = activeCharacterName;
+
+    if (
+      !currentMap ||
+      currentMap.ZoneName === "Overview" ||
+      !activeCharacterName
+    ) {
+      tomeZoneRef.current = undefined;
+      clearTomeRetry();
       setNamedTomeProgress({
         current: 0,
         max: 0,
@@ -538,8 +639,38 @@ function Map() {
       return;
     }
 
-    loadNamedTomeProgress(currentMap.ZoneID);
-  }, [currentMap?.ZoneID]);
+    const zoneId = currentMap.ZoneID;
+    tomeZoneRef.current = zoneId;
+    clearTomeRetry();
+
+    void loadNamedTomeProgress(zoneId, { force: characterChanged });
+
+    return () => {
+      clearTomeRetry();
+    };
+  }, [currentMap?.ZoneID, activeCharacterName]);
+
+  // Whoever fetched it, the freshest exploration payload carries the freshest
+  // tome, so the counter takes it rather than waiting for a read of its own.
+  // This is also how a named kill reaches the counter: the fog overlay already
+  // refetches on the server's RefetchExplorationPolygons push, and a second
+  // listener here would only mean a second request for the same event.
+  const isHighlightingNamed = highlightedNamedPolygonIds.length > 0;
+  useEffect(
+    () =>
+      subscribeExplorationPolygons((zoneId, response) => {
+        if (zoneId !== tomeZoneRef.current) return;
+
+        const progress = deriveNamedTomeProgress(zoneId, response);
+        setNamedTomeProgress(progress);
+        if (isHighlightingNamed) {
+          setHighlightedNamedPolygonIds(
+            progress.status === "ready" ? [] : progress.missingPolygonIds,
+          );
+        }
+      }),
+    [isHighlightingNamed],
+  );
 
   // The server pushes new explore counts when something gets credited - a named
   // kill in a dungeon, an area discovered - but not the entries that dropped off
