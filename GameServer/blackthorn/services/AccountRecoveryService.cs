@@ -254,7 +254,8 @@ LIMIT 1;",
                 codeLabel: "Reset Code",
                 code: code,
                 expiryMinutes: PasswordResetMinutes,
-                closing: "If you did not request this, you can safely ignore this email."));
+                closing: "If you did not request this, you can safely ignore this email.",
+                accountName: account.Name));
 
         if (sent)
         {
@@ -565,7 +566,8 @@ LIMIT 1;",
         string codeLabel,
         string code,
         int expiryMinutes,
-        string closing)
+        string closing,
+        string accountName = null)
     {
         string safeEyebrow = HtmlEncode(eyebrow);
         string safeTitle = HtmlEncode(title);
@@ -574,6 +576,9 @@ LIMIT 1;",
         string safeCode = HtmlEncode(code);
         string safeClosing = HtmlEncode(closing);
         string safeExpiry = HtmlEncode($"This code expires in {expiryMinutes} minutes.");
+        string accountNameHtml = string.IsNullOrWhiteSpace(accountName)
+            ? string.Empty
+            : $@"<div style=""margin-top:18px;font-size:15px;line-height:1.8;color:#e6ddd0;""><span style=""color:#bba076;"">Account name:</span> {HtmlEncode(accountName)}</div>";
 
         return $@"
 <!DOCTYPE html>
@@ -605,6 +610,7 @@ LIMIT 1;",
                     <td style=""padding:32px 28px 28px 28px;text-align:center;"">
                       <div style=""font-size:28px;line-height:1.2;letter-spacing:1px;text-transform:uppercase;color:#f1d29a;"">{safeTitle}</div>
                       <div style=""margin-top:14px;font-size:16px;line-height:1.75;color:#e6ddd0;"">{safeIntro}</div>
+                      {accountNameHtml}
 
                       <div style=""margin-top:28px;padding:12px 18px;border:1px solid #4b3822;background-color:#0f0c11;"">
                         <div style=""font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#bba076;margin-bottom:12px;"">{safeCodeLabel}</div>

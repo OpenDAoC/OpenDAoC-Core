@@ -924,7 +924,7 @@ namespace DOL.GS.Commands
             // Check if we already have a quest
             if (Bot.QuestList.Count > 0)
             {
-                currentQuest = Bot.QuestList.Keys.FirstOrDefault(q => q is PlayerRewardQuestProgress && q.Name != "For a better experience") as PlayerRewardQuestProgress;
+                currentQuest = Bot.QuestList.Keys.FirstOrDefault(q => q is PlayerRewardQuestProgress) as PlayerRewardQuestProgress;
                 if (currentQuest != null)
                 {
                     currentState = BotState.DoingQuest;
@@ -994,7 +994,7 @@ namespace DOL.GS.Commands
                     // Check if we got a quest
                     if (Bot.QuestList.Count > 0)
                     {
-                        currentQuest = Bot.QuestList.Keys.FirstOrDefault(q => q is PlayerRewardQuestProgress && q.Name != "For a better experience") as PlayerRewardQuestProgress;
+                        currentQuest = Bot.QuestList.Keys.FirstOrDefault(q => q is PlayerRewardQuestProgress) as PlayerRewardQuestProgress;
                         if (currentQuest != null)
                         {
                             currentState = BotState.DoingQuest;
@@ -1123,7 +1123,7 @@ namespace DOL.GS.Commands
                 // Filter quests that the bot can accept
                 foreach (var quest in allQuests)
                 {
-                    if (quest != null && quest.Givers.Count > 0 && quest.Name != "For a better experience" && quest.CheckQuestQualification(null, Bot) && quest.Givers[0].CurrentRegionID == Bot.CurrentRegionID && quest.Goals.Count > 0)
+                    if (quest != null && quest.Givers.Count > 0 && quest.CheckQuestQualification(null, Bot) && quest.Givers[0].CurrentRegionID == Bot.CurrentRegionID && quest.Goals.Count > 0)
                     {
                         // Additional checks for bot-specific criteria
                         

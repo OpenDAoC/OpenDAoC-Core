@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc id="new-encounter" version="1" thinkInterval="500">
+<npc visibility="live" id="new-encounter" version="1" thinkInterval="500">
   <prototype name="New NPC" model="40" level="1" size="50" realm="0" speed="200" aggroLevel="0" aggroRange="500" guild="" />
   <spawn regionId="1" x="0" y="0" z="0" heading="0" />
 </npc>

@@ -1,0 +1,10 @@
+{
+  "name": "blackthorn-race-rewards",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "mysql2": "^3.14.3"
+  }
+}

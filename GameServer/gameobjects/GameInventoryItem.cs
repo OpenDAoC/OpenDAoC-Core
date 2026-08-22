@@ -501,6 +501,7 @@ namespace DOL.GS
                 delve.Add(Description);
                 delve.Add(" ");
             }
+            DarknessFallsMerchantDropService.AppendRecoveredDelveInfo(delve, this);
             if (ItemData != null)
             {
                 if (IsCrafted && !string.IsNullOrEmpty(ItemData.CraftedInTown) && !string.IsNullOrEmpty(ItemData.CraftedBy))

@@ -31,6 +31,16 @@ public sealed class HomelandProtectionTests
         Assert.False(HomelandProtection.ShouldDamagePlayer(eRealm.Albion, 240, isRvRZone: true));
     }
 
+    [Fact]
+    public void GmInEnemyNonRvrHomeland_IsNotDamaged()
+    {
+        Assert.False(HomelandProtection.ShouldDamagePlayer(
+            eRealm.Hibernia,
+            240,
+            isRvRZone: false,
+            privilegeLevel: (uint)ePrivLevel.GM));
+    }
+
     [Theory]
     [InlineData(eRealm.None, 240)]
     [InlineData(eRealm.Albion, 1)]

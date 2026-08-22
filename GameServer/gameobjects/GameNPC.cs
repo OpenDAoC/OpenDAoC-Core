@@ -1142,6 +1142,7 @@ namespace DOL.GS
             ExplorationChestTag = dbMob.ExplorationChestTag ?? string.Empty;
 			Tags = LoadEntityTags(dbMob.ObjectId);
 			m_LastKilledTime = dbMob.LastKilledTime;
+			IsNamed = dbMob.IsNamed;
 
 
             LoadTemplate(NpcTemplateMgr.GetTemplate(dbMob.NPCTemplateID)); // Returns a random template if multiple with the same ID exist.);
@@ -1407,6 +1408,7 @@ namespace DOL.GS
             mob.ExplorationChestEnabled = ExplorationChestEnabled;
             mob.ExplorationChestTag = ExplorationChestTag;
 			mob.LastKilledTime = LastKilledTime;
+			mob.IsNamed = IsNamed;
 
 			if (InternalID == null)
 			{
@@ -2390,61 +2392,11 @@ namespace DOL.GS
 			if (AfterAddToWorldHook) return;
 
 			
-			if (!this.Flags.HasFlag(eFlags.PEACE) && this.Name != this.Name.ToLower()) 
+			// IsNamed is authored data loaded from Mob.IsNamed, not inferred here. The old proximity
+			// heuristic only ran once a brain ticked near a player, so named-ness was undefined until
+			// somebody walked past the mob, which left the exploration named roster short.
+			if (!this.Flags.HasFlag(eFlags.PEACE) && this.Name != this.Name.ToLower())
 			{
-				var near = this.GetNPCsInRadius(10000);
-                this.IsNamed = this is NPCArea == false && Char.IsUpper(this.Name.First()) &&  near.Where(a => a != this && a.Name.ToLower() == this.Name.ToLower() && !a.Flags.HasFlag(eFlags.PEACE)).ToList().Count == 0;
-
-				if (this.IsNamed && this.Level < 56)
-				{
-					bool hasChest = false;
-
-                    foreach (GameStaticItem item in this.GetItemsInRadius(2000))
-					{
-						if (item is LootChest)
-						{
-							hasChest = true;
-						}
-					}
-					if (!hasChest)
-					{
-						/*
-						LootChest chest = new LootChest()
-						{
-							X = this.X,
-							Y = this.Y,
-							Z = this.Z,
-							CurrentRegionID = this.CurrentRegionID
-						};
-						chest.Level = Level;
-						chest.SaveIntoDatabase();
-						chest.AddToWorld();
-						chest.Name = $"{this.Name}'s stash of loot";
-
-						List<string> lootListIdsChecked = new List<string>();
-						foreach (var npc in GetNPCsInRadius(15000))
-						{
-							if (string.IsNullOrEmpty(npc.LootListID)) continue;
-							if (lootListIdsChecked.Contains(npc.LootListID))
-							{
-								continue;
-							}
-							lootListIdsChecked.Add(npc.LootListID);
-                            var set = LootGeneratorTemplateSets.GetSetForName(npc.LootListID);
-							if (set == null) continue;
-
-							foreach (var item in set.Items)
-							{
-								DbLootTemplate loottemplate = new DbLootTemplate()
-								{
-
-								};
-							}
-						  
-                        }*/
-					}
-				}
-
                 this.Health = this.MaxHealth;
 			}
 			AfterAddToWorldHook = true;
@@ -3102,6 +3054,10 @@ namespace DOL.GS
 				if (!base.Interact(player))
 					return false;
 
+				if (Brain is DOL.AI.Brain.NpcDirectorBrain npcDirectorBrain)
+					npcDirectorBrain.HandleInteract(player);
+				global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.HandleInteract(player, this);
+
 				if (player is BTPlayer pp)
 				{
 					var args = new InteractWithEventArgs(this, player);
@@ -3209,6 +3165,10 @@ namespace DOL.GS
 
 			if (source is not GamePlayer player || source.TargetObject is not GameLiving targetLiving)
 				return true;
+
+			if (Brain is DOL.AI.Brain.NpcDirectorBrain npcDirectorBrain)
+				npcDirectorBrain.HandleWhisper(player, text);
+			global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.HandleWhisper(player, this, text);
 
 			if (HandleTownCraftEquipmentNeedsWhisper(player, text))
 				return true;
@@ -3468,6 +3428,14 @@ namespace DOL.GS
 		public override bool ReceiveItem(GameLiving source, DbInventoryItem item)
 		{
 			var eventArgs = new ReceiveItemEventArgs(source, this, item);
+			if (source is GamePlayer eventPlayer && item != null)
+			{
+				bool directorHandled = Brain is DOL.AI.Brain.NpcDirectorBrain npcDirectorBrain
+					&& npcDirectorBrain.HandleReceiveItem(eventPlayer, item.Id_nb);
+				directorHandled |= global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.HandleReceiveItem(eventPlayer, this, item.Id_nb);
+				if (directorHandled)
+					return true;
+			}
 
 
             foreach (var quest in RewardQuestTemplates)

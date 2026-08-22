@@ -1,0 +1,2219 @@
+{
+  "generatedAt": "2026-08-21T07:38:45.867492+00:00",
+  "event": {
+    "start": "2026-07-24T00:00:00Z",
+    "end": "2026-08-25T00:00:00Z"
+  },
+  "rules": {
+    "raceModeBit": 16,
+    "groupWinnersPerRealm": 10,
+    "soloWinnersPerClassPerRealm": true,
+    "disqualifiedAccounts": [
+      "jonl",
+      "mordstinks",
+      "sms"
+    ]
+  },
+  "accountUniqueness": {
+    "policy": "One competitive reward per unique accountName; retain the lowest secondsTo50 and backfill the displaced track from its next qualifying entry.",
+    "preDedupWinnerCount": 57,
+    "finalWinnerCount": 55,
+    "duplicateAccounts": [
+      {
+        "accountName": "succi",
+        "candidates": [
+          {
+            "characterId": "0e68c588-09d6-4453-95f6-41b8b76cb733",
+            "characterName": "Disqualified",
+            "accountName": "succi",
+            "realm": 3,
+            "className": "Enchanter",
+            "secondsTo50": 27660,
+            "reachedAt": "2026-08-08 00:43:16",
+            "category": "group"
+          },
+          {
+            "characterId": "04a9f4cd-ec8d-44a5-ad64-6920fccf782e",
+            "characterName": "Nigel",
+            "accountName": "succi",
+            "realm": 2,
+            "className": "Spiritmaster",
+            "secondsTo50": 27769,
+            "reachedAt": "2026-07-28 19:13:15",
+            "category": "group"
+          },
+          {
+            "characterId": "13855ebd-5ab5-4297-ad8d-2cd759c26259",
+            "characterName": "Iska",
+            "accountName": "succi",
+            "realm": 1,
+            "className": "Wizard",
+            "secondsTo50": 37493,
+            "reachedAt": "2026-08-04 18:54:00",
+            "category": "group"
+          }
+        ]
+      },
+      {
+        "accountName": "misterwhisky",
+        "candidates": [
+          {
+            "characterId": "35265fb8-7212-49ee-a629-50a19b5cf6de",
+            "characterName": "Saintlol",
+            "accountName": "misterwhisky",
+            "realm": 1,
+            "className": "Friar",
+            "secondsTo50": 109658,
+            "reachedAt": "2026-08-11 01:56:44",
+            "category": "solo"
+          },
+          {
+            "characterId": "43a48884-3a06-40c4-aa9e-75e876845a66",
+            "characterName": "Bamlol",
+            "accountName": "misterwhisky",
+            "realm": 3,
+            "className": "Champion",
+            "secondsTo50": 144715,
+            "reachedAt": "2026-08-05 18:53:51",
+            "category": "solo"
+          }
+        ]
+      },
+      {
+        "accountName": "spoonini82",
+        "candidates": [
+          {
+            "characterId": "11ba30df-b71c-4fa4-a57d-e3ec91e699d6",
+            "characterName": "Spookies",
+            "accountName": "spoonini82",
+            "realm": 1,
+            "className": "Wizard",
+            "secondsTo50": 139789,
+            "reachedAt": "2026-07-28 23:08:22",
+            "category": "solo"
+          },
+          {
+            "characterId": "14230417-ab2f-4bf6-b192-8b2f55863fe5",
+            "characterName": "Spexies",
+            "accountName": "spoonini82",
+            "realm": 1,
+            "className": "Scout",
+            "secondsTo50": 146145,
+            "reachedAt": "2026-08-06 09:00:07",
+            "category": "solo"
+          }
+        ]
+      },
+      {
+        "accountName": "nuo",
+        "candidates": [
+          {
+            "characterId": "4c7432f2-c13f-4e8a-9a9e-3d8a62b8bc9e",
+            "characterName": "Nuooru",
+            "accountName": "nuo",
+            "realm": 2,
+            "className": "Runemaster",
+            "secondsTo50": 111616,
+            "reachedAt": "2026-08-09 13:39:48",
+            "category": "solo"
+          },
+          {
+            "characterId": "0b634a16-6c4b-48c4-b85e-e5ee07a91035",
+            "characterName": "Bavaria",
+            "accountName": "nuo",
+            "realm": 2,
+            "className": "Skald",
+            "secondsTo50": 145574,
+            "reachedAt": "2026-08-01 05:36:57",
+            "category": "solo"
+          }
+        ]
+      }
+    ],
+    "replacements": [
+      {
+        "track": "group:2:1",
+        "displaced": {
+          "characterId": "04a9f4cd-ec8d-44a5-ad64-6920fccf782e",
+          "characterName": "Nigel",
+          "accountName": "succi",
+          "realm": 2,
+          "className": "Spiritmaster",
+          "secondsTo50": 27769,
+          "reachedAt": "2026-07-28 19:13:15",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "339a127c-d6ed-4844-97fb-899b1aa4dadc",
+          "characterName": "Griefplay",
+          "accountName": "mord",
+          "realm": 2,
+          "className": "Thane",
+          "secondsTo50": 27787,
+          "reachedAt": "2026-07-28 19:13:17",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:2:2",
+        "displaced": {
+          "characterId": "339a127c-d6ed-4844-97fb-899b1aa4dadc",
+          "characterName": "Griefplay",
+          "accountName": "mord",
+          "realm": 2,
+          "className": "Thane",
+          "secondsTo50": 27787,
+          "reachedAt": "2026-07-28 19:13:17",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "4fb631c5-bc00-434c-a1d0-9f2cd564f110",
+          "characterName": "Augyaugyaugy",
+          "accountName": "ostai",
+          "realm": 2,
+          "className": "Healer",
+          "secondsTo50": 27850,
+          "reachedAt": "2026-07-28 19:13:15",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:2:3",
+        "displaced": {
+          "characterId": "4fb631c5-bc00-434c-a1d0-9f2cd564f110",
+          "characterName": "Augyaugyaugy",
+          "accountName": "ostai",
+          "realm": 2,
+          "className": "Healer",
+          "secondsTo50": 27850,
+          "reachedAt": "2026-07-28 19:13:15",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "08b70b35-77c6-4716-b7c7-52efaa49e6a8",
+          "characterName": "Ladyboy",
+          "accountName": "datsmi",
+          "realm": 2,
+          "className": "Spiritmaster",
+          "secondsTo50": 31868,
+          "reachedAt": "2026-08-08 22:47:05",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:2:4",
+        "displaced": {
+          "characterId": "08b70b35-77c6-4716-b7c7-52efaa49e6a8",
+          "characterName": "Ladyboy",
+          "accountName": "datsmi",
+          "realm": 2,
+          "className": "Spiritmaster",
+          "secondsTo50": 31868,
+          "reachedAt": "2026-08-08 22:47:05",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "1d80eea9-a7ce-46f7-b0f0-7de3e2d7b2a5",
+          "characterName": "Lunkwill",
+          "accountName": "mordiggian",
+          "realm": 2,
+          "className": "Runemaster",
+          "secondsTo50": 35812,
+          "reachedAt": "2026-07-26 18:27:10",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:2:5",
+        "displaced": {
+          "characterId": "1d80eea9-a7ce-46f7-b0f0-7de3e2d7b2a5",
+          "characterName": "Lunkwill",
+          "accountName": "mordiggian",
+          "realm": 2,
+          "className": "Runemaster",
+          "secondsTo50": 35812,
+          "reachedAt": "2026-07-26 18:27:10",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "2033a557-f462-46bf-a8b6-c4a987f227f6",
+          "characterName": "Wyndpower",
+          "accountName": "wywynd",
+          "realm": 2,
+          "className": "Spiritmaster",
+          "secondsTo50": 40664,
+          "reachedAt": "2026-07-25 23:19:20",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:1:2",
+        "displaced": {
+          "characterId": "13855ebd-5ab5-4297-ad8d-2cd759c26259",
+          "characterName": "Iska",
+          "accountName": "succi",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 37493,
+          "reachedAt": "2026-08-04 18:54:00",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "12e6c732-ef0b-4f8a-9b6c-adc16f88cd9e",
+          "characterName": "Anisa",
+          "accountName": "leesnanisdead",
+          "realm": 1,
+          "className": "Necromancer",
+          "secondsTo50": 37552,
+          "reachedAt": "2026-08-04 18:53:31",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:1:3",
+        "displaced": {
+          "characterId": "12e6c732-ef0b-4f8a-9b6c-adc16f88cd9e",
+          "characterName": "Anisa",
+          "accountName": "leesnanisdead",
+          "realm": 1,
+          "className": "Necromancer",
+          "secondsTo50": 37552,
+          "reachedAt": "2026-08-04 18:53:31",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "20140e13-bb0e-45d8-a280-7d1f944ffa65",
+          "characterName": "Wizoutskill",
+          "accountName": "badjarhn",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 39898,
+          "reachedAt": "2026-08-03 22:02:36",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:1:4",
+        "displaced": {
+          "characterId": "20140e13-bb0e-45d8-a280-7d1f944ffa65",
+          "characterName": "Wizoutskill",
+          "accountName": "badjarhn",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 39898,
+          "reachedAt": "2026-08-03 22:02:36",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "51af26f1-b5de-4f05-a07b-d02c397c7fc8",
+          "characterName": "Roundtwo",
+          "accountName": "onnit",
+          "realm": 1,
+          "className": "Necromancer",
+          "secondsTo50": 39904,
+          "reachedAt": "2026-08-03 22:00:23",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:1:5",
+        "displaced": {
+          "characterId": "51af26f1-b5de-4f05-a07b-d02c397c7fc8",
+          "characterName": "Roundtwo",
+          "accountName": "onnit",
+          "realm": 1,
+          "className": "Necromancer",
+          "secondsTo50": 39904,
+          "reachedAt": "2026-08-03 22:00:23",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "0c882f88-6bab-47b6-8d00-5016963e59a2",
+          "characterName": "Teigan",
+          "accountName": "teagan",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 39955,
+          "reachedAt": "2026-08-03 22:01:32",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:1:6",
+        "displaced": {
+          "characterId": "0c882f88-6bab-47b6-8d00-5016963e59a2",
+          "characterName": "Teigan",
+          "accountName": "teagan",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 39955,
+          "reachedAt": "2026-08-03 22:01:32",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "0c8a02ba-0314-4d76-8450-cea058bc3ab7",
+          "characterName": "Ipahikrace",
+          "accountName": "ipahik",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 72012,
+          "reachedAt": "2026-07-31 19:03:52",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:2:6",
+        "displaced": {
+          "characterId": "2033a557-f462-46bf-a8b6-c4a987f227f6",
+          "characterName": "Wyndpower",
+          "accountName": "wywynd",
+          "realm": 2,
+          "className": "Spiritmaster",
+          "secondsTo50": 40664,
+          "reachedAt": "2026-07-25 23:19:20",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "24af794c-6916-440f-a23b-10c89a807dce",
+          "characterName": "Elfslayer",
+          "accountName": "varians",
+          "realm": 2,
+          "className": "Runemaster",
+          "secondsTo50": 40713,
+          "reachedAt": "2026-07-25 23:19:20",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:2:7",
+        "displaced": {
+          "characterId": "24af794c-6916-440f-a23b-10c89a807dce",
+          "characterName": "Elfslayer",
+          "accountName": "varians",
+          "realm": 2,
+          "className": "Runemaster",
+          "secondsTo50": 40713,
+          "reachedAt": "2026-07-25 23:19:20",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "1a844d7c-6f40-496c-a306-c7d736c729c3",
+          "characterName": "Aqaana",
+          "accountName": "vaddie1505",
+          "realm": 2,
+          "className": "Warrior",
+          "secondsTo50": 40745,
+          "reachedAt": "2026-07-25 23:19:48",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:2:8",
+        "displaced": {
+          "characterId": "1a844d7c-6f40-496c-a306-c7d736c729c3",
+          "characterName": "Aqaana",
+          "accountName": "vaddie1505",
+          "realm": 2,
+          "className": "Warrior",
+          "secondsTo50": 40745,
+          "reachedAt": "2026-07-25 23:19:48",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "48da18c2-4f4c-429d-9f44-dd924a4785c2",
+          "characterName": "Lhitasm",
+          "accountName": "zart",
+          "realm": 2,
+          "className": "Spiritmaster",
+          "secondsTo50": 42379,
+          "reachedAt": "2026-07-26 18:01:48",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:2:9",
+        "displaced": {
+          "characterId": "48da18c2-4f4c-429d-9f44-dd924a4785c2",
+          "characterName": "Lhitasm",
+          "accountName": "zart",
+          "realm": 2,
+          "className": "Spiritmaster",
+          "secondsTo50": 42379,
+          "reachedAt": "2026-07-26 18:01:48",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "4e63bee2-5618-49b3-a6a6-d7fe799e7bee",
+          "characterName": "Frx",
+          "accountName": "frixus",
+          "realm": 2,
+          "className": "Spiritmaster",
+          "secondsTo50": 78797,
+          "reachedAt": "2026-07-26 18:07:00",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:1:7",
+        "displaced": {
+          "characterId": "0c8a02ba-0314-4d76-8450-cea058bc3ab7",
+          "characterName": "Ipahikrace",
+          "accountName": "ipahik",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 72012,
+          "reachedAt": "2026-07-31 19:03:52",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "28f0361d-2895-4a56-8fc2-c60c9a9e7fd0",
+          "characterName": "Astrelinarace",
+          "accountName": "astrelinaa",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 72029,
+          "reachedAt": "2026-07-31 19:04:57",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:1:8",
+        "displaced": {
+          "characterId": "28f0361d-2895-4a56-8fc2-c60c9a9e7fd0",
+          "characterName": "Astrelinarace",
+          "accountName": "astrelinaa",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 72029,
+          "reachedAt": "2026-07-31 19:04:57",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "35ededfc-10e2-4e99-b635-893ef2f6e221",
+          "characterName": "Sibbithysrace",
+          "accountName": "deanos",
+          "realm": 1,
+          "className": "Necromancer",
+          "secondsTo50": 72419,
+          "reachedAt": "2026-07-31 19:04:57",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:1:9",
+        "displaced": {
+          "characterId": "35ededfc-10e2-4e99-b635-893ef2f6e221",
+          "characterName": "Sibbithysrace",
+          "accountName": "deanos",
+          "realm": 1,
+          "className": "Necromancer",
+          "secondsTo50": 72419,
+          "reachedAt": "2026-07-31 19:04:57",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "46b42740-2c9a-41f2-82f4-21c0d2be1e85",
+          "characterName": "Ouchi",
+          "accountName": "halev1",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 73306,
+          "reachedAt": "2026-07-29 18:10:23",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:1:10",
+        "displaced": {
+          "characterId": "46b42740-2c9a-41f2-82f4-21c0d2be1e85",
+          "characterName": "Ouchi",
+          "accountName": "halev1",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 73306,
+          "reachedAt": "2026-07-29 18:10:23",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "3e70aa06-6d4b-4bac-b73a-8f3d2545abff",
+          "characterName": "Hottentotten",
+          "accountName": "meatbicycle",
+          "realm": 1,
+          "className": "Cabalist",
+          "secondsTo50": 75463,
+          "reachedAt": "2026-07-29 18:46:16",
+          "category": "group"
+        }
+      },
+      {
+        "track": "group:2:10",
+        "displaced": {
+          "characterId": "4e63bee2-5618-49b3-a6a6-d7fe799e7bee",
+          "characterName": "Frx",
+          "accountName": "frixus",
+          "realm": 2,
+          "className": "Spiritmaster",
+          "secondsTo50": 78797,
+          "reachedAt": "2026-07-26 18:07:00",
+          "category": "group"
+        },
+        "replacement": {
+          "characterId": "1b42c425-2f04-4d36-8a66-230d3a2e7158",
+          "characterName": "Honey",
+          "accountName": "ozzy",
+          "realm": 2,
+          "className": "Berserker",
+          "secondsTo50": 81536,
+          "reachedAt": "2026-08-03 22:25:32",
+          "category": "group"
+        }
+      },
+      {
+        "track": "solo:3:champion",
+        "displaced": {
+          "characterId": "43a48884-3a06-40c4-aa9e-75e876845a66",
+          "characterName": "Bamlol",
+          "accountName": "misterwhisky",
+          "realm": 3,
+          "className": "Champion",
+          "secondsTo50": 144715,
+          "reachedAt": "2026-08-05 18:53:51",
+          "category": "solo"
+        },
+        "replacement": {
+          "characterId": "35265fb8-7212-49ee-a629-50a19b5cf6de",
+          "characterName": "Saintlol",
+          "accountName": "misterwhisky",
+          "realm": 1,
+          "className": "Friar",
+          "secondsTo50": 109658,
+          "reachedAt": "2026-08-11 01:56:44",
+          "category": "solo"
+        }
+      },
+      {
+        "track": "solo:2:skald",
+        "displaced": {
+          "characterId": "0b634a16-6c4b-48c4-b85e-e5ee07a91035",
+          "characterName": "Bavaria",
+          "accountName": "nuo",
+          "realm": 2,
+          "className": "Skald",
+          "secondsTo50": 145574,
+          "reachedAt": "2026-08-01 05:36:57",
+          "category": "solo"
+        },
+        "replacement": {
+          "characterId": "4c7432f2-c13f-4e8a-9a9e-3d8a62b8bc9e",
+          "characterName": "Nuooru",
+          "accountName": "nuo",
+          "realm": 2,
+          "className": "Runemaster",
+          "secondsTo50": 111616,
+          "reachedAt": "2026-08-09 13:39:48",
+          "category": "solo"
+        }
+      },
+      {
+        "track": "solo:1:scout",
+        "displaced": {
+          "characterId": "14230417-ab2f-4bf6-b192-8b2f55863fe5",
+          "characterName": "Spexies",
+          "accountName": "spoonini82",
+          "realm": 1,
+          "className": "Scout",
+          "secondsTo50": 146145,
+          "reachedAt": "2026-08-06 09:00:07",
+          "category": "solo"
+        },
+        "replacement": {
+          "characterId": "179b346a-74af-403a-b1e8-933dcf1adf9e",
+          "characterName": "Rogerdesbois",
+          "accountName": "dconflict",
+          "realm": 1,
+          "className": "Scout",
+          "secondsTo50": 215795,
+          "reachedAt": "2026-07-30 13:23:22",
+          "category": "solo"
+        }
+      }
+    ],
+    "skippedCandidates": [
+      {
+        "accountName": "succi",
+        "candidate": {
+          "characterId": "04a9f4cd-ec8d-44a5-ad64-6920fccf782e",
+          "characterName": "Nigel",
+          "accountName": "succi",
+          "realm": 2,
+          "className": "Spiritmaster",
+          "secondsTo50": 27769,
+          "reachedAt": "2026-07-28 19:13:15",
+          "category": "group"
+        },
+        "track": "group:2:1"
+      },
+      {
+        "accountName": "mord",
+        "candidate": {
+          "characterId": "339a127c-d6ed-4844-97fb-899b1aa4dadc",
+          "characterName": "Griefplay",
+          "accountName": "mord",
+          "realm": 2,
+          "className": "Thane",
+          "secondsTo50": 27787,
+          "reachedAt": "2026-07-28 19:13:17",
+          "category": "group"
+        },
+        "track": "group:2:2"
+      },
+      {
+        "accountName": "ostai",
+        "candidate": {
+          "characterId": "4fb631c5-bc00-434c-a1d0-9f2cd564f110",
+          "characterName": "Augyaugyaugy",
+          "accountName": "ostai",
+          "realm": 2,
+          "className": "Healer",
+          "secondsTo50": 27850,
+          "reachedAt": "2026-07-28 19:13:15",
+          "category": "group"
+        },
+        "track": "group:2:3"
+      },
+      {
+        "accountName": "datsmi",
+        "candidate": {
+          "characterId": "08b70b35-77c6-4716-b7c7-52efaa49e6a8",
+          "characterName": "Ladyboy",
+          "accountName": "datsmi",
+          "realm": 2,
+          "className": "Spiritmaster",
+          "secondsTo50": 31868,
+          "reachedAt": "2026-08-08 22:47:05",
+          "category": "group"
+        },
+        "track": "group:2:4"
+      },
+      {
+        "accountName": "mordiggian",
+        "candidate": {
+          "characterId": "1d80eea9-a7ce-46f7-b0f0-7de3e2d7b2a5",
+          "characterName": "Lunkwill",
+          "accountName": "mordiggian",
+          "realm": 2,
+          "className": "Runemaster",
+          "secondsTo50": 35812,
+          "reachedAt": "2026-07-26 18:27:10",
+          "category": "group"
+        },
+        "track": "group:2:5"
+      },
+      {
+        "accountName": "succi",
+        "candidate": {
+          "characterId": "13855ebd-5ab5-4297-ad8d-2cd759c26259",
+          "characterName": "Iska",
+          "accountName": "succi",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 37493,
+          "reachedAt": "2026-08-04 18:54:00",
+          "category": "group"
+        },
+        "track": "group:1:2"
+      },
+      {
+        "accountName": "leesnanisdead",
+        "candidate": {
+          "characterId": "12e6c732-ef0b-4f8a-9b6c-adc16f88cd9e",
+          "characterName": "Anisa",
+          "accountName": "leesnanisdead",
+          "realm": 1,
+          "className": "Necromancer",
+          "secondsTo50": 37552,
+          "reachedAt": "2026-08-04 18:53:31",
+          "category": "group"
+        },
+        "track": "group:1:3"
+      },
+      {
+        "accountName": "badjarhn",
+        "candidate": {
+          "characterId": "20140e13-bb0e-45d8-a280-7d1f944ffa65",
+          "characterName": "Wizoutskill",
+          "accountName": "badjarhn",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 39898,
+          "reachedAt": "2026-08-03 22:02:36",
+          "category": "group"
+        },
+        "track": "group:1:4"
+      },
+      {
+        "accountName": "onnit",
+        "candidate": {
+          "characterId": "51af26f1-b5de-4f05-a07b-d02c397c7fc8",
+          "characterName": "Roundtwo",
+          "accountName": "onnit",
+          "realm": 1,
+          "className": "Necromancer",
+          "secondsTo50": 39904,
+          "reachedAt": "2026-08-03 22:00:23",
+          "category": "group"
+        },
+        "track": "group:1:5"
+      },
+      {
+        "accountName": "teagan",
+        "candidate": {
+          "characterId": "0c882f88-6bab-47b6-8d00-5016963e59a2",
+          "characterName": "Teigan",
+          "accountName": "teagan",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 39955,
+          "reachedAt": "2026-08-03 22:01:32",
+          "category": "group"
+        },
+        "track": "group:1:6"
+      },
+      {
+        "accountName": "wywynd",
+        "candidate": {
+          "characterId": "2033a557-f462-46bf-a8b6-c4a987f227f6",
+          "characterName": "Wyndpower",
+          "accountName": "wywynd",
+          "realm": 2,
+          "className": "Spiritmaster",
+          "secondsTo50": 40664,
+          "reachedAt": "2026-07-25 23:19:20",
+          "category": "group"
+        },
+        "track": "group:2:6"
+      },
+      {
+        "accountName": "varians",
+        "candidate": {
+          "characterId": "24af794c-6916-440f-a23b-10c89a807dce",
+          "characterName": "Elfslayer",
+          "accountName": "varians",
+          "realm": 2,
+          "className": "Runemaster",
+          "secondsTo50": 40713,
+          "reachedAt": "2026-07-25 23:19:20",
+          "category": "group"
+        },
+        "track": "group:2:7"
+      },
+      {
+        "accountName": "vaddie1505",
+        "candidate": {
+          "characterId": "1a844d7c-6f40-496c-a306-c7d736c729c3",
+          "characterName": "Aqaana",
+          "accountName": "vaddie1505",
+          "realm": 2,
+          "className": "Warrior",
+          "secondsTo50": 40745,
+          "reachedAt": "2026-07-25 23:19:48",
+          "category": "group"
+        },
+        "track": "group:2:8"
+      },
+      {
+        "accountName": "zart",
+        "candidate": {
+          "characterId": "48da18c2-4f4c-429d-9f44-dd924a4785c2",
+          "characterName": "Lhitasm",
+          "accountName": "zart",
+          "realm": 2,
+          "className": "Spiritmaster",
+          "secondsTo50": 42379,
+          "reachedAt": "2026-07-26 18:01:48",
+          "category": "group"
+        },
+        "track": "group:2:9"
+      },
+      {
+        "accountName": "ipahik",
+        "candidate": {
+          "characterId": "0c8a02ba-0314-4d76-8450-cea058bc3ab7",
+          "characterName": "Ipahikrace",
+          "accountName": "ipahik",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 72012,
+          "reachedAt": "2026-07-31 19:03:52",
+          "category": "group"
+        },
+        "track": "group:1:7"
+      },
+      {
+        "accountName": "astrelinaa",
+        "candidate": {
+          "characterId": "28f0361d-2895-4a56-8fc2-c60c9a9e7fd0",
+          "characterName": "Astrelinarace",
+          "accountName": "astrelinaa",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 72029,
+          "reachedAt": "2026-07-31 19:04:57",
+          "category": "group"
+        },
+        "track": "group:1:8"
+      },
+      {
+        "accountName": "deanos",
+        "candidate": {
+          "characterId": "35ededfc-10e2-4e99-b635-893ef2f6e221",
+          "characterName": "Sibbithysrace",
+          "accountName": "deanos",
+          "realm": 1,
+          "className": "Necromancer",
+          "secondsTo50": 72419,
+          "reachedAt": "2026-07-31 19:04:57",
+          "category": "group"
+        },
+        "track": "group:1:9"
+      },
+      {
+        "accountName": "halev1",
+        "candidate": {
+          "characterId": "46b42740-2c9a-41f2-82f4-21c0d2be1e85",
+          "characterName": "Ouchi",
+          "accountName": "halev1",
+          "realm": 1,
+          "className": "Wizard",
+          "secondsTo50": 73306,
+          "reachedAt": "2026-07-29 18:10:23",
+          "category": "group"
+        },
+        "track": "group:1:10"
+      },
+      {
+        "accountName": "frixus",
+        "candidate": {
+          "characterId": "4e63bee2-5618-49b3-a6a6-d7fe799e7bee",
+          "characterName": "Frx",
+          "accountName": "frixus",
+          "realm": 2,
+          "className": "Spiritmaster",
+          "secondsTo50": 78797,
+          "reachedAt": "2026-07-26 18:07:00",
+          "category": "group"
+        },
+        "track": "group:2:10"
+      },
+      {
+        "accountName": "misterwhisky",
+        "candidate": {
+          "characterId": "43a48884-3a06-40c4-aa9e-75e876845a66",
+          "characterName": "Bamlol",
+          "accountName": "misterwhisky",
+          "realm": 3,
+          "className": "Champion",
+          "secondsTo50": 144715,
+          "reachedAt": "2026-08-05 18:53:51",
+          "category": "solo"
+        },
+        "track": "solo:3:champion"
+      },
+      {
+        "accountName": "nuo",
+        "candidate": {
+          "characterId": "0b634a16-6c4b-48c4-b85e-e5ee07a91035",
+          "characterName": "Bavaria",
+          "accountName": "nuo",
+          "realm": 2,
+          "className": "Skald",
+          "secondsTo50": 145574,
+          "reachedAt": "2026-08-01 05:36:57",
+          "category": "solo"
+        },
+        "track": "solo:2:skald"
+      },
+      {
+        "accountName": "spoonini82",
+        "candidate": {
+          "characterId": "14230417-ab2f-4bf6-b192-8b2f55863fe5",
+          "characterName": "Spexies",
+          "accountName": "spoonini82",
+          "realm": 1,
+          "className": "Scout",
+          "secondsTo50": 146145,
+          "reachedAt": "2026-08-06 09:00:07",
+          "category": "solo"
+        },
+        "track": "solo:1:scout"
+      }
+    ]
+  },
+  "winners": [
+    {
+      "characterId": "0e68c588-09d6-4453-95f6-41b8b76cb733",
+      "characterName": "Disqualified",
+      "accountName": "succi",
+      "realm": 3,
+      "className": "Enchanter",
+      "secondsTo50": 27660,
+      "reachedAt": "2026-08-08 00:43:16",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "339a127c-d6ed-4844-97fb-899b1aa4dadc",
+      "characterName": "Griefplay",
+      "accountName": "mord",
+      "realm": 2,
+      "className": "Thane",
+      "secondsTo50": 27787,
+      "reachedAt": "2026-07-28 19:13:17",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "4fb631c5-bc00-434c-a1d0-9f2cd564f110",
+      "characterName": "Augyaugyaugy",
+      "accountName": "ostai",
+      "realm": 2,
+      "className": "Healer",
+      "secondsTo50": 27850,
+      "reachedAt": "2026-07-28 19:13:15",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "08b70b35-77c6-4716-b7c7-52efaa49e6a8",
+      "characterName": "Ladyboy",
+      "accountName": "datsmi",
+      "realm": 2,
+      "className": "Spiritmaster",
+      "secondsTo50": 31868,
+      "reachedAt": "2026-08-08 22:47:05",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "1d80eea9-a7ce-46f7-b0f0-7de3e2d7b2a5",
+      "characterName": "Lunkwill",
+      "accountName": "mordiggian",
+      "realm": 2,
+      "className": "Runemaster",
+      "secondsTo50": 35812,
+      "reachedAt": "2026-07-26 18:27:10",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "2033a557-f462-46bf-a8b6-c4a987f227f6",
+      "characterName": "Wyndpower",
+      "accountName": "wywynd",
+      "realm": 2,
+      "className": "Spiritmaster",
+      "secondsTo50": 40664,
+      "reachedAt": "2026-07-25 23:19:20",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "28c95d51-34b6-4a18-aecf-16f2d6d990cf",
+      "characterName": "Pretzfets",
+      "accountName": "pret",
+      "realm": 3,
+      "className": "Mentalist",
+      "secondsTo50": 36666,
+      "reachedAt": "2026-07-28 17:51:13",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "28817325-5f0c-4ab1-80ad-bb7b5856bb24",
+      "characterName": "Paladinonlyplayer",
+      "accountName": "mordstinkseld",
+      "realm": 1,
+      "className": "Paladin",
+      "secondsTo50": 37457,
+      "reachedAt": "2026-08-04 18:53:32",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "12e6c732-ef0b-4f8a-9b6c-adc16f88cd9e",
+      "characterName": "Anisa",
+      "accountName": "leesnanisdead",
+      "realm": 1,
+      "className": "Necromancer",
+      "secondsTo50": 37552,
+      "reachedAt": "2026-08-04 18:53:31",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "20140e13-bb0e-45d8-a280-7d1f944ffa65",
+      "characterName": "Wizoutskill",
+      "accountName": "badjarhn",
+      "realm": 1,
+      "className": "Wizard",
+      "secondsTo50": 39898,
+      "reachedAt": "2026-08-03 22:02:36",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "00d6bd60-292a-4f3a-8979-7a7d30d9ded5",
+      "characterName": "Bechulleeasass",
+      "accountName": "tobbebackup",
+      "realm": 3,
+      "className": "Warden",
+      "secondsTo50": 38096,
+      "reachedAt": "2026-07-28 17:52:35",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "51af26f1-b5de-4f05-a07b-d02c397c7fc8",
+      "characterName": "Roundtwo",
+      "accountName": "onnit",
+      "realm": 1,
+      "className": "Necromancer",
+      "secondsTo50": 39904,
+      "reachedAt": "2026-08-03 22:00:23",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "0c882f88-6bab-47b6-8d00-5016963e59a2",
+      "characterName": "Teigan",
+      "accountName": "teagan",
+      "realm": 1,
+      "className": "Wizard",
+      "secondsTo50": 39955,
+      "reachedAt": "2026-08-03 22:01:32",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "0c8a02ba-0314-4d76-8450-cea058bc3ab7",
+      "characterName": "Ipahikrace",
+      "accountName": "ipahik",
+      "realm": 1,
+      "className": "Wizard",
+      "secondsTo50": 72012,
+      "reachedAt": "2026-07-31 19:03:52",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "24af794c-6916-440f-a23b-10c89a807dce",
+      "characterName": "Elfslayer",
+      "accountName": "varians",
+      "realm": 2,
+      "className": "Runemaster",
+      "secondsTo50": 40713,
+      "reachedAt": "2026-07-25 23:19:20",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "1a844d7c-6f40-496c-a306-c7d736c729c3",
+      "characterName": "Aqaana",
+      "accountName": "vaddie1505",
+      "realm": 2,
+      "className": "Warrior",
+      "secondsTo50": 40745,
+      "reachedAt": "2026-07-25 23:19:48",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "48da18c2-4f4c-429d-9f44-dd924a4785c2",
+      "characterName": "Lhitasm",
+      "accountName": "zart",
+      "realm": 2,
+      "className": "Spiritmaster",
+      "secondsTo50": 42379,
+      "reachedAt": "2026-07-26 18:01:48",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "4e63bee2-5618-49b3-a6a6-d7fe799e7bee",
+      "characterName": "Frx",
+      "accountName": "frixus",
+      "realm": 2,
+      "className": "Spiritmaster",
+      "secondsTo50": 78797,
+      "reachedAt": "2026-07-26 18:07:00",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "33219d32-aab7-46d5-8c88-f454baa4e987",
+      "characterName": "Eleenaerna",
+      "accountName": "lstrikedes",
+      "realm": 3,
+      "className": "Mentalist",
+      "secondsTo50": 59184,
+      "reachedAt": "2026-08-01 00:49:55",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "28f0361d-2895-4a56-8fc2-c60c9a9e7fd0",
+      "characterName": "Astrelinarace",
+      "accountName": "astrelinaa",
+      "realm": 1,
+      "className": "Wizard",
+      "secondsTo50": 72029,
+      "reachedAt": "2026-07-31 19:04:57",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "35ededfc-10e2-4e99-b635-893ef2f6e221",
+      "characterName": "Sibbithysrace",
+      "accountName": "deanos",
+      "realm": 1,
+      "className": "Necromancer",
+      "secondsTo50": 72419,
+      "reachedAt": "2026-07-31 19:04:57",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "46b42740-2c9a-41f2-82f4-21c0d2be1e85",
+      "characterName": "Ouchi",
+      "accountName": "halev1",
+      "realm": 1,
+      "className": "Wizard",
+      "secondsTo50": 73306,
+      "reachedAt": "2026-07-29 18:10:23",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "3e70aa06-6d4b-4bac-b73a-8f3d2545abff",
+      "characterName": "Hottentotten",
+      "accountName": "meatbicycle",
+      "realm": 1,
+      "className": "Cabalist",
+      "secondsTo50": 75463,
+      "reachedAt": "2026-07-29 18:46:16",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "20cc119a-6acb-46aa-a087-1cf3c26f01f2",
+      "characterName": "Demun",
+      "accountName": "demun",
+      "realm": 1,
+      "className": "Necromancer",
+      "secondsTo50": 77864,
+      "reachedAt": "2026-08-06 16:38:03",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "1b42c425-2f04-4d36-8a66-230d3a2e7158",
+      "characterName": "Honey",
+      "accountName": "ozzy",
+      "realm": 2,
+      "className": "Berserker",
+      "secondsTo50": 81536,
+      "reachedAt": "2026-08-03 22:25:32",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "249fc0d4-5381-4201-aaa2-1ed808b44f72",
+      "characterName": "Onicesong",
+      "accountName": "rumonice",
+      "realm": 1,
+      "className": "Minstrel",
+      "secondsTo50": 91395,
+      "reachedAt": "2026-08-10 22:48:26",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "2d1d1d10-deb2-46a6-8f74-f45c67acf2fc",
+      "characterName": "Roadtofifty",
+      "accountName": "silcocila",
+      "realm": 1,
+      "className": "Cabalist",
+      "secondsTo50": 99765,
+      "reachedAt": "2026-08-09 14:19:04",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "276ecde9-ce73-4790-8d03-c52032b7f277",
+      "characterName": "Imtrying",
+      "accountName": "wamp",
+      "realm": 3,
+      "className": "Warden",
+      "secondsTo50": 108030,
+      "reachedAt": "2026-08-02 23:21:19",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "4f3ba7a1-4da7-4de8-9b54-697a6791df74",
+      "characterName": "Glitcheruid",
+      "accountName": "glitcher",
+      "realm": 3,
+      "className": "Druid",
+      "secondsTo50": 108181,
+      "reachedAt": "2026-08-02 21:37:45",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "35265fb8-7212-49ee-a629-50a19b5cf6de",
+      "characterName": "Saintlol",
+      "accountName": "misterwhisky",
+      "realm": 1,
+      "className": "Friar",
+      "secondsTo50": 109658,
+      "reachedAt": "2026-08-11 01:56:44",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "4c7432f2-c13f-4e8a-9a9e-3d8a62b8bc9e",
+      "characterName": "Nuooru",
+      "accountName": "nuo",
+      "realm": 2,
+      "className": "Runemaster",
+      "secondsTo50": 111616,
+      "reachedAt": "2026-08-09 13:39:48",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "51bf9748-f127-4e8b-b09f-c92a09f25f44",
+      "characterName": "Grandma",
+      "accountName": "jimad",
+      "realm": 2,
+      "className": "Shaman",
+      "secondsTo50": 119557,
+      "reachedAt": "2026-08-02 11:25:27",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "1cae723e-0562-43e8-affc-9e86a04a71d1",
+      "characterName": "Antiquelawnmower",
+      "accountName": "gohanz",
+      "realm": 3,
+      "className": "Valewalker",
+      "secondsTo50": 121808,
+      "reachedAt": "2026-08-05 10:33:07",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "1a8cfbab-334e-4acf-8699-ae20a9e8a311",
+      "characterName": "Junkiejane",
+      "accountName": "mud",
+      "realm": 3,
+      "className": "Druid",
+      "secondsTo50": 124331,
+      "reachedAt": "2026-08-02 23:52:51",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "14a2df3d-9c46-45fb-8d2a-22d86f4414e3",
+      "characterName": "Loma",
+      "accountName": "smells2001",
+      "realm": 3,
+      "className": "Mentalist",
+      "secondsTo50": 129400,
+      "reachedAt": "2026-08-03 03:34:13",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "1020f3de-1ae5-461d-9faa-a56fb84d1841",
+      "characterName": "Deorace",
+      "accountName": "deoan",
+      "realm": 3,
+      "className": "Hero",
+      "secondsTo50": 129727,
+      "reachedAt": "2026-08-14 19:33:35",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "4abf5d1b-17a0-490b-99c6-25c1136773f8",
+      "characterName": "Boyfriend",
+      "accountName": "stekhuet",
+      "realm": 3,
+      "className": "Ranger",
+      "secondsTo50": 131375,
+      "reachedAt": "2026-08-06 15:49:46",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "3cae3b2a-c2e0-41a5-8500-a160cfad2fd2",
+      "characterName": "Nydigs",
+      "accountName": "nydig",
+      "realm": 2,
+      "className": "Shadowblade",
+      "secondsTo50": 136278,
+      "reachedAt": "2026-08-08 20:33:44",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "11ba30df-b71c-4fa4-a57d-e3ec91e699d6",
+      "characterName": "Spookies",
+      "accountName": "spoonini82",
+      "realm": 1,
+      "className": "Wizard",
+      "secondsTo50": 139789,
+      "reachedAt": "2026-07-28 23:08:22",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "179b346a-74af-403a-b1e8-933dcf1adf9e",
+      "characterName": "Rogerdesbois",
+      "accountName": "dconflict",
+      "realm": 1,
+      "className": "Scout",
+      "secondsTo50": 215795,
+      "reachedAt": "2026-07-30 13:23:22",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "40c367a4-4423-4037-a091-8cde5cff0991",
+      "characterName": "Hielo",
+      "accountName": "blackjackrage",
+      "realm": 1,
+      "className": "Theurgist",
+      "secondsTo50": 150339,
+      "reachedAt": "2026-08-06 17:49:18",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "1204e79c-576b-4fe5-98d6-831bb876af5f",
+      "characterName": "Myconid",
+      "accountName": "creepingcrud",
+      "realm": 3,
+      "className": "Animist",
+      "secondsTo50": 151892,
+      "reachedAt": "2026-07-29 21:13:26",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "3a927ad5-daec-4f61-9091-2df9464b9033",
+      "characterName": "Angz",
+      "accountName": "angriezt",
+      "realm": 3,
+      "className": "Blademaster",
+      "secondsTo50": 159280,
+      "reachedAt": "2026-08-06 01:53:21",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "1210cde5-7810-449f-ad9c-a85b3f742154",
+      "characterName": "Zelot",
+      "accountName": "poggo",
+      "realm": 3,
+      "className": "Druid",
+      "secondsTo50": 161952,
+      "reachedAt": "2026-08-09 10:18:06",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "3daded6d-deff-49d6-9524-237c68cb1b3f",
+      "characterName": "Happybard",
+      "accountName": "happy",
+      "realm": 3,
+      "className": "Bard",
+      "secondsTo50": 162318,
+      "reachedAt": "2026-07-31 03:25:34",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "1b239958-df6b-48dd-ae24-262764cce89d",
+      "characterName": "Kindzter",
+      "accountName": "kind",
+      "realm": 3,
+      "className": "Enchanter",
+      "secondsTo50": 169780,
+      "reachedAt": "2026-07-30 18:09:54",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "1d33f9b4-210c-4ccf-a56f-82b607e3e5b6",
+      "characterName": "Litz",
+      "accountName": "guru1",
+      "realm": 3,
+      "className": "Eldritch",
+      "secondsTo50": 169954,
+      "reachedAt": "2026-08-14 11:13:55",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "3caaa4ae-b5e1-475b-9a27-bb8df1ea1f52",
+      "characterName": "Lazar",
+      "accountName": "lazarett",
+      "realm": 3,
+      "className": "Warden",
+      "secondsTo50": 175830,
+      "reachedAt": "2026-07-31 04:05:39",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "166563d5-e601-428a-ba36-a37357ed41ab",
+      "characterName": "Shynrex",
+      "accountName": "shynrix",
+      "realm": 2,
+      "className": "Berserker",
+      "secondsTo50": 180842,
+      "reachedAt": "2026-08-15 07:16:22",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "444a7b4e-86e1-408b-8e9a-e93815ac22b4",
+      "characterName": "Astador",
+      "accountName": "alucht3",
+      "realm": 1,
+      "className": "Reaver",
+      "secondsTo50": 186831,
+      "reachedAt": "2026-08-02 16:16:56",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "16acbdb4-fede-4459-920a-eda5d183b6c3",
+      "characterName": "Zithiel",
+      "accountName": "buddy",
+      "realm": 1,
+      "className": "Paladin",
+      "secondsTo50": 191774,
+      "reachedAt": "2026-07-30 06:11:58",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "4bbe695e-0107-4ee1-a69f-a52afce1020b",
+      "characterName": "Suavecito",
+      "accountName": "biafra",
+      "realm": 1,
+      "className": "Infiltrator",
+      "secondsTo50": 199361,
+      "reachedAt": "2026-08-10 18:25:58",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "4c26f77c-ac67-4275-941e-5c3239cca56b",
+      "characterName": "Madmoiselle",
+      "accountName": "schmupi",
+      "realm": 3,
+      "className": "Bard",
+      "secondsTo50": 204639,
+      "reachedAt": "2026-07-30 23:58:47",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "4eb0df96-ed9d-4265-b485-5a16bcd1c23f",
+      "characterName": "Zuendkerze",
+      "accountName": "blackhawkchen",
+      "realm": 3,
+      "className": "Enchanter",
+      "secondsTo50": 221334,
+      "reachedAt": "2026-08-09 22:17:58",
+      "category": "group",
+      "categories": [
+        "group"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    },
+    {
+      "characterId": "0f87e493-6ebe-4e5c-92c2-6f3d703a3093",
+      "characterName": "Rorik",
+      "accountName": "rorik",
+      "realm": 1,
+      "className": "Armsman",
+      "secondsTo50": 244647,
+      "reachedAt": "2026-08-13 01:46:04",
+      "category": "solo",
+      "categories": [
+        "solo"
+      ],
+      "rewards": {
+        "tier": "competitive",
+        "character": [
+          "Trailblazer title"
+        ],
+        "account": [
+          "Realm Rank 6 during Instant 50",
+          "Realm Rank 7 during Instant 50"
+        ]
+      }
+    }
+  ]
+}

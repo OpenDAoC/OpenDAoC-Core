@@ -33,6 +33,7 @@
 /nuget.exe
 /Debug.zip
 mono_crash.*
+.codex-tmp/*
 
 # Build results
 [Dd]ebug/

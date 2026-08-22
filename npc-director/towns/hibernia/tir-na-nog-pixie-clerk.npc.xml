@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc id="tir-na-nog-pixie-clerk" version="1" name="Nimble Niamh" model="678" level="20" size="50" realm="3" speed="180" guild="Office of Tiny Matters" thinkInterval="500">
+  <!-- Production-grounded hibernia town spawn; fixed and fully script-owned. -->
+  <spawn regionId="201" x="29825" y="33165" z="7916" heading="2823" />
+  <behaviors><passive /></behaviors>
+  <state><string name="routine" initial="idle" /></state>
+  <on-interact><conditions><state-is name="routine" value="idle" /></conditions><actions><say-to-player target="event-player">Whisper [form] to apply for permission to be exactly your current height.</say-to-player></actions></on-interact>
+  <on-whisper phrase="form">
+    <conditions><event-player-within radius="500" /><state-is name="routine" value="idle" /></conditions>
+    <actions><set-state name="routine" value="waiting" /><start-timer id="punchline" duration="3s" /><emote name="Induct" /></actions>
+  </on-whisper>
+  <cue id="finish-form">
+    <conditions><state-is name="routine" value="waiting" /><timer-elapsed id="punchline" /></conditions>
+    <actions><say>Application approved. Please remain that height until further notice.</say><set-state name="routine" value="idle" /></actions>
+  </cue>
+</npc>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc id="vasudheim-quiet-boaster" version="1" name="Knut the Subtle" model="233" level="20" size="50" realm="2" speed="180" guild="Modest Hero" thinkInterval="500">
+  <!-- Production-grounded midgard town spawn; fixed and fully script-owned. -->
+  <spawn regionId="240" x="774405" y="755429" z="4600" heading="3749" />
+  <behaviors><passive /></behaviors>
+  <on-interact>
+    <actions>
+      <emote name="Flex" />
+      <say-random-to-player target="event-player">
+        <line>I once lifted a boulder this large, but I dislike making a fuss.</line>
+        <line>My humility is famous across three valleys. Quietly famous.</line>
+      </say-random-to-player>
+    </actions>
+  </on-interact>
+</npc>

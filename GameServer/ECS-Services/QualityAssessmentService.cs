@@ -468,7 +468,10 @@ namespace DOL.GS
             {
                 eCraftingSkill enhancementType = (eCraftingSkill)itemData.BaseEnhancementType;
                 // Apply gradual level increases for primary enhancements
-                int totalLevelsToAdd = itemThresholds.levelQualityIncrease;
+                int dfLevelCap = DarknessFallsMerchantDropService.GetLevelCap(item);
+                int totalLevelsToAdd = dfLevelCap > 0
+                    ? Math.Max(0, dfLevelCap - metadata.OriginalLevel)
+                    : itemThresholds.levelQualityIncrease;
                 int levelsPerReward = Math.Max(1, totalLevelsToAdd / totalRewards);
                 int levelsToAddNow = Math.Min(rewardsToGive * levelsPerReward, totalLevelsToAdd);
                 
@@ -476,13 +479,15 @@ namespace DOL.GS
                 {
                     int originalLevel = item.Level;
                     item.Level += levelsToAddNow;
-                    if (item.Level > Properties.ENHANCE_ITEM_LEVEL_MAX) 
+                    int effectiveLevelCap = dfLevelCap > 0 ? dfLevelCap : Properties.ENHANCE_ITEM_LEVEL_MAX;
+                    if (item.Level > effectiveLevelCap)
                     {
-                        item.Level = Properties.ENHANCE_ITEM_LEVEL_MAX;
+                        item.Level = effectiveLevelCap;
                     }
 
                     if (item.Level > originalLevel)
                     {
+                        DarknessFallsMerchantDropService.ApplyCurrentLevelScaling(item);
                         player.Out.SendMessage($"Your {item.Name} has gained {item.Level - originalLevel} level(s)! (Level {originalLevel} -> {item.Level})", 
                             eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                         
@@ -778,6 +783,15 @@ namespace DOL.GS
 
             // Apply enhancement effects (this is when the actual enhancement happens!)
             ApplyEnhancementEffects(player, item, itemData, isPrimary);
+            int darknessFallsLevelCap = DarknessFallsMerchantDropService.GetLevelCap(item);
+            if (darknessFallsLevelCap > 0 && item.Level < darknessFallsLevelCap)
+            {
+                item.Level = darknessFallsLevelCap;
+                DarknessFallsMerchantDropService.ApplyCurrentLevelScaling(item);
+                ItemMetadata darknessFallsMetadata = GetItemMetadata(item);
+                darknessFallsMetadata.CurrentLevel = item.Level;
+                UpdateItemMetadata(item, darknessFallsMetadata);
+            }
             if (itemData.BaseEnhancementType > 0)
                 MarkEnhancementTypeCompleted(itemData, (eCraftingSkill)itemData.BaseEnhancementType);
             if (itemData.HasAlchemyEnhancement)

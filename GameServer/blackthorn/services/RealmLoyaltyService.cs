@@ -319,9 +319,9 @@ namespace DOL.GS
             return RealmLoyaltyActionResult.Ok($"Your realm loyalty has been broken. You may return to {GlobalConstants.RealmToName((eRealm)loyalty.Realm)} after 30 days, or declare another realm after 14 days.");
         }
 
-        public static void RecordDevice(string accountName, string hwidHash, string ipAddress, string launcherVersion)
+        public static void RecordDevice(string accountName, string hwidHash, string ipAddress, string launcherVersion, string operatingSystem)
         {
-            DbAccountDeviceIdentity device = AccountDeviceIdentityService.RecordDevice(accountName, hwidHash, ipAddress, launcherVersion);
+            DbAccountDeviceIdentity device = AccountDeviceIdentityService.RecordDevice(accountName, hwidHash, ipAddress, launcherVersion, operatingSystem);
 
             if (IsEnabled && device != null)
                 CheckDeviceConflicts(device.AccountName);

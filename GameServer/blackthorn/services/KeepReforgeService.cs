@@ -3021,6 +3021,7 @@ namespace DOL.GS
             unique.Name = GetReforgedItemName(sourceItem.Name);
             GameInventoryItem reforgedItem = GameInventoryItem.Create(unique);
             reforgedItem.Count = Math.Max(1, sourceItem.Count);
+            reforgedItem.IsCrafted = sourceItem.IsCrafted;
             reforgedItem.Color = sourceItem.Color;
             reforgedItem.Emblem = sourceItem.Emblem;
             reforgedItem.Extension = sourceItem.Extension;
@@ -3028,6 +3029,7 @@ namespace DOL.GS
             reforgedItem.Condition = sourceItem.Condition;
             reforgedItem.Durability = sourceItem.Durability;
             CopyReforgeEffectState(sourceItem, reforgedItem);
+            BlackthornPatternItemCopyHelper.CopyProgressionData(sourceItem, reforgedItem);
             reforgedItem.Experience = sourceItem.Experience;
             reforgedItem.IsTradable = false;
             PrependReforgeDescription(reforgedItem, order);

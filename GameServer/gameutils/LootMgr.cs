@@ -495,6 +495,7 @@ namespace DOL.GS
             LootList.AddExplorationKillItems(allLoot, mob, killer);
             // Add zone tome items.
             LootList.AddZoneTomeItems(allLoot, mob, killer);
+            DarknessFallsMerchantDropService.TryAddDrop(allLoot, mob, killer);
         }
 
 		/// <summary>

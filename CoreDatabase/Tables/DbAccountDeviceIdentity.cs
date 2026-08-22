@@ -13,6 +13,7 @@ namespace DOL.Database
         private DateTime m_lastSeenAt;
         private string m_lastIp;
         private string m_launcherVersion;
+        private string m_operatingSystem;
 
         [PrimaryKey(AutoIncrement = true)]
         public int Id
@@ -61,6 +62,13 @@ namespace DOL.Database
         {
             get { return m_launcherVersion; }
             set { m_launcherVersion = value; Dirty = true; }
+        }
+
+        [DataElement(AllowDbNull = true, Varchar = 16)]
+        public string OperatingSystem
+        {
+            get { return m_operatingSystem; }
+            set { m_operatingSystem = value; Dirty = true; }
         }
     }
 }

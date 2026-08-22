@@ -50,6 +50,8 @@ namespace DOL.GS
 
         public static Dictionary<string, DbLootTemplate> GetLootTemplatesForName(string name)
         {
+            if (m_lootTemplates == null || string.IsNullOrWhiteSpace(name))
+                return null;
             if (m_lootTemplates.ContainsKey(name.ToLower())) return m_lootTemplates[name.ToLower()];
             return null;
         }

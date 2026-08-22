@@ -12,6 +12,8 @@ namespace DOL.GS
     public static class AccountDeviceIdentityService
     {
         public const string WebsiteHwidHash = "blackthorn-website";
+        public const string WindowsOperatingSystem = "Windows";
+        public const string LinuxOperatingSystem = "Linux";
 
         private const long SlowQueryWarningMilliseconds = 100;
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
@@ -28,7 +30,7 @@ namespace DOL.GS
                 LatestDeviceByAccount.TryRemove(NormalizeAccountName(player.Client?.Account?.Name), out _);
         }
 
-        public static DbAccountDeviceIdentity RecordDevice(string accountName, string hwidHash, string ipAddress, string launcherVersion)
+        public static DbAccountDeviceIdentity RecordDevice(string accountName, string hwidHash, string ipAddress, string launcherVersion, string operatingSystem)
         {
             if (string.IsNullOrWhiteSpace(accountName) || !IsLauncherDevice(hwidHash))
                 return null;
@@ -57,6 +59,7 @@ namespace DOL.GS
             device.LastSeenAt = now;
             device.LastIp = ipAddress;
             device.LauncherVersion = launcherVersion;
+            device.OperatingSystem = NormalizeOperatingSystem(operatingSystem);
             GameServer.Database.SaveObject(device);
 
             LatestDeviceByAccount[normalizedAccount] = DeviceCacheEntry.ForDevice(normalizedHwid);
@@ -100,6 +103,17 @@ namespace DOL.GS
             return !string.IsNullOrWhiteSpace(hwidHash)
                 && !string.Equals(hwidHash.Trim(), "HWID Error", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(hwidHash.Trim(), WebsiteHwidHash, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static string NormalizeOperatingSystem(string operatingSystem)
+        {
+            if (string.Equals(operatingSystem?.Trim(), WindowsOperatingSystem, StringComparison.OrdinalIgnoreCase))
+                return WindowsOperatingSystem;
+
+            if (string.Equals(operatingSystem?.Trim(), LinuxOperatingSystem, StringComparison.OrdinalIgnoreCase))
+                return LinuxOperatingSystem;
+
+            return null;
         }
 
         private static string NormalizeAccountName(string accountName)

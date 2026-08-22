@@ -142,7 +142,7 @@ namespace DOL.GS
             get;
             set;
         }
-        public int zoneId { get; set; }
+        public int? zoneId { get; set; }
 
         public bool unlockedItems
         {

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc id="tir-na-mbeo-leaf-librarian" version="1" name="Oisin Oakenindex" model="632" level="20" size="50" realm="3" speed="180" guild="Librarian of Leaves" thinkInterval="500">
+  <!-- Production-grounded hibernia town spawn; fixed and fully script-owned. -->
+  <spawn regionId="241" x="344082" y="528432" z="5448" heading="2513" />
+  <behaviors><passive /></behaviors>
+  <state><string name="routine" initial="idle" /></state>
+  <on-interact><conditions><state-is name="routine" value="idle" /></conditions><actions><say-to-player target="event-player">Whisper [catalogue]. I am filing autumn under 'dramatic exits'.</say-to-player></actions></on-interact>
+  <on-whisper phrase="catalogue">
+    <conditions><event-player-within radius="500" /><state-is name="routine" value="idle" /></conditions>
+    <actions><set-state name="routine" value="waiting" /><start-timer id="punchline" duration="3s" /><emote name="PlayerListen" /></actions>
+  </on-whisper>
+  <cue id="finish-catalogue">
+    <conditions><state-is name="routine" value="waiting" /><timer-elapsed id="punchline" /></conditions>
+    <actions><say>Filed. Your cloak has been cross-referenced under 'excellent swishing'.</say><set-state name="routine" value="idle" /></actions>
+  </cue>
+</npc>

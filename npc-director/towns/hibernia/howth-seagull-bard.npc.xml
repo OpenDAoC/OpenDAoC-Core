@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc id="howth-seagull-bard" version="1" name="Cian Crumbless" model="364" level="20" size="50" realm="3" speed="180" guild="Bard Against Seagulls" thinkInterval="500">
+  <!-- Production-grounded hibernia town spawn; fixed and fully script-owned. -->
+  <spawn regionId="241" x="341876" y="591998" z="5861" heading="2810" />
+  <behaviors><passive /></behaviors>
+  <on-interact><actions><say-to-player target="event-player">Whisper [chorus], but sing softly. The gulls demand royalties.</say-to-player></actions></on-interact>
+  <on-whisper phrase="chorus">
+    <conditions><event-player-within radius="500" /></conditions>
+    <actions><emote name="Talk" /><say-to-player target="event-player">La la—too late. One of them has sent an invoice.</say-to-player></actions>
+  </on-whisper>
+</npc>

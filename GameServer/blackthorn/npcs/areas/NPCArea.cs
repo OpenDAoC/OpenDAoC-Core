@@ -145,7 +145,7 @@ namespace Blackthorn.GS
             {
                 return;
             }
-            foreach (GamePlayer nearbyPlayer in this.Body.GetPlayersInRadius((ushort)this.AggroRange, true))
+            foreach (GamePlayer nearbyPlayer in this.Body.GetPlayersInRadius((ushort)this.AggroRange))
             {
                 try
                 {

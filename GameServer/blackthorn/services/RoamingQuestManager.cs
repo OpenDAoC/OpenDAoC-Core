@@ -2,6 +2,7 @@ using DOL.Database;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.Commands;
+using DOL.GS.Keeps;
 using DOL.GS.Quests;
 using NLog.Targets;
 using System;
@@ -237,7 +238,9 @@ namespace Blackthorn.GS
                 return false;
             }
 
-            if (npc is InvisibleQuestStarterNPC || npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint)
+            // Keep lords derive from GameKeepGuard, so this excludes both keep lords
+            // and regular keep guards from dynamically receiving quests.
+            if (npc is InvisibleQuestStarterNPC || npc is GameKeepGuard || npc is GameGuard || npc is GameTrainingDummy || npc is TeleportPoint)
             {
                 return false;
             }

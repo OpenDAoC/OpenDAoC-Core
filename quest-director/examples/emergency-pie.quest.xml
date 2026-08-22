@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest id="emergency-pie" version="1" name="The Emergency Pie" startNpcId="ludlow-pie-sentinel" minLevel="1" maxLevel="50" repeatLimit="1">
+  <summary>Help Mabel Crust confirm that Ludlow's emergency pie is still ready for a proper emergency.</summary>
+  <story>Mabel's ordinary pie-guard dialogue comes from her reusable NPC Director script. While this quest step is active, she also recognizes the quest-specific phrase and gives the player a private inspection report.</story>
+  <eligibility>
+    <realm value="Albion" />
+  </eligibility>
+  <steps>
+    <step id="inspect-pie">
+      <title>Inspect Ludlow's emergency pie</title>
+      <description>Interact with Mabel Crust in Ludlow, then whisper “emergency pie”.</description>
+      <npc-behaviors>
+        <npc npcId="ludlow-pie-sentinel" directorId="ludlow-pie-sentinel">
+          <on-interact>
+            <actions>
+              <say-to-player target="event-player">For the official inspection, whisper [emergency pie]. Quietly. We do not wish to alarm the crust.</say-to-player>
+            </actions>
+          </on-interact>
+          <on-whisper phrase="emergency pie">
+            <actions>
+              <emote name="Salute" />
+              <say-to-player target="event-player">Inspection complete: pastry intact, filling undisclosed, emergency readiness exemplary.</say-to-player>
+            </actions>
+          </on-whisper>
+        </npc>
+      </npc-behaviors>
+      <objectives>
+        <whisper-npc npcId="ludlow-pie-sentinel" phrase="emergency pie" />
+      </objectives>
+      <on-complete>
+        <message>The Emergency Pie remains safe for another day.</message>
+        <complete-quest />
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="100" money="0" realmPoints="0" bountyPoints="0" />
+</quest>

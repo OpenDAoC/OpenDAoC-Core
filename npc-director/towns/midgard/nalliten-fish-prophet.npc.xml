@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc id="nalliten-fish-prophet" version="1" name="Runa Codspeaker" model="139" level="20" size="50" realm="2" speed="180" guild="Interpreter of Fish" thinkInterval="500">
+  <!-- Production-grounded midgard town spawn; fixed and fully script-owned. -->
+  <spawn regionId="240" x="770510" y="837379" z="4624" heading="1278" />
+  <behaviors><passive /></behaviors>
+  <state><string name="routine" initial="idle" /></state>
+  <on-interact><conditions><state-is name="routine" value="idle" /></conditions><actions><say-to-player target="event-player">Whisper [omen]. The herring has been unusually thoughtful.</say-to-player></actions></on-interact>
+  <on-whisper phrase="omen">
+    <conditions><event-player-within radius="500" /><state-is name="routine" value="idle" /></conditions>
+    <actions><set-state name="routine" value="waiting" /><start-timer id="punchline" duration="3s" /><emote name="Worship" /></actions>
+  </on-whisper>
+  <cue id="finish-omen">
+    <conditions><state-is name="routine" value="waiting" /><timer-elapsed id="punchline" /></conditions>
+    <actions><say>The herring foretells... lunch. Prophecy is often practical.</say><set-state name="routine" value="idle" /></actions>
+  </cue>
+</npc>

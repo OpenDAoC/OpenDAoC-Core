@@ -41,6 +41,12 @@ namespace DOL.GS
                 return false;
             }
 
+            if (!DarknessFallsMerchantDropService.IsDormantDrop(item))
+            {
+                error = "Only dormant equipment recovered from Darkness Falls can be awakened with seals.";
+                return false;
+            }
+
             if (!TryGetSealCost(item, out _, out _, out error))
                 return false;
 
@@ -173,7 +179,7 @@ namespace DOL.GS
         public static void MarkForDoubleRewards(DbInventoryItem item)
         {
             ItemMetadata metadata = QualityAssessmentService.GetItemMetadata(item);
-            metadata.AdditionalData.DarknessFallsSealRewardMultiplier = 2;
+            metadata.AdditionalData.DarknessFallsMerchantDropActivated = true;
             QualityAssessmentService.UpdateItemMetadata(item, metadata);
         }
 
@@ -192,78 +198,9 @@ namespace DOL.GS
 
         public static bool TryApplyMerchantAutoEnhancement(GamePlayer player, DbInventoryItem item)
         {
-            if (player == null || item == null || !string.Equals(item.PackageID, "darknessfallsmerchants", StringComparison.OrdinalIgnoreCase))
-                return false;
-
-            if (!GlobalConstants.IsArmor(item.Object_Type) && !GlobalConstants.IsWeapon(item.Object_Type) && !GlobalConstants.IsInstrument(item.Object_Type))
-                return false;
-
-            eCraftingSkill baseSkill = CraftingMgr.GetCraftingSkill(item);
-            if (!IsBaseEnhancementSkill(baseSkill))
-                return false;
-
-            if (QualityAssessmentService.HasAnyEnhancement(item.ItemData))
-                return false;
-
-            bool createdItemData = item.ItemData == null;
-            DbItemData itemData = item.ItemData ?? new DbItemData
-            {
-                ObjectId = item.ObjectId,
-                IsCrafted = item.IsCrafted,
-                CraftedBy = item.Creator ?? string.Empty,
-                AccountCraftedBy = player.Client?.Account?.Name ?? string.Empty
-            };
-
-            itemData.ObjectId = item.ObjectId;
-            itemData.BaseEnhancementType = (int)baseSkill;
-            itemData.EnhancedBy = "Darkness Falls";
-            itemData.AccountEnhancedBy = "Darkness Falls";
-            itemData.QualityAssessmentXP = 0;
-            itemData.QualityAssessmentCompleted = false;
-            itemData.ItemLevelPreEnhancement = item.Level;
-
-            bool addSpellcraft = Util.Chance(50);
-            if (addSpellcraft)
-            {
-                itemData.HasSpellcraftEnhancement = true;
-                itemData.SpellcraftEnhancedBy = "Darkness Falls";
-                itemData.AccountSpellcraftEnhancedBy = "Darkness Falls";
-            }
-            else
-            {
-                itemData.HasAlchemyEnhancement = true;
-                itemData.AlchemyEnhancedBy = "Darkness Falls";
-                itemData.AccountAlchemyEnhancedBy = "Darkness Falls";
-                Alchemy.ApplyRandomEnhancementProc(item, item.Level);
-            }
-
-            ItemMetadata metadata = itemData.GetMetadata() ?? new ItemMetadata();
-            metadata.OriginalLevel = item.Level;
-            metadata.OriginalQuality = item.Quality;
-            metadata.CurrentLevel = item.Level;
-            metadata.CurrentQuality = item.Quality;
-            QualityAssessmentService.SetEnhancementRewardPolicy(metadata, false, false);
-            itemData.SetMetadata(metadata);
-            if (addSpellcraft)
-            {
-                SpellCrafting.SetSpellcraftEnhancementTier(itemData, SpellCrafting.GetEnhancementTierForLevel(item.Level));
-                SpellCrafting.PinSpellcraftEnhancementSelection(itemData, item.ObjectId);
-            }
-
-            itemData.AllowAdd = true;
-            itemData.Dirty = true;
-            item.ItemData = itemData;
-            if (createdItemData)
-                GameServer.Database.AddObject(itemData);
-            return true;
-        }
-
-        private static bool IsBaseEnhancementSkill(eCraftingSkill skill)
-        {
-            return skill == eCraftingSkill.ArmorCrafting
-                || skill == eCraftingSkill.Fletching
-                || skill == eCraftingSkill.Tailoring
-                || skill == eCraftingSkill.WeaponCrafting;
+            // The old purchase-time DF enhancement has been replaced by dormant
+            // merchant-item drops that a player crafter must awaken.
+            return false;
         }
 
         public static bool TryGetSealCost(DbInventoryItem item, out string sealId, out int amount, out string error)
@@ -272,25 +209,14 @@ namespace DOL.GS
             amount = 0;
             error = null;
 
-            int level = item?.Level ?? 0;
-            if (level <= 0)
+            if (!DarknessFallsMerchantDropService.IsDormantDrop(item))
             {
-                error = "This item cannot be enhanced with seals.";
+                error = "This is not dormant equipment recovered from Darkness Falls.";
                 return false;
             }
 
-            amount = 3;
-            if (level < 30)
-                sealId = "EmeraldSeal";
-            else if (level < 40)
-                sealId = "SapphireSeal";
-            else if (level <= 50)
-                sealId = "DiamondSeal";
-            else
-            {
-                error = "This item is too powerful for seal enhancement.";
-                return false;
-            }
+            amount = 10;
+            sealId = "EmeraldSeal";
 
             return true;
         }

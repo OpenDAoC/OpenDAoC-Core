@@ -98,7 +98,7 @@ namespace DOL.GS.API.Routes
                     success = false,
                     isValid = valid,
                     allCharactersInfo = characters,
-                    error = "no player found"
+                    error = "no player found" // DO NOT CHANGE THIS - USED BY LAUNCHER TO KNOW TO RE-FETCH. IsValid is true and only represents that the token is correct.
                 });
                 return null;
             }

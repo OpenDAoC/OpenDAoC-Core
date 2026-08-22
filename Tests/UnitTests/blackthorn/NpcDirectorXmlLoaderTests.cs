@@ -1,0 +1,261 @@
+using Blackthorn.GS;
+using Blackthorn.GS.NpcDirector;
+using System.IO;
+using System.Linq;
+
+namespace Blackthorn.UnitTests;
+
+public sealed class NpcDirectorXmlLoaderTests
+{
+    [Fact]
+    public void RegistryReloadLoadsValidDefinitionsWhenAnotherFileIsInvalid()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "npc-director-tests-" + System.Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "valid.npc.xml"), "<npc id=\"valid\" name=\"Valid\" model=\"1\" level=\"1\" />");
+            File.WriteAllText(Path.Combine(directory, "invalid.npc.xml"), "<npc id=\"invalid\" model=\"1\" level=\"1\" />");
+
+            Assert.True(NpcDirectorRegistry.Initialize(directory));
+            Assert.True(NpcDirectorRegistry.TryGetById("valid", out _));
+            Assert.False(NpcDirectorRegistry.TryGetById("invalid", out _));
+
+            Assert.True(NpcDirectorRegistry.Reload(out string message));
+            Assert.Contains("Loaded 1", message);
+            Assert.Contains("Skipped 1", message);
+            Assert.Contains("requires attribute 'name'", message);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public void ParsesReceiveItemEvent()
+    {
+        const string xml = "<npc id=\"collector\" name=\"Collector\" model=\"1\" level=\"1\"><on-receive-item itemId=\"ancient_coin\"><actions><say-to-player target=\"event-player\">Thank you.</say-to-player></actions></on-receive-item></npc>";
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse(xml);
+        NpcDirectorEventDefinition evt = Assert.Single(definition.Events);
+        Assert.Equal(NpcDirectorEventType.ReceiveItem, evt.Type);
+        Assert.Equal("ancient_coin", evt.ItemId);
+    }
+
+    [Theory]
+    [InlineData("draft", DirectorVisibility.Draft)]
+    [InlineData("archived", DirectorVisibility.Archived)]
+    [InlineData("live", DirectorVisibility.Live)]
+    public void ParsesVisibility(string value, DirectorVisibility expected)
+    {
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse($"<npc visibility=\"{value}\" id=\"visible\" name=\"Visible\" model=\"1\" level=\"1\" />");
+        Assert.Equal(expected, definition.Visibility);
+    }
+
+    [Fact]
+    public void VisibilityDefaultsToLiveAndRejectsUnknownValues()
+    {
+        Assert.Equal(DirectorVisibility.Live, NpcDirectorXmlLoader.Parse("<npc id=\"visible\" name=\"Visible\" model=\"1\" level=\"1\" />").Visibility);
+        Assert.Throws<NpcDirectorLoadException>(() => NpcDirectorXmlLoader.Parse("<npc visibility=\"hidden\" id=\"visible\" name=\"Visible\" model=\"1\" level=\"1\" />"));
+    }
+
+    [Fact]
+    public void ParsesNpcIdentityFromRootElement()
+    {
+        const string xml = """
+            <npc id="script-owned" name="The Challenger" model="40" level="50" size="60" realm="0" speed="220">
+              <behaviors><passive /></behaviors>
+            </npc>
+            """;
+
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse(xml);
+
+        Assert.Equal("The Challenger", definition.Name);
+        Assert.Equal((ushort)40, definition.Model);
+        Assert.Equal((byte)50, definition.Level);
+        Assert.True(definition.Passive);
+    }
+
+    [Fact]
+    public void ParsesFixedScriptOwnedSpawnAndRandomDialogue()
+    {
+        const string xml = """
+            <npc id="friendly" name="Old Rowan" model="61" level="35" realm="1">
+              <spawn regionId="239" x="561105" y="511355" z="2295" heading="80" />
+              <on-interact><actions>
+                <say-random-to-player target="event-player">
+                  <line>Hello, {player.name}.</line>
+                  <line>A fine day for a story.</line>
+                </say-random-to-player>
+              </actions></on-interact>
+            </npc>
+            """;
+
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse(xml);
+
+        Assert.Equal((ushort)239, definition.Spawn.RegionId);
+        Assert.Equal(561105, definition.Spawn.X);
+        NpcDirectorActionDefinition action = Assert.Single(definition.Events[0].Actions);
+        Assert.Equal(NpcDirectorActionType.SayRandomToPlayer, action.Type);
+        Assert.Equal(2, action.TextOptions.Count);
+    }
+
+    [Fact]
+    public void RejectsNpcWithoutIdentity()
+    {
+        const string xml = "<npc id=\"bad\"><spawn regionId=\"1\" x=\"1\" y=\"2\" z=\"3\"/></npc>";
+        Assert.Throws<NpcDirectorLoadException>(() => NpcDirectorXmlLoader.Parse(xml));
+    }
+
+    [Fact]
+    public void ParsesPassiveDuelBuildingBlocks()
+    {
+        const string xml = """
+            <npc id="duelist" name="Duelist" model="40" level="50" version="2" thinkInterval="750">
+              <behaviors><passive /></behaviors>
+              <on-interact>
+                <actions><say-to-player target="event-player">Whisper [accept].</say-to-player></actions>
+              </on-interact>
+              <on-whisper phrase="accept">
+                <conditions><event-player-within radius="500" /></conditions>
+                <actions>
+                  <remember-event-player as="challenger" />
+                  <start-attack target="challenger" delay="2s" />
+                </actions>
+              </on-whisper>
+            </npc>
+            """;
+
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse(xml);
+
+        Assert.Equal("duelist", definition.Id);
+        Assert.Equal(2, definition.Version);
+        Assert.Equal(750, definition.ThinkInterval);
+        Assert.True(definition.Passive);
+        Assert.Equal(2, definition.Events.Count);
+        Assert.Equal(NpcDirectorActionType.StartAttack, definition.Events[1].Actions[1].Type);
+        Assert.Equal(2000, definition.Events[1].Actions[1].DelayMs);
+    }
+
+    [Theory]
+    [InlineData("<move-to x=\"1\" y=\"2\" z=\"3\" />")]
+    [InlineData("<walk-to />")]
+    [InlineData("<path-to />")]
+    public void RejectsFixedCoordinateMovement(string movement)
+    {
+        string xml = $"<npc id=\"bad\" name=\"Bad\" model=\"1\" level=\"1\"><on-spawn><actions>{movement}</actions></on-spawn></npc>";
+
+        NpcDirectorLoadException error = Assert.Throws<NpcDirectorLoadException>(() => NpcDirectorXmlLoader.Parse(xml, "bad.npc.xml"));
+
+        Assert.Contains("forbidden", error.Message, System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void AcceptsDatabasePathMovement()
+    {
+        const string xml = """
+            <npc id="patroller" name="Patroller" model="1" level="1">
+              <on-spawn>
+                <actions><follow-db-path pathId="patrol-1" speed="180" /></actions>
+              </on-spawn>
+            </npc>
+            """;
+
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse(xml);
+        NpcDirectorActionDefinition action = Assert.Single(definition.Events[0].Actions);
+
+        Assert.Equal(NpcDirectorActionType.FollowDbPath, action.Type);
+        Assert.Equal("patrol-1", action.Value);
+        Assert.Equal(180, action.Number);
+    }
+
+    [Theory]
+    [InlineData("250ms", 250)]
+    [InlineData("2s", 2000)]
+    [InlineData("1.5m", 90000)]
+    public void ParsesDurations(string text, int expected)
+    {
+        string xml = $"<npc id=\"timer\" name=\"Timer\" model=\"1\" level=\"1\"><on-spawn><actions><start-timer id=\"x\" duration=\"{text}\"/></actions></on-spawn></npc>";
+
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse(xml);
+
+        Assert.Equal(expected, definition.Events[0].Actions[0].Number);
+    }
+
+    [Fact]
+    public void ParsesNpcEmote()
+    {
+        const string xml = "<npc id=\"mime\" name=\"Mime\" model=\"1\" level=\"1\"><on-interact><actions><emote name=\"Bow\" /></actions></on-interact></npc>";
+
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse(xml);
+
+        Assert.Equal(NpcDirectorActionType.Emote, definition.Events[0].Actions[0].Type);
+        Assert.Equal("Bow", definition.Events[0].Actions[0].Value);
+    }
+
+    [Fact]
+    public void RejectsUnknownNpcEmote()
+    {
+        const string xml = "<npc id=\"mime\" name=\"Mime\" model=\"1\" level=\"1\"><on-interact><actions><emote name=\"DefinitelyNotAnEmote\" /></actions></on-interact></npc>";
+
+        Assert.Throws<NpcDirectorLoadException>(() => NpcDirectorXmlLoader.Parse(xml));
+    }
+
+    [Fact]
+    public void ParsesNamedEncounterActionSet()
+    {
+        const string xml = """
+            <npc id="boss" name="Boss" model="1" level="50">
+              <on-aggro><actions>
+                <add-threat target="event-player" amount="250" />
+                <clear-threat />
+                <turn-to target="current-target" duration="500ms" />
+                <follow-target target="current-target" minimumDistance="150" maximumDistance="3000" />
+                <stop-following />
+                <set-model model="1234" />
+                <set-size size="150" />
+                <switch-weapon slot="TwoHanded" />
+                <play-effect effectId="7011" target="self" radius="2500" />
+                <spawn-npc-template templateId="18804" count="3" radius="250" target="current-target" />
+                <despawn-summons />
+              </actions></on-aggro>
+            </npc>
+            """;
+
+        NpcDirectorActionDefinition[] actions = NpcDirectorXmlLoader.Parse(xml).Events[0].Actions.ToArray();
+
+        Assert.Equal(11, actions.Length);
+        Assert.Equal(NpcDirectorActionType.AddThreat, actions[0].Type);
+        Assert.Equal(250, actions[0].Number);
+        Assert.Equal(500, actions[2].Number);
+        Assert.Equal(150, actions[3].Number);
+        Assert.Equal(3000, actions[3].SecondaryNumber);
+        Assert.Equal(NpcDirectorActionType.SpawnNpcTemplate, actions[9].Type);
+        Assert.Equal(3, actions[9].Number);
+        Assert.Equal(250, actions[9].SecondaryNumber);
+    }
+
+    [Fact]
+    public void RejectsInvalidFollowDistanceRange()
+    {
+        const string xml = "<npc id=\"boss\" name=\"Boss\" model=\"1\" level=\"50\"><on-aggro><actions><follow-target minimumDistance=\"500\" maximumDistance=\"100\" /></actions></on-aggro></npc>";
+
+        Assert.Throws<NpcDirectorLoadException>(() => NpcDirectorXmlLoader.Parse(xml));
+    }
+
+    [Fact]
+    public void AllCheckedInNpcDirectorXmlFilesParseAndHaveUniqueIds()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !Directory.Exists(Path.Combine(directory.FullName, "npc-director")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        string[] paths = Directory.GetFiles(Path.Combine(directory!.FullName, "npc-director"), "*.npc.xml", SearchOption.AllDirectories);
+        NpcDirectorDefinition[] definitions = paths.Select(NpcDirectorXmlLoader.LoadFile).ToArray();
+
+        Assert.NotEmpty(definitions);
+        Assert.Equal(definitions.Length, definitions.Select(definition => definition.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(definitions, definition => Assert.True(definition.Passive));
+    }
+}
