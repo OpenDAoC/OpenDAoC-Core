@@ -488,7 +488,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
                     tooltip={`Open ${z.ZoneName}`}
                   >
                     <button
-                      className="text-base text-white  mapShadow hover:bg-white/10 transition-colors px-1 [writing-mode:vertical-rl] [text-orientation:sideways] rotate-180"
+                      className="text-base text-white  mapShadow hover:bg-white/10 transition-colors px-1 [writing-mode:vertical-rl] [text-orientation:sideways]"
                       onClick={() => onSelectMap(z)}
                     >
                       {z.ZoneName}

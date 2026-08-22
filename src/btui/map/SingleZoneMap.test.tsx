@@ -42,7 +42,15 @@ const rect = {
   toJSON: () => ({}),
 } as DOMRect;
 
-const renderMap = (onPingToGroup = vi.fn()) => {
+const renderMap = (
+  onPingToGroup = vi.fn(),
+  connectedZones: {
+    north: MapZone[];
+    south: MapZone[];
+    west: MapZone[];
+    east: MapZone[];
+  } = { north: [], south: [], west: [], east: [] },
+) => {
   render(
     <SingleZoneMap
       currentMap={currentMap}
@@ -56,7 +64,7 @@ const renderMap = (onPingToGroup = vi.fn()) => {
       onSelectMarker={vi.fn()}
       heatmapMarkers={[marker]}
       heatmapQuests={[quest]}
-      connectedZones={{ north: [], south: [], west: [], east: [] }}
+      connectedZones={connectedZones}
       onSelectMap={vi.fn()}
       showRealmOverview={false}
       showingFrontiers={false}
@@ -76,6 +84,24 @@ const renderMap = (onPingToGroup = vi.fn()) => {
   );
   return onPingToGroup;
 };
+
+describe("SingleZoneMap connected zone labels", () => {
+  it("keeps west-edge zone labels upright", () => {
+    renderMap(vi.fn(), {
+      north: [],
+      south: [],
+      west: [{ ZoneID: 8, ZoneName: "Campacorentin Forest" } as MapZone],
+      east: [],
+    });
+
+    const label = screen.getByRole("button", {
+      name: "Campacorentin Forest",
+    });
+    expect(label).toHaveClass("[writing-mode:vertical-rl]");
+    expect(label).toHaveClass("[text-orientation:sideways]");
+    expect(label).not.toHaveClass("rotate-180");
+  });
+});
 
 describe("SingleZoneMap portal capture handlers", () => {
   afterEach(() => {
