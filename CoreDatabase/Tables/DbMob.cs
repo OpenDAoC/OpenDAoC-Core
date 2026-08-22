@@ -58,6 +58,7 @@ namespace DOL.Database
         private bool m_explorationChestEnabled;
         private string m_explorationChestTag;
 		private long m_lastKilledTime;
+        private bool m_isNamed;
 
         public static readonly string DEFAULT_NPC_CLASSTYPE = "DOL.GS.GameNPC";
         #endregion Variables
@@ -90,6 +91,7 @@ namespace DOL.Database
 			m_gender = 0;
             m_explorationChestEnabled = false;
             m_explorationChestTag = string.Empty;
+            m_isNamed = false;
 		}
 
         #region Properties
@@ -857,6 +859,21 @@ namespace DOL.Database
             }
         }
 
+
+        /// <summary>
+        /// Marks this mob as a named creature. Authored data, not inferred at runtime: it drives the
+        /// per-zone named roster the exploration/tome system and the launcher count off of.
+        /// </summary>
+        [DataElement(AllowDbNull = false, Index = true)]
+        public bool IsNamed
+        {
+            get { return m_isNamed; }
+            set
+            {
+                Dirty = true;
+                m_isNamed = value;
+            }
+        }
 
         [DataElement(AllowDbNull = true)]
         public long LastKilledTime

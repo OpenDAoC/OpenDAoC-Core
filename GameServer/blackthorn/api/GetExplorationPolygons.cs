@@ -1306,14 +1306,18 @@ namespace DOL.GS
 
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
-            string btToken = c.Request.Headers["BT"];
-            if (string.IsNullOrEmpty(btToken))
+            // Resolve the player through the base handler, which writes its own failure response when the
+            // token is valid but the character is not in the world yet. This route used to resolve the token
+            // itself and never null check the result, so the launcher's first request on login was answered
+            // with a null player: every zone reported 0 named killed, no polygon discovered, and the tome
+            // redeemer was picked for a realmless level 1 character.
+            await base.HandleRequest(c, taskCompletionSource);
+
+            BTPlayer player = Player;
+            if (player == null)
             {
-                await c.Response.WriteAsJsonAsync(new ExplorationPolygonsErrorResponse { success = false, error = "no auth" });
                 return;
             }
-
-            BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
 
             using var reader = new StreamReader(c.Request.Body);
             string body = await reader.ReadToEndAsync();
@@ -1345,8 +1349,8 @@ namespace DOL.GS
                 return;
             }
 
-            byte playerLevel = player != null ? (byte)player.Level : (byte)1;
-            eRealm playerRealm = player?.Realm ?? eRealm.None;
+            byte playerLevel = player.Level;
+            eRealm playerRealm = player.Realm;
             ExplorationPolygonPlayerResponseCacheEntry polygonCache = GetOrBuildPlayerResponseCache(
                 player,
                 zone,
