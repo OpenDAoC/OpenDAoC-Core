@@ -1,0 +1,396 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using DOL.Database;
+using DOL.Events;
+using DOL.Logging;
+
+namespace DOL.GS.AntiCheat
+{
+    /// <summary>
+    /// Bounded, asynchronous persistence adapter for compact timing summaries
+    /// and selected raw evidence. Packet handlers only enqueue observations.
+    /// </summary>
+    public static class ActionTimingPersistenceService
+    {
+        public const int ModelVersion = 1;
+        private const int FlushIntervalMs = 5_000;
+        private const int MaxBatchSize = 5_000;
+        private const int RawRetentionDays = 30;
+        private static readonly Logger Log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ConcurrentQueue<PendingObservation> Pending = new();
+        private static readonly ConcurrentQueue<DbActionTimingActionBucket> PendingActionBuckets = new();
+        private static readonly ConcurrentQueue<DbActionTimingPairBucket> PendingPairBuckets = new();
+        private static readonly ConcurrentQueue<DbActionTimingCapture> PendingCaptures = new();
+        private static readonly ConcurrentQueue<DbActionTimingCaptureEvent> PendingCaptureEvents = new();
+        private static Timer _flushTimer;
+        private static int _isFlushing;
+        private static int _flushCount;
+
+        public static bool Init()
+        {
+            if (_flushTimer != null)
+                return true;
+
+            _flushTimer = new Timer(Flush, null, FlushIntervalMs, FlushIntervalMs);
+            Log.Info("ActionTimingPersistenceService initialized in shadow mode");
+            return true;
+        }
+
+        public static void Record(GameClient client, DateTime observedAtUtc, ActionTimingFeature feature)
+        {
+            GamePlayer player = client?.Player;
+            if (player == null)
+                return;
+
+            Pending.Enqueue(new PendingObservation(
+                FloorToFiveMinutes(observedAtUtc),
+                client.Account?.Name ?? string.Empty,
+                player.DBCharacter?.ObjectId ?? player.InternalID ?? string.Empty,
+                player.Name ?? string.Empty,
+                feature));
+        }
+
+        public static string BeginCapture(
+            GameClient client,
+            string sessionId,
+            DateTime startedAtUtc,
+            string reason,
+            bool populationSample)
+        {
+            GamePlayer player = client?.Player;
+            if (player == null)
+                return null;
+
+            string captureId = Guid.NewGuid().ToString("N");
+            PendingCaptures.Enqueue(new DbActionTimingCapture
+            {
+                ID = captureId,
+                AccountName = client.Account?.Name ?? string.Empty,
+                CharacterID = player.DBCharacter?.ObjectId ?? player.InternalID ?? string.Empty,
+                CharacterName = player.Name ?? string.Empty,
+                SessionID = sessionId ?? string.Empty,
+                StartedAt = startedAtUtc,
+                ExpiresAt = startedAtUtc.AddDays(RawRetentionDays),
+                Reason = reason ?? string.Empty,
+                PopulationSample = populationSample,
+                ModelVersion = ModelVersion
+            });
+            return captureId;
+        }
+
+        public static void RecordCaptureEvent(
+            string captureId,
+            int ordinal,
+            DateTime observedAtUtc,
+            ActionTimingFeature feature)
+        {
+            if (string.IsNullOrWhiteSpace(captureId))
+                return;
+
+            ActionTimingPair? pair = feature.Pair;
+            PendingCaptureEvents.Enqueue(new DbActionTimingCaptureEvent
+            {
+                CaptureID = captureId,
+                Ordinal = ordinal,
+                ObservedAt = observedAtUtc,
+                ServerTimestampMs = feature.Sample.ServerTimestampMs,
+                ClientTimestampMs = feature.Sample.ClientTimestampMs,
+                PacketSequence = feature.Sample.PacketSequence,
+                ActionKey = feature.Sample.Action.ToString(),
+                Outcome = feature.Sample.Outcome.ToString(),
+                GapMs = pair?.GapMs,
+                UsedClientClock = pair?.UsedClientClock ?? feature.Sample.ClientTimestampMs.HasValue,
+                SequenceContinuous = pair?.SequenceContinuous ?? false
+            });
+        }
+
+        public static void Shutdown()
+        {
+            Timer timer = Interlocked.Exchange(ref _flushTimer, null);
+            timer?.Change(Timeout.Infinite, Timeout.Infinite);
+            timer?.Dispose();
+
+            for (int attempt = 0; attempt < 10 && HasPending(); attempt++)
+                Flush();
+
+            if (HasPending())
+                Log.Warn("Action-timing persistence still has queued records after bounded shutdown flush.");
+        }
+
+        private static void Flush(object _ = null)
+        {
+            if ((Pending.IsEmpty
+                    && PendingActionBuckets.IsEmpty
+                    && PendingPairBuckets.IsEmpty
+                    && PendingCaptures.IsEmpty
+                    && PendingCaptureEvents.IsEmpty)
+                || Interlocked.Exchange(ref _isFlushing, 1) == 1)
+            {
+                return;
+            }
+
+            var drained = new List<PendingObservation>(MaxBatchSize);
+            var actionBuckets = new List<DbActionTimingActionBucket>();
+            var pairBuckets = new List<DbActionTimingPairBucket>();
+            var captures = new List<DbActionTimingCapture>();
+            var captureEvents = new List<DbActionTimingCaptureEvent>();
+            try
+            {
+                while (drained.Count < MaxBatchSize && Pending.TryDequeue(out PendingObservation observation))
+                    drained.Add(observation);
+                while (actionBuckets.Count < MaxBatchSize && PendingActionBuckets.TryDequeue(out DbActionTimingActionBucket actionBucket))
+                    actionBuckets.Add(actionBucket);
+                while (pairBuckets.Count < MaxBatchSize && PendingPairBuckets.TryDequeue(out DbActionTimingPairBucket pairBucket))
+                    pairBuckets.Add(pairBucket);
+                while (captures.Count < MaxBatchSize && PendingCaptures.TryDequeue(out DbActionTimingCapture capture))
+                    captures.Add(capture);
+                while (captureEvents.Count < MaxBatchSize && PendingCaptureEvents.TryDequeue(out DbActionTimingCaptureEvent captureEvent))
+                    captureEvents.Add(captureEvent);
+
+                BuildBuckets(drained, out List<DbActionTimingActionBucket> actions, out List<DbActionTimingPairBucket> pairs);
+                actionBuckets.AddRange(actions);
+                pairBuckets.AddRange(pairs);
+                AddBatch(actionBuckets, PendingActionBuckets, "action buckets");
+                AddBatch(pairBuckets, PendingPairBuckets, "pair buckets");
+                AddBatch(captures, PendingCaptures, "captures");
+                AddBatch(captureEvents, PendingCaptureEvents, "capture events");
+
+                if (Interlocked.Increment(ref _flushCount) % 720 == 0)
+                    DeleteExpiredRawEvidence();
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"Failed to persist action-timing batch ({drained.Count} observations).", ex);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _isFlushing, 0);
+            }
+        }
+
+        private static void BuildBuckets(
+            IEnumerable<PendingObservation> observations,
+            out List<DbActionTimingActionBucket> actions,
+            out List<DbActionTimingPairBucket> pairs)
+        {
+            var actionGroups = new Dictionary<ActionBucketKey, ActionBucketTotals>();
+            var pairGroups = new Dictionary<PairBucketKey, PairBucketTotals>();
+
+            foreach (PendingObservation observation in observations)
+            {
+                ActionTimingFeature feature = observation.Feature;
+                var actionKey = new ActionBucketKey(
+                    observation.BucketStart,
+                    observation.AccountName,
+                    observation.CharacterID,
+                    observation.CharacterName,
+                    feature.Sample.SessionId ?? string.Empty,
+                    feature.Sample.Action.ToString());
+                if (!actionGroups.TryGetValue(actionKey, out ActionBucketTotals actionTotals))
+                {
+                    actionTotals = new ActionBucketTotals();
+                    actionGroups[actionKey] = actionTotals;
+                }
+                actionTotals.Attempts++;
+                if (feature.Sample.Outcome == ActionTimingOutcome.Accepted)
+                    actionTotals.Accepted++;
+                else if (feature.Sample.Outcome == ActionTimingOutcome.Rejected)
+                    actionTotals.Rejected++;
+
+                if (feature.Pair is not { } pair)
+                    continue;
+
+                var pairKey = new PairBucketKey(
+                    observation.BucketStart,
+                    observation.AccountName,
+                    observation.CharacterID,
+                    observation.CharacterName,
+                    feature.Sample.SessionId ?? string.Empty,
+                    pair.Initiator.ToString(),
+                    pair.Follower.ToString());
+                if (!pairGroups.TryGetValue(pairKey, out PairBucketTotals pairTotals))
+                {
+                    pairTotals = new PairBucketTotals();
+                    pairGroups[pairKey] = pairTotals;
+                }
+                pairTotals.Record(pair);
+            }
+
+            actions = new List<DbActionTimingActionBucket>(actionGroups.Count);
+            foreach ((ActionBucketKey key, ActionBucketTotals totals) in actionGroups)
+            {
+                actions.Add(new DbActionTimingActionBucket
+                {
+                    BucketStart = key.BucketStart,
+                    AccountName = key.AccountName,
+                    CharacterID = key.CharacterID,
+                    CharacterName = key.CharacterName,
+                    SessionID = key.SessionId,
+                    ActionKey = key.ActionKey,
+                    AttemptCount = totals.Attempts,
+                    AcceptedCount = totals.Accepted,
+                    RejectedCount = totals.Rejected,
+                    ModelVersion = ModelVersion
+                });
+            }
+
+            pairs = new List<DbActionTimingPairBucket>(pairGroups.Count);
+            foreach ((PairBucketKey key, PairBucketTotals totals) in pairGroups)
+            {
+                pairs.Add(new DbActionTimingPairBucket
+                {
+                    BucketStart = key.BucketStart,
+                    AccountName = key.AccountName,
+                    CharacterID = key.CharacterID,
+                    CharacterName = key.CharacterName,
+                    SessionID = key.SessionId,
+                    PairHash = HashPair(key.InitiatorKey, key.FollowerKey),
+                    InitiatorKey = key.InitiatorKey,
+                    FollowerKey = key.FollowerKey,
+                    PairCount = totals.Count,
+                    AcceptedPairCount = totals.AcceptedCount,
+                    GapSumMs = totals.GapSum,
+                    GapSquareSum = totals.GapSquareSum,
+                    MinimumGapMs = totals.MinimumGap,
+                    MaximumGapMs = totals.MaximumGap,
+                    Gap0To20Count = totals.Gap0To20,
+                    Gap21To50Count = totals.Gap21To50,
+                    Gap51To100Count = totals.Gap51To100,
+                    Gap101To200Count = totals.Gap101To200,
+                    Gap201To350Count = totals.Gap201To350,
+                    ClientClockCount = totals.ClientClockCount,
+                    ContinuousSequenceCount = totals.ContinuousSequenceCount,
+                    ModelVersion = ModelVersion
+                });
+            }
+        }
+
+        private static void AddBatch<T>(
+            ICollection<T> records,
+            ConcurrentQueue<T> retryQueue,
+            string description)
+            where T : DataObject
+        {
+            if (records.Count == 0)
+                return;
+
+            try
+            {
+                if (GameServer.Database.AddObject(records))
+                    return;
+                Log.Warn($"Batch insert returned false for {records.Count} {description}.");
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"Failed to batch insert {records.Count} {description}.", ex);
+            }
+
+            foreach (T record in records)
+                retryQueue.Enqueue(record);
+        }
+
+        private static void DeleteExpiredRawEvidence()
+        {
+            GameServer.Database.ExecuteNonQuery(
+                "DELETE e FROM actiontimingcaptureevent e " +
+                "INNER JOIN actiontimingcapture c ON c.ID = e.CaptureID WHERE c.ExpiresAt < UTC_TIMESTAMP()");
+            GameServer.Database.ExecuteNonQuery("DELETE FROM actiontimingcapture WHERE ExpiresAt < UTC_TIMESTAMP()");
+            GameServer.Database.ExecuteNonQuery(
+                "DELETE FROM actiontimingactionbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 365 DAY)");
+            GameServer.Database.ExecuteNonQuery(
+                "DELETE FROM actiontimingpairbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 365 DAY)");
+            GameServer.Database.ExecuteNonQuery(
+                "DELETE FROM actiontimingrisksnapshot WHERE CalculatedAt < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 365 DAY)");
+        }
+
+        private static DateTime FloorToFiveMinutes(DateTime value)
+        {
+            DateTime utc = value.Kind == DateTimeKind.Utc ? value : value.ToUniversalTime();
+            return new DateTime(utc.Year, utc.Month, utc.Day, utc.Hour, utc.Minute / 5 * 5, 0, DateTimeKind.Utc);
+        }
+
+        private static string HashPair(string initiator, string follower)
+        {
+            byte[] digest = SHA256.HashData(Encoding.UTF8.GetBytes($"{initiator}>{follower}"));
+            return Convert.ToHexString(digest);
+        }
+
+        private static bool HasPending() =>
+            !Pending.IsEmpty
+            || !PendingActionBuckets.IsEmpty
+            || !PendingPairBuckets.IsEmpty
+            || !PendingCaptures.IsEmpty
+            || !PendingCaptureEvents.IsEmpty;
+
+        private sealed class ActionBucketTotals
+        {
+            public int Attempts;
+            public int Accepted;
+            public int Rejected;
+        }
+
+        private sealed class PairBucketTotals
+        {
+            public int Count;
+            public int AcceptedCount;
+            public long GapSum;
+            public double GapSquareSum;
+            public int MinimumGap = int.MaxValue;
+            public int MaximumGap;
+            public int Gap0To20;
+            public int Gap21To50;
+            public int Gap51To100;
+            public int Gap101To200;
+            public int Gap201To350;
+            public int ClientClockCount;
+            public int ContinuousSequenceCount;
+
+            public void Record(ActionTimingPair pair)
+            {
+                Count++;
+                if (pair.BothAccepted) AcceptedCount++;
+                GapSum += pair.GapMs;
+                GapSquareSum += (double)pair.GapMs * pair.GapMs;
+                MinimumGap = Math.Min(MinimumGap, pair.GapMs);
+                MaximumGap = Math.Max(MaximumGap, pair.GapMs);
+                if (pair.GapMs <= 20) Gap0To20++;
+                else if (pair.GapMs <= 50) Gap21To50++;
+                else if (pair.GapMs <= 100) Gap51To100++;
+                else if (pair.GapMs <= 200) Gap101To200++;
+                else Gap201To350++;
+                if (pair.UsedClientClock) ClientClockCount++;
+                if (pair.SequenceContinuous) ContinuousSequenceCount++;
+            }
+        }
+
+        private readonly record struct PendingObservation(
+            DateTime BucketStart,
+            string AccountName,
+            string CharacterID,
+            string CharacterName,
+            ActionTimingFeature Feature);
+        private readonly record struct ActionBucketKey(
+            DateTime BucketStart,
+            string AccountName,
+            string CharacterID,
+            string CharacterName,
+            string SessionId,
+            string ActionKey);
+        private readonly record struct PairBucketKey(
+            DateTime BucketStart,
+            string AccountName,
+            string CharacterID,
+            string CharacterName,
+            string SessionId,
+            string InitiatorKey,
+            string FollowerKey);
+
+        [GameServerStoppedEvent]
+        public static void OnServerStopped(DOLEvent e, object sender, EventArgs args) => Shutdown();
+    }
+}

@@ -19,15 +19,6 @@ namespace DOL.GS.PacketHandler.Client.v168
             string command = packet.ReadString(255);
             client.Player.TempProperties.SetProperty(LAST_USED_COMMAND_KEY, command);
 
-            ActionTimingMonitor.Record(
-                client,
-                packet,
-                ActionTimingKind.Command,
-                0,
-                0,
-                GetTimingCommandName(command),
-                minimumBasePayloadSize: 2);
-
             // Intercept commands during macro recording (client sends & prefix, normalize back to /)
             if (client.Player is BTPlayer recPlayer && recPlayer.IsRecording)
             {
@@ -42,15 +33,24 @@ namespace DOL.GS.PacketHandler.Client.v168
                     if (gameCmd?.m_cmdHandler is DOL.GS.Commands.EmoteCommandHandler ||
                         gameCmd?.m_cmdHandler is DOL.GS.Commands.HorseEmoteCommandHandler)
                     {
+                        RecordTiming(client, packet, command, ActionTimingOutcome.Rejected);
                         recPlayer.Out.SendMessage("[Sequence] Emote commands cannot be recorded.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return;
                     }
+                    RecordTiming(client, packet, command, ActionTimingOutcome.Accepted);
                     recPlayer.RecordCommand(normalized);
                     return;
                 }
             }
 
-            if (!ScriptMgr.HandleCommand(client, command))
+            bool handled = ScriptMgr.HandleCommand(client, command);
+            RecordTiming(
+                client,
+                packet,
+                command,
+                handled ? ActionTimingOutcome.Accepted : ActionTimingOutcome.Rejected);
+
+            if (!handled)
             {
                 if (command.Length > 0 && command[0] == '&')
                     command = "/" + command[1..];
@@ -80,6 +80,23 @@ namespace DOL.GS.PacketHandler.Client.v168
                 return "<empty>";
 
             return commandName[..Math.Min(commandName.Length, 64)].ToLowerInvariant();
+        }
+
+        private static void RecordTiming(
+            GameClient client,
+            GSPacketIn packet,
+            string command,
+            ActionTimingOutcome outcome)
+        {
+            ActionTimingMonitor.Record(
+                client,
+                packet,
+                ActionTimingKind.Command,
+                0,
+                0,
+                GetTimingCommandName(command),
+                minimumBasePayloadSize: 2,
+                outcome: outcome);
         }
     }
 }

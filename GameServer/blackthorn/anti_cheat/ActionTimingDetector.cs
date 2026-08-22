@@ -10,6 +10,13 @@ namespace DOL.GS.AntiCheat
         Command
     }
 
+    public enum ActionTimingOutcome : byte
+    {
+        Unknown,
+        Rejected,
+        Accepted
+    }
+
     public readonly record struct ActionTimingKey(ActionTimingKind Kind, byte Primary, byte Secondary, string Name = null)
     {
         public override string ToString() => Kind switch
@@ -25,251 +32,233 @@ namespace DOL.GS.AntiCheat
         long ServerTimestampMs,
         uint? ClientTimestampMs,
         ushort PacketSequence,
-        ActionTimingKey Action);
+        string SessionId,
+        ActionTimingKey Action,
+        ActionTimingOutcome Outcome);
 
-    public sealed record ActionTimingDetectorOptions(
-        int MaximumBurstGapMs = 30,
-        int MinimumBurstActions = 3,
-        double AlertScore = 8,
-        double ScoreDecayPerMinute = 0.25,
-        int RepeatedSignatureWindowMs = 300_000,
-        int AlertCooldownMs = 600_000,
-        int MaximumClientClockStepMs = 5_000);
-
-    public sealed record ActionTimingObservation(
-        bool Accepted,
-        bool BurstCompleted,
-        bool AlertRaised,
-        double Score,
-        int BurstSize,
-        int BurstDurationMs,
+    public readonly record struct ActionTimingPair(
+        ActionTimingKey Initiator,
+        ActionTimingKey Follower,
+        int GapMs,
         bool UsedClientClock,
-        string Signature,
+        bool SequenceContinuous,
+        string SessionId,
+        bool BothAccepted);
+
+    public sealed record ActionTimingFeature(ActionTimingSample Sample, ActionTimingPair? Pair);
+
+    public sealed record ActionTimingPatternEvidence(
+        ActionTimingKey Initiator,
+        ActionTimingKey Follower,
+        int InitiatorCount,
+        int PairCount,
+        int AcceptedPairCount,
+        int SessionCount,
+        double CouplingRate,
+        double MeanGapMs,
+        double GapStandardDeviationMs,
+        int MinimumGapMs,
+        int MaximumGapMs);
+
+    public sealed record ActionTimingRiskAssessment(
+        bool HasSufficientEvidence,
+        bool AutomationLikeCoupling,
+        double EvidenceScore,
         string Reason);
 
     /// <summary>
-    /// Scores repeated, super-human action packet bursts. This is deliberately an
-    /// audit detector, not an enforcement mechanism: network batching and a
-    /// client-provided clock can both produce misleading individual samples.
+    /// Converts one ordered action stream into timing features. The interface
+    /// deliberately does not make enforcement decisions; longitudinal evidence
+    /// is accumulated and calibrated separately.
     /// </summary>
-    public sealed class ActionTimingDetector
+    public sealed class ActionTimingAnalyzer
     {
-        private const int MaximumRememberedSignatures = 32;
-        private readonly ActionTimingDetectorOptions _options;
-        private readonly List<ActionTimingKey> _burst = new(8);
-        private readonly Dictionary<string, long> _recentSignatures = new(StringComparer.Ordinal);
+        public const int MaximumPairGapMs = 350;
+        private const int MaximumClientClockStepMs = 5_000;
         private ActionTimingSample? _previous;
-        private long _burstStartServerMs;
-        private uint? _burstStartClientMs;
-        private bool _burstUsesClientClock;
-        private int _lastScoredBurstSize;
-        private long _lastScoreUpdateMs;
-        private long _lastAlertMs = long.MinValue;
-        private double _score;
 
-        public ActionTimingDetector(ActionTimingDetectorOptions options = null)
+        public ActionTimingFeature Record(ActionTimingSample sample)
         {
-            _options = options ?? new ActionTimingDetectorOptions();
-            if (_options.MaximumBurstGapMs < 1)
-                throw new ArgumentOutOfRangeException(nameof(options), "Maximum burst gap must be positive.");
-            if (_options.MinimumBurstActions < 3)
-                throw new ArgumentOutOfRangeException(nameof(options), "At least three actions are required for a burst.");
-            if (_options.AlertScore <= 0)
-                throw new ArgumentOutOfRangeException(nameof(options), "Alert score must be positive.");
-        }
-
-        public double Score => _score;
-
-        public ActionTimingObservation Record(ActionTimingSample sample)
-        {
-            if (_previous is { } previous)
+            ActionTimingPair? pair = null;
+            if (_previous is { } previous
+                && string.Equals(previous.SessionId, sample.SessionId, StringComparison.Ordinal)
+                && sample.ServerTimestampMs >= previous.ServerTimestampMs)
             {
-                if (sample.ServerTimestampMs < previous.ServerTimestampMs)
-                {
-                    ResetBurst(sample);
-                    return Observation(false, false, 0, 0, false, null, "server clock moved backwards");
-                }
-
-                DecayScore(sample.ServerTimestampMs);
                 int serverGap = SaturatingDifference(sample.ServerTimestampMs, previous.ServerTimestampMs);
-                bool clientClockUsable = TryGetClientGap(previous, sample, out int clientGap);
-                int effectiveGap = clientClockUsable ? clientGap : serverGap;
+                bool usedClientClock = TryGetClientGap(previous, sample, out int clientGap);
+                int gap = usedClientClock ? clientGap : serverGap;
 
-                if (effectiveGap <= _options.MaximumBurstGapMs)
+                if (gap <= MaximumPairGapMs)
                 {
-                    _burst.Add(sample.Action);
-                    _burstUsesClientClock &= clientClockUsable;
-                    _previous = sample;
-                    ScoreNewBurstAction(clientClockUsable);
-                    int duration = CurrentBurstDuration(sample);
-                    bool alert = TryRaiseAlert(sample.ServerTimestampMs);
-                    return Observation(true, false, _burst.Count, duration, _burstUsesClientClock, Signature(_burst),
-                        alert ? "suspicion threshold reached" : "action joined current burst", alert);
+                    pair = new ActionTimingPair(
+                        previous.Action,
+                        sample.Action,
+                        gap,
+                        usedClientClock,
+                        sample.PacketSequence == unchecked((ushort)(previous.PacketSequence + 1)),
+                        sample.SessionId ?? string.Empty,
+                        previous.Outcome == ActionTimingOutcome.Accepted && sample.Outcome == ActionTimingOutcome.Accepted);
                 }
-
-                ActionTimingObservation completed = CompleteBurst(sample.ServerTimestampMs);
-                StartBurst(sample);
-                return completed;
             }
 
-            _lastScoreUpdateMs = sample.ServerTimestampMs;
-            StartBurst(sample);
-            return Observation(true, false, 1, 0, sample.ClientTimestampMs.HasValue, null, "first action");
-        }
-
-        private ActionTimingObservation CompleteBurst(long nowMs)
-        {
-            int size = _burst.Count;
-            int duration = PreviousBurstDuration();
-            string signature = size >= _options.MinimumBurstActions ? Signature(_burst) : null;
-            bool repeated = false;
-
-            if (signature != null)
-            {
-                if (_recentSignatures.TryGetValue(signature, out long previousAt)
-                    && nowMs - previousAt <= _options.RepeatedSignatureWindowMs)
-                {
-                    _score += 2.5;
-                    repeated = true;
-                }
-
-                RememberSignature(signature, nowMs);
-            }
-
-            bool alert = TryRaiseAlert(nowMs);
-            return Observation(true, true, size, duration, _burstUsesClientClock, signature,
-                repeated ? "repeated burst signature" : signature != null ? "rapid action burst" : "normal action spacing", alert);
-        }
-
-        private void ScoreNewBurstAction(bool clientClockUsable)
-        {
-            if (_burst.Count < _options.MinimumBurstActions || _burst.Count <= _lastScoredBurstSize)
-                return;
-
-            // Client timing avoids false positives caused solely by TCP receive
-            // batching. Server-only bursts still accrue evidence, but more slowly.
-            if (_burst.Count == _options.MinimumBurstActions)
-                _score += clientClockUsable ? 1.5 : 1.0;
-            else
-                _score += clientClockUsable ? 0.75 : 0.5;
-
-            _lastScoredBurstSize = _burst.Count;
-        }
-
-        private bool TryRaiseAlert(long nowMs)
-        {
-            if (_score < _options.AlertScore)
-                return false;
-
-            if (_lastAlertMs != long.MinValue && nowMs - _lastAlertMs < _options.AlertCooldownMs)
-                return false;
-
-            _lastAlertMs = nowMs;
-            return true;
-        }
-
-        private void StartBurst(ActionTimingSample sample)
-        {
-            _burst.Clear();
-            _burst.Add(sample.Action);
-            _burstStartServerMs = sample.ServerTimestampMs;
-            _burstStartClientMs = sample.ClientTimestampMs;
-            _burstUsesClientClock = sample.ClientTimestampMs.HasValue;
-            _lastScoredBurstSize = 0;
             _previous = sample;
+            return new ActionTimingFeature(sample, pair);
         }
 
-        private void ResetBurst(ActionTimingSample sample)
-        {
-            _score = 0;
-            _recentSignatures.Clear();
-            _lastScoreUpdateMs = sample.ServerTimestampMs;
-            StartBurst(sample);
-        }
-
-        private bool TryGetClientGap(ActionTimingSample previous, ActionTimingSample current, out int gap)
+        private static bool TryGetClientGap(ActionTimingSample previous, ActionTimingSample current, out int gap)
         {
             gap = 0;
             if (!previous.ClientTimestampMs.HasValue || !current.ClientTimestampMs.HasValue)
                 return false;
 
             uint modularGap = unchecked(current.ClientTimestampMs.Value - previous.ClientTimestampMs.Value);
-            if (modularGap > _options.MaximumClientClockStepMs)
+            if (modularGap > MaximumClientClockStepMs)
                 return false;
 
             gap = (int)modularGap;
             return true;
         }
 
-        private int CurrentBurstDuration(ActionTimingSample sample)
-        {
-            if (_burstUsesClientClock && _burstStartClientMs.HasValue && sample.ClientTimestampMs.HasValue)
-            {
-                uint clientDuration = unchecked(sample.ClientTimestampMs.Value - _burstStartClientMs.Value);
-                if (clientDuration <= int.MaxValue)
-                    return (int)clientDuration;
-            }
-
-            return SaturatingDifference(sample.ServerTimestampMs, _burstStartServerMs);
-        }
-
-        private int PreviousBurstDuration()
-        {
-            if (_previous is not { } previous)
-                return 0;
-
-            return CurrentBurstDuration(previous);
-        }
-
-        private void DecayScore(long nowMs)
-        {
-            if (nowMs <= _lastScoreUpdateMs)
-                return;
-
-            double elapsedMinutes = (nowMs - _lastScoreUpdateMs) / 60_000.0;
-            _score = Math.Max(0, _score - elapsedMinutes * _options.ScoreDecayPerMinute);
-            _lastScoreUpdateMs = nowMs;
-        }
-
-        private void RememberSignature(string signature, long nowMs)
-        {
-            if (!_recentSignatures.ContainsKey(signature) && _recentSignatures.Count >= MaximumRememberedSignatures)
-            {
-                string oldestKey = null;
-                long oldestAt = long.MaxValue;
-                foreach ((string key, long value) in _recentSignatures)
-                {
-                    if (value < oldestAt)
-                    {
-                        oldestAt = value;
-                        oldestKey = key;
-                    }
-                }
-
-                if (oldestKey != null)
-                    _recentSignatures.Remove(oldestKey);
-            }
-
-            _recentSignatures[signature] = nowMs;
-        }
-
-        private static string Signature(List<ActionTimingKey> actions) => string.Join(">", actions);
-
         private static int SaturatingDifference(long later, long earlier)
         {
             long difference = later - earlier;
             return difference >= int.MaxValue ? int.MaxValue : (int)Math.Max(0, difference);
         }
+    }
 
-        private ActionTimingObservation Observation(
-            bool accepted,
-            bool completed,
-            int size,
-            int duration,
-            bool usedClientClock,
-            string signature,
-            string reason,
-            bool alert = false) =>
-            new(accepted, completed, alert, _score, size, duration, usedClientClock, signature, reason);
+    /// <summary>
+    /// In-memory adapter used by tests and capture decisions. Production writes
+    /// the same action and pair deltas to five-minute database buckets.
+    /// </summary>
+    public sealed class ActionTimingEvidenceAccumulator
+    {
+        private readonly Dictionary<ActionTimingKey, ActionTotals> _actions = new();
+        private readonly Dictionary<PairKey, PairTotals> _pairs = new();
+
+        public void Record(ActionTimingFeature feature)
+        {
+            if (!_actions.TryGetValue(feature.Sample.Action, out ActionTotals actionTotals))
+            {
+                actionTotals = new ActionTotals();
+                _actions[feature.Sample.Action] = actionTotals;
+            }
+
+            actionTotals.Count++;
+            actionTotals.Sessions.Add(feature.Sample.SessionId ?? string.Empty);
+
+            if (feature.Pair is not { } pair)
+                return;
+
+            var key = new PairKey(pair.Initiator, pair.Follower);
+            if (!_pairs.TryGetValue(key, out PairTotals totals))
+            {
+                totals = new PairTotals();
+                _pairs[key] = totals;
+            }
+
+            totals.Count++;
+            if (pair.BothAccepted)
+                totals.AcceptedCount++;
+            totals.Sessions.Add(pair.SessionId ?? string.Empty);
+            totals.GapSum += pair.GapMs;
+            totals.GapSquareSum += (double)pair.GapMs * pair.GapMs;
+            totals.MinimumGap = Math.Min(totals.MinimumGap, pair.GapMs);
+            totals.MaximumGap = Math.Max(totals.MaximumGap, pair.GapMs);
+        }
+
+        public ActionTimingPatternEvidence GetEvidence(ActionTimingKey initiator, ActionTimingKey follower)
+        {
+            _actions.TryGetValue(initiator, out ActionTotals actionTotals);
+            _pairs.TryGetValue(new PairKey(initiator, follower), out PairTotals pairTotals);
+
+            int initiatorCount = actionTotals?.Count ?? 0;
+            int pairCount = pairTotals?.Count ?? 0;
+            double mean = pairCount == 0 ? 0 : pairTotals.GapSum / pairCount;
+            double variance = pairCount == 0
+                ? 0
+                : Math.Max(0, pairTotals.GapSquareSum / pairCount - mean * mean);
+
+            return new ActionTimingPatternEvidence(
+                initiator,
+                follower,
+                initiatorCount,
+                pairCount,
+                pairTotals?.AcceptedCount ?? 0,
+                pairTotals?.Sessions.Count ?? 0,
+                initiatorCount == 0 ? 0 : pairCount / (double)initiatorCount,
+                mean,
+                Math.Sqrt(variance),
+                pairCount == 0 ? 0 : pairTotals.MinimumGap,
+                pairCount == 0 ? 0 : pairTotals.MaximumGap);
+        }
+
+        private sealed class ActionTotals
+        {
+            public int Count;
+            public HashSet<string> Sessions { get; } = new(StringComparer.Ordinal);
+        }
+
+        private sealed class PairTotals
+        {
+            public int Count;
+            public int AcceptedCount;
+            public long GapSum;
+            public double GapSquareSum;
+            public int MinimumGap = int.MaxValue;
+            public int MaximumGap;
+            public HashSet<string> Sessions { get; } = new(StringComparer.Ordinal);
+        }
+
+        private readonly record struct PairKey(ActionTimingKey Initiator, ActionTimingKey Follower);
+    }
+
+    public static class ActionTimingRiskModel
+    {
+        public const string Version = "coupling-v1-shadow";
+        public const int MinimumInitiatorCount = 20;
+        public const int MinimumSessionCount = 2;
+        public const double MinimumAutomationLikeCoupling = 0.8;
+        public const double MaximumAutomationLikeGapDeviationMs = 25;
+
+        public static ActionTimingRiskAssessment Evaluate(ActionTimingPatternEvidence evidence)
+        {
+            bool sufficient = evidence.InitiatorCount >= MinimumInitiatorCount
+                && evidence.SessionCount >= MinimumSessionCount;
+            if (!sufficient)
+            {
+                return new ActionTimingRiskAssessment(
+                    false,
+                    false,
+                    0,
+                    $"insufficient evidence ({evidence.InitiatorCount}/{MinimumInitiatorCount} initiators, " +
+                    $"{evidence.SessionCount}/{MinimumSessionCount} sessions)");
+            }
+
+            double couplingStrength = Math.Clamp(
+                (evidence.CouplingRate - 0.5) / (1 - 0.5),
+                0,
+                1);
+            double consistency = 1 - Math.Clamp(
+                evidence.GapStandardDeviationMs / 100.0,
+                0,
+                1);
+            double acceptedRatio = evidence.PairCount == 0
+                ? 0
+                : evidence.AcceptedPairCount / (double)evidence.PairCount;
+            double score = Math.Round(100 * (
+                couplingStrength * 0.60
+                + consistency * 0.25
+                + acceptedRatio * 0.15), 3);
+            bool automationLike = evidence.CouplingRate >= MinimumAutomationLikeCoupling
+                && evidence.GapStandardDeviationMs <= MaximumAutomationLikeGapDeviationMs;
+
+            return new ActionTimingRiskAssessment(
+                true,
+                automationLike,
+                score,
+                automationLike
+                    ? "repeated directional action coupling"
+                    : "evidence sufficient but coupling resembles ordinary variation");
+        }
     }
 }

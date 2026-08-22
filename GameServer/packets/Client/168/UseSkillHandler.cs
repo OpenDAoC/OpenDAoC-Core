@@ -31,8 +31,6 @@ namespace DOL.GS.PacketHandler.Client.v168
             int type = packet.ReadByte();
             GamePlayer player = client.Player;
 
-            ActionTimingMonitor.Record(client, packet, ActionTimingKind.Skill, (byte)index, (byte)type);
-
             // Commenting out. 'flagSpeedData' doesn't vary with movement speed, and this stops the player for a fraction of a second.
             //if ((flagSpeedData & 0x200) != 0)
             //    player.CurrentSpeed = (short)(-(flagSpeedData & 0x1ff)); // backward movement
@@ -69,6 +67,14 @@ namespace DOL.GS.PacketHandler.Client.v168
                     sksib = snap[index].Item2;
                 }
             }
+
+            ActionTimingMonitor.Record(
+                client,
+                packet,
+                ActionTimingKind.Skill,
+                (byte)index,
+                (byte)type,
+                outcome: sk == null ? ActionTimingOutcome.Rejected : ActionTimingOutcome.Accepted);
 
             // we really got a skill !
             if (sk == null)

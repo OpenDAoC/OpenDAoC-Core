@@ -1,0 +1,161 @@
+using System;
+using DOL.Database.Attributes;
+
+namespace DOL.Database
+{
+    [DataTable(TableName = "actiontimingactionbucket")]
+    public sealed class DbActionTimingActionBucket : DataObject
+    {
+        [PrimaryKey(AutoIncrement = true)] [DataElement(IndexColumns = "AccountName,BucketStart")] public long ID { get; set; }
+        [DataElement(AllowDbNull = false, Index = true)] public DateTime BucketStart { get; set; }
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string AccountName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string CharacterID { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 255)] public string CharacterName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 40)] public string SessionID { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 96)] public string ActionKey { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false)] public int AttemptCount { get; set; }
+        [DataElement(AllowDbNull = false)] public int AcceptedCount { get; set; }
+        [DataElement(AllowDbNull = false)] public int RejectedCount { get; set; }
+        [DataElement(AllowDbNull = false)] public int ModelVersion { get; set; }
+    }
+
+    [DataTable(TableName = "actiontimingpairbucket")]
+    public sealed class DbActionTimingPairBucket : DataObject
+    {
+        [PrimaryKey(AutoIncrement = true)] [DataElement(IndexColumns = "AccountName,BucketStart")] public long ID { get; set; }
+        [DataElement(AllowDbNull = false, Index = true)] public DateTime BucketStart { get; set; }
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string AccountName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string CharacterID { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 255)] public string CharacterName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 40)] public string SessionID { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 64)] public string PairHash { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 96)] public string InitiatorKey { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 96)] public string FollowerKey { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false)] public int PairCount { get; set; }
+        [DataElement(AllowDbNull = false)] public int AcceptedPairCount { get; set; }
+        [DataElement(AllowDbNull = false)] public long GapSumMs { get; set; }
+        [DataElement(AllowDbNull = false)] public double GapSquareSum { get; set; }
+        [DataElement(AllowDbNull = false)] public int MinimumGapMs { get; set; }
+        [DataElement(AllowDbNull = false)] public int MaximumGapMs { get; set; }
+        [DataElement(AllowDbNull = false)] public int Gap0To20Count { get; set; }
+        [DataElement(AllowDbNull = false)] public int Gap21To50Count { get; set; }
+        [DataElement(AllowDbNull = false)] public int Gap51To100Count { get; set; }
+        [DataElement(AllowDbNull = false)] public int Gap101To200Count { get; set; }
+        [DataElement(AllowDbNull = false)] public int Gap201To350Count { get; set; }
+        [DataElement(AllowDbNull = false)] public int ClientClockCount { get; set; }
+        [DataElement(AllowDbNull = false)] public int ContinuousSequenceCount { get; set; }
+        [DataElement(AllowDbNull = false)] public int ModelVersion { get; set; }
+    }
+
+    [DataTable(TableName = "actiontimingcapture")]
+    public sealed class DbActionTimingCapture : DataObject
+    {
+        [PrimaryKey(AutoIncrement = false)] [DataElement(AllowDbNull = false, IndexColumns = "AccountName,StartedAt", Varchar = 40)] public string ID { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string AccountName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string CharacterID { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 255)] public string CharacterName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 40)] public string SessionID { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true)] public DateTime StartedAt { get; set; }
+        [DataElement(AllowDbNull = false)] public DateTime ExpiresAt { get; set; }
+        [DataElement(AllowDbNull = false, Varchar = 100)] public string Reason { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false)] public bool PopulationSample { get; set; }
+        [DataElement(AllowDbNull = false)] public int ModelVersion { get; set; }
+    }
+
+    [DataTable(TableName = "actiontimingcaptureevent")]
+    public sealed class DbActionTimingCaptureEvent : DataObject
+    {
+        [PrimaryKey(AutoIncrement = true)] [DataElement(IndexColumns = "CaptureID,Ordinal")] public long ID { get; set; }
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 40)] public string CaptureID { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false)] public int Ordinal { get; set; }
+        [DataElement(AllowDbNull = false)] public DateTime ObservedAt { get; set; }
+        [DataElement(AllowDbNull = false)] public long ServerTimestampMs { get; set; }
+        [DataElement(AllowDbNull = true)] public long? ClientTimestampMs { get; set; }
+        [DataElement(AllowDbNull = false)] public int PacketSequence { get; set; }
+        [DataElement(AllowDbNull = false, Varchar = 96)] public string ActionKey { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 16)] public string Outcome { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = true)] public int? GapMs { get; set; }
+        [DataElement(AllowDbNull = false)] public bool UsedClientClock { get; set; }
+        [DataElement(AllowDbNull = false)] public bool SequenceContinuous { get; set; }
+    }
+
+    [DataTable(TableName = "actiontimingrisksummary")]
+    public sealed class DbActionTimingRiskSummary : DataObject
+    {
+        [PrimaryKey(AutoIncrement = false)] [DataElement(AllowDbNull = false, Varchar = 255)] public string AccountName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true)] public DateTime CalculatedAt { get; set; }
+        [DataElement(AllowDbNull = false)] public DateTime EvidenceStart { get; set; }
+        [DataElement(AllowDbNull = false)] public DateTime EvidenceEnd { get; set; }
+        [DataElement(AllowDbNull = false, Index = true)] public double EvidenceScore { get; set; }
+        [DataElement(AllowDbNull = false, Index = true)] public double PopulationPercentile { get; set; }
+        [DataElement(AllowDbNull = false)] public bool HasSufficientEvidence { get; set; }
+        [DataElement(AllowDbNull = false, Varchar = 96)] public string TopInitiatorKey { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 96)] public string TopFollowerKey { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false)] public int InitiatorCount { get; set; }
+        [DataElement(AllowDbNull = false)] public int PairCount { get; set; }
+        [DataElement(AllowDbNull = false)] public int SessionCount { get; set; }
+        [DataElement(AllowDbNull = false)] public double CouplingRate { get; set; }
+        [DataElement(AllowDbNull = false)] public double MeanGapMs { get; set; }
+        [DataElement(AllowDbNull = false)] public double GapStandardDeviationMs { get; set; }
+        [DataElement(AllowDbNull = false, Varchar = 40)] public string ModelVersion { get; set; } = string.Empty;
+    }
+
+    [DataTable(TableName = "actiontimingrisksnapshot")]
+    public sealed class DbActionTimingRiskSnapshot : DataObject
+    {
+        [PrimaryKey(AutoIncrement = true)] [DataElement(IndexColumns = "AccountName,CalculatedAt")] public long ID { get; set; }
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string AccountName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true)] public DateTime CalculatedAt { get; set; }
+        [DataElement(AllowDbNull = false, Index = true)] public int WindowHours { get; set; }
+        [DataElement(AllowDbNull = false)] public double EvidenceScore { get; set; }
+        [DataElement(AllowDbNull = false)] public double PopulationPercentile { get; set; }
+        [DataElement(AllowDbNull = false)] public bool HasSufficientEvidence { get; set; }
+        [DataElement(AllowDbNull = false, Varchar = 96)] public string TopInitiatorKey { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 96)] public string TopFollowerKey { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false)] public double CouplingRate { get; set; }
+        [DataElement(AllowDbNull = false, Varchar = 40)] public string ModelVersion { get; set; } = string.Empty;
+    }
+
+    [DataTable(TableName = "actiontimingcase")]
+    public sealed class DbActionTimingCase : DataObject
+    {
+        [PrimaryKey(AutoIncrement = true)] [DataElement(IndexColumns = "AccountName,OpenedAt")] public long ID { get; set; }
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string AccountName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 40)] public string Status { get; set; } = "Unreviewed";
+        [DataElement(AllowDbNull = false, Varchar = 255)] public string AssignedTo { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false)] public DateTime OpenedAt { get; set; }
+        [DataElement(AllowDbNull = false)] public DateTime EvidenceStart { get; set; }
+        [DataElement(AllowDbNull = false)] public DateTime EvidenceEnd { get; set; }
+        [DataElement(AllowDbNull = false)] public double EvidenceScore { get; set; }
+        [DataElement(AllowDbNull = false)] public double PopulationPercentile { get; set; }
+        [DataElement(AllowDbNull = false, Varchar = 40)] public string ModelVersion { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 0)] public string EvidenceSnapshotJson { get; set; } = "{}";
+        [DataElement(AllowDbNull = true)] public DateTime? ClosedAt { get; set; }
+    }
+
+    [DataTable(TableName = "actiontimingreviewhistory")]
+    public sealed class DbActionTimingReviewHistory : DataObject
+    {
+        [PrimaryKey(AutoIncrement = true)] [DataElement(IndexColumns = "CaseID,CreatedAt")] public long ID { get; set; }
+        [DataElement(AllowDbNull = false, Index = true)] public long CaseID { get; set; }
+        [DataElement(AllowDbNull = false)] public DateTime CreatedAt { get; set; }
+        [DataElement(AllowDbNull = false, Varchar = 255)] public string Reviewer { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 40)] public string PreviousStatus { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 40)] public string NewStatus { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 0)] public string Note { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 0)] public string EvidenceSnapshotJson { get; set; } = "{}";
+    }
+
+    [DataTable(TableName = "actiontiminglabelrange")]
+    public sealed class DbActionTimingLabelRange : DataObject
+    {
+        [PrimaryKey(AutoIncrement = true)] [DataElement(IndexColumns = "AccountName,StartsAt")] public long ID { get; set; }
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string AccountName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false)] public DateTime StartsAt { get; set; }
+        [DataElement(AllowDbNull = false)] public DateTime EndsAt { get; set; }
+        [DataElement(AllowDbNull = false, Varchar = 40)] public string Label { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 0)] public string Note { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 255)] public string CreatedBy { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false)] public DateTime CreatedAt { get; set; }
+    }
+}

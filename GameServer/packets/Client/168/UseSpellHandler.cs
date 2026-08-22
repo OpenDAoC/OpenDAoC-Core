@@ -75,8 +75,6 @@ namespace DOL.GS.PacketHandler.Client.v168
                 client.Player.Heading = heading;
             }
 
-            ActionTimingMonitor.Record(client, packet, ActionTimingKind.Spell, (byte)spellLineIndex, (byte)spellLevel);
-
             GamePlayer player = client.Player;
 
             // Commenting out. 'flagSpeedData' doesn't vary with movement speed, and this stops the player for a fraction of a second.
@@ -90,6 +88,14 @@ namespace DOL.GS.PacketHandler.Client.v168
             player.GroundTargetInView = (flagSpeedData & 0x1000) != 0;
 
             GetSkill(player, spellLineIndex, spellLevel, out Skill sk, out SpellLine sl, measure);
+            bool actionAccepted = sk != null && (sk is not Spell || sl != null);
+            ActionTimingMonitor.Record(
+                client,
+                packet,
+                ActionTimingKind.Spell,
+                (byte)spellLineIndex,
+                (byte)spellLevel,
+                outcome: actionAccepted ? ActionTimingOutcome.Accepted : ActionTimingOutcome.Rejected);
 
             if (sk is Spell spell && sl != null)
             {

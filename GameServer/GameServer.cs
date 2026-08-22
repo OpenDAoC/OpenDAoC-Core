@@ -491,7 +491,7 @@ namespace DOL.GS
                 if (!InitComponent(AuditLogService.Init(), "Audit Log Service"))
                     return false;
 
-                if (!InitComponent(SuspiciousActionBurstPersistenceService.Init(), "Suspicious Action Burst Persistence Service"))
+                if (!InitComponent(ActionTimingPersistenceService.Init(), "Action Timing Persistence Service"))
                     return false;
 
                 if (!InitComponent(PvPFightTrackingService.Init(), "PvP Fight Tracking Service"))

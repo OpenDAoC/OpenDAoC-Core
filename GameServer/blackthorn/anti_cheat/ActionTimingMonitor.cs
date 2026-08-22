@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -9,8 +10,13 @@ namespace DOL.GS.AntiCheat
 {
     public static class ActionTimingMonitor
     {
+        private const int CapturePairThreshold = 5;
+        private const int RecentFeatureLimit = 64;
         private static readonly Logging.Logger Log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly ConditionalWeakTable<GameClient, ClientState> States = new();
+        private static readonly object ControlledAccountsLock = new();
+        private static string _controlledAccountsSetting = string.Empty;
+        private static HashSet<string> _controlledAccounts = new(StringComparer.OrdinalIgnoreCase);
 
         public static void Record(
             GameClient client,
@@ -19,7 +25,8 @@ namespace DOL.GS.AntiCheat
             byte primary,
             byte secondary,
             string name = null,
-            int minimumBasePayloadSize = ActionTimingPacketTelemetry.SkillAndSpellBasePayloadSize)
+            int minimumBasePayloadSize = ActionTimingPacketTelemetry.SkillAndSpellBasePayloadSize,
+            ActionTimingOutcome outcome = ActionTimingOutcome.Unknown)
         {
             if (!Properties.ACTION_TIMING_DETECTION_ENABLED || client?.Player == null)
                 return;
@@ -31,83 +38,140 @@ namespace DOL.GS.AntiCheat
                 ? timestamp
                 : null;
             long serverTimestamp = MonotonicMilliseconds();
+            DateTime observedAtUtc = DateTime.UtcNow;
             var action = new ActionTimingKey(kind, primary, secondary, name);
+            ClientState state = States.GetValue(client, static _ => new ClientState());
             var sample = new ActionTimingSample(
                 serverTimestamp,
                 clientTimestamp,
                 packet.Sequence,
-                action);
-
-            // TEMPORARY: Keep this at info level while validating the patched 1.127 client.
-            // Remove after client timestamp telemetry has been confirmed in production.
-            Log.Info(
-                $"[ActionTimingTimestamp] account='{client.Account?.Name ?? "<unknown>"}' " +
-                $"character='{client.Player.Name ?? "<unknown>"}' action='{action}' sequence={packet.Sequence} " +
-                $"clientTimestampMs={(clientTimestamp.HasValue ? clientTimestamp.Value.ToString() : "<missing>")} " +
-                $"serverTimestampMs={serverTimestamp} packetDataBytes={packet.Length}");
-
-            ClientState state = States.GetValue(client, static _ => new ClientState(CreateOptions()));
-            ActionTimingObservation observation;
+                state.SessionId,
+                action,
+                outcome);
+            ActionTimingFeature feature;
 
             lock (state.SyncRoot)
             {
-                observation = state.Detector.Record(sample);
-                state.LastObservation = observation;
+                feature = state.Analyzer.Record(sample);
+                state.Remember(observedAtUtc, feature);
+                ActionTimingPersistenceService.Record(client, observedAtUtc, feature);
+
+                if (state.CaptureId == null && IsControlledTestAccount(client.Account?.Name))
+                {
+                    state.BeginCapture(client, observedAtUtc, "controlled test account");
+                }
+                else if (state.CaptureId == null && state.PopulationSample)
+                {
+                    state.BeginCapture(client, observedAtUtc, "one-percent population sample");
+                }
+                else if (state.CaptureId == null
+                    && feature.Pair is { } pair
+                    && state.CountPair(pair) >= CapturePairThreshold)
+                {
+                    state.BeginCapture(client, observedAtUtc, "repeated ordered action pair");
+                }
+                else if (state.CaptureId != null)
+                {
+                    state.WriteCaptureEvent(observedAtUtc, feature);
+                }
             }
 
-            if (observation.BurstCompleted
-                && observation.BurstSize >= Math.Max(3, Properties.ACTION_TIMING_MINIMUM_BURST_ACTIONS))
+            if (Properties.ACTION_TIMING_TIMESTAMP_LOGGING_ENABLED)
             {
-                SuspiciousActionBurstPersistenceService.Record(client, observation);
-            }
-
-            if (!observation.AlertRaised)
-                return;
-
-            string accountName = client.Account?.Name ?? "<unknown>";
-            string characterName = client.Player.Name ?? "<unknown>";
-            Log.Warn(
-                $"Action-timing anomaly account='{accountName}' character='{characterName}' " +
-                $"score={observation.Score:F2} burstActions={observation.BurstSize} " +
-                $"burstDurationMs={observation.BurstDurationMs} clientClock={observation.UsedClientClock} " +
-                $"signature='{observation.Signature ?? "<pending>"}' reason='{observation.Reason}'. " +
-                "Audit only; this signal must not be used as sole evidence for enforcement.");
-        }
-
-        public static bool TryGetLastObservation(GameClient client, out ActionTimingObservation observation)
-        {
-            observation = null;
-            if (client == null || !States.TryGetValue(client, out ClientState state))
-                return false;
-
-            lock (state.SyncRoot)
-            {
-                observation = state.LastObservation;
-                return observation != null;
+                Log.Info(
+                    $"[ActionTimingTimestamp] account='{client.Account?.Name ?? "<unknown>"}' " +
+                    $"character='{client.Player.Name ?? "<unknown>"}' action='{action}' sequence={packet.Sequence} " +
+                    $"outcome={outcome} clientTimestampMs={(clientTimestamp.HasValue ? clientTimestamp.Value.ToString() : "<missing>")} " +
+                    $"serverTimestampMs={serverTimestamp} packetDataBytes={packet.Length}");
             }
         }
-
-        private static ActionTimingDetectorOptions CreateOptions() => new(
-            MaximumBurstGapMs: Math.Max(1, Properties.ACTION_TIMING_MAXIMUM_BURST_GAP_MS),
-            MinimumBurstActions: Math.Max(3, Properties.ACTION_TIMING_MINIMUM_BURST_ACTIONS),
-            AlertScore: Math.Max(0.1, Properties.ACTION_TIMING_ALERT_SCORE),
-            ScoreDecayPerMinute: Math.Max(0, Properties.ACTION_TIMING_SCORE_DECAY_PER_MINUTE),
-            RepeatedSignatureWindowMs: Math.Max(1_000, Properties.ACTION_TIMING_REPEATED_SIGNATURE_WINDOW_SECONDS * 1_000),
-            AlertCooldownMs: Math.Max(1_000, Properties.ACTION_TIMING_ALERT_COOLDOWN_SECONDS * 1_000));
 
         private static long MonotonicMilliseconds() =>
             Stopwatch.GetTimestamp() * 1_000L / Stopwatch.Frequency;
 
+        private static bool IsControlledTestAccount(string accountName)
+        {
+            if (string.IsNullOrWhiteSpace(accountName))
+                return false;
+
+            string setting = Properties.ACTION_TIMING_CONTROLLED_TEST_ACCOUNTS ?? string.Empty;
+            if (!string.Equals(setting, _controlledAccountsSetting, StringComparison.Ordinal))
+            {
+                lock (ControlledAccountsLock)
+                {
+                    if (!string.Equals(setting, _controlledAccountsSetting, StringComparison.Ordinal))
+                    {
+                        _controlledAccounts = new HashSet<string>(
+                            setting.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                            StringComparer.OrdinalIgnoreCase);
+                        _controlledAccountsSetting = setting;
+                    }
+                }
+            }
+
+            return _controlledAccounts.Contains(accountName);
+        }
+
         private sealed class ClientState
         {
-            public ClientState(ActionTimingDetectorOptions options)
+            private readonly Queue<RecentFeature> _recent = new(RecentFeatureLimit);
+            private readonly Dictionary<PairKey, int> _pairCounts = new();
+            private int _captureOrdinal;
+
+            public ClientState()
             {
-                Detector = new ActionTimingDetector(options);
+                SessionId = Guid.NewGuid().ToString("N");
+                PopulationSample = unchecked((uint)StringComparer.Ordinal.GetHashCode(SessionId)) % 100 == 0;
             }
 
             public object SyncRoot { get; } = new();
-            public ActionTimingDetector Detector { get; }
-            public ActionTimingObservation LastObservation { get; set; }
+            public string SessionId { get; }
+            public bool PopulationSample { get; }
+            public ActionTimingAnalyzer Analyzer { get; } = new();
+            public string CaptureId { get; private set; }
+
+            public void Remember(DateTime observedAtUtc, ActionTimingFeature feature)
+            {
+                if (_recent.Count == RecentFeatureLimit)
+                    _recent.Dequeue();
+                _recent.Enqueue(new RecentFeature(observedAtUtc, feature));
+            }
+
+            public int CountPair(ActionTimingPair pair)
+            {
+                var key = new PairKey(pair.Initiator, pair.Follower);
+                _pairCounts.TryGetValue(key, out int count);
+                count++;
+                _pairCounts[key] = count;
+                return count;
+            }
+
+            public void BeginCapture(GameClient client, DateTime observedAtUtc, string reason)
+            {
+                CaptureId = ActionTimingPersistenceService.BeginCapture(
+                    client,
+                    SessionId,
+                    observedAtUtc,
+                    reason,
+                    PopulationSample);
+                if (CaptureId == null)
+                    return;
+
+                foreach (RecentFeature previous in _recent)
+                    WriteCaptureEvent(previous.ObservedAtUtc, previous.Feature);
+            }
+
+            public void WriteCaptureEvent(DateTime observedAtUtc, ActionTimingFeature feature)
+            {
+                ActionTimingPersistenceService.RecordCaptureEvent(
+                    CaptureId,
+                    _captureOrdinal++,
+                    observedAtUtc,
+                    feature);
+            }
+
+            private readonly record struct PairKey(ActionTimingKey Initiator, ActionTimingKey Follower);
+            private readonly record struct RecentFeature(DateTime ObservedAtUtc, ActionTimingFeature Feature);
         }
     }
 }
