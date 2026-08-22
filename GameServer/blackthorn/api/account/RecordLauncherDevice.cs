@@ -32,7 +32,8 @@ namespace DOL.GS
                     AccountName,
                     request.hwid,
                     LoginRouteHandler.GetIpAddress(c),
-                    request.version);
+                    request.version,
+                    request.os);
             }
 
             await c.Response.WriteAsJsonAsync(new
@@ -47,5 +48,6 @@ namespace DOL.GS
     {
         public string hwid { get; set; }
         public string version { get; set; }
+        public string os { get; set; }
     }
 }
