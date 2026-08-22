@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Blackthorn.GS;
 using Blackthorn.GS.QuestDirector;
 
 namespace Blackthorn.UnitTests;
@@ -37,6 +38,23 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("whisper-npc", Assert.Single(q.Steps[0].Objectives).Type); Assert.Equal(100, q.Rewards.Experience);
         QuestDirectorNpcBehavior behavior = Assert.Single(q.Steps[0].NpcBehaviors);
         Assert.Equal("giver", behavior.NpcId); Assert.Empty(behavior.DirectorId); Assert.Equal(2, behavior.Events.Count);
+    }
+
+    [Theory]
+    [InlineData("draft", DirectorVisibility.Draft)]
+    [InlineData("archived", DirectorVisibility.Archived)]
+    [InlineData("live", DirectorVisibility.Live)]
+    public void ParsesVisibility(string value, DirectorVisibility expected)
+    {
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.Parse(Valid.Replace("<quest ", $"<quest visibility=\"{value}\" "));
+        Assert.Equal(expected, definition.Visibility);
+    }
+
+    [Fact]
+    public void VisibilityDefaultsToLiveAndRejectsUnknownValues()
+    {
+        Assert.Equal(DirectorVisibility.Live, QuestDirectorXmlLoader.Parse(Valid).Visibility);
+        Assert.Throws<QuestDirectorLoadException>(() => QuestDirectorXmlLoader.Parse(Valid.Replace("<quest ", "<quest visibility=\"hidden\" ")));
     }
 
     [Fact] public void OfferResponseHooksParseAndAcceptStateRunsBeforeTheFirstStep()

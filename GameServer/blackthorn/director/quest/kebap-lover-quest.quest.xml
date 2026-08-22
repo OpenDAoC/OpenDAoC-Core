@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest id="kebap-lover-quest" version="1" name="The Great Fort Atla Snack Heist" startNpcId="kebaplover" minLevel="1" maxLevel="3" repeatLimit="1">
+<quest visibility="live" id="kebap-lover-quest" version="1" name="The Great Fort Atla Snack Heist" startNpcId="kebaplover" minLevel="1" maxLevel="3" repeatLimit="1">
   <summary>Help Fort Atla recover a suspicious trophy stolen by nearby hobgoblin pranksters before someone tries to eat it.</summary>
   <story>Several monsters nearby have stolen Fort Atla's official emergency snack trophy. Four locals have four contradictory explanations, but they all agree on one thing: retrieve the loot before it becomes lunch.</story>
   <steps>

@@ -62,6 +62,7 @@ public static class NpcDirectorXmlLoader
 
         RejectRawMovementCoordinates(root, sourcePath);
 
+        DirectorVisibility visibility = ParseVisibility(root, sourcePath);
         string id = Required(root, "id", sourcePath);
         int version = OptionalInt(root, "version", 1, sourcePath, 1, int.MaxValue);
         string name = Required(root, "name", sourcePath);
@@ -114,6 +115,7 @@ public static class NpcDirectorXmlLoader
 
         return new NpcDirectorDefinition
         {
+            Visibility = visibility,
             Id = id,
             Version = version,
             Name = name,
@@ -129,6 +131,17 @@ public static class NpcDirectorXmlLoader
             InitialState = initialState,
             Events = events,
             Cues = cues
+        };
+    }
+
+    private static DirectorVisibility ParseVisibility(XElement root, string sourcePath)
+    {
+        return Optional(root, "visibility", "live").Trim().ToLowerInvariant() switch
+        {
+            "draft" => DirectorVisibility.Draft,
+            "archived" => DirectorVisibility.Archived,
+            "live" => DirectorVisibility.Live,
+            _ => throw Error(sourcePath, root, "Attribute 'visibility' must be draft, archived, or live.")
         };
     }
 

@@ -5,7 +5,7 @@ using Blackthorn.GS.NpcDirector;
 namespace Blackthorn.GS.QuestDirector;
 
 public sealed record QuestDirectorDefinition(
-    string Id, int Version, string Name, string Summary, string Story,
+    DirectorVisibility Visibility, string Id, int Version, string Name, string Summary, string Story,
     int MinLevel, int MaxLevel, int RepeatLimit, string StartNpcId,
     IReadOnlyList<QuestDirectorItemDefinition> Items,
     IReadOnlyList<QuestDirectorCondition> Eligibility,

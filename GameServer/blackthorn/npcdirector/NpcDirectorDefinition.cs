@@ -5,6 +5,7 @@ namespace Blackthorn.GS.NpcDirector;
 
 public sealed class NpcDirectorDefinition
 {
+    public DirectorVisibility Visibility { get; init; } = DirectorVisibility.Live;
     public string Id { get; init; }
     public int Version { get; init; }
     public string Name { get; init; }

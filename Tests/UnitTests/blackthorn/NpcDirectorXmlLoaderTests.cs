@@ -1,3 +1,4 @@
+using Blackthorn.GS;
 using Blackthorn.GS.NpcDirector;
 using System.IO;
 using System.Linq;
@@ -39,6 +40,23 @@ public sealed class NpcDirectorXmlLoaderTests
         NpcDirectorEventDefinition evt = Assert.Single(definition.Events);
         Assert.Equal(NpcDirectorEventType.ReceiveItem, evt.Type);
         Assert.Equal("ancient_coin", evt.ItemId);
+    }
+
+    [Theory]
+    [InlineData("draft", DirectorVisibility.Draft)]
+    [InlineData("archived", DirectorVisibility.Archived)]
+    [InlineData("live", DirectorVisibility.Live)]
+    public void ParsesVisibility(string value, DirectorVisibility expected)
+    {
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse($"<npc visibility=\"{value}\" id=\"visible\" name=\"Visible\" model=\"1\" level=\"1\" />");
+        Assert.Equal(expected, definition.Visibility);
+    }
+
+    [Fact]
+    public void VisibilityDefaultsToLiveAndRejectsUnknownValues()
+    {
+        Assert.Equal(DirectorVisibility.Live, NpcDirectorXmlLoader.Parse("<npc id=\"visible\" name=\"Visible\" model=\"1\" level=\"1\" />").Visibility);
+        Assert.Throws<NpcDirectorLoadException>(() => NpcDirectorXmlLoader.Parse("<npc visibility=\"hidden\" id=\"visible\" name=\"Visible\" model=\"1\" level=\"1\" />"));
     }
 
     [Fact]
