@@ -12,6 +12,7 @@ namespace DOL.GS
     {
         public LieutenantSaxe() : base()
         {
+            IsNamed = true;
         }
         public static int TauntID = 240;
         public static int TauntClassID = 10;

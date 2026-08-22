@@ -12,6 +12,7 @@ namespace DOL.GS
     {
         public LieutenantElva() : base()
         {
+            IsNamed = true;
         }
         public static int TauntID = 342;
         public static int TauntClassID = 9;

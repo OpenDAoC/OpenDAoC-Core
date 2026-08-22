@@ -9,7 +9,7 @@ namespace DOL.GS
 {
 	public class PilusFury : GameNPC
 	{
-		public PilusFury() : base() { }
+		public PilusFury() : base() { IsNamed = true; }
 		#region Stats
 		public override short Intelligence { get => base.Intelligence; set => base.Intelligence = 200; }
 		public override short Dexterity { get => base.Dexterity; set => base.Dexterity = 200; }

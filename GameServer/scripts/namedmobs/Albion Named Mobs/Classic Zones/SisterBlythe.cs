@@ -10,7 +10,7 @@ namespace DOL.GS
 {
 	public class SisterBlythe : GameEpicNPC
 	{
-		public SisterBlythe() : base() { }
+		public SisterBlythe() : base() { IsNamed = true; }
 
 		[ScriptLoadedEvent]
 		public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)

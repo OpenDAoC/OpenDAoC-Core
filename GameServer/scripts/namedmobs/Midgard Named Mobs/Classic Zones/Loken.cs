@@ -8,7 +8,7 @@ namespace DOL.GS
 {
 	public class Loken : GameEpicNPC
 	{
-		public Loken() : base() { }
+		public Loken() : base() { IsNamed = true; }
 		public override int GetResist(eDamageType damageType)
 		{
 			switch (damageType)

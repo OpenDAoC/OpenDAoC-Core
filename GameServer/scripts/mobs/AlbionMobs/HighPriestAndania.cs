@@ -6,7 +6,7 @@ namespace DOL.GS
 {
 	public class HighPriestAndania : HideableNpc
 	{
-		public HighPriestAndania() : base() { }
+		public HighPriestAndania() : base() { IsNamed = true; }
 
 		public override bool AddToWorld()
 		{

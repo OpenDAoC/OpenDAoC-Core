@@ -8,7 +8,7 @@ namespace DOL.GS
 {
 	public class Ydenia : GameEpicNPC
 	{
-		public Ydenia() : base() { }
+		public Ydenia() : base() { IsNamed = true; }
 
 		public override int GetResist(eDamageType damageType)
 		{
