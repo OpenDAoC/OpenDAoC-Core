@@ -473,6 +473,7 @@ export function useLoginActions({
     const response = await httpPost("session/device", {
       hwid: currentHwid,
       version: launcherVersion,
+      os: isLinuxLauncher() ? "Linux" : "Windows",
     });
     if (response?.success === false || response?.error) {
       throw new Error(
