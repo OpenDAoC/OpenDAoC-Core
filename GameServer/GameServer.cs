@@ -582,6 +582,11 @@ namespace DOL.GS
 				if (!InitComponent(GameObject.FillDataQuestCache, "Data Quest Cache"))
 					return false;
 
+				// Login rebuilds every zone's exploration progress, so the named rosters have to be
+				// complete before the first character can connect.
+				if (!InitComponent(ExplorationProgressService.BuildNamedRosters(), "Named Rosters"))
+					return false;
+
                 GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
 
 				if (log.IsInfoEnabled)

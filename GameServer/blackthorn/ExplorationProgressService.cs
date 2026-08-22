@@ -10,6 +10,8 @@ namespace DOL.GS
 {
     public static class ExplorationProgressService
     {
+        private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
         public const string MobExaminedType = "mobexamine";
         public const string NpcSeenType = "npcnear";
         public const string NamedTomeType = "namedzonetome";
@@ -20,9 +22,8 @@ namespace DOL.GS
 
         private static readonly object TomeRedeemerCacheLock = new();
         private static readonly Dictionary<(ushort ZoneId, eRealm Realm, bool PreferRealmFallback), GameNPC> TomeRedeemerByZoneIdAndRealm = new();
-        private static readonly object NamedRosterCacheLock = new();
-        private static readonly Dictionary<ushort, Dictionary<string, NamedRosterEntry>> NamedRosterByZoneId = new();
-        private static readonly Dictionary<ushort, NamedRosterEntry[]> NamedRosterSnapshotByZoneId = new();
+        private static readonly NamedRosterEntry[] EmptyRoster = [];
+        private static Dictionary<ushort, NamedRosterEntry[]> _namedRosterByZoneId = new();
         private static long _namedRosterVersion = 1;
 
         public static long NamedRosterVersion => Volatile.Read(ref _namedRosterVersion);
@@ -37,7 +38,12 @@ namespace DOL.GS
             public int Z { get; set; }
             public ushort RegionId { get; set; }
             public ushort Heading { get; set; }
-            public GameNPC Npc { get; set; }
+
+            /// <summary>
+            /// The live NPC for this spawn, or null while it is dead or not yet placed. Resolved on
+            /// demand so a roster entry never pins a stale GameNPC across a respawn.
+            /// </summary>
+            public GameNPC Npc => NpcMgr.GetNPCByInternalID(InternalID);
         }
 
         public sealed class TomeRedeemerInfo
@@ -124,25 +130,17 @@ namespace DOL.GS
         public static (int current, int max) GetNamedProgress(BTPlayer player, ushort zoneId)
         {
             IReadOnlyList<NamedRosterEntry> named = GetNamedRosterForZone(zoneId);
-            var distinctNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             int killed = 0;
-            int max = 0;
 
             foreach (NamedRosterEntry entry in named)
             {
-                if (entry == null || !distinctNames.Add(entry.Name))
-                {
-                    continue;
-                }
-
-                max++;
                 if (player != null && HasKilledNamed(player, entry))
                 {
                     killed++;
                 }
             }
 
-            return (killed, max);
+            return (killed, named.Count);
         }
 
         /// <summary>
@@ -197,18 +195,10 @@ namespace DOL.GS
 
         private static (int current, int max) CalculateNamedProgress(IReadOnlyList<NamedRosterEntry> named, ISet<string> killedMobNames, ISet<string> exploredKeys)
         {
-            var distinctNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             int killed = 0;
-            int max = 0;
 
             foreach (NamedRosterEntry entry in named)
             {
-                if (entry == null || !distinctNames.Add(entry.Name))
-                {
-                    continue;
-                }
-
-                max++;
                 if (killedMobNames?.Contains(entry.Name) == true
                     || (!string.IsNullOrWhiteSpace(entry.KillExploreKey) && exploredKeys?.Contains(entry.KillExploreKey) == true))
                 {
@@ -216,7 +206,7 @@ namespace DOL.GS
                 }
             }
 
-            return (killed, max);
+            return (killed, named.Count);
         }
 
         public static GameNPC GetFirstUnkilledNamed(BTPlayer player, ushort zoneId)
@@ -226,7 +216,6 @@ namespace DOL.GS
                 return null;
             }
 
-            RefreshNamedRosterForZone(zoneId);
             return GetNamedRosterForZone(zoneId)
                 .Where(entry => !HasKilledNamed(player, entry))
                 .OrderBy(entry => entry.Name)
@@ -242,11 +231,13 @@ namespace DOL.GS
                 return;
             }
 
-            RegisterNamedRosterMember(killedNamed);
-
             // A kill counts as having seen the mob, so a group member who was away when it died still gets its map marker.
             bool markedExamined = MarkExplored(player, GetMobExaminedKey(killedNamed), MobExaminedType);
-            bool markedKill = MarkExplored(player, GetNamedKillKey(zone.ID, killedNamed.Name), NamedKillType);
+
+            // Script-spawned mobs flag themselves as named for combat and loot, but they have no Mob row
+            // and so are not on any roster. Crediting them would write kill keys that no zone can ever count.
+            bool markedKill = IsOnNamedRoster(zone.ID, killedNamed.Name)
+                && MarkExplored(player, GetNamedKillKey(zone.ID, killedNamed.Name), NamedKillType);
 
             if (markedExamined)
             {
@@ -476,115 +467,113 @@ namespace DOL.GS
             return HasAnyExplored(player, mobExaminedKeys);
         }
 
-        public static IReadOnlyList<NamedRosterEntry> GetNamedRosterForZone(ushort zoneId)
+        /// <summary>
+        /// Builds every zone's named roster from Mob.IsNamed, once, before players can log in.
+        ///
+        /// The roster used to be assembled lazily from whatever named mobs happened to be alive and
+        /// indexed in the zone when the first player logged in, then cached for the lifetime of the
+        /// process. Anything dead at that moment, or not yet flagged, was missing from the zone's max
+        /// forever. Reading the authored flag straight off the Mob rows removes both failure modes:
+        /// the roster is complete, identical for every player, and independent of world state.
+        ///
+        /// Script-spawned mobs that set IsNamed on themselves stay named for combat, loot and health
+        /// scaling, but they have no Mob row, so they never join a roster. Exploration counts placed
+        /// world spawns only.
+        /// </summary>
+        public static bool BuildNamedRosters()
         {
-            lock (NamedRosterCacheLock)
+            Dictionary<ushort, Dictionary<string, NamedRosterEntry>> byZone = new();
+            int unplaced = 0;
+
+            foreach (DbMob mob in GameServer.Database.SelectObjects<DbMob>(DB.Column("IsNamed").IsEqualTo(true)))
             {
-                if (!NamedRosterByZoneId.TryGetValue(zoneId, out Dictionary<string, NamedRosterEntry> roster))
+                if (string.IsNullOrWhiteSpace(mob.Name))
+                {
+                    continue;
+                }
+
+                Zone zone = WorldMgr.GetRegion(mob.Region)?.GetZone(mob.X, mob.Y);
+
+                if (zone == null)
+                {
+                    unplaced++;
+                    continue;
+                }
+
+                if (!byZone.TryGetValue(zone.ID, out Dictionary<string, NamedRosterEntry> roster))
                 {
                     roster = new Dictionary<string, NamedRosterEntry>(StringComparer.OrdinalIgnoreCase);
-                    NamedRosterByZoneId[zoneId] = roster;
-                    foreach (GameNPC npc in GetCurrentNamedMobsForZone(zoneId))
-                    {
-                        AddNamedRosterMember(roster, npc);
-                    }
+                    byZone[zone.ID] = roster;
                 }
 
-                if (!NamedRosterSnapshotByZoneId.TryGetValue(zoneId, out NamedRosterEntry[] snapshot))
+                // Kill credit is keyed by name, so several spawns sharing a name are one roster entry.
+                // Ordering by InternalID keeps which spawn wins stable across restarts.
+                if (roster.TryGetValue(mob.Name, out NamedRosterEntry existing)
+                    && string.CompareOrdinal(existing.InternalID, mob.ObjectId) <= 0)
                 {
-                    snapshot = roster.Values.OrderBy(entry => entry.Name).ToArray();
-                    NamedRosterSnapshotByZoneId[zoneId] = snapshot;
+                    continue;
                 }
 
-                return snapshot;
+                roster[mob.Name] = new NamedRosterEntry
+                {
+                    Name = mob.Name,
+                    InternalID = mob.ObjectId,
+                    KillExploreKey = GetNamedKillKey(zone.ID, mob.Name),
+                    X = mob.X,
+                    Y = mob.Y,
+                    Z = mob.Z,
+                    RegionId = mob.Region,
+                    Heading = mob.Heading
+                };
             }
+
+            Dictionary<ushort, NamedRosterEntry[]> snapshot = new(byZone.Count);
+            int total = 0;
+
+            foreach (KeyValuePair<ushort, Dictionary<string, NamedRosterEntry>> pair in byZone)
+            {
+                NamedRosterEntry[] entries = new NamedRosterEntry[pair.Value.Count];
+                pair.Value.Values.CopyTo(entries, 0);
+                Array.Sort(entries, static (left, right) => string.Compare(left.Name, right.Name, StringComparison.OrdinalIgnoreCase));
+                snapshot[pair.Key] = entries;
+                total += entries.Length;
+            }
+
+            Volatile.Write(ref _namedRosterByZoneId, snapshot);
+            Interlocked.Increment(ref _namedRosterVersion);
+
+            if (log.IsInfoEnabled)
+            {
+                log.Info($"Named rosters built from Mob.IsNamed: {total} named creature(s) across {snapshot.Count} zone(s)."
+                    + (unplaced > 0 ? $" {unplaced} flagged mob(s) sit outside any loaded zone and were skipped." : string.Empty));
+            }
+
+            return true;
+        }
+
+        public static IReadOnlyList<NamedRosterEntry> GetNamedRosterForZone(ushort zoneId)
+        {
+            return Volatile.Read(ref _namedRosterByZoneId).TryGetValue(zoneId, out NamedRosterEntry[] roster) ? roster : EmptyRoster;
+        }
+
+        private static bool IsOnNamedRoster(ushort zoneId, string name)
+        {
+            IReadOnlyList<NamedRosterEntry> roster = GetNamedRosterForZone(zoneId);
+
+            for (int i = 0; i < roster.Count; i++)
+            {
+                if (string.Equals(roster[i].Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsNamedPortTarget(GameNPC npc)
         {
             return npc != null && npc.IsNamed && npc.Realm == eRealm.None && npc.IsAlive && npc.ObjectState == GameObject.eObjectState.Active;
-        }
-
-        private static void RefreshNamedRosterForZone(ushort zoneId)
-        {
-            lock (NamedRosterCacheLock)
-            {
-                if (!NamedRosterByZoneId.TryGetValue(zoneId, out Dictionary<string, NamedRosterEntry> roster))
-                {
-                    roster = new Dictionary<string, NamedRosterEntry>(StringComparer.OrdinalIgnoreCase);
-                    NamedRosterByZoneId[zoneId] = roster;
-                }
-
-                foreach (GameNPC npc in GetCurrentNamedMobsForZone(zoneId))
-                {
-                    AddNamedRosterMember(roster, npc);
-                }
-            }
-        }
-
-        private static void RegisterNamedRosterMember(GameNPC npc)
-        {
-            if (npc?.CurrentZone == null || !npc.IsNamed || npc.Realm != eRealm.None)
-            {
-                return;
-            }
-
-            lock (NamedRosterCacheLock)
-            {
-                if (!NamedRosterByZoneId.TryGetValue(npc.CurrentZone.ID, out Dictionary<string, NamedRosterEntry> roster))
-                {
-                    roster = new Dictionary<string, NamedRosterEntry>(StringComparer.OrdinalIgnoreCase);
-                    NamedRosterByZoneId[npc.CurrentZone.ID] = roster;
-                    foreach (GameNPC currentNpc in GetCurrentNamedMobsForZone(npc.CurrentZone.ID))
-                    {
-                        AddNamedRosterMember(roster, currentNpc);
-                    }
-                }
-
-                AddNamedRosterMember(roster, npc);
-            }
-        }
-
-        private static void AddNamedRosterMember(Dictionary<string, NamedRosterEntry> roster, GameNPC npc)
-        {
-            if (roster == null || npc?.CurrentZone == null || !npc.IsNamed || npc.Realm != eRealm.None || string.IsNullOrWhiteSpace(npc.Name))
-            {
-                return;
-            }
-
-            bool changed = !roster.TryGetValue(npc.Name, out NamedRosterEntry existing)
-                || !string.Equals(existing.InternalID, npc.InternalID, StringComparison.Ordinal)
-                || existing.X != npc.X
-                || existing.Y != npc.Y
-                || existing.Z != npc.Z;
-
-            roster[npc.Name] = new NamedRosterEntry
-            {
-                Name = npc.Name,
-                InternalID = npc.InternalID,
-                KillExploreKey = GetNamedKillKey(npc.CurrentZone.ID, npc.Name),
-                X = npc.X,
-                Y = npc.Y,
-                Z = npc.Z,
-                RegionId = npc.CurrentRegionID,
-                Heading = npc.Heading,
-                Npc = npc
-            };
-
-            if (changed)
-            {
-                NamedRosterSnapshotByZoneId.Remove(npc.CurrentZone.ID);
-                Interlocked.Increment(ref _namedRosterVersion);
-            }
-        }
-
-        private static List<GameNPC> GetCurrentNamedMobsForZone(ushort zoneId)
-        {
-            return NpcMgr.GetNPCOfZoneID(zoneId)
-                .Where(npc => npc.CurrentZone?.ID == zoneId && npc.IsNamed && npc.Realm == eRealm.None)
-                .GroupBy(npc => npc.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(group => group.OrderBy(npc => npc.InternalID).First())
-                .ToList();
         }
 
         private static List<ushort> GetRedeemableZoneIdsForRedeemer(BTPlayer player, GameNPC redeemer)

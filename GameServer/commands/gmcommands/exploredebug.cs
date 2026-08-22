@@ -16,7 +16,6 @@ namespace DOL.GS.Commands
         "/exploredebug named [zoneId] - List every named roster entry")]
     public class ExploreDebugCommandHandler : AbstractCommandHandler, ICommandHandler
     {
-        private const int NamedProximityRange = 10000;
 
         public void OnCommand(GameClient client, string[] args)
         {
@@ -117,19 +116,19 @@ namespace DOL.GS.Commands
                 Send(client, $"! {missingAreaIds} area(s) have no InternalID: they raise max but can never be discovered.");
             }
 
-            int suspectNamed = 0;
+            int mismatchedNamed = 0;
             IReadOnlyList<ExplorationProgressService.NamedRosterEntry> roster = ExplorationProgressService.GetNamedRosterForZone(zone.ID);
             for (int i = 0; i < roster.Count; i++)
             {
-                if (DescribeNamedSuspicion(zone.ID, roster[i]) != null)
+                if (DescribeNamedMismatch(zone.ID, roster[i]) != null)
                 {
-                    suspectNamed++;
+                    mismatchedNamed++;
                 }
             }
 
-            if (suspectNamed > 0)
+            if (mismatchedNamed > 0)
             {
-                Send(client, $"! {suspectNamed} named roster entry(s) would not qualify as named right now - use /exploredebug named {zone.ID}.");
+                Send(client, $"! {mismatchedNamed} named roster entry(s) disagree with the live world - use /exploredebug named {zone.ID}.");
             }
         }
 
@@ -158,8 +157,8 @@ namespace DOL.GS.Commands
             {
                 ExplorationProgressService.NamedRosterEntry entry = roster[i];
                 bool killed = !string.IsNullOrEmpty(entry.KillExploreKey) && player.ExploreList?.Contains(entry.KillExploreKey) == true;
-                string suspicion = DescribeNamedSuspicion(zone.ID, entry);
-                string suffix = suspicion == null ? string.Empty : $"  <- {suspicion}";
+                string mismatch = DescribeNamedMismatch(zone.ID, entry);
+                string suffix = mismatch != null ? $"  <- {mismatch}" : entry.Npc == null ? "  (dead or not spawned)" : string.Empty;
                 Send(client, $"{i + 1,2}. [{(killed ? "x" : " ")}] {entry.Name} @ {entry.X},{entry.Y} {entry.InternalID}{suffix}");
             }
 
@@ -167,54 +166,32 @@ namespace DOL.GS.Commands
         }
 
         /// <summary>
-        /// IsNamed is latched once in OnAfterAddToWorld and the roster never drops entries, so a mob can sit in
-        /// the roster long after it would stop qualifying. Re-run the heuristic and report why an entry looks stale.
+        /// The roster is built from the authored Mob.IsNamed rows at startup, so an entry having no live
+        /// NPC just means the mob is dead or awaiting respawn - that is normal and costs the player nothing.
+        /// Report only the cases where the live world contradicts the authored data.
         /// </summary>
-        private static string DescribeNamedSuspicion(ushort zoneId, ExplorationProgressService.NamedRosterEntry entry)
+        private static string DescribeNamedMismatch(ushort zoneId, ExplorationProgressService.NamedRosterEntry entry)
         {
-            GameNPC npc = entry.Npc ?? WorldMgr.GetNPCByInternalID(entry.InternalID);
+            GameNPC npc = entry.Npc;
 
             if (npc == null)
             {
-                return "no live NPC for this InternalID";
+                return null;
             }
 
-            if (npc.ObjectState != GameObject.eObjectState.Active)
+            if (!npc.IsNamed)
             {
-                return "NPC is not active in the world";
+                return "live NPC is not flagged named: Mob.IsNamed was changed without a restart";
             }
 
-            if (npc.CurrentZone == null)
+            if (npc.CurrentZone != null && npc.CurrentZone.ID != zoneId)
             {
-                return "NPC has no current zone";
-            }
-
-            if (npc.CurrentZone.ID != zoneId)
-            {
-                return $"NPC is now in zone {npc.CurrentZone.ID}, not {zoneId}";
+                return $"NPC is now in zone {npc.CurrentZone.ID}, not {zoneId}: the roster uses its spawn point";
             }
 
             if (npc.Flags.HasFlag(GameNPC.eFlags.PEACE))
             {
-                return "NPC is PEACE flagged";
-            }
-
-            List<GameNPC> near = npc.GetNPCsInRadius(NamedProximityRange);
-            int sameNamed = 0;
-            for (int i = 0; i < near.Count; i++)
-            {
-                GameNPC other = near[i];
-                if (other != npc
-                    && !other.Flags.HasFlag(GameNPC.eFlags.PEACE)
-                    && string.Equals(other.Name, npc.Name, StringComparison.OrdinalIgnoreCase))
-                {
-                    sameNamed++;
-                }
-            }
-
-            if (sameNamed > 0)
-            {
-                return $"{sameNamed} same-named NPC(s) within {NamedProximityRange}: it is a pack mob, not a named";
+                return "NPC is PEACE flagged but is on the named roster";
             }
 
             return null;

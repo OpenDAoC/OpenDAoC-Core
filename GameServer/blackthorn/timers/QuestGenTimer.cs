@@ -125,7 +125,10 @@ namespace Blackthorn.GS
             new QuestGenZone(201, "Silvermine Mts.", 2, 25),
             new QuestGenZone(204, "Lough Gur", 16, 55),
             new QuestGenZone(211, "Cruachan Gorge", 20, 50),
-            new QuestGenZone(246, "Dodens Gruva", 47, 57),
+            new QuestGenZone(246, "Dodens Gruva", 41, 57),
+            // Zone ids 245 and 247 are the out-of-game duplicates of these two; the live rows are 277 and 276.
+            new QuestGenZone(277, "Hall of the Corrupt", 41, 59),
+            new QuestGenZone(276, "Marfach Caverns", 41, 62)
 
         };
 
