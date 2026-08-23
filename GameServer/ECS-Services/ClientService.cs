@@ -269,13 +269,12 @@ namespace DOL.GS
             // Save predator progression on logout and clean up session data
             PredatorService.SaveProgression(player);
             PredatorService.CleanupSessionData(player);
-
-            string accountName = player.AccountName;
-            if (!HasInGamePlayerForAccount(accountName))
-                LiveGroupFinderService.Instance.ClearFlagsForAccount(accountName);
         }
 
-        private bool HasInGamePlayerForAccount(string accountName)
+        /// <summary>
+        /// Whether the account has a player in the world, ignoring <paramref name="excludedPlayer"/>.
+        /// </summary>
+        public bool HasInGamePlayerForAccount(string accountName, GamePlayer excludedPlayer = null)
         {
             if (string.IsNullOrWhiteSpace(accountName))
                 return false;
@@ -284,6 +283,7 @@ namespace DOL.GS
             {
                 if (client?.Account == null ||
                     client.Player == null ||
+                    client.Player == excludedPlayer ||
                     client.Player.ObjectState is not GameObject.eObjectState.Active ||
                     !string.Equals(client.Account.Name, accountName, StringComparison.OrdinalIgnoreCase))
                 {

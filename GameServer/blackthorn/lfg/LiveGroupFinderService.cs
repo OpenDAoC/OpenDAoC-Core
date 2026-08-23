@@ -162,6 +162,23 @@ namespace DOL.GS
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             Instance.LoadFlagsFromDatabase();
+            GameEventMgr.AddHandler(GamePlayerEvent.Quit, OnPlayerQuit);
+        }
+
+        /// <summary>
+        /// Flags live until the account leaves the game. Leaving the world is not a logout: a
+        /// loading screen removes the player from the world and adds them back moments later,
+        /// so the flags must survive it.
+        /// </summary>
+        private static void OnPlayerQuit(DOLEvent e, object sender, EventArgs args)
+        {
+            if (sender is not GamePlayer player)
+                return;
+
+            string accountName = player.AccountName;
+
+            if (!ClientService.Instance.HasInGamePlayerForAccount(accountName, excludedPlayer: player))
+                Instance.ClearFlagsForAccount(accountName);
         }
 
         private void LoadFlagsFromDatabase()
