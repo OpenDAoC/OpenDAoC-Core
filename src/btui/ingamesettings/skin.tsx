@@ -7,6 +7,7 @@ import {
   BTTextButton,
 } from "../design-system";
 import DAoCCheckbox from "../components/DAoCCheckbox";
+import { SettingsColorField } from "../../settings/colorField";
 import { SettingsSelectField } from "../../settings/selectField";
 import type {
   SettingsColorInputProps,
@@ -234,12 +235,14 @@ function ColorInput({
   className,
 }: SettingsColorInputProps) {
   return (
-    <input
-      type="color"
-      className={`h-[24px] w-[30px] shrink-0 cursor-pointer rounded-none border border-neutral-700/90 bg-black/80 p-[2px] ${className ?? ""}`}
+    <SettingsColorField
       value={value}
-      aria-label={ariaLabel}
-      onChange={(event) => onChange(event.target.value)}
+      ariaLabel={ariaLabel}
+      onChange={onChange}
+      className={`shrink-0 ${className ?? ""}`}
+      swatchClassName="h-[24px] w-[30px] cursor-pointer rounded-none border border-neutral-700/90"
+      popupClassName="overflow-y-auto border border-neutral-600/80 bg-black p-[6px] shadow-[0_12px_24px_rgba(0,0,0,0.6)]"
+      hexInputClassName={FIELD_CLASS}
     />
   );
 }
