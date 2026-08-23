@@ -1,4 +1,5 @@
 #include "btui/shared_surface.h"
+#include "btui/keyboard_capture_policy.h"
 #include "btui/window_registry.h"
 
 #include <windows.h>
@@ -2721,7 +2722,12 @@ LRESULT CALLBACK GameWindowProc(HWND window, UINT message, WPARAM w_param, LPARA
             SetFocusedWindow(0);
             return 0;
         }
-        if (capture)
+        // Print Screen is a system action. DefWindowProc handles VK_SNAPSHOT
+        // (notably on key-up), so it must keep reaching DAoC's original window
+        // procedure even while a BTUI text field owns ordinary keyboard input.
+        if (btui::ShouldCaptureKeyboardMessage(
+                capture, static_cast<std::uint32_t>(message),
+                static_cast<std::uintptr_t>(w_param)))
         {
             btui::protocol::InputEvent event{};
             if (message == WM_CHAR)
