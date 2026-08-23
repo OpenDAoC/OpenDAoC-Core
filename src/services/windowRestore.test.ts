@@ -298,6 +298,29 @@ describe("auto-open gated on character select", () => {
     });
   });
 
+  it("still attempts later configured windows when an earlier one fails", async () => {
+    service.autoOpenArmed = true;
+    waitForBtuiMenuOnLoginEnabled.mockResolvedValue(false);
+    readAutoOpenWindows.mockResolvedValue([
+      { windowName: "Map" },
+      { windowName: "PositiveEffects" },
+      { windowName: "NegativeEffects" },
+    ]);
+    openWindow.mockImplementation(async ({ WindowName }: any) => {
+      if (WindowName === "Map") throw new Error("surface is not ready");
+    });
+
+    await service.autoOpenForInGameState();
+
+    expect(openWindow.mock.calls.map(([dto]) => dto.WindowName)).toEqual([
+      "Map",
+      "PositiveEffects",
+      "NegativeEffects",
+    ]);
+    expect(service.windowsAutoOpenedForSession).toBe(false);
+    expect(service.autoOpenArmed).toBe(true);
+  });
+
   it("opens nothing on a zone change, which never passes character select", async () => {
     await service.autoOpenForInGameState();
 

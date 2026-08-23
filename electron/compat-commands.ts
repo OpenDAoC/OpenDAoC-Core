@@ -1258,7 +1258,11 @@ async function openWebview(args: Args): Promise<void> {
   }
   const startupState: CompanionStartupState = {
     nativeReady: false,
-    rendererReady: false,
+    // Transparent HUD surfaces (including Buffs and Debuffs) can paint their
+    // first frame without Electron emitting ready-to-show. They already have
+    // their final manifest dimensions, so do not make their visibility depend
+    // on the renderer acknowledgement either.
+    rendererReady: descriptor.transparentSurface === true,
   };
   companionStartupStates.set(window.id, startupState);
   const windowId = window.id;
@@ -1283,21 +1287,21 @@ async function openWebview(args: Args): Promise<void> {
     registerPermanentClickThrough(window);
   }
   // Newly-created BTUI windows remain hidden until Electron has painted them
-  // once, then reveal immediately and independently of desktop focus.
+  // once, then reveal immediately and independently of desktop focus. Keep a
+  // fallback outside ready-to-show: transparent BrowserWindows are allowed to
+  // skip that event, and otherwise a missed event leaves the window hidden
+  // forever. This is why toggling the setting later appeared to fix Buffs and
+  // Debuffs — that path reuses an already-created window and skips startup.
+  startupState.fallbackTimer = setTimeout(() => {
+    if (!companionStartupStates.has(windowId)) return;
+    startupState.nativeReady = true;
+    startupState.rendererReady = true;
+    void showCompanionWindowWhenReady(window);
+  }, 2_000);
+  startupState.fallbackTimer.unref();
   window.once("ready-to-show", () => {
     startupState.nativeReady = true;
     void showCompanionWindowWhenReady(window);
-
-    // A broken/old renderer must not leave a window permanently invisible.
-    // The normal path is the renderer acknowledgement after its first
-    // logical setSize; this only preserves the previous reveal behavior when
-    // that acknowledgement cannot arrive.
-    startupState.fallbackTimer = setTimeout(() => {
-      if (!companionStartupStates.has(windowId)) return;
-      startupState.rendererReady = true;
-      void showCompanionWindowWhenReady(window);
-    }, 2_000);
-    startupState.fallbackTimer.unref();
   });
   window.webContents.once("did-finish-load", () =>
     sendWindowData(window, descriptor, requestedName, extra),

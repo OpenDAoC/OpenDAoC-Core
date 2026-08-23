@@ -748,10 +748,36 @@ export class SignalRService {
     if (!this.windowsAutoOpenedForSession) {
       this.windowsAutoOpenedForSession = true;
       try {
+        const failedWindows: Array<{
+          windowName: string;
+          error: unknown;
+        }> = [];
+
+        // Keep trying the rest of the configured set when one request fails.
+        // Buffs and debuffs are later in this list than the usual Map entry, so
+        // aborting the loop here made an unrelated window failure look like
+        // both effect-window settings had been ignored.
         for (const entry of await readAutoOpenWindows()) {
-          await openWindow({ WindowName: entry.windowName }, undefined, {
-            forceShow: true,
-          });
+          try {
+            await openWindow({ WindowName: entry.windowName }, undefined, {
+              forceShow: true,
+            });
+          } catch (error) {
+            failedWindows.push({ windowName: entry.windowName, error });
+            console.warn("[SignalR] failed to auto-open window", {
+              windowName: entry.windowName,
+              error,
+            });
+          }
+        }
+
+        // Leave the pass armed when any request failed so a reconnect can try
+        // the failed windows again instead of treating a partial pass as done.
+        if (failedWindows.length > 0) {
+          this.windowsAutoOpenedForSession = false;
+          throw new Error(
+            `Failed to auto-open ${failedWindows.length} configured BTUI window(s)`,
+          );
         }
       } catch (error) {
         this.windowsAutoOpenedForSession = false;

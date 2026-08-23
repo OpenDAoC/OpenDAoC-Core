@@ -211,6 +211,9 @@ export async function readAutoOpenWindows(): Promise<AutoOpenWindow[]> {
     );
   } catch (error) {
     console.warn("[AutoOpen] Failed to read auto-open windows", error);
-    return [];
+    // An unreadable config is not the same as an empty preference. Let the
+    // login pass keep its retry state instead of marking this session as
+    // successfully handled with no windows.
+    throw error;
   }
 }
