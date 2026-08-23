@@ -19,6 +19,15 @@ export class WindowsWindowControl {
     );
   }
 
+  getForegroundWindow(): bigint | null {
+    return this.api.getForegroundWindow();
+  }
+
+  focusWindow(hwnd: bigint): boolean {
+    if (hwnd === 0n) return false;
+    return this.api.setForegroundWindow(hwnd);
+  }
+
   isAnyProcessForeground(pids: readonly number[]): boolean {
     const validPids = pids.filter((pid) => Number.isInteger(pid) && pid > 0);
     if (validPids.length === 0) return false;
@@ -61,6 +70,7 @@ export class WindowsWindowControl {
       hwnd,
       (style) => style & ~WS_EX_NOACTIVATE & ~WS_EX_TRANSPARENT,
     );
+    this.api.clearMouseTransparentChildren(hwnd);
   }
 
   /**
@@ -71,6 +81,22 @@ export class WindowsWindowControl {
    */
   makeMouseInteractive(hwnd: bigint): void {
     this.updateStyle(hwnd, (style) => style & ~WS_EX_TRANSPARENT);
+    this.api.clearMouseTransparentChildren(hwnd);
+  }
+
+  showChildWindowsNoActivate(hwnd: bigint): void {
+    if (hwnd === 0n) throw new Error("A non-zero HWND is required.");
+    this.api.showChildWindowsNoActivate(hwnd);
+  }
+
+  installNoActivateMousePolicy(hwnd: bigint): void {
+    if (hwnd === 0n) throw new Error("A non-zero HWND is required.");
+    this.api.installNoActivateMousePolicy(hwnd);
+  }
+
+  removeNoActivateMousePolicy(hwnd: bigint): void {
+    if (hwnd === 0n) throw new Error("A non-zero HWND is required.");
+    this.api.removeNoActivateMousePolicy(hwnd);
   }
 
   enableInput(hwnd: bigint): void {

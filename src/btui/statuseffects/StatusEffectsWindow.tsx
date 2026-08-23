@@ -426,6 +426,7 @@ export default function StatusEffectsWindow({
           The window is laid out at its natural size and then scaled as a whole,
           so every icon and gap in it grows or shrinks together. */}
         <div
+          data-btui-shift-drag-surface
           className="select-none text-white"
           style={{
             width: `${base.Width}px`,

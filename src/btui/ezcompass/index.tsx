@@ -166,6 +166,7 @@ export default function EzCompass() {
 
   const renderBar = () => (
     <div
+      data-btui-shift-drag-surface
       {...{ [HIT_AREA_ATTRIBUTE]: "" }}
       className="relative select-none overflow-hidden"
       style={{

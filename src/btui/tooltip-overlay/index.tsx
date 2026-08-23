@@ -47,13 +47,14 @@ export default function TooltipOverlayWindow() {
   const readOrigin = async () => {
     try {
       const currentWindow = getCurrentWebviewWindow();
-      const [outerPosition, scaleFactor] = await Promise.all([
-        currentWindow.outerPosition(),
-        currentWindow.scaleFactor(),
-      ]);
+      const outerPosition = await currentWindow.outerPosition();
       const next = {
-        x: outerPosition.x / scaleFactor,
-        y: outerPosition.y / scaleFactor,
+        // Electron's BrowserWindow position is already in the logical desktop
+        // coordinate space used by the overlay's CSS pixels. Applying the
+        // display scale here makes the overlay origin wrong on any monitor
+        // whose scale is not 100%.
+        x: outerPosition.x,
+        y: outerPosition.y,
       };
       const current = originRef.current;
       if (next.x === current.x && next.y === current.y) {

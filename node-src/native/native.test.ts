@@ -58,6 +58,7 @@ class FakeWin32 implements Win32Api {
   foreground: bigint | null = 7n;
   windowPid = 42;
   style = WS_EX_TRANSPARENT;
+  clearMouseTransparentChildrenCount = 0;
   closeCount = 0;
   shiftPressed = false;
   leftButtonPressed = false;
@@ -127,7 +128,8 @@ class FakeWin32 implements Win32Api {
   findTopLevelWindow(): bigint | null {
     return 7n;
   }
-  setForegroundWindow(): boolean {
+  setForegroundWindow(hwnd: bigint): boolean {
+    this.foreground = hwnd;
     return true;
   }
   getWindowRect(): WindowRect {
@@ -139,6 +141,12 @@ class FakeWin32 implements Win32Api {
   setExtendedWindowStyle(_hwnd: bigint, style: bigint): void {
     this.style = style;
   }
+  clearMouseTransparentChildren(): void {
+    this.clearMouseTransparentChildrenCount++;
+  }
+  showChildWindowsNoActivate(): void {}
+  installNoActivateMousePolicy(): void {}
+  removeNoActivateMousePolicy(): void {}
   setWindowPosition(): void {}
   setWindowTopmost(): void {
     this.topmostCount++;
@@ -393,6 +401,15 @@ test("window helpers preserve unrelated extended styles", () => {
   assert.equal(windows.isProcessForeground(42), true);
 });
 
+test("window helpers restore an exact foreground HWND", () => {
+  const fake = new FakeWin32();
+  const windows = new WindowsWindowControl(fake);
+  fake.foreground = 0xabcn;
+  assert.equal(windows.getForegroundWindow(), 0xabcn);
+  assert.equal(windows.focusWindow(0xdefn), true);
+  assert.equal(fake.foreground, 0xdefn);
+});
+
 test("window helpers match the foreground against any game process identity", () => {
   const fake = new FakeWin32();
   const windows = new WindowsWindowControl(fake);
@@ -408,6 +425,7 @@ test("window helper restores mouse hit-testing without dropping no-activate", ()
   const windows = new WindowsWindowControl(fake);
   windows.makeMouseInteractive(7n);
   assert.equal(fake.style, WS_EX_NOACTIVATE | 0x100n);
+  assert.equal(fake.clearMouseTransparentChildrenCount, 1);
 });
 
 test("window helpers permanently combine click-through and no-activate styles", () => {

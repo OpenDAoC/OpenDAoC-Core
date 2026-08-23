@@ -2,7 +2,7 @@ import { http, HttpResponse } from "msw";
 import { mockServer } from "../test/mocks/server";
 import { TEST_TOKEN } from "../test/mocks/fixtures";
 import { setBrowserBTToken } from "../auth/browserToken";
-import { httpGet, httpPost } from "./http";
+import { getBtuiHostFromSearch, httpGet, httpPost } from "./http";
 
 describe("launcher HTTP client", () => {
   beforeEach(() => setBrowserBTToken(TEST_TOKEN, "launcher"));
@@ -60,5 +60,23 @@ describe("launcher HTTP client", () => {
       ),
     );
     await expect(httpGet("not-json")).rejects.toThrow(/invalid response/i);
+  });
+});
+
+describe("BTUI host URL detection", () => {
+  it("reads the host directly from a BTUI route", () => {
+    expect(
+      getBtuiHostFromSearch(
+        "?windowScale=1&btuiHost=companion&label=ingamesettings",
+      ),
+    ).toBe("companion");
+  });
+
+  it("reads the host from Electron's encoded launcher redirect", () => {
+    expect(
+      getBtuiHostFromSearch(
+        "?redirect=%2Fbtui%2Fingamesettings%3FbtuiHost%3Dcompanion%26label%3Dingamesettings",
+      ),
+    ).toBe("companion");
   });
 });

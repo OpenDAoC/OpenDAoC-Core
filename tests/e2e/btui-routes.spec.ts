@@ -93,6 +93,83 @@ test("BT menu context actions work in the CEF host", async ({ page }) => {
     .toContain(false);
 });
 
+test("companion status effects own their Shift-drag gesture", async ({
+  page,
+}) => {
+  await installLauncherMocks(page);
+  await page.addInitScript(() => {
+    const calls: string[] = [];
+    const invoke = async (command: string) => {
+      calls.push(command);
+      if (command === "get_daoc_active") return false;
+      if (command === "get_btui_active") return false;
+      if (command === "set_current_window_opacity") return false;
+      if (command === "outerPosition") return { x: 0, y: 0 };
+      if (command === "outerSize") return { width: 32, height: 32 };
+      if (command === "scaleFactor") return 1;
+      return true;
+    };
+    const windowBridge = new Proxy(
+      { label: "negativeeffects" },
+      {
+        get(target, property: string) {
+          if (property === "label") return target.label;
+          return (..._args: unknown[]) => Promise.resolve(undefined);
+        },
+      },
+    );
+    Object.defineProperty(window, "blackthorn", {
+      configurable: true,
+      value: {
+        invoke,
+        events: {
+          listen: async () => () => {},
+          emit: async () => {},
+        },
+        window: windowBridge,
+        app: {
+          cefEnabled: () => false,
+          platform: () => "windows",
+        },
+      },
+    });
+    Object.assign(window, { __statusEffectDragCalls: calls });
+  });
+
+  await page.goto(
+    "/btui/negativeeffects?mock=1&btuiHost=companion&label=negativeeffects",
+  );
+  const surface = page.locator("[data-btui-shift-drag-surface]");
+  await expect(surface).toBeAttached();
+  await page.evaluate(() => {
+    (
+      window as typeof window & { __statusEffectDragCalls: string[] }
+    ).__statusEffectDragCalls.splice(0);
+  });
+
+  await surface.dispatchEvent("mousedown", {
+    button: "left",
+    buttons: 1,
+    modifiers: ["Shift"],
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as typeof window & { __statusEffectDragCalls: string[] })
+            .__statusEffectDragCalls,
+      ),
+    )
+    .toContain("start_shift_drag");
+  expect(
+    await page.evaluate(
+      () =>
+        (window as typeof window & { __statusEffectDragCalls: string[] })
+          .__statusEffectDragCalls,
+    ),
+  ).not.toContain("start_window_drag");
+});
+
 for (const route of btuiRoutes) {
   test(`${route} loads without an uncaught browser error`, async ({ page }) => {
     const pageErrors: string[] = [];

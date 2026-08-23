@@ -64,8 +64,13 @@ import {
 import {
   dispatchProgressChannel,
   closeCompanionWindowsForGameExit,
+  closeCompanionWindow,
+  destroyCompanionWindow,
   getVisibleCompanionWindowLabels,
+  hideCompanionWindow,
+  positionTooltipOverlay,
   registerCompatibilityCommands,
+  setCompanionWindowGeometry,
   showCompanionWindowInactive,
 } from "./compat-commands.js";
 import { createLauncherVisibilityController } from "./launcher-visibility.js";
@@ -102,12 +107,19 @@ import { recordGameExit } from "./game-crash-diagnostics.js";
 import {
   getBtuiPresentationMode,
   flushCompanionWindowStates,
-  hideCompanionWindows,
   installCompanionDisplayListeners,
   setBtuiPresentation,
 } from "./btui-presentation.js";
 
 initializeLogging();
+
+function hideCompanionWindowsSafely(): void {
+  for (const window of getAllWindows()) {
+    const label = getWindowLabel(window);
+    if (label === "launcher" || label === "splashscreen") continue;
+    hideCompanionWindow(window);
+  }
+}
 
 async function materializeEmbeddedGameIcon(): Promise<string> {
   const bundledIconPath = path.join(
@@ -278,6 +290,13 @@ function installIpc(): void {
     trustedSender(event);
     if (typeof name !== "string" || !/^[a-zA-Z0-9:_-]{1,128}$/.test(name))
       throw new TypeError("Invalid event name");
+    if (name === "bt-tooltip-show") {
+      positionTooltipOverlay(
+        payload && typeof payload === "object"
+          ? (payload as { anchor?: unknown }).anchor
+          : undefined,
+      );
+    }
     if (name === "cef-realtime-server-message") {
       cefRealtimeRelay?.publish(payload);
     }
@@ -306,10 +325,10 @@ function installIpc(): void {
           getGameActivity() === "running"
         )
           minimizeLauncherToTray();
-        else setTimeout(() => window.close(), 50);
+        else setTimeout(() => closeCompanionWindow(window), 50);
         break;
       case "destroy":
-        setTimeout(() => window.destroy(), 50);
+        setTimeout(() => destroyCompanionWindow(window), 50);
         break;
       case "minimize":
         if (
@@ -342,7 +361,8 @@ function installIpc(): void {
         else window.show();
         break;
       case "hide":
-        window.hide();
+        if (getWindowLabel(window) !== "launcher") hideCompanionWindow(window);
+        else window.hide();
         break;
       case "focus":
         window.focus();
@@ -359,16 +379,22 @@ function installIpc(): void {
         const [width, height] = window.getSize();
         return { width, height };
       }
-      case "setSize":
-        setWindowSizeProgrammatically(
-          window,
-          finite(request.width, "width"),
-          finite(request.height, "height"),
-        );
+      case "setSize": {
+        const width = finite(request.width, "width");
+        const height = finite(request.height, "height");
+        const [x, y] = window.getPosition();
+        if (!setCompanionWindowGeometry(window, { x, y, width, height }))
+          setWindowSizeProgrammatically(window, width, height);
         break;
-      case "setPosition":
-        window.setPosition(finite(request.x, "x"), finite(request.y, "y"));
+      }
+      case "setPosition": {
+        const x = finite(request.x, "x");
+        const y = finite(request.y, "y");
+        const [width, height] = window.getSize();
+        if (!setCompanionWindowGeometry(window, { x, y, width, height }))
+          window.setPosition(x, y);
         break;
+      }
       case "setIgnoreCursorEvents":
         window.setIgnoreMouseEvents(request.ignore, { forward: true });
         break;
@@ -859,7 +885,7 @@ async function registerServiceCommands(): Promise<void> {
       const active = setBtuiPresentation(
         activeConfig.uiOptions.btuiPresentation,
       );
-      if (active.mode === "inGame") hideCompanionWindows();
+      if (active.mode === "inGame") hideCompanionWindowsSafely();
       sendRuntimeEvent("btui-presentation-active", active, "launcher");
     }
     return result;
@@ -1217,7 +1243,7 @@ async function registerServiceCommands(): Promise<void> {
     };
     setBtuiPresentation(config.uiOptions.btuiPresentation);
     const useCefInGame = cefActive();
-    if (useCefInGame) hideCompanionWindows();
+    if (useCefInGame) hideCompanionWindowsSafely();
     sendRuntimeEvent(
       "btui-presentation-active",
       { mode: getBtuiPresentationMode() },

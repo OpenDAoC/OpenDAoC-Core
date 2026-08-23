@@ -44,6 +44,17 @@ set_target_properties(btui_mock_host btui_surface_probe btui_registry_probe btui
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 
+if(WIN32)
+    add_library(btui_window_policy SHARED src/window_policy_win.cpp)
+    target_compile_definitions(btui_window_policy PRIVATE
+        WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE
+    )
+    target_link_libraries(btui_window_policy PRIVATE user32 comctl32)
+    set_target_properties(btui_window_policy PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+    )
+endif()
+
 include(CTest)
 if(BUILD_TESTING)
     add_executable(btui_protocol_tests tests/protocol_tests.cpp)

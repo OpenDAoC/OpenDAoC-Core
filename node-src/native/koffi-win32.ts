@@ -17,10 +17,12 @@ const TOKEN_ADJUST_PRIVILEGES = 0x0020;
 const SE_PRIVILEGE_ENABLED = 0x0002;
 const ERROR_NOT_ALL_ASSIGNED = 1300;
 const GWL_EXSTYLE = -20;
+const WS_EX_TRANSPARENT = 0x20n;
 const SWP_NOSIZE = 0x0001;
 const SWP_NOMOVE = 0x0002;
 const SWP_NOZORDER = 0x0004;
 const SWP_NOACTIVATE = 0x0010;
+const SWP_SHOWWINDOW = 0x0040;
 let sharedApi: Win32Api | undefined;
 
 function asBigInt(value: number | bigint): bigint {
@@ -99,7 +101,12 @@ export function createKoffiWin32Api(): Win32Api {
     "int32_t",
     [HWND, "intptr_t"],
   );
-
+  const EnumChildWindowsCallback = koffi.proto(
+    "__stdcall",
+    "BT_ENUM_CHILD_WINDOWS_CALLBACK",
+    "int32_t",
+    [HWND, "intptr_t"],
+  );
   const OpenProcess = kernel32.func("__stdcall", "OpenProcess", HANDLE, [
     "uint32_t",
     "int32_t",
@@ -118,6 +125,12 @@ export function createKoffiWin32Api(): Win32Api {
     "__stdcall",
     "GetCurrentProcess",
     HANDLE,
+    [],
+  );
+  const GetCurrentThreadId = kernel32.func(
+    "__stdcall",
+    "GetCurrentThreadId",
+    "uint32_t",
     [],
   );
   const OpenProcessToken = advapi32.func(
@@ -270,6 +283,12 @@ export function createKoffiWin32Api(): Win32Api {
     koffi.pointer(EnumWindowsCallback),
     "intptr_t",
   ]);
+  const EnumChildWindows = user32.func(
+    "__stdcall",
+    "EnumChildWindows",
+    "int32_t",
+    [HWND, koffi.pointer(EnumChildWindowsCallback), "intptr_t"],
+  );
   const IsWindowVisible = user32.func(
     "__stdcall",
     "IsWindowVisible",
@@ -281,6 +300,12 @@ export function createKoffiWin32Api(): Win32Api {
     "SetForegroundWindow",
     "int32_t",
     [HWND],
+  );
+  const AttachThreadInput = user32.func(
+    "__stdcall",
+    "AttachThreadInput",
+    "int32_t",
+    ["uint32_t", "uint32_t", "int32_t"],
   );
   const GetWindowRect = user32.func("__stdcall", "GetWindowRect", "int32_t", [
     HWND,
@@ -667,7 +692,42 @@ export function createKoffiWin32Api(): Win32Api {
       return found;
     },
     setForegroundWindow(hwnd) {
-      return Boolean(SetForegroundWindow(hwnd));
+      if (Boolean(SetForegroundWindow(hwnd))) {
+        const foreground = GetForegroundWindow();
+        if (foreground != null && rawAddress(foreground) === hwnd) return true;
+      }
+
+      // Windows may accept SetForegroundWindow but keep the current focus
+      // owner when the request happens immediately after a no-activate
+      // companion click. Temporarily joining the current and target input
+      // queues gives the handoff the same foreground permission as the user
+      // gesture that activated the companion.
+      const foreground = GetForegroundWindow();
+      const currentThread = GetCurrentThreadId();
+      const targetProcessId: number[] = [0];
+      const targetThread = GetWindowThreadProcessId(hwnd, targetProcessId);
+      const foregroundThread =
+        foreground == null
+          ? 0
+          : GetWindowThreadProcessId(foreground, targetProcessId);
+      const attachedThreads: number[] = [];
+      for (const thread of [foregroundThread, targetThread]) {
+        if (
+          thread !== 0 &&
+          thread !== currentThread &&
+          !attachedThreads.includes(thread) &&
+          AttachThreadInput(currentThread, thread, 1)
+        )
+          attachedThreads.push(thread);
+      }
+      try {
+        SetForegroundWindow(hwnd);
+      } finally {
+        for (const thread of attachedThreads)
+          AttachThreadInput(currentThread, thread, 0);
+      }
+      const afterFallback = GetForegroundWindow();
+      return afterFallback != null && rawAddress(afterFallback) === hwnd;
     },
     getWindowRect(hwnd) {
       const rect = { left: 0, top: 0, right: 0, bottom: 0 };
@@ -679,6 +739,61 @@ export function createKoffiWin32Api(): Win32Api {
     },
     setExtendedWindowStyle(hwnd, style) {
       SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style);
+    },
+    clearMouseTransparentChildren(hwnd) {
+      const clearChild = (child: NativeHandle): void => {
+        const style = asBigInt(GetWindowLongPtrW(child, GWL_EXSTYLE));
+        if ((style & WS_EX_TRANSPARENT) !== 0n)
+          SetWindowLongPtrW(child, GWL_EXSTYLE, style & ~WS_EX_TRANSPARENT);
+      };
+      const callback = koffi.register((child: NativeHandle) => {
+        clearChild(child);
+        return 1;
+      }, koffi.pointer(EnumChildWindowsCallback));
+      try {
+        EnumChildWindows(hwnd, callback, 0);
+      } finally {
+        koffi.unregister(callback);
+      }
+    },
+    showChildWindowsNoActivate(hwnd) {
+      const showChild = (child: NativeHandle): void => {
+        // Electron's non-activating top-level widget can hide the Chromium
+        // child during a hide/show cycle. Re-show only the child, preserving
+        // its bounds and z-order, and never activate the companion.
+        SetWindowPos(
+          child,
+          null,
+          0,
+          0,
+          0,
+          0,
+          SWP_NOMOVE |
+            SWP_NOSIZE |
+            SWP_NOZORDER |
+            SWP_NOACTIVATE |
+            SWP_SHOWWINDOW,
+        );
+      };
+      const callback = koffi.register((child: NativeHandle) => {
+        showChild(child);
+        return 1;
+      }, koffi.pointer(EnumChildWindowsCallback));
+      try {
+        EnumChildWindows(hwnd, callback, 0);
+      } finally {
+        koffi.unregister(callback);
+      }
+    },
+    installNoActivateMousePolicy(hwnd) {
+      // Temporarily disabled while validating the companion-mode fix without
+      // shipping a separate btui_window_policy.dll.
+      void hwnd;
+    },
+    removeNoActivateMousePolicy(hwnd) {
+      // Temporarily disabled while validating the companion-mode fix without
+      // shipping a separate btui_window_policy.dll.
+      void hwnd;
     },
     setWindowPosition(hwnd, rect, noActivate) {
       const flags = SWP_NOZORDER | (noActivate ? SWP_NOACTIVATE : 0);

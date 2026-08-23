@@ -17,6 +17,7 @@ artifacts/coverage
 artifacts/playwright
 storybook-static
 build/native-tests
+build/electron-native/
 *.local
 
 # tsc output for the referenced vite.config project. Vite resolves

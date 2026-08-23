@@ -86,6 +86,10 @@ export interface Win32Api {
   getWindowRect(hwnd: bigint): WindowRect;
   getExtendedWindowStyle(hwnd: bigint): bigint;
   setExtendedWindowStyle(hwnd: bigint, style: bigint): void;
+  clearMouseTransparentChildren(hwnd: bigint): void;
+  showChildWindowsNoActivate(hwnd: bigint): void;
+  installNoActivateMousePolicy(hwnd: bigint): void;
+  removeNoActivateMousePolicy(hwnd: bigint): void;
   setWindowPosition(
     hwnd: bigint,
     rect: { x: number; y: number; width: number; height: number },

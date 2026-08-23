@@ -10,7 +10,12 @@ import {
 } from "react";
 import { useClientStore } from "../../store/clientStore";
 import { useListen } from "../../hooks/useListen";
-import { isCefInGame, isInExecutable, isTauri } from "../../http/http";
+import {
+  isCefInGame,
+  isCompanionWindow,
+  isInExecutable,
+  isTauri,
+} from "../../http/http";
 import { hasElectronHost, invoke, listen } from "../../runtime";
 import { MessageType } from "../../websockets/MessageType";
 import { info, warn } from "../../runtime/log";
@@ -393,8 +398,6 @@ export default function BTUIWindow({
   // const [number, setNumber] = useState<number>(0);
   const navigate = useNavigate();
   const windowsOverlayFocus = supportsWindowsOverlayFocus();
-  const companionQuery = new URLSearchParams(window.location.search);
-  const isCompanionWindow = companionQuery.get("btuiHost") === "companion";
   const isElectronCompanionWindow = isCompanionWindow && hasElectronHost();
 
   const [showSettings, setShowSettings] = useState<boolean>(false);
@@ -1286,9 +1289,14 @@ export default function BTUIWindow({
     };
   }, [handleResizeMove, handleResizeEnd]);
 
-  // Keyboard-focus isolation: keep game focus at all times unless the user
-  // is actively typing in a BTUI text field.
-  useBTUIInputFocus({ stickyWithinWindow: stickyInputFocus });
+  // Desktop companion windows must return to no-activate mode as soon as the
+  // user leaves a text field. Keeping focus sticky after that point makes the
+  // next button, drag, resize or close gesture activate the companion HWND and
+  // steals the game's foreground focus. In-game surfaces retain their legacy
+  // opt-in sticky behavior.
+  useBTUIInputFocus({
+    stickyWithinWindow: isElectronCompanionWindow ? false : stickyInputFocus,
+  });
 
   const renderContent = () => {
     if (showSettings) {
@@ -1400,8 +1408,31 @@ export default function BTUIWindow({
   const onMainMouseDown = async (
     e: React.MouseEvent<HTMLElement, MouseEvent>,
   ) => {
+    const target = e.target instanceof Element ? e.target : null;
+    // Some surfaces own their Shift-drag gesture and invoke the native command
+    // from a descendant capture handler. This ancestor also runs in capture
+    // phase, so waiting for the descendant to stop propagation is too late:
+    // without this guard both handlers can start competing drag loops.
+    const hasDedicatedShiftDrag = Boolean(
+      target?.closest("[data-btui-shift-drag-surface]"),
+    );
+
+    if (isElectronCompanionWindow && e.button === 0) {
+      const dragRegion = target?.closest("[data-tauri-drag-region]");
+      const interactiveTarget = target?.closest(
+        'button, input, select, textarea, a, [role="button"]',
+      );
+
+      if (dragRegion && !interactiveTarget) {
+        e.preventDefault();
+        e.stopPropagation();
+        void beginWindowDrag();
+        return;
+      }
+    }
+
     // Check for shift+left-click
-    if (e.shiftKey && e.button === 0) {
+    if (!hasDedicatedShiftDrag && e.shiftKey && e.button === 0) {
       e.preventDefault();
       e.stopPropagation();
       e.nativeEvent.stopImmediatePropagation();
@@ -1490,6 +1521,9 @@ export default function BTUIWindow({
   return (
     <div
       ref={containerRef}
+      className={
+        isElectronCompanionWindow ? "btui-electron-companion" : undefined
+      }
       style={{
         width: scaledWidth ? `${scaledWidth}px` : undefined,
         height: scaledHeight ? `${scaledHeight}px` : undefined,
@@ -1530,7 +1564,7 @@ export default function BTUIWindow({
           /*e.target.blur()*/
         }}
         onMouseUp={mouseup}
-        onMouseDown={onMainMouseDown}
+        onMouseDownCapture={onMainMouseDown}
         id="mainBTUI"
         className={`btui-window-surface ${
           isCompanionWindow ? "btui-companion-window" : ""

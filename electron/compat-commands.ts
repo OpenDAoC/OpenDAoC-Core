@@ -350,9 +350,20 @@ const toggleNames = new Set([
 const mouseEnabled = new Map<number, boolean>();
 const permanentClickThroughWindows = new Set<number>();
 const explicitInputFocusWindows = new Set<number>();
+const previousForegroundWindows = new Map<number, bigint>();
+const rememberedCompanionForegroundWindows = new Map<number, bigint>();
+const recoveringCompanionFocusWindows = new Set<number>();
 const floatingUiReadyWindows = new Set<number>();
 const pendingFloatingUiEvents: unknown[] = [];
 const MAX_PENDING_FLOATING_UI_EVENTS = 1000;
+// These two surfaces resize themselves to the live icon grid. Their renderer
+// dimensions are CSS/DIP content sizes, so let Electron perform the final
+// resize conversion instead of sending those values directly to Win32. The
+// normal companion input and z-order policy still applies to the windows.
+const electronSizedCompanionLabels = new Set([
+  "positiveeffects",
+  "negativeeffects",
+]);
 let companionWindowTransition: Promise<void> = Promise.resolve();
 interface CompanionStartupState {
   nativeReady: boolean;
@@ -468,6 +479,16 @@ function startTrackedWindowDrag(window: BrowserWindow): boolean {
   finishTrackedWindowDrag(windowId, false);
   const cursor = screen.getCursorScreenPoint();
   const [windowX, windowY] = window.getPosition();
+  const [windowWidth, windowHeight] = window.getSize();
+  const hwnd = nativeWindowHandle(window);
+  // The effect panels are laid out and resized by Electron in CSS/DIP
+  // coordinates. BrowserWindow.setPosition keeps that same coordinate space;
+  // feeding those values directly to Win32 SetWindowPos makes a panel jump on
+  // a monitor whose DPI is not 100%, which is especially visible on the small
+  // debuff surface.
+  const useElectronPosition = electronSizedCompanionLabels.has(
+    getWindowLabel(window),
+  );
   const offsetX = cursor.x - windowX;
   const offsetY = cursor.y - windowY;
   const onClosed = () => finishTrackedWindowDrag(windowId, false);
@@ -478,7 +499,14 @@ function startTrackedWindowDrag(window: BrowserWindow): boolean {
         return;
       }
       const nextCursor = screen.getCursorScreenPoint();
-      window.setPosition(nextCursor.x - offsetX, nextCursor.y - offsetY, false);
+      const nextX = nextCursor.x - offsetX;
+      const nextY = nextCursor.y - offsetY;
+      if (hwnd !== null && !useElectronPosition)
+        // BrowserWindow.setPosition can activate a focused frameless window
+        // even when the HWND carries WS_EX_NOACTIVATE. SetWindowPos with
+        // SWP_NOACTIVATE keeps the drag entirely in the companion focus lane.
+        control.resize(hwnd, nextX, nextY, windowWidth, windowHeight);
+      else window.setPosition(nextX, nextY, false);
     } catch (error) {
       finishTrackedWindowDrag(window.id, false);
       console.warn("[BTUI] Window drag ended unexpectedly", error);
@@ -521,7 +549,19 @@ function descriptorNameForLabel(label: string): string | undefined {
 }
 
 function isCompanionWindow(window: BrowserWindow): boolean {
-  return window.webContents.getURL().includes("btuiHost=companion");
+  const url = window.webContents.getURL();
+  if (url.includes("btuiHost=companion")) return true;
+
+  // The packaged renderer keeps every surface behind the launcher route and
+  // puts the actual BTUI URL in an encoded `redirect` query parameter. The
+  // old substring check therefore classified these windows as ordinary
+  // Electron windows, which skipped the native input-focus protocol entirely.
+  try {
+    const redirect = new URL(url).searchParams.get("redirect");
+    return redirect?.includes("btuiHost=companion") === true;
+  } catch (_error) {
+    return false;
+  }
 }
 
 function applyInteractiveTransparentShape(
@@ -586,6 +626,8 @@ function sendWindowData(
 function enforcePermanentClickThrough(window: BrowserWindow): void {
   if (!permanentClickThroughWindows.has(window.id)) return;
   explicitInputFocusWindows.delete(window.id);
+  previousForegroundWindows.delete(window.id);
+  rememberedCompanionForegroundWindows.delete(window.id);
   window.setFocusable(false);
   // The tooltip overlay never reads the mouse. Forwarding pointer moves into a
   // screen-sized surface makes Chromium hit-test it on every move, which is what
@@ -611,14 +653,16 @@ function restoreCompanionMouseInput(window: BrowserWindow): void {
     return;
   }
 
+  const previousForeground = previousForegroundWindows.get(window.id);
+  const foregroundBeforeRestore =
+    nativeWindowControl?.getForegroundWindow() ?? null;
+  previousForegroundWindows.delete(window.id);
   explicitInputFocusWindows.delete(window.id);
-  // A reused hidden BrowserWindow can keep Electron's focusable:false state
-  // after showInactive(). On Windows that state suppresses the next native
-  // mouse-down, even though Chromium still paints the page and may receive a
-  // mouse-up. Keep the BrowserWindow mouse-hit-testable and apply the
-  // no-activate policy to the HWND instead; this preserves DAoC foreground
-  // focus without losing complete click sequences after hide/show.
-  window.setFocusable(true);
+  // Keep the BrowserWindow in Electron's native non-activating state for the
+  // whole lifetime of a companion surface. Repeatedly toggling focusability
+  // on a reused Chromium widget is what makes its child HWND stale after a
+  // hide/show cycle; text-input mode is the only temporary exception.
+  if (window.isFocusable()) window.setFocusable(false);
   window.setIgnoreMouseEvents(false);
   const hwnd = nativeWindowHandle(window);
   if (hwnd !== null) {
@@ -627,32 +671,211 @@ function restoreCompanionMouseInput(window: BrowserWindow): void {
     // the no-activate bit so ordinary companion panels receive mouse input.
     nativeWindowControl?.makeMouseInteractive(hwnd);
     nativeWindowControl?.applyNoActivate(hwnd);
+    nativeWindowControl?.installNoActivateMousePolicy(hwnd);
+
+    // Hiding or explicitly blurring a focused companion does not always make
+    // Windows select the game again; it may select the last unrelated desktop
+    // window instead. Restore only the HWND captured immediately before text
+    // input, and only while this companion still owns the foreground.
+    if (
+      previousForeground !== undefined &&
+      nativeWindowControl &&
+      (foregroundBeforeRestore === hwnd ||
+        nativeWindowControl.getForegroundWindow() === hwnd)
+    ) {
+      nativeWindowControl.focusWindow(previousForeground);
+    }
   }
   mouseEnabled.set(window.webContents.id, true);
 }
 
 function focusCompanionInput(window: BrowserWindow): void {
-  explicitInputFocusWindows.add(window.id);
-  window.setFocusable(true);
-  window.setIgnoreMouseEvents(false);
   const hwnd = nativeWindowHandle(window);
-  if (hwnd !== null) nativeWindowControl?.makeInteractive(hwnd);
-  window.focus();
+  const foregroundBeforeFocus =
+    hwnd !== null && nativeWindowControl
+      ? nativeWindowControl.getForegroundWindow()
+      : null;
+  // Mark this before the focusability transition. Electron can emit a
+  // transient BrowserWindow focus event while setFocusable(true) runs, but
+  // that event belongs to the explicit text-input request and must not be
+  // mistaken for an accidental mouse activation.
+  explicitInputFocusWindows.add(window.id);
+  // Let Electron finish its focusable-state transition before sampling the
+  // foreground HWND. Toggling focusability can emit a transient blur on a
+  // reused window; sampling before that transition allowed the blur handler to
+  // discard the game's HWND before it was stored.
+  if (!window.isFocusable()) window.setFocusable(true);
+  if (hwnd !== null) nativeWindowControl?.removeNoActivateMousePolicy(hwnd);
+  window.setIgnoreMouseEvents(false);
+  if (
+    hwnd !== null &&
+    !previousForegroundWindows.has(window.id) &&
+    nativeWindowControl
+  ) {
+    const foregroundAfterFocusability =
+      nativeWindowControl.getForegroundWindow();
+    const previousForeground =
+      foregroundBeforeFocus !== null && foregroundBeforeFocus !== hwnd
+        ? foregroundBeforeFocus
+        : foregroundAfterFocusability;
+    if (previousForeground !== null && previousForeground !== hwnd)
+      previousForegroundWindows.set(window.id, previousForeground);
+  }
+  if (hwnd !== null && nativeWindowControl) {
+    nativeWindowControl.makeInteractive(hwnd);
+    // Use the same native foreground path as the restore side. Electron's
+    // BrowserWindow.focus() can race with the no-activate style transition
+    // and leave the desktop/taskbar foreground after the next blur.
+    if (!nativeWindowControl.focusWindow(hwnd)) window.focus();
+  } else {
+    window.focus();
+  }
+}
+
+function prepareCompanionWindowForHide(window: BrowserWindow): void {
+  if (window.isDestroyed() || !isCompanionWindow(window)) return;
+
+  // A focused text field temporarily removes WS_EX_NOACTIVATE. Restore the
+  // normal companion policy before hiding so a later show cannot inherit a
+  // foreground-capable HWND. restoreCompanionMouseInput also returns focus to
+  // the exact game HWND captured when text input began; an additional
+  // BrowserWindow.blur() here would let Windows replace that game with an
+  // unrelated desktop window.
+  restoreCompanionMouseInput(window);
+}
+
+export function hideCompanionWindow(window: BrowserWindow): void {
+  if (window.isDestroyed()) return;
+  prepareCompanionWindowForHide(window);
+  window.hide();
+}
+
+/**
+ * Force-close a companion BrowserWindow only after its native focus state is
+ * safe. `BrowserWindow.close()` runs the renderer's close/beforeunload path;
+ * a companion surface has no durable desktop document to save there, and a
+ * page handler can otherwise cancel or stall the close indefinitely. Hiding is
+ * the normal user-facing action; this path is the explicit destruction path.
+ */
+export function closeCompanionWindow(window: BrowserWindow): void {
+  if (window.isDestroyed()) return;
+  prepareCompanionWindowForHide(window);
+  window.destroy();
+}
+
+/** Destroy a companion BrowserWindow only after its native focus state is safe. */
+export function destroyCompanionWindow(window: BrowserWindow): void {
+  if (window.isDestroyed()) return;
+  prepareCompanionWindowForHide(window);
+  window.destroy();
+}
+
+/**
+ * Resize or move a Windows companion surface without entering the foreground.
+ * Returns true when the native no-activate path handled the request.
+ */
+export function setCompanionWindowGeometry(
+  window: BrowserWindow,
+  bounds: { x: number; y: number; width: number; height: number },
+): boolean {
+  if (
+    process.platform !== "win32" ||
+    !nativeWindowControl ||
+    window.isDestroyed() ||
+    !isCompanionWindow(window)
+  )
+    return false;
+
+  if (electronSizedCompanionLabels.has(getWindowLabel(window))) return false;
+
+  const hwnd = nativeWindowHandle(window);
+  if (hwnd === null) return false;
+  const requestedWidth = Math.max(1, Math.round(bounds.width));
+  const requestedHeight = Math.max(1, Math.round(bounds.height));
+  const [currentWidth, currentHeight] = window.getSize();
+  const restoreFixedSize =
+    !window.isResizable() &&
+    (currentWidth !== requestedWidth || currentHeight !== requestedHeight);
+  if (restoreFixedSize) window.setResizable(true);
+  try {
+    nativeWindowControl.resize(
+      hwnd,
+      Math.round(bounds.x),
+      Math.round(bounds.y),
+      requestedWidth,
+      requestedHeight,
+    );
+  } finally {
+    if (restoreFixedSize && !window.isDestroyed()) window.setResizable(false);
+  }
+  return true;
 }
 
 function installCompanionInputBlurHandler(window: BrowserWindow): void {
   const windowId = window.id;
+  const onFocus = () => {
+    if (
+      explicitInputFocusWindows.has(windowId) ||
+      recoveringCompanionFocusWindows.has(windowId) ||
+      window.isDestroyed()
+    )
+      return;
+
+    const hwnd = nativeWindowHandle(window);
+    const foreground = nativeWindowControl?.getForegroundWindow() ?? null;
+    if (hwnd === null || foreground !== hwnd) return;
+
+    const rememberedForeground =
+      rememberedCompanionForegroundWindows.get(windowId);
+    if (rememberedForeground !== undefined && rememberedForeground !== hwnd) {
+      previousForegroundWindows.set(windowId, rememberedForeground);
+    }
+
+    // Chromium can activate a frameless Electron window after dispatching the
+    // renderer mouse event even while WS_EX_NOACTIVATE is present. Recover in
+    // the host focus event, but only when the renderer has not explicitly
+    // entered text-input mode.
+    recoveringCompanionFocusWindows.add(windowId);
+    try {
+      restoreCompanionMouseInput(window);
+    } finally {
+      recoveringCompanionFocusWindows.delete(windowId);
+    }
+  };
   const onBlur = () => {
-    if (explicitInputFocusWindows.has(windowId))
+    const hwnd = nativeWindowHandle(window);
+    const foreground = nativeWindowControl?.getForegroundWindow() ?? null;
+    if (
+      hwnd !== null &&
+      foreground !== null &&
+      foreground !== hwnd &&
+      !explicitInputFocusWindows.has(windowId)
+    ) {
+      rememberedCompanionForegroundWindows.set(windowId, foreground);
+    }
+
+    // A BrowserWindow blur can arrive after the renderer has already asked us
+    // to leave input mode. Do not run a second restore pass: the first pass
+    // may already have returned the exact game HWND to the foreground, and a
+    // delayed duplicate can make Windows select the taskbar or another app.
+    if (
+      explicitInputFocusWindows.has(windowId) ||
+      previousForegroundWindows.has(windowId)
+    )
       restoreCompanionMouseInput(window);
   };
+  window.on("focus", onFocus);
   window.on("blur", onBlur);
   window.once("closed", () => {
+    window.off("focus", onFocus);
     window.off("blur", onBlur);
     // Electron emits `closed` after the native BrowserWindow is destroyed.
     // Use the captured ID; reading window.id in this callback throws
     // "Object has been destroyed" and aborts the state-transition command.
     explicitInputFocusWindows.delete(windowId);
+    previousForegroundWindows.delete(windowId);
+    rememberedCompanionForegroundWindows.delete(windowId);
+    recoveringCompanionFocusWindows.delete(windowId);
   });
 }
 
@@ -705,6 +928,46 @@ function keepTooltipOverlayOnTop(): void {
   moveCompanionTop(overlay);
 }
 
+/**
+ * Keep the one screen-sized tooltip surface on the display containing the
+ * hovered companion panel. Electron's display rectangles and the tooltip
+ * anchor are both logical desktop coordinates, so getDisplayMatching is the
+ * correct conversion for mixed-DPI layouts.
+ */
+export function positionTooltipOverlay(anchor: unknown): void {
+  if (!anchor || typeof anchor !== "object") return;
+  const value = anchor as Record<string, unknown>;
+  const x = value.x;
+  const y = value.y;
+  const width = value.width;
+  const height = value.height;
+  if (
+    typeof x !== "number" ||
+    typeof y !== "number" ||
+    typeof width !== "number" ||
+    typeof height !== "number" ||
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    !Number.isFinite(width) ||
+    !Number.isFinite(height)
+  )
+    return;
+
+  const overlay = getWindow(TOOLTIP_OVERLAY_LABEL);
+  if (!overlay || overlay.isDestroyed()) return;
+  const display = screen.getDisplayMatching({ x, y, width, height });
+  const target = display.workArea;
+  const current = overlay.getBounds();
+  if (
+    current.x === target.x &&
+    current.y === target.y &&
+    current.width === target.width &&
+    current.height === target.height
+  )
+    return;
+  setWindowBoundsProgrammatically(overlay, target, false);
+}
+
 function raiseCompanionWindowTopmost(window: BrowserWindow): void {
   // This is an explicit z-order request only. Normal companion opening relies
   // on the alwaysOnTop BrowserWindow option and avoids this synchronous path.
@@ -721,6 +984,11 @@ export function showCompanionWindowInactive(window: BrowserWindow): void {
   // Apply the input policy before the visibility transition. Companion
   // windows are created non-focusable on Windows, so this only restores
   // hit-testing; it does not run a native focus or z-order operation.
+  const hwnd = nativeWindowHandle(window);
+  const foreground = nativeWindowControl?.getForegroundWindow() ?? null;
+  if (hwnd !== null && foreground !== null && foreground !== hwnd) {
+    rememberedCompanionForegroundWindows.set(window.id, foreground);
+  }
   restoreCompanionMouseInput(window);
   if (window.isMinimized()) window.restore();
   if (process.platform === "win32" || process.platform === "linux") {
@@ -736,6 +1004,8 @@ export function showCompanionWindowInactive(window: BrowserWindow): void {
     if (process.platform !== "linux" || !isLinuxWaylandSession)
       window.showInactive();
     else window.show();
+    if (process.platform === "win32" && hwnd !== null)
+      nativeWindowControl?.showChildWindowsNoActivate(hwnd);
     return;
   }
   window.show();
@@ -780,6 +1050,7 @@ export function closeCompanionWindowsForGameExit(
       // session reset and avoids carrying a click-through style or renderer
       // process into the next game. Only labels from the exit snapshot are
       // restored later.
+      prepareCompanionWindowForHide(window);
       window.destroy();
     }
     await Promise.all(closingWindows);
@@ -893,16 +1164,24 @@ async function openWebview(args: Args): Promise<void> {
   const existing = getWindow(descriptor.label);
   if (existing) {
     if (toggleNames.has(requestedName) && !extra && existing.isVisible()) {
-      existing.hide();
+      hideCompanionWindow(existing);
+      sendRuntimeEvent(
+        "btui-window-hidden",
+        { label: descriptor.label },
+        descriptor.label,
+      );
       return;
     }
     if (scaleValue !== 1) {
-      setWindowSizeProgrammatically(
-        existing,
-        Math.round(descriptor.width * scaleValue),
-        Math.round(descriptor.height * scaleValue),
-        false,
-      );
+      const [x, y] = existing.getPosition();
+      const bounds = {
+        x,
+        y,
+        width: Math.round(descriptor.width * scaleValue),
+        height: Math.round(descriptor.height * scaleValue),
+      };
+      if (!setCompanionWindowGeometry(existing, bounds))
+        setWindowBoundsProgrammatically(existing, bounds, false);
       sendRuntimeEvent("update-scale", { scale: scaleValue }, descriptor.label);
     }
     applyInteractiveTransparentShape(existing, descriptor);
@@ -947,11 +1226,10 @@ async function openWebview(args: Args): Promise<void> {
       (process.platform === "win32" || process.platform === "linux") &&
       Boolean(descriptor.clickThrough || descriptor.transparentSurface),
     skipTaskbar: process.platform === "win32",
-    // Companion panels must remain clickable without becoming the foreground
-    // application. Electron applies the Windows no-activate style when the
-    // native window is created, before Chromium can process mouse input.
-    // Text fields temporarily opt into focus through set_btui_input_focus.
-    focusable: process.platform !== "win32",
+    // Electron creates the native widget as non-activating. Keep that state
+    // stable for the lifetime of the reused companion renderer; text fields
+    // temporarily opt into focus through set_btui_input_focus.
+    focusable: false,
     alwaysOnTop: process.platform === "win32" || process.platform === "linux",
     frame:
       (process.platform === "win32" || process.platform === "linux") &&
@@ -990,6 +1268,13 @@ async function openWebview(args: Args): Promise<void> {
   registerCompanionWindow(descriptor.label, window, {
     screenSized: descriptor.screenSized,
   });
+  const nativeHwnd = nativeWindowHandle(window);
+  if (nativeHwnd !== null) {
+    nativeWindowControl?.installNoActivateMousePolicy(nativeHwnd);
+    window.once("closed", () =>
+      nativeWindowControl?.removeNoActivateMousePolicy(nativeHwnd),
+    );
+  }
   const startupState: CompanionStartupState = {
     nativeReady: false,
   };
@@ -1043,9 +1328,11 @@ export function registerCompatibilityCommands(): void {
     const window = senderWindow(context.senderId);
     if (!window.isDestroyed()) window.setHasShadow(false);
   });
-  registerCommand("window_close", (_args, context) =>
-    senderWindow(context.senderId).close(),
-  );
+  registerCommand("window_close", (_args, context) => {
+    const window = senderWindow(context.senderId);
+    if (isCompanionWindow(window)) closeCompanionWindow(window);
+    else window.close();
+  });
   registerCommand("open_webview_window", openWebview);
   // The floating UI's position is chosen by dragging a stand-in window around
   // the desktop, so it has to be a real launcher window. Opening it through the
@@ -1060,12 +1347,12 @@ export function registerCompatibilityCommands(): void {
     const name = stringArg(args, "open");
     if (name === "None") {
       for (const window of getAllWindows())
-        if (getWindowLabel(window) !== "launcher") window.hide();
+        if (getWindowLabel(window) !== "launcher") hideCompanionWindow(window);
       return;
     }
     const descriptor = descriptorFor(name);
     const window = getWindow(descriptor.label);
-    if (window?.isVisible()) window.hide();
+    if (window?.isVisible()) hideCompanionWindow(window);
     else if (window) {
       showCompanionWindowInactive(window);
       notifyCompanionWindowShown(window);
@@ -1097,6 +1384,7 @@ export function registerCompatibilityCommands(): void {
         // Electron 22 can leave a reused frameless BrowserWindow with a live
         // renderer but dead mouse dispatch after hide/show. Passive overlays do
         // not need DOM input, so only interactive panels are recreated later.
+        prepareCompanionWindowForHide(window);
         if (permanentClickThroughWindows.has(window.id)) window.hide();
         else {
           closingWindows.push(waitForWindowClosed(window));
@@ -1142,8 +1430,20 @@ export function registerCompatibilityCommands(): void {
     // retire a legacy window before it was ever created.
     if (!window) return false;
     if (label === "floatingui") pendingFloatingUiEvents.splice(0);
-    window.hide();
+    hideCompanionWindow(window);
     sendRuntimeEvent("btui-window-hidden", { label }, label);
+    return true;
+  });
+  registerCommand("close_btui_window", (args) => {
+    const label = stringArg(args, "label").toLowerCase();
+    const window = getWindow(label);
+    if (!window) return false;
+    if (label === "floatingui") pendingFloatingUiEvents.splice(0);
+    // Notify the renderer before destruction so listeners can release any
+    // hidden-window state. The BrowserWindow itself is then retired instead of
+    // being reused after a native focus/visibility transition.
+    sendRuntimeEvent("btui-window-hidden", { label }, label);
+    closeCompanionWindow(window);
     return true;
   });
   registerCommand("show_open_window", (args) => {
@@ -1154,25 +1454,25 @@ export function registerCompatibilityCommands(): void {
     showCompanionWindowInactive(window);
     notifyCompanionWindowShown(window);
   });
-  registerCommand("set_window_geometry", (args, context) =>
-    setWindowBoundsProgrammatically(
-      senderWindow(context.senderId),
-      {
-        x: Math.round(finiteArg(args, "x")),
-        y: Math.round(finiteArg(args, "y")),
-        width: Math.max(1, Math.round(finiteArg(args, "width"))),
-        height: Math.max(1, Math.round(finiteArg(args, "height"))),
-      },
-      false,
-    ),
-  );
-  registerCommand("set_current_window_position", (args, context) =>
-    senderWindow(context.senderId).setPosition(
-      Math.round(finiteArg(args, "x")),
-      Math.round(finiteArg(args, "y")),
-      false,
-    ),
-  );
+  registerCommand("set_window_geometry", (args, context) => {
+    const window = senderWindow(context.senderId);
+    const bounds = {
+      x: Math.round(finiteArg(args, "x")),
+      y: Math.round(finiteArg(args, "y")),
+      width: Math.max(1, Math.round(finiteArg(args, "width"))),
+      height: Math.max(1, Math.round(finiteArg(args, "height"))),
+    };
+    if (!setCompanionWindowGeometry(window, bounds))
+      setWindowBoundsProgrammatically(window, bounds, false);
+  });
+  registerCommand("set_current_window_position", (args, context) => {
+    const window = senderWindow(context.senderId);
+    const x = Math.round(finiteArg(args, "x"));
+    const y = Math.round(finiteArg(args, "y"));
+    const [width, height] = window.getSize();
+    if (!setCompanionWindowGeometry(window, { x, y, width, height }))
+      window.setPosition(x, y, false);
+  });
   // A companion surface is a real window on the desktop, and a real window can
   // only be seen through natively: CSS opacity blends the page against the
   // window's own opaque plate, which reads as the window turning black. In game
@@ -1195,11 +1495,16 @@ export function registerCompatibilityCommands(): void {
     const window = getWindow(label) ?? senderWindow(context.senderId);
     const bounds = window.getBounds();
     const area = screen.getDisplayMatching(bounds).workArea;
-    window.setPosition(
-      Math.round(area.x + (area.width - bounds.width) / 2),
-      bounds.y,
-      false,
-    );
+    const x = Math.round(area.x + (area.width - bounds.width) / 2);
+    if (
+      !setCompanionWindowGeometry(window, {
+        x,
+        y: bounds.y,
+        width: bounds.width,
+        height: bounds.height,
+      })
+    )
+      window.setPosition(x, bounds.y, false);
   });
   registerCommand("get_current_window_name", (_args, context) =>
     getWindowLabel(senderWindow(context.senderId)),
@@ -1308,13 +1613,7 @@ export function registerCompatibilityCommands(): void {
     }
     if (isCompanionWindow(window)) {
       if (args.focused) focusCompanionInput(window);
-      else {
-        const wasExplicitlyFocused = explicitInputFocusWindows.has(window.id);
-        const shouldBlur =
-          wasExplicitlyFocused && !window.isDestroyed() && window.isFocused();
-        if (shouldBlur) window.blur();
-        restoreCompanionMouseInput(window);
-      }
+      else restoreCompanionMouseInput(window);
       return;
     }
     window.setFocusable(args.focused);

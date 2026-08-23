@@ -208,6 +208,7 @@ function BTUIMenu() {
         onClick={() => isContextMenuOpen && setIsContextMenuOpen(false)}
       >
         <div
+          data-btui-shift-drag-surface
           className={`relative flex ${
             isVertical
               ? "flex-col items-center justify-start px-[9px] py-[9px]"

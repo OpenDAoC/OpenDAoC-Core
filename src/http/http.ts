@@ -133,10 +133,31 @@ export const isTauri =
 export const isCefInGame =
   typeof window !== "undefined" &&
   new URLSearchParams(window.location.search).get("btuiHost") === "cef";
+
+export function getBtuiHostFromSearch(search: string): string | null {
+  const query = new URLSearchParams(search);
+  const directHost = query.get("btuiHost");
+  if (directHost) return directHost;
+
+  // Electron initially loads companion surfaces through the launcher route,
+  // carrying the actual BTUI route in an encoded `redirect` parameter while
+  // authentication is being resolved. Keep renderer-side host detection in
+  // sync with the Electron main process during that transition.
+  const redirect = query.get("redirect");
+  if (!redirect) return null;
+  try {
+    return new URL(redirect, "https://launcher.invalid").searchParams.get(
+      "btuiHost",
+    );
+  } catch (_error) {
+    return null;
+  }
+}
+
 const requestedBtuiHost =
-  typeof window !== "undefined"
-    ? new URLSearchParams(window.location.search).get("btuiHost")
-    : null;
+  typeof window === "undefined"
+    ? null
+    : getBtuiHostFromSearch(window.location.search);
 export const isCompanionWindow = isTauri && requestedBtuiHost === "companion";
 export let isLauncherCefMode =
   isTauri && !isCompanionWindow && window.blackthorn?.app.cefEnabled() === true;

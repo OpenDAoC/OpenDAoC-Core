@@ -75,11 +75,6 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
   const inputActiveRef = useRef(false);
   // Pending timeout id for the blur debounce.
   const blurTimerRef = useRef<number | null>(null);
-  // True while a drag-region mousedown is in progress. During this window we
-  // suppress focusout-driven deactivation so native window dragging cannot
-  // trigger the SW_HIDE/SW_SHOWNA cycle in Rust.
-  const dragSuppressRef = useRef(false);
-  const dragMouseUpHandlerRef = useRef<((e: MouseEvent) => void) | null>(null);
 
   useEffect(() => {
     if (!isTauri || !supportsWindowsOverlayFocus()) return;
@@ -88,17 +83,6 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
       if (blurTimerRef.current !== null) {
         clearTimeout(blurTimerRef.current);
         blurTimerRef.current = null;
-      }
-    };
-
-    const clearDragMouseUpHandler = () => {
-      if (dragMouseUpHandlerRef.current) {
-        document.removeEventListener(
-          "mouseup",
-          dragMouseUpHandlerRef.current,
-          true,
-        );
-        dragMouseUpHandlerRef.current = null;
       }
     };
 
@@ -121,20 +105,6 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
       });
     };
 
-    const finishDragSuppression = () => {
-      const wasSuppressed = dragSuppressRef.current;
-      dragSuppressRef.current = false;
-      clearDragMouseUpHandler();
-      if (!wasSuppressed) return;
-      if (options.stickyWithinWindow) return;
-      if (!inputActiveRef.current) return;
-
-      // If a text input is still focused after drag end, keep input mode on.
-      if (isTextInput(document.activeElement)) return;
-
-      deactivateInput("[BTUIInputFocus] deactivate-after-drag failed:");
-    };
-
     const onFocusIn = (e: FocusEvent) => {
       if (!isTextInput(e.target)) return;
 
@@ -149,12 +119,6 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
 
     const onFocusOut = (e: FocusEvent) => {
       if (!isTextInput(e.target)) return;
-
-      // Dragging a native title region can blur the input transiently. Do not
-      // deactivate during that transition.
-      if (dragSuppressRef.current) {
-        return;
-      }
 
       if (options.stickyWithinWindow) {
         return;
@@ -191,16 +155,12 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
         inputActiveRef.current &&
         !options.stickyWithinWindow
       ) {
-        // Mark drag transition so focusout does not deactivate input mode
-        // mid-drag, then reconcile on mouseup.
+        // Leave text-input mode before native dragging starts. The Electron
+        // host moves the companion with SWP_NOACTIVATE, so the game can keep
+        // keyboard focus for the entire drag gesture instead of regaining it
+        // only after mouseup.
         clearBlurTimer();
-        dragSuppressRef.current = true;
-        clearDragMouseUpHandler();
-        const onMouseUpCapture = () => {
-          finishDragSuppression();
-        };
-        dragMouseUpHandlerRef.current = onMouseUpCapture;
-        document.addEventListener("mouseup", onMouseUpCapture, true);
+        deactivateInput("[BTUIInputFocus] deactivate-before-drag failed:");
         return;
       }
 
@@ -228,29 +188,34 @@ export function useBTUIInputFocus(options: BTUIInputFocusOptions = {}): void {
     // Rust's window_listener runs force_disable_input, restoring
     // WS_EX_NOACTIVATE and clearing INPUT_MODE_ACTIVE. Resync our local flag so
     // the next click on a text field re-activates input mode instead of being
-    // suppressed as redundant. Skipped mid-drag so native title-bar dragging
-    // (which can transiently blur) does not clobber the drag reconciliation.
+    // suppressed as redundant.
     const onWindowBlur = () => {
-      if (dragSuppressRef.current) return;
       clearBlurTimer();
-      inputActiveRef.current = false;
+      // The host also listens for the native BrowserWindow blur event, but
+      // keeping this renderer-side transition explicit prevents a race where
+      // Chromium reports blur before the host's focus state has settled.
+      if (inputActiveRef.current) {
+        deactivateInput("[BTUIInputFocus] deactivate-on-window-blur failed:");
+      } else {
+        inputActiveRef.current = false;
+      }
     };
 
     // Use the bubbling focusin/focusout events so a single listener on
     // document covers all inputs, including dynamically added ones.
-    document.addEventListener("mousedown", onMouseDown);
+    // Capture before BTUI controls can stop propagation. Drag, close and
+    // resize hit areas must be able to leave text-input mode as well.
+    document.addEventListener("mousedown", onMouseDown, true);
     document.addEventListener("focusin", onFocusIn);
     document.addEventListener("focusout", onFocusOut);
     window.addEventListener("blur", onWindowBlur);
 
     return () => {
-      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("mousedown", onMouseDown, true);
       document.removeEventListener("focusin", onFocusIn);
       document.removeEventListener("focusout", onFocusOut);
       window.removeEventListener("blur", onWindowBlur);
       clearBlurTimer();
-      dragSuppressRef.current = false;
-      clearDragMouseUpHandler();
 
       // If unmounting while an input is active, restore game focus
       // so the game is never permanently stuck without keyboard.

@@ -224,10 +224,7 @@ export default function OverlayTooltip({
 
     try {
       const currentWindow = getCurrentWebviewWindow();
-      const [position, scaleFactor] = await Promise.all([
-        currentWindow.outerPosition(),
-        currentWindow.scaleFactor(),
-      ]);
+      const position = await currentWindow.outerPosition();
       // A hover that ended while the window coordinates were being read must
       // not resurrect a tooltip the pointer has already left.
       if (token !== hoverSequence) {
@@ -235,8 +232,12 @@ export default function OverlayTooltip({
       }
       void emit(TOOLTIP_SHOW_EVENT, {
         anchor: {
-          x: position.x / scaleFactor + rect.left,
-          y: position.y / scaleFactor + rect.top,
+          // Electron reports BrowserWindow positions in the same logical
+          // desktop coordinate space as getBoundingClientRect(). Dividing the
+          // outer position by the display scale moves a window on a scaled
+          // secondary monitor back toward the primary display.
+          x: position.x + rect.left,
+          y: position.y + rect.top,
           width: rect.width,
           height: rect.height,
         },

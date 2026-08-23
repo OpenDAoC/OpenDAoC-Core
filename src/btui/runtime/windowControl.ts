@@ -1,5 +1,14 @@
-import { getCurrentWebviewWindow, invoke } from "../../runtime";
-import { isBTUIRuntime, isCefInGame, isTauri } from "../../http/http";
+import {
+  getCurrentWebviewWindow,
+  hasElectronHost,
+  invoke,
+} from "../../runtime";
+import {
+  isBTUIRuntime,
+  isCefInGame,
+  isCompanionWindow,
+  isTauri,
+} from "../../http/http";
 import type { WindowAnchor } from "../../models/config";
 import {
   getBTStoreState,
@@ -23,7 +32,15 @@ export async function hideCurrentBTUIWindow(): Promise<boolean> {
 
   try {
     const label = getCurrentWebviewWindow().label;
-    await invoke("hide_btui_window", { label });
+    // A user pressing a BTUI close button is closing a surface, not asking the
+    // host to keep its renderer alive in a hidden state. Reusing a Chromium
+    // BrowserWindow after a focus/visibility transition is what lets stale
+    // native input state survive into the next open. Electron destroys the
+    // surface here and the next open creates a clean one; the lifecycle and
+    // position persistence remain host-owned.
+    if (isCompanionWindow && hasElectronHost())
+      await invoke("close_btui_window", { label });
+    else await invoke("hide_btui_window", { label });
     return true;
   } catch (_error) {
     return false;
