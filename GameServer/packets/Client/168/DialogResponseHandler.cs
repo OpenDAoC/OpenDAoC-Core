@@ -1,4 +1,4 @@
-using DOL.Events;
+﻿using DOL.Events;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
 
@@ -122,10 +122,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                     case eDialogCode.GroupInvite:
                         {
                             if (response != 0x01)
-                            {
-                                LiveGroupFinderService.Instance.RecordGroupInviteDeclined(player);
                                 return;
-                            }
 
                             GameClient groupLeaderClient = ClientService.Instance.GetClientBySessionId(data1);
 
