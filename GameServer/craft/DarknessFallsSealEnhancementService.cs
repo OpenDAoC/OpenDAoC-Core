@@ -43,7 +43,7 @@ namespace DOL.GS
 
             if (!DarknessFallsMerchantDropService.IsDormantDrop(item))
             {
-                error = "Only dormant equipment recovered from Darkness Falls can be awakened with seals.";
+                error = "Only dormant equipment recovered from Darkness Falls can be enhanced with seals.";
                 return false;
             }
 
@@ -105,16 +105,43 @@ namespace DOL.GS
             }
 
             int remaining = amount;
+            List<(DbInventoryItem Seal, int Count, eInventorySlot Slot)> removed = new();
             foreach (DbInventoryItem seal in seals)
             {
                 int countToRemove = Math.Min(remaining, seal.Count);
-                player.Inventory.RemoveCountFromStack(seal, countToRemove);
+                eInventorySlot originalSlot = (eInventorySlot)seal.SlotPosition;
+                if (!player.Inventory.RemoveCountFromStack(seal, countToRemove))
+                {
+                    RestoreRemovedSeals(player, removed);
+                    error = "The seals could not be removed from your inventory. No enhancement was applied.";
+                    return false;
+                }
+                removed.Add((seal, countToRemove, originalSlot));
                 remaining -= countToRemove;
                 if (remaining <= 0)
                     break;
             }
 
             return true;
+        }
+
+        private static void RestoreRemovedSeals(
+            GamePlayer player,
+            IEnumerable<(DbInventoryItem Seal, int Count, eInventorySlot Slot)> removed)
+        {
+            foreach ((DbInventoryItem seal, int count, eInventorySlot slot) in removed.Reverse())
+            {
+                DbInventoryItem liveStack = player.Inventory.AllItems
+                    .FirstOrDefault(item => item.ObjectId == seal.ObjectId);
+                if (liveStack != null && player.Inventory.AddCountToStack(liveStack, count))
+                    continue;
+
+                seal.Count = count;
+                seal.AllowAdd = true;
+                if (!player.Inventory.AddItem(slot, seal)
+                    && !player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, seal))
+                    player.CreateItemOnTheGround(seal);
+            }
         }
 
         public static IReadOnlyList<string> GetAcceptedSealIds(string sealId)
@@ -199,7 +226,7 @@ namespace DOL.GS
         public static bool TryApplyMerchantAutoEnhancement(GamePlayer player, DbInventoryItem item)
         {
             // The old purchase-time DF enhancement has been replaced by dormant
-            // merchant-item drops that a player crafter must awaken.
+            // merchant-item drops that a player crafter must enhance.
             return false;
         }
 
@@ -215,8 +242,14 @@ namespace DOL.GS
                 return false;
             }
 
-            amount = 10;
-            sealId = "EmeraldSeal";
+            sealId = DarknessFallsMerchantDropService.GetSealId(item);
+            if (DarknessFallsMerchantDropService.GetSealTierRank(sealId) == int.MaxValue)
+            {
+                error = "This recovered item has no seal tier and cannot be enhanced.";
+                return false;
+            }
+
+            amount = 5;
 
             return true;
         }

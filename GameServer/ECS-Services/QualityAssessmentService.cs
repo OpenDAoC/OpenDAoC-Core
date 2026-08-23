@@ -472,29 +472,35 @@ namespace DOL.GS
                 int totalLevelsToAdd = dfLevelCap > 0
                     ? Math.Max(0, dfLevelCap - metadata.OriginalLevel)
                     : itemThresholds.levelQualityIncrease;
-                int levelsPerReward = Math.Max(1, totalLevelsToAdd / totalRewards);
-                int levelsToAddNow = Math.Min(rewardsToGive * levelsPerReward, totalLevelsToAdd);
+                int completedRewards = Math.Min(totalRewards,
+                    (int)((itemData.QualityAssessmentXP / 100.0) / itemThresholds.rewardEvery));
+                int targetLevel = dfLevelCap > 0
+                    ? DarknessFallsMerchantDropService.CalculateProgressionTargetLevel(
+                        metadata.OriginalLevel, dfLevelCap, completedRewards, totalRewards)
+                    : item.Level + Math.Min(rewardsToGive, totalLevelsToAdd);
                 
-                if (levelsToAddNow > 0 && metadata.OriginalLevel < 51)
+                if (targetLevel > item.Level && metadata.OriginalLevel < 51)
                 {
-                    int originalLevel = item.Level;
-                    item.Level += levelsToAddNow;
                     int effectiveLevelCap = dfLevelCap > 0 ? dfLevelCap : Properties.ENHANCE_ITEM_LEVEL_MAX;
-                    if (item.Level > effectiveLevelCap)
+                    targetLevel = Math.Min(targetLevel, effectiveLevelCap);
+                    while (item.Level < targetLevel)
                     {
-                        item.Level = effectiveLevelCap;
+                        int originalLevel = item.Level++;
+                        DarknessFallsMerchantDropService.ApplyCurrentLevelScaling(item);
+                        player.Out.SendMessage($"Your {item.Name} has gained a level! (Level {originalLevel} -> {item.Level})",
+                            eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                        if (dfLevelCap > 0)
+                        {
+                            AwardSkillPoints(player, item, 1, enhancementType, true);
+                            if (player is BTPlayer btPlayer)
+                                AwardCompletionXP(btPlayer, item, itemData);
+                        }
                     }
 
-                    if (item.Level > originalLevel)
-                    {
-                        DarknessFallsMerchantDropService.ApplyCurrentLevelScaling(item);
-                        player.Out.SendMessage($"Your {item.Name} has gained {item.Level - originalLevel} level(s)! (Level {originalLevel} -> {item.Level})", 
-                            eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                        
-                        // Update metadata with new level
-                        metadata = GetItemMetadata(item);
-                        UpdateItemMetadata(item, metadata);
-                    }
+                    metadata = GetItemMetadata(item);
+                    metadata.CurrentLevel = item.Level;
+                    UpdateItemMetadata(item, metadata);
                 }
 
                 // Apply gradual quality increases
@@ -783,15 +789,6 @@ namespace DOL.GS
 
             // Apply enhancement effects (this is when the actual enhancement happens!)
             ApplyEnhancementEffects(player, item, itemData, isPrimary);
-            int darknessFallsLevelCap = DarknessFallsMerchantDropService.GetLevelCap(item);
-            if (darknessFallsLevelCap > 0 && item.Level < darknessFallsLevelCap)
-            {
-                item.Level = darknessFallsLevelCap;
-                DarknessFallsMerchantDropService.ApplyCurrentLevelScaling(item);
-                ItemMetadata darknessFallsMetadata = GetItemMetadata(item);
-                darknessFallsMetadata.CurrentLevel = item.Level;
-                UpdateItemMetadata(item, darknessFallsMetadata);
-            }
             if (itemData.BaseEnhancementType > 0)
                 MarkEnhancementTypeCompleted(itemData, (eCraftingSkill)itemData.BaseEnhancementType);
             if (itemData.HasAlchemyEnhancement)
@@ -812,7 +809,8 @@ namespace DOL.GS
             AwardMissingCompletedEnhancementSkillPoints(player, item, itemData);
 
             // Award completion rewards
-            AwardCompletionXP(player, item, itemData);
+            if (!DarknessFallsMerchantDropService.IsRecoveredDrop(item))
+                AwardCompletionXP(player, item, itemData);
             AwardDarknessFallsSealBonusRewards(player, item, itemData);
             RepairItemCondition(player, item);
             ApplyWeaponColor(player, item);
@@ -1289,11 +1287,12 @@ namespace DOL.GS
             
             if (rewardsToGive > 0)
             {
-                if (isPrimary)
+                bool awardAtThreshold = !DarknessFallsMerchantDropService.IsRecoveredDrop(item);
+                if (isPrimary && awardAtThreshold)
                 {
                     AwardSkillPoints(player, item, rewardsToGive, (eCraftingSkill)itemData.BaseEnhancementType, true);
                 }
-                else
+                else if (!isPrimary && awardAtThreshold)
                 {
                     if (itemData.HasAlchemyEnhancement)
                         AwardSkillPoints(player, item, rewardsToGive, eCraftingSkill.Alchemy, false);

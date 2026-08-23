@@ -30,6 +30,34 @@ namespace DOL.GS
             return !string.Equals(enhancementMode, "materials", System.StringComparison.OrdinalIgnoreCase);
         }
 
+        public static bool TryResolveEnhancementRoute(DbInventoryItem item, string requestedMode, out bool useDarknessFallsSeals, out string error)
+        {
+            useDarknessFallsSeals = DarknessFallsMerchantDropService.IsRecoveredDrop(item);
+            error = null;
+
+            if (string.IsNullOrWhiteSpace(requestedMode))
+                return true;
+
+            bool requestedSeals;
+            if (string.Equals(requestedMode, "seals", System.StringComparison.OrdinalIgnoreCase))
+                requestedSeals = true;
+            else if (string.Equals(requestedMode, "materials", System.StringComparison.OrdinalIgnoreCase))
+                requestedSeals = false;
+            else
+            {
+                error = "Unknown enhancement route.";
+                return false;
+            }
+
+            if (requestedSeals == useDarknessFallsSeals)
+                return true;
+
+            error = useDarknessFallsSeals
+                ? "Recovered Darkness Falls items can only be enhanced with their matching seals."
+                : "Only Recovered Darkness Falls items can be enhanced with seals.";
+            return false;
+        }
+
         private static IEnumerable<DbInventoryItem> GetEnhanceableInventoryItems(GamePlayer player)
         {
             IEnumerable<DbInventoryItem> equippedItems = player.Inventory.EquippedItems;

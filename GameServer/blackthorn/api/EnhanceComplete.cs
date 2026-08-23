@@ -103,7 +103,7 @@ namespace DOL.GS
             }
 
             eCraftingSkill selectedSkill = dto.craftSkillValue != 0 ? dto.craftSkillValue : enhancerPlayer.CraftingPrimarySkill;
-            bool useDarknessFallsSeals = EnhanceGetPlayers.ShouldUseDarknessFallsSeals(dto.enhancementMode);
+            bool useDarknessFallsSeals;
             if (!AbstractCraftingSkill.IsEnhancementSkill(selectedSkill))
             {
                 await c.Response.WriteAsJsonAsync(new
@@ -133,6 +133,16 @@ namespace DOL.GS
                 {
                     success = false,
                     error = "Item or player not found"
+                });
+                return;
+            }
+
+            if (!EnhanceGetPlayers.TryResolveEnhancementRoute(dbItem, dto.enhancementMode, out useDarknessFallsSeals, out string routeError))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = routeError
                 });
                 return;
             }

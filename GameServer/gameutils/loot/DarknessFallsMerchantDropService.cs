@@ -1,27 +1,71 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
+using DOL.Events;
+using DOL.Logging;
 
 namespace DOL.GS
 {
     public sealed class DarknessFallsMerchantDrop : DbItemUnique
     {
-        public DarknessFallsMerchantDrop(DbItemTemplate template, int merchantLevel) : base(template)
+        public DarknessFallsMerchantDrop(DbItemTemplate template, int merchantLevel, string sealId) : base(template)
         {
             MerchantLevel = merchantLevel;
+            SealId = sealId;
+            SourceItemId = template.Id_nb;
         }
 
         public int MerchantLevel { get; }
+        public string SealId { get; }
+        public string SourceItemId { get; }
     }
 
     public static class DarknessFallsMerchantDropService
     {
         public const int DropChancePercent = 5;
+        public const int EmeraldDropChancePercent = 10;
         public const string RecoveredItemPrefix = "Recovered ";
+        private static readonly Logger Log = LoggerManager.Create(typeof(DarknessFallsMerchantDropService));
         private static readonly object CatalogLock = new();
-        private static Dictionary<string, List<DbItemTemplate>> _catalog;
+        private static readonly IReadOnlyDictionary<string, List<DbItemTemplate>> EmptyCatalog =
+            new Dictionary<string, List<DbItemTemplate>>(StringComparer.Ordinal);
+        private static volatile Dictionary<string, List<DbItemTemplate>> _catalog;
+
+        [GameServerStartedEvent]
+        public static void OnServerStarted(DOLEvent e, object sender, EventArgs args)
+        {
+            Initialize();
+        }
+
+        public static void Initialize()
+        {
+            if (_catalog != null)
+                return;
+
+            lock (CatalogLock)
+            {
+                if (_catalog != null)
+                    return;
+
+                Stopwatch stopwatch = Stopwatch.StartNew();
+                Dictionary<string, List<DbItemTemplate>> catalog = LoadCatalog();
+                _catalog = catalog;
+                stopwatch.Stop();
+
+                int uniqueItemCount = catalog.Values
+                    .SelectMany(items => items)
+                    .Select(item => item.Id_nb)
+                    .Distinct(StringComparer.Ordinal)
+                    .Count();
+                string tierCounts = string.Join(", ", catalog
+                    .OrderBy(pair => GetSealTierRank(pair.Key))
+                    .Select(pair => $"{pair.Key}={pair.Value.Count}"));
+                Log.Info($"Preloaded {uniqueItemCount} Darkness Falls merchant items in {stopwatch.ElapsedMilliseconds}ms ({tierCounts}).");
+            }
+        }
 
         public static void TryAddDrop(List<DbItemTemplate> loot, GameNPC mob, GameObject killer)
         {
@@ -32,7 +76,7 @@ namespace DOL.GS
             if (player == null)
                 return;
             HashSet<string> potentialSealIds = GetPotentialSealIds(mob);
-            if (potentialSealIds.Count == 0 || !Util.Chance(DropChancePercent))
+            if (potentialSealIds.Count == 0)
                 return;
 
             IReadOnlyDictionary<string, List<DbItemTemplate>> catalog = GetCatalog();
@@ -40,23 +84,26 @@ namespace DOL.GS
             if (selected == null)
                 return;
 
-            string selectedSeal = potentialSealIds.First(seal =>
-                catalog.TryGetValue(seal, out List<DbItemTemplate> items) &&
-                items.Any(item => item.Id_nb == selected.Id_nb));
-            loot.Add(CreateDrop(selected, player.Level, selectedSeal));
+            string selectedSeal = ResolveLowestEligibleSealId(selected, potentialSealIds, catalog);
+            if (!Util.Chance(GetDropChancePercent(selectedSeal)))
+                return;
+
+            loot.Add(CreateDrop(selected, player.Level, selectedSeal, player.Realm));
         }
 
-        public static DarknessFallsMerchantDrop CreateDrop(DbItemTemplate merchantItem, int playerLevel)
-            => CreateDrop(merchantItem, playerLevel, null);
-
-        public static DarknessFallsMerchantDrop CreateDrop(DbItemTemplate merchantItem, int playerLevel, string sealId)
+        public static DarknessFallsMerchantDrop CreateDrop(
+            DbItemTemplate merchantItem,
+            int playerLevel,
+            string sealId,
+            eRealm playerRealm)
         {
             int merchantLevel = merchantItem.Level;
             int minimumLevel = GetStartingLevelFloor(sealId);
-            DarknessFallsMerchantDrop drop = new(merchantItem, merchantLevel)
+            DarknessFallsMerchantDrop drop = new(merchantItem, merchantLevel, sealId)
             {
                 Level = Math.Min(Math.Max(playerLevel, minimumLevel), merchantLevel),
                 Name = RecoveredItemPrefix + merchantItem.Name,
+                Realm = (int)playerRealm,
                 AllowAdd = true
             };
             ApplyLevelScaledBonuses(drop, merchantItem, drop.Level, merchantLevel);
@@ -71,6 +118,33 @@ namespace DOL.GS
             _ => 0
         };
 
+        public static int GetDropChancePercent(string sealId) => sealId == "EmeraldSeal"
+            ? EmeraldDropChancePercent
+            : DropChancePercent;
+
+        public static int GetSealTierRank(string sealId) => sealId switch
+        {
+            "EmeraldSeal" => 0,
+            "SapphireSeal" => 1,
+            "DiamondSeal" => 2,
+            _ => int.MaxValue
+        };
+
+        public static string ResolveLowestEligibleSealId(
+            DbItemTemplate selectedItem,
+            IEnumerable<string> potentialSealIds,
+            IReadOnlyDictionary<string, List<DbItemTemplate>> catalog)
+        {
+            if (selectedItem == null || potentialSealIds == null || catalog == null)
+                return string.Empty;
+
+            return potentialSealIds
+                .Where(seal => catalog.TryGetValue(seal, out List<DbItemTemplate> items) &&
+                    items.Any(item => item.Id_nb == selectedItem.Id_nb))
+                .OrderBy(GetSealTierRank)
+                .FirstOrDefault() ?? string.Empty;
+        }
+
         public static int ScaleValue(int value, int currentLevel, int merchantLevel)
         {
             if (value == 0 || merchantLevel <= 0 || currentLevel >= merchantLevel)
@@ -78,6 +152,18 @@ namespace DOL.GS
 
             double scaled = value * Math.Max(0, currentLevel) / (double)merchantLevel;
             return value > 0 ? (int)Math.Ceiling(scaled) : (int)Math.Floor(scaled);
+        }
+
+        public static int CalculateProgressionTargetLevel(
+            int startingLevel, int merchantLevel, int completedRewards, int totalRewards)
+        {
+            if (merchantLevel <= startingLevel || totalRewards <= 0 || completedRewards <= 0)
+                return startingLevel;
+
+            int clampedRewards = Math.Min(completedRewards, totalRewards);
+            int totalLevels = merchantLevel - startingLevel;
+            return Math.Min(merchantLevel,
+                startingLevel + (int)Math.Ceiling(totalLevels * clampedRewards / (double)totalRewards));
         }
 
         public static void ApplyLevelScaledBonuses(DbItemTemplate target, DbItemTemplate merchantItem, int currentLevel, int merchantLevel)
@@ -122,9 +208,13 @@ namespace DOL.GS
             if (!IsRecoveredDrop(item) || merchantLevel <= 0)
                 return;
 
+            string sourceItemId = GetSourceItemId(item);
+            if (string.IsNullOrEmpty(sourceItemId))
+                return;
+
             DbItemTemplate merchantItem = GetCatalog().Values
                 .SelectMany(items => items)
-                .FirstOrDefault(candidate => candidate.Id_nb == item.Id_nb);
+                .FirstOrDefault(candidate => candidate.Id_nb == sourceItemId);
             if (merchantItem != null)
                 ApplyLevelScaledBonuses(item, merchantItem, item.Level, merchantLevel);
         }
@@ -152,8 +242,40 @@ namespace DOL.GS
             if (potentialSealIds == null || player == null || catalog == null)
                 return null;
 
-            return SelectDrop(potentialSealIds, catalog, item => BTUtils.IsItemGoodForPlayer(player, item), randomIndex);
+            return SelectDrop(potentialSealIds, catalog,
+                item => IsAvailableToRealm(item, player.Realm)
+                    && BTUtils.IsItemGoodForPlayer(player, item)
+                    && IsBestArmorTierForPlayer(player, item),
+                randomIndex);
         }
+
+        public static bool IsAvailableToRealm(DbItemTemplate item, eRealm playerRealm) =>
+            item != null && (item.Realm <= 0 || item.Realm == (int)playerRealm);
+
+        public static bool IsBestArmorTierForPlayer(BTPlayer player, DbItemTemplate item)
+        {
+            if (player == null || item == null)
+                return false;
+            if (!GlobalConstants.IsArmor(item.Object_Type))
+                return true;
+
+            return IsBestArmorTier(player.Realm, player.BestArmorLevel, item);
+        }
+
+        public static bool IsBestArmorTier(eRealm realm, int armorLevel, DbItemTemplate item) =>
+            item != null && (!GlobalConstants.IsArmor(item.Object_Type) ||
+                (eObjectType)item.Object_Type == GetArmorTypeForAbility(realm, armorLevel));
+
+        public static eObjectType GetArmorTypeForAbility(eRealm realm, int armorLevel) => armorLevel switch
+        {
+            ArmorLevel.Plate when realm == eRealm.Albion => eObjectType.Plate,
+            ArmorLevel.Chain when realm == eRealm.Hibernia => eObjectType.Scale,
+            ArmorLevel.Chain => eObjectType.Chain,
+            ArmorLevel.Studded when realm == eRealm.Hibernia => eObjectType.Reinforced,
+            ArmorLevel.Studded => eObjectType.Studded,
+            ArmorLevel.Leather => eObjectType.Leather,
+            _ => eObjectType.Cloth
+        };
 
         public static DbItemTemplate SelectDrop(
             IEnumerable<string> potentialSealIds,
@@ -176,7 +298,17 @@ namespace DOL.GS
                 .Where(isSuitable)
                 .DistinctBy(item => item.Id_nb)
                 .ToList();
-            return candidates.Count == 0 ? null : candidates[randomIndex(candidates.Count - 1)];
+            if (candidates.Count == 0)
+                return null;
+
+            // Magical objects are jewelry. Give every other eligible item two entries so
+            // each jewelry item has half the selection weight of a non-jewelry item.
+            List<DbItemTemplate> weightedCandidates = candidates
+                .SelectMany(item => item.Object_Type == (int)eObjectType.Magical
+                    ? [item]
+                    : new[] { item, item })
+                .ToList();
+            return weightedCandidates[randomIndex(weightedCandidates.Count - 1)];
         }
 
         public static HashSet<string> GetPotentialSealIds(GameNPC mob)
@@ -229,6 +361,8 @@ namespace DOL.GS
             metadata.AdditionalData.DarknessFallsMerchantDrop = true;
             metadata.AdditionalData.DarknessFallsMerchantLevelCap = drop.MerchantLevel;
             metadata.AdditionalData.DarknessFallsMerchantDropActivated = false;
+            metadata.AdditionalData.DarknessFallsMerchantSealId = drop.SealId ?? string.Empty;
+            metadata.AdditionalData.DarknessFallsMerchantSourceItemId = drop.SourceItemId ?? string.Empty;
             data.SetMetadata(metadata);
             item.ItemData = data;
             GameServer.Database.AddObject(data);
@@ -252,6 +386,12 @@ namespace DOL.GS
         public static int GetLevelCap(DbInventoryItem item) =>
             item?.ItemData?.GetMetadata()?.AdditionalData?.DarknessFallsMerchantLevelCap ?? 0;
 
+        public static string GetSealId(DbInventoryItem item) =>
+            item?.ItemData?.GetMetadata()?.AdditionalData?.DarknessFallsMerchantSealId ?? string.Empty;
+
+        public static string GetSourceItemId(DbInventoryItem item) =>
+            item?.ItemData?.GetMetadata()?.AdditionalData?.DarknessFallsMerchantSourceItemId ?? string.Empty;
+
         public static void AppendRecoveredDelveInfo(ICollection<string> delve, DbInventoryItem item)
         {
             int merchantLevel = GetLevelCap(item);
@@ -263,11 +403,22 @@ namespace DOL.GS
             delve.Add($"Current power: {scalingPercent}% (item level {item.Level} of {merchantLevel}).");
             delve.Add($"Maximum item level: {merchantLevel}.");
             if (IsDormantDrop(item))
-                delve.Add("A crafter can enhance this item. Once enhanced, qualifying kills anywhere increase its level, bonuses, and proc strength.");
+            {
+                string sealId = GetSealId(item);
+                if (GetSealTierRank(sealId) == int.MaxValue)
+                    delve.Add("This recovered item has no valid seal tier and cannot be enhanced.");
+                else
+                {
+                    string sealName = DarknessFallsSealEnhancementService.GetSealDisplayName(sealId);
+                    delve.Add($"A crafter can enhance this item for 5 {sealName}. Once enhanced, qualifying kills anywhere increase its level, bonuses, and proc strength.");
+                }
+            }
             else if (item.Level < merchantLevel)
                 delve.Add("Qualifying kills anywhere increase its level, bonuses, and proc strength. Values are rounded up at each level.");
             else
                 delve.Add("This item has reached its full merchant-level bonuses and proc strength.");
+            if (GameInventoryItem.GetSalvageWornPercent(item) == 0)
+                delve.Add("Unused recovered item salvage yield: 25% of normal.");
             delve.Add(" ");
         }
 
@@ -285,13 +436,14 @@ namespace DOL.GS
 
         private static IReadOnlyDictionary<string, List<DbItemTemplate>> GetCatalog()
         {
-            if (_catalog != null)
-                return _catalog;
-            lock (CatalogLock)
+            Dictionary<string, List<DbItemTemplate>> catalog = _catalog;
+            if (catalog == null)
             {
-                _catalog ??= LoadCatalog();
-                return _catalog;
+                Log.Error("Darkness Falls merchant item catalog was not initialized at server startup; recovered item drops are disabled.");
+                return EmptyCatalog;
             }
+
+            return catalog;
         }
 
         private static Dictionary<string, List<DbItemTemplate>> LoadCatalog()
@@ -310,8 +462,8 @@ namespace DOL.GS
                 .Where(mob => classToSeal.ContainsKey(mob.ClassType) && !string.IsNullOrEmpty(mob.ItemsListTemplateID))
                 .Select(mob => mob.ItemsListTemplateID)
                 .ToHashSet(StringComparer.Ordinal);
-            Dictionary<string, HashSet<string>> itemToSeals = GameServer.Database.SelectAllObjects<DbMerchantItem>()
-                .Where(row => listIds.Contains(row.ItemListID))
+            Dictionary<string, HashSet<string>> itemToSeals = GameServer.Database
+                .SelectObjects<DbMerchantItem>(DB.Column("ItemListID").IsIn(listIds))
                 .Join(merchants,
                     row => row.ItemListID, mob => mob.ItemsListTemplateID,
                     (row, mob) => new { row.ItemTemplateID, Seal = classToSeal.GetValueOrDefault(mob.ClassType) })

@@ -978,6 +978,16 @@ namespace DOL.GS
 		public virtual EnhancementPreviewResponse PreviewEnhancement(BTPlayer player, GameInventoryItem weapon, bool inclBars, bool silent = false, BTPlayer targetPlayer = null, bool allowDarknessFallsSeals = true)
         {
             EnhancementPreviewResponse response = new EnhancementPreviewResponse();
+			if (DarknessFallsMerchantDropService.IsRecoveredDrop(weapon) && !allowDarknessFallsSeals)
+			{
+				return new EnhancementPreviewResponse
+				{
+					Skill = eSkill,
+					CrafterName = EnhancementManager.GetCrafterName(eSkill),
+					DarknessFallsSealEnhancement = true,
+					Error = "Recovered Darkness Falls items can only be enhanced with their matching seals."
+				};
+			}
             //SalvageCalculator calc = new SalvageCalculator();
             //SalvageReturn salvage = calc.GetSalvage(player, weapon, true);
 
@@ -1146,13 +1156,18 @@ namespace DOL.GS
 		{
 			if (response == null || item == null)
 				return;
-
-			if (!DarknessFallsSealEnhancementService.TryGetSealCost(item, out string sealId, out int sealCost, out _))
+			if (!DarknessFallsMerchantDropService.IsRecoveredDrop(item))
 				return;
+
+			response.DarknessFallsSealEnhancement = true;
+			if (!DarknessFallsSealEnhancementService.TryGetSealCost(item, out string sealId, out int sealCost, out string sealError))
+			{
+				response.Error = sealError;
+				return;
+			}
 
 			int sealCount = DarknessFallsSealEnhancementService.CountSeals(player, sealId);
 
-			response.DarknessFallsSealEnhancement = true;
 			response.CompletedMasterpieceBonus = DarknessFallsSealEnhancementService.CanApplyToCompletedMasterpiece(item);
 			response.RewardMultiplier = 2;
 			response.SealCostId = sealId;
@@ -1529,6 +1544,8 @@ namespace DOL.GS
         private EnhancementResult CompleteEnhancementInstantly(BTPlayer enhancerPlayer, BTPlayer playerWithItemBeingEnhanced, GameInventoryItem originalItem, List<eCraftingSkill> secondarySkills, EnhancementPreview preview, int materialsNeeded, string materialId, bool usesDarknessFallsSeals)
         {
 			//TODO: Determine if/when this is actually called.
+            GameInventoryItem removedOriginal = null;
+            bool replacementDelivered = false;
             try
             {
 				if (!TryGetLiveEnhancementItem(playerWithItemBeingEnhanced, originalItem, out GameInventoryItem liveItem, out string liveItemError))
@@ -1566,15 +1583,6 @@ namespace DOL.GS
                     return enhanceResult;
                 }
 
-				if (usesDarknessFallsSeals && !DarknessFallsSealEnhancementService.TryConsumeSeals(enhancerPlayer, originalItem, out string sealError))
-				{
-					return new EnhancementResult
-					{
-						Success = false,
-						Error = sealError
-					};
-				}
-
 				// Replace the live item only after the enhanced version is fully prepared.
 				if (!TryRemoveLiveEnhancementItem(playerWithItemBeingEnhanced, originalItem, out liveItem, out liveItemError))
 				{
@@ -1586,6 +1594,7 @@ namespace DOL.GS
 				}
 
                 originalItem = liveItem;
+				removedOriginal = originalItem;
 				originalSlot = (eInventorySlot)originalItem.SlotPosition;
 
                 // Remove materials from inventory only after the enhancement step and original item removal succeed.
@@ -1632,13 +1641,21 @@ namespace DOL.GS
 				{
 					DarknessFallsSealEnhancementService.MarkForDoubleRewards(newItem);
 				}
-				GameServer.Database.AddObject(newItemData);
-				QualityAssessmentService.ApplyCompletedEnhancementSkillPointsIfNeeded(playerWithItemBeingEnhanced, newItem, newItemData, eSkill);
-				if (UsesItemCraftEnhancementSlot(eSkill))
+
+				// Delay seal payment until the replacement is completely prepared. If
+				// payment fails, restore the original item unchanged.
+				if (usesDarknessFallsSeals && !DarknessFallsSealEnhancementService.TryConsumeSeals(enhancerPlayer, originalItem, out string sealError))
 				{
-					QualityAssessmentService.ApplyCompletedBaseEnhancementIfNeeded(playerWithItemBeingEnhanced, newItem, newItemData);
+					if (!playerWithItemBeingEnhanced.Inventory.AddItem(originalSlot, originalItem)
+						&& !playerWithItemBeingEnhanced.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, originalItem))
+						playerWithItemBeingEnhanced.CreateItemOnTheGround(originalItem);
+
+					return new EnhancementResult
+					{
+						Success = false,
+						Error = sealError
+					};
 				}
-                //ItemDataCache.Update(newItemData); // Update cache
 
 				// Add the replacement item back into the original slot when possible.
 				if (!playerWithItemBeingEnhanced.Inventory.AddItem(originalSlot, newItem)
@@ -1647,6 +1664,16 @@ namespace DOL.GS
                     playerWithItemBeingEnhanced.CreateItemOnTheGround(newItem);
                     playerWithItemBeingEnhanced.Out.SendMessage("Your inventory is full, the enhanced item has been placed on the ground!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
+				replacementDelivered = true;
+
+				// Persist and award only after the paid replacement has been delivered.
+				GameServer.Database.AddObject(newItemData);
+				QualityAssessmentService.ApplyCompletedEnhancementSkillPointsIfNeeded(playerWithItemBeingEnhanced, newItem, newItemData, eSkill);
+				if (UsesItemCraftEnhancementSlot(eSkill))
+				{
+					QualityAssessmentService.ApplyCompletedBaseEnhancementIfNeeded(playerWithItemBeingEnhanced, newItem, newItemData);
+				}
+                //ItemDataCache.Update(newItemData); // Update cache
 
 				enhancerPlayer.OnDoAction(EPlayerAction.EnhanceItem, new EnhanceEventArgs(newItem, enhancerPlayer, playerWithItemBeingEnhanced, eSkill));
 				AuditLogService.Record(playerWithItemBeingEnhanced, AuditLogService.ItemEnhanced, new
@@ -1679,6 +1706,13 @@ namespace DOL.GS
             }
             catch (Exception ex)
             {
+                if (removedOriginal != null && !replacementDelivered)
+                {
+                    eInventorySlot restoreSlot = (eInventorySlot)removedOriginal.SlotPosition;
+                    if (!playerWithItemBeingEnhanced.Inventory.AddItem(restoreSlot, removedOriginal)
+                        && !playerWithItemBeingEnhanced.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, removedOriginal))
+                        playerWithItemBeingEnhanced.CreateItemOnTheGround(removedOriginal);
+                }
                 log.Error($"Error completing enhancement for player {enhancerPlayer.Name}: {ex}");
                 enhancerPlayer.Out.SendMessage("An error occurred while enhancing your item.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return new EnhancementResult { Success = false, Error = "Enhancement failed" };

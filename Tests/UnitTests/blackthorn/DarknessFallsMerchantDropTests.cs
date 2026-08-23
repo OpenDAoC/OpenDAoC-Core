@@ -47,14 +47,134 @@ public sealed class DarknessFallsMerchantDropTests
         Assert.Same(chain, result);
     }
 
+    [Theory]
+    [InlineData(eRealm.Albion)]
+    [InlineData(eRealm.Midgard)]
+    [InlineData(eRealm.Hibernia)]
+    public void RealmFilter_AcceptsOnlyThePlayersRealmAndNeutralItems(eRealm playerRealm)
+    {
+        DbItemTemplate matching = ChainSword("matching");
+        matching.Realm = (int)playerRealm;
+        DbItemTemplate neutral = ChainSword("neutral");
+        neutral.Realm = (int)eRealm.None;
+        eRealm foreignRealm = playerRealm == eRealm.Albion ? eRealm.Midgard : eRealm.Albion;
+        DbItemTemplate foreign = ChainSword("foreign");
+        foreign.Realm = (int)foreignRealm;
+
+        Assert.True(DarknessFallsMerchantDropService.IsAvailableToRealm(matching, playerRealm));
+        Assert.True(DarknessFallsMerchantDropService.IsAvailableToRealm(neutral, playerRealm));
+        Assert.False(DarknessFallsMerchantDropService.IsAvailableToRealm(foreign, playerRealm));
+    }
+
+    [Theory]
+    [InlineData(eRealm.Midgard, ArmorLevel.Chain, eObjectType.Chain)]
+    [InlineData(eRealm.Albion, ArmorLevel.Chain, eObjectType.Chain)]
+    [InlineData(eRealm.Hibernia, ArmorLevel.Scale, eObjectType.Scale)]
+    [InlineData(eRealm.Hibernia, ArmorLevel.Reinforced, eObjectType.Reinforced)]
+    public void ArmorAbility_MapsToThePlayersHighestArmorType(
+        eRealm realm, int armorLevel, eObjectType expectedArmorType)
+    {
+        Assert.Equal(expectedArmorType,
+            DarknessFallsMerchantDropService.GetArmorTypeForAbility(realm, armorLevel));
+    }
+
     [Fact]
-    public void SealActivation_AlwaysCostsTenEmeraldSeals()
+    public void ChainWearer_CannotReceiveClothAsRecoveredArmor()
+    {
+        DbItemTemplate cloth = new() { Id_nb = "cloth", Object_Type = (int)eObjectType.Cloth };
+        DbItemTemplate chain = new() { Id_nb = "chain", Object_Type = (int)eObjectType.Chain };
+
+        Assert.False(DarknessFallsMerchantDropService.IsBestArmorTier(
+            eRealm.Midgard, ArmorLevel.Chain, cloth));
+        Assert.True(DarknessFallsMerchantDropService.IsBestArmorTier(
+            eRealm.Midgard, ArmorLevel.Chain, chain));
+    }
+
+    [Fact]
+    public void SelectDrop_GivesMagicalJewelryHalfTheWeightOfOtherItems()
+    {
+        DbItemTemplate weapon = ChainSword();
+        DbItemTemplate jewelry = new() { Id_nb = "jewelry", Object_Type = (int)eObjectType.Magical };
+        Dictionary<string, List<DbItemTemplate>> catalog = new()
+        {
+            ["EmeraldSeal"] = [weapon, jewelry]
+        };
+        List<int> requestedMaximums = new();
+
+        DbItemTemplate first = DarknessFallsMerchantDropService.SelectDrop(
+            ["EmeraldSeal"], catalog, _ => true, max => { requestedMaximums.Add(max); return 0; });
+        DbItemTemplate second = DarknessFallsMerchantDropService.SelectDrop(
+            ["EmeraldSeal"], catalog, _ => true, max => { requestedMaximums.Add(max); return 1; });
+        DbItemTemplate third = DarknessFallsMerchantDropService.SelectDrop(
+            ["EmeraldSeal"], catalog, _ => true, max => { requestedMaximums.Add(max); return 2; });
+
+        Assert.Same(weapon, first);
+        Assert.Same(weapon, second);
+        Assert.Same(jewelry, third);
+        Assert.Equal([2, 2, 2], requestedMaximums);
+    }
+
+    [Theory]
+    [InlineData("EmeraldSeal", 10)]
+    [InlineData("SapphireSeal", 5)]
+    [InlineData("DiamondSeal", 5)]
+    public void DropChance_DependsOnSelectedSealTier(string sealId, int expectedChance)
+    {
+        Assert.Equal(expectedChance, DarknessFallsMerchantDropService.GetDropChancePercent(sealId));
+    }
+
+    [Theory]
+    [InlineData("EmeraldSeal")]
+    [InlineData("SapphireSeal")]
+    [InlineData("DiamondSeal")]
+    public void SealActivation_CostsFiveMatchingTierSeals(string expectedSeal)
+    {
+        DbInventoryItem item = DormantDrop(20, 37, expectedSeal);
+
+        Assert.True(DarknessFallsSealEnhancementService.TryGetSealCost(item, out string seal, out int amount, out _));
+        Assert.Equal(expectedSeal, seal);
+        Assert.Equal(5, amount);
+    }
+
+    [Fact]
+    public void SealActivation_RejectsRecoveredItemWithoutPersistedTier()
+    {
+        DbInventoryItem item = DormantDrop(20, 37, string.Empty);
+
+        Assert.False(DarknessFallsSealEnhancementService.TryGetSealCost(item, out _, out _, out string error));
+        Assert.Contains("no seal tier", error);
+    }
+
+    [Fact]
+    public void EnhancementRoute_RejectsMaterialsForRecoveredItem()
     {
         DbInventoryItem item = DormantDrop(20, 37);
 
-        Assert.True(DarknessFallsSealEnhancementService.TryGetSealCost(item, out string seal, out int amount, out _));
-        Assert.Equal("EmeraldSeal", seal);
-        Assert.Equal(10, amount);
+        Assert.False(EnhanceGetPlayers.TryResolveEnhancementRoute(
+            item, "materials", out _, out string error));
+        Assert.Contains("only be enhanced", error);
+    }
+
+    [Fact]
+    public void EnhancementRoute_RejectsSealsForOrdinaryItem()
+    {
+        DbInventoryItem item = new();
+
+        Assert.False(EnhanceGetPlayers.TryResolveEnhancementRoute(
+            item, "seals", out _, out string error));
+        Assert.Contains("Only Recovered", error);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EnhancementRoute_IsDerivedFromItemWhenModeIsOmitted(bool recovered)
+    {
+        DbInventoryItem item = recovered ? DormantDrop(20, 37) : new DbInventoryItem();
+
+        Assert.True(EnhanceGetPlayers.TryResolveEnhancementRoute(
+            item, null, out bool useSeals, out _));
+        Assert.Equal(recovered, useSeals);
     }
 
     [Theory]
@@ -65,7 +185,7 @@ public sealed class DarknessFallsMerchantDropTests
         DbItemTemplate merchantItem = ChainSword();
         merchantItem.Level = merchantLevel;
 
-        DarknessFallsMerchantDrop drop = DarknessFallsMerchantDropService.CreateDrop(merchantItem, playerLevel);
+        DarknessFallsMerchantDrop drop = DarknessFallsMerchantDropService.CreateDrop(merchantItem, playerLevel, "EmeraldSeal", eRealm.Midgard);
 
         Assert.IsAssignableFrom<DbItemUnique>(drop);
         Assert.Equal(expected, drop.Level);
@@ -79,7 +199,7 @@ public sealed class DarknessFallsMerchantDropTests
         DbItemTemplate merchantItem = ChainSword();
         merchantItem.Name = "Exceptional Maligned Avernal Great Sword";
 
-        DarknessFallsMerchantDrop drop = DarknessFallsMerchantDropService.CreateDrop(merchantItem, 20);
+        DarknessFallsMerchantDrop drop = DarknessFallsMerchantDropService.CreateDrop(merchantItem, 20, "EmeraldSeal", eRealm.Midgard);
 
         Assert.Equal("Recovered Exceptional Maligned Avernal Great Sword", drop.Name);
     }
@@ -95,8 +215,10 @@ public sealed class DarknessFallsMerchantDropTests
         Assert.Contains("Current power: 68% (item level 25 of 37).", delve);
         Assert.Contains("Maximum item level: 37.", delve);
         Assert.Contains(delve, line => line.Contains("A crafter can enhance this item"));
+        Assert.Contains(delve, line => line.Contains("5 emerald seals"));
         Assert.Contains(delve, line => line.Contains("qualifying kills anywhere"));
         Assert.Contains(delve, line => line.Contains("bonuses, and proc strength"));
+        Assert.Contains("Unused recovered item salvage yield: 25% of normal.", delve);
     }
 
     [Theory]
@@ -112,9 +234,28 @@ public sealed class DarknessFallsMerchantDropTests
         DbItemTemplate merchantItem = ChainSword();
         merchantItem.Level = merchantLevel;
 
-        DarknessFallsMerchantDrop drop = DarknessFallsMerchantDropService.CreateDrop(merchantItem, playerLevel, sealId);
+        DarknessFallsMerchantDrop drop = DarknessFallsMerchantDropService.CreateDrop(merchantItem, playerLevel, sealId, eRealm.Midgard);
 
         Assert.Equal(expectedLevel, drop.Level);
+        Assert.Equal(sealId, drop.SealId);
+        Assert.Equal(merchantItem.Id_nb, drop.SourceItemId);
+    }
+
+    [Fact]
+    public void LowestEligibleSealTierWinsForOverlappingMerchantItem()
+    {
+        DbItemTemplate shared = ChainSword("shared");
+        Dictionary<string, List<DbItemTemplate>> catalog = new()
+        {
+            ["EmeraldSeal"] = [shared],
+            ["SapphireSeal"] = [shared],
+            ["DiamondSeal"] = [shared]
+        };
+
+        string selected = DarknessFallsMerchantDropService.ResolveLowestEligibleSealId(
+            shared, ["DiamondSeal", "SapphireSeal", "EmeraldSeal"], catalog);
+
+        Assert.Equal("EmeraldSeal", selected);
     }
 
     [Fact]
@@ -127,7 +268,7 @@ public sealed class DarknessFallsMerchantDropTests
         merchantItem.Bonus10 = 4;
         merchantItem.ExtraBonus = 2;
 
-        DarknessFallsMerchantDrop drop = DarknessFallsMerchantDropService.CreateDrop(merchantItem, 25);
+        DarknessFallsMerchantDrop drop = DarknessFallsMerchantDropService.CreateDrop(merchantItem, 25, "EmeraldSeal", eRealm.Midgard);
 
         Assert.Equal(7, drop.Bonus1);
         Assert.Equal(5, drop.Bonus2);
@@ -137,12 +278,41 @@ public sealed class DarknessFallsMerchantDropTests
     }
 
     [Theory]
+    [InlineData(eRealm.Albion)]
+    [InlineData(eRealm.Midgard)]
+    [InlineData(eRealm.Hibernia)]
+    public void CreateDrop_AssignsTheReceivingPlayersRealm(eRealm playerRealm)
+    {
+        DbItemTemplate foreignMerchantItem = ChainSword();
+        foreignMerchantItem.Realm = playerRealm == eRealm.Albion
+            ? (int)eRealm.Midgard
+            : (int)eRealm.Albion;
+
+        DarknessFallsMerchantDrop drop = DarknessFallsMerchantDropService.CreateDrop(
+            foreignMerchantItem, 25, "EmeraldSeal", playerRealm);
+
+        Assert.Equal((int)playerRealm, drop.Realm);
+    }
+
+    [Theory]
     [InlineData(68, 25, 37, 46)]
     [InlineData(1, 25, 37, 1)]
     [InlineData(68, 37, 37, 68)]
     public void ScaleValue_IsProportionalAndRoundsUp(int original, int currentLevel, int merchantLevel, int expected)
     {
         Assert.Equal(expected, DarknessFallsMerchantDropService.ScaleValue(original, currentLevel, merchantLevel));
+    }
+
+    [Theory]
+    [InlineData(0, 20)]
+    [InlineData(1, 26)]
+    [InlineData(2, 32)]
+    [InlineData(3, 37)]
+    [InlineData(4, 37)]
+    public void ProgressionTarget_DistributesEveryLevelAcrossEnhancementRewards(int completedRewards, int expectedLevel)
+    {
+        Assert.Equal(expectedLevel,
+            DarknessFallsMerchantDropService.CalculateProgressionTargetLevel(20, 37, completedRewards, 3));
     }
 
     [Fact]
@@ -175,6 +345,21 @@ public sealed class DarknessFallsMerchantDropTests
         Assert.True(DarknessFallsMerchantDropService.IsDormantDrop(item));
         Assert.Equal(37, DarknessFallsMerchantDropService.GetLevelCap(item));
         Assert.Equal(20, item.ItemData.GetMetadata().OriginalLevel);
+        Assert.Equal("EmeraldSeal", DarknessFallsMerchantDropService.GetSealId(item));
+        Assert.Equal("chain-sword", DarknessFallsMerchantDropService.GetSourceItemId(item));
+    }
+
+    [Fact]
+    public void DropMetadata_ClonesTierAndMerchantSourceIdentity()
+    {
+        DbInventoryItem item = DormantDrop(30, 45, "DiamondSeal", "diamond-sword");
+        ItemMetadata copied = item.ItemData.GetMetadata();
+        DbItemData cloneTarget = new();
+
+        cloneTarget.SetMetadata(copied);
+
+        Assert.Equal("DiamondSeal", cloneTarget.GetMetadata().AdditionalData.DarknessFallsMerchantSealId);
+        Assert.Equal("diamond-sword", cloneTarget.GetMetadata().AdditionalData.DarknessFallsMerchantSourceItemId);
     }
 
     [Theory]
@@ -206,6 +391,30 @@ public sealed class DarknessFallsMerchantDropTests
     }
 
     [Fact]
+    public void RecoveredUnusedItem_GetsQuarterOfNormalUnwornSalvage()
+    {
+        DbInventoryItem item = DormantDrop(20, 37);
+        item.SalvageWornPercent = 0;
+        int normalUnwornValue = SalvageCalculator.ApplyWornSalvageBonus(20, 0);
+
+        int recoveredValue = DarknessFallsSalvageCalculator.ApplyRecoveredUnusedPenalty(normalUnwornValue, item);
+
+        Assert.Equal(2, recoveredValue);
+    }
+
+    [Fact]
+    public void RecoveredFullyWornItem_GetsNormalFullWearBonus()
+    {
+        DbInventoryItem item = DormantDrop(20, 37);
+        item.SalvageWornPercent = GameInventoryItem.SalvageWearCapPercent;
+        int normalFullyWornValue = SalvageCalculator.ApplyWornSalvageBonus(20, item.SalvageWornPercent);
+
+        int recoveredValue = DarknessFallsSalvageCalculator.ApplyRecoveredUnusedPenalty(normalFullyWornValue, item);
+
+        Assert.Equal(30, recoveredValue);
+    }
+
+    [Fact]
     public void PotentialLootSeal_MakesMobEligibleWithoutASealInTheKillDrops()
     {
         HashSet<string> seals = new();
@@ -224,12 +433,14 @@ public sealed class DarknessFallsMerchantDropTests
         Level = 37
     };
 
-    private static DbInventoryItem DormantDrop(int level, int cap)
+    private static DbInventoryItem DormantDrop(int level, int cap, string sealId = "EmeraldSeal", string sourceItemId = "chain-sword")
     {
         DbInventoryItem item = new() { Level = level, ItemData = new DbItemData { ItemLevelPreEnhancement = level } };
         ItemMetadata metadata = new() { OriginalLevel = level, CurrentLevel = level };
         metadata.AdditionalData.DarknessFallsMerchantDrop = true;
         metadata.AdditionalData.DarknessFallsMerchantLevelCap = cap;
+        metadata.AdditionalData.DarknessFallsMerchantSealId = sealId;
+        metadata.AdditionalData.DarknessFallsMerchantSourceItemId = sourceItemId;
         item.ItemData.SetMetadata(metadata);
         return item;
     }

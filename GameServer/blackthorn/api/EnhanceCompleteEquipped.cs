@@ -82,7 +82,6 @@ namespace DOL.GS
             }
 
             eCraftingSkill selectedSkill = dto.craftSkillValue != 0 ? dto.craftSkillValue : enhancerPlayer.CraftingPrimarySkill;
-            bool useDarknessFallsSeals = EnhanceGetPlayers.ShouldUseDarknessFallsSeals(dto.enhancementMode);
             if (!AbstractCraftingSkill.IsEnhancementSkill(selectedSkill))
             {
                 await c.Response.WriteAsJsonAsync(new
@@ -142,13 +141,16 @@ namespace DOL.GS
                     if (dbItem == null)
                         continue;
 
-                    EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedCraftSkill, useDarknessFallsSeals);
-                    bool usesDarknessFallsSeals = useDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, dbItem, selectedSkill);
+                    if (!EnhanceGetPlayers.TryResolveEnhancementRoute(dbItem, dto.enhancementMode, out bool itemUsesDarknessFallsSeals, out _))
+                        continue;
+
+                    EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedCraftSkill, itemUsesDarknessFallsSeals);
+                    bool usesDarknessFallsSeals = itemUsesDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, dbItem, selectedSkill);
                     if (choice == null || !string.IsNullOrEmpty(choice.Preview?.Error) || (!usesDarknessFallsSeals && EnhanceComplete.TryGetMaterialError(choice.Preview, out _)))
                         continue;
 
                     requestedItems.Add(dbItem.Name);
-                    EnhancementRequestService.CreateOrRefresh(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedSkill, useDarknessFallsSeals);
+                    EnhancementRequestService.CreateOrRefresh(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedSkill, itemUsesDarknessFallsSeals);
                 }
 
                 if (requestedItems.Count == 0)
@@ -184,7 +186,7 @@ namespace DOL.GS
 
             GameLoopService.Instance.Post(static state =>
             {
-                var (enhancerPlayer, targetPlayer, equippedItemIds, selectedCraftSkill, useDarknessFallsSeals, preparationCompletion) = state;
+                var (enhancerPlayer, targetPlayer, equippedItemIds, selectedCraftSkill, requestedMode, preparationCompletion) = state;
 
                 try
                 {
@@ -218,7 +220,20 @@ namespace DOL.GS
                             continue;
                         }
 
-                        EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, targetPlayer, dbItem, selectedCraftSkill, useDarknessFallsSeals);
+                        if (!EnhanceGetPlayers.TryResolveEnhancementRoute(dbItem, requestedMode, out bool itemUsesDarknessFallsSeals, out string routeError))
+                        {
+                            results.Add(new BulkEnhanceItemResult
+                            {
+                                itemId = dbItem.ObjectId,
+                                itemName = dbItem.Name,
+                                slot = dbItem.SlotPosition,
+                                success = false,
+                                error = routeError
+                            });
+                            continue;
+                        }
+
+                        EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, targetPlayer, dbItem, selectedCraftSkill, itemUsesDarknessFallsSeals);
                         if (choice == null)
                         {
                             results.Add(new BulkEnhanceItemResult
@@ -246,7 +261,7 @@ namespace DOL.GS
                             continue;
                         }
 
-                        bool usesDarknessFallsSeals = useDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, dbItem, choice.CraftSkill.eSkill);
+                        bool usesDarknessFallsSeals = itemUsesDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, dbItem, choice.CraftSkill.eSkill);
                         if (!usesDarknessFallsSeals && EnhanceComplete.TryGetMaterialError(choice.Preview, out string materialError))
                         {
                             results.Add(new BulkEnhanceItemResult
@@ -261,7 +276,7 @@ namespace DOL.GS
                             continue;
                         }
 
-                        queuedEnhancements.Add(new QueuedBulkEnhancement(targetPlayer, new GameInventoryItem(dbItem), choice.CraftSkill));
+                        queuedEnhancements.Add(new QueuedBulkEnhancement(targetPlayer, new GameInventoryItem(dbItem), choice.CraftSkill, itemUsesDarknessFallsSeals));
                     }
 
                     preparationCompletion.SetResult(new BulkEnhancePreparationResult
@@ -274,7 +289,7 @@ namespace DOL.GS
                 {
                     preparationCompletion.SetException(e);
                 }
-            }, (enhancerPlayer, playerWithItemBeingEnhanced, equippedItemIds, selectedCraftSkill, useDarknessFallsSeals, preparationCompletion));
+            }, (enhancerPlayer, playerWithItemBeingEnhanced, equippedItemIds, selectedCraftSkill, dto.enhancementMode, preparationCompletion));
 
             BulkEnhancePreparationResult preparation = await preparationCompletion.Task;
             if (preparation.ImmediateResponse != null)
@@ -290,7 +305,7 @@ namespace DOL.GS
 
             foreach (QueuedBulkEnhancement queuedEnhancement in preparation.QueuedEnhancements)
             {
-                EnhancementResult result = await StartQueuedEnhancement(enhancerPlayer, queuedEnhancement, useDarknessFallsSeals);
+                EnhancementResult result = await StartQueuedEnhancement(enhancerPlayer, queuedEnhancement);
 
                 if (result?.Success == true)
                     successCount++;
@@ -333,13 +348,13 @@ namespace DOL.GS
             taskCompletionSource.SetResult();
         }
 
-        private static async Task<EnhancementResult> StartQueuedEnhancement(BTPlayer enhancerPlayer, QueuedBulkEnhancement queuedEnhancement, bool useDarknessFallsSeals)
+        private static async Task<EnhancementResult> StartQueuedEnhancement(BTPlayer enhancerPlayer, QueuedBulkEnhancement queuedEnhancement)
         {
             TaskCompletionSource<Task<EnhancementResult>> startCompletion = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
             GameLoopService.Instance.Post(static state =>
             {
-                var (enhancerPlayer, queuedEnhancement, useDarknessFallsSeals, startCompletion) = state;
+                var (enhancerPlayer, queuedEnhancement, startCompletion) = state;
 
                 try
                 {
@@ -349,13 +364,13 @@ namespace DOL.GS
                         queuedEnhancement.TargetPlayer,
                         queuedEnhancement.Item,
                         queuedEnhancement.CraftSkill,
-                        useDarknessFallsSeals));
+                        queuedEnhancement.UseDarknessFallsSeals));
                 }
                 catch (Exception e)
                 {
                     startCompletion.SetException(e);
                 }
-            }, (enhancerPlayer, queuedEnhancement, useDarknessFallsSeals, startCompletion));
+            }, (enhancerPlayer, queuedEnhancement, startCompletion));
 
             return await await startCompletion.Task;
         }
@@ -399,16 +414,18 @@ namespace DOL.GS
 
         private sealed class QueuedBulkEnhancement
         {
-            public QueuedBulkEnhancement(BTPlayer targetPlayer, GameInventoryItem item, AbstractCraftingSkill craftSkill)
+            public QueuedBulkEnhancement(BTPlayer targetPlayer, GameInventoryItem item, AbstractCraftingSkill craftSkill, bool useDarknessFallsSeals)
             {
                 TargetPlayer = targetPlayer;
                 Item = item;
                 CraftSkill = craftSkill;
+                UseDarknessFallsSeals = useDarknessFallsSeals;
             }
 
             public BTPlayer TargetPlayer { get; }
             public GameInventoryItem Item { get; }
             public AbstractCraftingSkill CraftSkill { get; }
+            public bool UseDarknessFallsSeals { get; }
         }
 
         private sealed class BulkEnhancePreparationResult
