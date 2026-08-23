@@ -579,6 +579,7 @@ namespace DOL.GS
         private static List<ushort> GetRedeemableZoneIdsForRedeemer(BTPlayer player, GameNPC redeemer)
         {
             return WorldMgr.Zones.Values
+                .Where(zone => IsNamedTomeZoneForRealm(zone, player?.Realm))
                 .Where(zone => string.Equals(GetNamedTomeRedeemer(player, zone.ID)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
                 .Where(zone =>
                 {
@@ -595,12 +596,37 @@ namespace DOL.GS
         private static ushort? GetNearestTomeZoneIdForRedeemer(BTPlayer player, GameNPC redeemer)
         {
             return WorldMgr.Zones.Values
+                .Where(zone => IsNamedTomeZoneForRealm(zone, player?.Realm))
                 .Where(zone => string.Equals(GetNamedTomeRedeemer(player, zone.ID)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
                 .Where(zone => GetNamedProgress(null, zone.ID).max > 0)
                 .OrderBy(zone => zone.ZoneRegion != null && zone.ZoneRegion.ID == redeemer.CurrentRegionID ? 0 : 1)
                 .ThenBy(zone => GetDistanceSquaredToZoneCenter(redeemer, zone))
                 .Select(zone => (ushort?)zone.ID)
                 .FirstOrDefault();
+        }
+
+        internal static bool IsNamedTomeZoneForRealm(Zone zone, eRealm? playerRealm)
+        {
+            if (zone == null || !IsPlayerRealm(playerRealm))
+            {
+                return true;
+            }
+
+            if (IsPlayerRealm(zone.Realm))
+            {
+                return zone.Realm == playerRealm.Value;
+            }
+
+            if (zone.ZoneRegion == null)
+            {
+                return true;
+            }
+
+            int regionId = zone.ZoneRegion.ID;
+            bool isRealmRegion = RealmUtil.ALBION_REGION_IDS.Contains(regionId)
+                || RealmUtil.MIDGARD_REGION_IDS.Contains(regionId)
+                || RealmUtil.HIBERNIA_REGION_IDS.Contains(regionId);
+            return !isRealmRegion || RealmUtil.GetRegionIdsForRealm(playerRealm.Value).Contains(regionId);
         }
 
         private static GameNPC GetNamedTomeRedeemer(BTPlayer player, ushort zoneId)
