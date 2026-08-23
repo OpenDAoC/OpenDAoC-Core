@@ -1,4 +1,4 @@
-
+﻿
 using Blackthorn.GS;
 using Discord;
 using DOL.AI;
@@ -117,6 +117,18 @@ namespace DOL.GS.Commands
         };
         public FakePlayer(GameClient client, DbCoreCharacter dbChar) : base(client, dbChar)
         {
+        }
+
+        private string m_fakeGuildName;
+
+        /// <summary>
+        /// A fake player belongs to no real guild, so it carries a pretend guild name instead of
+        /// the base class's guild-backed value.
+        /// </summary>
+        public override string GuildName
+        {
+            get => string.IsNullOrEmpty(m_fakeGuildName) ? base.GuildName : m_fakeGuildName;
+            set => m_fakeGuildName = value;
         }
 
         public override void SaveIntoDatabase()

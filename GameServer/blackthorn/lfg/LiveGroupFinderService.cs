@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -365,9 +365,20 @@ namespace DOL.GS
             if (currentPlayer.Group.Leader != currentPlayer)
                 return new GroupWindowDto { success = false, error = "Only the group leader can set the group purpose." };
 
-            GroupSettings settings = _groupSettings.GetOrCreateValue(currentPlayer.Group);
-            settings.purpose = NormalizeText(purpose, MaxPurposeLength);
+            SetGroupPurpose(currentPlayer.Group, purpose);
             return BuildWindow(accountName, currentPlayer);
+        }
+
+        /// <summary>
+        /// Sets a purpose on a group without going through its leader, for groups that have no
+        /// real client behind them such as admin mock groups.
+        /// </summary>
+        internal void SetGroupPurpose(Group group, string purpose)
+        {
+            if (group == null)
+                return;
+
+            _groupSettings.GetOrCreateValue(group).purpose = NormalizeText(purpose, MaxPurposeLength);
         }
 
         private bool GetGroupVisibility(Group group, GamePlayer leader = null)
@@ -393,11 +404,15 @@ namespace DOL.GS
             foreach (GamePlayer player in onlinePlayers)
             {
                 Group group = player?.Group;
-                if (group == null || group == currentGroup || !seenGroups.Add(group))
+                if (group == null || !seenGroups.Add(group))
                     continue;
 
                 List<GamePlayer> members = group.GetPlayersInTheGroup(out GamePlayer leader);
-                if (!GetGroupVisibility(group, leader))
+                bool isCurrentGroup = group == currentGroup;
+
+                // The player's own group is always sent, whatever its visibility, so the launcher
+                // can read back its own purpose and settings. It is flagged for filtering.
+                if (!isCurrentGroup && !GetGroupVisibility(group, leader))
                     continue;
 
                 if ((int?)leader?.Realm != realm)
@@ -430,6 +445,7 @@ namespace DOL.GS
                     memberCount = members.Count,
                     capacity = Properties.GROUP_MAX_MEMBER,
                     purpose = GetGroupPurpose(group),
+                    isCurrentGroup = isCurrentGroup,
                     members = BuildPublicGroupMembers(members, leader)
                 });
             }
@@ -462,6 +478,41 @@ namespace DOL.GS
         {
             public bool isPublic = true;
             public string purpose;
+        }
+
+        /// <summary>
+        /// Flags the character the player is currently logged in on, keeping the flags and notes
+        /// of the other characters on the account intact.
+        /// </summary>
+        public GroupWindowDto FlagCurrentCharacter(string accountName, BTPlayer currentPlayer, string note)
+        {
+            if (currentPlayer == null)
+                return new GroupWindowDto { success = false, error = "You must be in the realm to be flagged as LFG." };
+
+            GroupWindowDto current = BuildWindow(accountName, currentPlayer);
+            List<string> characterIds = new();
+            Dictionary<string, string> notesByCharacterId = new();
+
+            foreach (GroupWindowCharacterDto character in current.myCharacters)
+            {
+                if (character == null || !character.isFlaggedLfg || character.isCurrent)
+                    continue;
+
+                characterIds.Add(character.characterId);
+                if (!string.IsNullOrEmpty(character.lfgNote))
+                    notesByCharacterId[character.characterId] = character.lfgNote;
+            }
+
+            string selfNote = string.IsNullOrWhiteSpace(note) ? current.currentPlayer?.lfgNote : note;
+            characterIds.Add(currentPlayer.InternalID);
+            if (!string.IsNullOrWhiteSpace(selfNote))
+                notesByCharacterId[currentPlayer.InternalID] = selfNote;
+
+            return ReplaceFlags(
+                accountName: accountName,
+                currentPlayer: currentPlayer,
+                characterIds: characterIds,
+                notesByCharacterId: notesByCharacterId);
         }
 
         public GroupWindowDto ReplaceFlags(string accountName, BTPlayer currentPlayer, IEnumerable<string> characterIds, string note)
@@ -1590,6 +1641,26 @@ namespace DOL.GS
             return flags;
         }
 
+        /// <summary>
+        /// Whether the character currently holds an unexpired LFG flag.
+        /// </summary>
+        internal bool IsFlaggedAsLfg(string characterId)
+        {
+            if (string.IsNullOrWhiteSpace(characterId))
+                return false;
+
+            EnsureFlagsLoaded();
+            _flagStateLock.EnterReadLock();
+            try
+            {
+                return _flagsByCharacterId.TryGetValue(characterId, out DbLfgFlag flag) && flag.ExpiresAt > DateTime.UtcNow;
+            }
+            finally
+            {
+                _flagStateLock.ExitReadLock();
+            }
+        }
+
         internal static void AddFlag(DbLfgFlag flag)
         {
             Instance.ExecuteFlagWrite(() => AddFlagCore(flag));
@@ -1872,6 +1943,7 @@ namespace DOL.GS
 
     public class PublicGroupDto
     {
+        public bool isCurrentGroup { get; set; }
         public string leaderCharacterId { get; set; }
         public string leaderName { get; set; }
         public string leaderZoneName { get; set; }

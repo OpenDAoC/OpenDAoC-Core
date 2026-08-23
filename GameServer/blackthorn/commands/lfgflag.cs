@@ -1,5 +1,4 @@
-using System;
-using System.Collections.Generic;
+﻿using System;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Commands
@@ -86,33 +85,7 @@ namespace DOL.GS.Commands
 
         private static void FlagOn(BTPlayer player, string accountName, string note)
         {
-            GroupWindowDto current = LiveGroupFinderService.Instance.BuildWindow(accountName, player);
-            List<string> characterIds = new();
-            Dictionary<string, string> notesByCharacterId = new();
-
-            foreach (GroupWindowCharacterDto character in current.myCharacters)
-            {
-                if (character == null || !character.isFlaggedLfg || character.isCurrent)
-                    continue;
-
-                characterIds.Add(character.characterId);
-                if (!string.IsNullOrEmpty(character.lfgNote))
-                    notesByCharacterId[character.characterId] = character.lfgNote;
-            }
-
-            string selfNote = note;
-            if (string.IsNullOrWhiteSpace(selfNote))
-                selfNote = current.currentPlayer?.lfgNote;
-
-            characterIds.Add(player.InternalID);
-            if (!string.IsNullOrWhiteSpace(selfNote))
-                notesByCharacterId[player.InternalID] = selfNote;
-
-            GroupWindowDto result = LiveGroupFinderService.Instance.ReplaceFlags(
-                accountName: accountName,
-                currentPlayer: player,
-                characterIds: characterIds,
-                notesByCharacterId: notesByCharacterId);
+            GroupWindowDto result = LiveGroupFinderService.Instance.FlagCurrentCharacter(accountName, player, note);
 
             if (!result.success)
             {
@@ -130,7 +103,7 @@ namespace DOL.GS.Commands
 
             SendMessage(player, $"You are now flagged as looking for a group for the next {LiveGroupFinderService.FlagExpirationHours} hours. Use /lfgflag off to clear it.");
 
-            if (!string.IsNullOrWhiteSpace(selfNote))
+            if (!string.IsNullOrWhiteSpace(result.currentPlayer.lfgNote))
                 SendMessage(player, $"Your LFG note: {result.currentPlayer.lfgNote}");
         }
 

@@ -1,4 +1,4 @@
-<Project>
+﻿<Project>
     <PropertyGroup>
         <BaseIntermediateOutputPath>..\build\GameServer\$(Configuration)\</BaseIntermediateOutputPath>
     </PropertyGroup>
@@ -77,6 +77,7 @@
         <RootQuestFiles Include="..\quests\**\*.json" />
         <PatchNotesFile Include="..\patch-notes.md" />
         <BlackthornCommandCatalog Include=".\blackthorn\commands.json" />
+        <BlackthornCommandCatalog Include=".\blackthorn\lfg\lfg-keywords.json" />
         <DirectorFiles Include=".\blackthorn\director\**\*" />
         <NpcDirectorFiles Include="..\npc-director\**\*.npc.xml" />
         <NpcDirectorFiles Include="blackthorn\director\npc\**\*.npc.xml" />

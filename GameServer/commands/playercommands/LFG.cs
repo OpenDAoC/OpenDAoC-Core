@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
@@ -17,6 +17,7 @@ namespace DOL.GS.Commands
          "/lfg <message>",
          "/lfg mock <class> <level> - Admin: add a fake player to your group",
          "/lfg mock lfg <class> <level> - Admin: add a fake player to live LFG",
+         "/lfg mock request - Admin: have a random LFG mock ask to join your group",
          "/lfg mockgrp <id> <class> <level> [...] - Admin: create a standalone mock group",
          "/lfg mockclear - Admin: remove all LFG mock players, groups, and flags")]
     public class LFGCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -24,6 +25,25 @@ namespace DOL.GS.Commands
         private const string LFG_TIMEOUT_KEY = "lastLFGTick";
         private const string MockAccountPrefix = "__lfg_mock__";
         private const string MockFlagNote = "Admin LFG mock";
+        private const string MockJoinRequestMessage = "Mock request: I would like to join your group.";
+        private const int MockGuildChancePercent = 75;
+        private static readonly string[] MockGuildNames =
+        {
+            "Dawnbringers",
+            "The Iron Vigil",
+            "Ashen Company",
+            "Wardens of the Vale",
+            "Thornwatch",
+            "The Gilded Hound",
+            "Emberfall",
+            "Old Bones Brigade"
+        };
+        private static readonly string[] MockGroupPurposes =
+        {
+            "XP grind, need more damage - whisper for an invite",
+            "RvR roam in the frontiers, bring stealth detection",
+            "Dungeon crawl for drops, all levels welcome"
+        };
         private static readonly Dictionary<string, eCharacterClass> ClassAliases = BuildClassAliases();
         private static readonly Dictionary<int, Group> MockGroups = new();
 
@@ -70,6 +90,41 @@ namespace DOL.GS.Commands
             }
 
             Broadcast(client.Player, message);
+            ApplyKeywordActions(client.Player, message);
+        }
+
+        private static void ApplyKeywordActions(GamePlayer player, string message)
+        {
+            if (player is not BTPlayer btPlayer)
+                return;
+
+            string accountName = player.Client?.Account?.Name;
+            if (string.IsNullOrEmpty(accountName))
+                return;
+
+            Group group = player.Group;
+
+            if (group == null)
+            {
+                if (!LfgChatKeywords.MatchesLfg(message))
+                    return;
+
+                GroupWindowDto result = LiveGroupFinderService.Instance.FlagCurrentCharacter(accountName, btPlayer, message);
+
+                if (!result.success || result.currentPlayer?.isFlaggedLfg != true)
+                    return;
+
+                ChatUtil.SendSystemMessage(player, $"You are now flagged as looking for a group for the next {LiveGroupFinderService.FlagExpirationHours} hours, with the note: {result.currentPlayer.lfgNote}. Use /lfgflag off to clear it.");
+                return;
+            }
+
+            if (group.Leader != player || !LfgChatKeywords.MatchesLfm(message))
+                return;
+
+            GroupWindowDto purposeResult = LiveGroupFinderService.Instance.SetGroupPurpose(accountName, btPlayer, message);
+
+            if (purposeResult.success)
+                ChatUtil.SendSystemMessage(player, $"Your group's purpose is now: {purposeResult.group?.purpose}");
         }
 
         private static void Broadcast(GamePlayer player, string message)
@@ -122,6 +177,12 @@ namespace DOL.GS.Commands
             if (args.Length >= 3 && args[2].Equals("clear", StringComparison.OrdinalIgnoreCase))
             {
                 ClearMocks(client);
+                return;
+            }
+
+            if (args.Length >= 3 && args[2].Equals("request", StringComparison.OrdinalIgnoreCase))
+            {
+                HandleMockJoinRequestCommand(client);
                 return;
             }
 
@@ -234,7 +295,68 @@ namespace DOL.GS.Commands
 
             GroupMgr.AddGroup(group);
             MockGroups[groupId] = group;
+
+            string purpose = MockGroupPurposes[Util.Random(0, MockGroupPurposes.Length - 1)];
+            LiveGroupFinderService.Instance.SetGroupPurpose(group, purpose);
+
             SendMockMessage(client, $"Created mock group {groupId}: {string.Join(", ", fakePlayers.Select(player => $"{player.Level} {player.CharacterClass.Name}"))}.");
+            SendMockMessage(client, $"Mock group {groupId} purpose: {purpose}");
+        }
+
+        private static void HandleMockJoinRequestCommand(GameClient client)
+        {
+            if (!CanManageMocks(client))
+                return;
+
+            if (client.Player is not BTPlayer player)
+                return;
+
+            if (player.Group != null && player.Group.Leader != player)
+            {
+                SendMockMessage(client, "You must lead your group to receive join requests.");
+                return;
+            }
+
+            List<FakePlayer> candidates = GetFlaggedLfgMocks(player.Realm);
+
+            if (candidates.Count == 0)
+            {
+                SendMockMessage(client, "No LFG mock players are available. Create one with /lfg mock lfg <class> <level>.");
+                return;
+            }
+
+            FakePlayer requester = candidates[Util.Random(0, candidates.Count - 1)];
+            GroupJoinRequestResult result = LiveGroupFinderService.Instance.RequestToJoinGroup(
+                requester: requester,
+                leaderCharacterId: player.InternalID,
+                message: MockJoinRequestMessage);
+
+            SendMockMessage(client, result.success
+                ? $"{requester.Name} (level {requester.Level} {requester.CharacterClass.Name}) asked to join your group."
+                : $"Could not send the mock request: {result.error}");
+        }
+
+        // Only mocks already spawned into the world can be looked up by character id, so a mock
+        // still waiting to be added would have its request pruned before the leader sees it.
+        private static List<FakePlayer> GetFlaggedLfgMocks(eRealm realm)
+        {
+            List<FakePlayer> candidates = new();
+
+            foreach (FakePlayer fakePlayer in FakePlayerService.FakePlayers)
+            {
+                if (fakePlayer == null ||
+                    fakePlayer.Group != null ||
+                    fakePlayer.Realm != realm ||
+                    !IsLfgMockPlayer(fakePlayer) ||
+                    !LiveGroupFinderService.Instance.IsFlaggedAsLfg(fakePlayer.InternalID))
+                {
+                    continue;
+                }
+
+                candidates.Add(fakePlayer);
+            }
+
+            return candidates;
         }
 
         private static void HandleMockClearCommand(GameClient client)
@@ -330,6 +452,9 @@ namespace DOL.GS.Commands
             fakePlayer.CurrentRegionID = owner.CurrentRegionID;
             fakePlayer.Realm = owner.Realm;
             fakePlayer.Level = (byte)level;
+            fakePlayer.GuildName = Util.Chance(MockGuildChancePercent)
+                ? MockGuildNames[Util.Random(0, MockGuildNames.Length - 1)]
+                : null;
             fakePlayer.Health = fakePlayer.MaxHealth;
             fakePlayer.Mana = fakePlayer.MaxMana;
             fakePlayer.Endurance = fakePlayer.MaxEndurance;
@@ -349,6 +474,7 @@ namespace DOL.GS.Commands
                 Level = fakePlayer.Level,
                 ClassId = fakePlayer.CharacterClass.ID,
                 Realm = (int)requestor.Realm,
+                GuildName = fakePlayer.GuildName,
                 FlaggedByCharacterId = requestor.InternalID,
                 FlaggedAt = now,
                 ExpiresAt = now.AddHours(4),
