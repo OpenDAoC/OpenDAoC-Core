@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.ServerProperties;
 using DOL.Logging;
 
 namespace DOL.GS.AntiCheat
@@ -33,6 +34,12 @@ namespace DOL.GS.AntiCheat
 
         public static bool Init()
         {
+            if (!Properties.ACTION_TIMING_DETECTION_ENABLED)
+            {
+                Log.Info("ActionTimingPersistenceService disabled by server property");
+                return true;
+            }
+
             if (_flushTimer != null)
                 return true;
 
@@ -43,6 +50,9 @@ namespace DOL.GS.AntiCheat
 
         public static void Record(GameClient client, DateTime observedAtUtc, ActionTimingFeature feature)
         {
+            if (!Properties.ACTION_TIMING_DETECTION_ENABLED)
+                return;
+
             GamePlayer player = client?.Player;
             if (player == null)
                 return;
@@ -62,6 +72,9 @@ namespace DOL.GS.AntiCheat
             string reason,
             bool populationSample)
         {
+            if (!Properties.ACTION_TIMING_DETECTION_ENABLED)
+                return null;
+
             GamePlayer player = client?.Player;
             if (player == null)
                 return null;
@@ -89,7 +102,7 @@ namespace DOL.GS.AntiCheat
             DateTime observedAtUtc,
             ActionTimingFeature feature)
         {
-            if (string.IsNullOrWhiteSpace(captureId))
+            if (!Properties.ACTION_TIMING_DETECTION_ENABLED || string.IsNullOrWhiteSpace(captureId))
                 return;
 
             ActionTimingPair? pair = feature.Pair;

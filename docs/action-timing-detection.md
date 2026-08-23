@@ -4,6 +4,11 @@ The action-timing system is a shadow-mode anti-cheat signal for `UseSkill`,
 `UseSpell`, and `CommandHandler`. It ranks accounts for GM review. It never
 blocks an action or applies an automatic punishment.
 
+The `action_timing_detection_enabled` server property is the master tracking
+switch. Setting it to `false` prevents the persistence timer from starting and
+makes every packet hook return before collecting timestamps, client state, raw
+captures, logs, or database records.
+
 ## Meaning and model
 
 The patched 1.127 client appends ASCII `BT` and a little-endian unsigned

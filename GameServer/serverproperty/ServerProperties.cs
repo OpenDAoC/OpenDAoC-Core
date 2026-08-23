@@ -431,7 +431,7 @@ namespace DOL.GS.ServerProperties
 			"https://discord.com/api/webhooks/1533862633021640835/XWus94H02kyOjk0oWIONknZcujAwXCrrRTw1YkHgINx0XVT6fxRCa9y23bRI7Oe3kh0_")]
 		public static string ANTI_MACRO_DISCORD_WEBHOOK_URL;
 
-		[ServerProperty("blackthorn", "action_timing_detection_enabled", "Collect shadow-mode action coupling telemetry for GM review ranking. This never blocks actions or automatically punishes players.", true)]
+		[ServerProperty("blackthorn", "action_timing_detection_enabled", "Master switch for all action-timing tracking. When false, packet telemetry, raw captures, persistence, and timestamp logging are disabled. This system never blocks actions or automatically punishes players.", true)]
 		public static bool ACTION_TIMING_DETECTION_ENABLED;
 
 		[ServerProperty("blackthorn", "action_timing_timestamp_logging_enabled", "Temporarily log each action's client and server timestamp while validating telemetry.", false)]
