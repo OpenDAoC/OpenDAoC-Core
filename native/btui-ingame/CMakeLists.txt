@@ -66,6 +66,12 @@ if(BUILD_TESTING)
     target_include_directories(btui_keyboard_capture_policy_tests PRIVATE include)
     add_test(NAME btui_keyboard_capture_policy_tests
         COMMAND btui_keyboard_capture_policy_tests)
+
+    # Some Windows packaging jobs build the protocol test target explicitly
+    # instead of building ALL_BUILD, then run CTest over the configured test
+    # list. Keep that existing entry point responsible for every native unit
+    # test so a newly added test cannot be registered but left unbuilt.
+    add_dependencies(btui_protocol_tests btui_keyboard_capture_policy_tests)
 endif()
 
 if(WIN32 AND BTUI_BUILD_BRIDGE)
