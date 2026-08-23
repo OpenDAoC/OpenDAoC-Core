@@ -65,16 +65,19 @@ namespace DOL.Database
     [DataTable(TableName = "actiontimingcaptureevent")]
     public sealed class DbActionTimingCaptureEvent : DataObject
     {
+        public const long NoClientTimestamp = -1;
+        public const int NoGap = -1;
+
         [PrimaryKey(AutoIncrement = true)] [DataElement(IndexColumns = "CaptureID,Ordinal")] public long ID { get; set; }
         [DataElement(AllowDbNull = false, Index = true, Varchar = 40)] public string CaptureID { get; set; } = string.Empty;
         [DataElement(AllowDbNull = false)] public int Ordinal { get; set; }
         [DataElement(AllowDbNull = false)] public DateTime ObservedAt { get; set; }
         [DataElement(AllowDbNull = false)] public long ServerTimestampMs { get; set; }
-        [DataElement(AllowDbNull = true)] public long? ClientTimestampMs { get; set; }
+        [DataElement(AllowDbNull = false)] public long ClientTimestampMs { get; set; } = NoClientTimestamp;
         [DataElement(AllowDbNull = false)] public int PacketSequence { get; set; }
         [DataElement(AllowDbNull = false, Varchar = 96)] public string ActionKey { get; set; } = string.Empty;
         [DataElement(AllowDbNull = false, Varchar = 16)] public string Outcome { get; set; } = string.Empty;
-        [DataElement(AllowDbNull = true)] public int? GapMs { get; set; }
+        [DataElement(AllowDbNull = false)] public int GapMs { get; set; } = NoGap;
         [DataElement(AllowDbNull = false)] public bool UsedClientClock { get; set; }
         [DataElement(AllowDbNull = false)] public bool SequenceContinuous { get; set; }
     }
@@ -119,6 +122,8 @@ namespace DOL.Database
     [DataTable(TableName = "actiontimingcase")]
     public sealed class DbActionTimingCase : DataObject
     {
+        public static readonly DateTime NotClosed = DateTime.MinValue;
+
         [PrimaryKey(AutoIncrement = true)] [DataElement(IndexColumns = "AccountName,OpenedAt")] public long ID { get; set; }
         [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string AccountName { get; set; } = string.Empty;
         [DataElement(AllowDbNull = false, Index = true, Varchar = 40)] public string Status { get; set; } = "Unreviewed";
@@ -130,7 +135,7 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)] public double PopulationPercentile { get; set; }
         [DataElement(AllowDbNull = false, Varchar = 40)] public string ModelVersion { get; set; } = string.Empty;
         [DataElement(AllowDbNull = false, Varchar = 0)] public string EvidenceSnapshotJson { get; set; } = "{}";
-        [DataElement(AllowDbNull = true)] public DateTime? ClosedAt { get; set; }
+        [DataElement(AllowDbNull = false)] public DateTime ClosedAt { get; set; } = NotClosed;
     }
 
     [DataTable(TableName = "actiontimingreviewhistory")]

@@ -112,11 +112,11 @@ namespace DOL.GS.AntiCheat
                 Ordinal = ordinal,
                 ObservedAt = observedAtUtc,
                 ServerTimestampMs = feature.Sample.ServerTimestampMs,
-                ClientTimestampMs = feature.Sample.ClientTimestampMs,
+                ClientTimestampMs = feature.Sample.ClientTimestampMs.HasValue ? feature.Sample.ClientTimestampMs.Value : DbActionTimingCaptureEvent.NoClientTimestamp,
                 PacketSequence = feature.Sample.PacketSequence,
                 ActionKey = feature.Sample.Action.ToString(),
                 Outcome = feature.Sample.Outcome.ToString(),
-                GapMs = pair?.GapMs,
+                GapMs = pair.HasValue ? pair.Value.GapMs : DbActionTimingCaptureEvent.NoGap,
                 UsedClientClock = pair?.UsedClientClock ?? feature.Sample.ClientTimestampMs.HasValue,
                 SequenceContinuous = pair?.SequenceContinuous ?? false
             });
