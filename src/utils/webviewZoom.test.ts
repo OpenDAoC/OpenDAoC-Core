@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const invoke = vi.fn((command: string) =>
+const invoke = vi.fn((command: string, _args?: Record<string, unknown>) =>
   Promise.resolve(
     command === "get_windows_text_scale_factor" ? 1.42 : undefined,
   ),
 );
 
 vi.mock("../runtime", () => ({
-  invoke: (...args: unknown[]) => invoke(...args),
+  invoke: (command: string, args?: Record<string, unknown>) =>
+    args === undefined ? invoke(command) : invoke(command, args),
 }));
 
 vi.mock("../http/http", () => ({
