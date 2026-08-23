@@ -612,12 +612,22 @@ function restoreCompanionMouseInput(window: BrowserWindow): void {
   }
 
   explicitInputFocusWindows.delete(window.id);
-  // Electron's Windows focusable:false option is the stable creation-time
-  // implementation of WS_EX_NOACTIVATE. Keep hit-testing enabled separately:
-  // this lets buttons, drag handles and wheel controls receive mouse input
-  // without making the companion surface the foreground window.
-  window.setFocusable(process.platform !== "win32");
+  // A reused hidden BrowserWindow can keep Electron's focusable:false state
+  // after showInactive(). On Windows that state suppresses the next native
+  // mouse-down, even though Chromium still paints the page and may receive a
+  // mouse-up. Keep the BrowserWindow mouse-hit-testable and apply the
+  // no-activate policy to the HWND instead; this preserves DAoC foreground
+  // focus without losing complete click sequences after hide/show.
+  window.setFocusable(true);
   window.setIgnoreMouseEvents(false);
+  const hwnd = nativeWindowHandle(window);
+  if (hwnd !== null) {
+    // A prior set_mouse_enabled(false) may have left WS_EX_TRANSPARENT on the
+    // native window after a hide/show cycle. Clear that bit before restoring
+    // the no-activate bit so ordinary companion panels receive mouse input.
+    nativeWindowControl?.makeMouseInteractive(hwnd);
+    nativeWindowControl?.applyNoActivate(hwnd);
+  }
   mouseEnabled.set(window.webContents.id, true);
 }
 
@@ -625,6 +635,8 @@ function focusCompanionInput(window: BrowserWindow): void {
   explicitInputFocusWindows.add(window.id);
   window.setFocusable(true);
   window.setIgnoreMouseEvents(false);
+  const hwnd = nativeWindowHandle(window);
+  if (hwnd !== null) nativeWindowControl?.makeInteractive(hwnd);
   window.focus();
 }
 
