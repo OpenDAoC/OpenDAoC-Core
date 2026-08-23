@@ -35,8 +35,7 @@ const DEFAULT_CONFIG: Config = {
   loginOptions: { autoLogin: false },
   uiOptions: {
     disableMapPatching: false,
-    btuiPresentation: { mode: "inGame" },
-    btuiWindowMode: "companion",
+    btuiDisplayMode: { mode: "inGame" },
     linuxGameLaunchMode: "auto",
     linuxGameLaunchModeConfigured: true,
     linuxGameCustomCommand: "",
@@ -143,7 +142,9 @@ export function useLoginConfig() {
       ...config,
       uiOptions: {
         ...config.uiOptions,
-        btuiWindowMode: config.uiOptions?.btuiWindowMode ?? "companion",
+        btuiDisplayMode: config.uiOptions?.btuiDisplayMode ?? {
+          mode: "inGame",
+        },
         linuxGameLaunchMode: config.uiOptions?.linuxGameLaunchMode ?? "auto",
         linuxGameCustomCommand: config.uiOptions?.linuxGameCustomCommand ?? "",
         linuxWineExecutable: config.uiOptions?.linuxWineExecutable ?? "",
@@ -250,7 +251,7 @@ export function useLoginConfig() {
         loginOptions: { autoLogin: false },
         uiOptions: {
           disableMapPatching: false,
-          btuiWindowMode: "companion",
+          btuiDisplayMode: { mode: "inGame" },
           linuxGameLaunchMode: "auto",
           linuxGameLaunchModeConfigured: true,
           linuxGameCustomCommand: "",
@@ -291,10 +292,9 @@ export function useLoginConfig() {
     conf.uiOptions = {
       ...conf.uiOptions,
       disableMapPatching: conf.uiOptions?.disableMapPatching ?? false,
-      btuiPresentation: {
+      btuiDisplayMode: {
         mode: resolveBtuiPresentationMode(conf.uiOptions),
       },
-      btuiWindowMode: conf.uiOptions?.btuiWindowMode ?? "companion",
       linuxGameLaunchMode: migrateLinuxLaunchMode
         ? "auto"
         : (conf.uiOptions?.linuxGameLaunchMode ?? "auto"),
@@ -336,10 +336,9 @@ export function useLoginConfig() {
       conf.keyBindings = {};
       conf.uiOptions = {
         disableMapPatching: false,
-        btuiPresentation: {
+        btuiDisplayMode: {
           mode: resolveBtuiPresentationMode(conf.uiOptions),
         },
-        btuiWindowMode: "companion",
         linuxGameLaunchMode: "auto",
         linuxGameLaunchModeConfigured: true,
         linuxGameCustomCommand: "",

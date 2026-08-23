@@ -406,7 +406,7 @@ function InterfacePanel({ config, onConfigChange }: ConfigPanelProps) {
   const autoOpen = normalizeAutoOpenOverrides(
     config.uiOptions.btuiAutoOpenWindows,
   );
-  const presentation = config.uiOptions.btuiPresentation ?? {
+  const presentation = config.uiOptions.btuiDisplayMode ?? {
     mode: "inGame" as const,
   };
 
@@ -425,7 +425,7 @@ function InterfacePanel({ config, onConfigChange }: ConfigPanelProps) {
               { value: "companion", label: "Companion display" },
             ]}
             onChange={(value) =>
-              setUiOption("btuiPresentation", {
+              setUiOption("btuiDisplayMode", {
                 mode: value === "companion" ? "companion" : "inGame",
               })
             }

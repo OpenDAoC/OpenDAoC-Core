@@ -454,7 +454,7 @@ async function registerServiceCommands(): Promise<void> {
     (context.platform === "win32" || context.platform === "linux") &&
     process.env.BTUI_CEF_MODE !== "0";
   const initialConfig = await context.config.load();
-  setBtuiPresentation(initialConfig.uiOptions.btuiPresentation);
+  setBtuiPresentation(initialConfig.uiOptions.btuiDisplayMode);
   const cefActive = () =>
     cefAvailable && getBtuiPresentationMode() === "inGame";
   console.info(
@@ -853,11 +853,10 @@ async function registerServiceCommands(): Promise<void> {
         : {},
     );
     if (getGameActivity() !== "running") {
-      // Read the normalized config back. This preserves the legacy
-      // `btuiWindowMode` fallback when a renderer writes a config that does
-      // not yet contain `btuiPresentation`.
+      // Read the normalized config back, so a renderer that writes only the
+      // deprecated presentation keys still lands on the in-game default.
       const active = setBtuiPresentation(
-        activeConfig.uiOptions.btuiPresentation,
+        activeConfig.uiOptions.btuiDisplayMode,
       );
       if (active.mode === "inGame") hideCompanionWindows();
       sendRuntimeEvent("btui-presentation-active", active, "launcher");
@@ -1215,7 +1214,7 @@ async function registerServiceCommands(): Promise<void> {
         ? config.uiOptions.nameplateDistancePatch.monsterRange
         : undefined,
     };
-    setBtuiPresentation(config.uiOptions.btuiPresentation);
+    setBtuiPresentation(config.uiOptions.btuiDisplayMode);
     const useCefInGame = cefActive();
     if (useCefInGame) hideCompanionWindows();
     sendRuntimeEvent(
