@@ -3,10 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using DOL.Logging;
 using OpenDAoC.Pathing;
+using DOL.GS.Keeps;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
@@ -20,6 +23,9 @@ namespace DOL.GS
 
         private static readonly Dictionary<GameDoorBase, ulong[]> _doorPolyRefs = new();
         private static readonly Lock _doorPolyRefsLock = new();
+        private static readonly Dictionary<GameKeepComponent, ulong[]> _keepWallPolyRefs = new();
+        private static readonly Lock _keepWallPolyRefsLock = new();
+        private static readonly Dictionary<ushort, long> _navigationRevisions = new();
 
         // Fix me:
         // This thread static will contain DetourNavMeshQuery to disposed DetourNavMesh if UnloadZone is called.
@@ -27,10 +33,13 @@ namespace DOL.GS
         private static readonly ThreadLocal<Dictionary<ushort, DetourNavMeshQuery>> _navmeshQueries = new(() => []);
 
         private static readonly EDtPolyFlags[] _doorMask = [EDtPolyFlags.Door, 0];
+        private static readonly EDtPolyFlags[] _keepWallClaimFilter = [EDtPolyFlags.All ^ EDtPolyFlags.Disabled, 0];
         private static readonly Vector3 _defaultHalfExtents = RecastCoords.DefaultHalfExtents;
 
         public override bool Init()
         {
+            if (log.IsInfoEnabled)
+                log.Info($"Keep-wall pathfinding feature is {(Properties.ENABLE_KEEP_WALL_PATHFINDING ? "enabled" : "disabled")}");
             if (!DetourNavMesh.TryProbeNativeLibrary(out Exception error))
             {
                 if (log.IsErrorEnabled)
@@ -85,6 +94,7 @@ namespace DOL.GS
 
                 _navMeshes[zone.ID] = mesh;
                 _navMeshSourceBytes[zone.ID] = new FileInfo(path).Length;
+                _navigationRevisions[zone.ID] = 0;
             }
 
             zone.IsPathfindingEnabled = true;
@@ -100,6 +110,7 @@ namespace DOL.GS
                     return;
 
                 _navMeshSourceBytes.Remove(zone.ID);
+                _navigationRevisions.Remove(zone.ID);
             }
 
             zone.IsPathfindingEnabled = false;
@@ -116,9 +127,11 @@ namespace DOL.GS
 
                 _navMeshes.Clear();
                 _navMeshSourceBytes.Clear();
+                _navigationRevisions.Clear();
             }
 
             _doorPolyRefs.Clear();
+            _keepWallPolyRefs.Clear();
             _navmeshQueries.Value.Clear();
         }
 
@@ -219,6 +232,106 @@ namespace DOL.GS
             EDtStatus status = mesh.UpdateFlags(polyRefs, flagsToRemove, flagsToAdd);
 
             return status.Succeeded();
+        }
+
+        public override bool RegisterKeepWall(GameKeepComponent component)
+        {
+            const int MAX_WALL_POLYS = 128;
+
+            Zone zone = component.CurrentZone;
+            if (zone == null)
+                return false;
+
+            // The baked wall uses its authored damaged collision. Claim only the floor
+            // polygons in the central breach; the remaining authored wall stays solid.
+            bool runsNorthSouth = component.ComponentHeading % 2 != 0;
+            float xRange = runsNorthSouth ? 144f : 96f;
+            float yRange = runsNorthSouth ? 96f : 144f;
+            ulong[] polyRefs = GetNearestPolys(zone, new(component.X, component.Y, component.Z + 64),
+                _keepWallClaimFilter, xRange, yRange, 160f, MAX_WALL_POLYS);
+
+            if (polyRefs.Length == 0)
+                return false;
+
+            lock (_keepWallPolyRefsLock)
+            {
+                if (!_keepWallPolyRefs.TryAdd(component, polyRefs))
+                    return false;
+            }
+
+            if (log.IsDebugEnabled)
+                log.Debug($"Registered keep-wall breach polygons (KeepId: {component.Keep.KeepID}) " +
+                    $"(ComponentId: {component.ID}) (ZoneId: {zone.ID}) (Polygons: {polyRefs.Length}) " +
+                    $"(State: {(component.Health > 0 ? "intact" : "breached")})");
+
+            return UpdateKeepWallFlags(component);
+        }
+
+        public override bool UpdateKeepWallFlags(GameKeepComponent component)
+        {
+            Zone zone = component.CurrentZone;
+            if (zone == null)
+                return false;
+
+            ulong[] polyRefs;
+            lock (_keepWallPolyRefsLock)
+            {
+                if (!_keepWallPolyRefs.TryGetValue(component, out polyRefs))
+                    return false;
+            }
+
+            if (!TryGetMesh(zone, out DetourNavMesh mesh))
+                return false;
+
+            List<ulong> blocked = new(polyRefs.Length);
+            List<ulong> open = new(polyRefs.Length);
+
+            // Adjacent wall claim boxes can share floor polygons. Recompute each
+            // affected polygon from all owners instead of letting the last wall
+            // update win and accidentally open an intact neighbor (or vice versa).
+            lock (_keepWallPolyRefsLock)
+            {
+                foreach (ulong polyRef in polyRefs)
+                {
+                    bool hasIntactOwner = false;
+
+                    foreach ((GameKeepComponent owner, ulong[] ownerPolys) in _keepWallPolyRefs)
+                    {
+                        if (owner.CurrentZone?.ID == zone.ID && owner.Health > 0 && Array.IndexOf(ownerPolys, polyRef) >= 0)
+                        {
+                            hasIntactOwner = true;
+                            break;
+                        }
+                    }
+
+                    (hasIntactOwner ? blocked : open).Add(polyRef);
+                }
+            }
+
+            EDtStatus blockedStatus = blocked.Count == 0 ? EDtStatus.DT_SUCCESS :
+                mesh.UpdateFlags(CollectionsMarshal.AsSpan(blocked), 0, EDtPolyFlags.BlockingWall);
+            EDtStatus openStatus = open.Count == 0 ? EDtStatus.DT_SUCCESS :
+                mesh.UpdateFlags(CollectionsMarshal.AsSpan(open), EDtPolyFlags.BlockingWall, 0);
+
+            if (!blockedStatus.Succeeded() || !openStatus.Succeeded())
+                return false;
+
+            lock (_navMeshesLock)
+            {
+                _navigationRevisions.TryGetValue(zone.ID, out long revision);
+                _navigationRevisions[zone.ID] = revision + 1;
+            }
+
+            return true;
+        }
+
+        public override long GetNavigationRevision(Zone zone)
+        {
+            if (zone == null)
+                return 0;
+
+            lock (_navMeshesLock)
+                return _navigationRevisions.GetValueOrDefault(zone.ID);
         }
 
         private static bool TryGetMesh(Zone zone, out DetourNavMesh mesh)

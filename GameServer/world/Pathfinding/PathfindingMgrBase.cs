@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using OpenDAoC.Pathing;
+using DOL.GS.Keeps;
 
 namespace DOL.GS
 {
@@ -8,7 +9,7 @@ namespace DOL.GS
     {
         public PathfindingMgrBase()
         {
-            DefaultFilters = [EDtPolyFlags.All ^ EDtPolyFlags.Disabled, 0];
+            DefaultFilters = [EDtPolyFlags.All ^ EDtPolyFlags.Disabled, EDtPolyFlags.BlockingWall];
             BlockingDoorAvoidanceFilters = [DefaultFilters[0], EDtPolyFlags.BlockingDoor];
         }
 
@@ -28,6 +29,12 @@ namespace DOL.GS
         {
             return true;
         }
+
+        public virtual bool RegisterKeepWall(GameKeepComponent component) => true;
+
+        public virtual bool UpdateKeepWallFlags(GameKeepComponent component) => true;
+
+        public virtual long GetNavigationRevision(Zone zone) => 0;
 
         public virtual PathfindingResult GetPathStraight(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters, Span<WrappedPathfindingNode> nodes)
         {

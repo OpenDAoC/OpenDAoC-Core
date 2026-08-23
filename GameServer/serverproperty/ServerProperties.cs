@@ -1655,6 +1655,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("keeps", "load_keeps", "Load keeps", true)]
 		public static bool LOAD_KEEPS = true;
 
+		[ServerProperty("pathfinding", "enable_keep_wall_pathfinding", "Use baked breached keep geometry and block intact keep-wall breach polygons at runtime", false)]
+		public static bool ENABLE_KEEP_WALL_PATHFINDING;
+
 		/// <summary>
 		/// The level keeps start at when not claimed - please note only levels 4 and 5 are supported correctly at this time
 		/// </summary>

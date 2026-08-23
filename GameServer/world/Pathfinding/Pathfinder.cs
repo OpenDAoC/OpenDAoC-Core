@@ -30,6 +30,7 @@ namespace DOL.GS
 
         // Cross-zone bridging.
         private Zone _lastZone;
+        private long _lastNavigationRevision;
         private Vector3 _localTarget;
         private Vector3? _crossZoneEntryPoint;
 
@@ -58,6 +59,7 @@ namespace DOL.GS
             _replotDeferred = false;
             _offMeshCommitEnd = null;
             _lastZone = null;
+            _lastNavigationRevision = 0;
             _localTarget = Vector3.Zero;
             _crossZoneEntryPoint = null;
             PathfindingStatus = PathfindingStatus.NotSet;
@@ -245,6 +247,13 @@ namespace DOL.GS
 
         private void ReplotIfNeeded(Zone zone, Vector3 position, Vector3 target)
         {
+            long navigationRevision = PathfindingProvider.Instance.GetNavigationRevision(zone);
+
+            // Keep walls mutate polygon flags in the loaded mesh.
+            // An unchanged movement target must still replot when that topology changes.
+            if (zone == _lastZone && navigationRevision != _lastNavigationRevision)
+                ForceReplot = true;
+
             // Keep the latest order so we can replot toward it after an off-mesh link.
             _pendingTarget = target;
 
@@ -305,6 +314,7 @@ namespace DOL.GS
 
             PathfindingStatus status = CalculatePath(_activePath, zone, position, _localTarget, DefaultFilters);
             _lastZone = zone;
+            _lastNavigationRevision = navigationRevision;
             UpdatePathState(status, target);
         }
 

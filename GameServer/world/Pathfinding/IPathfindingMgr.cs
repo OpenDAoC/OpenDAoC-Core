@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using OpenDAoC.Pathing;
+using DOL.GS.Keeps;
 
 namespace DOL.GS
 {
@@ -10,6 +11,9 @@ namespace DOL.GS
         void Stop();
         bool RegisterDoor(GameDoorBase door);
         bool UpdateDoorFlags(GameDoorBase door);
+        bool RegisterKeepWall(GameKeepComponent component);
+        bool UpdateKeepWallFlags(GameKeepComponent component);
+        long GetNavigationRevision(Zone zone);
         PathfindingResult GetPathStraight(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters, Span<WrappedPathfindingNode> nodes);
         Vector3? GetMoveAlongSurface(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters);
         Vector3? GetRandomPoint(Zone zone, Vector3 position, float radius, EDtPolyFlags[] filters);

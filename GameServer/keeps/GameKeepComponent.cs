@@ -80,6 +80,37 @@ namespace DOL.GS.Keeps
 
 		public int Skin { get; set; }
 
+		public override int Health
+		{
+			get => base.Health;
+			set
+			{
+				bool wasBreached = base.Health <= 0;
+				base.Health = value;
+				if (wasBreached != (base.Health <= 0) && Properties.ENABLE_KEEP_WALL_PATHFINDING && IsPathingKeepWall)
+				{
+					bool updated = PathfindingProvider.Instance.UpdateKeepWallFlags(this);
+					if (log.IsInfoEnabled)
+						log.Info($"Keep-wall pathing state changed (KeepId: {Keep?.KeepID}) (ComponentId: {ID}) " +
+							$"(ZoneId: {CurrentZone?.ID}) (State: {(base.Health <= 0 ? "breached" : "intact")}) " +
+							$"(FlagsUpdated: {updated})");
+					ForceNearbyNpcReplots();
+				}
+			}
+		}
+
+		private bool IsPathingKeepWall => Skin is
+			(int)eComponentSkin.WallInclined or
+			(int)eComponentSkin.WallInclined2 or
+			(int)eComponentSkin.WallAngle2 or
+			(int)eComponentSkin.WallAngle or
+			(int)eComponentSkin.WallAngleInternal or
+			(int)eComponentSkin.WallHalfAngle or
+			(int)eComponentSkin.Wall or
+			(int)eComponentSkin.WallWithDoorLow or
+			(int)eComponentSkin.WallWithDoorHigh or
+			(int)eComponentSkin.WallInclinedLow;
+
 		public bool Climbing
 		{
 			get
@@ -210,6 +241,13 @@ namespace DOL.GS.Keeps
 			IsRaized = false;
 			LoadPositions();
 			AddToWorld();
+			if (Properties.ENABLE_KEEP_WALL_PATHFINDING && IsPathingKeepWall &&
+				!PathfindingProvider.Instance.RegisterKeepWall(this) && log.IsWarnEnabled)
+			{
+				log.Warn($"Keep-wall pathing registration found no breach polygons " +
+					$"(KeepId: {Keep.KeepID}) (ComponentId: {ID}) (ZoneId: {CurrentZone?.ID}) " +
+					$"(Loc: {X},{Y},{Z})");
+			}
 			FillPositions();
 			m_CreateInfo = component.CreateInfo;
 			StartHealthRegeneration();
@@ -227,6 +265,17 @@ namespace DOL.GS.Keeps
 			FakeTargetNPC.AddToWorld();*/
 
         }
+
+		private void ForceNearbyNpcReplots()
+		{
+			if (CurrentRegion == null)
+				return;
+
+			List<GameNPC> nearby = new();
+			CurrentRegion.GetInRadius(this, eGameObjectType.NPC, 2048, nearby);
+			foreach (GameNPC npc in nearby)
+				npc.movementComponent.ForcePathReplot();
+		}
 
 		public virtual void LoadPositions()
 		{
