@@ -354,7 +354,6 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 100vh;
   margin: 0;
 }
 body.is-web {
@@ -479,10 +478,17 @@ html,
 body,
 #root {
   width: 100%;
-  min-height: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
 }
 
 #root {
+  /* Use the live CSS viewport rather than the percentage height of the flex
+     body. Chromium's Windows text-scale compensation changes the viewport's
+     CSS dimensions while the native companion window stays the same DIP size;
+     100% would leave this root at the pre-zoom size and clip the BTUI frame. */
   width: 100vw;
   height: 100vh;
 }

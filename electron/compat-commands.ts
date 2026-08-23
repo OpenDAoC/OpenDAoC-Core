@@ -1,7 +1,6 @@
 import { app, BrowserWindow, Notification, screen } from "electron";
 import { lookup } from "node:dns/promises";
 import { rm } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { registerCommand } from "./command-registry.js";
 import { getGameActivity } from "./game-activity.js";
@@ -26,6 +25,7 @@ import {
   preferredCompanionWorkArea,
   registerCompanionWindow,
 } from "./btui-presentation.js";
+import { getWindowsTextScaleFactor } from "./windows-text-scale.js";
 
 type Args = Record<string, unknown>;
 
@@ -356,17 +356,11 @@ const recoveringCompanionFocusWindows = new Set<number>();
 const floatingUiReadyWindows = new Set<number>();
 const pendingFloatingUiEvents: unknown[] = [];
 const MAX_PENDING_FLOATING_UI_EVENTS = 1000;
-// These two surfaces resize themselves to the live icon grid. Their renderer
-// dimensions are CSS/DIP content sizes, so let Electron perform the final
-// resize conversion instead of sending those values directly to Win32. The
-// normal companion input and z-order policy still applies to the windows.
-const electronSizedCompanionLabels = new Set([
-  "positiveeffects",
-  "negativeeffects",
-]);
 let companionWindowTransition: Promise<void> = Promise.resolve();
 interface CompanionStartupState {
   nativeReady: boolean;
+  rendererReady: boolean;
+  fallbackTimer?: NodeJS.Timeout;
 }
 
 const companionStartupStates = new Map<number, CompanionStartupState>();
@@ -480,15 +474,6 @@ function startTrackedWindowDrag(window: BrowserWindow): boolean {
   const cursor = screen.getCursorScreenPoint();
   const [windowX, windowY] = window.getPosition();
   const [windowWidth, windowHeight] = window.getSize();
-  const hwnd = nativeWindowHandle(window);
-  // The effect panels are laid out and resized by Electron in CSS/DIP
-  // coordinates. BrowserWindow.setPosition keeps that same coordinate space;
-  // feeding those values directly to Win32 SetWindowPos makes a panel jump on
-  // a monitor whose DPI is not 100%, which is especially visible on the small
-  // debuff surface.
-  const useElectronPosition = electronSizedCompanionLabels.has(
-    getWindowLabel(window),
-  );
   const offsetX = cursor.x - windowX;
   const offsetY = cursor.y - windowY;
   const onClosed = () => finishTrackedWindowDrag(windowId, false);
@@ -501,12 +486,15 @@ function startTrackedWindowDrag(window: BrowserWindow): boolean {
       const nextCursor = screen.getCursorScreenPoint();
       const nextX = nextCursor.x - offsetX;
       const nextY = nextCursor.y - offsetY;
-      if (hwnd !== null && !useElectronPosition)
-        // BrowserWindow.setPosition can activate a focused frameless window
-        // even when the HWND carries WS_EX_NOACTIVATE. SetWindowPos with
-        // SWP_NOACTIVATE keeps the drag entirely in the companion focus lane.
-        control.resize(hwnd, nextX, nextY, windowWidth, windowHeight);
-      else window.setPosition(nextX, nextY, false);
+      // Electron's screen and BrowserWindow APIs use logical/DIP coordinates.
+      // Keep the drag in that same space; sending these values to raw Win32
+      // SetWindowPos would interpret them as physical pixels on a scaled
+      // monitor and make the window jump or resize incorrectly.
+      setWindowBoundsProgrammatically(
+        window,
+        { x: nextX, y: nextY, width: windowWidth, height: windowHeight },
+        false,
+      );
     } catch (error) {
       finishTrackedWindowDrag(window.id, false);
       console.warn("[BTUI] Window drag ended unexpectedly", error);
@@ -772,7 +760,8 @@ export function destroyCompanionWindow(window: BrowserWindow): void {
 
 /**
  * Resize or move a Windows companion surface without entering the foreground.
- * Returns true when the native no-activate path handled the request.
+ * Keep the operation in Electron's logical/DIP coordinate space so Electron
+ * can perform the correct per-monitor DPI conversion before reaching Win32.
  */
 export function setCompanionWindowGeometry(
   window: BrowserWindow,
@@ -786,28 +775,18 @@ export function setCompanionWindowGeometry(
   )
     return false;
 
-  if (electronSizedCompanionLabels.has(getWindowLabel(window))) return false;
-
-  const hwnd = nativeWindowHandle(window);
-  if (hwnd === null) return false;
-  const requestedWidth = Math.max(1, Math.round(bounds.width));
-  const requestedHeight = Math.max(1, Math.round(bounds.height));
-  const [currentWidth, currentHeight] = window.getSize();
-  const restoreFixedSize =
-    !window.isResizable() &&
-    (currentWidth !== requestedWidth || currentHeight !== requestedHeight);
-  if (restoreFixedSize) window.setResizable(true);
-  try {
-    nativeWindowControl.resize(
-      hwnd,
-      Math.round(bounds.x),
-      Math.round(bounds.y),
-      requestedWidth,
-      requestedHeight,
-    );
-  } finally {
-    if (restoreFixedSize && !window.isDestroyed()) window.setResizable(false);
-  }
+  // BrowserWindow bounds are logical/DIP coordinates. Electron performs the
+  // required per-monitor DPI conversion when it reaches Win32. Calling the
+  // native SetWindowPos helper here would pass those logical values as
+  // physical pixels, shrinking a 900px BTUI surface to 600px on a 150% DPI
+  // display and clipping its renderer after a restart.
+  const requested = {
+    x: Math.round(bounds.x),
+    y: Math.round(bounds.y),
+    width: Math.max(1, Math.round(bounds.width)),
+    height: Math.max(1, Math.round(bounds.height)),
+  };
+  setWindowBoundsProgrammatically(window, requested, false);
   return true;
 }
 
@@ -1076,10 +1055,10 @@ function notifyCompanionWindowShown(window: BrowserWindow): void {
 }
 
 /**
- * Reveal a newly-created companion surface as soon as Electron's
- * ready-to-show event fires. The native window is created at the descriptor's
- * final dimensions, so waiting for a second renderer handshake only adds
- * latency and creates a deadlock risk when a renderer fails to announce it.
+ * Reveal a newly-created companion surface after both Electron and the
+ * renderer agree that its first logical size is ready. The renderer owns the
+ * final BTUI dimensions; waiting for that one acknowledgement prevents a
+ * stale persisted/native frame from being exposed during launcher startup.
  * Companion mode does not wait for a desktop foreground probe.
  */
 async function showCompanionWindowWhenReady(
@@ -1093,6 +1072,7 @@ async function showCompanionWindowWhenReady(
   if (
     !state ||
     !state.nativeReady ||
+    !state.rendererReady ||
     window.isDestroyed() ||
     window.isVisible()
   )
@@ -1116,6 +1096,7 @@ async function showCompanionWindowWhenReady(
     );
     return;
   }
+  if (state.fallbackTimer) clearTimeout(state.fallbackTimer);
   companionStartupStates.delete(windowId);
   if (!window.isDestroyed() && window.isVisible())
     notifyCompanionWindowShown(window);
@@ -1124,10 +1105,10 @@ async function showCompanionWindowWhenReady(
 async function markCompanionRendererReady(
   window: BrowserWindow,
 ): Promise<void> {
-  // Kept for older renderer bundles. New companion windows reveal from
-  // Electron's ready-to-show event and do not depend on this acknowledgement.
-  if (companionStartupStates.has(window.id))
-    await showCompanionWindowWhenReady(window);
+  const state = companionStartupStates.get(window.id);
+  if (!state) return;
+  state.rendererReady = true;
+  await showCompanionWindowWhenReady(window);
 }
 
 function flushPendingFloatingUiEvents(window: BrowserWindow): void {
@@ -1277,11 +1258,13 @@ async function openWebview(args: Args): Promise<void> {
   }
   const startupState: CompanionStartupState = {
     nativeReady: false,
+    rendererReady: false,
   };
   companionStartupStates.set(window.id, startupState);
   const windowId = window.id;
   window.once("closed", () => {
     // The `closed` event runs after destruction, so do not read window.id.
+    if (startupState.fallbackTimer) clearTimeout(startupState.fallbackTimer);
     companionStartupStates.delete(windowId);
   });
   if (!descriptor.clickThrough) installCompanionInputBlurHandler(window);
@@ -1304,6 +1287,17 @@ async function openWebview(args: Args): Promise<void> {
   window.once("ready-to-show", () => {
     startupState.nativeReady = true;
     void showCompanionWindowWhenReady(window);
+
+    // A broken/old renderer must not leave a window permanently invisible.
+    // The normal path is the renderer acknowledgement after its first
+    // logical setSize; this only preserves the previous reveal behavior when
+    // that acknowledgement cannot arrive.
+    startupState.fallbackTimer = setTimeout(() => {
+      if (!companionStartupStates.has(windowId)) return;
+      startupState.rendererReady = true;
+      void showCompanionWindowWhenReady(window);
+    }, 2_000);
+    startupState.fallbackTimer.unref();
   });
   window.webContents.once("did-finish-load", () =>
     sendWindowData(window, descriptor, requestedName, extra),
@@ -1720,24 +1714,9 @@ export function registerCompatibilityCommands(): void {
     );
     return true;
   });
-  registerCommand("get_windows_text_scale_factor", (_args, context) => {
-    if (process.platform !== "win32") return 1;
-    const result = spawnSync(
-      "reg.exe",
-      [
-        "query",
-        "HKCU\\Control Panel\\Desktop\\WindowMetrics",
-        "/v",
-        "AppliedDPI",
-      ],
-      { encoding: "utf8", windowsHide: true },
-    );
-    const match = /AppliedDPI\s+REG_DWORD\s+0x([0-9a-f]+)/i.exec(result.stdout);
-    return match
-      ? Number.parseInt(match[1], 16) / 96
-      : screen.getDisplayMatching(senderWindow(context.senderId).getBounds())
-          .scaleFactor;
-  });
+  registerCommand("get_windows_text_scale_factor", () =>
+    getWindowsTextScaleFactor(),
+  );
   const unsupported = (name: string, reason: string) =>
     registerCommand(name, () => {
       throw new Error(

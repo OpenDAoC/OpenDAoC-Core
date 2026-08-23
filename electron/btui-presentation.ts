@@ -190,12 +190,18 @@ export async function companionInitialBounds(
     : screen.getPrimaryDisplay();
   const resolvedProfile = lastProfile;
   if (resolvedProfile) {
+    // The renderer owns the logical content size. Width/height in older state
+    // files were written while companion geometry still went through raw
+    // Win32 coordinates, and can therefore be physical pixels (or a stale
+    // user-resized frame) rather than the current BTUI layout. Keep the
+    // player's saved position, but let the current descriptor/layout provide
+    // the dimensions that will be reconciled before the window is shown.
     return clampToWorkArea(
       {
         x: display.workArea.x + resolvedProfile.x,
         y: display.workArea.y + resolvedProfile.y,
-        width: resolvedProfile.width,
-        height: resolvedProfile.height,
+        width,
+        height,
       },
       display.workArea,
     );

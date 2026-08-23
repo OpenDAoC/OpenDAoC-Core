@@ -19,7 +19,7 @@ function ensureTextScaleLockStyle() {
       -webkit-text-size-adjust: none !important;
     }
   `;
-  document.head.appendChild(style);
+  document.head?.appendChild(style);
 }
 
 async function getWindowsTextScaleFactor() {
@@ -29,7 +29,7 @@ async function getWindowsTextScaleFactor() {
 
   try {
     const factor = await invoke<number>("get_windows_text_scale_factor");
-    return Number.isFinite(factor) && factor > 0 ? factor : 1;
+    return Number.isFinite(factor) && factor >= 1 ? factor : 1;
   } catch (error) {
     console.warn("[TextScaleLock] Failed to read Windows text scale", error);
     return 1;
@@ -43,8 +43,7 @@ async function ensureWebviewZoomLock() {
 
   try {
     const textScaleFactor = await getWindowsTextScaleFactor();
-    const effectiveZoom = 1 / textScaleFactor;
-    await getCurrentWebview().setZoom(effectiveZoom);
+    await getCurrentWebview().setZoom(1 / textScaleFactor);
   } catch (error) {
     console.warn("[TextScaleLock] Failed to lock webview zoom", error);
   }
@@ -73,11 +72,13 @@ export function lockLauncherTextScaling() {
     void ensureWebviewZoomLock();
   };
 
-  if (document.readyState === "loading") {
+  // Apply the CSS lock immediately. React mounts directly after this call in
+  // main.tsx, and waiting for DOMContentLoaded lets the first layout observe
+  // the host's Windows text scale. Keep the DOMContentLoaded pass as a
+  // fallback for documents whose <head> is not available yet.
+  reapply();
+  if (document.readyState === "loading")
     document.addEventListener("DOMContentLoaded", reapply, { once: true });
-  } else {
-    reapply();
-  }
 
   window.addEventListener("focus", reapply);
   window.addEventListener("pageshow", reapply);

@@ -601,11 +601,63 @@ export default function BTUIWindow({
     isUniformDeltaResize && height != null
       ? height + windowResizeDelta
       : height;
+
+  // Chromium's page zoom changes the CSS viewport while the native companion
+  // surface remains the same logical/DIP size. Keep the outer wrapper tied to
+  // that live viewport and apply the matching ratio to the fixed BTUI design
+  // surface, so a Windows accessibility text scale cannot clip the frame.
+  const [companionViewportScale, setCompanionViewportScale] = useState(1);
+  useEffect(() => {
+    if (
+      !isElectronCompanionWindow ||
+      logicalWidth == null ||
+      logicalHeight == null
+    ) {
+      return;
+    }
+
+    const syncCompanionViewportScale = () => {
+      const expectedWidth = Math.max(
+        1,
+        Math.floor(logicalWidth * (isUniformDeltaResize ? 1 : windowScale)),
+      );
+      const expectedHeight = Math.max(
+        1,
+        Math.floor(logicalHeight * (isUniformDeltaResize ? 1 : windowScale)),
+      );
+      const widthRatio = window.innerWidth / expectedWidth;
+      const heightRatio = window.innerHeight / expectedHeight;
+      const nextRatio = Math.max(
+        0.5,
+        Math.min(2.5, Math.min(widthRatio, heightRatio)),
+      );
+      setCompanionViewportScale((current) =>
+        Math.abs(current - nextRatio) < 0.0001 ? current : nextRatio,
+      );
+    };
+
+    syncCompanionViewportScale();
+    window.addEventListener("resize", syncCompanionViewportScale);
+    window.addEventListener("pageshow", syncCompanionViewportScale);
+    return () => {
+      window.removeEventListener("resize", syncCompanionViewportScale);
+      window.removeEventListener("pageshow", syncCompanionViewportScale);
+    };
+  }, [
+    isElectronCompanionWindow,
+    isUniformDeltaResize,
+    logicalHeight,
+    logicalWidth,
+    windowScale,
+  ]);
+
+  const renderedWindowScale = isUniformDeltaResize
+    ? 1
+    : windowScale * (isElectronCompanionWindow ? companionViewportScale : 1);
   // The drag/close hit areas live inside the scaled <main>, but the resize
   // handle sits on the unscaled outer container, so it has to apply the scale
   // itself to stay the same on-screen size as them.
-  const resizeHandleSize =
-    CORNER_HIT_AREA_SIZE * (isUniformDeltaResize ? 1 : windowScale);
+  const resizeHandleSize = CORNER_HIT_AREA_SIZE * renderedWindowScale;
 
   // Declared ahead of the resize effect so the corner is already published when
   // a window that mounts with a saved anchor sends its first size: the bridge
@@ -912,7 +964,11 @@ export default function BTUIWindow({
           }
           // Mark content as visible (removes opacity-0 placeholder class).
           setInitialised(true);
-          if (!initialised && isCompanionWindow && !isElectronCompanionWindow) {
+          if (!initialised && isCompanionWindow) {
+            // Electron keeps newly-created companion windows hidden until the
+            // renderer has applied this first logical/DIP size. Revealing on
+            // ready-to-show alone races this effect and exposes the stale
+            // persisted/native frame on a launcher restart.
             void invoke("companion_window_ready").catch((error) =>
               console.warn(
                 "[BTUIWindow] failed to announce companion readiness",
@@ -1494,7 +1550,7 @@ export default function BTUIWindow({
   // look less direct in CEF OSR. Keep the transform only when it changes the
   // visual size; the native surface already has the exact size at 100%.
   const hasScaleTransform =
-    !isUniformDeltaResize && Math.abs(windowScale - 1) > 0.0001;
+    !isUniformDeltaResize && Math.abs(renderedWindowScale - 1) > 0.0001;
   const layoutContextValue = useMemo<BTUIWindowLayoutContextValue>(
     () => ({
       baseHeight: height,
@@ -1522,11 +1578,24 @@ export default function BTUIWindow({
     <div
       ref={containerRef}
       className={
-        isElectronCompanionWindow ? "btui-electron-companion" : undefined
+        isElectronCompanionWindow
+          ? "btui-window-root btui-electron-companion"
+          : "btui-window-root"
       }
       style={{
-        width: scaledWidth ? `${scaledWidth}px` : undefined,
-        height: scaledHeight ? `${scaledHeight}px` : undefined,
+        width: isElectronCompanionWindow
+          ? "100vw"
+          : scaledWidth
+            ? `${scaledWidth}px`
+            : undefined,
+        height: isElectronCompanionWindow
+          ? "100vh"
+          : scaledHeight
+            ? `${scaledHeight}px`
+            : undefined,
+        boxSizing: "border-box",
+        minWidth: 0,
+        minHeight: 0,
         position: "relative",
         overflow: "hidden", // Prevent scrollbars from appearing due to transform
       }}
@@ -1547,7 +1616,12 @@ export default function BTUIWindow({
           ...style,
           width: logicalWidth ? `${logicalWidth}px` : "100%",
           height: logicalHeight ? `${logicalHeight}px` : "100%",
-          transform: hasScaleTransform ? `scale(${windowScale})` : undefined,
+          boxSizing: "border-box",
+          minWidth: 0,
+          minHeight: 0,
+          transform: hasScaleTransform
+            ? `scale(${renderedWindowScale})`
+            : undefined,
           transformOrigin: hasScaleTransform ? "top left" : undefined,
           willChange: isResizing && hasScaleTransform ? "transform" : undefined,
           opacity: cssOpacity,

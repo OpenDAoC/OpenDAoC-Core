@@ -295,6 +295,17 @@
   opacity: 1;
 }
 
+/* Every BTUI native surface is a fixed logical/DIP viewport.  Keep its box
+   model explicit so borders, padding, and scaled children cannot silently
+   increase the painted surface beyond the native window bounds.  The
+   individual window layouts still own their overflow policy. */
+.btui-window-root,
+.btui-window-surface {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+}
+
 #root {
   text-align: center;
 }

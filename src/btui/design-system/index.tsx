@@ -85,12 +85,13 @@ export function BTUIScreenShell({
     <div
       {...props}
       className={cx(
-        "ysabeau relative h-full w-full select-none overflow-hidden text-white",
+        "ysabeau relative box-border h-full min-h-0 min-w-0 w-full select-none overflow-hidden text-white",
         className,
       )}
       style={{
         width: width ? `${width}px` : undefined,
         height: height ? `${height}px` : undefined,
+        boxSizing: "border-box",
         ...style,
       }}
     >
@@ -108,7 +109,7 @@ export function BTUIScreenShell({
       )}
       <div
         className={cx(
-          "relative h-full w-full overflow-hidden",
+          "relative box-border h-full min-h-0 min-w-0 w-full overflow-hidden",
           BT_WINDOW_INSET_CLASS[inset],
           contentClassName,
         )}

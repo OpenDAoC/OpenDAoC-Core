@@ -1,6 +1,7 @@
 import { BrowserWindow, type BrowserWindowConstructorOptions } from "electron";
 import path from "node:path";
 import { IPC, type WindowEventName } from "./contracts.js";
+import { getWindowsTextZoomFactor } from "./windows-text-scale.js";
 
 const moduleDir = __dirname;
 const preload = path.join(moduleDir, "preload.cjs");
@@ -198,6 +199,13 @@ export function createLauncherWindow(
   const window = new BrowserWindow(browserOptions);
   windows.set(options.label, window);
   hardenWindow(window);
+  // Set the page zoom before the first navigation. The renderer also
+  // reasserts this after startup, but waiting for that IPC round-trip lets
+  // Chromium lay out the first BTUI frame using a stale Windows text/DPI
+  // scale. The native companion bounds are already final at this point, so
+  // that first layout can be clipped after a launcher restart even though a
+  // live focus/visibility pass later appears to repair it.
+  setLockedZoomFactor(window, getWindowsTextZoomFactor());
   wireWindowEvents(window);
   window.once("closed", () => {
     // A companion window may be replaced before Electron emits `closed`.
