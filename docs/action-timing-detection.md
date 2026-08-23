@@ -5,7 +5,7 @@ The action-timing system is a shadow-mode anti-cheat signal for `UseSkill`,
 blocks an action or applies an automatic punishment.
 
 The `action_timing_detection_enabled` server property is the master tracking
-switch. Setting it to `false` prevents the persistence timer from starting and
+switch and defaults to `false`. Setting it to `false` prevents the persistence timer from starting and
 makes every packet hook return before collecting timestamps, client state, raw
 captures, logs, or database records.
 
