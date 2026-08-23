@@ -97,7 +97,8 @@ namespace DOL.GS
             string sealId,
             eRealm playerRealm)
         {
-            int merchantLevel = merchantItem.Level;
+            int tierMaximumLevel = GetMaximumLevel(sealId);
+            int merchantLevel = tierMaximumLevel > 0 ? tierMaximumLevel : merchantItem.Level;
             int minimumLevel = GetStartingLevelFloor(sealId);
             DarknessFallsMerchantDrop drop = new(merchantItem, merchantLevel, sealId)
             {
@@ -115,6 +116,14 @@ namespace DOL.GS
             "EmeraldSeal" => 20,
             "SapphireSeal" => 30,
             "DiamondSeal" => 40,
+            _ => 0
+        };
+
+        public static int GetMaximumLevel(string sealId) => sealId switch
+        {
+            "EmeraldSeal" => 36,
+            "SapphireSeal" => 44,
+            "DiamondSeal" => 49,
             _ => 0
         };
 

@@ -179,8 +179,8 @@ public sealed class DarknessFallsMerchantDropTests
 
     [Theory]
     [InlineData(20, 37, 20)]
-    [InlineData(50, 37, 37)]
-    public void CreateDrop_StartsAtPlayerLevelWithoutExceedingMerchantCap(int playerLevel, int merchantLevel, int expected)
+    [InlineData(50, 37, 36)]
+    public void CreateDrop_StartsAtPlayerLevelWithoutExceedingTierCap(int playerLevel, int merchantLevel, int expected)
     {
         DbItemTemplate merchantItem = ChainSword();
         merchantItem.Level = merchantLevel;
@@ -189,7 +189,7 @@ public sealed class DarknessFallsMerchantDropTests
 
         Assert.IsAssignableFrom<DbItemUnique>(drop);
         Assert.Equal(expected, drop.Level);
-        Assert.Equal(merchantLevel, drop.MerchantLevel);
+        Assert.Equal(36, drop.MerchantLevel);
         Assert.Equal("Recovered " + merchantItem.Name, drop.Name);
     }
 
@@ -222,14 +222,14 @@ public sealed class DarknessFallsMerchantDropTests
     }
 
     [Theory]
-    [InlineData("EmeraldSeal", 10, 37, 20)]
-    [InlineData("EmeraldSeal", 25, 37, 25)]
-    [InlineData("SapphireSeal", 20, 37, 30)]
-    [InlineData("SapphireSeal", 35, 37, 35)]
-    [InlineData("DiamondSeal", 20, 45, 40)]
-    [InlineData("DiamondSeal", 50, 45, 45)]
+    [InlineData("EmeraldSeal", 10, 50, 20, 36)]
+    [InlineData("EmeraldSeal", 50, 25, 36, 36)]
+    [InlineData("SapphireSeal", 20, 50, 30, 44)]
+    [InlineData("SapphireSeal", 50, 35, 44, 44)]
+    [InlineData("DiamondSeal", 20, 50, 40, 49)]
+    [InlineData("DiamondSeal", 50, 45, 49, 49)]
     public void CreateDrop_AppliesSealTierStartingFloorWithoutExceedingCap(
-        string sealId, int playerLevel, int merchantLevel, int expectedLevel)
+        string sealId, int playerLevel, int merchantLevel, int expectedLevel, int expectedCap)
     {
         DbItemTemplate merchantItem = ChainSword();
         merchantItem.Level = merchantLevel;
@@ -237,8 +237,18 @@ public sealed class DarknessFallsMerchantDropTests
         DarknessFallsMerchantDrop drop = DarknessFallsMerchantDropService.CreateDrop(merchantItem, playerLevel, sealId, eRealm.Midgard);
 
         Assert.Equal(expectedLevel, drop.Level);
+        Assert.Equal(expectedCap, drop.MerchantLevel);
         Assert.Equal(sealId, drop.SealId);
         Assert.Equal(merchantItem.Id_nb, drop.SourceItemId);
+    }
+
+    [Theory]
+    [InlineData("EmeraldSeal", 36)]
+    [InlineData("SapphireSeal", 44)]
+    [InlineData("DiamondSeal", 49)]
+    public void SealTierDefinesRecoveredItemMaximumLevel(string sealId, int expectedMaximum)
+    {
+        Assert.Equal(expectedMaximum, DarknessFallsMerchantDropService.GetMaximumLevel(sealId));
     }
 
     [Fact]
