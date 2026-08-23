@@ -60,6 +60,12 @@ if(BUILD_TESTING)
     add_executable(btui_protocol_tests tests/protocol_tests.cpp)
     target_link_libraries(btui_protocol_tests PRIVATE btui_shared_surface)
     add_test(NAME btui_protocol_tests COMMAND btui_protocol_tests)
+
+    add_executable(btui_keyboard_capture_policy_tests
+        tests/keyboard_capture_policy_tests.cpp)
+    target_include_directories(btui_keyboard_capture_policy_tests PRIVATE include)
+    add_test(NAME btui_keyboard_capture_policy_tests
+        COMMAND btui_keyboard_capture_policy_tests)
 endif()
 
 if(WIN32 AND BTUI_BUILD_BRIDGE)

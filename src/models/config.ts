@@ -45,20 +45,16 @@ export type BtuiMenuOrientation = "horizontal" | "vertical";
 export type BtuiPresentationMode = "inGame" | "companion";
 
 /**
- * Resolve the presentation mode while reading configs written by older
- * launcher builds. Those builds persisted `btuiWindowMode` but did not always
- * write the newer `btuiPresentation` object. An absent/invalid new value must
- * therefore fall back to the legacy mode instead of silently becoming
- * in-game.
+ * Resolve the presentation mode. Only `btuiDisplayMode` counts: the older
+ * `btuiPresentation` and `btuiWindowMode` keys are deprecated and ignored,
+ * because a first run used to write `btuiWindowMode: "companion"` and so put
+ * accounts into companion mode nobody asked for. Anything else is in-game.
  */
 export function resolveBtuiPresentationMode(options?: {
-  btuiPresentation?: { mode?: unknown } | null;
-  btuiWindowMode?: unknown;
+  btuiDisplayMode?: { mode?: unknown } | null;
 }): BtuiPresentationMode {
-  const explicitMode = options?.btuiPresentation?.mode;
-  if (explicitMode === "companion" || explicitMode === "inGame")
-    return explicitMode;
-  return options?.btuiWindowMode === "companion" ? "companion" : "inGame";
+  const explicitMode = options?.btuiDisplayMode?.mode;
+  return explicitMode === "companion" ? "companion" : "inGame";
 }
 
 /** A monitor identity that can survive ordinary Windows display reordering.
@@ -239,8 +235,11 @@ export interface UiOptions extends BtuiRendererOptions {
   disableMapPatching?: boolean;
   /** Whether BTUI is composited into DAoC or shown as desktop companion
    * windows, plus the monitor those companion windows belong to. */
+  btuiDisplayMode?: BtuiPresentationOptions;
+  /** @deprecated Replaced by `btuiDisplayMode`; read by nothing, dropped on save. */
   btuiPresentation?: BtuiPresentationOptions;
-  btuiWindowMode: "companion" | "x11Overlay";
+  /** @deprecated Replaced by `btuiDisplayMode`; read by nothing, dropped on save. */
+  btuiWindowMode?: "companion" | "x11Overlay";
   linuxGameLaunchMode: "manual" | "auto";
   linuxGameLaunchModeConfigured?: boolean;
   linuxGameCustomCommand: string;

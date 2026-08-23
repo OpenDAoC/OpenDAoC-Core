@@ -29,8 +29,7 @@ export class WebSocketService {
     },
     uiOptions: {
       disableMapPatching: false,
-      btuiPresentation: { mode: "inGame" },
-      btuiWindowMode: "companion",
+      btuiDisplayMode: { mode: "inGame" },
       linuxGameLaunchMode: "manual",
       linuxGameCustomCommand: "",
       floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,

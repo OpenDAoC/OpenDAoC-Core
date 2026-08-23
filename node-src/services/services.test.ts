@@ -477,28 +477,41 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
   assert.equal(config.uiOptions.clipboardPasteEnabled, true);
   assert.equal(config.uiOptions.linuxGameLaunchMode, "auto");
   assert.equal(config.uiOptions.linuxGameLaunchModeConfigured, false);
-  assert.deepEqual(config.uiOptions.btuiPresentation, { mode: "inGame" });
+  assert.deepEqual(config.uiOptions.btuiDisplayMode, { mode: "inGame" });
   assert.deepEqual(config.keyBindings, { good: "F1" });
   await store.save(config);
   assert.equal((await store.load()).gamePath, "C:/DAoC/game1127.dll");
   assert.match(await readFile(store.file, "utf8"), /"gamePath"/);
 });
 
-test("config normalization migrates the legacy companion mode when the new mode is absent", () => {
-  const config = normalizeLauncherConfig({
-    uiOptions: { btuiWindowMode: "companion" },
-  });
-  assert.deepEqual(config.uiOptions.btuiPresentation, { mode: "companion" });
-});
-
-test("an explicit presentation mode takes precedence over the legacy mode", () => {
+test("the deprecated companion settings fall back to in-game and are dropped", () => {
   const config = normalizeLauncherConfig({
     uiOptions: {
       btuiWindowMode: "companion",
-      btuiPresentation: { mode: "inGame" },
+      btuiPresentation: { mode: "companion" },
     },
   });
-  assert.deepEqual(config.uiOptions.btuiPresentation, { mode: "inGame" });
+  assert.deepEqual(config.uiOptions.btuiDisplayMode, { mode: "inGame" });
+  assert.equal(
+    Object.hasOwn(config.uiOptions, "btuiWindowMode"),
+    false,
+    "the legacy window mode must not be written back",
+  );
+  assert.equal(
+    Object.hasOwn(config.uiOptions, "btuiPresentation"),
+    false,
+    "the deprecated presentation key must not be written back",
+  );
+});
+
+test("companion mode is kept when it is set through the current key", () => {
+  const config = normalizeLauncherConfig({
+    uiOptions: {
+      btuiWindowMode: "companion",
+      btuiDisplayMode: { mode: "companion" },
+    },
+  });
+  assert.deepEqual(config.uiOptions.btuiDisplayMode, { mode: "companion" });
 });
 
 test("config normalization keeps renderer-owned settings the launcher never reads", async () => {
@@ -531,7 +544,7 @@ test("config normalization keeps renderer-owned settings the launcher never read
 test("config normalization persists a validated companion display preference", () => {
   const config = normalizeLauncherConfig({
     uiOptions: {
-      btuiPresentation: {
+      btuiDisplayMode: {
         mode: "companion",
         display: {
           id: 42,
@@ -541,7 +554,7 @@ test("config normalization persists a validated companion display preference", (
       },
     },
   });
-  assert.deepEqual(config.uiOptions.btuiPresentation, {
+  assert.deepEqual(config.uiOptions.btuiDisplayMode, {
     mode: "companion",
     display: {
       id: 42,

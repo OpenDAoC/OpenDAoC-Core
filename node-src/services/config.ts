@@ -4,14 +4,16 @@ import type { BtuiRendererOptions } from "../../src/models/config.ts";
 import type { Environment, Platform } from "./types.ts";
 import { cloneSerializable } from "./clone.ts";
 
+/**
+ * Only `btuiDisplayMode` selects companion mode. The deprecated
+ * `btuiPresentation` / `btuiWindowMode` keys are ignored and stripped on save,
+ * so a config that ended up in companion mode by way of the old first-run
+ * default returns to in-game.
+ */
 function resolveBtuiPresentationMode(options: {
-  btuiPresentation?: { mode?: unknown };
-  btuiWindowMode?: unknown;
+  btuiDisplayMode?: { mode?: unknown };
 }): "inGame" | "companion" {
-  const explicitMode = options.btuiPresentation?.mode;
-  if (explicitMode === "companion" || explicitMode === "inGame")
-    return explicitMode;
-  return options.btuiWindowMode === "companion" ? "companion" : "inGame";
+  return options.btuiDisplayMode?.mode === "companion" ? "companion" : "inGame";
 }
 
 /**
@@ -40,7 +42,7 @@ export interface LauncherConfig {
   uiOptions: Partial<BtuiRendererOptions> & {
     iconVersion?: "old" | "new";
     disableMapPatching: boolean;
-    btuiPresentation: {
+    btuiDisplayMode: {
       mode: "inGame" | "companion";
       display?: {
         id: number;
@@ -48,7 +50,6 @@ export interface LauncherConfig {
         bounds: { x: number; y: number; width: number; height: number };
       };
     };
-    btuiWindowMode: string;
     linuxGameLaunchMode: string;
     linuxGameLaunchModeConfigured: boolean;
     linuxGameCustomCommand: string;
@@ -72,8 +73,7 @@ export const defaultLauncherConfig: LauncherConfig = {
   loginOptions: { token: null, autoLogin: false, character: null, realm: null },
   uiOptions: {
     disableMapPatching: false,
-    btuiPresentation: { mode: "inGame" },
-    btuiWindowMode: "companion",
+    btuiDisplayMode: { mode: "inGame" },
     linuxGameLaunchMode: "auto",
     linuxGameLaunchModeConfigured: true,
     linuxGameCustomCommand: "",
@@ -128,13 +128,21 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
   const login = object(root.loginOptions);
   const ui = object(root.uiOptions);
   const nameplate = object(ui.nameplateDistancePatch);
-  const presentation = object(ui.btuiPresentation);
+  const presentation = object(ui.btuiDisplayMode);
   const presentationDisplay = object(presentation.display);
   const presentationBounds = object(presentationDisplay.bounds);
   // The one place the launcher takes the file at its word. Every key it does
   // validate is written over this, so a field the launcher owns is still
-  // exactly what the checks below make of it.
-  const btuiOptions = ui as Partial<BtuiRendererOptions>;
+  // exactly what the checks below make of it. The deprecated presentation keys
+  // are dropped here so they stop travelling with the config.
+  const {
+    btuiPresentation: _deprecatedBtuiPresentation,
+    btuiWindowMode: _deprecatedBtuiWindowMode,
+    ...btuiOptions
+  } = ui as Partial<BtuiRendererOptions> & {
+    btuiPresentation?: unknown;
+    btuiWindowMode?: unknown;
+  };
   return {
     gamePath: typeof root.gamePath === "string" ? root.gamePath : "",
     lastPatchVersion:
@@ -168,11 +176,8 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
         typeof ui.disableMapPatching === "boolean"
           ? ui.disableMapPatching
           : false,
-      btuiPresentation: {
-        mode: resolveBtuiPresentationMode({
-          btuiPresentation: presentation,
-          btuiWindowMode: ui.btuiWindowMode,
-        }),
+      btuiDisplayMode: {
+        mode: resolveBtuiPresentationMode({ btuiDisplayMode: presentation }),
         ...(Number.isFinite(presentationDisplay.id) &&
         Number.isFinite(presentationBounds.x) &&
         Number.isFinite(presentationBounds.y) &&
@@ -195,8 +200,6 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
             }
           : {}),
       },
-      btuiWindowMode:
-        typeof ui.btuiWindowMode === "string" ? ui.btuiWindowMode : "companion",
       linuxGameLaunchMode:
         typeof ui.linuxGameLaunchMode === "string"
           ? ui.linuxGameLaunchMode

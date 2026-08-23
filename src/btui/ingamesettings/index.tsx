@@ -43,11 +43,10 @@ const DEFAULT_CONFIG: Config = {
   loginOptions: { autoLogin: false },
   uiOptions: {
     disableMapPatching: false,
-    btuiPresentation: { mode: "inGame" },
+    btuiDisplayMode: { mode: "inGame" },
     btuiMenuOrientation: "horizontal",
     btuiMenuItemGap: DEFAULT_MENU_ITEM_GAP,
     btuiMenuScale: DEFAULT_MENU_SCALE,
-    btuiWindowMode: "companion",
     linuxGameLaunchMode: "manual",
     linuxGameCustomCommand: "",
     floatingUiEnabled: false,
