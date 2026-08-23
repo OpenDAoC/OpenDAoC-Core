@@ -91,15 +91,28 @@ const GROUP_CAPACITY = 8;
 const CANDIDATE_ROW_GRID =
   "grid grid-cols-[40px_minmax(0,1fr)_60px_104px_96px]";
 const PENDING_ROW_GRID = "grid grid-cols-[40px_minmax(0,1fr)_64px_96px]";
+// The leader and zone take a fixed column so the levels sit as far left as they
+// can, and the slack in the row goes to the purpose under them.
 const PUBLIC_GROUP_ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_86px_40px_104px] gap-[8px]";
+  "grid grid-cols-[180px_minmax(0,1fr)_40px_104px] gap-[8px]";
 const MIN_LEVEL = 1;
 const MAX_LEVEL = 50;
+// The line under the list reports the action that was just taken, so it stops
+// being true long before the window closes.
+const ACTION_NOTE_TTL_MS = 60000;
 const formatPercent = (value?: number) => `${Math.round((value ?? 0) * 100)}%`;
 const formatBufferPercent = (value?: number) =>
   `${Math.round((value ?? 0) * 100)}%`;
+// The realm a row belongs to is never in doubt, so both rogue base classes read
+// as the one name players actually use for them.
+const CLASS_NAME_OVERRIDES: Partial<Record<number, string>> = {
+  [eCharacterClass.AlbionRogue]: "Rogue",
+  [eCharacterClass.MidgardRogue]: "Rogue",
+};
 const getClassName = (classId: number) =>
-  eCharacterClass[classId] || `Class ${classId}`;
+  CLASS_NAME_OVERRIDES[classId] ||
+  eCharacterClass[classId] ||
+  `Class ${classId}`;
 const getUniqueClassRatePercent = (breakdown?: GroupBonusBreakdown) =>
   breakdown?.uniqueClassCount
     ? breakdown.uniqueClassBonusPercent / breakdown.uniqueClassCount
@@ -168,6 +181,49 @@ const CLASS_IDS_BY_REALM: Record<number, number[]> = {
     eCharacterClass.Warden,
   ],
 };
+
+// What a character is before it specialises. Off by default: most players are
+// looking for the class someone ended up as, not the one they started in.
+const BASE_CLASS_IDS_BY_REALM: Record<number, number[]> = {
+  1: [
+    eCharacterClass.Fighter,
+    eCharacterClass.Acolyte,
+    eCharacterClass.AlbionRogue,
+    eCharacterClass.Mage,
+    eCharacterClass.Elementalist,
+    eCharacterClass.Disciple,
+  ],
+  2: [
+    eCharacterClass.Viking,
+    eCharacterClass.Mystic,
+    eCharacterClass.Seer,
+    eCharacterClass.MidgardRogue,
+  ],
+  3: [
+    eCharacterClass.Guardian,
+    eCharacterClass.Naturalist,
+    eCharacterClass.Stalker,
+    eCharacterClass.Magician,
+    eCharacterClass.Forester,
+  ],
+};
+
+// One icon per realm rather than per class: a base class is what everyone of
+// that realm starts as, so the sprite is a column each for Albion, Midgard and
+// Hibernia.
+const BASE_CLASS_SPRITE = "/client/btui/group-icons/base-class-sprite.webp";
+const BASE_CLASS_SPRITE_COLUMNS = 3;
+const BASE_CLASS_SPRITE_INDEX: Partial<Record<number, number>> = {};
+for (const [realm, classIds] of Object.entries(BASE_CLASS_IDS_BY_REALM)) {
+  for (const classId of classIds) {
+    BASE_CLASS_SPRITE_INDEX[classId] = Number(realm) - 1;
+  }
+}
+const REALM_GLYPH_TONE = [
+  { color: "#d65f6f", glow: "rgba(214,95,111,0.30)" },
+  { color: "#5fb4de", glow: "rgba(75,164,217,0.30)" },
+  { color: "#63c47a", glow: "rgba(92,190,116,0.30)" },
+];
 
 const ALBION_CLASS_SPRITE = "/client/btui/group-icons/albion-class-sprite.webp";
 const ALBION_CLASS_SPRITE_COLUMNS = 16;
@@ -238,6 +294,19 @@ type ClassGlyph = {
 };
 
 const getClassGlyph = (classId: number): ClassGlyph => {
+  const baseSpriteIndex = BASE_CLASS_SPRITE_INDEX[classId];
+  if (baseSpriteIndex !== undefined) {
+    return {
+      Icon: GiAxeSword,
+      ...REALM_GLYPH_TONE[baseSpriteIndex],
+      sprite: {
+        src: BASE_CLASS_SPRITE,
+        index: baseSpriteIndex,
+        columns: BASE_CLASS_SPRITE_COLUMNS,
+      },
+    };
+  }
+
   const albionSpriteIndex = ALBION_CLASS_SPRITE_INDEX[classId];
   if (albionSpriteIndex !== undefined) {
     return {
@@ -710,6 +779,8 @@ function JoinRequestRow({
 function PublicGroupRow({
   group,
   selected,
+  isMine,
+  isGrouped,
   requestDisabled,
   requestPending,
   onSelect,
@@ -717,6 +788,8 @@ function PublicGroupRow({
 }: {
   group: PublicGroup;
   selected: boolean;
+  isMine: boolean;
+  isGrouped: boolean;
   requestDisabled: boolean;
   requestPending: boolean;
   onSelect: () => void;
@@ -740,22 +813,41 @@ function PublicGroupRow({
         "w-full items-center gap-[8px] border-b border-neutral-900/80 px-[9px] py-[8px] text-left last:border-b-0",
         selected
           ? "bg-[#233f54]/75 ring-1 ring-inset ring-[#4d9ed0]"
-          : "bg-black/40 hover:bg-black/60",
+          : isMine
+            ? "bg-[#1b2416]/70 hover:bg-[#1b2416]/90"
+            : "bg-black/40 hover:bg-black/60",
       )}
     >
-      <div className="min-w-0">
-        <BTText as="div" tone="gold" size="text-sm" truncate>
-          {group.leaderName}&apos;s Group
-        </BTText>
-        <BTText as="div" tone="muted" size="text-sm" truncate>
-          {group.leaderZoneName}
-        </BTText>
+      <div className="flex min-w-0 items-center gap-[6px]">
+        <div className="min-w-0">
+          <BTText as="div" tone="gold" size="text-sm" truncate>
+            {group.leaderName}&apos;s Group
+          </BTText>
+          <BTText as="div" tone="muted" size="text-sm" truncate>
+            {group.leaderZoneName}
+          </BTText>
+        </div>
+        {isMine && (
+          <BTChip
+            surface="flat"
+            tone="highlight"
+            className="h-[18px] shrink-0 border border-[#6a8d42]/60 px-[6px] text-[12px] text-[#8fd36f]"
+          >
+            Yours
+          </BTChip>
+        )}
       </div>
       <div className="min-w-0">
         <BTText as="div" size="text-sm" tone="default" truncate>
           Lvl {group.minLevel}-{group.maxLevel}
         </BTText>
-        <BTText as="div" size="text-sm" tone="muted" truncate>
+        <BTText
+          as="div"
+          size="text-sm"
+          tone="muted"
+          truncate
+          title={group.purpose?.trim() || undefined}
+        >
           {group.purpose?.trim() || "—"}
         </BTText>
       </div>
@@ -772,9 +864,15 @@ function PublicGroupRow({
           onRequestToJoin();
         }}
         className="!min-w-0 !px-0 text-[12px]"
-        title={`Ask ${group.leaderName} for an invite`}
+        title={
+          isMine
+            ? "This is your own group."
+            : isGrouped
+              ? "You are already in a group."
+              : `Ask ${group.leaderName} for an invite`
+        }
       >
-        {requestPending ? "…" : "Request to Join"}
+        {isMine ? "Your Group" : requestPending ? "…" : "Request to Join"}
       </BTButton>
     </div>
   );
@@ -914,7 +1012,9 @@ export default function GroupWindow() {
   const [activeTab, setActiveTab] = useState<GroupTab>("groups");
   const defaultTabAppliedRef = useRef(false);
   const [searchText, setSearchText] = useState("");
-  const [selectedClassId, setSelectedClassId] = useState<number | null>(null);
+  // Empty means every class, which is what an untouched filter should do.
+  const [selectedClassIds, setSelectedClassIds] = useState<number[]>([]);
+  const [showBaseClasses, setShowBaseClasses] = useState(false);
   const [levelFilter, setLevelFilter] = useState({
     min: MIN_LEVEL,
     max: MAX_LEVEL,
@@ -933,6 +1033,33 @@ export default function GroupWindow() {
     string | null
   >(null);
   const [purposeDraft, setPurposeDraft] = useState("");
+  // Kept as text while the player types so the field can be emptied; the number
+  // only changes when they leave it, the way the Auction House filters work.
+  const [levelInputs, setLevelInputs] = useState({
+    min: String(MIN_LEVEL),
+    max: String(MAX_LEVEL),
+  });
+  const actionNoteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showInviteMessage = (message: string) => {
+    if (actionNoteTimerRef.current) clearTimeout(actionNoteTimerRef.current);
+    actionNoteTimerRef.current = null;
+
+    setInviteMessage(message);
+    if (!message) return;
+
+    actionNoteTimerRef.current = setTimeout(
+      () => setInviteMessage(""),
+      ACTION_NOTE_TTL_MS,
+    );
+  };
+
+  useEffect(
+    () => () => {
+      if (actionNoteTimerRef.current) clearTimeout(actionNoteTimerRef.current);
+    },
+    [],
+  );
 
   const normalizedLevelFilter = useMemo(() => {
     const min = clampLevel(Math.min(levelFilter.min, levelFilter.max));
@@ -975,6 +1102,26 @@ export default function GroupWindow() {
     });
   }, [data?.myCharacters]);
 
+  useEffect(() => {
+    setLevelInputs({
+      min: String(levelFilter.min),
+      max: String(levelFilter.max),
+    });
+  }, [levelFilter.min, levelFilter.max]);
+
+  // Requests are answered here, so this window owns the count the menu badge
+  // reads — including the zero that clears it once the last one is gone, and a
+  // stale badge lit by a push the server no longer has a request for.
+  useEffect(() => {
+    if (!data) return;
+    publishGroupPendingCount(data.joinRequests?.length ?? 0);
+  }, [data]);
+
+  // A push only says a request arrived. Fetching turns it into a real count.
+  useListen(GROUP_JOIN_REQUEST_PUSH_EVENT, () => {
+    void refetch();
+  });
+
   const replaceFlagsMutation = useMutation({
     mutationFn: (request: {
       characterIds: string[];
@@ -1003,10 +1150,10 @@ export default function GroupWindow() {
         : inviteGroupCandidate(request.characterId),
     onMutate: ({ characterId }) => {
       setPendingInviteCharacterId(characterId);
-      setInviteMessage("");
+      showInviteMessage("");
     },
     onSuccess: async (response) => {
-      setInviteMessage(
+      showInviteMessage(
         response.message ||
           response.error ||
           (response.success ? "Invitation sent." : "Unable to send invite"),
@@ -1014,7 +1161,7 @@ export default function GroupWindow() {
       await refetch();
     },
     onError: async () => {
-      setInviteMessage("Unable to reach the group service");
+      showInviteMessage("Unable to reach the group service");
       await refetch();
     },
     onSettled: () => {
@@ -1026,11 +1173,11 @@ export default function GroupWindow() {
     mutationFn: (next: string) => setGroupPurpose(next),
     onSuccess: async (response) => {
       if (!response.success) {
-        setInviteMessage(response.error || "Unable to set the group purpose.");
+        showInviteMessage(response.error || "Unable to set the group purpose.");
       }
       await refetch();
     },
-    onError: () => setInviteMessage("Unable to reach the group service."),
+    onError: () => showInviteMessage("Unable to reach the group service."),
   });
 
   const joinRequestMutation = useMutation({
@@ -1038,10 +1185,10 @@ export default function GroupWindow() {
       requestToJoinGroup(request.leaderCharacterId, request.message),
     onMutate: ({ leaderCharacterId }) => {
       setPendingRequestLeaderId(leaderCharacterId);
-      setInviteMessage("");
+      showInviteMessage("");
     },
     onSuccess: async (response) => {
-      setInviteMessage(
+      showInviteMessage(
         response.message ||
           response.error ||
           (response.success
@@ -1051,7 +1198,7 @@ export default function GroupWindow() {
       await refetch();
     },
     onError: async () => {
-      setInviteMessage("Unable to reach the group service");
+      showInviteMessage("Unable to reach the group service");
       await refetch();
     },
     onSettled: () => setPendingRequestLeaderId(null),
@@ -1059,9 +1206,9 @@ export default function GroupWindow() {
 
   const declineRequestMutation = useMutation({
     mutationFn: (characterId: string) => declineJoinRequest(characterId),
-    onMutate: () => setInviteMessage(""),
+    onMutate: () => showInviteMessage(""),
     onSuccess: async (response) => {
-      setInviteMessage(
+      showInviteMessage(
         response.message ||
           response.error ||
           (response.success ? "Request declined." : "Unable to decline"),
@@ -1069,7 +1216,7 @@ export default function GroupWindow() {
       await refetch();
     },
     onError: async () => {
-      setInviteMessage("Unable to reach the group service");
+      showInviteMessage("Unable to reach the group service");
       await refetch();
     },
   });
@@ -1078,13 +1225,13 @@ export default function GroupWindow() {
     mutationFn: (isPublic: boolean) => setGroupVisibility(isPublic),
     onSuccess: async (response) => {
       if (!response.success) {
-        setInviteMessage(
+        showInviteMessage(
           response.error || "Unable to update group visibility.",
         );
       }
       await refetch();
     },
-    onError: () => setInviteMessage("Unable to reach the group service."),
+    onError: () => showInviteMessage("Unable to reach the group service."),
   });
 
   const currentPlayer = data?.currentPlayer;
@@ -1095,6 +1242,22 @@ export default function GroupWindow() {
     (group) => group.leaderCharacterId === selectedPublicGroupLeaderId,
   );
   const selectedPublicGroupMembers = selectedPublicGroup?.members ?? [];
+  // The player's own group comes back with the rest of them now, so it is
+  // marked in the list rather than filtered out of it.
+  const myPublicGroup = useMemo(() => {
+    const myCharacterId = data?.currentPlayer?.characterId;
+    if (!myCharacterId) return undefined;
+
+    return data?.publicGroups?.find((group) =>
+      group.members.some((member) => member.characterId === myCharacterId),
+    );
+  }, [data?.currentPlayer?.characterId, data?.publicGroups]);
+
+  // Whatever the server has is what the leader's dropdown shows, preset or
+  // typed, so an existing purpose comes back instead of an empty trigger.
+  useEffect(() => {
+    setPurpose((data?.group?.purpose ?? myPublicGroup?.purpose ?? "").trim());
+  }, [data?.group?.purpose, myPublicGroup?.purpose]);
   const myCharacters = data?.myCharacters ?? [];
   const joinRequests = data?.joinRequests ?? [];
   const isLeader = data?.group?.isLeader === true;
@@ -1116,17 +1279,45 @@ export default function GroupWindow() {
   );
   const classOptions = useMemo(
     () =>
-      (CLASS_IDS_BY_REALM[currentRealm] ?? []).map((classId) => ({
+      [
+        ...(CLASS_IDS_BY_REALM[currentRealm] ?? []),
+        ...(showBaseClasses
+          ? (BASE_CLASS_IDS_BY_REALM[currentRealm] ?? [])
+          : []),
+      ].map((classId) => ({
         classId,
         label: getClassName(classId),
       })),
-    [currentRealm],
+    [currentRealm, showBaseClasses],
   );
+
+  // A base class left selected once its toggle is off would filter the list
+  // from a button the player can no longer see.
+  const toggleBaseClasses = () => {
+    setShowBaseClasses((current) => {
+      if (current) {
+        const baseIds = new Set(BASE_CLASS_IDS_BY_REALM[currentRealm] ?? []);
+        setSelectedClassIds((ids) => ids.filter((id) => !baseIds.has(id)));
+      }
+      return !current;
+    });
+  };
+
+  const toggleClassFilter = (classId: number) => {
+    setSelectedClassIds((current) =>
+      current.includes(classId)
+        ? current.filter((id) => id !== classId)
+        : [...current, classId],
+    );
+  };
   const filteredCandidates = useMemo(() => {
     const normalizedSearch = searchText.trim().toLowerCase();
 
     return candidates.filter((candidate) => {
-      if (selectedClassId !== null && candidate.classId !== selectedClassId) {
+      if (
+        selectedClassIds.length &&
+        !selectedClassIds.includes(candidate.classId)
+      ) {
         return false;
       }
 
@@ -1151,7 +1342,7 @@ export default function GroupWindow() {
     normalizedLevelFilter.max,
     normalizedLevelFilter.min,
     searchText,
-    selectedClassId,
+    selectedClassIds,
   ]);
   // What the leader's tell says about the group the invite comes from. The
   // player never types this, so it has to read like something they would.
@@ -1179,8 +1370,11 @@ export default function GroupWindow() {
     return `${who} here, room for one more? Happy to join if you have a spot.`;
   };
 
-  const selectedClassLabel =
-    selectedClassId === null ? "All Classes" : getClassName(selectedClassId);
+  const selectedClassLabel = !selectedClassIds.length
+    ? "All Classes"
+    : selectedClassIds.length === 1
+      ? getClassName(selectedClassIds[0])
+      : `${selectedClassIds.length} Classes`;
   const levelFilterLabel =
     normalizedLevelFilter.min === MIN_LEVEL &&
     normalizedLevelFilter.max === MAX_LEVEL
@@ -1190,13 +1384,20 @@ export default function GroupWindow() {
   // Requests are keyed by leader character id, so a solo player collects them
   // too — the tab follows the requests rather than the group.
   const showPendingTab = isLeader || joinRequests.length > 0;
+  // Being in a group does not stop a player looking at the other groups or at
+  // who is flagged, but flagging a character for group is not something a
+  // grouped player can do, so that tab is the one that goes.
   const availableTabs = useMemo<GroupTab[]>(() => {
     const tabs: GroupTab[] = isGrouped
-      ? ["players"]
+      ? ["groups", "players"]
       : ["characters", "groups", "players"];
     if (showPendingTab) tabs.push("pending");
     return tabs;
   }, [isGrouped, showPendingTab]);
+
+  useEffect(() => {
+    if (!availableTabs.includes(activeTab)) setActiveTab(availableTabs[0]);
+  }, [activeTab, availableTabs]);
 
   const selectedSet = useMemo(
     () => new Set(selectedCharacterIds),
@@ -1276,12 +1477,19 @@ export default function GroupWindow() {
     });
   };
 
-  const updateLevelFilter = (key: "min" | "max", value: string) => {
-    const parsed = Number.parseInt(value, 10);
-    setLevelFilter((current) => ({
-      ...current,
-      [key]: Number.isFinite(parsed) ? clampLevel(parsed) : current[key],
-    }));
+  // An empty field is a player midway through typing, not level zero, so it
+  // falls back to the end of the range it stands for rather than refusing the
+  // deletion.
+  const commitLevelFilter = (key: "min" | "max") => {
+    const parsed = Number.parseInt(levelInputs[key].trim(), 10);
+    const next = Number.isFinite(parsed)
+      ? clampLevel(parsed)
+      : key === "min"
+        ? MIN_LEVEL
+        : MAX_LEVEL;
+
+    setLevelInputs((current) => ({ ...current, [key]: String(next) }));
+    setLevelFilter((current) => ({ ...current, [key]: next }));
   };
 
   return (
@@ -1313,127 +1521,6 @@ export default function GroupWindow() {
                 }))}
               />
               <div className="flex items-center gap-[8px] pr-[6px]">
-                {isLeader && (
-                  <div className="relative shrink-0">
-                    <BTMenuButton
-                      surface="flat"
-                      aria-label="Group purpose"
-                      disabled={purposeMutation.isPending}
-                      onClick={() => {
-                        setPurposeDraft(purpose);
-                        setOpenFilter((current) =>
-                          current === "purpose" ? null : "purpose",
-                        );
-                      }}
-                      className={cx(
-                        // Fixed, not a minimum: a long purpose has to truncate
-                        // inside the trigger rather than push the buttons
-                        // beside it off a window that cannot grow.
-                        "h-[30px] w-[144px] shrink-0 justify-between px-[10px] text-[13px]",
-                        purpose && "border-[#8a734f]/80",
-                      )}
-                      title={purpose || "Say what this group is for"}
-                    >
-                      <span
-                        className={cx(
-                          "min-w-0 flex-1 truncate text-left",
-                          purpose ? "text-btgold" : "text-neutral-300",
-                        )}
-                      >
-                        {purpose || "Purpose"}
-                      </span>
-                      <FaChevronDown
-                        size={9}
-                        className="shrink-0 text-neutral-400"
-                      />
-                    </BTMenuButton>
-                    {openFilter === "purpose" && (
-                      <BTMenuItems
-                        surface="flat"
-                        className="absolute right-0 top-[34px] z-30 w-[212px] p-[4px]"
-                      >
-                        {GROUP_PURPOSES.map((option) => (
-                          <BTMenuItemButton
-                            key={option}
-                            className={cx(
-                              "justify-start text-left",
-                              option === purpose && "text-btgold",
-                            )}
-                            onClick={() => {
-                              applyPurpose(option);
-                              setOpenFilter(null);
-                            }}
-                          >
-                            {option}
-                          </BTMenuItemButton>
-                        ))}
-                        <div className="my-[4px] border-t border-neutral-800" />
-                        <div className="flex items-center gap-[5px] px-[4px] pb-[4px]">
-                          <BTTextField
-                            value={purposeDraft}
-                            surface="flat"
-                            maxLength={PURPOSE_MAX_LENGTH}
-                            autoFocus
-                            placeholder="Type your own..."
-                            onChange={(event) =>
-                              setPurposeDraft(event.target.value)
-                            }
-                            onKeyDown={(event) => {
-                              event.stopPropagation();
-                              if (event.key !== "Enter") return;
-                              applyPurpose(purposeDraft);
-                              setOpenFilter(null);
-                            }}
-                            className="h-[26px] min-w-0 flex-1 border px-[6px] text-[13px]"
-                          />
-                          <BTButton
-                            variant="primary"
-                            colorScheme="yellow"
-                            surface="flat"
-                            disabled={!purposeDraft.trim()}
-                            onClick={() => {
-                              applyPurpose(purposeDraft);
-                              setOpenFilter(null);
-                            }}
-                            className="h-[26px] !min-w-0 px-[8px] text-[13px]"
-                          >
-                            Set
-                          </BTButton>
-                        </div>
-                        <BTMenuItemButton
-                          disabled={!purpose}
-                          className="justify-start text-left"
-                          onClick={() => {
-                            setPurposeDraft("");
-                            applyPurpose("");
-                            setOpenFilter(null);
-                          }}
-                        >
-                          Clear
-                        </BTMenuItemButton>
-                      </BTMenuItems>
-                    )}
-                  </div>
-                )}
-                {data?.group?.isLeader && (
-                  <BTButton
-                    variant={data.group.isPublic ? "primary" : "toolbar"}
-                    colorScheme={data.group.isPublic ? "yellow" : undefined}
-                    surface="flat"
-                    disabled={visibilityMutation.isPending}
-                    onClick={() =>
-                      visibilityMutation.mutate(!data.group.isPublic)
-                    }
-                    className="h-[30px] min-w-0 px-[10px]"
-                    title={
-                      data.group.isPublic
-                        ? "Group is visible to LFG players. Click to hide it."
-                        : "Group is hidden from LFG players. Click to list it."
-                    }
-                  >
-                    {data.group.isPublic ? "Public" : "Private"}
-                  </BTButton>
-                )}
                 <BTIconTextButton
                   height={30}
                   icon={
@@ -1456,9 +1543,140 @@ export default function GroupWindow() {
                 />
               </div>
             </div>
+
+            {/* A leader's own controls get the row under the tabs, so the tab
+                strip keeps its width whatever the purpose text is. */}
+            {isLeader && (
+              <div className="mt-[5px] grid grid-cols-3 items-center gap-[8px] pl-[25px] pr-[26px]">
+                <div className="relative col-start-2 shrink-0 justify-self-center">
+                  <BTMenuButton
+                    surface="flat"
+                    aria-label="Group purpose"
+                    disabled={purposeMutation.isPending}
+                    onClick={() => {
+                      setPurposeDraft(purpose);
+                      setOpenFilter((current) =>
+                        current === "purpose" ? null : "purpose",
+                      );
+                    }}
+                    className={cx(
+                      // Fixed, not a minimum: a long purpose has to truncate
+                      // inside the trigger rather than push the buttons
+                      // beside it off a window that cannot grow.
+                      "h-[30px] w-[144px] shrink-0 justify-between px-[10px] text-[13px]",
+                      purpose && "border-[#8a734f]/80",
+                    )}
+                    title={purpose || "Say what this group is for"}
+                  >
+                    <span
+                      className={cx(
+                        "min-w-0 flex-1 truncate text-left",
+                        purpose ? "text-btgold" : "text-neutral-300",
+                      )}
+                    >
+                      {purpose || "Purpose"}
+                    </span>
+                    <FaChevronDown
+                      size={9}
+                      className="shrink-0 text-neutral-400"
+                    />
+                  </BTMenuButton>
+                  {openFilter === "purpose" && (
+                    <BTMenuItems
+                      surface="flat"
+                      className="absolute right-0 top-[34px] z-30 w-[212px] p-[4px]"
+                    >
+                      {GROUP_PURPOSES.map((option) => (
+                        <BTMenuItemButton
+                          key={option}
+                          className={cx(
+                            "justify-start text-left",
+                            option === purpose && "text-btgold",
+                          )}
+                          onClick={() => {
+                            applyPurpose(option);
+                            setOpenFilter(null);
+                          }}
+                        >
+                          {option}
+                        </BTMenuItemButton>
+                      ))}
+                      <div className="my-[4px] border-t border-neutral-800" />
+                      <div className="flex items-center gap-[5px] px-[4px] pb-[4px]">
+                        <BTTextField
+                          value={purposeDraft}
+                          surface="flat"
+                          maxLength={PURPOSE_MAX_LENGTH}
+                          autoFocus
+                          placeholder="Type your own..."
+                          onChange={(event) =>
+                            setPurposeDraft(event.target.value)
+                          }
+                          onKeyDown={(event) => {
+                            event.stopPropagation();
+                            if (event.key !== "Enter") return;
+                            applyPurpose(purposeDraft);
+                            setOpenFilter(null);
+                          }}
+                          className="h-[26px] min-w-0 flex-1 border px-[6px] text-[13px]"
+                        />
+                        <BTButton
+                          variant="primary"
+                          colorScheme="yellow"
+                          surface="flat"
+                          disabled={!purposeDraft.trim()}
+                          onClick={() => {
+                            applyPurpose(purposeDraft);
+                            setOpenFilter(null);
+                          }}
+                          className="h-[26px] !min-w-0 px-[8px] text-[13px]"
+                        >
+                          Set
+                        </BTButton>
+                      </div>
+                      <BTMenuItemButton
+                        disabled={!purpose}
+                        className="justify-start text-left"
+                        onClick={() => {
+                          setPurposeDraft("");
+                          applyPurpose("");
+                          setOpenFilter(null);
+                        }}
+                      >
+                        Clear
+                      </BTMenuItemButton>
+                    </BTMenuItems>
+                  )}
+                </div>
+                {data?.group?.isLeader && (
+                  <BTButton
+                    variant={data.group.isPublic ? "primary" : "toolbar"}
+                    colorScheme={data.group.isPublic ? "yellow" : undefined}
+                    surface="flat"
+                    disabled={visibilityMutation.isPending}
+                    onClick={() =>
+                      visibilityMutation.mutate(!data.group.isPublic)
+                    }
+                    className="col-start-3 h-[30px] min-w-0 justify-self-end px-[10px]"
+                    title={
+                      data.group.isPublic
+                        ? "Group is visible to LFG players. Click to hide it."
+                        : "Group is hidden from LFG players. Click to list it."
+                    }
+                  >
+                    {data.group.isPublic ? "Public" : "Private"}
+                  </BTButton>
+                )}
+              </div>
+            )}
           </div>
 
-          <div className="absolute inset-x-0 bottom-0 top-[44px] flex gap-[8px] overflow-hidden px-[2px] pb-[2px]">
+          <div
+            className={cx(
+              "absolute inset-x-0 bottom-0 flex gap-[8px] overflow-hidden px-[2px] pb-[2px]",
+              isLeader ? "top-[79px]" : "top-[44px]",
+            )}
+          >
             {/* LEFT PANEL: My Group */}
             {SHOW_MY_GROUP_PANEL && (
               <BTPanel
@@ -1594,12 +1812,12 @@ export default function GroupWindow() {
                     <label className="flex h-[32px] flex-1 items-center gap-[8px] rounded-md goldBorder bg-black/35 px-[10px] focus-within:border-[#8a734f]">
                       <FaSearch
                         size={12}
-                        className="shrink-0 text-neutral-500"
+                        className="shrink-0 text-neutral-400"
                       />
                       <input
                         value={searchText}
                         onChange={(event) => setSearchText(event.target.value)}
-                        className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-neutral-100 outline-none placeholder:text-neutral-500"
+                        className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-neutral-100 outline-none placeholder:text-neutral-400"
                         placeholder="Search by name or class..."
                       />
                     </label>
@@ -1614,12 +1832,12 @@ export default function GroupWindow() {
                         }
                         className={cx(
                           "h-[32px] min-w-[136px] justify-between px-[10px] text-[13px]",
-                          selectedClassId !== null && "border-[#8a734f]/80",
+                          selectedClassIds.length > 0 && "border-[#8a734f]/80",
                         )}
                       >
                         <span
                           className={
-                            selectedClassId !== null
+                            selectedClassIds.length > 0
                               ? "text-btgold"
                               : "text-neutral-300"
                           }
@@ -1629,40 +1847,68 @@ export default function GroupWindow() {
                         <FaChevronDown size={9} className="text-neutral-400" />
                       </BTMenuButton>
                       {openFilter === "class" && (
+                        // A grid of toggles rather than a list: picking the
+                        // three classes a group is short of is one visit here
+                        // instead of three, and every class is on screen at
+                        // once.
                         <BTMenuItems
                           surface="flat"
-                          className="absolute right-0 top-[36px] z-30 max-h-[280px] w-[164px] overflow-y-auto p-[4px]"
+                          className="absolute right-0 top-[36px] z-30 max-h-[300px] w-[330px] overflow-y-auto p-[7px]"
                         >
-                          <BTMenuItemButton
-                            onClick={() => {
-                              setSelectedClassId(null);
-                              setOpenFilter(null);
-                            }}
-                            className={
-                              selectedClassId === null
-                                ? "text-btgold"
-                                : undefined
-                            }
-                          >
-                            All Classes
-                          </BTMenuItemButton>
+                          {/* Shares the class grid's columns so All is exactly
+                              one class button wide. */}
+                          <div className="mb-[7px] grid grid-cols-3 items-center gap-[5px]">
+                            <BTButton
+                              variant={showBaseClasses ? "primary" : "toolbar"}
+                              colorScheme={
+                                showBaseClasses ? "yellow" : undefined
+                              }
+                              surface="flat"
+                              onClick={toggleBaseClasses}
+                              className="col-span-2 h-[24px] min-w-0 px-[6px] text-[12px]"
+                              title="Also list the starter classes players have before they specialise."
+                            >
+                              Show Base Classes
+                            </BTButton>
+                            <BTButton
+                              variant="toolbar"
+                              surface="flat"
+                              disabled={!selectedClassIds.length}
+                              onClick={() => setSelectedClassIds([])}
+                              // Disabled, its tooltip wraps it in a span, so it
+                              // only fills its column if both are told to.
+                              fullWidth
+                              className="h-[24px] w-full min-w-0 px-[4px] text-[12px]"
+                              title="Show every class again"
+                            >
+                              All
+                            </BTButton>
+                          </div>
                           {classOptions.length ? (
-                            classOptions.map((option) => (
-                              <BTMenuItemButton
-                                key={option.classId}
-                                onClick={() => {
-                                  setSelectedClassId(option.classId);
-                                  setOpenFilter(null);
-                                }}
-                                className={
-                                  selectedClassId === option.classId
-                                    ? "text-btgold"
-                                    : undefined
-                                }
-                              >
-                                {option.label}
-                              </BTMenuItemButton>
-                            ))
+                            <div className="grid grid-cols-3 gap-[5px]">
+                              {classOptions.map((option) => {
+                                const active = selectedClassIds.includes(
+                                  option.classId,
+                                );
+
+                                return (
+                                  <BTButton
+                                    key={option.classId}
+                                    variant={active ? "primary" : "toolbar"}
+                                    colorScheme={active ? "yellow" : undefined}
+                                    surface="flat"
+                                    aria-pressed={active}
+                                    onClick={() =>
+                                      toggleClassFilter(option.classId)
+                                    }
+                                    className="h-[24px] min-w-0 truncate px-[4px] text-[12px]"
+                                    title={option.label}
+                                  >
+                                    {option.label}
+                                  </BTButton>
+                                );
+                              })}
+                            </div>
                           ) : (
                             <BTEmptyState className="h-[32px]">
                               Realm unavailable
@@ -1711,11 +1957,21 @@ export default function GroupWindow() {
                                 type="number"
                                 min={MIN_LEVEL}
                                 max={MAX_LEVEL}
-                                value={levelFilter.min}
+                                value={levelInputs.min}
                                 surface="flat"
                                 onChange={(event) =>
-                                  updateLevelFilter("min", event.target.value)
+                                  setLevelInputs((current) => ({
+                                    ...current,
+                                    min: event.target.value,
+                                  }))
                                 }
+                                onBlur={() => commitLevelFilter("min")}
+                                onKeyDown={(event) => {
+                                  event.stopPropagation();
+                                  if (event.key !== "Enter") return;
+                                  event.currentTarget.blur();
+                                }}
+                                onFocus={(event) => event.target.select()}
                                 className="mt-[3px] h-[26px] w-full border px-[6px] text-[13px]"
                               />
                             </label>
@@ -1725,11 +1981,21 @@ export default function GroupWindow() {
                                 type="number"
                                 min={MIN_LEVEL}
                                 max={MAX_LEVEL}
-                                value={levelFilter.max}
+                                value={levelInputs.max}
                                 surface="flat"
                                 onChange={(event) =>
-                                  updateLevelFilter("max", event.target.value)
+                                  setLevelInputs((current) => ({
+                                    ...current,
+                                    max: event.target.value,
+                                  }))
                                 }
+                                onBlur={() => commitLevelFilter("max")}
+                                onKeyDown={(event) => {
+                                  event.stopPropagation();
+                                  if (event.key !== "Enter") return;
+                                  event.currentTarget.blur();
+                                }}
+                                onFocus={(event) => event.target.select()}
                                 className="mt-[3px] h-[26px] w-full border px-[6px] text-[13px]"
                               />
                             </label>
@@ -1766,7 +2032,7 @@ export default function GroupWindow() {
                   <div
                     className={cx(
                       CANDIDATE_ROW_GRID,
-                      "mb-[6px] shrink-0 gap-[10px] px-[9px] text-[13px] uppercase text-neutral-500",
+                      "mb-[6px] shrink-0 gap-[10px] px-[9px] text-[13px] uppercase text-neutral-400",
                     )}
                   >
                     <div />
@@ -1834,7 +2100,7 @@ export default function GroupWindow() {
                   <div
                     className={cx(
                       PENDING_ROW_GRID,
-                      "mb-[6px] shrink-0 gap-[10px] px-[9px] text-[13px] uppercase text-neutral-500",
+                      "mb-[6px] shrink-0 gap-[10px] px-[9px] text-[13px] uppercase text-neutral-400",
                     )}
                   >
                     <div />
@@ -1896,7 +2162,7 @@ export default function GroupWindow() {
                   <div
                     className={cx(
                       PUBLIC_GROUP_ROW_GRID,
-                      "mb-[6px] shrink-0 px-[9px] text-[13px] uppercase text-neutral-500",
+                      "mb-[6px] shrink-0 px-[9px] text-[13px] uppercase text-neutral-400",
                     )}
                   >
                     <div>Group / Leader Zone</div>
@@ -1904,10 +2170,10 @@ export default function GroupWindow() {
                     <div className="text-right">Members</div>
                     <div />
                   </div>
-                  <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_150px] gap-[8px]">
+                  <div className="flex min-h-0 flex-1 flex-col gap-[8px]">
                     <BTContentWell
                       surface="embedded"
-                      className="min-h-0 overflow-hidden rounded-md goldBorder bg-black/15"
+                      className="min-h-0 flex-1 overflow-hidden rounded-md goldBorder bg-black/15"
                     >
                       <div className="h-full overflow-y-auto">
                         {publicGroups.length ? (
@@ -1927,7 +2193,10 @@ export default function GroupWindow() {
                                   group.leaderCharacterId,
                                 )
                               }
+                              isMine={group === myPublicGroup}
+                              isGrouped={isGrouped}
                               requestDisabled={
+                                group === myPublicGroup ||
                                 isGrouped ||
                                 group.memberCount >= group.capacity ||
                                 joinRequestMutation.isPending
@@ -1946,37 +2215,28 @@ export default function GroupWindow() {
                         )}
                       </div>
                     </BTContentWell>
+                    {/* A full group is eight players, so its members fit the
+                        width of the list they came from as four by two. */}
                     <BTContentWell
                       surface="embedded"
-                      className="min-h-0 overflow-hidden rounded-md goldBorder bg-black/15 p-[8px]"
+                      className="h-[158px] shrink-0 overflow-hidden rounded-md goldBorder bg-black/15 p-[7px]"
                     >
                       {selectedPublicGroup ? (
                         <>
-                          <BTText as="div" tone="gold" size="text-sm" truncate>
-                            {selectedPublicGroup.leaderName}&apos;s Group
-                          </BTText>
-                          <BTText
-                            as="div"
-                            tone="muted"
-                            size="text-sm"
-                            className="mt-[2px]"
-                            truncate
-                          >
-                            {selectedPublicGroup.leaderZoneName}
-                          </BTText>
-                          <BTText
-                            as="div"
-                            tone="subtle"
-                            size="text-sm"
-                            className="mb-[7px] mt-[10px] uppercase"
-                          >
-                            Members ({selectedPublicGroupMembers.length})
-                          </BTText>
-                          <div className="max-h-[280px] overflow-y-auto">
+                          <div className="mb-[6px] flex items-center justify-between gap-[8px]">
+                            <BTText tone="gold" size="text-sm" truncate>
+                              {selectedPublicGroup.leaderName}&apos;s Group
+                            </BTText>
+                            <BTText tone="muted" size="text-sm" truncate>
+                              {selectedPublicGroup.leaderZoneName} ·{" "}
+                              {selectedPublicGroupMembers.length} members
+                            </BTText>
+                          </div>
+                          <div className="grid h-[calc(100%-26px)] grid-cols-4 grid-rows-2 gap-[6px]">
                             {selectedPublicGroupMembers.map((member) => (
                               <div
                                 key={member.characterId}
-                                className="mb-[5px] flex items-center gap-[6px] border border-neutral-900 bg-black/35 px-[6px] py-[5px] last:mb-0"
+                                className="flex min-w-0 items-center gap-[6px] border border-neutral-900 bg-black/35 px-[6px] py-[5px]"
                               >
                                 <IconTile classId={member.classId} small />
                                 <div className="min-w-0">
@@ -1985,6 +2245,7 @@ export default function GroupWindow() {
                                     tone={member.isLeader ? "gold" : "default"}
                                     size="text-sm"
                                     truncate
+                                    title={`${member.name}${formatGuildSuffix(member.guildName)}`}
                                   >
                                     {member.isLeader ? "♛ " : ""}
                                     {member.name}
@@ -1998,17 +2259,6 @@ export default function GroupWindow() {
                                     Level {member.level}{" "}
                                     {getClassName(member.classId)}
                                   </BTText>
-                                  {member.guildName?.trim() ? (
-                                    <BTText
-                                      as="div"
-                                      tone="subtle"
-                                      size="text-sm"
-                                      truncate
-                                      title={member.guildName}
-                                    >
-                                      &lt;{member.guildName.trim()}&gt;
-                                    </BTText>
-                                  ) : null}
                                 </div>
                               </div>
                             ))}
