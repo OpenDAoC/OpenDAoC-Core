@@ -895,10 +895,31 @@ namespace DOL.GS.GameEvents
 
                 });
             }
+            string realmAbilityData = Newtonsoft.Json.JsonConvert.SerializeObject(output);
+            if (OperatingSystem.IsLinux())
+            {
+                string linuxDataDirectory = Environment.GetEnvironmentVariable("BLACKTHORN_STATIC_DATA_DIR");
+                if (string.IsNullOrWhiteSpace(linuxDataDirectory))
+                    linuxDataDirectory = System.IO.Path.Combine(Environment.CurrentDirectory, "generated-data");
+
+                string realmAbilityDataPath = System.IO.Path.Combine(linuxDataDirectory, "ra_data.json");
+                string temporaryRealmAbilityDataPath = realmAbilityDataPath + ".tmp";
+                try
+                {
+                    System.IO.Directory.CreateDirectory(linuxDataDirectory);
+                    System.IO.File.WriteAllText(temporaryRealmAbilityDataPath, realmAbilityData);
+                    System.IO.File.Move(temporaryRealmAbilityDataPath, realmAbilityDataPath, true);
+                }
+                catch (Exception e)
+                {
+                    log.Error($"GenStaticData could not write {realmAbilityDataPath}", e);
+                }
+            }
+
             if (System.IO.Directory.Exists("D:\\Projects\\React\\blackthorn-website\\data"))
             {
                 System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\property_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(propertyNames));
-                System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\ra_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(output));
+                System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\ra_data.json", realmAbilityData);
                 System.IO.File.WriteAllText($"D:\\Projects\\React\\blackthorn-website\\data\\class_data.json", Newtonsoft.Json.JsonConvert.SerializeObject(classData));
             }
             List<object> salvageOutput = new List<object>();
