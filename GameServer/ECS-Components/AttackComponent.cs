@@ -442,8 +442,11 @@ namespace DOL.GS
 
         private double CalculateNpcDamage(DbInventoryItem weapon)
         {
+            double pveDamageMultiplier = owner is GameNPC { Brain: IControlledBrain }
+                ? 1.0
+                : Properties.PVE_MOB_DAMAGE_MULTIPLIER;
             double damage = (1.0 + owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F1 + owner.LevelToUse * owner.LevelToUse / Properties.PVE_MOB_DAMAGE_F2)
-                * Properties.PVE_MOB_DAMAGE_MULTIPLIER
+                * pveDamageMultiplier
                 * NpcWeaponSpeed(weapon)
                 * 0.1;
 
