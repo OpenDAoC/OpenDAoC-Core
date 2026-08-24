@@ -86,7 +86,7 @@ const renderMap = (
 };
 
 describe("SingleZoneMap connected zone labels", () => {
-  it("keeps west-edge zone labels upright", () => {
+  it("rotates west-edge zone labels counter-clockwise", () => {
     renderMap(vi.fn(), {
       north: [],
       south: [],
@@ -97,9 +97,27 @@ describe("SingleZoneMap connected zone labels", () => {
     const label = screen.getByRole("button", {
       name: "Campacorentin Forest",
     });
-    expect(label).toHaveClass("[writing-mode:vertical-rl]");
-    expect(label).toHaveClass("[text-orientation:sideways]");
-    expect(label).not.toHaveClass("rotate-180");
+    expect(label).toHaveClass("whitespace-nowrap");
+    expect(label).toHaveStyle({
+      transform: "translateX(calc(-50% + 8px)) rotate(-90deg)",
+    });
+  });
+
+  it("rotates east-edge zone labels clockwise", () => {
+    renderMap(vi.fn(), {
+      north: [],
+      south: [],
+      west: [],
+      east: [{ ZoneID: 9, ZoneName: "Camelot Hills" } as MapZone],
+    });
+
+    const label = screen.getByRole("button", {
+      name: "Camelot Hills",
+    });
+    expect(label).toHaveClass("whitespace-nowrap");
+    expect(label).toHaveStyle({
+      transform: "translateX(calc(50% - 8px)) rotate(90deg)",
+    });
   });
 });
 
