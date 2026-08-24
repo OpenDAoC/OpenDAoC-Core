@@ -36,6 +36,7 @@ import { clearBrowserBTToken } from "./auth/browserToken";
 import { open } from "./runtime/dialog";
 import { useServerStatus } from "./hooks/useServerStatus";
 import { errorReportingService } from "./services/errorReportingService";
+import { Snowfall } from "./components/login/Snowfall";
 
 const isdev = true;
 
@@ -45,8 +46,9 @@ const BG_IMAGES = [
   "/test/newbackground/mularn.webp",
   "/test/newbackground/mid_galplen.webp",
   "/test/newbackground/magmell.webp",
-  "/test/newbackground/keep_hib.webp",
-  "/test/newbackground/raid_event.webp",
+  "/test/newbackground/keep.webp",
+  "/test/newbackground/jord_entrance.webp",
+  "/test/newbackground/sheero.webp",
 ];
 const BG_HOLD_MS = 6000;
 const BG_FADE_MS = 1200;
@@ -943,6 +945,7 @@ function Login() {
         alt=""
       />
       <div className="login-bg-gradient" />
+      <Snowfall />
 
       {RenderState(state)}
       {showWinePrefixPrompt && isLinuxLauncher() && (

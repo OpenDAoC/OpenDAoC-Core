@@ -20,4 +20,13 @@ constexpr bool ShouldCaptureKeyboardMessage(
         message == kSystemKeyUpMessage;
     return !key_message || key != kSnapshotVirtualKey;
 }
+
+// A NULL DirectInput event buffer is also used for DIGDD_PEEK count queries.
+// Do not turn such a query into a destructive flush just because BTUI owns the
+// keyboard; a later buffered read still needs to see key-up events.
+constexpr bool ShouldDrainKeyboardData(
+    bool keyboard_capture, bool has_output_buffer, bool peek)
+{
+    return !peek || (keyboard_capture && has_output_buffer);
+}
 } // namespace btui

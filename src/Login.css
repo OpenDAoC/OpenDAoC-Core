@@ -3724,6 +3724,56 @@
   pointer-events: none;
 }
 
+.login-snowfall {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  contain: paint;
+}
+
+.login-snowflake {
+  position: absolute;
+  top: -8px;
+  left: var(--snow-left);
+  width: var(--snow-size);
+  height: var(--snow-size);
+  border-radius: 999px;
+  background: rgba(244, 248, 255, 0.9);
+  box-shadow: 0 0 6px rgba(231, 241, 255, 0.42);
+  animation: login-snowfall var(--snow-duration) linear var(--snow-delay)
+    infinite;
+}
+
+@keyframes login-snowfall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0) rotate(0deg);
+  }
+
+  9% {
+    opacity: var(--snow-opacity);
+    transform: translate3d(var(--snow-drift), 10vh, 0) rotate(36deg);
+  }
+
+  76% {
+    opacity: var(--snow-opacity);
+    transform: translate3d(var(--snow-end-drift), 82vh, 0) rotate(180deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--snow-end-drift), 110vh, 0) rotate(240deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-snowflake {
+    animation-play-state: paused;
+  }
+}
+
 /* ── Login full-screen layout ── */
 .login-layout {
   position: absolute;

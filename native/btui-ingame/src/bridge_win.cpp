@@ -1,5 +1,7 @@
 #include "btui/shared_surface.h"
+#include "btui/clipboard_paste_policy.h"
 #include "btui/keyboard_capture_policy.h"
+#include "btui/input_repair_policy.h"
 #include "btui/window_registry.h"
 
 #include <windows.h>
@@ -794,15 +796,40 @@ void SendClipboardText()
     const std::wstring text = ReadClipboardText();
     if (text.empty()) return;
 
+    // SendInput may accept only a prefix of the requested array. Wine can do
+    // this when its input queue is briefly full. Since every character is a
+    // down/up pair, returning after an odd prefix would leave the last
+    // injected character logically held forever. Continue with the remaining
+    // suffix so a partial call resumes at the matching key-up; if the queue
+    // stops accepting input after a key-down, explicitly finish that pair.
+    const auto send_balanced = [](INPUT* inputs, std::size_t input_count) {
+        return btui::SendBalancedInputPairs(
+            input_count,
+            [&](std::size_t offset, std::size_t remaining) {
+                // Re-read the setting for every SendInput call. The in-game
+                // settings window can disable paste while a large clipboard
+                // is being delivered. If a previous call accepted an odd
+                // prefix, the repair callback below still sends its matching
+                // key-up even after the feature has been disabled.
+                if (!ClipboardPasteEnabled()) return std::size_t{0U};
+                return static_cast<std::size_t>(SendInput(
+                    static_cast<UINT>(remaining), inputs + offset,
+                    sizeof(INPUT)));
+            },
+            [&](std::size_t offset) {
+                INPUT release = inputs[offset];
+                release.ki.dwFlags |= KEYEVENTF_KEYUP;
+                SendInput(1U, &release, sizeof(INPUT));
+            });
+    };
+
     std::array<INPUT, kClipboardInputBatchSize> inputs{};
     std::size_t input_count = 0;
     for (const wchar_t character : text)
     {
         if (input_count + 2U > inputs.size())
         {
-            const UINT sent = SendInput(
-                static_cast<UINT>(input_count), inputs.data(), sizeof(INPUT));
-            if (sent != input_count) return;
+            if (!send_balanced(inputs.data(), input_count)) return;
             input_count = 0U;
             // Yield between small batches so a long paste cannot monopolize
             // either the input queue or this worker thread.
@@ -820,13 +847,12 @@ void SendClipboardText()
         inputs[input_count++] = up;
     }
     if (input_count != 0U)
-        SendInput(
-            static_cast<UINT>(input_count), inputs.data(), sizeof(INPUT));
+        (void)send_balanced(inputs.data(), input_count);
 }
 
 void QueueClipboardPaste()
 {
-    if (g_clipboard_paste_event != nullptr)
+    if (ClipboardPasteEnabled() && g_clipboard_paste_event != nullptr)
         SetEvent(g_clipboard_paste_event);
 }
 
@@ -851,14 +877,27 @@ LRESULT CALLBACK ClipboardPasteKeyboardHook(
     if (info != nullptr && info->vkCode == 'V' &&
         (info->flags & LLKHF_INJECTED) == 0U)
     {
-        const bool key_up = (info->flags & LLKHF_UP) != 0U;
-        const bool control_down = GetAsyncKeyState(VK_CONTROL) < 0 ||
-            GetAsyncKeyState(VK_LCONTROL) < 0 ||
-            GetAsyncKeyState(VK_RCONTROL) < 0;
-        if (!key_up && control_down && GameIsForeground() &&
-            !KeyboardCaptureActive() && NativeChatInputIsOpen() &&
-            g_clipboard_paste_event != nullptr)
-            QueueClipboardPaste();
+        // This is the first gate in the hook. When disabled, do not inspect
+        // modifier state, query BTUI capture, or wake the paste worker.
+        const bool enabled = ClipboardPasteEnabled();
+        if (enabled)
+        {
+            const bool key_up = (info->flags & LLKHF_UP) != 0U;
+            const bool control_down = GetAsyncKeyState(VK_CONTROL) < 0 ||
+                GetAsyncKeyState(VK_LCONTROL) < 0 ||
+                GetAsyncKeyState(VK_RCONTROL) < 0;
+            if (btui::ShouldQueueClipboardPaste(
+                    enabled,
+                    false,
+                    info->vkCode,
+                    key_up,
+                    control_down,
+                    GameIsForeground(),
+                    KeyboardCaptureActive(),
+                    g_clipboard_paste_event != nullptr) &&
+                NativeChatInputIsOpen())
+                QueueClipboardPaste();
+        }
     }
 
     return CallNextHookEx(nullptr, code, w_param, l_param);
@@ -866,22 +905,48 @@ LRESULT CALLBACK ClipboardPasteKeyboardHook(
 
 DWORD WINAPI ClipboardPasteThread(void*)
 {
-    const HHOOK hook = SetWindowsHookExW(
-        WH_KEYBOARD_LL, &ClipboardPasteKeyboardHook, g_module, 0);
-    if (hook == nullptr)
-    {
-        DebugMessage(L"Could not install clipboard paste keyboard hook.");
-        return 1U;
-    }
-    DebugMessage(L"Clipboard paste keyboard hook installed.");
+    HHOOK hook = nullptr;
+    constexpr UINT_PTR kSettingPollTimer = 1U;
+    constexpr UINT kSettingPollIntervalMs = 250U;
+
+    const auto update_hook = [&]() {
+        const bool enabled = ClipboardPasteEnabled();
+        if (enabled && hook == nullptr)
+        {
+            hook = SetWindowsHookExW(
+                WH_KEYBOARD_LL, &ClipboardPasteKeyboardHook, g_module, 0);
+            if (hook == nullptr)
+                DebugMessage(L"Could not install clipboard paste keyboard hook.");
+            else
+                DebugMessage(L"Clipboard paste keyboard hook installed.");
+        }
+        else if (!enabled && hook != nullptr)
+        {
+            UnhookWindowsHookEx(hook);
+            hook = nullptr;
+            DebugMessage(L"Clipboard paste keyboard hook disabled.");
+        }
+    };
+
+    update_hook();
+    const UINT_PTR timer = SetTimer(
+        nullptr, kSettingPollTimer, kSettingPollIntervalMs, nullptr);
+    if (timer == 0U)
+        DebugMessage(L"Could not create clipboard paste setting timer.");
 
     MSG message{};
     while (GetMessageW(&message, nullptr, 0, 0) > 0)
     {
+        if (message.message == WM_TIMER && message.wParam == timer)
+        {
+            update_hook();
+            continue;
+        }
         TranslateMessage(&message);
         DispatchMessageW(&message);
     }
-    UnhookWindowsHookEx(hook);
+    if (timer != 0U) KillTimer(nullptr, timer);
+    if (hook != nullptr) UnhookWindowsHookEx(hook);
     return 0U;
 }
 
@@ -3490,10 +3555,13 @@ HRESULT STDMETHODCALLTYPE GetDeviceDataHook(
             device, object_data_size, object_data, event_count, flags);
     }
 
+    const bool peek = (flags & DIGDD_PEEK) != 0U;
+    const bool drain_events = btui::ShouldDrainKeyboardData(
+        capture, object_data != nullptr, peek);
     const DWORD requested_event_count = event_count != nullptr ? *event_count : 0U;
     const HRESULT result = g_get_device_data_original(
         device, object_data_size, object_data, event_count,
-        capture ? flags & ~DIGDD_PEEK : flags);
+        drain_events ? flags & ~DIGDD_PEEK : flags);
     if (SUCCEEDED(result) && capture && event_count != nullptr)
     {
         // Do not discard key-up events. DAoC may already have observed the
@@ -3525,18 +3593,20 @@ HRESULT STDMETHODCALLTYPE GetDeviceDataHook(
     // DAoC actually consumes with DirectInput's current physical state and
     // append any missing releases. Waiting for a free slot makes this safe even
     // when the returned buffer was completely full at the point it overflowed.
-    const bool events_consumed = capture || (flags & DIGDD_PEEK) == 0U;
-    if (SUCCEEDED(result) && event_count != nullptr && object_data != nullptr &&
-        events_consumed)
+    const bool events_consumed = drain_events;
+    if (SUCCEEDED(result) && event_count != nullptr && events_consumed)
     {
         std::scoped_lock lock(g_direct_input_keyboard_mutex);
-        for (DWORD index = 0U; index < *event_count; ++index)
+        if (object_data != nullptr)
         {
-            const DIDEVICEOBJECTDATA& event = object_data[index];
-            if (event.dwOfs < g_direct_input_keys_delivered_down.size())
+            for (DWORD index = 0U; index < *event_count; ++index)
             {
-                g_direct_input_keys_delivered_down[event.dwOfs] =
-                    (event.dwData & 0x80U) != 0U;
+                const DIDEVICEOBJECTDATA& event = object_data[index];
+                if (event.dwOfs < g_direct_input_keys_delivered_down.size())
+                {
+                    g_direct_input_keys_delivered_down[event.dwOfs] =
+                        (event.dwData & 0x80U) != 0U;
+                }
             }
         }
 
@@ -3560,6 +3630,12 @@ HRESULT STDMETHODCALLTYPE GetDeviceDataHook(
                 release.dwOfs = key;
                 release.dwData = 0U;
                 release.dwTimeStamp = GetTickCount();
+                // A NULL rgdod is valid for DirectInput flush/count calls. In
+                // that case the queue has already consumed the event, but
+                // there is nowhere to return our repair. Keep the tracked
+                // down state until a normal buffered read gives us a slot for
+                // the synthetic release.
+                if (object_data == nullptr) continue;
                 object_data[(*event_count)++] = release;
                 g_direct_input_keys_delivered_down[key] = false;
             }
