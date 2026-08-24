@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.GameEvents
 {
@@ -103,6 +104,23 @@ namespace DOL.GS.GameEvents
         {
             return zone + zoneOff * 8192;
         }
+
+        /// <summary>
+        /// Gets the i50 event spawn location based on realm.
+        /// </summary>
+        /// <param name="realm">Realm ID (1=Albion, 2=Midgard, 3=Hibernia)</param>
+        /// <returns>i50 spawn location or null if realm is not recognized</returns>
+        private static StartLocation GetI50SpawnLocation(int realm)
+        {
+            return realm switch
+            {
+                (int)eRealm.Albion => new StartLocation(584176, 480125, 2496, 1633, 239),
+                (int)eRealm.Midgard => new StartLocation(764990, 672370, 5736, 2006, 240),
+                (int)eRealm.Hibernia => new StartLocation(336681, 422545, 5188, 1709, 241),
+                _ => null
+            };
+        }
+
         public static HybridDictionary[] ClassicLocations = null;
         private static HybridDictionary[] ShroudedIslesLocations = null;
         public static HybridDictionary MainTownStartingLocations = null;
@@ -333,18 +351,23 @@ namespace DOL.GS.GameEvents
 		{
 			// Check Args
 			var chArgs = args as CharacterEventArgs;
-			
+
 			if (chArgs == null)
 				return;
-			
+
 			DbCoreCharacter ch = chArgs.Character;
-			
+
 			try
 			{
-                StartLocation loc = null;
-                GameClient client = chArgs.GameClient;
-                
-                if (ch.Region == 27) // tutorial all realms use the same region
+				StartLocation loc = null;
+				GameClient client = chArgs.GameClient;
+
+				// During i50 event: apply i50 spawn location
+				if (Properties.I50_EVENT_ACTIVE)
+				{
+					loc = GetI50SpawnLocation(ch.Realm);
+				}
+				else if (ch.Region == 27) // tutorial all realms use the same region
                 {
                     switch (ch.Realm)
                     {
@@ -447,21 +470,38 @@ namespace DOL.GS.GameEvents
 		{
 			// Check Args
 			var chArgs = args as CharacterEventArgs;
-			
+
 			if (chArgs == null)
 				return;
-			
+
 			DbCoreCharacter ch = chArgs.Character;
-			
-			// check if location looks ok.
-			if (ch.Xpos == 0 && ch.Ypos == 0 && ch.Zpos == 0)
-			{
-				// This character needs to be fixed !
-				CharacterCreation(ev, sender, args);
-				GameServer.Database.SaveObject(ch);
-				return;
-			}
-			
+
+				// During i50 event: apply i50 spawn location
+				if (Properties.I50_EVENT_ACTIVE)
+				{
+					StartLocation i50Loc = GetI50SpawnLocation(ch.Realm);
+					if (i50Loc != null)
+					{
+						ch.Xpos = i50Loc.X;
+						ch.Ypos = i50Loc.Y;
+						ch.Zpos = i50Loc.Z;
+						ch.Region = i50Loc.Region;
+						ch.Direction = i50Loc.Heading;
+						BindCharacter(ch);
+						GameServer.Database.SaveObject(ch);
+						return;
+					}
+				}
+
+				// check if location looks ok.
+				if (ch.Xpos == 0 && ch.Ypos == 0 && ch.Zpos == 0)
+				{
+					// This character needs to be fixed !
+					CharacterCreation(ev, sender, args);
+					GameServer.Database.SaveObject(ch);
+					return;
+				}
+
 			// check if bind looks ok.
 			if (ch.BindXpos == 0 && ch.BindYpos == 0 && ch.BindZpos == 0)
 			{

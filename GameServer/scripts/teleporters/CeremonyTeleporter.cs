@@ -2534,6 +2534,12 @@ namespace DOL.GS.Scripts
                                     PortLocation = AlbionKeepLocation;
                                     break;
                                 case BattlegroundsID:
+                                    if (Properties.I50_EVENT_ACTIVE == true && player.DBCharacter.HasCharacterMode(CharacterMode.I50))
+                                    {
+                                        player.Out.SendMessage("You cannot port to battlegrounds during the I50 event.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                        break;
+                                    }
+                
                                     // Get battleground info from database to check restrictions
                                     DbBattleground battleground = GameServer.KeepManager.GetBattleground(299); // Thidranki BT
                                     if (player.Client.Account.PrivLevel > 1)
@@ -2558,7 +2564,7 @@ namespace DOL.GS.Scripts
                                     {
                                         // Battleground not found in database - send error message
                                         player.Out.SendMessage("BG NOT FOUND: You cannot port to battleground.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                    }
+                                    }                               
                                     break;
                                 case DarknessFallsID:
                                 case DarknessSealsPortID:
@@ -2659,6 +2665,12 @@ namespace DOL.GS.Scripts
                                     PortLocation = MidgardKeepLocation;
                                     break;
                                 case BattlegroundsID:
+                                    if (Properties.I50_EVENT_ACTIVE == true && player.DBCharacter.HasCharacterMode(CharacterMode.I50))
+                            {
+                                        player.Out.SendMessage("You cannot port to battlegrounds during the I50 event.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                        break;
+                                    }
+
                                     // Get battleground info from database to check restrictions
                                     DbBattleground battleground = GameServer.KeepManager.GetBattleground(299); // Thidranki BT
                                     if (player.Client.Account.PrivLevel > 1)
@@ -2783,6 +2795,12 @@ namespace DOL.GS.Scripts
                                     PortLocation = HiberniaKeepLocation;
                                     break;
                                 case BattlegroundsID:
+                                    if (Properties.I50_EVENT_ACTIVE == true && player.DBCharacter.HasCharacterMode(CharacterMode.I50))
+                                    {
+                                        player.Out.SendMessage("You cannot port to battlegrounds during the I50 event.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                        break;
+                                    }
+
                                     // Get battleground info from database to check restrictions
                                     DbBattleground battleground = GameServer.KeepManager.GetBattleground(299); // Thidranki BT
                                     if (player.Client.Account.PrivLevel > 1)
