@@ -112,6 +112,26 @@ public sealed class ActionTimingDetectorTests
     }
 
     [Fact]
+    public void FourActionBurstIsEmittedAsOneCompletedChain()
+    {
+        var analyzer = new ActionTimingAnalyzer();
+        ActionTimingKey fourth = new(ActionTimingKind.Skill, 36, 1);
+
+        analyzer.Record(Sample(0, 100, 1, "session", First));
+        analyzer.Record(Sample(80, 180, 2, "session", Second));
+        analyzer.Record(Sample(175, 275, 3, "session", Third));
+        analyzer.Record(Sample(285, 385, 4, "session", fourth));
+
+        // The next action is outside the burst window and therefore closes it.
+        ActionTimingFeature feature = analyzer.Record(Sample(1_000, 1_100, 5, "session", First));
+
+        Assert.NotNull(feature.CompletedChain);
+        Assert.Equal(new[] { First, Second, Third, fourth }, feature.CompletedChain!.Actions);
+        Assert.Equal(new[] { 80, 95, 110 }, feature.CompletedChain.GapsMs);
+        Assert.Equal(285, feature.CompletedChain.TotalDurationMs);
+    }
+
+    [Fact]
     public void TrustedClientGapPreventsTcpBatchingFromCreatingPair()
     {
         var analyzer = new ActionTimingAnalyzer();

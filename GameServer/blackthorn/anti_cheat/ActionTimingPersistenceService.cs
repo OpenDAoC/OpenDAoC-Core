@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using DOL.Database;
 using DOL.Events;
@@ -26,6 +27,7 @@ namespace DOL.GS.AntiCheat
         private static readonly ConcurrentQueue<PendingObservation> Pending = new();
         private static readonly ConcurrentQueue<DbActionTimingActionBucket> PendingActionBuckets = new();
         private static readonly ConcurrentQueue<DbActionTimingPairBucket> PendingPairBuckets = new();
+        private static readonly ConcurrentQueue<DbActionTimingChainBucket> PendingChainBuckets = new();
         private static readonly ConcurrentQueue<DbActionTimingCapture> PendingCaptures = new();
         private static readonly ConcurrentQueue<DbActionTimingCaptureEvent> PendingCaptureEvents = new();
         private static Timer _flushTimer;
@@ -142,6 +144,7 @@ namespace DOL.GS.AntiCheat
             if ((Pending.IsEmpty
                     && PendingActionBuckets.IsEmpty
                     && PendingPairBuckets.IsEmpty
+                    && PendingChainBuckets.IsEmpty
                     && PendingCaptures.IsEmpty
                     && PendingCaptureEvents.IsEmpty)
                 || Interlocked.Exchange(ref _isFlushing, 1) == 1)
@@ -152,6 +155,7 @@ namespace DOL.GS.AntiCheat
             var drained = new List<PendingObservation>(MaxBatchSize);
             var actionBuckets = new List<DbActionTimingActionBucket>();
             var pairBuckets = new List<DbActionTimingPairBucket>();
+            var chainBuckets = new List<DbActionTimingChainBucket>();
             var captures = new List<DbActionTimingCapture>();
             var captureEvents = new List<DbActionTimingCaptureEvent>();
             try
@@ -162,16 +166,24 @@ namespace DOL.GS.AntiCheat
                     actionBuckets.Add(actionBucket);
                 while (pairBuckets.Count < MaxBatchSize && PendingPairBuckets.TryDequeue(out DbActionTimingPairBucket pairBucket))
                     pairBuckets.Add(pairBucket);
+                while (chainBuckets.Count < MaxBatchSize && PendingChainBuckets.TryDequeue(out DbActionTimingChainBucket chainBucket))
+                    chainBuckets.Add(chainBucket);
                 while (captures.Count < MaxBatchSize && PendingCaptures.TryDequeue(out DbActionTimingCapture capture))
                     captures.Add(capture);
                 while (captureEvents.Count < MaxBatchSize && PendingCaptureEvents.TryDequeue(out DbActionTimingCaptureEvent captureEvent))
                     captureEvents.Add(captureEvent);
 
-                BuildBuckets(drained, out List<DbActionTimingActionBucket> actions, out List<DbActionTimingPairBucket> pairs);
+                BuildBuckets(
+                    drained,
+                    out List<DbActionTimingActionBucket> actions,
+                    out List<DbActionTimingPairBucket> pairs,
+                    out List<DbActionTimingChainBucket> chains);
                 actionBuckets.AddRange(actions);
                 pairBuckets.AddRange(pairs);
+                chainBuckets.AddRange(chains);
                 AddBatch(actionBuckets, PendingActionBuckets, "action buckets");
                 AddBatch(pairBuckets, PendingPairBuckets, "pair buckets");
+                AddBatch(chainBuckets, PendingChainBuckets, "chain buckets");
                 AddBatch(captures, PendingCaptures, "captures");
                 AddBatch(captureEvents, PendingCaptureEvents, "capture events");
 
@@ -191,10 +203,12 @@ namespace DOL.GS.AntiCheat
         private static void BuildBuckets(
             IEnumerable<PendingObservation> observations,
             out List<DbActionTimingActionBucket> actions,
-            out List<DbActionTimingPairBucket> pairs)
+            out List<DbActionTimingPairBucket> pairs,
+            out List<DbActionTimingChainBucket> chains)
         {
             var actionGroups = new Dictionary<ActionBucketKey, ActionBucketTotals>();
             var pairGroups = new Dictionary<PairBucketKey, PairBucketTotals>();
+            var chainGroups = new Dictionary<ChainBucketKey, ChainBucketTotals>();
 
             foreach (PendingObservation observation in observations)
             {
@@ -217,23 +231,41 @@ namespace DOL.GS.AntiCheat
                 else if (feature.Sample.Outcome == ActionTimingOutcome.Rejected)
                     actionTotals.Rejected++;
 
-                if (feature.Pair is not { } pair)
-                    continue;
-
-                var pairKey = new PairBucketKey(
-                    observation.BucketStart,
-                    observation.AccountName,
-                    observation.CharacterID,
-                    observation.CharacterName,
-                    feature.Sample.SessionId ?? string.Empty,
-                    pair.Initiator.ToString(),
-                    pair.Follower.ToString());
-                if (!pairGroups.TryGetValue(pairKey, out PairBucketTotals pairTotals))
+                if (feature.Pair is { } pair)
                 {
-                    pairTotals = new PairBucketTotals();
-                    pairGroups[pairKey] = pairTotals;
+                    var pairKey = new PairBucketKey(
+                        observation.BucketStart,
+                        observation.AccountName,
+                        observation.CharacterID,
+                        observation.CharacterName,
+                        feature.Sample.SessionId ?? string.Empty,
+                        pair.Initiator.ToString(),
+                        pair.Follower.ToString());
+                    if (!pairGroups.TryGetValue(pairKey, out PairBucketTotals pairTotals))
+                    {
+                        pairTotals = new PairBucketTotals();
+                        pairGroups[pairKey] = pairTotals;
+                    }
+                    pairTotals.Record(pair);
                 }
-                pairTotals.Record(pair);
+
+                if (feature.CompletedChain is { } chain)
+                {
+                    string actionChain = string.Join(" → ", Array.ConvertAll(chain.Actions, action => action.ToString()));
+                    var chainKey = new ChainBucketKey(
+                        observation.BucketStart,
+                        observation.AccountName,
+                        observation.CharacterID,
+                        observation.CharacterName,
+                        chain.SessionId,
+                        actionChain);
+                    if (!chainGroups.TryGetValue(chainKey, out ChainBucketTotals chainTotals))
+                    {
+                        chainTotals = new ChainBucketTotals(chain.GapsMs.Length);
+                        chainGroups[chainKey] = chainTotals;
+                    }
+                    chainTotals.Record(chain);
+                }
             }
 
             actions = new List<DbActionTimingActionBucket>(actionGroups.Count);
@@ -283,6 +315,31 @@ namespace DOL.GS.AntiCheat
                     ModelVersion = ModelVersion
                 });
             }
+
+            chains = new List<DbActionTimingChainBucket>(chainGroups.Count);
+            foreach ((ChainBucketKey key, ChainBucketTotals totals) in chainGroups)
+            {
+                chains.Add(new DbActionTimingChainBucket
+                {
+                    BucketStart = key.BucketStart,
+                    AccountName = key.AccountName,
+                    CharacterID = key.CharacterID,
+                    CharacterName = key.CharacterName,
+                    SessionID = key.SessionId,
+                    ChainHash = HashValue(key.ActionChain),
+                    ActionChain = key.ActionChain,
+                    ActionCount = totals.StepGapSums.Length + 1,
+                    OccurrenceCount = totals.Count,
+                    AcceptedCount = totals.AcceptedCount,
+                    DurationSumMs = totals.DurationSum,
+                    DurationSquareSum = totals.DurationSquareSum,
+                    MinimumDurationMs = totals.MinimumDuration,
+                    MaximumDurationMs = totals.MaximumDuration,
+                    StepGapSumsJson = JsonSerializer.Serialize(totals.StepGapSums),
+                    StepGapSquareSumsJson = JsonSerializer.Serialize(totals.StepGapSquareSums),
+                    ModelVersion = ModelVersion
+                });
+            }
         }
 
         private static void AddBatch<T>(
@@ -320,6 +377,8 @@ namespace DOL.GS.AntiCheat
             GameServer.Database.ExecuteNonQuery(
                 "DELETE FROM actiontimingpairbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 365 DAY)");
             GameServer.Database.ExecuteNonQuery(
+                "DELETE FROM actiontimingchainbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 365 DAY)");
+            GameServer.Database.ExecuteNonQuery(
                 "DELETE FROM actiontimingrisksnapshot WHERE CalculatedAt < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 365 DAY)");
         }
 
@@ -330,8 +389,11 @@ namespace DOL.GS.AntiCheat
         }
 
         private static string HashPair(string initiator, string follower)
+            => HashValue($"{initiator}>{follower}");
+
+        private static string HashValue(string value)
         {
-            byte[] digest = SHA256.HashData(Encoding.UTF8.GetBytes($"{initiator}>{follower}"));
+            byte[] digest = SHA256.HashData(Encoding.UTF8.GetBytes(value));
             return Convert.ToHexString(digest);
         }
 
@@ -339,6 +401,7 @@ namespace DOL.GS.AntiCheat
             !Pending.IsEmpty
             || !PendingActionBuckets.IsEmpty
             || !PendingPairBuckets.IsEmpty
+            || !PendingChainBuckets.IsEmpty
             || !PendingCaptures.IsEmpty
             || !PendingCaptureEvents.IsEmpty;
 
@@ -383,6 +446,41 @@ namespace DOL.GS.AntiCheat
             }
         }
 
+        private sealed class ChainBucketTotals
+        {
+            public int Count;
+            public int AcceptedCount;
+            public long DurationSum;
+            public double DurationSquareSum;
+            public int MinimumDuration = int.MaxValue;
+            public int MaximumDuration;
+            public long[] StepGapSums { get; }
+            public double[] StepGapSquareSums { get; }
+
+            public ChainBucketTotals(int stepCount)
+            {
+                StepGapSums = new long[stepCount];
+                StepGapSquareSums = new double[stepCount];
+            }
+
+            public void Record(ActionTimingChain chain)
+            {
+                Count++;
+                if (chain.AllAccepted) AcceptedCount++;
+                int duration = chain.TotalDurationMs;
+                DurationSum += duration;
+                DurationSquareSum += (double)duration * duration;
+                MinimumDuration = Math.Min(MinimumDuration, duration);
+                MaximumDuration = Math.Max(MaximumDuration, duration);
+                for (int i = 0; i < chain.GapsMs.Length; i++)
+                {
+                    int gap = chain.GapsMs[i];
+                    StepGapSums[i] += gap;
+                    StepGapSquareSums[i] += (double)gap * gap;
+                }
+            }
+        }
+
         private readonly record struct PendingObservation(
             DateTime BucketStart,
             string AccountName,
@@ -404,6 +502,13 @@ namespace DOL.GS.AntiCheat
             string SessionId,
             string InitiatorKey,
             string FollowerKey);
+        private readonly record struct ChainBucketKey(
+            DateTime BucketStart,
+            string AccountName,
+            string CharacterID,
+            string CharacterName,
+            string SessionId,
+            string ActionChain);
 
         [GameServerStoppedEvent]
         public static void OnServerStopped(DOLEvent e, object sender, EventArgs args) => Shutdown();

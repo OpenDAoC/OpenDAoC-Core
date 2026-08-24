@@ -45,7 +45,28 @@ namespace DOL.GS.AntiCheat
         string SessionId,
         bool BothAccepted);
 
-    public sealed record ActionTimingFeature(ActionTimingSample Sample, ActionTimingPair? Pair);
+    public sealed record ActionTimingChain(
+        ActionTimingKey[] Actions,
+        int[] GapsMs,
+        string SessionId,
+        bool AllAccepted)
+    {
+        public int TotalDurationMs
+        {
+            get
+            {
+                int total = 0;
+                foreach (int gap in GapsMs)
+                    total += gap;
+                return total;
+            }
+        }
+    }
+
+    public sealed record ActionTimingFeature(
+        ActionTimingSample Sample,
+        ActionTimingPair? Pair,
+        ActionTimingChain CompletedChain = null);
 
     public sealed record ActionTimingPatternEvidence(
         ActionTimingKey Initiator,
@@ -74,16 +95,22 @@ namespace DOL.GS.AntiCheat
     public sealed class ActionTimingAnalyzer
     {
         public const int MaximumPairGapMs = 350;
+        public const int MinimumChainActions = 3;
+        public const int MaximumChainActions = 8;
         private const int MaximumClientClockStepMs = 5_000;
         private ActionTimingSample? _previous;
+        private readonly List<ActionTimingSample> _chainSamples = new(MaximumChainActions);
+        private readonly List<int> _chainGaps = new(MaximumChainActions - 1);
 
         public ActionTimingFeature Record(ActionTimingSample sample)
         {
             ActionTimingPair? pair = null;
+            ActionTimingChain completedChain = null;
             if (!sample.ClientTimestampMs.HasValue)
             {
+                completedChain = CompleteChain();
                 _previous = null;
-                return new ActionTimingFeature(sample, null);
+                return new ActionTimingFeature(sample, null, completedChain);
             }
 
             if (_previous is { } previous
@@ -104,8 +131,49 @@ namespace DOL.GS.AntiCheat
                 }
             }
 
+            if (pair is { } adjacentPair)
+            {
+                if (_chainSamples.Count == 0)
+                    _chainSamples.Add(_previous.Value);
+                _chainSamples.Add(sample);
+                _chainGaps.Add(adjacentPair.GapMs);
+
+                if (_chainSamples.Count == MaximumChainActions)
+                    completedChain = CompleteChain();
+            }
+            else
+            {
+                completedChain = CompleteChain();
+                _chainSamples.Add(sample);
+            }
+
             _previous = sample;
-            return new ActionTimingFeature(sample, pair);
+            return new ActionTimingFeature(sample, pair, completedChain);
+        }
+
+        private ActionTimingChain CompleteChain()
+        {
+            ActionTimingChain result = null;
+            if (_chainSamples.Count >= MinimumChainActions)
+            {
+                var actions = new ActionTimingKey[_chainSamples.Count];
+                bool allAccepted = true;
+                for (int i = 0; i < _chainSamples.Count; i++)
+                {
+                    actions[i] = _chainSamples[i].Action;
+                    allAccepted &= _chainSamples[i].Outcome == ActionTimingOutcome.Accepted;
+                }
+
+                result = new ActionTimingChain(
+                    actions,
+                    _chainGaps.ToArray(),
+                    _chainSamples[0].SessionId ?? string.Empty,
+                    allAccepted);
+            }
+
+            _chainSamples.Clear();
+            _chainGaps.Clear();
+            return result;
         }
 
         private static bool TryGetClientGap(ActionTimingSample previous, ActionTimingSample current, out int gap)

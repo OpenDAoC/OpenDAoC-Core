@@ -47,6 +47,29 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)] public int ModelVersion { get; set; }
     }
 
+    [DataTable(TableName = "actiontimingchainbucket")]
+    public sealed class DbActionTimingChainBucket : DataObject
+    {
+        [PrimaryKey(AutoIncrement = true)] [DataElement(IndexColumns = "AccountName,BucketStart")] public long ID { get; set; }
+        [DataElement(AllowDbNull = false, Index = true)] public DateTime BucketStart { get; set; }
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string AccountName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string CharacterID { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 255)] public string CharacterName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 40)] public string SessionID { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 64)] public string ChainHash { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 0)] public string ActionChain { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false)] public int ActionCount { get; set; }
+        [DataElement(AllowDbNull = false)] public int OccurrenceCount { get; set; }
+        [DataElement(AllowDbNull = false)] public int AcceptedCount { get; set; }
+        [DataElement(AllowDbNull = false)] public long DurationSumMs { get; set; }
+        [DataElement(AllowDbNull = false)] public double DurationSquareSum { get; set; }
+        [DataElement(AllowDbNull = false)] public int MinimumDurationMs { get; set; }
+        [DataElement(AllowDbNull = false)] public int MaximumDurationMs { get; set; }
+        [DataElement(AllowDbNull = false, Varchar = 0)] public string StepGapSumsJson { get; set; } = "[]";
+        [DataElement(AllowDbNull = false, Varchar = 0)] public string StepGapSquareSumsJson { get; set; } = "[]";
+        [DataElement(AllowDbNull = false)] public int ModelVersion { get; set; }
+    }
+
     [DataTable(TableName = "actiontimingcapture")]
     public sealed class DbActionTimingCapture : DataObject
     {
