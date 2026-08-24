@@ -80,21 +80,24 @@ namespace DOL.GS.AntiCheat
         public ActionTimingFeature Record(ActionTimingSample sample)
         {
             ActionTimingPair? pair = null;
+            if (!sample.ClientTimestampMs.HasValue)
+            {
+                _previous = null;
+                return new ActionTimingFeature(sample, null);
+            }
+
             if (_previous is { } previous
                 && string.Equals(previous.SessionId, sample.SessionId, StringComparison.Ordinal)
-                && sample.ServerTimestampMs >= previous.ServerTimestampMs)
+                && sample.ServerTimestampMs >= previous.ServerTimestampMs
+                && TryGetClientGap(previous, sample, out int gap))
             {
-                int serverGap = SaturatingDifference(sample.ServerTimestampMs, previous.ServerTimestampMs);
-                bool usedClientClock = TryGetClientGap(previous, sample, out int clientGap);
-                int gap = usedClientClock ? clientGap : serverGap;
-
                 if (gap <= MaximumPairGapMs)
                 {
                     pair = new ActionTimingPair(
                         previous.Action,
                         sample.Action,
                         gap,
-                        usedClientClock,
+                        true,
                         sample.PacketSequence == unchecked((ushort)(previous.PacketSequence + 1)),
                         sample.SessionId ?? string.Empty,
                         previous.Outcome == ActionTimingOutcome.Accepted && sample.Outcome == ActionTimingOutcome.Accepted);
@@ -119,11 +122,6 @@ namespace DOL.GS.AntiCheat
             return true;
         }
 
-        private static int SaturatingDifference(long later, long earlier)
-        {
-            long difference = later - earlier;
-            return difference >= int.MaxValue ? int.MaxValue : (int)Math.Max(0, difference);
-        }
     }
 
     /// <summary>

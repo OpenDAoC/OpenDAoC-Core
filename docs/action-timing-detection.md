@@ -16,6 +16,11 @@ monotonic millisecond tick to each monitored packet. The server also records
 receive time, packet sequence, normalized action key, session, character, and
 whether the request resolved to a valid action.
 
+Packets without the `BT` client timestamp are ignored completely: they do not
+create action buckets, pair evidence, captures, or rankings. Server arrival
+time is retained only as supporting capture context and is never used as a
+fallback timing source.
+
 The trusted timestamp describes packet construction, not physical key
 provenance. A manual chord and synthetic input can produce identical individual
 events. The system therefore reports repeated automation-like coupling, never

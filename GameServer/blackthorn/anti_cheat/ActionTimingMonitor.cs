@@ -37,6 +37,9 @@ namespace DOL.GS.AntiCheat
                 minimumBasePayloadSize)
                 ? timestamp
                 : null;
+            if (!clientTimestamp.HasValue)
+                return;
+
             long serverTimestamp = MonotonicMilliseconds();
             DateTime observedAtUtc = DateTime.UtcNow;
             var action = new ActionTimingKey(kind, primary, secondary, name);

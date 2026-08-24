@@ -123,7 +123,7 @@ public sealed class ActionTimingDetectorTests
     }
 
     [Fact]
-    public void MissingClientClockFallsBackToServerGapAndPreservesSequenceEvidence()
+    public void MissingClientClockDoesNotProducePairEvidence()
     {
         var analyzer = new ActionTimingAnalyzer();
         analyzer.Record(new ActionTimingSample(0, null, 10, "session", First, ActionTimingOutcome.Accepted));
@@ -131,10 +131,7 @@ public sealed class ActionTimingDetectorTests
         ActionTimingFeature feature = analyzer.Record(
             new ActionTimingSample(80, null, 12, "session", Second, ActionTimingOutcome.Rejected));
 
-        Assert.Equal(80, feature.Pair?.GapMs);
-        Assert.False(feature.Pair!.Value.UsedClientClock);
-        Assert.False(feature.Pair.Value.SequenceContinuous);
-        Assert.False(feature.Pair.Value.BothAccepted);
+        Assert.Null(feature.Pair);
     }
 
     private static void PlayPairs(

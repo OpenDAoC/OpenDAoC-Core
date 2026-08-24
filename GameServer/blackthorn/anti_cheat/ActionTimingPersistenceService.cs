@@ -50,7 +50,7 @@ namespace DOL.GS.AntiCheat
 
         public static void Record(GameClient client, DateTime observedAtUtc, ActionTimingFeature feature)
         {
-            if (!Properties.ACTION_TIMING_DETECTION_ENABLED)
+            if (!Properties.ACTION_TIMING_DETECTION_ENABLED || !feature.Sample.ClientTimestampMs.HasValue)
                 return;
 
             GamePlayer player = client?.Player;
@@ -102,7 +102,9 @@ namespace DOL.GS.AntiCheat
             DateTime observedAtUtc,
             ActionTimingFeature feature)
         {
-            if (!Properties.ACTION_TIMING_DETECTION_ENABLED || string.IsNullOrWhiteSpace(captureId))
+            if (!Properties.ACTION_TIMING_DETECTION_ENABLED
+                || string.IsNullOrWhiteSpace(captureId)
+                || !feature.Sample.ClientTimestampMs.HasValue)
                 return;
 
             ActionTimingPair? pair = feature.Pair;
