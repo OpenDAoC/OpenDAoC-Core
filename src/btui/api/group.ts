@@ -29,8 +29,6 @@ export interface GroupWindowCharacter {
   isGrouped: boolean;
   canFlagLfg?: boolean;
   lfgUnavailableReason?: string;
-  lfgBufferPercent: number;
-  lfgBufferPausedUntil?: string;
   lfgNote?: string;
   /** Null for a guildless character. */
   guildName?: string | null;
@@ -70,7 +68,6 @@ export interface GroupWindowState {
     memberCount: number;
     bonusPercent: number;
     bonusBreakdown: GroupBonusBreakdown;
-    lfgBufferBonusPercent: number;
     isFull: boolean;
     isLeader: boolean;
     isPublic: boolean;
