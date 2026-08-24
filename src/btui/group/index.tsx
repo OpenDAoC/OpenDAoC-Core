@@ -88,8 +88,7 @@ const TAB_LABELS: Record<GroupTab, string> = {
 
 const GROUP_CAPACITY = 8;
 // Shared by the LFG rows and the header that labels their columns.
-const CANDIDATE_ROW_GRID =
-  "grid grid-cols-[40px_minmax(0,1fr)_60px_104px_96px]";
+const CANDIDATE_ROW_GRID = "grid grid-cols-[40px_minmax(0,1fr)_104px_96px]";
 const PENDING_ROW_GRID = "grid grid-cols-[40px_minmax(0,1fr)_64px_96px]";
 // The leader and zone take a fixed column so the levels sit as far left as they
 // can, and the slack in the row goes to the purpose under them.
@@ -101,8 +100,6 @@ const MAX_LEVEL = 50;
 // being true long before the window closes.
 const ACTION_NOTE_TTL_MS = 60000;
 const formatPercent = (value?: number) => `${Math.round((value ?? 0) * 100)}%`;
-const formatBufferPercent = (value?: number) =>
-  `${Math.round((value ?? 0) * 100)}%`;
 // The realm a row belongs to is never in doubt, so both rogue base classes read
 // as the one name players actually use for them.
 const CLASS_NAME_OVERRIDES: Partial<Record<number, string>> = {
@@ -129,8 +126,6 @@ const formatExpiry = (expiresAt?: string) => {
   const minutes = Math.ceil(remaining / 60000);
   return minutes >= 60 ? `${Math.ceil(minutes / 60)}h` : `${minutes}m`;
 };
-const isBufferPaused = (pausedUntil?: string) =>
-  pausedUntil ? new Date(pausedUntil).getTime() > Date.now() : false;
 const clampLevel = (value: number) =>
   Math.min(MAX_LEVEL, Math.max(MIN_LEVEL, value));
 
@@ -533,20 +528,11 @@ function BonusInfoText() {
         Size comes from group size. Class comes from unique classes. Candidate
         rows show the extra bonus that player would add to your current group.
       </div>
-      <BTText as="div" tone="muted" size="text-sm" className="mt-[6px]">
-        LFG Buffer is wait credit earned while flagged for group. A full buffer
-        can add the LFG XP bonus once grouped.
-      </BTText>
     </>
   );
 }
 
 function GroupMemberCard({ member }: { member: GroupWindowMember }) {
-  const bufferLabel =
-    member.lfgBufferPercent >= 1
-      ? "Wait 100%"
-      : `Wait ${formatBufferPercent(member.lfgBufferPercent)}`;
-
   return (
     <div className="mb-[5px] flex items-center gap-[8px] border-b border-neutral-900/80 bg-black/40 px-[7px] py-[6px] last:mb-0 last:border-b-0">
       <IconTile classId={member.classId} small />
@@ -568,13 +554,6 @@ function GroupMemberCard({ member }: { member: GroupWindowMember }) {
             +{formatPercent(member.bonusContributionPercent)}
           </BTText>
         </div>
-        <BTText
-          size="text-sm"
-          tone="subtle"
-          title="LFG Buffer wait credit earned while flagged for group."
-        >
-          {bufferLabel}
-        </BTText>
       </div>
     </div>
   );
@@ -598,7 +577,6 @@ function CandidateRow({
   const projectedBreakdown = candidate.projectedBonusBreakdown;
   const uniqueClassRate = getUniqueClassRatePercent(projectedBreakdown);
   const bonusFormula = `${formatPercent(projectedBreakdown?.groupSizeBonusPercent)} group size + ${projectedBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(uniqueClassRate)} = ${formatPercent(projectedBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(projectedBreakdown?.totalBonusPercent)} total bonus with you`;
-  const paused = isBufferPaused(candidate.lfgBufferPausedUntil);
   const contactCharacterName = candidate.accountContactCharacterName?.trim();
   const note = candidate.note?.trim();
   const showContactCharacter =
@@ -631,18 +609,6 @@ function CandidateRow({
           </BTText>
         ) : null}
       </div>
-      <BTTooltip tooltip="LFG Buffer wait credit earned while this character is flagged for group. A full buffer can add the LFG XP bonus once grouped.">
-        <div className="text-left">
-          <BTText as="div" tone="subtle" size="text-sm">
-            Buffer
-          </BTText>
-          <BTText as="div" tone={paused ? "warning" : "gold"} size="text-sm">
-            {paused
-              ? "Paused"
-              : formatBufferPercent(candidate.lfgBufferPercent)}
-          </BTText>
-        </div>
-      </BTTooltip>
       <BTTooltip tooltip={bonusFormula}>
         <div className="grid grid-cols-[36px_1fr] items-center gap-[6px] border border-neutral-900 bg-black/55 px-[6px] py-[4px]">
           <BTText
@@ -895,7 +861,6 @@ function CharacterFlagRow({
   onNoteChange: (value: string) => void;
   onNoteCommit: () => void;
 }) {
-  const paused = isBufferPaused(character.lfgBufferPausedUntil);
   const unavailableReason =
     character.lfgUnavailableReason ||
     (character.isGrouped ? "Already in a group." : "");
@@ -960,18 +925,6 @@ function CharacterFlagRow({
               >
                 Available
                 <FaUserPlus size={11} />
-              </BTText>
-            )}
-            {selected && !unavailableReason && (
-              <BTText
-                as="div"
-                size="text-sm"
-                tone="subtle"
-                className="mt-[3px]"
-              >
-                {paused
-                  ? "Paused"
-                  : `Buffer ${formatBufferPercent(character.lfgBufferPercent)}`}
               </BTText>
             )}
           </div>
@@ -1727,15 +1680,6 @@ export default function GroupWindow() {
                     >
                       +{formatPercent(data?.group?.bonusPercent)}
                     </BTText>
-                    {data?.group?.lfgBufferBonusPercent ? (
-                      <BTText
-                        tone="warning"
-                        size="text-sm"
-                        className="pb-[2px]"
-                      >
-                        +{formatPercent(data.group.lfgBufferBonusPercent)} LFG
-                      </BTText>
-                    ) : null}
                   </div>
                   <BTTooltip
                     tooltip={`${formatPercent(groupBreakdown?.groupSizeBonusPercent)} group size + ${groupBreakdown?.uniqueClassCount ?? 0} unique classes x ${formatPercent(groupUniqueClassRate)} = ${formatPercent(groupBreakdown?.uniqueClassBonusPercent)} class bonus; ${formatPercent(groupBreakdown?.totalBonusPercent)} total`}
@@ -2037,7 +1981,6 @@ export default function GroupWindow() {
                   >
                     <div />
                     <div>Players Looking for Group</div>
-                    <div>Buffer</div>
                     <div className="flex items-center gap-[5px]">
                       XP Bonus
                       <InfoHint>
