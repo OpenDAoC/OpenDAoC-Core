@@ -68,6 +68,16 @@ namespace DOL.GS
             };
         }
 
+        /// <summary>
+        /// The unique-class part of a breakdown, which is the only part comparable across group
+        /// sizes: the solo bonus applies only while ungrouped, so subtracting it from a grouped
+        /// projection hides what joining would actually add.
+        /// </summary>
+        public static double GetUniqueClassBonusPercent(GroupBonusBreakdownDto breakdown)
+        {
+            return breakdown == null ? 0 : breakdown.uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS;
+        }
+
         public static GroupBonusBreakdownDto GetBreakdown(ReadOnlySpan<int> classIds, bool isGrouped)
         {
             int memberCount = 0;
@@ -240,6 +250,7 @@ namespace DOL.GS
                 memberClassIds,
                 groupMembers.Count > 1);
             double currentGroupBonus = currentBonusBreakdown.totalBonusPercent;
+            double currentUniqueClassBonus = GroupBonusCalculator.GetUniqueClassBonusPercent(currentBonusBreakdown);
 
             Span<int> remainingClassIds = groupMembers.Count > 1
                 ? stackalloc int[groupMembers.Count - 1]
@@ -253,11 +264,10 @@ namespace DOL.GS
                         remainingClassIds[remainingIndex++] = memberClassIds[index];
                 }
 
-                double withoutMemberBonus = GroupBonusCalculator.GetBreakdown(
-                    remainingClassIds,
-                    groupMembers.Count - 1 > 1).totalBonusPercent;
+                double withoutMemberBonus = GroupBonusCalculator.GetUniqueClassBonusPercent(
+                    GroupBonusCalculator.GetBreakdown(remainingClassIds, groupMembers.Count - 1 > 1));
                 groupMembers[excludedIndex].bonusContributionPercent =
-                    Math.Max(0, currentGroupBonus - withoutMemberBonus);
+                    Math.Max(0, currentUniqueClassBonus - withoutMemberBonus);
             }
 
             myCharacters.Sort((left, right) => CompareAccountCharacters(left, right, currentCharacter));
@@ -1039,6 +1049,7 @@ namespace DOL.GS
                 projectedClassIds[index] = groupMembers[index].classId;
             bool canAddToGroup = groupMembers.Count < 8;
             double currentGroupBonus = currentBonusBreakdown?.totalBonusPercent ?? 0;
+            double currentUniqueClassBonus = GroupBonusCalculator.GetUniqueClassBonusPercent(currentBonusBreakdown);
             List<GroupWindowCandidateDto> candidates = new();
 
             foreach (DbLfgFlag flag in activeFlags)
@@ -1074,7 +1085,9 @@ namespace DOL.GS
                     projectedBonusPercent = projectedBonus,
                     currentBonusBreakdown = currentBonusBreakdown,
                     projectedBonusBreakdown = projectedBreakdown,
-                    bonusDeltaPercent = Math.Max(0, projectedBonus - currentGroupBonus),
+                    bonusDeltaPercent = Math.Max(
+                        0,
+                        GroupBonusCalculator.GetUniqueClassBonusPercent(projectedBreakdown) - currentUniqueClassBonus),
                     isOnline = onlinePlayers.ContainsCharacterId(flag.CharacterId),
                     canInvite = canAddToGroup
                 });
