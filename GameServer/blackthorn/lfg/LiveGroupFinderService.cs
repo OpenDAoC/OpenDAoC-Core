@@ -68,6 +68,16 @@ namespace DOL.GS
             };
         }
 
+        /// <summary>
+        /// The unique-class part of a breakdown, which is the only part comparable across group
+        /// sizes: the solo bonus applies only while ungrouped, so subtracting it from a grouped
+        /// projection hides what joining would actually add.
+        /// </summary>
+        public static double GetUniqueClassBonusPercent(GroupBonusBreakdownDto breakdown)
+        {
+            return breakdown == null ? 0 : breakdown.uniqueClassCount * Properties.UNIQUE_CLASS_XP_BONUS;
+        }
+
         public static GroupBonusBreakdownDto GetBreakdown(ReadOnlySpan<int> classIds, bool isGrouped)
         {
             int memberCount = 0;
@@ -125,15 +135,12 @@ namespace DOL.GS
     {
         internal const int FlagExpirationHours = 4;
         private const int LevelRange = 5;
-        private const int MaxBufferSeconds = 60 * 60;
-        private const int DeclinePauseSeconds = 5 * 60;
         private const int AccountCharacterCacheSeconds = 5 * 60;
         private const int OnlinePlayerSnapshotMilliseconds = 250;
         private const int JoinRequestExpirationSeconds = 10 * 60;
         private const int MaxPurposeLength = 120;
         private const int MaxJoinRequestMessageLength = 200;
         private const string AccountCharacterCacheKeyPrefix = "group_window_characters_";
-        public const double FullBufferExperienceBonusPercent = 0.20;
         // Visibility and purpose are intentionally live-only: each newly-created group starts
         // public with no purpose, and its settings are released with the group object.
         private readonly ConditionalWeakTable<Group, GroupSettings> _groupSettings = new();
@@ -162,6 +169,23 @@ namespace DOL.GS
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             Instance.LoadFlagsFromDatabase();
+            GameEventMgr.AddHandler(GamePlayerEvent.Quit, OnPlayerQuit);
+        }
+
+        /// <summary>
+        /// Flags live until the account leaves the game. Leaving the world is not a logout: a
+        /// loading screen removes the player from the world and adds them back moments later,
+        /// so the flags must survive it.
+        /// </summary>
+        private static void OnPlayerQuit(DOLEvent e, object sender, EventArgs args)
+        {
+            if (sender is not GamePlayer player)
+                return;
+
+            string accountName = player.AccountName;
+
+            if (!ClientService.Instance.HasInGamePlayerForAccount(accountName, excludedPlayer: player))
+                Instance.ClearFlagsForAccount(accountName);
         }
 
         private void LoadFlagsFromDatabase()
@@ -226,6 +250,7 @@ namespace DOL.GS
                 memberClassIds,
                 groupMembers.Count > 1);
             double currentGroupBonus = currentBonusBreakdown.totalBonusPercent;
+            double currentUniqueClassBonus = GroupBonusCalculator.GetUniqueClassBonusPercent(currentBonusBreakdown);
 
             Span<int> remainingClassIds = groupMembers.Count > 1
                 ? stackalloc int[groupMembers.Count - 1]
@@ -239,11 +264,10 @@ namespace DOL.GS
                         remainingClassIds[remainingIndex++] = memberClassIds[index];
                 }
 
-                double withoutMemberBonus = GroupBonusCalculator.GetBreakdown(
-                    remainingClassIds,
-                    groupMembers.Count - 1 > 1).totalBonusPercent;
+                double withoutMemberBonus = GroupBonusCalculator.GetUniqueClassBonusPercent(
+                    GroupBonusCalculator.GetBreakdown(remainingClassIds, groupMembers.Count - 1 > 1));
                 groupMembers[excludedIndex].bonusContributionPercent =
-                    Math.Max(0, currentGroupBonus - withoutMemberBonus);
+                    Math.Max(0, currentUniqueClassBonus - withoutMemberBonus);
             }
 
             myCharacters.Sort((left, right) => CompareAccountCharacters(left, right, currentCharacter));
@@ -270,12 +294,6 @@ namespace DOL.GS
                     isGrouped = onlinePlayer?.Group != null,
                     canFlagLfg = unavailableReason == null,
                     lfgUnavailableReason = unavailableReason,
-                    lfgBufferPercent = characterFlag != null
-                        ? GetBufferPercent(characterFlag, onlinePlayers)
-                        : 0,
-                    lfgBufferPausedUntil = characterFlag != null
-                        ? GetBufferPausedUntil(characterFlag)
-                        : null,
                     lfgNote = characterFlag?.Note
                 });
             }
@@ -309,13 +327,7 @@ namespace DOL.GS
                         isOnline = currentPlayer != null,
                         isGrouped = currentGroup != null,
                         canFlagLfg = currentGroup == null,
-                        lfgBufferPercent = myFlagsByCharacterId.TryGetValue(currentCharacter.ObjectId, out DbLfgFlag flag)
-                            ? GetBufferPercent(flag, onlinePlayers)
-                            : 0,
-                        lfgBufferPausedUntil = myFlagsByCharacterId.TryGetValue(currentCharacter.ObjectId, out flag)
-                            ? GetBufferPausedUntil(flag)
-                            : null,
-                        lfgNote = myFlagsByCharacterId.TryGetValue(currentCharacter.ObjectId, out flag)
+                        lfgNote = myFlagsByCharacterId.TryGetValue(currentCharacter.ObjectId, out DbLfgFlag flag)
                             ? flag.Note
                             : null
                     },
@@ -324,9 +336,6 @@ namespace DOL.GS
                     memberCount = groupMembers.Count,
                     bonusPercent = currentGroupBonus,
                     bonusBreakdown = currentBonusBreakdown,
-                    lfgBufferBonusPercent = GetProjectedLfgBufferExperienceBonusPercent(
-                        GetMemberCharacterIds(groupMembers),
-                        onlinePlayers),
                     isFull = groupMembers.Count >= 8,
                     isLeader = groupLeader == currentPlayer,
                     isPublic = GetGroupVisibility(currentGroup, groupLeader),
@@ -613,8 +622,6 @@ namespace DOL.GS
                 flag.FlaggedByCharacterId = flaggedByCharacterId;
                 flag.FlaggedAt = now;
                 flag.ExpiresAt = now.AddHours(FlagExpirationHours);
-                if (flag.LastBufferTickAt == DateTime.MinValue)
-                    flag.LastBufferTickAt = now;
                 flag.Note = NormalizeNote(GetNoteForCharacter(characterId, notesByCharacterId, fallbackNote));
 
                 if (isNewFlag)
@@ -1042,6 +1049,7 @@ namespace DOL.GS
                 projectedClassIds[index] = groupMembers[index].classId;
             bool canAddToGroup = groupMembers.Count < 8;
             double currentGroupBonus = currentBonusBreakdown?.totalBonusPercent ?? 0;
+            double currentUniqueClassBonus = GroupBonusCalculator.GetUniqueClassBonusPercent(currentBonusBreakdown);
             List<GroupWindowCandidateDto> candidates = new();
 
             foreach (DbLfgFlag flag in activeFlags)
@@ -1077,9 +1085,9 @@ namespace DOL.GS
                     projectedBonusPercent = projectedBonus,
                     currentBonusBreakdown = currentBonusBreakdown,
                     projectedBonusBreakdown = projectedBreakdown,
-                    bonusDeltaPercent = Math.Max(0, projectedBonus - currentGroupBonus),
-                    lfgBufferPercent = GetBufferPercent(flag, onlinePlayers),
-                    lfgBufferPausedUntil = GetBufferPausedUntil(flag),
+                    bonusDeltaPercent = Math.Max(
+                        0,
+                        GroupBonusCalculator.GetUniqueClassBonusPercent(projectedBreakdown) - currentUniqueClassBonus),
                     isOnline = onlinePlayers.ContainsCharacterId(flag.CharacterId),
                     canInvite = canAddToGroup
                 });
@@ -1146,192 +1154,6 @@ namespace DOL.GS
                 return player.Name;
 
             return flag.CharacterName;
-        }
-
-        public void RecordGroupInviteDeclined(GamePlayer player)
-        {
-            ExecuteFlagWrite(() => RecordGroupInviteDeclinedCore(player));
-        }
-
-        private static void RecordGroupInviteDeclinedCore(GamePlayer player)
-        {
-            if (player == null || string.IsNullOrEmpty(player.InternalID))
-                return;
-
-            DbLfgFlag flag = GetFlagByCharacterId(player.InternalID);
-
-            if (flag == null)
-                return;
-
-            DateTime now = DateTime.UtcNow;
-            UpdateBufferAccrual(flag, now);
-            flag.LastGroupInviteDeclinedAt = now;
-            flag.LastBufferTickAt = now;
-            SaveFlag(flag);
-        }
-
-        public double GetLfgBufferExperienceBonusPercent(IEnumerable<string> characterIds)
-        {
-            return ExecuteFlagWrite(() => GetLfgBufferExperienceBonusPercentCore(characterIds));
-        }
-
-        private static double GetLfgBufferExperienceBonusPercentCore(IEnumerable<string> characterIds)
-        {
-            HashSet<string> ids = BuildNonEmptyStringSet(characterIds);
-
-            if (ids.Count == 0)
-                return 0;
-
-            DateTime now = DateTime.UtcNow;
-            List<DbLfgFlag> flags = new();
-            foreach (DbLfgFlag flag in GetActiveFlags(now))
-            {
-                if (flag != null && ids.Contains(flag.CharacterId))
-                {
-                    flags.Add(flag);
-                }
-            }
-
-            UpdateBufferAccrual(flags);
-
-            foreach (DbLfgFlag flag in flags)
-            {
-                if (flag.BufferSeconds >= MaxBufferSeconds)
-                {
-                    return FullBufferExperienceBonusPercent;
-                }
-            }
-
-            return 0;
-        }
-
-        private static double GetProjectedLfgBufferExperienceBonusPercent(
-            IEnumerable<string> characterIds,
-            OnlinePlayerSnapshot onlinePlayers)
-        {
-            HashSet<string> ids = BuildNonEmptyStringSet(characterIds);
-            if (ids.Count == 0)
-                return 0;
-
-            DateTime now = DateTime.UtcNow;
-            foreach (DbLfgFlag flag in GetActiveFlags(now))
-            {
-                if (flag != null &&
-                    ids.Contains(flag.CharacterId) &&
-                    GetProjectedBufferSeconds(flag, now, onlinePlayers) >= MaxBufferSeconds)
-                {
-                    return FullBufferExperienceBonusPercent;
-                }
-            }
-
-            return 0;
-        }
-
-        private static void UpdateBufferAccrual(IEnumerable<DbLfgFlag> flags)
-        {
-            if (flags == null)
-                return;
-
-            DateTime now = DateTime.UtcNow;
-
-            foreach (DbLfgFlag flag in flags)
-                UpdateBufferAccrual(flag, now);
-        }
-
-        private static void UpdateBufferAccrual(DbLfgFlag flag, DateTime now)
-        {
-            if (flag == null)
-                return;
-
-            if (flag.LastBufferTickAt == DateTime.MinValue)
-                flag.LastBufferTickAt = flag.FlaggedAt == DateTime.MinValue ? now : flag.FlaggedAt;
-
-            if (flag.BufferSeconds >= MaxBufferSeconds)
-            {
-                flag.BufferSeconds = MaxBufferSeconds;
-                flag.LastBufferTickAt = now;
-                SaveFlag(flag);
-                return;
-            }
-
-            if (IsBufferPaused(flag, now))
-            {
-                flag.LastBufferTickAt = now;
-                SaveFlag(flag);
-                return;
-            }
-
-            GamePlayer player = ClientService.Instance.GetPlayerByDBID(flag.CharacterId);
-            if (player == null || player.Group != null)
-            {
-                flag.LastBufferTickAt = now;
-                SaveFlag(flag);
-                return;
-            }
-
-            int elapsedSeconds = (int)Math.Floor((now - AsUtc(flag.LastBufferTickAt)).TotalSeconds);
-            if (elapsedSeconds <= 0)
-                return;
-
-            flag.BufferSeconds = Math.Min(MaxBufferSeconds, flag.BufferSeconds + elapsedSeconds);
-            flag.LastBufferTickAt = now;
-            SaveFlag(flag);
-        }
-
-        private static double GetBufferPercent(DbLfgFlag flag, OnlinePlayerSnapshot onlinePlayers = null)
-        {
-            if (flag == null)
-                return 0;
-
-            return Math.Clamp(
-                (double)GetProjectedBufferSeconds(flag, DateTime.UtcNow, onlinePlayers) / MaxBufferSeconds,
-                0,
-                1);
-        }
-
-        private static int GetProjectedBufferSeconds(
-            DbLfgFlag flag,
-            DateTime now,
-            OnlinePlayerSnapshot onlinePlayers = null)
-        {
-            int storedSeconds = Math.Clamp(flag?.BufferSeconds ?? 0, 0, MaxBufferSeconds);
-            if (flag == null || storedSeconds >= MaxBufferSeconds || IsBufferPaused(flag, now))
-                return storedSeconds;
-
-            GamePlayer player;
-            if (onlinePlayers == null)
-                player = ClientService.Instance.GetPlayerByDBID(flag.CharacterId);
-            else
-                onlinePlayers.TryGetByCharacterId(flag.CharacterId, out player);
-            if (player == null || player.Group != null)
-                return storedSeconds;
-
-            DateTime lastTickAt = flag.LastBufferTickAt == DateTime.MinValue
-                ? (flag.FlaggedAt == DateTime.MinValue ? now : AsUtc(flag.FlaggedAt))
-                : AsUtc(flag.LastBufferTickAt);
-            DateTime pausedUntil = flag.LastGroupInviteDeclinedAt == DateTime.MinValue
-                ? DateTime.MinValue
-                : AsUtc(flag.LastGroupInviteDeclinedAt).AddSeconds(DeclinePauseSeconds);
-            DateTime accrualStart = pausedUntil > lastTickAt ? pausedUntil : lastTickAt;
-            int elapsedSeconds = Math.Max(0, (int)Math.Floor((now - accrualStart).TotalSeconds));
-            return Math.Min(MaxBufferSeconds, storedSeconds + elapsedSeconds);
-        }
-
-        private static DateTime? GetBufferPausedUntil(DbLfgFlag flag)
-        {
-            if (flag == null || flag.LastGroupInviteDeclinedAt == DateTime.MinValue)
-                return null;
-
-            DateTime pausedUntil = AsUtc(flag.LastGroupInviteDeclinedAt).AddSeconds(DeclinePauseSeconds);
-            return pausedUntil > DateTime.UtcNow ? pausedUntil : null;
-        }
-
-        private static bool IsBufferPaused(DbLfgFlag flag, DateTime now)
-        {
-            if (flag.LastGroupInviteDeclinedAt == DateTime.MinValue)
-                return false;
-
-            return AsUtc(flag.LastGroupInviteDeclinedAt).AddSeconds(DeclinePauseSeconds) > now;
         }
 
         private static List<GroupWindowMemberDto> BuildGroupMembers(
@@ -1834,25 +1656,6 @@ namespace DOL.GS
             return result;
         }
 
-        private static List<string> GetMemberCharacterIds(List<GroupWindowMemberDto> groupMembers)
-        {
-            List<string> characterIds = new(groupMembers?.Count ?? 0);
-            if (groupMembers == null)
-            {
-                return characterIds;
-            }
-
-            foreach (GroupWindowMemberDto member in groupMembers)
-            {
-                if (!string.IsNullOrWhiteSpace(member?.characterId))
-                {
-                    characterIds.Add(member.characterId);
-                }
-            }
-
-            return characterIds;
-        }
-
         private static HashSet<string> BuildMemberIdSet(List<GroupWindowMemberDto> groupMembers)
         {
             HashSet<string> ids = new(StringComparer.OrdinalIgnoreCase);
@@ -1933,7 +1736,6 @@ namespace DOL.GS
         public int memberCount { get; set; }
         public double bonusPercent { get; set; }
         public GroupBonusBreakdownDto bonusBreakdown { get; set; }
-        public double lfgBufferBonusPercent { get; set; }
         public bool isFull { get; set; }
         public bool isLeader { get; set; }
         public bool isPublic { get; set; } = true;
@@ -1989,8 +1791,6 @@ namespace DOL.GS
         public bool isGrouped { get; set; }
         public bool canFlagLfg { get; set; }
         public string lfgUnavailableReason { get; set; }
-        public double lfgBufferPercent { get; set; }
-        public DateTime? lfgBufferPausedUntil { get; set; }
         public string lfgNote { get; set; }
     }
 

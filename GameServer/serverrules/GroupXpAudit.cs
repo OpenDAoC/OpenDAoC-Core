@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
@@ -44,7 +44,6 @@ namespace DOL.GS.ServerRules
         public long GuildBonus { get; set; }
         public long BafBonus { get; set; }
         public long OutpostBonus { get; set; }
-        public long LfgBufferBonus { get; set; }
         public int DownlevelXpPenaltyPercent { get; set; }
 
         public long TotalReward { get; set; }
@@ -128,7 +127,6 @@ namespace DOL.GS.ServerRules
                 builder.Append(format, $" guild={entry.GuildBonus:N0}");
                 builder.Append(format, $" baf={entry.BafBonus:N0}");
                 builder.Append(format, $" outpost={entry.OutpostBonus:N0}");
-                builder.Append(format, $" lfg={entry.LfgBufferBonus:N0}");
                 builder.Append(format, $" dlPenalty={entry.DownlevelXpPenaltyPercent}%");
                 builder.Append(format, $" total={entry.TotalReward:N0}");
 

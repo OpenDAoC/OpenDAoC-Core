@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using DOL.Database.Attributes;
 
 namespace DOL.Database
@@ -17,17 +17,12 @@ namespace DOL.Database
         private DateTime m_flaggedAt;
         private DateTime m_expiresAt;
         private string m_note;
-        private int m_bufferSeconds;
-        private DateTime m_lastBufferTickAt;
-        private DateTime m_lastGroupInviteDeclinedAt;
 
         public DbLfgFlag()
         {
             m_flaggedAt = DateTime.UtcNow;
             m_expiresAt = DateTime.UtcNow.AddHours(4);
             m_note = string.Empty;
-            m_lastBufferTickAt = DateTime.UtcNow;
-            m_lastGroupInviteDeclinedAt = DateTime.MinValue;
         }
 
         [DataElement(AllowDbNull = false, Index = true)]
@@ -105,27 +100,6 @@ namespace DOL.Database
         {
             get { return m_note; }
             set { Dirty = true; m_note = value ?? string.Empty; }
-        }
-
-        [DataElement(AllowDbNull = false)]
-        public int BufferSeconds
-        {
-            get { return m_bufferSeconds; }
-            set { Dirty = true; m_bufferSeconds = value; }
-        }
-
-        [DataElement(AllowDbNull = false)]
-        public DateTime LastBufferTickAt
-        {
-            get { return m_lastBufferTickAt; }
-            set { Dirty = true; m_lastBufferTickAt = value; }
-        }
-
-        [DataElement(AllowDbNull = false)]
-        public DateTime LastGroupInviteDeclinedAt
-        {
-            get { return m_lastGroupInviteDeclinedAt; }
-            set { Dirty = true; m_lastGroupInviteDeclinedAt = value; }
         }
     }
 }

@@ -1,4 +1,4 @@
-using Blackthorn.GS;
+﻿using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
 using Core.Database;
 using DOL.AI.Brain;
@@ -5049,7 +5049,6 @@ namespace DOL.GS
                 string expRestedBonusStr = string.Empty;
                 string expZoneBonusStr = string.Empty;
                 string expRelicBonusStr = string.Empty;
-                string expLfgBufferBonusStr = string.Empty;
                 string expDownlevelPenaltyStr = string.Empty;
                 string expBaseStr = $"{arguments.ExpBase.ToString("N0", format)} base XP";
 
@@ -5077,8 +5076,6 @@ namespace DOL.GS
                 //expBafBonusStr = "("+ arguments.ExpBafBonus.ToString("N0", format) + " baf bonus) ";
                 if (arguments.ExpOutpostBonus > 0)
                     expOutpostBonusStr = $" + {arguments.OutputBonusPercent:P0} outpost bonus";
-                if (arguments.ExpLfgBufferBonus > 0)
-                    expLfgBufferBonusStr = $" + {arguments.LfgBufferBonusPercent:P0} LFG buffer bonus";
                 if (arguments.DownlevelXpPenaltyPercent > 0)
                     expDownlevelPenaltyStr = $" - {arguments.DownlevelXpPenaltyPercent}% downlevel camp penalty";
                 if (zoneXpPercent > 0)
@@ -5088,7 +5085,7 @@ namespace DOL.GS
                 //expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
 
                 //string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr + expRestedBonusStr;
-                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expLfgBufferBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr} )";
+                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr} )";
 
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }

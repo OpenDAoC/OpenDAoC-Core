@@ -1,4 +1,4 @@
-using Blackthorn.GS;
+﻿using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
 using DOL.AI.Brain;
 using DOL.Events;
@@ -17,7 +17,7 @@ namespace DOL.GS.ServerRules
     // Processes the XP/RP/BP rewards granted to a player for an NPC kill.
     // Structure follows OpenDAoC's NpcKillRewardProcessor refactor; the reward
     // logic itself is blackthorn's (bolster scaling, downlevel camp penalty,
-    // frontier-mob BP, LFG buffer bonus, unique-class group bonus, RvR/PvE XP rate,
+    // frontier-mob BP, unique-class group bonus, RvR/PvE XP rate,
     // custom XP stats display).
     public ref struct NpcKillRewardProcessor
     {
@@ -167,9 +167,7 @@ namespace DOL.GS.ServerRules
             _guildBonus = CalculateGuildBonus(out double guildBonusPercent);
             _bafBonus = CalculateBafBonus(out double bafBonusPercent);
             _outpostBonus = AbstractServerRules.CalculateOutpostExperienceBonus(_player, _baseXpReward, out double outpostBonusPercent);
-            long lfgBufferBonus = CalculateLfgBufferBonus(out double lfgBufferBonusPercent);
-
-            GainedExperienceEventArgs arguments = new(_npc, _baseXpReward, _campBonus, _groupBonus, _guildBonus, _bafBonus, _outpostBonus, true, true, eXPSource.NPC, campBonusPercent, groupBonusPercent, guildBonusPercent, bafBonusPercent, outpostBonusPercent, lfgBufferBonus, lfgBufferBonusPercent, _downlevelXpPenaltyPercent);
+            GainedExperienceEventArgs arguments = new(_npc, _baseXpReward, _campBonus, _groupBonus, _guildBonus, _bafBonus, _outpostBonus, true, true, eXPSource.NPC, campBonusPercent, groupBonusPercent, guildBonusPercent, bafBonusPercent, outpostBonusPercent, _downlevelXpPenaltyPercent);
             _totalReward = arguments.ExpTotal;
 
             ShowXpStatsToPlayer();
@@ -181,7 +179,6 @@ namespace DOL.GS.ServerRules
                 _audit.GuildBonus = _guildBonus;
                 _audit.BafBonus = _bafBonus;
                 _audit.OutpostBonus = _outpostBonus;
-                _audit.LfgBufferBonus = lfgBufferBonus;
                 _audit.TotalReward = _totalReward;
 
                 // Captured around the call because a level up here changes the state that later members of the
@@ -442,26 +439,6 @@ namespace DOL.GS.ServerRules
             }
             // If level is still 0 here, something might have gone wrong or the player's level is very low.
             return GroupExperienceScaling.Scale(_npc.GetExperienceValueForLevel(level), memberCount, Properties.GROUP_XP_SCALING);
-        }
-
-        private long CalculateLfgBufferBonus(out double lfgBufferBonusPercent)
-        {
-            lfgBufferBonusPercent = 0;
-
-            if (CharacterModeRules.IsRaceTo50(_player))
-                return 0;
-
-            if (_player.Group == null || _player.Group.MemberCount <= 1)
-                return 0;
-
-            lfgBufferBonusPercent = LiveGroupFinderService.Instance.GetLfgBufferExperienceBonusPercent(
-                _player.Group.GetPlayersInTheGroup()
-                    .OfType<GamePlayer>()
-                    .Select(player => player.InternalID));
-
-            return lfgBufferBonusPercent > 0
-                ? (long)(_baseXpReward * lfgBufferBonusPercent)
-                : 0;
         }
 
         private long CalculateXpCap()
