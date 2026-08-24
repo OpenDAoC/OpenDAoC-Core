@@ -13,6 +13,7 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false, Varchar = 255)] public string CharacterName { get; set; } = string.Empty;
         [DataElement(AllowDbNull = false, Index = true, Varchar = 40)] public string SessionID { get; set; } = string.Empty;
         [DataElement(AllowDbNull = false, Index = true, Varchar = 96)] public string ActionKey { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 255)] public string ActionName { get; set; } = string.Empty;
         [DataElement(AllowDbNull = false)] public int AttemptCount { get; set; }
         [DataElement(AllowDbNull = false)] public int AcceptedCount { get; set; }
         [DataElement(AllowDbNull = false)] public int RejectedCount { get; set; }
@@ -31,6 +32,8 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false, Index = true, Varchar = 64)] public string PairHash { get; set; } = string.Empty;
         [DataElement(AllowDbNull = false, Varchar = 96)] public string InitiatorKey { get; set; } = string.Empty;
         [DataElement(AllowDbNull = false, Varchar = 96)] public string FollowerKey { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 255)] public string InitiatorName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 255)] public string FollowerName { get; set; } = string.Empty;
         [DataElement(AllowDbNull = false)] public int PairCount { get; set; }
         [DataElement(AllowDbNull = false)] public int AcceptedPairCount { get; set; }
         [DataElement(AllowDbNull = false)] public long GapSumMs { get; set; }
@@ -58,6 +61,7 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false, Index = true, Varchar = 40)] public string SessionID { get; set; } = string.Empty;
         [DataElement(AllowDbNull = false, Index = true, Varchar = 64)] public string ChainHash { get; set; } = string.Empty;
         [DataElement(AllowDbNull = false, Varchar = 0)] public string ActionChain { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 0)] public string ActionNamesJson { get; set; } = "[]";
         [DataElement(AllowDbNull = false)] public int ActionCount { get; set; }
         [DataElement(AllowDbNull = false)] public int OccurrenceCount { get; set; }
         [DataElement(AllowDbNull = false)] public int AcceptedCount { get; set; }

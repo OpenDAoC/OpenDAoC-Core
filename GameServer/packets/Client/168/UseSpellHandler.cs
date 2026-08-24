@@ -95,6 +95,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 ActionTimingKind.Spell,
                 (byte)spellLineIndex,
                 (byte)spellLevel,
+                name: sk?.Name,
                 outcome: actionAccepted ? ActionTimingOutcome.Accepted : ActionTimingOutcome.Rejected);
 
             if (sk is Spell spell && sl != null)

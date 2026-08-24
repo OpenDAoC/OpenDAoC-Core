@@ -219,7 +219,8 @@ namespace DOL.GS.AntiCheat
                     observation.CharacterID,
                     observation.CharacterName,
                     feature.Sample.SessionId ?? string.Empty,
-                    feature.Sample.Action.ToString());
+                    feature.Sample.Action.ToString(),
+                    feature.Sample.Action.Name ?? string.Empty);
                 if (!actionGroups.TryGetValue(actionKey, out ActionBucketTotals actionTotals))
                 {
                     actionTotals = new ActionBucketTotals();
@@ -240,7 +241,9 @@ namespace DOL.GS.AntiCheat
                         observation.CharacterName,
                         feature.Sample.SessionId ?? string.Empty,
                         pair.Initiator.ToString(),
-                        pair.Follower.ToString());
+                        pair.Follower.ToString(),
+                        pair.Initiator.Name ?? string.Empty,
+                        pair.Follower.Name ?? string.Empty);
                     if (!pairGroups.TryGetValue(pairKey, out PairBucketTotals pairTotals))
                     {
                         pairTotals = new PairBucketTotals();
@@ -261,7 +264,7 @@ namespace DOL.GS.AntiCheat
                         actionChain);
                     if (!chainGroups.TryGetValue(chainKey, out ChainBucketTotals chainTotals))
                     {
-                        chainTotals = new ChainBucketTotals(chain.GapsMs.Length);
+                        chainTotals = new ChainBucketTotals(chain.Actions, chain.GapsMs.Length);
                         chainGroups[chainKey] = chainTotals;
                     }
                     chainTotals.Record(chain);
@@ -279,6 +282,7 @@ namespace DOL.GS.AntiCheat
                     CharacterName = key.CharacterName,
                     SessionID = key.SessionId,
                     ActionKey = key.ActionKey,
+                    ActionName = key.ActionName,
                     AttemptCount = totals.Attempts,
                     AcceptedCount = totals.Accepted,
                     RejectedCount = totals.Rejected,
@@ -299,6 +303,8 @@ namespace DOL.GS.AntiCheat
                     PairHash = HashPair(key.InitiatorKey, key.FollowerKey),
                     InitiatorKey = key.InitiatorKey,
                     FollowerKey = key.FollowerKey,
+                    InitiatorName = key.InitiatorName,
+                    FollowerName = key.FollowerName,
                     PairCount = totals.Count,
                     AcceptedPairCount = totals.AcceptedCount,
                     GapSumMs = totals.GapSum,
@@ -328,6 +334,8 @@ namespace DOL.GS.AntiCheat
                     SessionID = key.SessionId,
                     ChainHash = HashValue(key.ActionChain),
                     ActionChain = key.ActionChain,
+                    ActionNamesJson = JsonSerializer.Serialize(
+                        Array.ConvertAll(totals.Actions, action => action.Name ?? string.Empty)),
                     ActionCount = totals.StepGapSums.Length + 1,
                     OccurrenceCount = totals.Count,
                     AcceptedCount = totals.AcceptedCount,
@@ -456,9 +464,11 @@ namespace DOL.GS.AntiCheat
             public int MaximumDuration;
             public long[] StepGapSums { get; }
             public double[] StepGapSquareSums { get; }
+            public ActionTimingKey[] Actions { get; }
 
-            public ChainBucketTotals(int stepCount)
+            public ChainBucketTotals(ActionTimingKey[] actions, int stepCount)
             {
+                Actions = actions;
                 StepGapSums = new long[stepCount];
                 StepGapSquareSums = new double[stepCount];
             }
@@ -493,7 +503,8 @@ namespace DOL.GS.AntiCheat
             string CharacterID,
             string CharacterName,
             string SessionId,
-            string ActionKey);
+            string ActionKey,
+            string ActionName);
         private readonly record struct PairBucketKey(
             DateTime BucketStart,
             string AccountName,
@@ -501,7 +512,9 @@ namespace DOL.GS.AntiCheat
             string CharacterName,
             string SessionId,
             string InitiatorKey,
-            string FollowerKey);
+            string FollowerKey,
+            string InitiatorName,
+            string FollowerName);
         private readonly record struct ChainBucketKey(
             DateTime BucketStart,
             string AccountName,

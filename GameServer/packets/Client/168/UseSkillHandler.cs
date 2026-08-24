@@ -74,6 +74,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 ActionTimingKind.Skill,
                 (byte)index,
                 (byte)type,
+                name: sk?.Name,
                 outcome: sk == null ? ActionTimingOutcome.Rejected : ActionTimingOutcome.Accepted);
 
             // we really got a skill !
