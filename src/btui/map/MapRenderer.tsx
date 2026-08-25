@@ -34,6 +34,9 @@ interface MapRendererProps {
   showTownNames: boolean;
   showKeepNames: boolean;
   showDungeonNames: boolean;
+  showGrid?: boolean;
+  gridSpacing?: number;
+  gridBrightness?: number;
   heatmapMarkers: MapMarker[];
   heatmapQuests: Quest[];
   hoveredHeatmapQuestId?: number;
@@ -86,6 +89,9 @@ const MapRenderer: React.FC<MapRendererProps> = ({
   showTownNames,
   showKeepNames,
   showDungeonNames,
+  showGrid,
+  gridSpacing,
+  gridBrightness,
   heatmapMarkers,
   heatmapQuests,
   hoveredHeatmapQuestId,
@@ -137,6 +143,9 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       showTownNames={showTownNames}
       showKeepNames={showKeepNames}
       showDungeonNames={showDungeonNames}
+      showGrid={showGrid}
+      gridSpacing={gridSpacing}
+      gridBrightness={gridBrightness}
       mapMarkersToDraw={mapMarkersToDraw}
       onSelectMarker={onSelectMarker}
       heatmapMarkers={heatmapMarkers}

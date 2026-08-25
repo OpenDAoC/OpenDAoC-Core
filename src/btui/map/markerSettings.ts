@@ -2,7 +2,7 @@ import { MapMarkerType } from "../components/MapMarker";
 
 export type MarkerVisibilitySettings = Partial<Record<MapMarkerType, boolean>>;
 
-export const markerTypeLabels: Record<MapMarkerType, string> = {
+export const markerTypeLabels: Partial<Record<MapMarkerType, string>> = {
   [MapMarkerType.QuestAccept]: "Quest Starts",
   [MapMarkerType.QuestFinish]: "Quest Turn-ins",
   [MapMarkerType.MainPlayer]: "You",
@@ -15,7 +15,6 @@ export const markerTypeLabels: Record<MapMarkerType, string> = {
   [MapMarkerType.PortCamp]: "Port Camps",
   [MapMarkerType.LootRecommendation]: "Loot",
   [MapMarkerType.Boss]: "Bosses",
-  [MapMarkerType.EchoCamp]: "Echo Camps",
   [MapMarkerType.SharedLocation]: "Shared Locations",
   [MapMarkerType.ClassTrainer]: "Class Trainers",
   [MapMarkerType.PoisonMerchant]: "Poison Merchants",
@@ -45,7 +44,6 @@ export const configurableMarkerTypes: MapMarkerType[] = [
   MapMarkerType.Keep,
   MapMarkerType.RelicTemple,
   MapMarkerType.PortCamp,
-  MapMarkerType.EchoCamp,
   MapMarkerType.SharedLocation,
   MapMarkerType.ClassTrainer,
   MapMarkerType.PoisonMerchant,

@@ -8,6 +8,7 @@ import UIMapMarker, {
   serviceMarkerTypes,
 } from "../components/MapMarker";
 import AreaRegions from "../components/AreaRegions";
+import MapGrid from "./MapGrid";
 import MapHeatmap from "./MapHeatmap";
 import { isAreaRegionsEnabled } from "./MapConstants";
 import FogOfWarOverlay, {
@@ -42,6 +43,9 @@ interface SingleZoneMapProps {
   showTownNames: boolean;
   showKeepNames: boolean;
   showDungeonNames: boolean;
+  showGrid?: boolean;
+  gridSpacing?: number;
+  gridBrightness?: number;
   mapMarkersToDraw: MapMarker[];
   onSelectMarker: (marker: MapMarker) => void;
   heatmapMarkers: MapMarker[];
@@ -90,6 +94,9 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   showTownNames,
   showKeepNames,
   showDungeonNames,
+  showGrid,
+  gridSpacing,
+  gridBrightness,
   mapMarkersToDraw,
   onSelectMarker,
   heatmapMarkers,
@@ -356,6 +363,17 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
           handleMouseDown(event);
         }}
       >
+        {showGrid && (
+          <MapGrid
+            key="map-grid"
+            currentMap={currentMap}
+            playerMarker={playerMarker}
+            scale={mapTransform.scale}
+            interval={gridSpacing}
+            brightness={gridBrightness}
+          />
+        )}
+
         {isAreaRegionsEnabled && showAreaRegions && currentMap && (
           <AreaRegions
             key="area-regions"

@@ -623,7 +623,7 @@ function CompassPanel({ config, onConfigChange }: ConfigPanelProps) {
 
   const markerItems = compassMarkerTypes.map((type) => ({
     id: type,
-    label: compassMarkerTypeLabels[type],
+    label: compassMarkerTypeLabels[type] ?? type,
   }));
 
   return (

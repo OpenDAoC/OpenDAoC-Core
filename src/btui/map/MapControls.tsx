@@ -4,8 +4,11 @@ import { MapZone } from "../../models/MapZone";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import {
   isAreaRegionsEnabled,
-  OVERVIEW_MARKER_LABEL_MIN_ZOOM,
+  MAP_GRID_INTERVAL_STEP,
+  MAX_MAP_GRID_INTERVAL,
+  MIN_MAP_GRID_INTERVAL,
 } from "./MapConstants";
+import { getMapGridColor } from "./MapGrid";
 import {
   configurableMarkerTypes,
   defaultMarkerVisibility,
@@ -38,6 +41,12 @@ interface MapControlsProps {
   setShowKeepNames: (value: boolean) => void;
   showDungeonNames: boolean;
   setShowDungeonNames: (value: boolean) => void;
+  showGrid: boolean;
+  setShowGrid: (value: boolean) => void;
+  gridSpacing: number;
+  setGridSpacing: (value: number) => void;
+  gridBrightness: number;
+  setGridBrightness: (value: number) => void;
   setShowRealmOverview: (value: boolean) => void;
   setOverrideMapZone: (zone: MapZone | undefined) => void;
   onSelectMap: (map: MapZone) => void;
@@ -70,6 +79,51 @@ const getRegionNameForMap = (
   );
 };
 
+const MapSettingSlider = ({
+  label,
+  value,
+  valueLabel,
+  min,
+  max,
+  step,
+  onChange,
+  swatch,
+}: {
+  label: string;
+  value: number;
+  valueLabel: string;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (value: number) => void;
+  swatch?: string;
+}) => (
+  <div className="mt-2">
+    <div className="mb-1 flex items-center justify-between text-xs text-neutral-400">
+      <span>{label}</span>
+      <span className="flex items-center gap-1.5 text-btgold">
+        {swatch && (
+          <span
+            className="inline-block h-3 w-3 border border-neutral-600"
+            style={{ background: swatch }}
+          />
+        )}
+        {valueLabel}
+      </span>
+    </div>
+    <input
+      aria-label={label}
+      className="btui-roleplay-slider"
+      type="range"
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      onChange={(event) => onChange(Number(event.currentTarget.value))}
+    />
+  </div>
+);
+
 const MapControls: React.FC<MapControlsProps> = ({
   showingFrontiers,
   showRealmOverview,
@@ -93,6 +147,12 @@ const MapControls: React.FC<MapControlsProps> = ({
   setShowKeepNames,
   showDungeonNames,
   setShowDungeonNames,
+  showGrid,
+  setShowGrid,
+  gridSpacing,
+  setGridSpacing,
+  gridBrightness,
+  setGridBrightness,
   setShowRealmOverview,
   setOverrideMapZone,
   onSelectMap,
@@ -415,10 +475,7 @@ const MapControls: React.FC<MapControlsProps> = ({
           </MenuButton>
         </BTTooltip>
         <MenuItems className="absolute left-0 bottom-10 w-[330px] max-h-[460px] overflow-y-auto origin-bottom-left rounded-md bg-neutral-900 border-2 border-neutral-600 shadow-lg ring-1 ring-black/5 focus:outline-none p-3 text-white">
-          <div className="ysabeauBold text-sm text-btgold border-b border-neutral-700 pb-1">
-            Map Settings
-          </div>
-          <div className="py-2 border-b border-neutral-800">
+          <div className="pb-2 border-b border-neutral-800">
             <DAoCCheckbox
               key={`quests-${showQuestsPanel}`}
               defaultValue={showQuestsPanel}
@@ -475,10 +532,37 @@ const MapControls: React.FC<MapControlsProps> = ({
             >
               <span className="ysabeauBold">Show Dungeon Names</span>
             </DAoCCheckbox>
-            <div className="mt-1 pl-6 text-sm leading-tight text-neutral-500">
-              On overview maps, names appear once zoomed past{" "}
-              {Math.round(OVERVIEW_MARKER_LABEL_MIN_ZOOM * 100)}%.
-            </div>
+            <DAoCCheckbox
+              key={`grid-${showGrid}`}
+              defaultValue={showGrid}
+              onToggled={setShowGrid}
+              containerClassName="mt-2 text-sm"
+            >
+              <span className="ysabeauBold">Show Grid</span>
+            </DAoCCheckbox>
+            {showGrid && (
+              <div className="mt-1 pl-6">
+                <MapSettingSlider
+                  label="Grid Spacing"
+                  value={gridSpacing}
+                  valueLabel={`${Math.round(gridSpacing / 1000)}k`}
+                  min={MIN_MAP_GRID_INTERVAL}
+                  max={MAX_MAP_GRID_INTERVAL}
+                  step={MAP_GRID_INTERVAL_STEP}
+                  onChange={setGridSpacing}
+                />
+                <MapSettingSlider
+                  label="Grid Color"
+                  value={gridBrightness}
+                  valueLabel={gridBrightness >= 50 ? "Light" : "Dark"}
+                  swatch={getMapGridColor(gridBrightness)}
+                  min={0}
+                  max={100}
+                  step={5}
+                  onChange={setGridBrightness}
+                />
+              </div>
+            )}
           </div>
           <div className="pt-2">
             <div className="mb-2 flex items-center justify-between gap-2">

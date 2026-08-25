@@ -52,7 +52,6 @@ export const compassMarkerTypes: MapMarkerType[] = [
   MapMarkerType.Keep,
   MapMarkerType.RelicTemple,
   MapMarkerType.PortCamp,
-  MapMarkerType.EchoCamp,
   MapMarkerType.Gravestone,
   MapMarkerType.EmptyLot,
   MapMarkerType.SupplyCamp,

@@ -344,6 +344,9 @@ function Map() {
     showTownNames,
     showKeepNames,
     showDungeonNames,
+    showGrid,
+    gridSpacing,
+    gridBrightness,
     showQuestsPanel,
   } = mapSettings;
   const markerVisibility = useMemo<MarkerVisibilitySettings>(
@@ -1364,6 +1367,18 @@ function Map() {
                   setShowDungeonNames={(value) =>
                     updateMapSettings({ showDungeonNames: value })
                   }
+                  showGrid={showGrid}
+                  setShowGrid={(value) =>
+                    updateMapSettings({ showGrid: value })
+                  }
+                  gridSpacing={gridSpacing}
+                  setGridSpacing={(value) =>
+                    updateMapSettings({ gridSpacing: value })
+                  }
+                  gridBrightness={gridBrightness}
+                  setGridBrightness={(value) =>
+                    updateMapSettings({ gridBrightness: value })
+                  }
                   setShowRealmOverview={setShowRealmOverview}
                   setOverrideMapZone={setOverrideMapZone}
                   onSelectMap={onSelectMap}
@@ -1451,6 +1466,9 @@ function Map() {
                           showTownNames={showTownNames}
                           showKeepNames={showKeepNames}
                           showDungeonNames={showDungeonNames}
+                          showGrid={showGrid}
+                          gridSpacing={gridSpacing}
+                          gridBrightness={gridBrightness}
                           heatmapMarkers={heatmapMarkers}
                           heatmapQuests={heatmapQuests}
                           hoveredHeatmapQuestId={hoveredHeatmapQuestId}
