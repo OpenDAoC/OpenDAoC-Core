@@ -279,6 +279,27 @@ namespace Blackthorn.GS
         #endregion Selection
 
         #region Offer gate
+        
+        /// <summary>
+        /// Whether a template is the quest this realm's rotation currently offers, ignoring anything
+        /// about a particular player. Non-rotation quests always pass. Used where there is no player
+        /// to test against, such as the realm-wide launcher catalogue.
+        /// </summary>
+        internal static bool IsActiveForRealm(RewardQuestTemplate template, eRealm realm)
+        {
+            if (template is not { IsDailyRotationQuest: true })
+                return true;
+
+            if (!Properties.DAILY_QUEST_ROTATION_ENABLED)
+                return false;
+
+            int categoryIndex = ResolveCategoryIndex(template.Category);
+
+            if (categoryIndex < 0)
+                return false;
+
+            return Volatile.Read(ref _snapshot).GetActiveQuestId(categoryIndex, (int)realm) == template.ID;
+        }
 
         /// <summary>
         /// Offer-time gate. Runs for every quest template on every NPC whose indicator is evaluated,

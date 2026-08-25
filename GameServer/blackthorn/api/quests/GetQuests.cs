@@ -191,6 +191,12 @@ namespace DOL.GS
                     continue;
                 }
 
+                // No player to test against here, so only the realm-wide half of the rule applies.
+                if (!DailyQuestRotationManager.IsActiveForRealm(entry.Template, realm))
+                {
+                    continue;
+                }
+
                 availableQuests.Add(entry.Quest);
             }
 
@@ -231,6 +237,13 @@ namespace DOL.GS
                         continue;
                     }
                     if (!quest.IsAllowedForRealm(realm))
+                    {
+                        continue;
+                    }
+
+                    // Keep map markers in step with the available list: a daily that is not this
+                    // window's pick should not be pinned on the map either.
+                    if (!DailyQuestRotationManager.IsActiveForRealm(quest, realm))
                     {
                         continue;
                     }
@@ -393,7 +406,7 @@ namespace DOL.GS
 
                         continue;
                     }
-                    availableQuests.Add(new AvailableQuestCatalogEntry(availableQuest, markers.ToArray(), isAreaQuest, quest.Type, quest.EndTime));
+                    availableQuests.Add(new AvailableQuestCatalogEntry(availableQuest, markers.ToArray(), isAreaQuest, quest.Type, quest.EndTime, quest));
                 }
                 catch (Exception ex)
                 {
@@ -417,6 +430,14 @@ namespace DOL.GS
             foreach (AvailableQuestCatalogEntry entry in catalogEntries)
             {
                 if (IsDynamicTimedQuestExpired(entry.QuestType, entry.EndTime))
+                {
+                    continue;
+                }
+
+                // A rotating daily is only listed on the day its category actually offers it, and only
+                // to a player who has not already used that category up. Without this the launcher
+                // advertises the whole pool, none of which can be picked up.
+                if (!DailyQuestRotationManager.IsOfferable(entry.Template, player))
                 {
                     continue;
                 }
@@ -788,16 +809,24 @@ namespace DOL.GS
 
         private sealed class AvailableQuestCatalogEntry
         {
-            public AvailableQuestCatalogEntry(BTUIQuest quest, AvailableQuestMarker[] markers, bool isAreaQuest, EQuestType questType, DateTime endTime)
+            public AvailableQuestCatalogEntry(BTUIQuest quest, AvailableQuestMarker[] markers, bool isAreaQuest, EQuestType questType, DateTime endTime, RewardQuestTemplate template)
             {
                 Quest = quest;
                 Markers = markers ?? Array.Empty<AvailableQuestMarker>();
                 IsAreaQuest = isAreaQuest;
                 QuestType = questType;
                 EndTime = endTime;
+                Template = template;
             }
 
             public BTUIQuest Quest { get; }
+
+            /// <summary>
+            /// The world template this entry was built from. Kept so per-player filtering can ask
+            /// questions the cached catalogue cannot answer on its own, such as whether a rotating
+            /// daily is currently on offer to this particular player.
+            /// </summary>
+            public RewardQuestTemplate Template { get; }
             public AvailableQuestMarker[] Markers { get; }
             public bool IsAreaQuest { get; }
             public EQuestType QuestType { get; }
