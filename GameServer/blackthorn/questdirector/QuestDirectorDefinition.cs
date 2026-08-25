@@ -480,6 +480,7 @@ public sealed class QuestDirectorRuntimeState
             "kill" => $"Defeat {objective.Target}{count}.",
             "collect-item" => $"Collect {objective.ItemId}{count}.",
             "use-item" => $"Use {objective.ItemId}{count}.",
+            "use-command" => $"Use /{objective.Target}{count}.",
             "deliver-item" => $"Deliver {objective.ItemId} to {objective.Target}{count}.",
             "enter-area" => $"Enter {objective.AreaId}.",
             "timer" => $"Wait for the step timer ({TimeSpan.FromMilliseconds(Math.Min(progress, required)):g}/{TimeSpan.FromMilliseconds(required):g}).",

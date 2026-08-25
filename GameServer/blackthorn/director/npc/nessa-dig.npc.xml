@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="nessa-dig" version="1" name="Nessa the Sifter" model="630" level="5" size="50" realm="3" speed="200" guild="Sifter of Mag Mell" thinkInterval="2000">
+  <spawn regionId="241" x="345980" y="490640" z="5200" heading="1800" />
+  <behaviors>
+    <passive />
+  </behaviors>
+  <on-interact>
+    <actions>
+      <say-to-player target="event-player">The fallen leave more than quiet, friend. Stand near whatever you slew last and /dig through its remains. What nature hides, patience finds.</say-to-player>
+    </actions>
+  </on-interact>
+  <cue id="nessa-dig-bark">
+    <repeat minimum="3m" maximum="6m">
+      <broadcast radius="768">Nessa murmurs, "Sift the remains, and the land pays its debts."</broadcast>
+    </repeat>
+  </cue>
+</npc>

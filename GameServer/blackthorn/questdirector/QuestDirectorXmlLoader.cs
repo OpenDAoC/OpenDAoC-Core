@@ -23,7 +23,7 @@ public sealed class QuestDirectorLoadException : Exception
 
 public static class QuestDirectorXmlLoader
 {
-    private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "whisper-npc", "kill", "collect-item", "use-item", "deliver-item", "enter-area", "timer" };
+    private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "whisper-npc", "kill", "collect-item", "use-item", "use-command", "deliver-item", "enter-area", "timer" };
     private static readonly HashSet<string> Conditions = new(StringComparer.OrdinalIgnoreCase) { "level", "realm", "class", "quest-completed", "quest-active", "has-item", "state-is", "in-area", "near-npc" };
     private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "set-state", "clear-state", "start-timer", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path" };
     private static readonly HashSet<string> RawMovement = new(StringComparer.OrdinalIgnoreCase) { "x", "y", "z", "heading", "destinationX", "destinationY", "destinationZ" };
@@ -107,7 +107,7 @@ public static class QuestDirectorXmlLoader
         {
             string type = element.Name.LocalName;
             if (!Objectives.Contains(type)) throw Error(path, element, $"Unknown objective <{type}>.");
-            string target = Optional(element, "target", Optional(element, "npcId", Optional(element, "mobId", string.Empty))).Trim();
+            string target = Optional(element, "target", Optional(element, "npcId", Optional(element, "mobId", Optional(element, "command", string.Empty)))).Trim();
             string itemId = Optional(element, "itemId", string.Empty).Trim();
             string areaId = Optional(element, "areaId", string.Empty).Trim();
             string phrase = Optional(element, "phrase", string.Empty).Trim();
@@ -119,6 +119,10 @@ public static class QuestDirectorXmlLoader
                 case "collect-item": case "use-item": RequireValue(itemId, element, path, $"<{type}> requires itemId."); break;
                 case "deliver-item": RequireValue(target, element, path, "<deliver-item> requires npcId."); RequireValue(itemId, element, path, "<deliver-item> requires itemId."); break;
                 case "enter-area": RequireValue(areaId, element, path, "<enter-area> requires areaId."); break;
+                case "use-command":
+                    RequireValue(target, element, path, "<use-command> requires command.");
+                    target = target.TrimStart('/', '&').Trim();
+                    break;
                 case "timer" when durationMs <= 0: throw Error(path, element, "<timer> requires a positive duration.");
             }
             result.Add(new(type, target, itemId, areaId, phrase, Int(element, "count", 1, 1, int.MaxValue, path), durationMs));

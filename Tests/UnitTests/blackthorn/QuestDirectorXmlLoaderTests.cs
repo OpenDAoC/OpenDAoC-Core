@@ -587,4 +587,35 @@ public sealed class QuestDirectorXmlLoaderTests
         }
         finally { Directory.Delete(directory, true); }
     }
+
+    [Theory]
+    [InlineData("/dig", "dig")]
+    [InlineData("dig ", "dig")]
+    [InlineData("dig", "dig")]
+    public void ParsesUseCommandObjectiveAndNormalizesTheCommandName(string command, string expected)
+    {
+        string xml = Valid.Replace("<whisper-npc npcId=\"giver\" phrase=\"Oath\" />", $"<use-command command=\"{command}\" />");
+        QuestDirectorObjective objective = Assert.Single(QuestDirectorXmlLoader.Parse(xml).Steps[0].Objectives);
+        Assert.Equal("use-command", objective.Type);
+        Assert.Equal(expected, objective.Target);
+        Assert.Contains($"Use /{expected}.", new QuestDirectorRuntimeState(QuestDirectorXmlLoader.Parse(xml)).GetPlayerStatusText());
+    }
+
+    [Fact] public void ParsesUseCommandObjectiveWithEscapedCommandPrefix()
+    {
+        string xml = Valid.Replace("<whisper-npc npcId=\"giver\" phrase=\"Oath\" />", "<use-command command=\"&amp;dig\" />");
+        Assert.Equal("dig", Assert.Single(QuestDirectorXmlLoader.Parse(xml).Steps[0].Objectives).Target);
+    }
+
+    [Fact] public void UseCommandObjectiveRejectsMissingCommandAndAdvancesOnMatchingSignal()
+    {
+        string xml = Valid.Replace("<whisper-npc npcId=\"giver\" phrase=\"Oath\" />", "<use-command />");
+        Assert.Throws<QuestDirectorLoadException>(() => QuestDirectorXmlLoader.Parse(xml));
+
+        QuestDirectorRuntimeState runtime = new(QuestDirectorXmlLoader.Parse(Valid.Replace("<whisper-npc npcId=\"giver\" phrase=\"Oath\" />", "<use-command command=\"dig\" />")));
+        QuestDirectorProgressResult result = runtime.ApplyObjectiveSignal(new QuestDirectorObjectiveSignal("use-command", "DIG"));
+        Assert.True(result.Matched);
+        Assert.Equal(QuestDirectorRuntimeStatus.RewardsPending, runtime.Status);
+        Assert.False(runtime.ApplyObjectiveSignal(new QuestDirectorObjectiveSignal("use-command", "other")).Matched);
+    }
 }

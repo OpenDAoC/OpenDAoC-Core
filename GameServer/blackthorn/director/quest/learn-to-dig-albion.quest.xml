@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="learn-to-dig-albion" version="1" name="A Grave Lesson" startNpcId="cobb-dig" minLevel="2" maxLevel="10" repeatLimit="1">
+  <summary>Gravedigger Cobb teaches how to search the remains of your fallen foes for the loot they carry.</summary>
+  <story>Cobb has dug enough graves to know that the dead rarely travel empty-handed, and he has no patience for adventurers who walk away from searchable remains. He wants your first lesson in searching to be hands-on.</story>
+  <eligibility>
+    <realm value="Albion" />
+  </eligibility>
+  <on-accept>
+    <message>Cobb nods. "Weak skeletons shamble east of the village. Put two down, then search what they leave behind."</message>
+  </on-accept>
+  <steps>
+    <step id="hunt">
+      <title>Spoils of the Fight</title>
+      <description>Defeat 2 weak skeletons east of Ludlow Village. Whatever a creature carries in life lingers on its remains after death.</description>
+      <objectives>
+        <kill mobId="be0a7514-2933-4c5b-93ad-9b85266e663a" count="2" />
+      </objectives>
+      <npc-behaviors>
+        <npc npcId="cobb-dig" directorId="cobb-dig">
+          <on-interact>
+            <actions>
+              <say-to-player target="event-player">The weak skeletons east of the village will do nicely. Once they fall, don't just stride away. Their remains can be searched.</say-to-player>
+            </actions>
+          </on-interact>
+        </npc>
+      </npc-behaviors>
+    </step>
+    <step id="dig">
+      <title>Search the Remains</title>
+      <description>Stand close to the remains of the last creature you killed and type /dig to search through them for potential loot.</description>
+      <objectives>
+        <use-command command="dig" />
+      </objectives>
+      <npc-behaviors>
+        <npc npcId="cobb-dig" directorId="cobb-dig">
+          <on-interact>
+            <actions>
+              <say-to-player target="event-player">Stand right beside your last kill, type /dig, and give it a moment. The remains will tell you everything they might yield.</say-to-player>
+            </actions>
+          </on-interact>
+        </npc>
+      </npc-behaviors>
+    </step>
+    <step id="report">
+      <title>A Proper Habit</title>
+      <description>Return to Gravedigger Cobb by the Ludlow bind stone.</description>
+      <objectives>
+        <interact-npc npcId="cobb-dig" />
+      </objectives>
+      <npc-behaviors>
+        <npc npcId="cobb-dig" directorId="cobb-dig">
+          <on-interact>
+            <actions>
+              <say-to-player target="event-player">There you have it. Search every kill from now on. The dead appreciate thoroughness, and so does your coin purse.</say-to-player>
+            </actions>
+          </on-interact>
+        </npc>
+      </npc-behaviors>
+      <on-complete>
+        <complete-quest />
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="300" money="150" realmPoints="0" bountyPoints="0">
+  </rewards>
+</quest>
