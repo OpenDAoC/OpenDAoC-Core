@@ -152,8 +152,6 @@ export interface MapWindowSettings {
   showGrid?: boolean;
   /** Grid spacing in game units. */
   gridSpacing?: number;
-  /** Grid line brightness, 0 being black and 100 white. */
-  gridBrightness?: number;
   /** Whether the quest panel is open, which also sets the window's width. */
   showQuestsPanel?: boolean;
 }

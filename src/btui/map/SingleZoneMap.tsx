@@ -45,7 +45,6 @@ interface SingleZoneMapProps {
   showDungeonNames: boolean;
   showGrid?: boolean;
   gridSpacing?: number;
-  gridBrightness?: number;
   mapMarkersToDraw: MapMarker[];
   onSelectMarker: (marker: MapMarker) => void;
   heatmapMarkers: MapMarker[];
@@ -96,7 +95,6 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   showDungeonNames,
   showGrid,
   gridSpacing,
-  gridBrightness,
   mapMarkersToDraw,
   onSelectMarker,
   heatmapMarkers,
@@ -370,7 +368,6 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
             playerMarker={playerMarker}
             scale={mapTransform.scale}
             interval={gridSpacing}
-            brightness={gridBrightness}
           />
         )}
 

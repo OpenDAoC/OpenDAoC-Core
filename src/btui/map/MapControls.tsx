@@ -8,7 +8,6 @@ import {
   MAX_MAP_GRID_INTERVAL,
   MIN_MAP_GRID_INTERVAL,
 } from "./MapConstants";
-import { getMapGridColor } from "./MapGrid";
 import {
   configurableMarkerTypes,
   defaultMarkerVisibility,
@@ -47,8 +46,6 @@ interface MapControlsProps {
   setShowGrid: (value: boolean) => void;
   gridSpacing: number;
   setGridSpacing: (value: number) => void;
-  gridBrightness: number;
-  setGridBrightness: (value: number) => void;
   setShowRealmOverview: (value: boolean) => void;
   setOverrideMapZone: (zone: MapZone | undefined) => void;
   onSelectMap: (map: MapZone) => void;
@@ -89,7 +86,6 @@ const MapSettingSlider = ({
   max,
   step,
   onChange,
-  swatch,
 }: {
   label: string;
   value: number;
@@ -98,20 +94,11 @@ const MapSettingSlider = ({
   max: number;
   step: number;
   onChange: (value: number) => void;
-  swatch?: string;
 }) => (
   <div className="mt-2">
     <div className="mb-1 flex items-center justify-between text-xs text-neutral-400">
       <span>{label}</span>
-      <span className="flex items-center gap-1.5 text-btgold">
-        {swatch && (
-          <span
-            className="inline-block h-3 w-3 border border-neutral-600"
-            style={{ background: swatch }}
-          />
-        )}
-        {valueLabel}
-      </span>
+      <span className="text-btgold">{valueLabel}</span>
     </div>
     <input
       aria-label={label}
@@ -155,8 +142,6 @@ const MapControls: React.FC<MapControlsProps> = ({
   setShowGrid,
   gridSpacing,
   setGridSpacing,
-  gridBrightness,
-  setGridBrightness,
   setShowRealmOverview,
   setOverrideMapZone,
   onSelectMap,
@@ -562,16 +547,6 @@ const MapControls: React.FC<MapControlsProps> = ({
                   max={MAX_MAP_GRID_INTERVAL}
                   step={MAP_GRID_INTERVAL_STEP}
                   onChange={setGridSpacing}
-                />
-                <MapSettingSlider
-                  label="Grid Color"
-                  value={gridBrightness}
-                  valueLabel={gridBrightness >= 50 ? "Light" : "Dark"}
-                  swatch={getMapGridColor(gridBrightness)}
-                  min={0}
-                  max={100}
-                  step={5}
-                  onChange={setGridBrightness}
                 />
               </div>
             )}

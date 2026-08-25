@@ -14,14 +14,11 @@ export const ONLY_MAP_SIZE = {
 export const isAreaRegionsEnabled = false;
 
 // The map grid. The spacing DAoC's own map grid uses sits in the middle of the
-// range so it can be pulled either way, and brightness runs the line from black
-// to white.
+// range so it can be pulled either way.
 export const MAP_GRID_INTERVAL = 10000;
 export const MIN_MAP_GRID_INTERVAL = 2000;
 export const MAX_MAP_GRID_INTERVAL = 20000;
 export const MAP_GRID_INTERVAL_STEP = 1000;
-
-export const MAP_GRID_BRIGHTNESS = 78;
 
 // Single-zone maps always label towns and keeps. The overview maps stack whole
 // realms into one view, so names there only appear past this zoom. Overview
