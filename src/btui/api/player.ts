@@ -195,6 +195,22 @@ export const abandonQuest = async (questId: number) => {
   });
   return data;
 };
+
+export interface ShareQuestsResponse {
+  success: boolean;
+  error?: string;
+  sharedCount?: number;
+  questCount?: number;
+  alreadyHasCount?: number;
+  ineligibleCount?: number;
+  message?: string;
+}
+
+export const shareQuests = async (
+  target: { questId: number } | { shareAll: true },
+): Promise<ShareQuestsResponse> => {
+  return await httpPost(`quests/share`, target);
+};
 export const getAllRealmHonorSkills = async () => {
   let data = await httpGet(`realmhonor/all-skills`);
   return data;

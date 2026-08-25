@@ -1,4 +1,5 @@
 import type { MapWindowSettings } from "../../models/config";
+import { MAP_GRID_INTERVAL } from "./MapConstants";
 import { defaultMarkerVisibility } from "./markerSettings";
 
 /** Held apart from the map window so the compass and the standalone BTMap read
@@ -12,5 +13,8 @@ export const DEFAULT_MAP_SETTINGS: Required<MapWindowSettings> = {
   showTownNames: true,
   showKeepNames: true,
   showDungeonNames: true,
+  hideGreyNamed: false,
+  showGrid: false,
+  gridSpacing: MAP_GRID_INTERVAL,
   showQuestsPanel: true,
 };

@@ -17,12 +17,14 @@ import {
   groupQuestSteps,
   isQuestStepComplete,
 } from "../questState";
+import QuestShareButtons from "./QuestShareButtons";
 
 interface Props {
   quest?: Quest;
   inventoryItems: InventoryItem[];
   refetchQuests: () => void;
   onClickBack: () => void;
+  isGrouped?: boolean;
 }
 
 export default function DetailedQuestNew({
@@ -30,6 +32,7 @@ export default function DetailedQuestNew({
   inventoryItems,
   refetchQuests,
   onClickBack,
+  isGrouped,
 }: Props) {
   const { playerInfo } = usePlayerInfo();
   const { iconVersion } = useIconVersion();
@@ -256,8 +259,11 @@ export default function DetailedQuestNew({
 
               {!quest.isFinished && (
                 <div className="mt-2 px-2 py-1 leading-none">
-                  <div className="text-purple-200 mb-1 leading-none ysabeauBold">
-                    QUEST REWARDS:
+                  <div className="mb-1 flex items-center justify-between gap-2 leading-none">
+                    <div className="text-purple-200 leading-none ysabeauBold">
+                      QUEST REWARDS:
+                    </div>
+                    <QuestShareButtons quest={quest} isGrouped={isGrouped} />
                   </div>
                   <div className="text-sm leading-none">You will receive:</div>
 
@@ -344,8 +350,11 @@ export default function DetailedQuestNew({
 
               {!quest.isFinished && (
                 <div className="mt-2 px-2 py-1 leading-none">
-                  <div className="text-purple-200 mb-1 leading-none ysabeauBold">
-                    QUEST REWARDS:
+                  <div className="mb-1 flex items-center justify-between gap-2 leading-none">
+                    <div className="text-purple-200 leading-none ysabeauBold">
+                      QUEST REWARDS:
+                    </div>
+                    <QuestShareButtons quest={quest} isGrouped={isGrouped} />
                   </div>
                   <div className="text-sm leading-none">You will receive:</div>
 
