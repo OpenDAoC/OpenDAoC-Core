@@ -75,7 +75,7 @@ export interface MarkerNameSettings {
   showDungeonNames: boolean;
 }
 
-/** Only these three marker types render a name label. */
+/** Only these marker types render a name label. */
 export const isMarkerNameVisible = (
   type: MapMarkerType,
   settings: MarkerNameSettings,
@@ -84,6 +84,7 @@ export const isMarkerNameVisible = (
     case MapMarkerType.Town:
       return settings.showTownNames;
     case MapMarkerType.Keep:
+    case MapMarkerType.RelicTemple:
       return settings.showKeepNames;
     case MapMarkerType.Dungeon:
       return settings.showDungeonNames;
