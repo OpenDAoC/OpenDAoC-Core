@@ -10,6 +10,7 @@ declare global {
       setKeyboardCapture(capture: boolean): boolean;
       setVisible(visible: boolean): boolean;
       setWindowSize(width: number, height: number): boolean;
+      resetWindowSize(): boolean;
       openExternal(url: string): boolean;
       requestWindow(
         routePath: string,

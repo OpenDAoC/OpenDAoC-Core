@@ -32,6 +32,7 @@ import { CONFIG } from "../../config";
 import { supportsWindowsOverlayFocus } from "../../platform";
 import {
   hideCurrentBTUIWindow,
+  resetCurrentBTUIWindowSize,
   setCurrentBTUIWindowAnchor,
   setCurrentCompanionWindowOpacity,
   subscribeBTUIWindowAction,
@@ -1173,6 +1174,12 @@ export default function BTUIWindow({
   );
 
   const resetWindowSize = useCallback(() => {
+    // In game the size is the bridge's, not this page's: the scale below only
+    // sizes a desktop window, so asking the host is the whole reset there.
+    if (isCefInGame && resetCurrentBTUIWindowSize()) {
+      return;
+    }
+
     if (isUniformDeltaResize) {
       void changeUniformResizeDelta(defaultUniformResizeDelta);
     } else {

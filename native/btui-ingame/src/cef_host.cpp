@@ -51,6 +51,7 @@ constexpr char kWindowPositionMessage[] = "btui.windowPosition";
 constexpr char kWindowAnchorMessage[] = "btui.windowAnchor";
 constexpr char kWindowVisibilityMessage[] = "btui.windowVisibility";
 constexpr char kWindowResizeMessage[] = "btui.windowResize";
+constexpr char kWindowResetSizeMessage[] = "btui.resetWindowSize";
 constexpr char kWindowRequestMessage[] = "btui.windowRequest";
 constexpr char kOpenExternalMessage[] = "btui.openExternal";
 constexpr char kAccessTokenChangedMessage[] = "btui.accessTokenChanged";
@@ -1014,6 +1015,11 @@ public:
             ResizeLogical(width, height);
             return true;
         }
+        if (message->GetName() == kWindowResetSizeMessage)
+        {
+            ResetSizeToBase();
+            return true;
+        }
         if (message->GetName() == kOpenExternalMessage)
         {
             const std::string url = message->GetArgumentList()->GetString(0).ToString();
@@ -1128,6 +1134,40 @@ public:
             // must produce a correctly sized frame immediately. Otherwise the
             // game bridge briefly stretches the previous frame and CEF may not
             // repaint until the next mouse event.
+            browser_->GetHost()->NotifyScreenInfoChanged();
+            browser_->GetHost()->WasResized();
+            browser_->GetHost()->Invalidate(PET_VIEW);
+            AwaitPaintAtViewSize();
+        }
+    }
+
+    /**
+     * Draw this window at the size its layout was designed for again.
+     *
+     * In game a window's size is the scale the bridge paints its surface at,
+     * not anything the page holds: the CSS viewport stays the layout's own size
+     * whatever the player drags the corner to. So resetting it is asking for the
+     * view to be the base size once more, and the bridge puts the window back on
+     * its next pass exactly as it does for a double-click on the corner grip.
+     *
+     * The base size is untouched - this is the same layout, drawn unscaled.
+     */
+    void ResetSizeToBase()
+    {
+        CEF_REQUIRE_UI_THREAD();
+        // An overlay is the screen rather than a window, so it has no scale of
+        // its own to put back.
+        if (IsOverlay()) return;
+        if (options_.width == 0U || options_.height == 0U) return;
+        if (!surface_.SetBaseSize(
+                options_.width, options_.height, options_.width, options_.height))
+            return;
+        physical_width_ = options_.width;
+        physical_height_ = options_.height;
+        device_scale_factor_ = 1.0F;
+        resize_generation_ = surface_.GetState().requested_view_sequence;
+        if (browser_ != nullptr)
+        {
             browser_->GetHost()->NotifyScreenInfoChanged();
             browser_->GetHost()->WasResized();
             browser_->GetHost()->Invalidate(PET_VIEW);
@@ -1688,6 +1728,38 @@ private:
     IMPLEMENT_REFCOUNTING(CenterWindowXV8Handler);
 };
 
+class WindowResetSizeV8Handler final : public CefV8Handler
+{
+public:
+    bool Execute(
+        const CefString& name,
+        CefRefPtr<CefV8Value>,
+        const CefV8ValueList& arguments,
+        CefRefPtr<CefV8Value>& retval,
+        CefString& exception) override
+    {
+        CEF_REQUIRE_RENDERER_THREAD();
+        if (name != "resetWindowSize" || !arguments.empty())
+        {
+            exception = "resetWindowSize expects no arguments";
+            return true;
+        }
+        CefRefPtr<CefV8Context> context = CefV8Context::GetCurrentContext();
+        if (context == nullptr || context->GetFrame() == nullptr)
+        {
+            exception = "BTUI has no active CEF frame";
+            return true;
+        }
+        context->GetFrame()->SendProcessMessage(
+            PID_BROWSER, CefProcessMessage::Create(kWindowResetSizeMessage));
+        retval = CefV8Value::CreateBool(true);
+        return true;
+    }
+
+private:
+    IMPLEMENT_REFCOUNTING(WindowResetSizeV8Handler);
+};
+
 class WindowPositionV8Handler final : public CefV8Handler
 {
 public:
@@ -2031,6 +2103,10 @@ public:
         host->SetValue(
             "setWindowSize",
             CefV8Value::CreateFunction("setWindowSize", new WindowResizeV8Handler()),
+            V8_PROPERTY_ATTRIBUTE_NONE);
+        host->SetValue(
+            "resetWindowSize",
+            CefV8Value::CreateFunction("resetWindowSize", new WindowResetSizeV8Handler()),
             V8_PROPERTY_ATTRIBUTE_NONE);
         host->SetValue(
             "openExternal",
