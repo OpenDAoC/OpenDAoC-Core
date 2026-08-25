@@ -50,7 +50,11 @@ public static class SpellDirectorRegistry
     }
 
     public static bool TryGet(int id, out SpellDirectorDefinition definition) => _byId.TryGetValue(id, out definition);
-    public static bool TryGet(string key, out SpellDirectorDefinition definition) => !string.IsNullOrWhiteSpace(key) && _byKey.TryGetValue(key, out definition);
+    public static bool TryGet(string key, out SpellDirectorDefinition definition)
+    {
+        definition = null;
+        return !string.IsNullOrWhiteSpace(key) && _byKey.TryGetValue(key, out definition);
+    }
 
     public static bool TryResolve(string keyOrId, out SpellDirectorDefinition definition)
     {
