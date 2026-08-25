@@ -818,6 +818,14 @@ export function createKoffiWin32Api(): Win32Api {
       if (!SetWindowPos(hwnd, koffi.as(-1, HWND), 0, 0, 0, 0, flags))
         throw failure("SetWindowPos(HWND_TOPMOST)");
     },
+    setWindowBelow(hwnd, insertAfter, noActivate) {
+      const flags = SWP_NOMOVE | SWP_NOSIZE | (noActivate ? SWP_NOACTIVATE : 0);
+      // Inserting after a topmost window leaves hwnd topmost as well, so the
+      // window stays above the game while ending up directly under the one it
+      // was placed behind.
+      if (!SetWindowPos(hwnd, insertAfter, 0, 0, 0, 0, flags))
+        throw failure("SetWindowPos(insert after)");
+    },
     isShiftPressed() {
       return (GetAsyncKeyState(0x10) & 0x8000) !== 0;
     },

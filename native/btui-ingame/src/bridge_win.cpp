@@ -3257,10 +3257,23 @@ void DrawSurfaces(IDirect3DDevice9* device)
                 g_window_resize->window_id == window.descriptor.window_id;
             if (!native_resize_active)
             {
+                const std::uint32_t previous_display_width = window.display_width;
+                const std::uint32_t previous_display_height = window.display_height;
                 RequestDisplaySize(
                     window,
                     window.state.requested_view_width,
                     window.state.requested_view_height);
+                // The scale a window is drawn at is display size over base
+                // size, whichever side last changed it - so a host that asks
+                // for its base size again has reset the window, and that has to
+                // outlive the session the same way dragging the corner does.
+                // Otherwise the old scale is loaded straight back over it the
+                // next time the bridge registers the surface.
+                if (window.display_width != previous_display_width ||
+                    window.display_height != previous_display_height)
+                {
+                    SaveWindowScale(window);
+                }
             }
             const std::uint32_t visible_width = VisibleDisplayWidth(window);
             const std::uint32_t visible_height = VisibleDisplayHeight(window);

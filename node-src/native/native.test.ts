@@ -141,6 +141,11 @@ class FakeWin32 implements Win32Api {
   setExtendedWindowStyle(_hwnd: bigint, style: bigint): void {
     this.style = style;
   }
+  belowRequests: {
+    hwnd: bigint;
+    insertAfter: bigint;
+    noActivate: boolean;
+  }[] = [];
   clearMouseTransparentChildren(): void {
     this.clearMouseTransparentChildrenCount++;
   }
@@ -148,6 +153,9 @@ class FakeWin32 implements Win32Api {
   installNoActivateMousePolicy(): void {}
   removeNoActivateMousePolicy(): void {}
   setWindowPosition(): void {}
+  setWindowBelow(hwnd: bigint, insertAfter: bigint, noActivate: boolean): void {
+    this.belowRequests.push({ hwnd, insertAfter, noActivate });
+  }
   setWindowTopmost(): void {
     this.topmostCount++;
   }
@@ -473,6 +481,18 @@ test("window helpers reassert the native topmost band without activation", () =>
   const windows = new WindowsWindowControl(fake);
   windows.makeTopmostNoActivate(7n);
   assert.equal(fake.topmostCount, 1);
+});
+
+test("window helpers insert a window directly below another without activation", () => {
+  const fake = new FakeWin32();
+  const windows = new WindowsWindowControl(fake);
+  windows.placeBelowNoActivate(7n, 9n);
+  assert.deepEqual(fake.belowRequests, [
+    { hwnd: 7n, insertAfter: 9n, noActivate: true },
+  ]);
+  assert.throws(() => windows.placeBelowNoActivate(0n, 9n), /non-zero HWND/);
+  assert.throws(() => windows.placeBelowNoActivate(7n, 0n), /non-zero HWND/);
+  assert.equal(fake.belowRequests.length, 1);
 });
 
 test("live game branding applies icon and title to the discovered game HWND", async () => {

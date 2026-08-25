@@ -142,6 +142,12 @@ export class WindowsWindowControl {
     this.api.disableWindowTransitions(hwnd);
   }
 
+  placeBelowNoActivate(hwnd: bigint, aboveHwnd: bigint): void {
+    if (hwnd === 0n || aboveHwnd === 0n)
+      throw new Error("A non-zero HWND is required.");
+    this.api.setWindowBelow(hwnd, aboveHwnd, true);
+  }
+
   makeTopmostNoActivate(hwnd: bigint): void {
     if (hwnd === 0n) throw new Error("A non-zero HWND is required.");
     this.api.setWindowTopmost(hwnd, true);

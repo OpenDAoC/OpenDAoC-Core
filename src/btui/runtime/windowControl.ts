@@ -96,6 +96,39 @@ export async function centerCurrentBTUIWindowX(): Promise<boolean> {
 }
 
 /**
+ * Draw this in-game window at the size its layout was designed for again.
+ *
+ * In game a window's size is the scale the bridge paints its surface at: the
+ * page's CSS viewport stays the layout's own size whatever the player drags the
+ * corner to, so there is no scale on this side to put back. The host asks the
+ * bridge for the base size, exactly as double-clicking the corner grip does.
+ *
+ * Returns whether the ask reached the host.
+ */
+export function resetCurrentBTUIWindowSize(): boolean {
+  if (!isCefInGame) return false;
+
+  // The renderer and the CEF host are different builds on different release
+  // cadences, so a binding this page expects may simply not be there yet.
+  if (typeof window.btuiHost?.resetWindowSize !== "function") {
+    console.warn(
+      "[BTUIWindow] The installed CEF runtime has no resetWindowSize binding; rebuild or update the CEF runtime package",
+    );
+    return false;
+  }
+
+  try {
+    return window.btuiHost.resetWindowSize() === true;
+  } catch (error) {
+    console.warn(
+      "[BTUIWindow] resetWindowSize was rejected by the host",
+      error,
+    );
+    return false;
+  }
+}
+
+/**
  * Fade this companion window itself, rather than what it draws.
  *
  * A companion surface is an ordinary desktop window with an opaque plate behind

@@ -440,6 +440,13 @@ export const openWindow = async (
     }
 
     persistWebWindowData(route, extraData);
+    // Menu/BTMenu is a persistent in-game surface and the server may announce
+    // it repeatedly. In a plain browser there is no separate native window to
+    // receive it, so routing it in this tab would continually replace the
+    // launcher (or whichever web-shell page the player is using).
+    if (new URL(route.path, window.location.origin).pathname === "/btui/menu") {
+      return;
+    }
     navigateWebShell(route.path);
     return;
   }
