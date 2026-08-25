@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Blackthorn.GS.NpcDirector;
+using Blackthorn.GS.SpellDirector;
 
 namespace Blackthorn.GS.QuestDirector;
 
@@ -15,7 +16,8 @@ public sealed record QuestDirectorDefinition(
     QuestDirectorRewards Rewards,
     IReadOnlyList<QuestDirectorAction> OnAbandon,
     IReadOnlyDictionary<string, string> InitialState,
-    string SourcePath);
+    string SourcePath,
+    IReadOnlyList<SpellDirectorDefinition> Spells = null);
 
 public sealed record QuestDirectorStep(
     string Id, string Title, string Description, bool Optional,

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Blackthorn.GS.SpellDirector;
 
 namespace Blackthorn.GS.NpcDirector;
 
@@ -21,6 +22,7 @@ public sealed class NpcDirectorDefinition
     public IReadOnlyDictionary<string, string> InitialState { get; init; } = new Dictionary<string, string>();
     public IReadOnlyList<NpcDirectorEventDefinition> Events { get; init; } = Array.Empty<NpcDirectorEventDefinition>();
     public IReadOnlyList<NpcDirectorCueDefinition> Cues { get; init; } = Array.Empty<NpcDirectorCueDefinition>();
+    public IReadOnlyList<SpellDirectorDefinition> Spells { get; init; } = SpellDirectorDefinitionExtensions.Empty;
 }
 
 public sealed class NpcDirectorSpawnDefinition

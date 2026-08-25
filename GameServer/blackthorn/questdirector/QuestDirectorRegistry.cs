@@ -5,6 +5,7 @@ using DOL.Logging;
 using DOL.GS;
 using DOL.Database;
 using Blackthorn.GS.NpcDirector;
+using Blackthorn.GS.SpellDirector;
 
 namespace Blackthorn.GS.QuestDirector;
 
@@ -89,6 +90,7 @@ public static class QuestDirectorRegistry
     public static string DirectoryPath => _directory;
     public static DateTimeOffset? LastSuccessfulReload { get; private set; }
     public static string LastDiagnostic { get; private set; } = "Not loaded.";
+    public static IEnumerable<QuestDirectorDefinition> Definitions => _byId.Values;
 
     public static bool Initialize(string directory, IQuestDirectorReferenceValidator validator = null, IQuestDirectorItemSynchronizer itemSynchronizer = null) { _directory = directory; _referenceValidator = validator ?? QuestDirectorNoOpReferenceValidator.Instance; _itemSynchronizer = itemSynchronizer ?? QuestDirectorNoOpItemSynchronizer.Instance; return Reload(null, true, out _); }
     public static bool Validate(IQuestDirectorReferenceValidator validator, out string message) => LoadCandidate(validator, false, out _, out message);
@@ -122,6 +124,8 @@ public static class QuestDirectorRegistry
             (validator ?? _referenceValidator).ValidateBatch(loaded);
             ValidateItemDefinitions(loaded);
             if (swap) _itemSynchronizer.Upsert(loaded);
+            if (swap && !SpellDirectorRegistry.Reload(NpcDirectorRegistry.CollectEmbeddedSpells(NpcDirectorRegistry.Definitions, loaded.Values), out string spellMessage))
+                throw new InvalidOperationException(spellMessage);
             if (swap) lock (Sync)
             {
                 _byId = loaded;

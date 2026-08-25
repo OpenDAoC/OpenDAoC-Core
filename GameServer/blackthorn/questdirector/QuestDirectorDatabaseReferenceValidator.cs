@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Blackthorn.GS.NpcDirector;
 using DOL.Database;
+using Blackthorn.GS.SpellDirector;
 using DOL.GS;
 
 namespace Blackthorn.GS.QuestDirector;
@@ -135,6 +136,10 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorRefe
             foreach (DbPath path in GameServer.Database.SelectObjects<DbPath>(DB.Column("PathID").IsIn(required.Paths)))
                 knownPaths.Add(path.PathID);
         HashSet<int> knownSpells = new();
+        foreach (QuestDirectorDefinition quest in definitions.Values)
+            if (quest.Spells != null) foreach (SpellDirectorDefinition spell in quest.Spells) knownSpells.Add(spell.Id);
+        foreach (int spellId in required.Spells)
+            if (SpellDirectorRegistry.TryGet(spellId, out SpellDirectorDefinition spell) && spell.Visibility == DirectorVisibility.Live) knownSpells.Add(spellId);
         if (required.Spells.Count > 0)
             foreach (DbSpell spell in GameServer.Database.SelectObjects<DbSpell>(DB.Column("SpellID").IsIn(required.Spells)))
                 knownSpells.Add(spell.SpellID);

@@ -5,6 +5,8 @@ using DOL.AI.Brain;
 using DOL.GS;
 using DOL.GS.Movement;
 using DOL.Logging;
+using Blackthorn.GS.SpellDirector;
+using Blackthorn.GS.QuestDirector;
 
 namespace Blackthorn.GS.NpcDirector;
 
@@ -51,12 +53,15 @@ public static class NpcDirectorRegistry
                 }
             }
 
+            if (!SpellDirectorRegistry.Reload(CollectEmbeddedSpells(loadedById.Values, QuestDirectorRegistry.Definitions), out string spellMessage))
+                throw new InvalidOperationException(spellMessage);
+
             lock (Sync)
             {
                 _byId = loadedById;
             }
 
-            message = $"Loaded {loadedById.Count} NPC Director definition(s).";
+            message = $"Loaded {loadedById.Count} NPC Director definition(s). {spellMessage}";
             if (errors.Count > 0)
                 message = $"{message} Skipped {errors.Count} invalid file(s). {string.Join(" | ", errors)}";
             Log.Info(message);
@@ -136,6 +141,16 @@ public static class NpcDirectorRegistry
             return true;
         definition = null;
         return false;
+    }
+
+    public static IEnumerable<NpcDirectorDefinition> Definitions => _byId.Values;
+
+    internal static List<SpellDirectorDefinition> CollectEmbeddedSpells(IEnumerable<NpcDirectorDefinition> npcs, IEnumerable<QuestDirectorDefinition> quests)
+    {
+        List<SpellDirectorDefinition> spells = new();
+        foreach (NpcDirectorDefinition npc in npcs) if (npc.Spells != null) spells.AddRange(npc.Spells);
+        foreach (QuestDirectorDefinition quest in quests) if (quest.Spells != null) spells.AddRange(quest.Spells);
+        return spells;
     }
 
     public static bool TrySpawn(string definitionId, GamePlayer anchor, out GameNPC npc, out string error)
@@ -236,12 +251,12 @@ public static class NpcDirectorRegistry
         {
             NpcDirectorCueDefinition cue = definition.Cues[i];
             ValidateConditions(cue.Conditions, path);
-            ValidateActions(cue.Actions, path);
+            ValidateActions(cue.Actions, definition.Spells, path);
         }
         for (int i = 0; i < definition.Events.Count; i++)
         {
             ValidateConditions(definition.Events[i].Conditions, path);
-            ValidateActions(definition.Events[i].Actions, path);
+            ValidateActions(definition.Events[i].Actions, definition.Spells, path);
         }
     }
 
@@ -255,16 +270,37 @@ public static class NpcDirectorRegistry
         }
     }
 
-    private static void ValidateActions(IReadOnlyList<NpcDirectorActionDefinition> actions, string path)
+    private static void ValidateActions(IReadOnlyList<NpcDirectorActionDefinition> actions, IReadOnlyList<SpellDirectorDefinition> embeddedSpells, string path)
     {
         for (int i = 0; i < actions.Count; i++)
         {
             NpcDirectorActionDefinition action = actions[i];
             if (action.Type == NpcDirectorActionType.FollowDbPath && MovementMgr.LoadPath(action.Value) == null)
                 throw new InvalidOperationException($"{path}: database path '{action.Value}' does not exist.");
-            if (action.Type == NpcDirectorActionType.Cast &&
-                (!int.TryParse(action.Value, out int spellId) || SkillBase.GetSpellByID(spellId) == null))
-                throw new InvalidOperationException($"{path}: spell '{action.Value}' does not exist. Spell references must be database spell IDs.");
+            if (action.Type == NpcDirectorActionType.Cast)
+            {
+                if (int.TryParse(action.Value, out int spellId))
+                {
+                    if (SkillBase.GetSpellByID(spellId) == null && !ContainsSpell(embeddedSpells, spellId))
+                        throw new InvalidOperationException($"{path}: spell ID '{action.Value}' does not exist in the database or this director's <spells> block.");
+                }
+                else if (!ContainsSpell(embeddedSpells, action.Value) && !SpellDirectorRegistry.TryGet(action.Value, out _))
+                    throw new InvalidOperationException($"{path}: Spell Director key '{action.Value}' does not exist in this director's <spells> block or the standalone registry.");
+            }
         }
+    }
+
+    private static bool ContainsSpell(IReadOnlyList<SpellDirectorDefinition> spells, int id)
+    {
+        if (spells == null) return false;
+        for (int i = 0; i < spells.Count; i++) if (spells[i].Id == id && spells[i].Visibility == DirectorVisibility.Live) return true;
+        return false;
+    }
+
+    private static bool ContainsSpell(IReadOnlyList<SpellDirectorDefinition> spells, string key)
+    {
+        if (spells == null) return false;
+        for (int i = 0; i < spells.Count; i++) if (string.Equals(spells[i].Key, key, StringComparison.OrdinalIgnoreCase) && spells[i].Visibility == DirectorVisibility.Live) return true;
+        return false;
     }
 }

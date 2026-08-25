@@ -6,6 +6,7 @@ using System.Xml;
 using System.Xml.Linq;
 using DOL.GS;
 using DOL.GS.PacketHandler;
+using Blackthorn.GS.SpellDirector;
 
 namespace Blackthorn.GS.NpcDirector;
 
@@ -85,6 +86,7 @@ public static class NpcDirectorXmlLoader
                 case "spawn":
                 case "state":
                 case "behaviors":
+                case "spells":
                     break;
                 case "on-spawn": events.Add(ParseEvent(child, NpcDirectorEventType.Spawn, sourcePath)); break;
                 case "on-interact": events.Add(ParseEvent(child, NpcDirectorEventType.Interact, sourcePath)); break;
@@ -130,7 +132,8 @@ public static class NpcDirectorXmlLoader
             Passive = passive,
             InitialState = initialState,
             Events = events,
-            Cues = cues
+            Cues = cues,
+            Spells = root.Element("spells") is XElement spells ? SpellDirectorXmlLoader.ParseContainer(spells, sourcePath) : SpellDirectorDefinitionExtensions.Empty
         };
     }
 
@@ -268,7 +271,7 @@ public static class NpcDirectorXmlLoader
                 "remember-event-player" => new() { Type = NpcDirectorActionType.RememberEventPlayer, Target = Required(element, "as", sourcePath) },
                 "start-attack" => new() { Type = NpcDirectorActionType.StartAttack, Target = Optional(element, "target", "event-player"), DelayMs = OptionalDuration(element, "delay", 0, sourcePath) },
                 "stop-attack" => new() { Type = NpcDirectorActionType.StopAttack },
-                "cast" => new() { Type = NpcDirectorActionType.Cast, Value = Required(element, "spellId", sourcePath), Target = Optional(element, "target", "current-target"), DelayMs = OptionalDuration(element, "delay", 0, sourcePath) },
+                "cast" => new() { Type = NpcDirectorActionType.Cast, Value = Optional(element, "spell", Optional(element, "spellId", string.Empty)) is string spell && !string.IsNullOrWhiteSpace(spell) ? spell : throw Error(sourcePath, element, "<cast> requires spell (a director key/name) or spellId (a database ID)."), Target = Optional(element, "target", "current-target"), DelayMs = OptionalDuration(element, "delay", 0, sourcePath) },
                 "start-timer" => new() { Type = NpcDirectorActionType.StartTimer, Target = Required(element, "id", sourcePath), Number = ParseDuration(Required(element, "duration", sourcePath), element, sourcePath) },
                 "cancel-timer" => new() { Type = NpcDirectorActionType.CancelTimer, Target = Required(element, "id", sourcePath) },
                 "follow-db-path" => new() { Type = NpcDirectorActionType.FollowDbPath, Value = Required(element, "pathId", sourcePath), Number = OptionalInt(element, "speed", 0, sourcePath, 0, short.MaxValue) },

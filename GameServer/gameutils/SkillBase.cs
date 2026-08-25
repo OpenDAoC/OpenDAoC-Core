@@ -2351,6 +2351,48 @@ namespace DOL.GS
 			}
 		}
 
+		private static readonly HashSet<int> m_directorSpellIds = new();
+
+		/// <summary>Atomically replaces the complete set of XML Spell Director spells.</summary>
+		public static void ReplaceDirectorSpells(IReadOnlyList<Spell> spells)
+		{
+			if (spells == null) throw new ArgumentNullException(nameof(spells));
+			m_syncLockUpdates.EnterWriteLock();
+			try
+			{
+				HashSet<int> nextIds = new();
+				for (int i = 0; i < spells.Count; i++)
+				{
+					Spell spell = spells[i] ?? throw new InvalidOperationException("A Spell Director definition produced a null spell.");
+					if (spell.ID <= 0 || !nextIds.Add(spell.ID)) throw new InvalidOperationException($"Duplicate or invalid Spell Director spell id '{spell.ID}'.");
+					if (m_spellIndex.ContainsKey(spell.ID) && !m_directorSpellIds.Contains(spell.ID))
+						throw new InvalidOperationException($"Spell Director spell id '{spell.ID}' collides with an existing database or scripted spell.");
+					if (spell.InternalID != 0 && m_spellToolTipIndex.TryGetValue((ushort)spell.InternalID, out int tooltipSpellId) &&
+						tooltipSpellId != spell.ID && !m_directorSpellIds.Contains(tooltipSpellId))
+						throw new InvalidOperationException($"Spell Director tooltip id '{spell.InternalID}' collides with spell '{tooltipSpellId}'.");
+				}
+
+				foreach (int oldId in m_directorSpellIds)
+				{
+					if (m_spellIndex.TryGetValue(oldId, out Spell oldSpell) && oldSpell.InternalID != 0 &&
+						m_spellToolTipIndex.TryGetValue((ushort)oldSpell.InternalID, out int mappedId) && mappedId == oldId)
+						m_spellToolTipIndex.Remove((ushort)oldSpell.InternalID);
+					m_spellIndex.Remove(oldId);
+				}
+				m_directorSpellIds.Clear();
+
+				for (int i = 0; i < spells.Count; i++)
+				{
+					Spell copy = (Spell)spells[i].Clone();
+					copy.Level = 1;
+					m_spellIndex[copy.ID] = copy;
+					m_directorSpellIds.Add(copy.ID);
+					if (copy.InternalID != 0) m_spellToolTipIndex[(ushort)copy.InternalID] = copy.ID;
+				}
+			}
+			finally { m_syncLockUpdates.ExitWriteLock(); }
+		}
+
 		public static List<SpellLine> GetAllSpellLines()
 		{
 			m_syncLockUpdates.EnterReadLock();

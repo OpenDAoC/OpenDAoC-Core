@@ -231,8 +231,11 @@ public sealed class NpcDirectorRuntime
                 _body.StopAttack();
                 break;
             case NpcDirectorActionType.Cast:
-                if (target != null && int.TryParse(action.Value, out int spellId))
+                if (target != null)
                 {
+                    int spellId = 0;
+                    if (!int.TryParse(action.Value, out spellId) && Blackthorn.GS.SpellDirector.SpellDirectorRegistry.TryGet(action.Value, out Blackthorn.GS.SpellDirector.SpellDirectorDefinition authored))
+                        spellId = authored.Id;
                     Spell spell = SkillBase.GetSpellByID(spellId);
                     if (spell != null)
                     {
