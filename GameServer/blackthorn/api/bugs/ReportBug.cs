@@ -311,6 +311,17 @@ namespace DOL.GS
 
                 await TicketNotificationService.NotifyCreated(dbTicket);
 
+                // phpBB is best effort. The ticket is already safely stored, and the
+                // forum endpoint is idempotent by ticket ID if this request is retried.
+                try
+                {
+                    await ForumBugReportService.CreateTopicAsync(dbTicket);
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"Bug report '{dbTicket.ID}' was saved but its phpBB topic could not be created: {ex.Message}", ex);
+                }
+
                 // Search indexing is best effort. A Typesense outage must not make a
                 // successfully persisted report look like it was never submitted.
                 try
