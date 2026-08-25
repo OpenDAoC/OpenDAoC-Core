@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Blackthorn.GS;
@@ -814,15 +814,17 @@ namespace DOL.GS
 
         private static BTUIMapMarker CreateNamedNpcMapMarker(GameNPC npc)
         {
+            GetNamedNpcMarkerPosition(npc, out int markerX, out int markerY, out int markerZ, out Zone markerZone);
+
             return new BTUIMapMarker()
             {
                 id = $"named_npc_{npc.InternalID}",
                 name = npc.Name,
                 type = EMapMarkerType.Boss.GetStringValue(),
-                x = npc.X - npc.CurrentZone.XOffset,
-                y = npc.Y - npc.CurrentZone.YOffset,
-                z = npc.Z,
-                zoneId = npc.CurrentZone.ID,
+                x = markerX - markerZone.XOffset,
+                y = markerY - markerZone.YOffset,
+                z = markerZ,
+                zoneId = markerZone.ID,
                 objectId = npc.InternalID,
                 metadata = new NamedNpcMapMarkerMetadata
                 {
@@ -832,6 +834,28 @@ namespace DOL.GS
                     guildName = npc.GuildName
                 }
             };
+        }
+
+        private static void GetNamedNpcMarkerPosition(GameNPC npc, out int x, out int y, out int z, out Zone zone)
+        {
+            Point3D spawnPoint = npc.SpawnPoint;
+            if (spawnPoint != null && (spawnPoint.X != 0 || spawnPoint.Y != 0))
+            {
+                Zone spawnZone = WorldMgr.GetRegion(npc.CurrentRegionID)?.GetZone(spawnPoint.X, spawnPoint.Y);
+                if (spawnZone != null)
+                {
+                    x = spawnPoint.X;
+                    y = spawnPoint.Y;
+                    z = spawnPoint.Z;
+                    zone = spawnZone;
+                    return;
+                }
+            }
+
+            x = npc.X;
+            y = npc.Y;
+            z = npc.Z;
+            zone = npc.CurrentZone;
         }
 
         private static BTUIMapMarker GetSupplyCampMapMarkerTemplate(GameSupplyCamp camp)
