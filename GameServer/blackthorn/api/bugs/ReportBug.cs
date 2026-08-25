@@ -315,7 +315,17 @@ namespace DOL.GS
                 // forum endpoint is idempotent by ticket ID if this request is retried.
                 try
                 {
-                    await ForumBugReportService.CreateTopicAsync(dbTicket);
+                    string forumPostUrl = await ForumBugReportService.CreateTopicAsync(dbTicket);
+                    if (!string.IsNullOrWhiteSpace(forumPostUrl))
+                    {
+                        dbTicket.ForumPostUrl = forumPostUrl;
+                        dbTicket.Dirty = true;
+                        bool linked = GameServer.Database.SaveObject(dbTicket);
+                        if (!linked)
+                        {
+                            log.Error($"Bug report '{dbTicket.ID}' was saved, but its forum post URL could not be persisted");
+                        }
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -390,6 +400,7 @@ namespace DOL.GS
                         description = dbTicket.Description,
                         priority = dbTicket.Priority,
                         discordThreadId = dbTicket.DiscordThreadID,
+                        forumPostUrl = dbTicket.ForumPostUrl,
                         createdAt = new DateTimeOffset(dbTicket.CreatedAt).ToUnixTimeSeconds()
                     }
                 });

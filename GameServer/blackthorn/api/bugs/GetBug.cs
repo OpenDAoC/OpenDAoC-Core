@@ -114,6 +114,7 @@ namespace DOL.GS
                             voteCount = voteCount,
                             comments = comments,
                             isOwner = string.Equals(bug.OwnerID, player?.AccountName, StringComparison.OrdinalIgnoreCase),
+                            forumPostUrl = bug.ForumPostUrl,
                             screenshots = metadata?.Screenshots ?? new List<string>()
                         }
                     }
