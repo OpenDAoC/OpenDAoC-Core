@@ -114,7 +114,7 @@ namespace DOL.GS.API.Routes
                 number = rand.Next(1000, 9999);
 
                 BTCache.Set($"{username.ToLower()}_otp", () => number.ToString(), LauncherOtpTtlSeconds);
-                if (Properties.STAFF_LOGIN && (playerAccount == null || (playerAccount.PrivLevel == 1 && playerAccount.DiscordID != "BlackthornSimulator")))
+                if (playerAccount == null || (playerAccount.PrivLevel == 1 && playerAccount.DiscordID != "BlackthornSimulator"))
                 {
                     await c.Response.WriteAsJsonAsync(new
                     {
