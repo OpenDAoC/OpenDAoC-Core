@@ -934,7 +934,16 @@ export function positionTooltipOverlay(anchor: unknown): void {
 
   const overlay = getWindow(TOOLTIP_OVERLAY_LABEL);
   if (!overlay || overlay.isDestroyed()) return;
-  const display = screen.getDisplayMatching({ x, y, width, height });
+  // The anchor comes from getBoundingClientRect(), so it is routinely
+  // fractional. Electron's Rectangle argument converter only accepts integers
+  // and throws "conversion failure" on a sub-pixel rectangle, which would
+  // abort the tooltip event before it reached any window.
+  const display = screen.getDisplayMatching({
+    x: Math.round(x),
+    y: Math.round(y),
+    width: Math.max(1, Math.round(width)),
+    height: Math.max(1, Math.round(height)),
+  });
   const target = display.workArea;
   const current = overlay.getBounds();
   if (
@@ -957,6 +966,35 @@ function raiseCompanionWindowTopmost(window: BrowserWindow): void {
   enforcePermanentClickThrough(window);
   if (getWindowLabel(window) !== TOOLTIP_OVERLAY_LABEL)
     keepTooltipOverlayOnTop();
+}
+
+/**
+ * Keep a freshly revealed panel underneath the tooltip overlay.
+ *
+ * Showing a panel puts it at the front of the Windows topmost band, above the
+ * overlay that draws that panel's own tooltips. Restacking the overlay itself
+ * is what has to be avoided: it is a screen-sized layered surface over the
+ * fullscreen game, and moving it forces a full-screen recomposition that can
+ * block the main process for seconds. Inserting the small panel directly below
+ * the overlay reaches the same order through one z-order call on an ordinary
+ * window — the same operation Electron has just performed to show it.
+ */
+function placeCompanionBelowTooltipOverlay(window: BrowserWindow): void {
+  if (getWindowLabel(window) === TOOLTIP_OVERLAY_LABEL) return;
+  const overlay = getWindow(TOOLTIP_OVERLAY_LABEL);
+  if (!overlay || overlay.isDestroyed() || !overlay.isVisible()) return;
+
+  const overlayHwnd = nativeWindowHandle(overlay);
+  const hwnd = nativeWindowHandle(window);
+  if (overlayHwnd === null || hwnd === null) return;
+  try {
+    nativeWindowControl?.placeBelowNoActivate(hwnd, overlayHwnd);
+  } catch (error) {
+    console.warn(
+      "[BTUI] Could not place a companion panel below the tooltip overlay",
+      error,
+    );
+  }
 }
 
 export function showCompanionWindowInactive(window: BrowserWindow): void {
@@ -983,8 +1021,10 @@ export function showCompanionWindowInactive(window: BrowserWindow): void {
     if (process.platform !== "linux" || !isLinuxWaylandSession)
       window.showInactive();
     else window.show();
-    if (process.platform === "win32" && hwnd !== null)
+    if (process.platform === "win32" && hwnd !== null) {
       nativeWindowControl?.showChildWindowsNoActivate(hwnd);
+      placeCompanionBelowTooltipOverlay(window);
+    }
     return;
   }
   window.show();

@@ -96,6 +96,7 @@ export interface Win32Api {
     noActivate: boolean,
   ): void;
   setWindowTopmost(hwnd: bigint, noActivate: boolean): void;
+  setWindowBelow(hwnd: bigint, insertAfter: bigint, noActivate: boolean): void;
   isShiftPressed(): boolean;
   isLeftButtonPressed(): boolean;
   disableWindowTransitions(hwnd: bigint): void;

@@ -291,11 +291,18 @@ function installIpc(): void {
     if (typeof name !== "string" || !/^[a-zA-Z0-9:_-]{1,128}$/.test(name))
       throw new TypeError("Invalid event name");
     if (name === "bt-tooltip-show") {
-      positionTooltipOverlay(
-        payload && typeof payload === "object"
-          ? (payload as { anchor?: unknown }).anchor
-          : undefined,
-      );
+      // Rehoming the overlay is best-effort: it must never abort the dispatch
+      // below, or the tooltip is lost and the renderer sees a rejected emit on
+      // every hover.
+      try {
+        positionTooltipOverlay(
+          payload && typeof payload === "object"
+            ? (payload as { anchor?: unknown }).anchor
+            : undefined,
+        );
+      } catch (error) {
+        console.warn("[BTUI] Could not position the tooltip overlay", error);
+      }
     }
     if (name === "cef-realtime-server-message") {
       cefRealtimeRelay?.publish(payload);
