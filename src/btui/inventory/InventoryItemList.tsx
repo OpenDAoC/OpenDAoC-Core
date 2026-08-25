@@ -13,6 +13,13 @@ import DAoCGold from "../components/DAoCGold";
 import { DRAG_THRESHOLD, ItemDragGhost, getSlotAtPoint } from "./itemDrag";
 import { BTTooltip } from "../design-system";
 
+// Where a dropped item lands, resolved at drop time (before any popup covers
+// the page) so it stays valid while the split popup is open.
+type DropTarget =
+  | { kind: "equip"; slot: number }
+  | { kind: "slot"; slot: number }
+  | { kind: "container"; container: string };
+
 interface InventoryItemListProps {
   items: InventoryItem[];
   selectedIds: string[];
@@ -143,21 +150,18 @@ export default function InventoryItemList({
     startY: number;
   } | null>(null);
   const draggedRef = useRef(false);
-  // Set when a press should not be treated as a plain click (e.g. it opened the
-  // stack-split popup), so the trailing click doesn't toggle selection.
-  const suppressClickRef = useRef(false);
   const [dragState, setDragState] = useState<{
     item: InventoryItem;
     x: number;
     y: number;
-    // Present only when splitting a stack: the sub-count being moved.
-    count?: number;
   } | null>(null);
 
-  // Stack-split popup (bag mode, shift-left-click on a stack of count > 1).
+  // Stack-split popup: dropping a stack (count > 1) asks how many to move
+  // before the move is committed.
   const [splitPopup, setSplitPopup] = useState<{
     item: InventoryItem;
     count: number;
+    target: DropTarget;
     x: number;
     y: number;
   } | null>(null);
@@ -203,34 +207,44 @@ export default function InventoryItemList({
     }
   };
 
-  // Commit a drop at a point: an equip slot in the weapons row, an exact slot
-  // in bag mode, or the next free slot of the destination container in
-  // container-drop mode.
-  const commitDropAtPoint = (
+  // Resolve a drop point: an equip slot in the weapons row, an exact slot in
+  // bag mode, or the destination container in container-drop mode.
+  const resolveDropTarget = (
     item: InventoryItem,
     x: number,
     y: number,
-    count?: number,
-  ) => {
+  ): DropTarget | null => {
     const equipSlot = getEquipSlotAtPoint(x, y);
     if (equipSlot != null) {
-      onEquipToSlot?.(item, equipSlot, count);
-      return;
+      return { kind: "equip", slot: equipSlot };
     }
     if (!moveDropsEnabled) {
-      return;
+      return null;
     }
     if (containerDropMode) {
       const container = getDropContainerAtPoint(x, y);
-      if (container) {
-        onMoveItem?.(item, null, count, container);
-      }
-      return;
+      return container ? { kind: "container", container } : null;
     }
     const targetSlot = getSlotAtPoint(x, y);
-    if (targetSlot != null && targetSlot !== item.slot) {
-      onMoveItem?.(item, targetSlot, count);
+    return targetSlot != null && targetSlot !== item.slot
+      ? { kind: "slot", slot: targetSlot }
+      : null;
+  };
+
+  const commitDrop = (
+    item: InventoryItem,
+    target: DropTarget,
+    count?: number,
+  ) => {
+    if (target.kind === "equip") {
+      onEquipToSlot?.(item, target.slot, count);
+      return;
     }
+    if (target.kind === "container") {
+      onMoveItem?.(item, null, count, target.container);
+      return;
+    }
+    onMoveItem?.(item, target.slot, count);
   };
 
   const handleItemMouseDown = (
@@ -241,27 +255,9 @@ export default function InventoryItemList({
       return;
     }
 
-    // Shift-left-click a stack (count > 1) opens the split popup. Any other
-    // shift-click is left to the window-drag gesture on #mainBTUI, and never
+    // Shift-click is left to the window-drag gesture on #mainBTUI, and never
     // starts an item drag.
     if (event.shiftKey) {
-      if (item.count > 1 && !dragState) {
-        event.preventDefault();
-        event.stopPropagation();
-        suppressClickRef.current = true;
-        setSplitPopup({
-          item,
-          count: 1,
-          x: event.clientX,
-          y: event.clientY,
-        });
-      }
-      return;
-    }
-
-    // A carry (post-split) drag is in progress — the window listener handles
-    // the drop; don't start a second drag here.
-    if (dragState) {
       return;
     }
 
@@ -309,90 +305,42 @@ export default function InventoryItemList({
       if (!draggedRef.current || !pending) {
         return;
       }
-      commitDropAtPoint(pending.item, upEvent.clientX, upEvent.clientY);
+      const target = resolveDropTarget(
+        pending.item,
+        upEvent.clientX,
+        upEvent.clientY,
+      );
+      if (!target) {
+        return;
+      }
+      // Dropping a stack asks how much of it to move.
+      if (pending.item.count > 1) {
+        setSplitPopup({
+          item: pending.item,
+          count: pending.item.count,
+          target,
+          x: upEvent.clientX,
+          y: upEvent.clientY,
+        });
+        return;
+      }
+      commitDrop(pending.item, target);
     };
 
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
   };
 
-  // Begin a "carry" drag after the user accepts a stack split. Unlike the
-  // press-hold drag above, the mouse button is already released, so the ghost
-  // follows the cursor and the next press drops it. The drop press is caught in
-  // the capture phase and stopped so it can't reach item handlers (which would
-  // start a new drag or toggle selection) and its trailing click is swallowed.
-  const startCarry = (
-    item: InventoryItem,
-    count: number,
-    startX: number,
-    startY: number,
-  ) => {
-    onDragActiveChange?.(true);
-    setDragState({
-      item,
-      x: startX,
-      y: startY,
-      count,
-    });
-    updateDropHighlight(startX, startY);
-
-    const onMove = (moveEvent: globalThis.MouseEvent) => {
-      setDragState((previous) =>
-        previous
-          ? {
-              ...previous,
-              x: moveEvent.clientX,
-              y: moveEvent.clientY,
-            }
-          : previous,
-      );
-      updateDropHighlight(moveEvent.clientX, moveEvent.clientY);
-    };
-
-    const cleanup = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mousedown", onDown, true);
-      setDragState(null);
-      onDragActiveChange?.(false);
-      onDragOverSlotChange?.(null);
-      onDragOverContainerChange?.(null);
-      onDragOverEquipSlotChange?.(null);
-    };
-
-    const onDown = (downEvent: globalThis.MouseEvent) => {
-      downEvent.preventDefault();
-      downEvent.stopPropagation();
-      // Swallow the click that follows this press so it can't toggle selection.
-      const swallowClick = (clickEvent: globalThis.MouseEvent) => {
-        clickEvent.preventDefault();
-        clickEvent.stopPropagation();
-        window.removeEventListener("click", swallowClick, true);
-      };
-      window.addEventListener("click", swallowClick, true);
-      window.setTimeout(
-        () => window.removeEventListener("click", swallowClick, true),
-        400,
-      );
-
-      cleanup();
-
-      commitDropAtPoint(item, downEvent.clientX, downEvent.clientY, count);
-    };
-
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mousedown", onDown, true);
-  };
-
   const clampSplitCount = (value: number, max: number) =>
     Math.max(1, Math.min(max, Number.isNaN(value) ? 1 : value));
 
-  const acceptSplit = (startX: number, startY: number) => {
+  const acceptSplit = () => {
     if (!splitPopup) {
       return;
     }
-    const { item, count } = splitPopup;
+    const { item, count, target } = splitPopup;
     setSplitPopup(null);
-    startCarry(item, count, startX, startY);
+    commitDrop(item, target, count >= item.count ? undefined : count);
   };
 
   // For multi-column layouts we fill each column sequentially up to the number
@@ -479,14 +427,10 @@ export default function InventoryItemList({
             draggedRef.current = false;
             return;
           }
-          if (suppressClickRef.current) {
-            suppressClickRef.current = false;
-            return;
-          }
           onToggleItem(item);
         }}
         onDoubleClick={() => {
-          if (draggedRef.current || suppressClickRef.current) {
+          if (draggedRef.current) {
             return;
           }
           onItemDoubleClick?.(item);
@@ -573,14 +517,10 @@ export default function InventoryItemList({
 
   // Anything in the list that isn't an item row counts as background: the space
   // below the rows, the column wrappers, and the empty slots the bag sort draws.
-  // A click that ends a drag (or follows a split popup) isn't a background click.
+  // A click that ends a drag isn't a background click.
   const handleBackgroundClick = (event: MouseEvent) => {
     if (draggedRef.current) {
       draggedRef.current = false;
-      return;
-    }
-    if (suppressClickRef.current) {
-      suppressClickRef.current = false;
       return;
     }
     if ((event.target as HTMLElement).closest("[data-item-row]")) {
@@ -594,7 +534,6 @@ export default function InventoryItemList({
       item={dragState.item}
       x={dragState.x}
       y={dragState.y}
-      count={dragState.count}
       iconVersion={iconVersion}
     />
   );
@@ -651,10 +590,20 @@ export default function InventoryItemList({
                   min={1}
                   max={max}
                   value={splitPopup.count}
+                  autoFocus
                   onFocus={(event) => event.target.select()}
                   onChange={(event) =>
                     setCount(parseInt(event.target.value, 10))
                   }
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      acceptSplit();
+                    } else if (event.key === "Escape") {
+                      event.preventDefault();
+                      setSplitPopup(null);
+                    }
+                  }}
                   className="w-[52px] rounded border border-neutral-700 bg-neutral-900 px-1 py-0.5 text-center text-sm text-neutral-100 outline-none"
                 />
                 <button
@@ -668,7 +617,7 @@ export default function InventoryItemList({
               </div>
               <button
                 className="mb-1 w-full rounded px-3 py-1 text-sm text-neutral-100 hover:bg-neutral-800"
-                onClick={(event) => acceptSplit(event.clientX, event.clientY)}
+                onClick={() => acceptSplit()}
               >
                 Accept
               </button>
