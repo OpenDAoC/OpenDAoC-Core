@@ -19,6 +19,7 @@ import QuestRewardTooltip from "./QuestRewardTooltip";
 import { isBTUIRuntime } from "../../http/http";
 import { HEATMAP_ACTIVE_ICON_FILTER } from "../map/QuestPanel";
 import { getQuestStepGroup, isQuestStepComplete } from "../questState";
+import QuestShareButtons from "./QuestShareButtons";
 
 interface Props {
   quest?: Quest;
@@ -27,6 +28,7 @@ interface Props {
   onClickBack: () => void;
   isHeatmapEnabled?: boolean;
   onToggleHeatmap?: (quest: Quest) => void;
+  isGrouped?: boolean;
 }
 
 export default function DetailedQuest({
@@ -36,6 +38,7 @@ export default function DetailedQuest({
   onClickBack,
   isHeatmapEnabled,
   onToggleHeatmap,
+  isGrouped,
 }: Props) {
   const { playerInfo } = usePlayerInfo();
   const { iconVersion } = useIconVersion();
@@ -273,8 +276,11 @@ export default function DetailedQuest({
         )}
         {!quest.isFinished && (
           <div className="mt-2 py-1 leading-none">
-            <div className="text-purple-200 mb-1 leading-none ysabeauBold">
-              REWARDS:
+            <div className="mb-1 flex items-center justify-between gap-2 leading-none">
+              <div className="text-purple-200 leading-none ysabeauBold">
+                REWARDS:
+              </div>
+              <QuestShareButtons quest={quest} isGrouped={isGrouped} />
             </div>
             <div className="text-sm leading-none">You will receive:</div>
 
