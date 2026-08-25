@@ -91,6 +91,9 @@ const browserWindow: RuntimeWindow = {
         : widthOrSize;
     window.resizeTo(size.width, size.height);
   },
+  setSizeDuringResize(width: number, height: number) {
+    window.resizeTo(width, height);
+  },
   async setPosition(
     xOrPosition: number | { x: number; y: number },
     y?: number,
@@ -156,6 +159,9 @@ function electronWindow(): RuntimeWindow | null {
           ? { width: widthOrSize, height: height ?? 0 }
           : widthOrSize;
       await target.setSize(size.width, size.height);
+    },
+    setSizeDuringResize: (width: number, height: number) => {
+      target.setSizeDuringResize(width, height);
     },
     setPosition: async (
       xOrPosition: number | { x: number; y: number },

@@ -5,6 +5,7 @@ export const IPC = {
   eventEmit: "blackthorn:event:emit",
   eventDispatch: "blackthorn:event:dispatch",
   windowAction: "blackthorn:window:action",
+  windowResizeDuringGesture: "blackthorn:window:resize-during-gesture",
   windowSubscribe: "blackthorn:window:subscribe",
   windowEvent: "blackthorn:window:event",
   windowLabel: "blackthorn:window:label",

@@ -435,6 +435,7 @@ export default function BTUIWindow({
   const resizeStartRef = useRef<{
     delta: number;
     scale: number;
+    previewScale: number;
     x: number;
     y: number;
     useVerticalAxis: boolean | null;
@@ -517,6 +518,7 @@ export default function BTUIWindow({
     pending: null,
   });
   const nativeResizeErrorLoggedRef = useRef(false);
+  const surfaceRef = useRef<HTMLElement | null>(null);
 
   // Native BrowserWindow resizing is asynchronous. Keep only the newest
   // requested size while one IPC call is in flight; otherwise a fast mouse
@@ -595,12 +597,92 @@ export default function BTUIWindow({
     },
     [],
   );
+
+  // During a drag, do not serialize every native resize through an awaited
+  // IPC round trip. The preview is already throttled to animation frames, so
+  // send the latest dimensions straight to the host and let the renderer
+  // commit the final scale after mouse-up.
+  const resizeNativeWindowDuringGesture = useCallback(
+    (requestedWidth: number, requestedHeight: number) => {
+      if (!isInExecutable()) return;
+      const width = Math.max(1, Math.floor(requestedWidth));
+      const height = Math.max(1, Math.floor(requestedHeight));
+      try {
+        const currentWindow = getCurrentWebviewWindow();
+        if (typeof currentWindow.setSizeDuringResize === "function") {
+          currentWindow.setSizeDuringResize(width, height);
+        } else {
+          // Older native bridges do not expose the fire-and-forget channel;
+          // keep their resize behavior functional while new hosts use the
+          // low-latency path above.
+          void currentWindow.setSize(width, height);
+        }
+        nativeResizeErrorLoggedRef.current = false;
+        nativeResizeRef.current.lastApplied = { width, height };
+      } catch (error) {
+        if (!nativeResizeErrorLoggedRef.current) {
+          nativeResizeErrorLoggedRef.current = true;
+          console.warn(
+            "[BTUIWindow] Could not resize window during gesture",
+            error,
+          );
+        }
+      }
+    },
+    [],
+  );
+
   const logicalWidth =
     isUniformDeltaResize && width != null ? width + windowResizeDelta : width;
   const logicalHeight =
     isUniformDeltaResize && height != null
       ? height + windowResizeDelta
       : height;
+
+  const applyResizePreview = useCallback(
+    (visualScale: number, nativeScale = visualScale) => {
+      const surface = surfaceRef.current;
+      if (!surface) return;
+
+      surface.style.setProperty(
+        "--btui-resize-transform",
+        Math.abs(visualScale - 1) > 0.0001 ? `scale(${visualScale})` : "none",
+      );
+      surface.style.transformOrigin = "top left";
+      surface.style.willChange = "transform";
+
+      // The page body centers BTUI roots. Keep the root's live dimensions in
+      // step with the native window while React is intentionally not
+      // re-rendering the whole content tree for every pointer event. Companion
+      // windows use CSS pixels after Chromium's text-scale zoom, so their live
+      // root follows the visual preview scale rather than the native DIP size.
+      if (logicalWidth != null && logicalHeight != null) {
+        const container = containerRef.current;
+        if (container) {
+          if (isElectronCompanionWindow) {
+            container.style.setProperty(
+              "--btui-resize-width",
+              `${Math.max(1, Math.floor(logicalWidth * visualScale))}px`,
+            );
+            container.style.setProperty(
+              "--btui-resize-height",
+              `${Math.max(1, Math.floor(logicalHeight * visualScale))}px`,
+            );
+          } else {
+            container.style.width = `${Math.max(
+              1,
+              Math.floor(logicalWidth * nativeScale),
+            )}px`;
+            container.style.height = `${Math.max(
+              1,
+              Math.floor(logicalHeight * nativeScale),
+            )}px`;
+          }
+        }
+      }
+    },
+    [isElectronCompanionWindow, logicalHeight, logicalWidth],
+  );
 
   // Chromium's page zoom changes the CSS viewport while the native companion
   // surface remains the same logical/DIP size. Keep the outer wrapper tied to
@@ -617,22 +699,22 @@ export default function BTUIWindow({
     }
 
     const syncCompanionViewportScale = () => {
-      const expectedWidth = Math.max(
-        1,
-        Math.floor(logicalWidth * (isUniformDeltaResize ? 1 : windowScale)),
-      );
-      const expectedHeight = Math.max(
-        1,
-        Math.floor(logicalHeight * (isUniformDeltaResize ? 1 : windowScale)),
-      );
-      const widthRatio = window.innerWidth / expectedWidth;
-      const heightRatio = window.innerHeight / expectedHeight;
-      const nextRatio = Math.max(
+      // The drag preview owns the compositor transform until mouse-up. Letting
+      // every native resize event update React here would repaint the whole
+      // BTUI tree between preview frames and bring the jiggle back.
+      if (isResizing) return;
+      // This is the scale the page can actually draw at right now. Do not
+      // calculate it against the requested windowScale: during a drag the
+      // native BrowserWindow may still be applying the latest setSize call,
+      // and doing so would cancel the visual preview on every React render.
+      const widthScale = window.innerWidth / Math.max(1, logicalWidth);
+      const heightScale = window.innerHeight / Math.max(1, logicalHeight);
+      const nextScale = Math.max(
         0.5,
-        Math.min(2.5, Math.min(widthRatio, heightRatio)),
+        Math.min(2.5, Math.min(widthScale, heightScale)),
       );
       setCompanionViewportScale((current) =>
-        Math.abs(current - nextRatio) < 0.0001 ? current : nextRatio,
+        Math.abs(current - nextScale) < 0.0001 ? current : nextScale,
       );
     };
 
@@ -645,15 +727,17 @@ export default function BTUIWindow({
     };
   }, [
     isElectronCompanionWindow,
+    isResizing,
     isUniformDeltaResize,
     logicalHeight,
     logicalWidth,
-    windowScale,
   ]);
 
   const renderedWindowScale = isUniformDeltaResize
     ? 1
-    : windowScale * (isElectronCompanionWindow ? companionViewportScale : 1);
+    : isElectronCompanionWindow
+      ? companionViewportScale
+      : windowScale;
   // The drag/close hit areas live inside the scaled <main>, but the resize
   // handle sits on the unscaled outer container, so it has to apply the scale
   // itself to stay the same on-screen size as them.
@@ -926,6 +1010,12 @@ export default function BTUIWindow({
       try {
         const container = document.getElementById("mainBTUI");
         if (!container) {
+          return;
+        }
+        // Scale-mode drag frames use the direct compositor preview and the
+        // fire-and-forget native resize path below. Re-running this async
+        // effect for every frame would reintroduce the same IPC feedback loop.
+        if (isResizing && !isUniformDeltaResize) {
           return;
         }
         const newScale = isUniformDeltaResize ? 1 : windowScale;
@@ -1250,8 +1340,9 @@ export default function BTUIWindow({
             ),
           );
 
-      // Throttle state updates (and native setSize IPC calls) to one per
-      // animation frame instead of every mousemove (~100-200/sec).
+      // Throttle preview updates and native resize messages to one per
+      // animation frame instead of every mousemove (~100-200/sec). Scale
+      // mode avoids a React state update here so the content tree stays put.
       pendingResizeValueRef.current = nextValue;
       if (rafRef.current === null) {
         rafRef.current = requestAnimationFrame(() => {
@@ -1263,7 +1354,15 @@ export default function BTUIWindow({
               setWindowResizeDelta(nextValue);
             } else {
               windowScaleRef.current = nextValue;
-              setWindowScale(nextValue);
+              const start = resizeStartRef.current;
+              const previewScale = start
+                ? start.previewScale * (nextValue / start.scale)
+                : nextValue;
+              applyResizePreview(previewScale, nextValue);
+              resizeNativeWindowDuringGesture(
+                (logicalWidth ?? width ?? 1) * nextValue,
+                (logicalHeight ?? height ?? 1) * nextValue,
+              );
             }
             pendingResizeValueRef.current = null;
           }
@@ -1273,6 +1372,10 @@ export default function BTUIWindow({
     [
       height,
       isUniformDeltaResize,
+      applyResizePreview,
+      logicalHeight,
+      logicalWidth,
+      resizeNativeWindowDuringGesture,
       sizedByLayout,
       uniformDeltaResizeConfig,
       width,
@@ -1290,28 +1393,70 @@ export default function BTUIWindow({
         setWindowResizeDelta(pendingResizeValueRef.current);
         windowResizeDeltaRef.current = pendingResizeValueRef.current;
       } else {
-        setWindowScale(pendingResizeValueRef.current);
-        windowScaleRef.current = pendingResizeValueRef.current;
+        const nextScale = pendingResizeValueRef.current;
+        windowScaleRef.current = nextScale;
+        const start = resizeStartRef.current;
+        const previewScale = start
+          ? start.previewScale * (nextScale / start.scale)
+          : nextScale;
+        applyResizePreview(previewScale, nextScale);
+        resizeNativeWindowDuringGesture(
+          (logicalWidth ?? width ?? 1) * nextScale,
+          (logicalHeight ?? height ?? 1) * nextScale,
+        );
       }
       pendingResizeValueRef.current = null;
     }
-    setIsResizing(false);
     if (resizeStartRef.current) {
       if (isUniformDeltaResize) {
         void changeUniformResizeDelta(windowResizeDeltaRef.current);
       } else {
         // Save the scale when resize ends using the ref for current value
+        const finalScale = windowScaleRef.current;
+        const start = resizeStartRef.current;
+        const finalPreviewScale = start
+          ? start.previewScale * (finalScale / start.scale)
+          : finalScale;
+        applyResizePreview(finalPreviewScale, finalScale);
+        if (isElectronCompanionWindow) {
+          setCompanionViewportScale(finalPreviewScale);
+        }
+        setWindowScale(finalScale);
+        // The live channel uses coalesced Electron BrowserWindow bounds for
+        // companions. Force the authoritative final logical resize so
+        // Electron's cached bounds catch up before the next gesture, even
+        // when the last pointer frame was flushed before mouse-up.
+        nativeResizeRef.current.lastApplied = null;
+        void queueNativeWindowResize(
+          (logicalWidth ?? width ?? 1) * finalScale,
+          (logicalHeight ?? height ?? 1) * finalScale,
+        );
         void changeScale(windowScaleRef.current);
       }
     }
+    surfaceRef.current?.style.removeProperty("--btui-resize-transform");
+    surfaceRef.current?.style.removeProperty("will-change");
+    if (isElectronCompanionWindow) {
+      containerRef.current?.style.removeProperty("--btui-resize-width");
+      containerRef.current?.style.removeProperty("--btui-resize-height");
+    }
+    setIsResizing(false);
     resizeStartRef.current = null;
     document.removeEventListener("mousemove", handleResizeMove);
     document.removeEventListener("mouseup", handleResizeEnd);
   }, [
+    applyResizePreview,
     changeScale,
     handleResizeMove,
+    height,
     isUniformDeltaResize,
     changeUniformResizeDelta,
+    isElectronCompanionWindow,
+    logicalHeight,
+    logicalWidth,
+    queueNativeWindowResize,
+    resizeNativeWindowDuringGesture,
+    width,
   ]);
 
   const handleResizeStart = useCallback(
@@ -1321,6 +1466,7 @@ export default function BTUIWindow({
       setIsResizing(true);
       resizeStartRef.current = {
         delta: windowResizeDeltaRef.current,
+        previewScale: renderedWindowScale,
         x: e.clientX,
         y: e.clientY,
         scale: windowScaleRef.current,
@@ -1330,7 +1476,7 @@ export default function BTUIWindow({
       document.addEventListener("mousemove", handleResizeMove);
       document.addEventListener("mouseup", handleResizeEnd);
     },
-    [handleResizeMove, handleResizeEnd],
+    [handleResizeEnd, handleResizeMove, renderedWindowScale],
   );
 
   // Cleanup resize listeners and pending RAF on unmount
@@ -1551,6 +1697,7 @@ export default function BTUIWindow({
   // visual size; the native surface already has the exact size at 100%.
   const hasScaleTransform =
     !isUniformDeltaResize && Math.abs(renderedWindowScale - 1) > 0.0001;
+  const isDirectScaleResize = isResizing && !isUniformDeltaResize;
   const layoutContextValue = useMemo<BTUIWindowLayoutContextValue>(
     () => ({
       baseHeight: height,
@@ -1584,12 +1731,16 @@ export default function BTUIWindow({
       }
       style={{
         width: isElectronCompanionWindow
-          ? "100vw"
+          ? isDirectScaleResize
+            ? "var(--btui-resize-width, 100vw)"
+            : "100vw"
           : scaledWidth
             ? `${scaledWidth}px`
             : undefined,
         height: isElectronCompanionWindow
-          ? "100vh"
+          ? isDirectScaleResize
+            ? "var(--btui-resize-height, 100vh)"
+            : "100vh"
           : scaledHeight
             ? `${scaledHeight}px`
             : undefined,
@@ -1611,6 +1762,7 @@ export default function BTUIWindow({
         </div>
       )}
       <main
+        ref={surfaceRef}
         tabIndex={-1}
         style={{
           ...style,
@@ -1619,11 +1771,18 @@ export default function BTUIWindow({
           boxSizing: "border-box",
           minWidth: 0,
           minHeight: 0,
-          transform: hasScaleTransform
-            ? `scale(${renderedWindowScale})`
-            : undefined,
-          transformOrigin: hasScaleTransform ? "top left" : undefined,
-          willChange: isResizing && hasScaleTransform ? "transform" : undefined,
+          transform: isDirectScaleResize
+            ? "var(--btui-resize-transform, none)"
+            : hasScaleTransform
+              ? `scale(${renderedWindowScale})`
+              : undefined,
+          transformOrigin:
+            isDirectScaleResize || hasScaleTransform ? "top left" : undefined,
+          willChange: isDirectScaleResize
+            ? "transform"
+            : isResizing && hasScaleTransform
+              ? "transform"
+              : undefined,
           opacity: cssOpacity,
           // Only where opacity actually changes on its own: everywhere else a
           // transition would also catch the window being shown or hidden.

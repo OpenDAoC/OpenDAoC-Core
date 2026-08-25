@@ -70,6 +70,8 @@ import {
   hideCompanionWindow,
   positionTooltipOverlay,
   registerCompatibilityCommands,
+  finishCompanionWindowResize,
+  queueCompanionWindowSizeDuringGesture,
   setCompanionWindowGeometry,
   showCompanionWindowInactive,
 } from "./compat-commands.js";
@@ -283,6 +285,19 @@ function installIpc(): void {
   ipcMain.on(IPC.windowLabel, (event) => {
     event.returnValue = getWindowLabel(trustedSender(event));
   });
+  ipcMain.on(IPC.windowResizeDuringGesture, (event, request: unknown) => {
+    const window = trustedSender(event);
+    if (!request || typeof request !== "object")
+      throw new TypeError("Resize request must be an object");
+    const value = request as { width?: unknown; height?: unknown };
+    const width = finite(value.width, "width");
+    const height = finite(value.height, "height");
+    if (!queueCompanionWindowSizeDuringGesture(window, width, height)) {
+      const [x, y] = window.getPosition();
+      if (!setCompanionWindowGeometry(window, { x, y, width, height }))
+        setWindowSizeProgrammatically(window, width, height);
+    }
+  });
   ipcMain.handle(IPC.invoke, (event, name, args) =>
     invokeCommand(name, args, trustedSender(event).webContents.id),
   );
@@ -382,6 +397,7 @@ function installIpc(): void {
       case "setSize": {
         const width = finite(request.width, "width");
         const height = finite(request.height, "height");
+        finishCompanionWindowResize(window);
         const [x, y] = window.getPosition();
         if (!setCompanionWindowGeometry(window, { x, y, width, height }))
           setWindowSizeProgrammatically(window, width, height);

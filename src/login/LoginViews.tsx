@@ -644,6 +644,7 @@ interface LoggedInViewProps {
     percent: number;
   } | null;
   queueState: LauncherQueueState;
+  canEnterRealmDuringStaffOnly: boolean;
   launcherError?: string;
   onPlayNow: () => void | Promise<void>;
   onLeaveQueue: () => void;
@@ -1143,6 +1144,7 @@ export function LoggedInView({
   liveClientPreflight,
   cefRuntimeProgress,
   queueState,
+  canEnterRealmDuringStaffOnly,
   launcherError,
   onPlayNow,
   onLeaveQueue,
@@ -1292,6 +1294,7 @@ export function LoggedInView({
 
   const isOffline = serverStats.status === "Offline";
   const isStaffOnly = serverStats.accessState === "staff_only";
+  const staffOnlyEntryDisabled = isStaffOnly && !canEnterRealmDuringStaffOnly;
   const normalizedGamePath = gamePath.trim().replace(/\\/g, "/");
   const hasGamePath =
     normalizedGamePath.length > 0 &&
@@ -1659,7 +1662,18 @@ export function LoggedInView({
                       </div>
                     ) : showQueueReadyButton ? (
                       <button
-                        className="li-action-btn li-action-btn--queue-ready"
+                        type="button"
+                        disabled={staffOnlyEntryDisabled}
+                        className={`li-action-btn ${
+                          staffOnlyEntryDisabled
+                            ? "cursor-not-allowed opacity-45"
+                            : "li-action-btn--queue-ready"
+                        }`}
+                        title={
+                          staffOnlyEntryDisabled
+                            ? "The realm is currently restricted to staff."
+                            : undefined
+                        }
                         onClick={onPlayNow}
                       >
                         Enter the Realm
@@ -1674,7 +1688,21 @@ export function LoggedInView({
                         <span>{queueStatusMessage}</span>
                       </button>
                     ) : (
-                      <button className="li-action-btn" onClick={onPlayNow}>
+                      <button
+                        type="button"
+                        className={`li-action-btn ${
+                          staffOnlyEntryDisabled
+                            ? "cursor-not-allowed opacity-45"
+                            : ""
+                        }`}
+                        disabled={staffOnlyEntryDisabled}
+                        title={
+                          staffOnlyEntryDisabled
+                            ? "The realm is currently restricted to staff."
+                            : undefined
+                        }
+                        onClick={onPlayNow}
+                      >
                         Enter the Realm
                       </button>
                     )}

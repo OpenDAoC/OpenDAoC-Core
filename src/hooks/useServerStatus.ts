@@ -9,6 +9,8 @@ export interface ServerStats {
   Timestamp?: string;
   status?: string;
   accessState?: "online" | "staff_only";
+  privLevel?: number;
+  isGm?: boolean;
   loaded?: boolean;
 }
 

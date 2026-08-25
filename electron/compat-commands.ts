@@ -10,6 +10,7 @@ import {
   getWindow,
   getWindowLabel,
   sendRuntimeEvent,
+  setCompanionWindowBoundsProgrammatically,
   setWindowBoundsProgrammatically,
   setWindowSizeProgrammatically,
 } from "./window-manager.js";
@@ -368,6 +369,18 @@ const nativeWindowControl =
   process.platform === "win32"
     ? new WindowsWindowControl(createKoffiWin32Api())
     : undefined;
+
+interface PendingCompanionResize {
+  window: BrowserWindow;
+  width: number;
+  height: number;
+  scheduled: boolean;
+}
+
+const pendingCompanionResizes = new WeakMap<
+  BrowserWindow,
+  PendingCompanionResize
+>();
 
 const isLinuxWaylandSession =
   process.platform === "linux" && Boolean(process.env.WAYLAND_DISPLAY);
@@ -786,8 +799,60 @@ export function setCompanionWindowGeometry(
     width: Math.max(1, Math.round(bounds.width)),
     height: Math.max(1, Math.round(bounds.height)),
   };
-  setWindowBoundsProgrammatically(window, requested, false);
+  setCompanionWindowBoundsProgrammatically(window, requested, false);
   return true;
+}
+
+function applyQueuedCompanionResize(request: PendingCompanionResize): void {
+  request.scheduled = false;
+  if (pendingCompanionResizes.get(request.window) !== request) return;
+  if (request.window.isDestroyed()) {
+    pendingCompanionResizes.delete(request.window);
+    return;
+  }
+
+  const width = request.width;
+  const height = request.height;
+  // The next setImmediate applies only the newest dimensions that arrived
+  // while the previous resize was waiting in the IPC/event loop.
+  const [x, y] = request.window.getPosition();
+  if (!setCompanionWindowGeometry(request.window, { x, y, width, height })) {
+    setWindowSizeProgrammatically(request.window, width, height);
+  }
+
+  if (request.width !== width || request.height !== height) {
+    if (!request.scheduled) {
+      request.scheduled = true;
+      setImmediate(() => applyQueuedCompanionResize(request));
+    }
+    return;
+  }
+  pendingCompanionResizes.delete(request.window);
+}
+
+/** Queue companion live resizes so stale IPC messages cannot build up. */
+export function queueCompanionWindowSizeDuringGesture(
+  window: BrowserWindow,
+  width: number,
+  height: number,
+): boolean {
+  if (!isCompanionWindow(window)) return false;
+
+  let request = pendingCompanionResizes.get(window);
+  if (!request) {
+    request = { window, width, height, scheduled: true };
+    pendingCompanionResizes.set(window, request);
+    setImmediate(() => applyQueuedCompanionResize(request!));
+  } else {
+    request.width = width;
+    request.height = height;
+  }
+  return true;
+}
+
+/** Drop any live-gesture conversion/queue before the authoritative final set. */
+export function finishCompanionWindowResize(window: BrowserWindow): void {
+  pendingCompanionResizes.delete(window);
 }
 
 function installCompanionInputBlurHandler(window: BrowserWindow): void {

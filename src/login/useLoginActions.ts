@@ -89,6 +89,77 @@ export interface LauncherAccountHome {
   characterPage?: number;
 }
 
+export interface LauncherPrivilegeInfo {
+  privLevel?: number;
+  isGm?: boolean;
+}
+
+const decodeAccessTokenClaims = (
+  token: unknown,
+): Record<string, unknown> | undefined => {
+  if (typeof token !== "string") return undefined;
+
+  const encodedPayload = token.split(".")[1];
+  if (!encodedPayload || typeof atob !== "function") return undefined;
+
+  try {
+    const normalizedPayload = encodedPayload
+      .replace(/-/g, "+")
+      .replace(/_/g, "/");
+    const padding = "=".repeat((4 - (normalizedPayload.length % 4)) % 4);
+    const binaryPayload = atob(normalizedPayload + padding);
+    const bytes = Uint8Array.from(binaryPayload, (character) =>
+      character.charCodeAt(0),
+    );
+    const claims = JSON.parse(new TextDecoder().decode(bytes));
+    return claims && typeof claims === "object" ? claims : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+export const readPrivilegeInfo = (
+  payload: any,
+): LauncherPrivilegeInfo | undefined => {
+  const candidates = [
+    decodeAccessTokenClaims(payload?.token),
+    decodeAccessTokenClaims(payload?.accessToken),
+    payload?.playerInfo,
+    payload?.PlayerInfo,
+    payload?.accountInfo,
+    payload?.AccountInfo,
+    payload?.account,
+    payload?.Account,
+    payload?.accountHome,
+    payload?.AccountHome,
+    payload,
+  ];
+
+  for (const candidate of candidates) {
+    if (!candidate || typeof candidate !== "object") continue;
+
+    const rawPrivLevel =
+      candidate.privLevel ?? candidate.PrivLevel ?? candidate.priv_level;
+    const parsedPrivLevel = Number(rawPrivLevel);
+    const privLevel = Number.isFinite(parsedPrivLevel)
+      ? parsedPrivLevel
+      : undefined;
+    const rawIsGm = candidate.isGm ?? candidate.IsGm ?? candidate.is_gm;
+    const isGm =
+      typeof rawIsGm === "boolean"
+        ? rawIsGm
+        : typeof rawIsGm === "string"
+          ? rawIsGm.toLowerCase() === "true"
+          : undefined;
+
+    if (privLevel !== undefined || isGm !== undefined) {
+      return { privLevel, isGm };
+    }
+  }
+
+  return undefined;
+};
+
 export interface LauncherQueueSnapshot {
   queueEnabled: boolean;
   bypassQueue: boolean;
@@ -340,6 +411,9 @@ export function useLoginActions({
   const [accountHome, setAccountHome] = useState<LauncherAccountHome | null>(
     null,
   );
+  const [accountPrivilege, setAccountPrivilege] = useState<
+    LauncherPrivilegeInfo | undefined
+  >(undefined);
 
   const { setToken } = useClientStore();
   const { refetch } = usePlayerInfo();
@@ -438,6 +512,8 @@ export function useLoginActions({
     if (payload?.accountHome) {
       setAccountHome(payload.accountHome as LauncherAccountHome);
     }
+    const privilege = readPrivilegeInfo(payload);
+    if (privilege) setAccountPrivilege(privilege);
   };
 
   const setUsername = (username: string) => {
@@ -489,6 +565,7 @@ export function useLoginActions({
     const accessTokenParam = opts?.accessToken;
     const signal = opts?.signal;
     setError("");
+    setAccountPrivilege(undefined);
     if (isTauri && !hwidRef.current) {
       const message = isLinuxLauncher()
         ? "Unable to read this computer's hardware identity. Ensure /proc/cpuinfo, lsblk, and ip are available, then retry the launcher."
@@ -1232,6 +1309,8 @@ export function useLoginActions({
       const response = await httpGet(`account/home${fresh ? "?fresh=1" : ""}`);
       if (response?.success && response.accountHome) {
         setAccountHome(response.accountHome as LauncherAccountHome);
+        const privilege = readPrivilegeInfo(response);
+        if (privilege) setAccountPrivilege(privilege);
         return { success: true, accountHome: response.accountHome };
       }
 
@@ -1556,6 +1635,7 @@ export function useLoginActions({
     pendingLaunch,
     hwid,
     accountHome,
+    accountPrivilege,
     queueState,
     setHWID,
     setUsername,

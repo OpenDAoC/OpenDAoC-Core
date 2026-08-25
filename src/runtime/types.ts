@@ -51,6 +51,8 @@ export interface RuntimeWindow {
   destroy(): Promise<void>;
   setSize(size: { width: number; height: number }): Promise<void>;
   setSize(width: number, height: number): Promise<void>;
+  /** Resize without waiting for an IPC round trip; used only during a drag. */
+  setSizeDuringResize(width: number, height: number): void;
   setPosition(position: { x: number; y: number }): Promise<void>;
   setPosition(x: number, y: number): Promise<void>;
   setIgnoreCursorEvents(ignore: boolean): Promise<void>;

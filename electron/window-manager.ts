@@ -66,6 +66,43 @@ export function setWindowBoundsProgrammatically(
   }
 }
 
+// Companion windows on Windows are intentionally not OS-resizable: their
+// frameless BTUI surface owns the resize corner. Electron ignores setBounds on
+// a non-resizable BrowserWindow, so temporarily enabling that flag is required
+// for programmatic sizing. Keep it enabled across a burst of animation-frame
+// requests and restore it only after the burst; toggling the native style for
+// every pointer event is what makes companion resizing hitch and jump.
+const companionResizeRestoreTimers = new WeakMap<
+  BrowserWindow,
+  ReturnType<typeof setTimeout>
+>();
+const COMPANION_RESIZE_SETTLE_MS = 80;
+
+export function setCompanionWindowBoundsProgrammatically(
+  window: BrowserWindow,
+  bounds: Electron.Rectangle,
+  animate = false,
+): void {
+  const hadPendingRestore = companionResizeRestoreTimers.has(window);
+  const restoreFixedSize = !window.isResizable() || hadPendingRestore;
+  if (!window.isResizable()) window.setResizable(true);
+
+  try {
+    window.setBounds(bounds, animate);
+  } finally {
+    if (restoreFixedSize && !window.isDestroyed()) {
+      const previousTimer = companionResizeRestoreTimers.get(window);
+      if (previousTimer !== undefined) clearTimeout(previousTimer);
+
+      const restoreTimer = setTimeout(() => {
+        companionResizeRestoreTimers.delete(window);
+        if (!window.isDestroyed()) window.setResizable(false);
+      }, COMPANION_RESIZE_SETTLE_MS);
+      companionResizeRestoreTimers.set(window, restoreTimer);
+    }
+  }
+}
+
 export function setWindowSizeProgrammatically(
   window: BrowserWindow,
   width: number,

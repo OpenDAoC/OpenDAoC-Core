@@ -3724,7 +3724,7 @@
   pointer-events: none;
 }
 
-.login-snowfall {
+.login-autumn-leaves {
   position: absolute;
   inset: 0;
   z-index: 4;
@@ -3733,43 +3733,73 @@
   contain: paint;
 }
 
-.login-snowflake {
+.login-autumn-leaf {
   position: absolute;
-  top: -8px;
-  left: var(--snow-left);
-  width: var(--snow-size);
-  height: var(--snow-size);
-  border-radius: 999px;
-  background: rgba(244, 248, 255, 0.9);
-  box-shadow: 0 0 6px rgba(231, 241, 255, 0.42);
-  animation: login-snowfall var(--snow-duration) linear var(--snow-delay)
+  top: -18px;
+  left: var(--leaf-left);
+  width: var(--leaf-size);
+  height: calc(var(--leaf-size) * 0.68);
+  background: var(--leaf-color);
+  clip-path: polygon(
+    50% 0%,
+    79% 22%,
+    100% 56%,
+    72% 72%,
+    50% 100%,
+    28% 72%,
+    0% 56%,
+    21% 22%
+  );
+  filter: drop-shadow(0 1px 2px rgba(24, 12, 5, 0.4));
+  animation: login-autumn-fall var(--leaf-duration) linear var(--leaf-delay)
     infinite;
 }
 
-@keyframes login-snowfall {
+.login-autumn-leaf::after {
+  position: absolute;
+  top: 11%;
+  left: 48%;
+  width: 1px;
+  height: 78%;
+  background: rgba(255, 224, 152, 0.42);
+  content: "";
+  transform: rotate(18deg);
+  transform-origin: center;
+}
+
+@keyframes login-autumn-fall {
   0% {
     opacity: 0;
-    transform: translate3d(0, -12px, 0) rotate(0deg);
+    transform: translate3d(0, -12px, 0) rotate(var(--leaf-rotation)) scale(0.78);
   }
 
-  9% {
-    opacity: var(--snow-opacity);
-    transform: translate3d(var(--snow-drift), 10vh, 0) rotate(36deg);
+  10% {
+    opacity: var(--leaf-opacity);
+    transform: translate3d(var(--leaf-drift), 12vh, 0)
+      rotate(calc(var(--leaf-rotation) + 115deg)) scale(1);
   }
 
-  76% {
-    opacity: var(--snow-opacity);
-    transform: translate3d(var(--snow-end-drift), 82vh, 0) rotate(180deg);
+  47% {
+    opacity: var(--leaf-opacity);
+    transform: translate3d(calc(var(--leaf-drift) * -0.45), 47vh, 0)
+      rotate(calc(var(--leaf-rotation) + 245deg)) scale(0.9);
+  }
+
+  78% {
+    opacity: var(--leaf-opacity);
+    transform: translate3d(var(--leaf-end-drift), 79vh, 0)
+      rotate(calc(var(--leaf-rotation) + 390deg)) scale(1.04);
   }
 
   100% {
     opacity: 0;
-    transform: translate3d(var(--snow-end-drift), 110vh, 0) rotate(240deg);
+    transform: translate3d(calc(var(--leaf-end-drift) * 0.8), 110vh, 0)
+      rotate(calc(var(--leaf-rotation) + 520deg)) scale(0.82);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .login-snowflake {
+  .login-autumn-leaf {
     animation-play-state: paused;
   }
 }

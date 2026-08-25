@@ -102,6 +102,9 @@ const bridge = {
           : widthOrSize;
       return windowAction({ action: "setSize", ...size });
     },
+    setSizeDuringResize: (width: number, height: number) => {
+      ipcRenderer.send(IPC.windowResizeDuringGesture, { width, height });
+    },
     setPosition: (
       xOrPosition: number | { x: number; y: number },
       y?: number,

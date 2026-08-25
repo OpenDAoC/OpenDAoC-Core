@@ -9,7 +9,11 @@ import { CONFIG } from "./config";
 import { useListen } from "./hooks/useListen";
 
 import { useLoginConfig } from "./login/useLoginConfig";
-import { useLoginActions, LoginState } from "./login/useLoginActions";
+import {
+  useLoginActions,
+  LoginState,
+  readPrivilegeInfo,
+} from "./login/useLoginActions";
 import { useCheckForUpdates } from "./login/useCheckForUpdates";
 import { signalRService } from "./services/signalRService";
 import { websocketService } from "./services/websocketService";
@@ -36,7 +40,8 @@ import { clearBrowserBTToken } from "./auth/browserToken";
 import { open } from "./runtime/dialog";
 import { useServerStatus } from "./hooks/useServerStatus";
 import { errorReportingService } from "./services/errorReportingService";
-import { Snowfall } from "./components/login/Snowfall";
+import { AutumnLeaves } from "./components/login/AutumnLeaves";
+import { usePlayerInfo } from "./btui/components/PlayerInfoProvider";
 
 const isdev = true;
 
@@ -66,6 +71,7 @@ async function withEnterRealmStage<T>(
 }
 
 function Login() {
+  const { playerInfo } = usePlayerInfo();
   const location = useLocation();
   const [state, setState] = useState<LoginState>("ready to login");
   const [cefRuntimeProgress, setCefRuntimeProgress] = useState<{
@@ -182,6 +188,7 @@ function Login() {
     sendFriendRequest,
     removeFriend,
     setCharacterPage,
+    accountPrivilege,
     handleKeyDown,
     shouldSuppressErrorMessage,
   } = useLoginActions({
@@ -299,6 +306,19 @@ function Login() {
 
   // --- Server stats ---
   const { serverStats } = useServerStatus(isPlayerInGame || isGameRunning);
+  // Normal players use privLevel 1. Staff and other elevated accounts have a
+  // higher privilege level; isGm is kept as an explicit bypass as well.
+  const playerPrivilege = readPrivilegeInfo(playerInfo);
+  const statusPrivilege = readPrivilegeInfo(serverStats);
+  const canBypassStaffOnly =
+    Boolean(
+      playerPrivilege?.isGm || statusPrivilege?.isGm || accountPrivilege?.isGm,
+    ) ||
+    Math.max(
+      Number(playerPrivilege?.privLevel ?? 0),
+      Number(statusPrivilege?.privLevel ?? 0),
+      Number(accountPrivilege?.privLevel ?? 0),
+    ) > 1;
 
   // Auto-retry auto-login when the server transitions from Offline → Online.
   // A user who opened the launcher while the server was down will be logged
@@ -518,6 +538,11 @@ function Login() {
   };
 
   const verifyAndPlay = async () => {
+    if (serverStats.accessState === "staff_only" && !canBypassStaffOnly) {
+      setError("The realm is currently restricted to staff.");
+      return;
+    }
+
     // A click and a toast command can arrive in the same render frame. Do not
     // start a second authoritative verification while the first one is still
     // running.
@@ -675,6 +700,7 @@ function Login() {
             liveClientPreflight={liveClientPreflight}
             cefRuntimeProgress={cefRuntimeProgress}
             queueState={queueState}
+            canEnterRealmDuringStaffOnly={canBypassStaffOnly}
             launcherError={error}
             onPlayNow={verifyAndPlay}
             onLeaveQueue={() => {
@@ -718,6 +744,7 @@ function Login() {
               liveClientPreflight={liveClientPreflight}
               cefRuntimeProgress={cefRuntimeProgress}
               queueState={queueState}
+              canEnterRealmDuringStaffOnly={canBypassStaffOnly}
               launcherError={error}
               onPlayNow={verifyAndPlay}
               onLeaveQueue={() => {
@@ -775,6 +802,7 @@ function Login() {
               liveClientPreflight={liveClientPreflight}
               cefRuntimeProgress={cefRuntimeProgress}
               queueState={queueState}
+              canEnterRealmDuringStaffOnly={canBypassStaffOnly}
               launcherError={error}
               onPlayNow={verifyAndPlay}
               onLeaveQueue={() => {
@@ -945,7 +973,7 @@ function Login() {
         alt=""
       />
       <div className="login-bg-gradient" />
-      <Snowfall />
+      <AutumnLeaves />
 
       {RenderState(state)}
       {showWinePrefixPrompt && isLinuxLauncher() && (
