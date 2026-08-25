@@ -140,7 +140,9 @@ test("companion status effects own their Shift-drag gesture", async ({
     "/btui/negativeeffects?mock=1&btuiHost=companion&label=negativeeffects",
   );
   const surface = page.locator("[data-btui-shift-drag-surface]");
-  await expect(surface).toBeAttached();
+  // The dev server compiles this route's module graph on demand, which on a
+  // cold worker takes longer than the default expect timeout.
+  await expect(surface).toBeAttached({ timeout: 20_000 });
   await page.evaluate(() => {
     (
       window as typeof window & { __statusEffectDragCalls: string[] }
