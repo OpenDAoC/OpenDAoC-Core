@@ -4934,6 +4934,7 @@ namespace DOL.GS
         public override void GainExperience(GainedExperienceEventArgs arguments, bool notify = true)
         {
             long expTotal = arguments.ExpTotal;
+            long appliedXpChargeBonus = arguments.ExpXpChargeBonus;
             long bonusXP = 0;
             double restedXpPercent = 0;
             double zoneXpPercent = 0;
@@ -4952,6 +4953,7 @@ namespace DOL.GS
                     if (player.LevelToUse > this.LevelToUse + 5)
                     {
                         expTotal = 0;
+                        appliedXpChargeBonus = 0;
                         higherPlayer = player;
                     }
                 }
@@ -4964,6 +4966,7 @@ namespace DOL.GS
             if (BolsterType == EBolsterType.OldFrontiers && arguments.XPSource == eXPSource.NPC)
             {
                 expTotal = (long)(expTotal * 0.10); // Keep only 10% of exp (90% reduction)
+                appliedXpChargeBonus = (long)(appliedXpChargeBonus * 0.10);
             }
 
             long baseXp = arguments.ExpBase;
@@ -4989,11 +4992,13 @@ namespace DOL.GS
                 {
                     long relicXP = expTotal * relicBonus / 100;
                     expTotal += relicXP;
+                    appliedXpChargeBonus += appliedXpChargeBonus * relicBonus / 100;
                     relicXpPercent = relicBonus * 0.01;
                 }
 
                 if (!CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0)
                 {
+                    long expBeforeRestedBonus = expTotal;
                     bonusXP = expTotal / 2; // 50% bonus
                     long drain = 0;
 
@@ -5021,6 +5026,9 @@ namespace DOL.GS
                     }
 
                     restedXpPercent = (double)bonusXP / baseXp;
+
+                    if (appliedXpChargeBonus > 0 && expBeforeRestedBonus > 0 && bonusXP > 0)
+                        appliedXpChargeBonus += bonusXP * appliedXpChargeBonus / expBeforeRestedBonus;
                 }
             }
 
@@ -5037,6 +5045,7 @@ namespace DOL.GS
             }
 
             var finalXp = expTotal + bonusXP + zoneBonus;
+            arguments.AppliedXpChargeBonus = Math.Clamp(appliedXpChargeBonus, 0, Math.Max(0, finalXp));
             if (arguments.SendMessage && (expTotal > 0 || bonusXP > 0))
             {
                 System.Globalization.NumberFormatInfo format = System.Globalization.NumberFormatInfo.InvariantInfo;
@@ -5050,6 +5059,7 @@ namespace DOL.GS
                 string expZoneBonusStr = string.Empty;
                 string expRelicBonusStr = string.Empty;
                 string expDownlevelPenaltyStr = string.Empty;
+                string expXpChargeBonusStr = string.Empty;
                 string expBaseStr = $"{arguments.ExpBase.ToString("N0", format)} base XP";
 
                 if (bonusXP > 0)
@@ -5078,6 +5088,8 @@ namespace DOL.GS
                     expOutpostBonusStr = $" + {arguments.OutputBonusPercent:P0} outpost bonus";
                 if (arguments.DownlevelXpPenaltyPercent > 0)
                     expDownlevelPenaltyStr = $" - {arguments.DownlevelXpPenaltyPercent}% downlevel camp penalty";
+                if (arguments.AppliedXpChargeBonus > 0)
+                    expXpChargeBonusStr = $" + {arguments.AppliedXpChargeBonus.ToString("N0", format)} XP charge bonus";
                 if (zoneXpPercent > 0)
                     expZoneBonusStr = $" + {zoneXpPercent:P0} zone bonus";
                 if (relicXpPercent > 0)
@@ -5085,7 +5097,7 @@ namespace DOL.GS
                 //expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
 
                 //string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr + expRestedBonusStr;
-                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr} )";
+                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expXpChargeBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr} )";
 
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
