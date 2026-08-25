@@ -41,6 +41,8 @@ interface MapControlsProps {
   setShowKeepNames: (value: boolean) => void;
   showDungeonNames: boolean;
   setShowDungeonNames: (value: boolean) => void;
+  hideGreyNamed: boolean;
+  setHideGreyNamed: (value: boolean) => void;
   showGrid: boolean;
   setShowGrid: (value: boolean) => void;
   gridSpacing: number;
@@ -147,6 +149,8 @@ const MapControls: React.FC<MapControlsProps> = ({
   setShowKeepNames,
   showDungeonNames,
   setShowDungeonNames,
+  hideGreyNamed,
+  setHideGreyNamed,
   showGrid,
   setShowGrid,
   gridSpacing,
@@ -507,6 +511,14 @@ const MapControls: React.FC<MapControlsProps> = ({
               containerClassName="mt-2 text-sm"
             >
               <span className="ysabeauBold">Show Monster Threat</span>
+            </DAoCCheckbox>
+            <DAoCCheckbox
+              key={`grey-named-${hideGreyNamed}`}
+              defaultValue={hideGreyNamed}
+              onToggled={setHideGreyNamed}
+              containerClassName="mt-2 text-sm"
+            >
+              <span className="ysabeauBold">Hide Grey Named</span>
             </DAoCCheckbox>
             <DAoCCheckbox
               key={`town-names-${showTownNames}`}

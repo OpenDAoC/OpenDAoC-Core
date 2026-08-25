@@ -146,6 +146,8 @@ export interface MapWindowSettings {
   showTownNames?: boolean;
   showKeepNames?: boolean;
   showDungeonNames?: boolean;
+  /** Drop named-NPC markers the player has outlevelled. */
+  hideGreyNamed?: boolean;
   /** Draw a coordinate grid over the zone map, under the markers. */
   showGrid?: boolean;
   /** Grid spacing in game units. */

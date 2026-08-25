@@ -13,6 +13,7 @@ export const DEFAULT_MAP_SETTINGS: Required<MapWindowSettings> = {
   showTownNames: true,
   showKeepNames: true,
   showDungeonNames: true,
+  hideGreyNamed: false,
   showGrid: false,
   gridSpacing: MAP_GRID_INTERVAL,
   gridBrightness: MAP_GRID_BRIGHTNESS,

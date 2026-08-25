@@ -344,6 +344,7 @@ function Map() {
     showTownNames,
     showKeepNames,
     showDungeonNames,
+    hideGreyNamed,
     showGrid,
     gridSpacing,
     gridBrightness,
@@ -962,6 +963,7 @@ function Map() {
     focusedMarkerId,
     markerVisibility: effectiveMarkerVisibility,
     playerLevel: playerInfo?.level,
+    hideGreyNamed,
   });
 
   const tomeRedeemerMarker = useMemo(
@@ -1366,6 +1368,10 @@ function Map() {
                   showDungeonNames={showDungeonNames}
                   setShowDungeonNames={(value) =>
                     updateMapSettings({ showDungeonNames: value })
+                  }
+                  hideGreyNamed={hideGreyNamed}
+                  setHideGreyNamed={(value) =>
+                    updateMapSettings({ hideGreyNamed: value })
                   }
                   showGrid={showGrid}
                   setShowGrid={(value) =>
