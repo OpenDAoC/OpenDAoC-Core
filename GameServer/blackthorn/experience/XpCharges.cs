@@ -242,4 +242,15 @@ namespace Blackthorn.GS.Experience
             return Math.Max(0, (long)(sharedExperience * xpRate));
         }
     }
+
+    public static class XpChargeExperienceSource
+    {
+        public const string Name = "xpCharge";
+
+        public static (long PrimaryExperience, long XpChargeExperience) Split(long totalExperience, long appliedXpChargeExperience)
+        {
+            long xpChargeExperience = Math.Clamp(appliedXpChargeExperience, 0, Math.Max(0, totalExperience));
+            return (totalExperience - xpChargeExperience, xpChargeExperience);
+        }
+    }
 }

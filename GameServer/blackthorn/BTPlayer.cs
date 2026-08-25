@@ -1,4 +1,5 @@
 ﻿using Blackthorn.GS;
+using Blackthorn.GS.Experience;
 using Blackthorn.GS.Tasks;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -2447,8 +2448,9 @@ namespace DOL.GS
 
             ExperienceSourceBreakdown breakdown = ExperienceSourceBreakdown.FromJson(settings.ExperienceSourceDataThisLevel);
             string sourceName = GetExperienceSourceName(xpSource);
-            long appliedXpChargeBonus = Math.Clamp(arguments?.AppliedXpChargeBonus ?? 0, 0, expTotal);
-            long experienceWithoutXpCharge = expTotal - appliedXpChargeBonus;
+            (long experienceWithoutXpCharge, long appliedXpChargeBonus) = XpChargeExperienceSource.Split(
+                expTotal,
+                arguments?.AppliedXpChargeBonus ?? 0);
 
             breakdown.Total += expTotal;
             breakdown.Sources.TryGetValue(sourceName, out long existing);
@@ -2456,8 +2458,8 @@ namespace DOL.GS
 
             if (appliedXpChargeBonus > 0)
             {
-                breakdown.Sources.TryGetValue("xpCharge", out long existingXpCharge);
-                breakdown.Sources["xpCharge"] = existingXpCharge + appliedXpChargeBonus;
+                breakdown.Sources.TryGetValue(XpChargeExperienceSource.Name, out long existingXpCharge);
+                breakdown.Sources[XpChargeExperienceSource.Name] = existingXpCharge + appliedXpChargeBonus;
             }
 
             int effectiveGroupSize = 1;

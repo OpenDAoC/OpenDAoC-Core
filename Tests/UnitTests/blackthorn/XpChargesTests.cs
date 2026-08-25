@@ -173,6 +173,19 @@ public sealed class XpChargesTests
         Assert.Equal(225, arguments.ExpTotal);
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TimeXLevelAttributesChargeExperienceToItsOwnSource()
+    {
+        (long npcExperience, long xpChargeExperience) = XpChargeExperienceSource.Split(
+            totalExperience: 1_500,
+            appliedXpChargeExperience: 500);
+
+        Assert.Equal("xpCharge", XpChargeExperienceSource.Name);
+        Assert.Equal(1_000, npcExperience);
+        Assert.Equal(500, xpChargeExperience);
+    }
+
     private static XpChargeState DepletedState(int memberCount)
     {
         XpChargeState state = new(memberCount, maximumCharges: 5);
