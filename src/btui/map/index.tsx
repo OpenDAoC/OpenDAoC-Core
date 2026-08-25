@@ -1557,6 +1557,7 @@ function Map() {
                           isFetched={isFetched}
                           refetchQuests={refetchQuests}
                           playerInfo={playerInfo}
+                          onlyShowMyQuests={onlyShowMyQuests}
                           zoneExploreProgress={zoneExploreProgress}
                           missingExploration={{
                             items: missingExplorationItems,

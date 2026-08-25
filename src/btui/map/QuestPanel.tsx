@@ -77,6 +77,7 @@ interface QuestPanelProps {
     } | null;
   };
   onToggleNamedTomeHighlight: () => void;
+  onlyShowMyQuests: boolean;
 }
 
 const QuestPanel: React.FC<QuestPanelProps> = ({
@@ -97,6 +98,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   missingExploration,
   namedTomeProgress,
   onToggleNamedTomeHighlight,
+  onlyShowMyQuests,
 }) => {
   const [expandedCategories, setExpandedCategories] = useLocalStorage<
     Record<string, boolean>
@@ -419,9 +421,30 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                       <span className="flex w-2 translate-y-[-2px] items-center justify-center text-xs text-neutral-500">
                         {isCategoryExpanded(category.name) ? "-" : "+"}
                       </span>
-                      <span className="ysabeauBold text-[13px] leading-none text-btgold">
-                        {category.name}
-                      </span>
+                      {isCurrentQuests && onlyShowMyQuests ? (
+                        <Tooltip
+                          overlayClassName="pop-in pointer-events-none"
+                          destroyTooltipOnHide={true}
+                          placement="top"
+                          trigger={["hover"]}
+                          getTooltipContainer={() => document.body}
+                          overlay={
+                            <div className="px-2 py-1 bg-black text-white">
+                              "Only Show My Quests" is on in the map settings,
+                              so only quests you have already accepted are
+                              listed. Turn it off to see every available quest.
+                            </div>
+                          }
+                        >
+                          <span className="ysabeauBold text-[13px] leading-none text-orange-400">
+                            Only Showing Current Quests
+                          </span>
+                        </Tooltip>
+                      ) : (
+                        <span className="ysabeauBold text-[13px] leading-none text-btgold">
+                          {category.name}
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-2">
                       {category.icon && (
