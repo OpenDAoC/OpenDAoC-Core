@@ -537,13 +537,15 @@ namespace DOL.GS.Quests
                 Givers = new List<GameObject>(baseQuest.Givers);
 
 
-                // Set current goal
-                var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).Where(A => A.Current < A.Target).FirstOrDefault();
+                // Set current goal. This must use the same satisfaction rule as AdvanceQuestStep,
+                // or a quest rebuilt on login walks back to a goal the player already got past: an
+                // alternative goal whose sibling was completed still has Current < Target of its own.
+                var firstUncompleteStep = Goals.OrderBy(A => A.GoalIndex).FirstOrDefault(A => !IsGoalSatisfied(A));
                 if (firstUncompleteStep != null)
                 {
                     CurrentGoal = firstUncompleteStep;
                     CurrentGoal.Load();
-                } else if (Goals.Count > 0 && Goals.All(b => b.Current >= b.Target))
+                } else if (Goals.Count > 0)
                 {
                     CurrentGoal = Goals.OrderByDescending(A => A.GoalIndex).ToList()[0];
                     CurrentGoal.Load();

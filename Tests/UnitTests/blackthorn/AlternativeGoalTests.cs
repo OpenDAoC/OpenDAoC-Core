@@ -94,6 +94,61 @@ public sealed class AlternativeGoalTests
         Assert.Equal(4, goal.GoalGroup);
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RebuildingAQuest_DoesNotWalkBackToTheUnfinishedAlternative()
+    {
+        // The login path rebuilds a quest and re-picks the current goal. Selecting on raw progress
+        // sends a player who already cleared one half of an either/or pair back to the other half,
+        // stranding them: the goal they were actually on stops being current and its trigger, an
+        // NPC interact, no longer fires.
+        var killGuards = BuildGoal(id: 56868, target: 10, goalGroup: 1, current: 10);
+        var killNamed = BuildGoal(id: 56809, target: 8, goalGroup: 1, current: 0);
+        var scoutCamps = BuildGoal(id: 56859, target: 2, goalGroup: 0, current: 2);
+        var returnToGiver = BuildGoal(id: 56860, target: 1, goalGroup: 0, current: 0);
+
+        killGuards.GoalIndex = 1;
+        killNamed.GoalIndex = 1;
+        scoutCamps.GoalIndex = 2;
+        returnToGiver.GoalIndex = 3;
+
+        var goals = new List<DQRQuestGoal> { killGuards, killNamed, scoutCamps, returnToGiver };
+
+        DQRQuestGoal selected = SelectCurrentGoal(goals);
+
+        Assert.Same(returnToGiver, selected);
+        Assert.NotSame(killNamed, selected);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RebuildingAQuest_StillStopsAtAGenuinelyUnfinishedGoal()
+    {
+        var killGuards = BuildGoal(id: 1, target: 10, goalGroup: 1, current: 10);
+        var killNamed = BuildGoal(id: 2, target: 8, goalGroup: 1, current: 0);
+        var scoutCamps = BuildGoal(id: 3, target: 2, goalGroup: 0, current: 1);
+        var returnToGiver = BuildGoal(id: 4, target: 1, goalGroup: 0, current: 0);
+
+        killGuards.GoalIndex = 1;
+        killNamed.GoalIndex = 1;
+        scoutCamps.GoalIndex = 2;
+        returnToGiver.GoalIndex = 3;
+
+        var goals = new List<DQRQuestGoal> { killGuards, killNamed, scoutCamps, returnToGiver };
+
+        Assert.Same(scoutCamps, SelectCurrentGoal(goals));
+    }
+
+    /// <summary>
+    /// Mirrors the goal selection the quest constructor performs when rebuilding a player's quest.
+    /// </summary>
+    private static DQRQuestGoal SelectCurrentGoal(List<DQRQuestGoal> goals)
+    {
+        return goals
+            .OrderBy(g => g.GoalIndex)
+            .FirstOrDefault(g => !AlternativeGoalRule.IsSatisfied(goals, g));
+    }
+
     private static DQRQuestGoal BuildGoal(int id, int target, int goalGroup, int current)
     {
         var goal = new DQRQuestGoal(
