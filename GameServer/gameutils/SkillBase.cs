@@ -1622,7 +1622,7 @@ namespace DOL.GS
 			m_propertyNames.Add(eProperty.Skill_Celtic_Spear, LanguageMgr.GetTranslation(ServerProperties.Properties.DB_LANGUAGE,
 																						 "SkillBase.RegisterPropertyNames.CelticSpear"));
 			m_propertyNames.Add(eProperty.Skill_RecurveBow, LanguageMgr.GetTranslation(ServerProperties.Properties.DB_LANGUAGE,
-																						"SkillBase.RegisterPropertyNames.RecurvedBow"));
+																						"SkillBase.RegisterPropertyNames.RecurveBow"));
 			m_propertyNames.Add(eProperty.Skill_Valor, LanguageMgr.GetTranslation(ServerProperties.Properties.DB_LANGUAGE,
 																				  "SkillBase.RegisterPropertyNames.Valor"));
 			m_propertyNames.Add(eProperty.Skill_Subterranean, LanguageMgr.GetTranslation(ServerProperties.Properties.DB_LANGUAGE,

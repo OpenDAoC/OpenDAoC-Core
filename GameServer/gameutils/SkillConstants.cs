@@ -97,7 +97,7 @@ namespace DOL.GS
 		/// </summary>
 		public const string Weapon_CompositeBows = "Weaponry: Composite Bows";
 		/// <summary>
-		/// Recurved Bow Weapons
+		/// Recurve Bow Weapons
 		/// </summary>
 		public const string Weapon_RecurveBows = "Weaponry: Recurve Bows";
 		/// <summary>

@@ -494,7 +494,7 @@ namespace Blackthorn.GS
                     15 => "composite bow",
                     16 => "thrown weapon",
                     17 => "left axe",
-                    18 => "recurved bow",
+                    18 => "recurve bow",
                     19 => "blade",
                     20 => "blunt weapon",
                     21 => "piercing weapon",

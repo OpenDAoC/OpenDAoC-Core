@@ -55,7 +55,7 @@ SkillBase.RegisterPropertyNames.Longbows:				Longbow
 SkillBase.RegisterPropertyNames.Parry:					Parry
 SkillBase.RegisterPropertyNames.Piercing:				Piercing
 SkillBase.RegisterPropertyNames.Polearms:				Polearm
-SkillBase.RegisterPropertyNames.RecurveBow:			Recurved Bow
+SkillBase.RegisterPropertyNames.RecurveBow:			Recurve Bow
 SkillBase.RegisterPropertyNames.Scythe:					Scythe
 SkillBase.RegisterPropertyNames.Shields:				Shields
 SkillBase.RegisterPropertyNames.ShortBow:				Short Bow
