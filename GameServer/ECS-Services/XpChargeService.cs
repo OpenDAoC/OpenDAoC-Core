@@ -16,8 +16,9 @@ namespace DOL.GS
         private const int TickIntervalMilliseconds = 1000;
         private static readonly Logger log = LoggerManager.Create(typeof(XpChargeService));
         private readonly Lock _lock = new();
-        private readonly Dictionary<GameNPC, XpChargeCampRuntime> _campByNpc = new();
+        private readonly Dictionary<GameNPC, XpChargeMemberRuntime> _memberByNpc = new();
         private readonly List<XpChargeCampRuntime> _camps = new();
+        private readonly List<XpChargeCampRuntime> _activeCamps = new();
         private bool _initialized;
         private XpChargeRegenerationSettings _regenerationSettings;
         private long _lastRegenerationTick;
@@ -40,7 +41,35 @@ namespace DOL.GS
 
             lock (_lock)
             {
-                return _campByNpc.TryGetValue(killedNpc, out XpChargeCampRuntime camp) && camp.State.TryConsume();
+                if (!_memberByNpc.TryGetValue(killedNpc, out XpChargeMemberRuntime member) || !member.Camp.State.TryConsume())
+                    return false;
+
+                UpdateActiveState(member.Camp);
+                return true;
+            }
+        }
+
+        public void NotifyMobDying(GameNPC npc)
+        {
+            if (!Properties.XP_CHARGES_ENABLED || npc == null || !_initialized)
+                return;
+
+            lock (_lock)
+            {
+                if (_memberByNpc.TryGetValue(npc, out XpChargeMemberRuntime member) && member.Camp.MarkDead(member.MemberIndex))
+                    UpdateActiveState(member.Camp);
+            }
+        }
+
+        public void NotifyMobRespawned(GameNPC npc)
+        {
+            if (!Properties.XP_CHARGES_ENABLED || npc == null || !_initialized)
+                return;
+
+            lock (_lock)
+            {
+                if (_memberByNpc.TryGetValue(npc, out XpChargeMemberRuntime member) && member.Camp.MarkAlive(member.MemberIndex))
+                    UpdateActiveState(member.Camp);
             }
         }
 
@@ -97,17 +126,18 @@ namespace DOL.GS
                 if (_initialized)
                     return;
 
-                Dictionary<GameNPC, XpChargeCampRuntime> discoveredByNpc = new();
+                Dictionary<GameNPC, XpChargeMemberRuntime> discoveredByNpc = new();
                 List<XpChargeCampRuntime> discoveredCamps = new();
 
                 foreach (Zone zone in WorldMgr.Zones.Values)
                     DiscoverZoneCamps(zone, discoveredCamps, discoveredByNpc);
 
-                _campByNpc.Clear();
+                _memberByNpc.Clear();
                 _camps.Clear();
+                _activeCamps.Clear();
 
-                foreach (KeyValuePair<GameNPC, XpChargeCampRuntime> pair in discoveredByNpc)
-                    _campByNpc.Add(pair.Key, pair.Value);
+                foreach (KeyValuePair<GameNPC, XpChargeMemberRuntime> pair in discoveredByNpc)
+                    _memberByNpc.Add(pair.Key, pair.Value);
 
                 _camps.AddRange(discoveredCamps);
                 _regenerationSettings = new XpChargeRegenerationSettings(
@@ -120,11 +150,11 @@ namespace DOL.GS
                 _initialized = true;
 
                 if (log.IsInfoEnabled)
-                    log.Info($"XP Charges initialized {_camps.Count} camps containing {_campByNpc.Count} NPC spawns.");
+                    log.Info($"XP Charges initialized {_camps.Count} camps containing {_memberByNpc.Count} NPC spawns.");
             }
         }
 
-        private static void DiscoverZoneCamps(Zone zone, List<XpChargeCampRuntime> discoveredCamps, Dictionary<GameNPC, XpChargeCampRuntime> discoveredByNpc)
+        private static void DiscoverZoneCamps(Zone zone, List<XpChargeCampRuntime> discoveredCamps, Dictionary<GameNPC, XpChargeMemberRuntime> discoveredByNpc)
         {
             if (zone == null)
                 return;
@@ -160,7 +190,7 @@ namespace DOL.GS
                 discoveredCamps.Add(camp);
 
                 for (int memberIndex = 0; memberIndex < members.Length; memberIndex++)
-                    discoveredByNpc[members[memberIndex]] = camp;
+                    discoveredByNpc[members[memberIndex]] = new XpChargeMemberRuntime(camp, memberIndex);
             }
         }
 
@@ -189,32 +219,76 @@ namespace DOL.GS
         {
             lock (_lock)
             {
-                for (int campIndex = 0; campIndex < _camps.Count; campIndex++)
+                for (int campIndex = _activeCamps.Count - 1; campIndex >= 0; campIndex--)
                 {
-                    XpChargeCampRuntime camp = _camps[campIndex];
-                    int aliveMembers = 0;
-
-                    for (int memberIndex = 0; memberIndex < camp.Members.Length; memberIndex++)
-                    {
-                        if (camp.Members[memberIndex]?.IsAlive == true)
-                            aliveMembers++;
-                    }
-
-                    camp.State.Advance(elapsedSeconds, aliveMembers, _regenerationSettings);
+                    XpChargeCampRuntime camp = _activeCamps[campIndex];
+                    camp.State.Advance(elapsedSeconds, camp.AliveMembers, _regenerationSettings);
+                    UpdateActiveState(camp);
                 }
             }
+        }
+
+        private void UpdateActiveState(XpChargeCampRuntime camp)
+        {
+            bool shouldBeActive = camp.State.Charges < camp.State.MaximumCharges && camp.AliveMembers > 0 && camp.AliveMembers < camp.MemberCount;
+
+            if (shouldBeActive == (camp.ActiveIndex >= 0))
+                return;
+
+            if (shouldBeActive)
+            {
+                camp.ActiveIndex = _activeCamps.Count;
+                _activeCamps.Add(camp);
+                return;
+            }
+
+            int removedIndex = camp.ActiveIndex;
+            int lastIndex = _activeCamps.Count - 1;
+            XpChargeCampRuntime lastCamp = _activeCamps[lastIndex];
+            _activeCamps[removedIndex] = lastCamp;
+            lastCamp.ActiveIndex = removedIndex;
+            _activeCamps.RemoveAt(lastIndex);
+            camp.ActiveIndex = -1;
         }
 
         private sealed class XpChargeCampRuntime
         {
             public XpChargeCampRuntime(GameNPC[] members, int maximumCharges)
             {
-                Members = members;
+                _aliveMembers = new bool[members.Length];
+                Array.Fill(_aliveMembers, true);
+                MemberCount = members.Length;
+                AliveMembers = members.Length;
                 State = new XpChargeState(members.Length, maximumCharges);
             }
 
-            public GameNPC[] Members { get; }
+            private readonly bool[] _aliveMembers;
+            public int MemberCount { get; }
+            public int AliveMembers { get; private set; }
+            public int ActiveIndex { get; set; } = -1;
             public XpChargeState State { get; }
+
+            public bool MarkDead(int memberIndex)
+            {
+                if (!_aliveMembers[memberIndex])
+                    return false;
+
+                _aliveMembers[memberIndex] = false;
+                AliveMembers--;
+                return true;
+            }
+
+            public bool MarkAlive(int memberIndex)
+            {
+                if (_aliveMembers[memberIndex])
+                    return false;
+
+                _aliveMembers[memberIndex] = true;
+                AliveMembers++;
+                return true;
+            }
         }
+
+        private readonly record struct XpChargeMemberRuntime(XpChargeCampRuntime Camp, int MemberIndex);
     }
 }
