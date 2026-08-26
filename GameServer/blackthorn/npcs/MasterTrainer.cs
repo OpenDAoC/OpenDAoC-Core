@@ -179,9 +179,16 @@ namespace Blackthorn.GS
                 return true;
             }
 
-            player.Out.SendCustomDialog(
-                "Activate i50 mode? You will become level 50, be raised to at least realm rank 5, and gain access to all i50 services. This cannot be undone.",
-                OnI50Response);
+            string confirmation = "Activate i50 mode? You will become level 50, be raised to at least realm rank 5, and gain access to all i50 services.\n\n";
+            if (CharacterModeRules.ShouldShowI50RewardWarning(player.Level, player.CreationDate))
+            {
+                confirmation += "By choosing i50, this character will receive:\n"
+                    + "- No name reservation\n"
+                    + "- No RR6 unlock\n"
+                    + "- No Trailblazer unlock\n\n";
+            }
+
+            player.Out.SendCustomDialog(confirmation + "This cannot be undone.", OnI50Response);
             return true;
         }
 
@@ -274,14 +281,7 @@ namespace Blackthorn.GS
 
         private static bool CanOfferI50(GamePlayer player, out string reason)
         {
-            if (CharacterModeRules.IsRaceTo50(player))
-            {
-                reason = "Race to 50 characters cannot activate i50 mode.";
-                return false;
-            }
-
-            reason = null;
-            return true;
+            return CharacterModeRules.CanActivateI50(player.Level, CharacterModeRules.IsRaceTo50(player), out reason);
         }
 
         private static bool IsAwaitingAdvancedClass(GamePlayer player)
