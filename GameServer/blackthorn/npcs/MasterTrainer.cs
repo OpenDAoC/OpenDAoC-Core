@@ -281,7 +281,14 @@ namespace Blackthorn.GS
 
         private static bool CanOfferI50(GamePlayer player, out string reason)
         {
-            return CharacterModeRules.CanActivateI50(player.Level, CharacterModeRules.IsRaceTo50(player), out reason);
+            if (CharacterModeRules.IsRaceTo50(player))
+            {
+                reason = "Race to 50 characters cannot activate i50 mode.";
+                return false;
+            }
+
+            reason = null;
+            return true;
         }
 
         private static bool IsAwaitingAdvancedClass(GamePlayer player)

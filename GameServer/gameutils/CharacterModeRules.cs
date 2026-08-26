@@ -23,24 +23,6 @@ namespace DOL.GS
             return player?.HasCharacterMode(CharacterMode.I50) == true;
         }
 
-        public static bool CanActivateI50(int level, bool isRaceTo50, out string reason)
-        {
-            if (isRaceTo50)
-            {
-                reason = "Race to 50 characters cannot activate i50 mode.";
-                return false;
-            }
-
-            if (level >= 50)
-            {
-                reason = "Characters who are already level 50 cannot activate i50 mode.";
-                return false;
-            }
-
-            reason = null;
-            return true;
-        }
-
         public static bool ShouldShowI50RewardWarning(int level, DateTime creationDate)
         {
             return level < 50 && creationDate.Date < I50RewardWarningCreationCutoff;
