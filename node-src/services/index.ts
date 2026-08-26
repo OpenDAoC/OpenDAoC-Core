@@ -11,6 +11,7 @@ export * from "./memory-patch.ts";
 export * from "./linux-game-patcher.ts";
 export * from "./zone-bounds.ts";
 export * from "./spec-swap.ts";
+export * from "./ini-panels.ts";
 export * from "./chat-log.ts";
 export * from "./hwid.ts";
 export * from "./nameplate.ts";

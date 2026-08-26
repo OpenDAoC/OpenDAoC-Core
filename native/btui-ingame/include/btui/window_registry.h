@@ -34,6 +34,15 @@ struct NameplateRequestState
     std::uint32_t status{};
 };
 
+struct ProfileIniRequestState
+{
+    std::uint32_t request_sequence{};
+    protocol::ProfileIniOperation operation{protocol::ProfileIniOperation::Save};
+    std::uint32_t applied_sequence{};
+    std::uint32_t status{};
+    std::string character_name;
+};
+
 class SharedWindowRegistry
 {
 public:
@@ -59,10 +68,14 @@ public:
     [[nodiscard]] AccessTokenState GetAccessToken() const;
     [[nodiscard]] std::uint32_t BridgeHeartbeat() const;
     [[nodiscard]] NameplateRequestState GetNameplateRequest() const;
+    [[nodiscard]] ProfileIniRequestState GetProfileIniRequest() const;
     void TickBridgeHeartbeat();
     // Returns the published request sequence, or zero when rejected.
     std::uint32_t RequestNameplateRange(std::uint32_t monster_range);
     bool CompleteNameplateRequest(std::uint32_t request_sequence, bool success);
+    std::uint32_t RequestProfileIni(
+        protocol::ProfileIniOperation operation, std::string_view character_name);
+    bool CompleteProfileIniRequest(std::uint32_t request_sequence, bool success);
     void ResetHostState();
 
     // Returns zero when the registry is full or the key/path is invalid.

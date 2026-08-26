@@ -569,12 +569,34 @@ async function registerServiceCommands(): Promise<void> {
             typeof nativeCommand !== "string" ||
             !CEF_NATIVE_COMMANDS.has(nativeCommand)
           )
-            throw new Error("Native command is not available to CEF windows.");
-          const value = await invokeCommand(
+            throw new Error(
+              `Native command '${String(nativeCommand)}' is not available to CEF windows.`,
+            );
+          const startedAt = Date.now();
+          console.info("[CEF native command] started", {
             nativeCommand,
             args,
-            getWindow("launcher")?.webContents.id ?? 0,
-          );
+          });
+          let value: unknown;
+          try {
+            value = await invokeCommand(
+              nativeCommand,
+              args,
+              getWindow("launcher")?.webContents.id ?? 0,
+            );
+            console.info("[CEF native command] completed", {
+              nativeCommand,
+              durationMs: Date.now() - startedAt,
+            });
+          } catch (error) {
+            console.error("[CEF native command] failed", {
+              nativeCommand,
+              args,
+              durationMs: Date.now() - startedAt,
+              error,
+            });
+            throw error;
+          }
           return { nativeCommand, value: value ?? null };
         }
         getWindow("launcher")?.webContents.send(
@@ -620,6 +642,7 @@ async function registerServiceCommands(): Promise<void> {
   }
   const handlers = createLauncherServiceHandlers(context, {
     cefLifecycle,
+    logger: console,
     hwid: {
       inventory: async () => {
         if (context.platform === "linux")
@@ -953,6 +976,40 @@ async function registerServiceCommands(): Promise<void> {
       Number(args.previousSpecSwapId),
       Number(args.newSpecSwapId),
       typeof args.directory === "string" ? args.directory : undefined,
+    ),
+  );
+  registerCommand("list_panel_snapshots", () => handlers.listPanelSnapshots());
+  registerCommand("rename_panel_snapshot", (args) =>
+    handlers.renamePanelSnapshot(
+      typeof args.snapshotName === "string" ? args.snapshotName : "",
+      typeof args.displayName === "string" ? args.displayName : "",
+    ),
+  );
+  registerCommand("delete_panel_snapshot", (args) =>
+    handlers.deletePanelSnapshot(
+      typeof args.snapshotName === "string" ? args.snapshotName : "",
+    ),
+  );
+  registerCommand("snapshot_character_panels", (args) =>
+    handlers.snapshotCharacterPanels(
+      typeof args.characterName === "string" ? args.characterName : "",
+    ),
+  );
+  registerCommand("get_new_character_panel_default_status", () =>
+    handlers.getNewCharacterPanelDefaultStatus(),
+  );
+  registerCommand("save_new_character_panel_default", (args) =>
+    handlers.saveNewCharacterPanelDefault(
+      typeof args.characterName === "string" ? args.characterName : "",
+    ),
+  );
+  registerCommand("restore_new_character_panel_default", () =>
+    handlers.restoreNewCharacterPanelDefault(),
+  );
+  registerCommand("apply_panel_snapshot", (args) =>
+    handlers.applyPanelSnapshot(
+      typeof args.characterName === "string" ? args.characterName : "",
+      typeof args.snapshotName === "string" ? args.snapshotName : "",
     ),
   );
   registerCommand("cancel_chat_log_watch", () => handlers.cancelChatLogWatch());

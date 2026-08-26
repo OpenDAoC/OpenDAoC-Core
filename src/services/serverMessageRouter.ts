@@ -375,13 +375,6 @@ export function handleServerMessage(
       break;
     }
     case MessageType.SpecSwap:
-      if (!isTauri) {
-        console.warn(
-          "[Realtime] SpecSwap received outside Tauri; skipping INI sync.",
-        );
-        break;
-      }
-
       invoke("handle_spec_swap_ini", {
         characterName: message.Data.characterName,
         previousSpecSwapId: message.Data.previousSpecSwapId,

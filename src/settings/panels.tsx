@@ -1172,6 +1172,193 @@ function BackupsPanel() {
   );
 }
 
+// -- INI panels --------------------------------------------------------------
+
+interface NewCharacterPanelDefaultStatus {
+  width: number;
+  height: number;
+  customized: boolean;
+  canRestore: boolean;
+}
+
+function IniSettingsPanel() {
+  const { playerInfo } = usePlayerInfo();
+  const characterName =
+    playerInfo?.isValid && playerInfo.name ? playerInfo.name.trim() : "";
+  const [status, setStatus] = useState("");
+  const [isError, setIsError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [defaultStatus, setDefaultStatus] =
+    useState<NewCharacterPanelDefaultStatus | null>(null);
+  const refreshDefault = useCallback(async () => {
+    if (!characterName) {
+      setDefaultStatus(null);
+      return;
+    }
+    try {
+      setDefaultStatus(
+        await invoke<NewCharacterPanelDefaultStatus>(
+          "get_new_character_panel_default_status",
+        ),
+      );
+    } catch (error) {
+      console.error("[INI panels] failed to read new-character default", error);
+      setDefaultStatus(null);
+      setIsError(true);
+      setStatus(String(error));
+    }
+  }, [characterName]);
+
+  useEffect(() => {
+    void refreshDefault();
+  }, [refreshDefault]);
+
+  const snapshot = async () => {
+    if (!characterName) return;
+    console.info("[INI panels] snapshot requested", { characterName });
+    setBusy(true);
+    setIsError(false);
+    setStatus("");
+    try {
+      await invoke("snapshot_character_panels", { characterName });
+      console.info("[INI panels] snapshot completed", { characterName });
+      setStatus(`Saved ${characterName}'s current panel layout.`);
+    } catch (error) {
+      console.error("[INI panels] snapshot failed", { characterName, error });
+      setIsError(true);
+      setStatus(String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveAsDefault = async () => {
+    if (!characterName || !defaultStatus) return;
+    if (defaultStatus.customized) {
+      const message = `Replace the customized new-character panel default for ${defaultStatus.width}×${defaultStatus.height} with ${characterName}'s current layout?`;
+      const ok = isCefInGame
+        ? window.confirm(message)
+        : await confirm(message, {
+            title: "Replace new-character default?",
+            kind: "warning",
+          });
+      if (!ok) return;
+    }
+    setBusy(true);
+    setIsError(false);
+    setStatus("");
+    try {
+      const next = await invoke<NewCharacterPanelDefaultStatus>(
+        "save_new_character_panel_default",
+        { characterName },
+      );
+      setDefaultStatus(next);
+      setStatus(
+        `Saved ${characterName}'s panels as the new-character default for ${next.width}×${next.height}.`,
+      );
+    } catch (error) {
+      setIsError(true);
+      setStatus(String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restoreDefault = async () => {
+    if (!defaultStatus) return;
+    const message = `Restore the original game panel default for ${defaultStatus.width}×${defaultStatus.height}?`;
+    const ok = isCefInGame
+      ? window.confirm(message)
+      : await confirm(message, {
+          title: "Restore game default?",
+          kind: "warning",
+        });
+    if (!ok) return;
+    setBusy(true);
+    setIsError(false);
+    setStatus("");
+    try {
+      const next = await invoke<NewCharacterPanelDefaultStatus>(
+        "restore_new_character_panel_default",
+      );
+      setDefaultStatus(next);
+      setStatus(
+        `Restored the game panel default for ${next.width}×${next.height}.`,
+      );
+    } catch (error) {
+      setIsError(true);
+      setStatus(String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <SettingsSectionLabel>Current character panels</SettingsSectionLabel>
+      {characterName ? (
+        <SettingsText>
+          Logged in as <strong>{characterName}</strong>. Snapshot saves only the
+          complete [Panels] section from this character's active INI.
+        </SettingsText>
+      ) : (
+        <SettingsEmptyState>
+          Log into a character to snapshot or apply panel settings.
+        </SettingsEmptyState>
+      )}
+      <SettingsButton
+        disabled={busy || !characterName}
+        onClick={() => void snapshot()}
+      >
+        {busy ? "Working…" : "Snapshot Current Panels"}
+      </SettingsButton>
+      {status && (
+        <SettingsText tone={isError ? "danger" : "success"}>
+          {status}
+        </SettingsText>
+      )}
+
+      <SettingsSectionLabel>New character defaults</SettingsSectionLabel>
+      {characterName && defaultStatus ? (
+        <SettingsText>
+          Current game resolution:{" "}
+          <strong>
+            {defaultStatus.width}×{defaultStatus.height}
+          </strong>{" "}
+          · {defaultStatus.customized ? "Customized" : "Game default"}. Existing
+          characters are not changed.
+        </SettingsText>
+      ) : (
+        <SettingsEmptyState>
+          Log into a character so the game can report its current resolution.
+        </SettingsEmptyState>
+      )}
+      {defaultStatus?.customized && !defaultStatus.canRestore && (
+        <SettingsText tone="danger">
+          The original default backup is missing or invalid, so this resolution
+          cannot be restored automatically.
+        </SettingsText>
+      )}
+      <div style={{ display: "flex", gap: 6 }}>
+        <SettingsButton
+          disabled={busy || !characterName || !defaultStatus}
+          onClick={() => void saveAsDefault()}
+        >
+          Save current panels as default
+        </SettingsButton>
+        <SettingsButton
+          disabled={
+            busy || !defaultStatus?.canRestore || !defaultStatus.customized
+          }
+          onClick={() => void restoreDefault()}
+        >
+          Restore game default
+        </SettingsButton>
+      </div>
+    </>
+  );
+}
+
 // -- Moving opacity ----------------------------------------------------------
 
 /**
@@ -1241,6 +1428,8 @@ export function SharedSettingsPanel({
       );
     case "gameplay":
       return <GameplayPanel config={config} onConfigChange={onConfigChange} />;
+    case "ini":
+      return <IniSettingsPanel />;
     case "interface":
       return <InterfacePanel config={config} onConfigChange={onConfigChange} />;
     case "movingopacity":

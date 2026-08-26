@@ -28,6 +28,11 @@ const ALL_SHARED_CATEGORIES: SettingsCategory[] = [
     description: "Name plates, rumors and keyboard shortcuts.",
   },
   {
+    id: "ini",
+    label: "INI Settings",
+    description: "Save and apply DAoC panel layouts between characters.",
+  },
+  {
     id: "interface",
     label: "General Interface",
     description: "Blackthorn UI windows and what opens as you log in.",

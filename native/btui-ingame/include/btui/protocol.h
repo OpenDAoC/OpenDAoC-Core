@@ -20,13 +20,14 @@ constexpr std::uint32_t kRegistryMagic = 0x47525442; // "BTRG" in little-endian 
 // Dynamic window creation uses the command slots already present in the v4
 // registry layout. Keep the version stable unless the shared-memory ABI
 // itself changes, otherwise an already-injected bridge rejects the registry.
-constexpr std::uint32_t kRegistryVersion = 6;
+constexpr std::uint32_t kRegistryVersion = 7;
 constexpr std::uint32_t kMaxWindows = 64;
 constexpr std::uint32_t kCommandSlotCount = 16;
 constexpr std::size_t kWindowKeyBytes = 64;
 constexpr std::size_t kSurfacePathBytes = 512;
 constexpr std::size_t kWindowUrlBytes = 2048;
 constexpr std::size_t kAccessTokenBytes = 4096;
+constexpr std::size_t kCharacterNameBytes = 64;
 
 enum class PixelFormat : std::uint32_t
 {
@@ -329,6 +330,12 @@ struct WindowCommand
     char native_surface_path[kSurfacePathBytes]{};
 };
 
+enum class ProfileIniOperation : std::uint32_t
+{
+    Save = 1,
+    Reload = 2,
+};
+
 struct WindowRegistryHeader
 {
     std::uint32_t magic{};
@@ -353,6 +360,14 @@ struct WindowRegistryHeader
     char access_token[kAccessTokenBytes]{};
     WindowRegistryEntry windows[kMaxWindows]{};
     WindowCommand commands[kCommandSlotCount]{};
+    // Appended in registry v7 so all earlier field offsets remain stable.
+    // The launcher publishes one synchronous profile request at a time and
+    // the injected bridge executes it from DAoC's subclassed window thread.
+    std::uint32_t profile_ini_request_sequence{};
+    std::uint32_t profile_ini_operation{};
+    std::uint32_t profile_ini_applied_sequence{};
+    std::uint32_t profile_ini_status{};
+    char profile_ini_character[kCharacterNameBytes]{};
 };
 
 static_assert(std::is_standard_layout_v<InputEvent>);
@@ -369,7 +384,7 @@ static_assert(std::is_standard_layout_v<WindowCommand>);
 static_assert(std::is_standard_layout_v<WindowRegistryHeader>);
 static_assert(sizeof(WindowRegistryEntry) == 1104, "Changing WindowRegistryEntry breaks the shared ABI");
 static_assert(sizeof(WindowCommand) == 3164, "Changing WindowCommand breaks the shared ABI");
-static_assert(sizeof(WindowRegistryHeader) == 125436, "Changing WindowRegistryHeader breaks the shared ABI");
+static_assert(sizeof(WindowRegistryHeader) == 125516, "Changing WindowRegistryHeader breaks the shared ABI");
 static_assert(alignof(SurfaceHeader) >= alignof(std::uint32_t));
 static_assert(std::atomic_ref<std::uint32_t>::is_always_lock_free);
 
