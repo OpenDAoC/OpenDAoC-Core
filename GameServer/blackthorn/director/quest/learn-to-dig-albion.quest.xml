@@ -6,20 +6,20 @@
     <realm value="Albion" />
   </eligibility>
   <on-accept>
-    <message>Cobb nods. "Weak skeletons shamble in the hills east of the city. Put two down, then search what they leave behind."</message>
+    <message>Cobb nods. "Any creature you slay leaves remains worth a second look. Go put two down, then search what they leave behind."</message>
   </on-accept>
   <steps>
     <step id="hunt">
       <title>Spoils of the Fight</title>
-      <description>Defeat 2 weak skeletons in the hills east of Camelot. Whatever a creature carries in life lingers on its remains after death.</description>
+      <description>Defeat any 2 creatures near the City of Camelot. Whatever a creature carries in life lingers on its remains after death.</description>
       <objectives>
-        <kill mobId="be0a7514-2933-4c5b-93ad-9b85266e663a" count="2" />
+        <kill count="2" />
       </objectives>
       <npc-behaviors>
         <npc npcId="cobb-dig" directorId="cobb-dig">
           <on-interact>
             <actions>
-              <say-to-player target="event-player">The weak skeletons east of the city will do nicely. Once they fall, don't just stride away. Their remains can be searched.</say-to-player>
+              <say-to-player target="event-player">Any hostile creature will do. Once it falls, don't just stride away. Its remains can be searched.</say-to-player>
             </actions>
           </on-interact>
         </npc>

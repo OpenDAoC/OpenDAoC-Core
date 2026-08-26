@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Blackthorn.GS.NpcDirector;
+using Blackthorn.GS.SpellDirector;
 
 namespace Blackthorn.GS.QuestDirector;
 
@@ -15,7 +16,8 @@ public sealed record QuestDirectorDefinition(
     QuestDirectorRewards Rewards,
     IReadOnlyList<QuestDirectorAction> OnAbandon,
     IReadOnlyDictionary<string, string> InitialState,
-    string SourcePath);
+    string SourcePath,
+    IReadOnlyList<SpellDirectorDefinition> Spells = null);
 
 public sealed record QuestDirectorStep(
     string Id, string Title, string Description, bool Optional,
@@ -477,10 +479,9 @@ public sealed class QuestDirectorRuntimeState
         {
             "interact-npc" => $"Talk to {objective.Target}{count}.",
             "whisper-npc" => $"Whisper ‘{objective.Phrase}’ to {objective.Target}{count}.",
-            "kill" => $"Defeat {objective.Target}{count}.",
+            "kill" => string.IsNullOrWhiteSpace(objective.Target) ? $"Defeat {count} creatures." : $"Defeat {objective.Target}{count}.",
             "collect-item" => $"Collect {objective.ItemId}{count}.",
             "use-item" => $"Use {objective.ItemId}{count}.",
-            "use-command" => $"Use /{objective.Target}{count}.",
             "deliver-item" => $"Deliver {objective.ItemId} to {objective.Target}{count}.",
             "enter-area" => $"Enter {objective.AreaId}.",
             "timer" => $"Wait for the step timer ({TimeSpan.FromMilliseconds(Math.Min(progress, required)):g}/{TimeSpan.FromMilliseconds(required):g}).",

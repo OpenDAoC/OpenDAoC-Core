@@ -19,6 +19,15 @@ public sealed class QuestDirectorXmlLoaderTests
         }
     }
 
+    private sealed class RejectOneValidator : IQuestDirectorIsolatingReferenceValidator
+    {
+        public void ValidateBatch(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions) { }
+        public void ValidateDefinition(QuestDirectorDefinition definition, IReadOnlyDictionary<string, QuestDirectorDefinition> allDefinitions)
+        {
+            if (definition.Id == "bad") throw new InvalidOperationException("deliberately invalid quest");
+        }
+    }
+
     private const string Valid = """
         <quest id="q" version="2" name="Quest" startNpcId="giver" minLevel="5" maxLevel="10">
           <summary>Summary</summary><story>Story</story>
@@ -175,7 +184,6 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Theory]
-    [InlineData("<kill count=\"2\" />")]
     [InlineData("<whisper-npc npcId=\"giver\" />")]
     [InlineData("<collect-item count=\"1\" />")]
     [InlineData("<deliver-item npcId=\"giver\" />")]
@@ -216,6 +224,15 @@ public sealed class QuestDirectorXmlLoaderTests
     [Fact] public void RejectsRawMovementCoordinates() => Assert.Throws<QuestDirectorLoadException>(() => QuestDirectorXmlLoader.Parse(Valid.Replace("<quest id=", "<quest x=\"1\" id=")));
 
     [Fact] public void RejectsUnsupportedAmbientQuestNpcEvents() => Assert.Throws<QuestDirectorLoadException>(() => QuestDirectorXmlLoader.Parse(Valid.Replace("<on-interact>", "<on-spawn>").Replace("</on-interact>", "</on-spawn>")));
+
+    [Fact] public void ParsesGenericKillObjectiveWithoutMobId()
+    {
+        string xml = Valid.Replace("<whisper-npc npcId=\"giver\" phrase=\"Oath\" />", "<kill count=\"3\" />");
+        QuestDirectorObjective objective = Assert.Single(QuestDirectorXmlLoader.Parse(xml).Steps[0].Objectives);
+        Assert.Equal("kill", objective.Type);
+        Assert.Empty(objective.Target);
+        Assert.Equal(3, objective.Count);
+    }
 
     [Fact] public void ParsesNpcDirectorReferenceWithOptionalInlineLogic()
     {
@@ -538,16 +555,33 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.False(runtime.TryRebind(incompatible, out _)); Assert.Same(compatible, runtime.BoundDefinition);
     }
 
-    [Fact] public void FailedRegistryReloadLeavesPreviousSnapshotActive()
+    [Fact] public void InvalidQuestFileIsRemovedWithoutRejectingRegistryReload()
     {
         string directory = Path.Combine(Path.GetTempPath(), "quest-director-tests-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
         try
         {
             string file = Path.Combine(directory, "q.quest.xml"); File.WriteAllText(file, Valid);
-            Assert.True(QuestDirectorRegistry.Initialize(directory)); Assert.True(QuestDirectorRegistry.TryGet("q", out QuestDirectorDefinition before));
+            Assert.True(QuestDirectorRegistry.Initialize(directory)); Assert.True(QuestDirectorRegistry.TryGet("q", out _));
             File.WriteAllText(file, Valid.Replace("<whisper-npc", "<unknown"));
-            Assert.False(QuestDirectorRegistry.Reload(null, true, out string message)); Assert.Contains("previous definitions", message);
-            Assert.True(QuestDirectorRegistry.TryGet("q", out QuestDirectorDefinition after)); Assert.Same(before, after);
+            Assert.True(QuestDirectorRegistry.Reload(null, true, out string message)); Assert.Contains("Skipped 1 invalid quest file", message);
+            Assert.False(QuestDirectorRegistry.TryGet("q", out _));
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact] public void RegistryLoadsValidQuestWhenAnotherQuestFailsReferenceValidation()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "quest-director-isolation-tests-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "a-good.quest.xml"), Valid.Replace("id=\"q\"", "id=\"good\""));
+            File.WriteAllText(Path.Combine(directory, "z-bad.quest.xml"), Valid.Replace("id=\"q\"", "id=\"bad\""));
+
+            Assert.True(QuestDirectorRegistry.Initialize(directory, new RejectOneValidator()));
+            Assert.True(QuestDirectorRegistry.TryGet("good", out _));
+            Assert.False(QuestDirectorRegistry.TryGet("bad", out _));
+            Assert.Contains("Skipped 1 invalid quest file", QuestDirectorRegistry.LastDiagnostic);
+            Assert.Contains("deliberately invalid quest", QuestDirectorRegistry.LastDiagnostic);
         }
         finally { Directory.Delete(directory, true); }
     }
@@ -586,36 +620,5 @@ public sealed class QuestDirectorXmlLoaderTests
             Assert.Empty(QuestDirectorRegistry.GetByGiver("missing"));
         }
         finally { Directory.Delete(directory, true); }
-    }
-
-    [Theory]
-    [InlineData("/dig", "dig")]
-    [InlineData("dig ", "dig")]
-    [InlineData("dig", "dig")]
-    public void ParsesUseCommandObjectiveAndNormalizesTheCommandName(string command, string expected)
-    {
-        string xml = Valid.Replace("<whisper-npc npcId=\"giver\" phrase=\"Oath\" />", $"<use-command command=\"{command}\" />");
-        QuestDirectorObjective objective = Assert.Single(QuestDirectorXmlLoader.Parse(xml).Steps[0].Objectives);
-        Assert.Equal("use-command", objective.Type);
-        Assert.Equal(expected, objective.Target);
-        Assert.Contains($"Use /{expected}.", new QuestDirectorRuntimeState(QuestDirectorXmlLoader.Parse(xml)).GetPlayerStatusText());
-    }
-
-    [Fact] public void ParsesUseCommandObjectiveWithEscapedCommandPrefix()
-    {
-        string xml = Valid.Replace("<whisper-npc npcId=\"giver\" phrase=\"Oath\" />", "<use-command command=\"&amp;dig\" />");
-        Assert.Equal("dig", Assert.Single(QuestDirectorXmlLoader.Parse(xml).Steps[0].Objectives).Target);
-    }
-
-    [Fact] public void UseCommandObjectiveRejectsMissingCommandAndAdvancesOnMatchingSignal()
-    {
-        string xml = Valid.Replace("<whisper-npc npcId=\"giver\" phrase=\"Oath\" />", "<use-command />");
-        Assert.Throws<QuestDirectorLoadException>(() => QuestDirectorXmlLoader.Parse(xml));
-
-        QuestDirectorRuntimeState runtime = new(QuestDirectorXmlLoader.Parse(Valid.Replace("<whisper-npc npcId=\"giver\" phrase=\"Oath\" />", "<use-command command=\"dig\" />")));
-        QuestDirectorProgressResult result = runtime.ApplyObjectiveSignal(new QuestDirectorObjectiveSignal("use-command", "DIG"));
-        Assert.True(result.Matched);
-        Assert.Equal(QuestDirectorRuntimeStatus.RewardsPending, runtime.Status);
-        Assert.False(runtime.ApplyObjectiveSignal(new QuestDirectorObjectiveSignal("use-command", "other")).Matched);
     }
 }

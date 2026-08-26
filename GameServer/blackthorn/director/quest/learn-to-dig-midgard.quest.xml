@@ -6,20 +6,20 @@
     <realm value="Midgard" />
   </eligibility>
   <on-accept>
-    <message>Halvar grins. "Rattling skeletons haunt the ground outside Jordheim. Drop two, then learn to search what they leave behind."</message>
+    <message>Halvar grins. "Any creature you slay leaves remains worth searching. Go drop two, then learn to search what they leave behind."</message>
   </on-accept>
   <steps>
     <step id="hunt">
       <title>Spoils of the Fight</title>
-      <description>Defeat 2 rattling skeletons in the hills outside Jordheim. Whatever a creature carries in life lingers on its remains after death.</description>
+      <description>Defeat any 2 creatures near Jordheim. Whatever a creature carries in life lingers on its remains after death.</description>
       <objectives>
-        <kill mobId="99a48b80-d983-401d-ac2d-f92f66e85dae" count="2" />
+        <kill count="2" />
       </objectives>
       <npc-behaviors>
         <npc npcId="halvar-dig" directorId="halvar-dig">
           <on-interact>
             <actions>
-              <say-to-player target="event-player">The rattling skeletons outside the city are good practice. When one falls, resist the urge to march on. Its remains can be searched.</say-to-player>
+              <say-to-player target="event-player">Any hostile creature will serve. When one falls, resist the urge to march on. Its remains can be searched.</say-to-player>
             </actions>
           </on-interact>
         </npc>
