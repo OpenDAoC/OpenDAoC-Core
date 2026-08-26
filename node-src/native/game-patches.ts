@@ -3,6 +3,10 @@ import type { Win32Api } from "./win32-types.ts";
 
 const GAME_MODULE = "game1127.dll";
 const CAMERA_DISTANCE_OFFSET = 0xac5e0n;
+// The persisted camera distance is clamped by a separate global limit used
+// while loading the character INI. Patching only the setter default lets
+// /setcamera reach 600, but the next login clamps the saved value back to 500.
+const CAMERA_DISTANCE_LIMIT_OFFSET = 0x56752cn;
 const CAMERA_DISTANCE_DEFAULT = Buffer.from([0x00, 0x00, 0xfa, 0x43]);
 // 600.0f (0x44160000, little-endian). Keep the runtime patch aligned with
 // the Linux and native in-game launcher implementations.
@@ -39,6 +43,14 @@ export function applyCameraDistancePatch(
     [...CAMERA_DISTANCE_DEFAULT],
     [...CAMERA_DISTANCE_PATCHED],
     "Normal camera distance",
+  );
+  checked(
+    memory,
+    pid,
+    moduleBase + CAMERA_DISTANCE_LIMIT_OFFSET,
+    [...CAMERA_DISTANCE_DEFAULT],
+    [...CAMERA_DISTANCE_PATCHED],
+    "Persisted camera distance limit",
   );
 }
 

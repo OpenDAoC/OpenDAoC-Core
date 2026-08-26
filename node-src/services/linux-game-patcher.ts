@@ -11,6 +11,9 @@ const GAME_MODULE = "game1127.dll";
 const DEFAULT_SCAN_SIZE = 2 * 1024 * 1024;
 const IMAGE_BASE = 0x00400000;
 const CAMERA_DISTANCE_VA = 0x004ac5e0;
+// The INI loader uses this separate global upper bound when it imports a
+// character's saved camera distance. Both limits must be raised together.
+const CAMERA_DISTANCE_LIMIT_VA = 0x0096752c;
 const CAMERA_DISTANCE_DEFAULT = Uint8Array.of(0x00, 0x00, 0xfa, 0x43);
 // 600.0f (0x44160000, little-endian).
 const CAMERA_DISTANCE_PATCHED = Uint8Array.of(0x00, 0x00, 0x16, 0x44);
@@ -553,6 +556,12 @@ export class LinuxGamePatcher {
         expected: CAMERA_DISTANCE_DEFAULT,
         replacement: CAMERA_DISTANCE_PATCHED,
         label: "Normal camera distance",
+      }),
+      buildRuntimeBytePatch(region, {
+        virtualAddress: CAMERA_DISTANCE_LIMIT_VA,
+        expected: CAMERA_DISTANCE_DEFAULT,
+        replacement: CAMERA_DISTANCE_PATCHED,
+        label: "Persisted camera distance limit",
       }),
       ...CLASSIC_ICONS_PATCHES.map((patch) =>
         buildRuntimeBytePatch(region, patch),

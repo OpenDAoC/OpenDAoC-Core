@@ -13,6 +13,8 @@
 
 namespace {
 constexpr std::uintptr_t kGameImageBase = 0x00400000;
+constexpr std::uintptr_t kCameraDistanceDefault = 0x004ac5e0;
+constexpr std::uintptr_t kCameraDistanceLimit = 0x0096752c;
 constexpr std::uintptr_t kTrainerMoveCloseBranch = 0x0043850f;
 constexpr std::uintptr_t kVehicleRemovalBranch = 0x0042f6ae;
 constexpr std::uintptr_t kVehicleCollisionHook = 0x00465b71;
@@ -525,7 +527,13 @@ bool patch_nameplate_table(HANDLE process) {
 }
 
 bool patch_runtime(HANDLE process) {
-    if (!apply_checked_patch(process, 0x004ac5e0,
+    if (!apply_checked_patch(process, kCameraDistanceDefault,
+                             {0x00, 0x00, 0xfa, 0x43},
+                             {0x00, 0x00, 0x16, 0x44}))
+        return false;
+    // The INI loader clamps the persisted distance against this separate
+    // global limit. Keep it in sync with the setter's 600.0f default above.
+    if (!apply_checked_patch(process, kCameraDistanceLimit,
                              {0x00, 0x00, 0xfa, 0x43},
                              {0x00, 0x00, 0x16, 0x44}))
         return false;
