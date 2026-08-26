@@ -1213,25 +1213,6 @@ function IniSettingsPanel() {
     void refreshDefault();
   }, [refreshDefault]);
 
-  const snapshot = async () => {
-    if (!characterName) return;
-    console.info("[INI panels] snapshot requested", { characterName });
-    setBusy(true);
-    setIsError(false);
-    setStatus("");
-    try {
-      await invoke("snapshot_character_panels", { characterName });
-      console.info("[INI panels] snapshot completed", { characterName });
-      setStatus(`Saved ${characterName}'s current panel layout.`);
-    } catch (error) {
-      console.error("[INI panels] snapshot failed", { characterName, error });
-      setIsError(true);
-      setStatus(String(error));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const saveAsDefault = async () => {
     if (!characterName || !defaultStatus) return;
     if (defaultStatus.customized) {
@@ -1254,7 +1235,7 @@ function IniSettingsPanel() {
       );
       setDefaultStatus(next);
       setStatus(
-        `Saved ${characterName}'s panels as the new-character default for ${next.width}×${next.height}.`,
+        `${characterName}'s panels are now the default for new characters at ${next.width}×${next.height}.`,
       );
     } catch (error) {
       setIsError(true);
@@ -1295,38 +1276,15 @@ function IniSettingsPanel() {
 
   return (
     <>
-      <SettingsSectionLabel>Current character panels</SettingsSectionLabel>
-      {characterName ? (
-        <SettingsText>
-          Logged in as <strong>{characterName}</strong>. Snapshot saves only the
-          complete [Panels] section from this character's active INI.
-        </SettingsText>
-      ) : (
-        <SettingsEmptyState>
-          Log into a character to snapshot or apply panel settings.
-        </SettingsEmptyState>
-      )}
-      <SettingsButton
-        disabled={busy || !characterName}
-        onClick={() => void snapshot()}
-      >
-        {busy ? "Working…" : "Snapshot Current Panels"}
-      </SettingsButton>
-      {status && (
-        <SettingsText tone={isError ? "danger" : "success"}>
-          {status}
-        </SettingsText>
-      )}
-
-      <SettingsSectionLabel>New character defaults</SettingsSectionLabel>
+      <SettingsSectionLabel>Panel defaults</SettingsSectionLabel>
       {characterName && defaultStatus ? (
         <SettingsText>
-          Current game resolution:{" "}
+          Use <strong>{characterName}</strong>'s current panel layout for new
+          characters at{" "}
           <strong>
             {defaultStatus.width}×{defaultStatus.height}
-          </strong>{" "}
-          · {defaultStatus.customized ? "Customized" : "Game default"}. Existing
-          characters are not changed.
+          </strong>
+          . Existing characters won't change.
         </SettingsText>
       ) : (
         <SettingsEmptyState>
@@ -1344,7 +1302,9 @@ function IniSettingsPanel() {
           disabled={busy || !characterName || !defaultStatus}
           onClick={() => void saveAsDefault()}
         >
-          Save current panels as default
+          {busy
+            ? "Working…"
+            : `Save ${characterName ?? "current character"}'s panels as default`}
         </SettingsButton>
         <SettingsButton
           disabled={
@@ -1355,6 +1315,11 @@ function IniSettingsPanel() {
           Restore game default
         </SettingsButton>
       </div>
+      {status && (
+        <SettingsText tone={isError ? "danger" : "success"}>
+          {status}
+        </SettingsText>
+      )}
     </>
   );
 }
