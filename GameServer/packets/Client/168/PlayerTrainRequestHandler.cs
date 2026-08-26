@@ -193,6 +193,9 @@ namespace DOL.GS.PacketHandler.Client.v168
                             client.Player.AddRealmAbility(ra, false);
                         }
 
+                        // Grants the matching hybrid archery spell (Longshot/Volley) now that the RA is owned, instead of waiting for the next login/trainer visit.
+                        DOL.GS.Spells.HybridArcherySpellLineSync.Sync(client.Player);
+
                         trained = true;
                     }
                 }

@@ -986,7 +986,14 @@ namespace DOL.GS
 
                         if (player.SpellQueue)
                         {
-                            player.Out.SendMessage($"{ALREADY_CASTING_MESSAGE} You prepare this spell as a follow up!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                            // [BT] Archery-flavored follow-up message for the hybrid ranged shots (throw-flavored for HybridThrow); every other spell keeps the generic text.
+                            string followUpMessage = newSpellHandler switch
+                            {
+                                HybridThrowSpellHandler => "You are already preparing to throw! You prepare this throw as a follow up!",
+                                HybridRangedShotSpellHandler => "You are already preparing a shot! You prepare this shot as a follow up!",
+                                _ => $"{ALREADY_CASTING_MESSAGE} You prepare this spell as a follow up!"
+                            };
+                            player.Out.SendMessage(followUpMessage, eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                             CastingComponent.QueuedSpellHandler = newSpellHandler;
                         }
                         else if (currentSpellHandler.IsInCastingPhase && currentSpellHandler.IsCastEndingSoon(NO_QUEUE_INPUT_BUFFER))

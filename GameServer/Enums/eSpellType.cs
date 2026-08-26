@@ -449,5 +449,14 @@ namespace DOL.GS
         ThidrankiRelicXPBuff, // [BT] Thidranki Relic XP Buff
         TinderboxCampfireBuff, // [BT] Tinderbox campfire aura buff
         ArcheryReduction, // [BT] Critical Shot follow-up archery damage reduction
+
+        // [BT] Hybrid archery abilities: spell wrapper around the normal ranged-attack shot pipeline.
+        HybridStandardShot,
+        HybridCriticalShot,
+        HybridLongshot,
+        HybridVolley,
+        HybridRapidFire,
+        HybridShoot,
+        HybridThrow,
     }
 }
