@@ -6,12 +6,12 @@
     <realm value="Hibernia" />
   </eligibility>
   <on-accept>
-    <message>Nessa smiles. "Skeletal pawns wander the barrows beyond Mag Mell. Lay two down, then sift what they leave behind."</message>
+    <message>Nessa smiles. "Skeletal pawns wander the barrows outside Tir Na Nog. Lay two down, then sift what they leave behind."</message>
   </on-accept>
   <steps>
     <step id="hunt">
       <title>Spoils of the Fight</title>
-      <description>Defeat 2 skeletal pawns outside Mag Mell. Whatever a creature carries in life lingers on its remains after death.</description>
+      <description>Defeat 2 skeletal pawns in the barrows outside Tir Na Nog. Whatever a creature carries in life lingers on its remains after death.</description>
       <objectives>
         <kill mobId="222c299e-ccf4-476c-90f2-5c77ce0a348b" count="2" />
       </objectives>
@@ -19,7 +19,7 @@
         <npc npcId="nessa-dig" directorId="nessa-dig">
           <on-interact>
             <actions>
-              <say-to-player target="event-player">The skeletal pawns among the old barrows make fine teachers. When one falls, pause before moving on. Its remains can be sifted.</say-to-player>
+              <say-to-player target="event-player">The skeletal pawns among the barrows outside the city make fine teachers. When one falls, pause before moving on. Its remains can be sifted.</say-to-player>
             </actions>
           </on-interact>
         </npc>
@@ -43,7 +43,7 @@
     </step>
     <step id="report">
       <title>The Sifter's Blessing</title>
-      <description>Return to Nessa the Sifter by the Mag Mell bindstone.</description>
+      <description>Return to Nessa the Sifter in Tir Na Nog.</description>
       <objectives>
         <interact-npc npcId="nessa-dig" />
       </objectives>

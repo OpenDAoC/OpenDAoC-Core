@@ -6,12 +6,12 @@
     <realm value="Midgard" />
   </eligibility>
   <on-accept>
-    <message>Halvar grins. "Rattling skeletons haunt the ground near Mularn. Drop two, then learn to search what they leave behind."</message>
+    <message>Halvar grins. "Rattling skeletons haunt the ground outside Jordheim. Drop two, then learn to search what they leave behind."</message>
   </on-accept>
   <steps>
     <step id="hunt">
       <title>Spoils of the Fight</title>
-      <description>Defeat 2 rattling skeletons near Mularn. Whatever a creature carries in life lingers on its remains after death.</description>
+      <description>Defeat 2 rattling skeletons in the hills outside Jordheim. Whatever a creature carries in life lingers on its remains after death.</description>
       <objectives>
         <kill mobId="99a48b80-d983-401d-ac2d-f92f66e85dae" count="2" />
       </objectives>
@@ -19,7 +19,7 @@
         <npc npcId="halvar-dig" directorId="halvar-dig">
           <on-interact>
             <actions>
-              <say-to-player target="event-player">The rattling skeletons by the village are good practice. When one falls, resist the urge to march on. Its remains can be searched.</say-to-player>
+              <say-to-player target="event-player">The rattling skeletons outside the city are good practice. When one falls, resist the urge to march on. Its remains can be searched.</say-to-player>
             </actions>
           </on-interact>
         </npc>
@@ -43,7 +43,7 @@
     </step>
     <step id="report">
       <title>A Proper Habit</title>
-      <description>Return to Halvar the Searcher by the Mularn bind stone.</description>
+      <description>Return to Halvar the Searcher in Jordheim.</description>
       <objectives>
         <interact-npc npcId="halvar-dig" />
       </objectives>

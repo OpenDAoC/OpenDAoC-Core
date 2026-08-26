@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="halvar-dig" version="1" name="Halvar the Searcher" model="193" level="5" size="50" realm="2" speed="200" guild="Searcher of Mularn" thinkInterval="2000">
-  <spawn regionId="240" x="804460" y="723930" z="4757" heading="1200" />
+<npc visibility="live" id="halvar-dig" version="1" name="Halvar the Searcher" model="193" level="5" size="50" realm="2" speed="200"   guild="Searcher of Jordheim" thinkInterval="2000">
+  <spawn regionId="101" x="571307" y="502667" z="8719" heading="3468" />
   <behaviors>
     <passive />
   </behaviors>
