@@ -13,13 +13,13 @@
   </behaviors>
 
   <spells>
-    <spell key="healing-attendant-heal"
+    <spell key="ehealing-attendant-heal"
            name="The Attendant's Grace"
            type="Heal"
            target="REALM"
            value="250"
            power="0"
-           castTime="0"
+           castTime="3"
            clientEffect="1340"
            isDynamic="true">
       <description>Restores health to a player who speaks with the Healing Attendant.</description>
@@ -28,7 +28,7 @@
 
   <on-interact>
     <actions>
-      <cast spell="healing-attendant-heal" target="event-player" />
+      <cast spell="ehealing-attendant-heal" target="event-player" />
       <say-to-player target="event-player">May this blessing mend your wounds.</say-to-player>
     </actions>
   </on-interact>

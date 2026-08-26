@@ -1,5 +1,6 @@
 using Blackthorn.GS;
 using Blackthorn.GS.NpcDirector;
+using DOL.GS.Commands;
 using System.IO;
 using System.Linq;
 
@@ -7,6 +8,26 @@ namespace Blackthorn.UnitTests;
 
 public sealed class NpcDirectorXmlLoaderTests
 {
+    [Fact]
+    public void ReloadResultIsSplitIntoSeparateValidationMessages()
+    {
+        string[] messages = NpcDirectorCommandHandler.SplitReloadResult("Loaded 1 definition. | Skipped first file. | Skipped second file.").ToArray();
+
+        Assert.Equal(new[] { "Loaded 1 definition.", "Skipped first file.", "Skipped second file." }, messages);
+    }
+
+    [Fact]
+    public void ReloadResultChunksSingleLongValidationMessageBelowPacketLimit()
+    {
+        string result = new('x', 3405);
+
+        string[] messages = NpcDirectorCommandHandler.SplitReloadResult(result).ToArray();
+
+        Assert.Equal(3, messages.Length);
+        Assert.All(messages, message => Assert.InRange(message.Length, 1, 1500));
+        Assert.Equal(result, string.Concat(messages));
+    }
+
     [Fact]
     public void RegistryReloadLoadsValidDefinitionsWhenAnotherFileIsInvalid()
     {
