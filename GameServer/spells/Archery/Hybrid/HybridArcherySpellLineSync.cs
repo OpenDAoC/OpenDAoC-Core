@@ -23,14 +23,32 @@ namespace DOL.GS.Spells
     ///
     /// Called after a realm ability purchase and whenever spec-dependant skills are refreshed (login, respec,
     /// trainer visit, level up).
+    ///
+    /// Shoot/Throw (for classes without a real Crossbow/Shortbow/Thrown Weapons spec to hook a SpellLine to,
+    /// e.g. Infiltrator/Hero/Blademaster/Mercenary/Warden/Shadowblade/Berserker, who get weapon permission
+    /// via a flat class-career 'Weaponry: X' ability instead) follow the same placeholder-spec pattern, gated
+    /// on 'HasAbility' rather than RA ownership. Classes that DO have a real spec (Armsman/Crossbows,
+    /// Warrior/Thrown Weapons) also get the same 'Weaponry: X' ability via their own class-career pseudo-spec,
+    /// so this single check covers every capable class uniformly — no need to special-case the two spec-backed
+    /// classes separately.
+    ///
+    /// Crossbow and Shortbow get their own placeholder spec/line pair (rather than sharing one, even though
+    /// both grant the same "Shoot" spell) so each shows under its own spellbook header ("Crossbow"/"Shortbow")
+    /// instead of a shared generic one — a player who only has one of the two abilities only sees that header.
     /// </summary>
     public static class HybridArcherySpellLineSync
     {
         public const string LongshotSpecKeyName = "HybridArchery_Longshot";
         public const string VolleySpecKeyName = "HybridArchery_Volley";
+        public const string CrossbowSpecKeyName = "HybridArchery_Crossbow";
+        public const string ShortbowSpecKeyName = "HybridArchery_Shortbow";
+        public const string ThrowSpecKeyName = "HybridArchery_Throw";
 
         private const int LongshotSpecId = 90001;
         private const int VolleySpecId = 90002;
+        private const int CrossbowSpecId = 90003;
+        private const int ShortbowSpecId = 90004;
+        private const int ThrowSpecId = 90005;
 
         public static void Sync(GamePlayer player)
         {
@@ -41,6 +59,15 @@ namespace DOL.GS.Spells
 
             if (realmAbilities.Any(ra => ra is AtlasOF_Volley))
                 GrantSpec(player, VolleySpecKeyName, VolleySpecId);
+
+            if (player.HasAbility(Abilities.Weapon_Crossbow))
+                GrantSpec(player, CrossbowSpecKeyName, CrossbowSpecId);
+
+            if (player.HasAbility(Abilities.Weapon_Shortbows))
+                GrantSpec(player, ShortbowSpecKeyName, ShortbowSpecId);
+
+            if (player.HasAbility(Abilities.Weapon_Thrown))
+                GrantSpec(player, ThrowSpecKeyName, ThrowSpecId);
         }
 
         private static void GrantSpec(GamePlayer player, string specKeyName, int specId)

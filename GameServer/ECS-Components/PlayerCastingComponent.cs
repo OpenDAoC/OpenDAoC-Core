@@ -79,10 +79,13 @@ namespace DOL.GS
             }
             else if (moving)
             {
-                // "...interrupt your spellcast!" -> "...interrupt your shot!" for the archery-flavored casts.
-                string message = SpellHandler is HybridArcheryShotSpellHandler
-                    ? "You move and interrupt your shot!"
-                    : LanguageMgr.GetTranslation(_playerOwner.Client, "SpellHandler.CasterMove");
+                // "...interrupt your spellcast!" -> "...interrupt your shot!" (or "...throw!") for the archery-flavored casts.
+                string message = SpellHandler switch
+                {
+                    HybridThrowSpellHandler => "You move and interrupt your throw!",
+                    HybridRangedShotSpellHandler => "You move and interrupt your shot!",
+                    _ => LanguageMgr.GetTranslation(_playerOwner.Client, "SpellHandler.CasterMove")
+                };
                 _playerOwner.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
         }
