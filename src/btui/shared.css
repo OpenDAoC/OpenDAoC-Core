@@ -2379,11 +2379,319 @@ input[type="number"] {
 
 .enhance-detail {
   background:
-    linear-gradient(180deg, rgba(24, 24, 24, 0.42), rgba(9, 9, 9, 0.2)),
-    rgba(12, 12, 12, 0.7);
+    radial-gradient(circle at 12% 0, rgba(171, 125, 54, 0.07), transparent 32%),
+    linear-gradient(180deg, rgba(20, 20, 20, 0.96), rgba(8, 8, 8, 0.96));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.03),
     0 10px 30px rgba(0, 0, 0, 0.22);
+}
+
+.enhance-detail-page {
+  background: linear-gradient(180deg, rgba(12, 12, 12, 0.2), transparent 30%);
+}
+
+.enhance-detail-hero {
+  border-bottom: 1px solid rgba(82, 82, 82, 0.72);
+  background:
+    linear-gradient(90deg, rgba(32, 28, 22, 0.72), rgba(12, 12, 12, 0.2) 62%),
+    rgba(9, 9, 9, 0.72);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.68);
+}
+
+.enhance-route-list {
+  scrollbar-color: rgba(154, 122, 72, 0.6) rgba(0, 0, 0, 0.28);
+}
+
+.enhance-detail-page .enhance-choice-card {
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  border-color: rgba(76, 76, 76, 0.88);
+  background:
+    linear-gradient(90deg, rgba(23, 23, 23, 0.97), rgba(12, 12, 12, 0.96)),
+    #0b0b0b;
+  box-shadow:
+    inset 3px 0 0 rgba(153, 122, 68, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.035),
+    0 3px 10px rgba(0, 0, 0, 0.2);
+}
+
+.enhance-detail-page .enhance-choice-card::after {
+  border: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 0 64%,
+    rgba(231, 185, 107, 0.025) 76%,
+    transparent 88%
+  );
+}
+
+.enhance-detail-page .enhance-choice-card:hover {
+  border-color: rgba(184, 145, 79, 0.76);
+  background:
+    linear-gradient(90deg, rgba(31, 29, 25, 0.98), rgba(16, 16, 16, 0.97)),
+    #0c0c0c;
+  box-shadow:
+    inset 3px 0 0 rgba(224, 174, 86, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 5px 15px rgba(0, 0, 0, 0.28);
+}
+
+.enhance-detail-page .enhance-choice-card.is-blocked {
+  border-color: rgba(91, 70, 62, 0.82);
+  background:
+    linear-gradient(90deg, rgba(25, 21, 19, 0.96), rgba(12, 12, 12, 0.96)),
+    #0b0b0b;
+  box-shadow:
+    inset 3px 0 0 rgba(151, 80, 60, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.025);
+}
+
+.enhance-detail-page .enhance-route-crest {
+  width: 38px;
+  height: 38px;
+  border-color: rgba(96, 85, 68, 0.72);
+}
+
+.enhance-detail-page .enhance-route-crest img {
+  width: 36px;
+  height: 36px;
+}
+
+.enhance-choice-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.enhance-choice-state {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(111, 92, 60, 0.65);
+  background: rgba(24, 20, 14, 0.86);
+  padding: 3px 7px;
+  color: #efd39a;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+}
+
+.enhance-choice-state.is-ready > span:last-child {
+  color: #9fd2aa;
+}
+
+.enhance-choice-state.is-unavailable {
+  border-color: rgba(125, 69, 58, 0.7);
+}
+
+.enhance-choice-state.is-unavailable > span:last-child {
+  color: #e88674;
+}
+
+@media (max-width: 620px) {
+  .enhance-choice-heading {
+    flex-wrap: wrap;
+  }
+}
+
+.enhance-recipe-sheet {
+  background:
+    radial-gradient(
+      circle at 45% 0,
+      rgba(153, 117, 54, 0.055),
+      transparent 42%
+    ),
+    rgba(0, 0, 0, 0.08);
+}
+
+.enhance-simple-summary {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) minmax(150px, auto);
+  align-items: center;
+  gap: 14px;
+  min-height: 92px;
+  padding: 12px 14px;
+  background: rgba(10, 10, 10, 0.78);
+  box-shadow: inset 3px 0 0 rgba(153, 122, 68, 0.58);
+}
+
+.enhance-simple-summary.is-blocked {
+  box-shadow: inset 3px 0 0 rgba(151, 80, 60, 0.78);
+}
+
+.enhance-simple-cost {
+  min-width: 0;
+  border-left: 1px solid rgba(82, 72, 57, 0.5);
+  padding-left: 14px;
+  text-align: right;
+  color: #efd39a;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.enhance-simple-cost > div:last-child {
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+@media (max-width: 620px) {
+  .enhance-simple-summary {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .enhance-simple-cost {
+    grid-column: 2;
+    border-left: 0;
+    padding-left: 0;
+    text-align: left;
+  }
+}
+
+.enhance-outcome-panel {
+  position: relative;
+  min-height: 106px;
+  flex: 1 1 auto;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(15, 14, 12, 0.96), rgba(7, 7, 7, 0.97)),
+    #080808;
+  box-shadow:
+    inset 3px 0 0 rgba(138, 111, 63, 0.58),
+    inset 0 1px 0 rgba(255, 229, 164, 0.035),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.72);
+}
+
+.enhance-section-label {
+  position: absolute;
+  left: 12px;
+  top: 7px;
+  z-index: 2;
+  color: #87785b;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.enhance-outcome-content {
+  display: flex;
+  min-height: 106px;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 28px 12px 10px;
+}
+
+.enhance-outcome-content.is-spellcraft,
+.enhance-outcome-content.is-alchemy {
+  display: grid;
+  grid-template-columns: minmax(170px, 0.34fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 18px;
+}
+
+.enhance-outcome-content.is-spellcraft > .text-center,
+.enhance-outcome-content.is-alchemy > .text-center {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid rgba(78, 69, 54, 0.58);
+  color: #f1dfb3;
+}
+
+.enhance-outcome-content.is-spellcraft > .w-full,
+.enhance-outcome-content.is-alchemy > .w-full,
+.enhance-outcome-content.is-alchemy > .grid {
+  min-width: 0;
+}
+
+.enhance-outcome-content > .text-center {
+  color: #f1dfb3;
+  font-size: 22px;
+}
+
+.enhance-outcome-content [class*="bg-[rgba(24,24,24"] {
+  background: rgba(8, 8, 8, 0.72);
+}
+
+.enhance-requirements-table {
+  flex: 0 0 auto;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.025),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.75);
+}
+
+.enhance-requirement-row {
+  position: relative;
+  display: grid;
+  min-height: 56px;
+  grid-template-columns: 38px minmax(0, 1fr) 104px minmax(92px, max-content);
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: rgba(7, 7, 7, 0.68);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.018);
+}
+
+.enhance-requirement-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+}
+
+.enhance-requirement-row.is-ready::before {
+  background: rgba(92, 112, 80, 0.82);
+}
+
+.enhance-requirement-row.is-missing::before {
+  background: rgba(138, 74, 61, 0.86);
+}
+
+.enhance-requirement-owned {
+  min-width: 0;
+  overflow: hidden;
+  justify-self: center;
+}
+
+.enhance-reward-row {
+  display: grid;
+  min-height: 34px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid rgba(48, 45, 40, 0.92);
+  background: rgba(13, 12, 11, 0.72);
+  padding: 6px 12px;
+  cursor: help;
+}
+
+.enhance-detail-page .enhance-detail-actions {
+  display: block;
+  padding: 6px 16px 6px 8px;
+}
+
+.enhance-detail-page .enhance-detail-buttons {
+  justify-content: flex-end;
+}
+
+.enhance-detail-page .enhance-detail-buttons > button {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 173, 0.09),
+    0 2px 8px rgba(0, 0, 0, 0.42);
 }
 
 /* Keep validation feedback above the actions: craft requirements can be longer
