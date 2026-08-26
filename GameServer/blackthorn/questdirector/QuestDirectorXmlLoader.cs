@@ -5,6 +5,7 @@ using System.IO;
 using System.Xml;
 using System.Xml.Linq;
 using Blackthorn.GS.NpcDirector;
+using Blackthorn.GS.SpellDirector;
 
 namespace Blackthorn.GS.QuestDirector;
 
@@ -36,8 +37,8 @@ public static class QuestDirectorXmlLoader
         XElement root = doc.Root ?? throw new QuestDirectorLoadException(path, doc, "Missing <quest> root.");
         if (root.Name.LocalName != "quest") throw Error(path, root, "Root element must be <quest>.");
         foreach (XAttribute a in root.DescendantsAndSelf().Attributes()) if (RawMovement.Contains(a.Name.LocalName)) throw Error(path, a, $"Raw movement attribute '{a.Name.LocalName}' is forbidden; use a validated area/NPC anchor or <follow-db-path pathId=\"...\"/>.");
-        OnlyChildren(root, path, "summary", "story", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon");
-        AtMostOneEach(root, path, "summary", "story", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon");
+        OnlyChildren(root, path, "summary", "story", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
+        AtMostOneEach(root, path, "summary", "story", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
         DirectorVisibility visibility = ParseVisibility(root, path);
         string id = Required(root, "id", path), name = Required(root, "name", path), startNpc = Required(root, "startNpcId", path);
         XElement stepsNode = root.Element("steps") ?? throw Error(path, root, "A quest requires <steps>.");
@@ -70,7 +71,7 @@ public static class QuestDirectorXmlLoader
         foreach (QuestDirectorAction action in onAbandon)
             if (action.Type is "complete-quest" or "fail-quest" or "abandon-quest")
                 throw Error(path, root.Element("on-abandon"), $"Terminal action <{action.Type}> is not valid inside <on-abandon>.");
-        return new(visibility, id, Int(root,"version",1,1,int.MaxValue,path), name, Text(root.Element("summary")), Text(root.Element("story")), Int(root,"minLevel",1,1,50,path), Int(root,"maxLevel",50,1,50,path), Int(root,"repeatLimit",1,0,int.MaxValue,path), startNpc, ParseItems(root.Element("items"),path), ParseConditions(root.Element("eligibility"),path), onAccept, onDecline, steps, ParseRewards(root.Element("rewards"),path), onAbandon, state, path);
+        return new(visibility, id, Int(root,"version",1,1,int.MaxValue,path), name, Text(root.Element("summary")), Text(root.Element("story")), Int(root,"minLevel",1,1,50,path), Int(root,"maxLevel",50,1,50,path), Int(root,"repeatLimit",1,0,int.MaxValue,path), startNpc, ParseItems(root.Element("items"),path), ParseConditions(root.Element("eligibility"),path), onAccept, onDecline, steps, ParseRewards(root.Element("rewards"),path), onAbandon, state, path, root.Element("spells") is XElement spells ? SpellDirectorXmlLoader.ParseContainer(spells, path) : SpellDirectorDefinitionExtensions.Empty);
     }
 
     private static DirectorVisibility ParseVisibility(XElement root, string path)

@@ -2857,6 +2857,14 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("classes", "volley_roof_check", "Enables roof obstruction checks for Volley", false)]
 		public static bool VOLLEY_ROOF_CHECK;
 
+		/// <summary>
+		/// [BT] Master switch for the hybrid (spell-cast-bar) archery abilities: Standard Shot, Critical Shot,
+		/// Long Shot, Volley, Rapid Fire. Disabling this leaves the normal ranged-attack button and the
+		/// classic ability versions (Critical Shot toggle, Longshot/Volley RAs, Rapid Fire) untouched.
+		/// </summary>
+		[ServerProperty("classes", "enable_hybrid_archery", "Should the hybrid (spell based) archery abilities (Standard Shot, Critical Shot, Long Shot, Volley, Rapid Fire) be usable?", false)]
+		public static bool ENABLE_HYBRID_ARCHERY;
+
 		[ServerProperty("classes", "ground_target_snap_max_distance", "Max snap distance for ground-targets onto a walkable surface. Failed checks invalidate the ground target. (0 = disabled)", 16f)]
 		public static float GROUND_TARGET_SNAP_MAX_DISTANCE;
 

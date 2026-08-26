@@ -44,6 +44,7 @@ namespace DOL.GS.Commands
 	     "'/mob stealth' makes the mob stealthed (invisible).",
 	     "'/mob torch' turns this mobs torch on and off.",
 	     "'/mob statue' toggles statue effect.",
+	     "'/mob invis' toggles the mob's INVISIBLETOPLAYERS flag.",
 	     "'/mob fly [height]' makes this mob able to fly by changing the Z coordinate; moves mob up by height.",
 	     "'/mob swimming' toggles mob's swimming flag (helpful for flying mobs).",
 	     "'/mob noname' still possible to target this mob, but removes the name from above mob.",
@@ -182,6 +183,7 @@ namespace DOL.GS.Commands
 						case "stealth": stealth(client, targetMob, args); break;
 						case "torch": torch(client, targetMob, args); break;
 						case "statue": statue(client, targetMob, args); break;
+						case "invis": invis(client, targetMob, args); break;
 						case "fly": fly(client, targetMob, args); break;
 						case "swimming": swimming(client, targetMob, args); break;
 						case "noname": noname(client, targetMob, args); break;
@@ -1195,6 +1197,13 @@ namespace DOL.GS.Commands
 			targetMob.Flags ^= GameNPC.eFlags.TORCH;
 			targetMob.SaveIntoDatabase();
 			client.Out.SendMessage("Mob TORCH flag is set to " + ((targetMob.Flags & GameNPC.eFlags.TORCH) != 0), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void invis(GameClient client, GameNPC targetMob, string[] args)
+		{
+			targetMob.Flags ^= GameNPC.eFlags.INVISIBLETOPLAYERS;
+			targetMob.SaveIntoDatabase();
+			client.Out.SendMessage("Mob INVISIBLETOPLAYERS flag is set to " + ((targetMob.Flags & GameNPC.eFlags.INVISIBLETOPLAYERS) != 0), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
 		private void statue(GameClient client, GameNPC targetMob, string[] args)

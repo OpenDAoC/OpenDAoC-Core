@@ -72,6 +72,9 @@ namespace DOL.Database
         [DataElement(AllowDbNull = true)]
         public string DiscordThreadID { get; set; }
 
+        [DataElement(AllowDbNull = true)]
+        public string ForumPostUrl { get; set; }
+
         [DataElement(AllowDbNull = false)]
         public int Votes { get; set; } = 0;
 

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live"
+     id="healing-attendant"
+     version="1"
+     name="Healing Attendant"
+     model="40"
+     level="50"
+     size="50"
+     realm="0"
+     speed="200">
+  <behaviors>
+    <passive />
+  </behaviors>
+
+  <spells>
+    <spell key="ehealing-attendant-heal"
+           name="The Attendant's Grace"
+           type="Heal"
+           target="REALM"
+           value="250"
+           power="0"
+           castTime="3"
+           clientEffect="1340"
+           isDynamic="true">
+      <description>Restores health to a player who speaks with the Healing Attendant.</description>
+    </spell>
+  </spells>
+
+  <on-interact>
+    <actions>
+      <cast spell="ehealing-attendant-heal" target="event-player" />
+      <say-to-player target="event-player">May this blessing mend your wounds.</say-to-player>
+    </actions>
+  </on-interact>
+</npc>

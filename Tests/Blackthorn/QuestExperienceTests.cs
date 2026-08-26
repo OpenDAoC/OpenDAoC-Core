@@ -39,16 +39,16 @@ namespace DOL.GS
         }
 
         [Test]
-        public void OldFrontiersBolsteredQuestRewardKeepsHalfBubbleCapThroughLevelThirty()
+        public void OldFrontiersBolsteredQuestRewardUsesThreeBubbleCapThroughLevelThirty()
         {
             int realLevel = 30;
             long level50SizedReward = GetExperienceSpan(GamePlayer.MAX_LEVEL);
-            long realLevelHalfBubble = GetExperienceSpan(realLevel) / 2;
+            long realLevelThreeBubbles = (long)(GetExperienceSpan(realLevel) * 0.30);
 
             var quest = CreateQuest(level50SizedReward, creator: "Generator");
             var bolsteredPlayer = new QuestExperienceTestPlayer(realLevel: (byte)realLevel, bolsterType: EBolsterType.OldFrontiers, levelToUse: 50);
 
-            ClassicAssert.AreEqual(realLevelHalfBubble, quest.EffectiveRewardXP(bolsteredPlayer));
+            ClassicAssert.AreEqual(realLevelThreeBubbles, quest.EffectiveRewardXP(bolsteredPlayer));
         }
 
         [Test]
@@ -82,14 +82,14 @@ namespace DOL.GS
             long legacyReward = 1;
             double generatedMultiplier = 1000.5;
             long recommendedLevelReward = (long)(generatedMultiplier * GameLiving.XPForLiving[recommendedLevel]);
-            long playerLevelCap = (long)(GameLiving.XPForLiving[realLevel] * 1.25 * generatedMultiplier);
+            long playerLevelThreeBubbles = (long)(GetExperienceSpan(realLevel) * 0.30);
 
             var quest = CreateQuest(legacyReward, creator: "ZoneTaskGen", rewardForLevelXp: generatedMultiplier, recommendedLevel: (byte)recommendedLevel);
             var normalPlayer = new QuestExperienceTestPlayer(realLevel: (byte)realLevel, bolsterType: EBolsterType.None, levelToUse: (byte)realLevel);
 
             ClassicAssert.AreEqual(recommendedLevelReward, quest.RewardXP);
             ClassicAssert.AreEqual(recommendedLevelReward, quest.EffectiveRewardXPForLevel(realLevel, capRewardToPlayerLevel: false));
-            ClassicAssert.AreEqual(playerLevelCap, quest.EffectiveRewardXP(normalPlayer));
+            ClassicAssert.AreEqual(playerLevelThreeBubbles, quest.EffectiveRewardXP(normalPlayer));
         }
 
         [Test]

@@ -1,4 +1,4 @@
-using Blackthorn.GS;
+﻿using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -659,7 +659,7 @@ namespace DOL.GS
                 }
                 playerMarker.x = X - (CurrentZone.XOffset);
                 playerMarker.y = Y - (CurrentZone.YOffset);
-                playerMarker.z = Y - Z;
+                playerMarker.z = Z;
                 playerMarker.heading = Heading;
                 playerMarker.zoneId = CurrentZone.ID;
                 markers.Add(playerMarker);

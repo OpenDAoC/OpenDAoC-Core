@@ -1,6 +1,7 @@
 using System;
 using Blackthorn.GS.NpcDirector;
 using Blackthorn.GS.QuestDirector;
+using Blackthorn.GS.SpellDirector;
 using DOL.Events;
 using DOL.Logging;
 
@@ -16,6 +17,13 @@ public static class DirectorStartupService
     {
         string npcDirectory = System.IO.Path.Combine(AppContext.BaseDirectory, "npc-director");
         string questDirectory = System.IO.Path.Combine(AppContext.BaseDirectory, "quest-director");
+        string spellDirectory = System.IO.Path.Combine(AppContext.BaseDirectory, "spell-director");
+
+        if (!SpellDirectorRegistry.Initialize(spellDirectory))
+        {
+            Log.Error($"Spell Director startup load failed from '{spellDirectory}'. NPC and Quest Directors were not loaded because they may reference authored spells.");
+            return;
+        }
 
         if (!NpcDirectorRegistry.Initialize(npcDirectory))
         {

@@ -83,6 +83,8 @@
         <NpcDirectorFiles Include="blackthorn\director\npc\**\*.npc.xml" />
         <QuestDirectorFiles Include="..\quest-director\**\*.quest.xml" />
         <QuestDirectorFiles Include="blackthorn\director\quest\**\*.quest.xml" />
+        <SpellDirectorFiles Include="..\spell-director\**\*.spell.xml" />
+        <SpellDirectorFiles Include="blackthorn\director\spell\**\*.spell.xml" />
         <Content Include="API\docs\index.css" />
         <Content Include="API\docs\index.html" />
         <Content Include="API\docs\oauth2-redirect.html" />
@@ -114,6 +116,7 @@
         <Copy SourceFiles="@(DirectorFiles)" DestinationFiles="@(DirectorFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\director\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
         <Copy SourceFiles="@(NpcDirectorFiles)" DestinationFiles="@(NpcDirectorFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\npc-director\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
         <Copy SourceFiles="@(QuestDirectorFiles)" DestinationFiles="@(QuestDirectorFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\quest-director\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(SpellDirectorFiles)" DestinationFiles="@(SpellDirectorFiles->'$(MSBuildProjectDirectory)\..\$(Configuration)\spell-director\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
     </Target>
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>
