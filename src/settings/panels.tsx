@@ -1166,54 +1166,46 @@ function BackupsPanel() {
   );
 }
 
-// -- INI panel snapshots -----------------------------------------------------
+// -- INI panels --------------------------------------------------------------
 
-interface PanelSnapshotEntry {
-  name: string;
-  displayName: string;
-  sourceCharacter: string;
-  createdAtMs: number;
-  sizeBytes: number;
+interface NewCharacterPanelDefaultStatus {
+  width: number;
+  height: number;
+  customized: boolean;
+  canRestore: boolean;
 }
 
 function IniSettingsPanel() {
   const { playerInfo } = usePlayerInfo();
   const characterName =
     playerInfo?.isValid && playerInfo.name ? playerInfo.name.trim() : "";
-  const [snapshots, setSnapshots] = useState<PanelSnapshotEntry[]>([]);
   const [status, setStatus] = useState("");
   const [isError, setIsError] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [renaming, setRenaming] = useState<{
-    snapshotName: string;
-    value: string;
-  } | null>(null);
-
-  const refresh = useCallback(async () => {
-    console.info("[INI panels] listing saved panel snapshots");
+  const [defaultStatus, setDefaultStatus] =
+    useState<NewCharacterPanelDefaultStatus | null>(null);
+  const refreshDefault = useCallback(async () => {
+    if (!characterName) {
+      setDefaultStatus(null);
+      return;
+    }
     try {
-      const entries = await invoke<PanelSnapshotEntry[]>(
-        "list_panel_snapshots",
+      setDefaultStatus(
+        await invoke<NewCharacterPanelDefaultStatus>(
+          "get_new_character_panel_default_status",
+        ),
       );
-      console.info("[INI panels] loaded saved panel snapshots", {
-        count: entries.length,
-        snapshots: entries.map((entry) => ({
-          name: entry.name,
-          sourceCharacter: entry.sourceCharacter,
-          sizeBytes: entry.sizeBytes,
-        })),
-      });
-      setSnapshots(entries);
     } catch (error) {
-      console.error("[INI panels] failed to list panel snapshots", error);
+      console.error("[INI panels] failed to read new-character default", error);
+      setDefaultStatus(null);
       setIsError(true);
       setStatus(String(error));
     }
-  }, []);
+  }, [characterName]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    void refreshDefault();
+  }, [refreshDefault]);
 
   const snapshot = async () => {
     if (!characterName) return;
@@ -1225,7 +1217,6 @@ function IniSettingsPanel() {
       await invoke("snapshot_character_panels", { characterName });
       console.info("[INI panels] snapshot completed", { characterName });
       setStatus(`Saved ${characterName}'s current panel layout.`);
-      await refresh();
     } catch (error) {
       console.error("[INI panels] snapshot failed", { characterName, error });
       setIsError(true);
@@ -1235,39 +1226,31 @@ function IniSettingsPanel() {
     }
   };
 
-  const apply = async (entry: PanelSnapshotEntry) => {
-    if (!characterName) return;
-    console.info("[INI panels] load requested", {
-      characterName,
-      snapshotName: entry.name,
-      sourceCharacter: entry.sourceCharacter,
-      runtime: isCefInGame ? "cef" : "electron",
-    });
+  const saveAsDefault = async () => {
+    if (!characterName || !defaultStatus) return;
+    if (defaultStatus.customized) {
+      const message = `Replace the customized new-character panel default for ${defaultStatus.width}×${defaultStatus.height} with ${characterName}'s current layout?`;
+      const ok = isCefInGame
+        ? window.confirm(message)
+        : await confirm(message, {
+            title: "Replace new-character default?",
+            kind: "warning",
+          });
+      if (!ok) return;
+    }
     setBusy(true);
     setIsError(false);
     setStatus("");
     try {
-      console.info("[INI panels] applying panel snapshot", {
-        characterName,
-        snapshotName: entry.name,
-      });
-      await invoke("apply_panel_snapshot", {
-        characterName,
-        snapshotName: entry.name,
-      });
-      console.info("[INI panels] panel snapshot applied and reloaded", {
-        characterName,
-        snapshotName: entry.name,
-      });
+      const next = await invoke<NewCharacterPanelDefaultStatus>(
+        "save_new_character_panel_default",
+        { characterName },
+      );
+      setDefaultStatus(next);
       setStatus(
-        `Applied ${entry.sourceCharacter}'s panels to ${characterName}.`,
+        `Saved ${characterName}'s panels as the new-character default for ${next.width}×${next.height}.`,
       );
     } catch (error) {
-      console.error("[INI panels] panel snapshot apply failed", {
-        characterName,
-        snapshotName: entry.name,
-        error,
-      });
       setIsError(true);
       setStatus(String(error));
     } finally {
@@ -1275,44 +1258,28 @@ function IniSettingsPanel() {
     }
   };
 
-  const saveRename = async () => {
-    if (!renaming) return;
+  const restoreDefault = async () => {
+    if (!defaultStatus) return;
+    const message = `Restore the original game panel default for ${defaultStatus.width}×${defaultStatus.height}?`;
+    const ok = isCefInGame
+      ? window.confirm(message)
+      : await confirm(message, {
+          title: "Restore game default?",
+          kind: "warning",
+        });
+    if (!ok) return;
     setBusy(true);
     setIsError(false);
     setStatus("");
     try {
-      console.info("[INI panels] renaming panel snapshot", renaming);
-      await invoke("rename_panel_snapshot", {
-        snapshotName: renaming.snapshotName,
-        displayName: renaming.value,
-      });
-      setRenaming(null);
-      setStatus("Renamed saved panels.");
-      await refresh();
+      const next = await invoke<NewCharacterPanelDefaultStatus>(
+        "restore_new_character_panel_default",
+      );
+      setDefaultStatus(next);
+      setStatus(
+        `Restored the game panel default for ${next.width}×${next.height}.`,
+      );
     } catch (error) {
-      console.error("[INI panels] panel snapshot rename failed", error);
-      setIsError(true);
-      setStatus(String(error));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const remove = async (entry: PanelSnapshotEntry) => {
-    setBusy(true);
-    setIsError(false);
-    setStatus("");
-    try {
-      console.info("[INI panels] deleting panel snapshot", {
-        snapshotName: entry.name,
-        displayName: entry.displayName,
-      });
-      await invoke("delete_panel_snapshot", { snapshotName: entry.name });
-      if (renaming?.snapshotName === entry.name) setRenaming(null);
-      setStatus(`Deleted ${entry.displayName}.`);
-      await refresh();
-    } catch (error) {
-      console.error("[INI panels] panel snapshot delete failed", error);
       setIsError(true);
       setStatus(String(error));
     } finally {
@@ -1345,74 +1312,43 @@ function IniSettingsPanel() {
         </SettingsText>
       )}
 
-      <SettingsSectionLabel>Saved panels</SettingsSectionLabel>
-      {snapshots.length === 0 ? (
-        <SettingsEmptyState>No panel snapshots saved yet.</SettingsEmptyState>
+      <SettingsSectionLabel>New character defaults</SettingsSectionLabel>
+      {characterName && defaultStatus ? (
+        <SettingsText>
+          Current game resolution:{" "}
+          <strong>
+            {defaultStatus.width}×{defaultStatus.height}
+          </strong>{" "}
+          · {defaultStatus.customized ? "Customized" : "Game default"}. Existing
+          characters are not changed.
+        </SettingsText>
       ) : (
-        snapshots.map((entry) => (
-          <SettingRow
-            key={entry.name}
-            title={entry.displayName}
-            description={`From ${entry.sourceCharacter} · ${new Date(entry.createdAtMs).toLocaleString()}`}
-            control={
-              renaming?.snapshotName === entry.name ? (
-                <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                  <input
-                    aria-label="Saved panels name"
-                    maxLength={64}
-                    value={renaming.value}
-                    onChange={(event) =>
-                      setRenaming({
-                        snapshotName: entry.name,
-                        value: event.currentTarget.value,
-                      })
-                    }
-                    style={{ minWidth: 0, width: 130 }}
-                  />
-                  <SettingsButton
-                    disabled={busy || !renaming.value.trim()}
-                    onClick={() => void saveRename()}
-                  >
-                    Save
-                  </SettingsButton>
-                  <SettingsButton
-                    disabled={busy}
-                    onClick={() => setRenaming(null)}
-                  >
-                    Cancel
-                  </SettingsButton>
-                </div>
-              ) : (
-                <div style={{ display: "flex", gap: 6 }}>
-                  <SettingsButton
-                    disabled={busy || !characterName}
-                    onClick={() => void apply(entry)}
-                  >
-                    Load
-                  </SettingsButton>
-                  <SettingsButton
-                    disabled={busy}
-                    onClick={() =>
-                      setRenaming({
-                        snapshotName: entry.name,
-                        value: entry.displayName,
-                      })
-                    }
-                  >
-                    Rename
-                  </SettingsButton>
-                  <SettingsButton
-                    disabled={busy}
-                    onClick={() => void remove(entry)}
-                  >
-                    Delete
-                  </SettingsButton>
-                </div>
-              )
-            }
-          />
-        ))
+        <SettingsEmptyState>
+          Log into a character so the game can report its current resolution.
+        </SettingsEmptyState>
       )}
+      {defaultStatus?.customized && !defaultStatus.canRestore && (
+        <SettingsText tone="danger">
+          The original default backup is missing or invalid, so this resolution
+          cannot be restored automatically.
+        </SettingsText>
+      )}
+      <div style={{ display: "flex", gap: 6 }}>
+        <SettingsButton
+          disabled={busy || !characterName || !defaultStatus}
+          onClick={() => void saveAsDefault()}
+        >
+          Save current panels as default
+        </SettingsButton>
+        <SettingsButton
+          disabled={
+            busy || !defaultStatus?.canRestore || !defaultStatus.customized
+          }
+          onClick={() => void restoreDefault()}
+        >
+          Restore game default
+        </SettingsButton>
+      </div>
     </>
   );
 }

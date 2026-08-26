@@ -1,4 +1,5 @@
 import {
+  copyFile,
   mkdir,
   readFile,
   readdir,
@@ -7,6 +8,7 @@ import {
   stat,
   writeFile,
 } from "node:fs/promises";
+import { constants as fsConstants } from "node:fs";
 import path from "node:path";
 
 export interface PanelSnapshotEntry {
@@ -21,6 +23,15 @@ const SNAPSHOT_SUFFIX = ".panels.ini";
 const SNAPSHOT_METADATA_SUFFIX = ".meta.json";
 const SNAPSHOT_NAME =
   /^(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.\d{3})_(.+)\.panels\.ini$/u;
+const DEFAULT_INI_NAME = "default.ini";
+const DEFAULT_INI_BACKUP_NAME = "default.ini.bt-launcher.bak";
+
+export interface NewCharacterPanelDefaultStatus {
+  width: number;
+  height: number;
+  customized: boolean;
+  canRestore: boolean;
+}
 
 export function resolvePanelSnapshotDirectory(configFile: string): string {
   return path.join(path.dirname(configFile), "ini-panel-snapshots");
@@ -49,6 +60,191 @@ export function replacePanelsSection(text: string, panels: string): string {
     replacement +
     text.slice(match.index + match[0].length)
   );
+}
+
+function safeViewportDimension(value: number): number {
+  if (!Number.isInteger(value) || value <= 0 || value > 0xffff)
+    throw new Error("The game viewport dimensions are invalid.");
+  return value;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+}
+
+function sectionPattern(sectionName: string): RegExp {
+  return new RegExp(
+    `(?:^|\\r?\\n)(\\[${escapeRegExp(sectionName)}\\][\\s\\S]*?)(?=\\r?\\n\\[[^\\r\\n]+\\]|$)`,
+    "iu",
+  );
+}
+
+function extractNamedSection(text: string, sectionName: string): string | null {
+  return (
+    sectionPattern(sectionName)
+      .exec(text)?.[1]
+      ?.replace(/\r?\n$/u, "") ?? null
+  );
+}
+
+function replaceOrAppendNamedSection(
+  text: string,
+  sectionName: string,
+  section: string,
+): string {
+  const newline = text.includes("\r\n") ? "\r\n" : "\n";
+  const normalized = section.replace(/\r?\n/gu, newline).replace(/\r?\n$/u, "");
+  const match = sectionPattern(sectionName).exec(text);
+  if (match) {
+    const prefix = match[0].startsWith("\r\n")
+      ? "\r\n"
+      : match[0].startsWith("\n")
+        ? "\n"
+        : "";
+    return `${text.slice(0, match.index)}${prefix}${normalized}${text.slice(match.index + match[0].length)}`;
+  }
+  const separator =
+    text.length === 0
+      ? ""
+      : text.endsWith(newline)
+        ? newline
+        : `${newline}${newline}`;
+  return `${text}${separator}${normalized}${newline}`;
+}
+
+function removeNamedSection(text: string, sectionName: string): string {
+  const match = sectionPattern(sectionName).exec(text);
+  return match
+    ? text.slice(0, match.index) + text.slice(match.index + match[0].length)
+    : text;
+}
+
+function defaultSectionName(width: number, height: number): string {
+  return `Panels-${safeViewportDimension(width)}x${safeViewportDimension(height)}`;
+}
+
+function validateDefaultIniBackup(text: string): void {
+  if (!/(?:^|\r?\n)\[Panels(?:-[^\]\r\n]+)?\](?:\r?\n|$)/iu.test(text))
+    throw new Error("The new-character panel backup is malformed.");
+}
+
+async function atomicWrite(file: string, contents: string): Promise<void> {
+  const temporary = path.join(
+    path.dirname(file),
+    `.${path.basename(file)}.${process.pid}.${Date.now()}.tmp`,
+  );
+  try {
+    await writeFile(temporary, contents, { encoding: "utf8", flag: "wx" });
+    await rename(temporary, file);
+  } catch (error) {
+    await rm(temporary, { force: true }).catch(() => undefined);
+    throw error;
+  }
+}
+
+export async function getNewCharacterPanelDefaultStatus(options: {
+  gameDirectory: string;
+  width: number;
+  height: number;
+}): Promise<NewCharacterPanelDefaultStatus> {
+  const sectionName = defaultSectionName(options.width, options.height);
+  const current = await readFile(
+    path.join(options.gameDirectory, DEFAULT_INI_NAME),
+    "utf8",
+  );
+  let backup: string;
+  try {
+    backup = await readFile(
+      path.join(options.gameDirectory, DEFAULT_INI_BACKUP_NAME),
+      "utf8",
+    );
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return {
+        width: options.width,
+        height: options.height,
+        customized: false,
+        canRestore: false,
+      };
+    }
+    throw error;
+  }
+  try {
+    validateDefaultIniBackup(backup);
+  } catch {
+    return {
+      width: options.width,
+      height: options.height,
+      customized: true,
+      canRestore: false,
+    };
+  }
+  return {
+    width: options.width,
+    height: options.height,
+    customized:
+      extractNamedSection(current, sectionName) !==
+      extractNamedSection(backup, sectionName),
+    canRestore: true,
+  };
+}
+
+export async function saveNewCharacterPanelDefault(options: {
+  gameDirectory: string;
+  iniDirectory: string;
+  characterName: string;
+  width: number;
+  height: number;
+}): Promise<NewCharacterPanelDefaultStatus> {
+  const characterName = safeCharacterName(options.characterName);
+  const sectionName = defaultSectionName(options.width, options.height);
+  const defaultIni = path.join(options.gameDirectory, DEFAULT_INI_NAME);
+  const backupIni = path.join(options.gameDirectory, DEFAULT_INI_BACKUP_NAME);
+  const [current, characterIni] = await Promise.all([
+    readFile(defaultIni, "utf8"),
+    readFile(path.join(options.iniDirectory, `${characterName}-5.ini`), "utf8"),
+  ]);
+  try {
+    await copyFile(defaultIni, backupIni, fsConstants.COPYFILE_EXCL);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+  }
+  const panels = extractPanelsSection(characterIni).replace(
+    /^\[Panels\]/iu,
+    `[${sectionName}]`,
+  );
+  await atomicWrite(
+    defaultIni,
+    replaceOrAppendNamedSection(current, sectionName, panels),
+  );
+  return getNewCharacterPanelDefaultStatus(options);
+}
+
+export async function restoreNewCharacterPanelDefault(options: {
+  gameDirectory: string;
+  width: number;
+  height: number;
+}): Promise<NewCharacterPanelDefaultStatus> {
+  const sectionName = defaultSectionName(options.width, options.height);
+  const defaultIni = path.join(options.gameDirectory, DEFAULT_INI_NAME);
+  const backup = await readFile(
+    path.join(options.gameDirectory, DEFAULT_INI_BACKUP_NAME),
+    "utf8",
+  ).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT")
+      throw new Error("The original new-character panel backup is missing.");
+    throw error;
+  });
+  validateDefaultIniBackup(backup);
+  const current = await readFile(defaultIni, "utf8");
+  const originalSection = extractNamedSection(backup, sectionName);
+  await atomicWrite(
+    defaultIni,
+    originalSection === null
+      ? removeNamedSection(current, sectionName)
+      : replaceOrAppendNamedSection(current, sectionName, originalSection),
+  );
+  return getNewCharacterPanelDefaultStatus(options);
 }
 
 function safeCharacterName(characterName: string): string {
@@ -126,11 +322,7 @@ export async function listPanelSnapshots(
         if (!match || !metadata?.isFile()) return undefined;
         return {
           name,
-          displayName: await readDisplayName(
-            snapshotDirectory,
-            name,
-            match[2],
-          ),
+          displayName: await readDisplayName(snapshotDirectory, name, match[2]),
           sourceCharacter: match[2],
           createdAtMs: metadata.mtimeMs,
           sizeBytes: metadata.size,

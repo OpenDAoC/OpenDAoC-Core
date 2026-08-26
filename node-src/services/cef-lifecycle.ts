@@ -20,6 +20,7 @@ import {
   buildCefHostCommand,
   buildCefNameplateCommand,
   buildCefProfileIniCommand,
+  buildCefViewportCommand,
   buildCefBridgeHeartbeatCommand,
   createCefSessionPaths,
   BTUI_CEF_PROTOCOL_VERSION,
@@ -1019,6 +1020,29 @@ export class CefLifecycle {
       operation,
       characterName,
     });
+  }
+
+  async getGameViewport(): Promise<{ width: number; height: number }> {
+    if (!this.runtime || !this.session)
+      throw new Error("CEF lifecycle has not been started.");
+    const result = await this.run(
+      buildCefViewportCommand({
+        runtime: this.runtime,
+        target: this.target(),
+        session: this.session,
+      }),
+    );
+    if (result.exitCode !== 0)
+      throw new Error(
+        result.stderr ||
+          `Reading the game viewport failed (${result.exitCode}).`,
+      );
+    const match = /^(\d+)\s+(\d+)$/u.exec(result.stdout.trim());
+    const width = Number(match?.[1]);
+    const height = Number(match?.[2]);
+    if (!match || width <= 0 || height <= 0)
+      throw new Error("The BTUI bridge returned an invalid game viewport.");
+    return { width, height };
   }
 
   async status(): Promise<CefLifecycleStatus> {

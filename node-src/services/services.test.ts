@@ -15,6 +15,7 @@ import {
   buildCefHostCommand,
   buildCefNameplateCommand,
   buildCefProfileIniCommand,
+  buildCefViewportCommand,
   BTUI_CEF_PROTOCOL_VERSION,
   BTUI_CEF_REGISTRY_VERSION,
   cefCacheRoot,
@@ -650,6 +651,14 @@ test("CEF runtime selection uses isolated ephemeral session paths", () => {
     }).args,
     [session.nativeRegistry, "@profile", "reload", "Hero"],
   );
+  assert.deepEqual(
+    buildCefViewportCommand({
+      runtime: "/data/runtime",
+      target: "linux-x64",
+      session,
+    }).args,
+    [session.nativeRegistry, "@viewport", "get"],
+  );
   assert.throws(
     () =>
       buildCefNameplateCommand({
@@ -911,6 +920,68 @@ test("panel snapshots recover the PID of an already-running DAoC client", async 
   assert.equal(context.state.daocPid, 77);
   assert.equal(snapshot.sourceCharacter, "Hero");
   assert.deepEqual(profileRequests, ["save:Hero"]);
+});
+
+test("new-character panel defaults use the live viewport and saved character profile", async () => {
+  const directory = await mkdtemp(
+    path.join(os.tmpdir(), "bt-panel-default-context-"),
+  );
+  const appData = path.join(directory, "appdata");
+  const gameDirectory = path.join(directory, "game");
+  const iniDirectory = path.join(
+    appData,
+    "Electronic Arts",
+    "Dark Age of Camelot",
+    "Blackthorn",
+  );
+  await mkdir(gameDirectory, { recursive: true });
+  await mkdir(iniDirectory, { recursive: true });
+  await writeFile(
+    path.join(gameDirectory, "default.ini"),
+    "[Panels-1920x1080]\nVersion=1\nStats=old\n[Quickbar]\nValue=1\n",
+  );
+  await writeFile(
+    path.join(iniDirectory, "Hero-5.ini"),
+    "[Panels]\nVersion=1\nStats=new\n[Quickbar]\nValue=2\n",
+  );
+  const context = await createLauncherServiceContext({
+    executableDirectory: directory,
+    platform: "win32",
+    environment: { APPDATA: appData },
+    processes: {
+      list: async () => [{ pid: 77, name: "game1127.dll" }],
+      commandExists: async () => false,
+      run: async () => ({ stdout: "", stderr: "", exitCode: 0 }),
+      spawn: () => {
+        throw new Error("not used");
+      },
+    },
+  });
+  await context.config.save({
+    ...defaultLauncherConfig,
+    gamePath: gameDirectory,
+  });
+  const calls: string[] = [];
+  const handlers = createLauncherServiceHandlers(context, {
+    cefLifecycle: {
+      async requestProfileIni(operation: string, characterName: string) {
+        calls.push(`${operation}:${characterName}`);
+      },
+      async getGameViewport() {
+        return { width: 1920, height: 1080 };
+      },
+    } as never,
+  });
+
+  const saved = await handlers.saveNewCharacterPanelDefault("Hero");
+  assert.equal(saved.customized, true);
+  assert.deepEqual(calls, ["save:Hero"]);
+  assert.match(
+    await readFile(path.join(gameDirectory, "default.ini"), "utf8"),
+    /\[Panels-1920x1080\]\nVersion=1\nStats=new/u,
+  );
+  const restored = await handlers.restoreNewCharacterPanelDefault();
+  assert.equal(restored.customized, false);
 });
 
 test("CEF fixed surfaces match their pages' dimensions", async () => {

@@ -457,6 +457,22 @@ export function buildCefBridgeHeartbeatCommand(options: {
   };
 }
 
+export function buildCefViewportCommand(options: {
+  runtime: string;
+  target: CefRuntimeTarget;
+  session: CefSessionPaths;
+}): CommandSpec {
+  return {
+    command: runtimeExecutable(
+      options.runtime,
+      options.target,
+      "btui_window_control",
+    ),
+    args: [options.session.nativeRegistry, "@viewport", "get"],
+    cwd: options.runtime,
+  };
+}
+
 export function buildCefNameplateCommand(options: {
   runtime: string;
   target: CefRuntimeTarget;

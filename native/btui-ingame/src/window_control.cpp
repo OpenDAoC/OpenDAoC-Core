@@ -19,6 +19,7 @@ int main(int argc, char* argv[])
                   << "       btui_window_control <registry> @create <key> <url> <width> <height> <x> <y> <surface> <native-surface>\n"
                   << "       btui_window_control <registry> @auth refresh\n"
                   << "       btui_window_control <registry> @windows hide_all\n"
+                  << "       btui_window_control <registry> @viewport get\n"
                   << "       btui_window_control <registry> @nameplates <1200-4000>\n"
                   << "       btui_window_control <registry> @profile <save|reload> <character>\n";
         return 2;
@@ -102,6 +103,22 @@ int main(int argc, char* argv[])
         if (action != "heartbeat") return 6;
         std::cout << registry.BridgeHeartbeat() << '\n';
         return 0;
+    }
+    if (key == "@viewport")
+    {
+        if (action != "get") return 6;
+        for (const btui::WindowDescriptor& descriptor : registry.ListWindows())
+        {
+            btui::SharedSurface surface = btui::SharedSurface::Open(
+                descriptor.native_surface_path, &error);
+            if (!surface.IsOpen()) continue;
+            const btui::SurfaceState state = surface.GetState();
+            if (state.viewport_width == 0U || state.viewport_height == 0U) continue;
+            std::cout << state.viewport_width << ' ' << state.viewport_height << '\n';
+            return 0;
+        }
+        std::cerr << "The BTUI bridge has not reported the game viewport yet.\n";
+        return 12;
     }
     if (key == "@create")
     {

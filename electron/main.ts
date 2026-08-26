@@ -947,6 +947,17 @@ async function registerServiceCommands(): Promise<void> {
       typeof args.characterName === "string" ? args.characterName : "",
     ),
   );
+  registerCommand("get_new_character_panel_default_status", () =>
+    handlers.getNewCharacterPanelDefaultStatus(),
+  );
+  registerCommand("save_new_character_panel_default", (args) =>
+    handlers.saveNewCharacterPanelDefault(
+      typeof args.characterName === "string" ? args.characterName : "",
+    ),
+  );
+  registerCommand("restore_new_character_panel_default", () =>
+    handlers.restoreNewCharacterPanelDefault(),
+  );
   registerCommand("apply_panel_snapshot", (args) =>
     handlers.applyPanelSnapshot(
       typeof args.characterName === "string" ? args.characterName : "",

@@ -36,10 +36,13 @@ import {
   applyPanelSnapshot,
   deletePanelSnapshot,
   listPanelSnapshots,
+  getNewCharacterPanelDefaultStatus,
   renamePanelSnapshot,
   resolvePanelSnapshotDirectory,
   resolveSpecSwapDirectory,
   snapshotCharacterPanels,
+  restoreNewCharacterPanelDefault,
+  saveNewCharacterPanelDefault,
   buildNameplatePatchPlan,
   shouldApplyNameplateForClientState,
   ZoneBoundsCache,
@@ -428,6 +431,47 @@ export function createLauncherServiceHandlers(
       });
       options.logger?.info("[INI panels] panel snapshot written", entry);
       return entry;
+    },
+    getNewCharacterPanelDefaultStatus: async () => {
+      await activeDaocProcessId();
+      if (!options.cefLifecycle)
+        throw new Error("CEF game bridge is not configured.");
+      const config = await context.config.load();
+      const viewport = await options.cefLifecycle.getGameViewport();
+      return getNewCharacterPanelDefaultStatus({
+        gameDirectory: config.gamePath,
+        ...viewport,
+      });
+    },
+    saveNewCharacterPanelDefault: async (characterName: string) => {
+      await activeDaocProcessId();
+      if (!options.cefLifecycle)
+        throw new Error("CEF game bridge is not configured.");
+      const config = await context.config.load();
+      const iniDirectory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      await options.cefLifecycle.requestProfileIni("save", characterName);
+      const viewport = await options.cefLifecycle.getGameViewport();
+      return saveNewCharacterPanelDefault({
+        gameDirectory: config.gamePath,
+        iniDirectory,
+        characterName,
+        ...viewport,
+      });
+    },
+    restoreNewCharacterPanelDefault: async () => {
+      await activeDaocProcessId();
+      if (!options.cefLifecycle)
+        throw new Error("CEF game bridge is not configured.");
+      const config = await context.config.load();
+      const viewport = await options.cefLifecycle.getGameViewport();
+      return restoreNewCharacterPanelDefault({
+        gameDirectory: config.gamePath,
+        ...viewport,
+      });
     },
     applyPanelSnapshot: async (characterName: string, snapshotName: string) => {
       const pid = await activeDaocProcessId();
