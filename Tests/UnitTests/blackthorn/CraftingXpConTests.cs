@@ -23,4 +23,39 @@ public sealed class CraftingXpConTests
 
         Assert.True(greenLevel < orangeLevel);
     }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void CalculateCraftingExperience_UsesCraftTimeAsFractionOfTypicalLevelTime()
+    {
+        long reward = CraftingMgr.CalculateCraftingExperience(
+            playerLevel: 35,
+            craftingTimeSeconds: 10,
+            levelExperience: 1_000_000);
+
+        Assert.Equal(4_288, reward);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void CalculateCraftingExperience_FullTypicalTimeAwardsFullLevel()
+    {
+        long reward = CraftingMgr.CalculateCraftingExperience(
+            playerLevel: 49,
+            craftingTimeSeconds: 14_011,
+            levelExperience: 1_000_000);
+
+        Assert.Equal(1_000_000, reward);
+    }
+
+    [Theory]
+    [InlineData(0, 10, 1_000_000)]
+    [InlineData(50, 10, 1_000_000)]
+    [InlineData(35, 0, 1_000_000)]
+    [InlineData(35, 10, 0)]
+    [Trait("Category", "Unit")]
+    public void CalculateCraftingExperience_InvalidInputsAwardNothing(int level, int seconds, long levelExperience)
+    {
+        Assert.Equal(0, CraftingMgr.CalculateCraftingExperience(level, seconds, levelExperience));
+    }
 }
