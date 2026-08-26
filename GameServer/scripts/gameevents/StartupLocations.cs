@@ -114,7 +114,7 @@ namespace DOL.GS.GameEvents
         {
             return realm switch
             {
-                (int)eRealm.Albion => new StartLocation(584176, 480125, 2496, 1633, 239),
+                (int)eRealm.Albion => new StartLocation(585273, 479587, 2599, 2507, 239),
                 (int)eRealm.Midgard => new StartLocation(765437, 673168, 5736, 1772, 240),
                 (int)eRealm.Hibernia => new StartLocation(336681, 422545, 5188, 1709, 241),
                 _ => null
