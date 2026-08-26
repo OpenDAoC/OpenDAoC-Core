@@ -37,9 +37,7 @@ namespace DOL.GS.Quests
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const string FinishCommandHintTempKeyPrefix = "QUEST_FINISH_HINT_SENT_";
-        private const int InFieldQuestMaxBubblePercent = 50;
-        private const int HighLevelQuestMaxBubblePercent = 30;
-        private const int HighLevelQuestCapStartLevel = 31;
+        private const int InFieldQuestMaxBubblePercent = 30;
         private const string QuestStepOwnerType = "quest_step";
 
         private sealed class RewardQuestStepTriggerRecord
@@ -1950,20 +1948,19 @@ namespace DOL.GS.Quests
                 return baseRewardXp;
             }
 
-            if (m_rewardForLevelXP > 0)
-            {
-                long playerLevelCap = CalculateRewardForLevelXpCap(playerLevel);
-                return Math.Min(baseRewardXp, playerLevelCap);
-            }
-
             long levelSpanXp = GetExperienceSpanForLevel(playerLevel);
             if (levelSpanXp <= 0)
             {
                 return 0;
             }
 
-            int maxBubblePercent = GetQuestMaxBubblePercent(playerLevel);
-            long inFieldXpCap = (long)(levelSpanXp * (maxBubblePercent / 100.0));
+            long inFieldXpCap = (long)(levelSpanXp * (InFieldQuestMaxBubblePercent / 100.0));
+            if (m_rewardForLevelXP > 0)
+            {
+                long playerLevelCap = CalculateRewardForLevelXpCap(playerLevel);
+                return Math.Min(baseRewardXp, Math.Min(playerLevelCap, inFieldXpCap));
+            }
+
             return Math.Min(baseRewardXp, inFieldXpCap);
         }
 
@@ -2011,13 +2008,6 @@ namespace DOL.GS.Quests
                     ? GameLiving.XPForLiving[level]
                     : 0;
             }
-        }
-
-        private static int GetQuestMaxBubblePercent(int playerLevel)
-        {
-            return playerLevel >= HighLevelQuestCapStartLevel
-                ? HighLevelQuestMaxBubblePercent
-                : InFieldQuestMaxBubblePercent;
         }
 
         private bool ShouldCapRewardXPToPlayerLevel(GamePlayer player)
