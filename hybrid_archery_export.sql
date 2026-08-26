@@ -140,7 +140,10 @@ UPDATE Spell SET `Description` = 'Focus your aim to fire an arrow at your target
 UPDATE Spell SET `Description` = 'Draw and fire an arrow at your target with a faster draw time at the cost of reduced damage.' WHERE `SpellID` = 7468; -- Rapid Shot 1
 UPDATE Spell SET `Description` = 'Draw and fire an arrow at your target with a faster draw time at the cost of reduced damage.' WHERE `SpellID` = 7469; -- Rapid Shot 2
 UPDATE Spell SET `Description` = 'Draw and fire successive arrows at your ground-target, penetrating bladeturns.' WHERE `SpellID` = 7476; -- Volley Shot 1
+UPDATE Spell SET `Description` = 'Fire an arrow at your target.' WHERE `Spell_ID`='7401'; -- Standard Shot 2
+UPDATE Spell SET `Description` = 'Throw a weapon at your target.' WHERE `Spell_ID`='7402'; -- Standard Shot 3
 
+    
 -- Real bow specs: Implementation set so multi-rank hybrid spells (Critical Shot/Rapid Fire) collapse
 -- to show only the highest unlocked rank in the spellbook. Verified safe: no other SpellLine
 -- references these specs; styles/abilities on them are unaffected (separate code path).
