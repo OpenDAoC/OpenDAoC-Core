@@ -1268,7 +1268,9 @@ namespace Blackthorn.GS
 
         private static bool IsTownQuestStarterCandidate(GameNPC npc)
         {
-            if (npc == null || npc.Realm == eRealm.None)
+            if (npc == null
+                || npc.Realm == eRealm.None
+                || string.Equals(npc.PackageID, "i50EventStartUp", StringComparison.Ordinal))
             {
                 return false;
             }
