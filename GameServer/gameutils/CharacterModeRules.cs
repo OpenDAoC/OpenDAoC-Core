@@ -28,6 +28,19 @@ namespace DOL.GS
             return level < 50 && creationDate.Date < I50RewardWarningCreationCutoff;
         }
 
+        public static int GetI50RealmLevel(bool isRaceWinner, bool isTrailblazer)
+        {
+            if (isRaceWinner)
+                return 60;
+
+            return isTrailblazer ? 50 : 40;
+        }
+
+        public static long GetI50RealmPointGrant(long currentRealmPoints, long targetRealmPoints)
+        {
+            return Math.Max(0, targetRealmPoints - currentRealmPoints);
+        }
+
         public static bool HasRaceTo50Mismatch(GamePlayer first, GamePlayer second)
         {
             if (first == null || second == null)

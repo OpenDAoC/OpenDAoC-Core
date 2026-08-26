@@ -19,7 +19,6 @@ namespace Blackthorn.GS
         private static readonly Logger Log = LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         // RealmLevel is zero based within a rank: realm level 40 is realm rank 5, level 0.
-        private const int I50RealmLevel = 40;
         private const int I50CraftingSkill = 1300;
         private static readonly long I50Money = Money.GetMoney(0, 100, 0, 0, 0);
 
@@ -299,7 +298,7 @@ namespace Blackthorn.GS
         private static void PrepareI50Player(GamePlayer player)
         {
             player.Level = 50;
-            GrantRealmRank5(player);
+            GrantI50RealmPoints(player);
             player.RefreshSpecDependantSkills(false);
             player.Health = player.MaxHealth;
             player.Mana = player.MaxMana;
@@ -344,13 +343,20 @@ namespace Blackthorn.GS
             }
         }
 
-        private static void GrantRealmRank5(GamePlayer player)
+        private static void GrantI50RealmPoints(GamePlayer player)
         {
-            if (player.RealmLevel >= I50RealmLevel)
-                return;
+            DbAccountXCustomParam[] customParams = player.Client?.Account?.CustomParams ?? [];
+            bool isRaceWinner = customParams.Any(param =>
+                string.Equals(param?.KeyName, "race_winner", StringComparison.OrdinalIgnoreCase));
+            bool isTrailblazer = customParams.Any(param =>
+                string.Equals(param?.KeyName, "trailblazer", StringComparison.OrdinalIgnoreCase));
 
-            player.RealmPoints = Math.Max(player.RealmPoints, GamePlayer.REALMPOINTS_FOR_LEVEL[I50RealmLevel]);
-            player.RealmLevel = I50RealmLevel;
+            int targetRealmLevel = CharacterModeRules.GetI50RealmLevel(isRaceWinner, isTrailblazer);
+            long targetRealmPoints = GamePlayer.REALMPOINTS_FOR_LEVEL[targetRealmLevel];
+            long realmPointGrant = CharacterModeRules.GetI50RealmPointGrant(player.RealmPoints, targetRealmPoints);
+
+            if (realmPointGrant > 0)
+                player.GainRealmPoints(realmPointGrant, false);
         }
 
         private static void GrantCraftedEquipment(GamePlayer player)
