@@ -36,9 +36,9 @@ namespace DOL.GS
             return isTrailblazer ? 50 : 40;
         }
 
-        public static long GetI50RealmPointGrant(long currentRealmPoints, long targetRealmPoints)
+        public static long GetI50RealmPointReward(bool isRaceWinner, bool isTrailblazer)
         {
-            return Math.Max(0, targetRealmPoints - currentRealmPoints);
+            return GamePlayer.REALMPOINTS_FOR_LEVEL[GetI50RealmLevel(isRaceWinner, isTrailblazer)];
         }
 
         public static bool HasRaceTo50Mismatch(GamePlayer first, GamePlayer second)

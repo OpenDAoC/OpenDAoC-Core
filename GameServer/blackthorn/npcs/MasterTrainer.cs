@@ -351,12 +351,8 @@ namespace Blackthorn.GS
             bool isTrailblazer = customParams.Any(param =>
                 string.Equals(param?.KeyName, "trailblazer", StringComparison.OrdinalIgnoreCase));
 
-            int targetRealmLevel = CharacterModeRules.GetI50RealmLevel(isRaceWinner, isTrailblazer);
-            long targetRealmPoints = GamePlayer.REALMPOINTS_FOR_LEVEL[targetRealmLevel];
-            long realmPointGrant = CharacterModeRules.GetI50RealmPointGrant(player.RealmPoints, targetRealmPoints);
-
-            if (realmPointGrant > 0)
-                player.GainRealmPoints(realmPointGrant, false);
+            long rewardRealmPoints = CharacterModeRules.GetI50RealmPointReward(isRaceWinner, isTrailblazer);
+            player.GainRealmPoints(rewardRealmPoints, false);
         }
 
         private static void GrantCraftedEquipment(GamePlayer player)
