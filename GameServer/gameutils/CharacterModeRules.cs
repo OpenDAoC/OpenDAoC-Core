@@ -7,6 +7,9 @@ namespace DOL.GS
 {
     public static class CharacterModeRules
     {
+        public const string I50RaceWinnerParamKey = "race_winner";
+        public const string I50TrailblazerParamKey = "Trailblazer";
+        public const string I50RewardMockPropertyKey = "mock_i50_reward";
         private static readonly DateTime I50RewardWarningCreationCutoff = new(2026, 8, 25);
         private const int RaceTo50MaximumHelperLevelDifference = 10;
         private const int RaceTo50RestrictedPickupLevel = 20;

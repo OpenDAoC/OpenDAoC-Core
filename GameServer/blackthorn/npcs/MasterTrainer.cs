@@ -345,11 +345,22 @@ namespace Blackthorn.GS
 
         private static void GrantI50RealmPoints(GamePlayer player)
         {
-            DbAccountXCustomParam[] customParams = player.Client?.Account?.CustomParams ?? [];
-            bool isRaceWinner = customParams.Any(param =>
-                string.Equals(param?.KeyName, "race_winner", StringComparison.OrdinalIgnoreCase));
-            bool isTrailblazer = customParams.Any(param =>
-                string.Equals(param?.KeyName, "trailblazer", StringComparison.OrdinalIgnoreCase));
+            string mockMode = player.TempProperties.GetProperty<string>(CharacterModeRules.I50RewardMockPropertyKey, null);
+            bool isRaceWinner;
+            bool isTrailblazer;
+            if (mockMode != null)
+            {
+                isRaceWinner = mockMode.Equals("racewinner", StringComparison.OrdinalIgnoreCase);
+                isTrailblazer = mockMode.Equals("trailblazer", StringComparison.OrdinalIgnoreCase);
+            }
+            else
+            {
+                DbAccountXCustomParam[] customParams = player.Client?.Account?.CustomParams ?? [];
+                isRaceWinner = customParams.Any(param =>
+                    string.Equals(param?.KeyName, CharacterModeRules.I50RaceWinnerParamKey, StringComparison.OrdinalIgnoreCase));
+                isTrailblazer = customParams.Any(param =>
+                    string.Equals(param?.KeyName, CharacterModeRules.I50TrailblazerParamKey, StringComparison.OrdinalIgnoreCase));
+            }
 
             long rewardRealmPoints = CharacterModeRules.GetI50RealmPointReward(isRaceWinner, isTrailblazer);
             player.GainRealmPoints(rewardRealmPoints, false);
