@@ -1,4 +1,5 @@
 ﻿using Blackthorn.GS;
+using Blackthorn.GS.Experience;
 using Blackthorn.GS.Tasks;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -2419,7 +2420,7 @@ namespace DOL.GS
                         }
 
 
-                        long experienceValue = arguments.ExpTotal * expMult;
+                        long experienceValue = Math.Max(0, arguments.ExpTotal - arguments.ExpXpChargeBonus) * expMult;
                         if (Level < 5)
                         {
                             experienceValue /= 2;
@@ -2447,10 +2448,19 @@ namespace DOL.GS
 
             ExperienceSourceBreakdown breakdown = ExperienceSourceBreakdown.FromJson(settings.ExperienceSourceDataThisLevel);
             string sourceName = GetExperienceSourceName(xpSource);
+            (long experienceWithoutXpCharge, long appliedXpChargeBonus) = XpChargeExperienceSource.Split(
+                expTotal,
+                arguments?.AppliedXpChargeBonus ?? 0);
 
             breakdown.Total += expTotal;
             breakdown.Sources.TryGetValue(sourceName, out long existing);
-            breakdown.Sources[sourceName] = existing + expTotal;
+            breakdown.Sources[sourceName] = existing + experienceWithoutXpCharge;
+
+            if (appliedXpChargeBonus > 0)
+            {
+                breakdown.Sources.TryGetValue(XpChargeExperienceSource.Name, out long existingXpCharge);
+                breakdown.Sources[XpChargeExperienceSource.Name] = existingXpCharge + appliedXpChargeBonus;
+            }
 
             int effectiveGroupSize = 1;
             string groupSize;
@@ -2471,7 +2481,7 @@ namespace DOL.GS
 
                 string exclusionReason = GetKillPaceExclusionReason(npc);
                 if (exclusionReason == null)
-                    breakdown.KillPace.RecordKill(effectiveGroupSize, mobCon, expTotal, DateTime.UtcNow, groupSignature, npc.CurrentZone?.ID);
+                    breakdown.KillPace.RecordKill(effectiveGroupSize, mobCon, experienceWithoutXpCharge, DateTime.UtcNow, groupSignature, npc.CurrentZone?.ID);
                 else
                     breakdown.KillPace.RecordExcluded(exclusionReason);
             }

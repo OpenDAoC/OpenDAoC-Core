@@ -1155,6 +1155,20 @@ namespace DOL.GS.ServerRules
 
             ProcessBtQuestCredit(killedNpc);
 
+            bool hasXpRecipient = false;
+            foreach (GamePlayer participant in playerCountAndDamage.Keys)
+            {
+                if (participant.GainXP)
+                {
+                    hasXpRecipient = true;
+                    break;
+                }
+            }
+
+            // Reserve once for the death. Every recipient sees the same reservation, while the
+            // processor calculates that recipient's share independently.
+            bool xpChargeReserved = hasXpRecipient && XpChargeService.Instance.TryConsumeCharge(killedNpc);
+
             string killCredit = null;
 
             if (killedNpc.CanAwardKillCredit)
@@ -1175,7 +1189,7 @@ namespace DOL.GS.ServerRules
 
                 lock (player.AwardLock)
                 {
-                    GroupXpAuditEntry auditEntry = AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage, auditGroupXp, processingIndex);
+                    GroupXpAuditEntry auditEntry = AwardPlayerOnNpcKill(player, totalDamage, killedNpc, playerCountAndDamage, groupCountAndDamage, battlegroupCountAndDamage, xpChargeReserved, auditGroupXp, processingIndex);
 
                     if (auditEntry != null)
                         auditEntries.Add(auditEntry);
@@ -1518,6 +1532,7 @@ namespace DOL.GS.ServerRules
             Dictionary<GamePlayer, EntityCountTotalDamagePair> playerCountAndDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupCountAndDamage,
             Dictionary<BattleGroup, EntityCountTotalDamagePair> battlegroupCountAndDamage,
+            bool xpChargeReserved,
             bool auditGroupXp = false,
             int processingIndex = 0)
         {
@@ -1550,7 +1565,8 @@ namespace DOL.GS.ServerRules
                 npcTotalDamageReceived,
                 groupCountAndDamage,
                 isGrouped,
-                audit);
+                audit,
+                xpChargeReserved);
 
             processor.ProcessRewards();
             return audit;
