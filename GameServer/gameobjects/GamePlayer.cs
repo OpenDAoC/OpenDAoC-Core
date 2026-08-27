@@ -11154,7 +11154,10 @@ namespace DOL.GS
                     && (privLevel1 > 1 || privLevel2 > 1)
                     && (privLevel1 == 1 || privLevel2 == 1))
                 {
-                    GameServer.Instance.LogGMAction("   Item: " + source.Name + "(" + sourcePlayer.Client.Account.Name + ") -> " + Name + "(" + Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")");
+                    string gmAccountName = sourcePlayer.Client.Account.PrivLevel > 1
+                        ? sourcePlayer.Client.Account.Name
+                        : Client.Account.Name;
+                    GameServer.Instance.LogGMAction("   Item: " + source.Name + "(" + sourcePlayer.Client.Account.Name + ") -> " + Name + "(" + Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")", gmAccountName);
                 }
             }
             return true;
