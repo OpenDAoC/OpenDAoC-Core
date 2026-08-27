@@ -8128,7 +8128,7 @@ namespace DOL.GS
         /// <param name="type">1 == use1, 2 == use2</param>
         protected virtual void UseItemCharge(DbInventoryItem useItem, int type)
         {
-            if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, useItem))
+            if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, useItem) || GameInventoryItem.ExceedsBolsteredItemLevel(this, useItem))
             {
                 Out.SendMessage("This item is too powerful for you to use its magical properties!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
@@ -8269,7 +8269,7 @@ namespace DOL.GS
 
                 if (spell != null)
                 {
-                    if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, item))
+                    if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, item) || GameInventoryItem.ExceedsBolsteredItemLevel(this, item))
                     {
                         Out.SendMessage("This item is too powerful for you to use its magical properties!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
