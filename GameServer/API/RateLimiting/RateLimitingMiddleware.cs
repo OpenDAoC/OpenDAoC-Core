@@ -44,7 +44,7 @@ namespace DOL.GS.API.RateLimiting
             }
 
             // Get client identifier (BT token or IP address)
-            string clientId = GetClientIdentifier(context);
+            string clientId = GetClientIdentifier(context, path);
             
             // Check if the request is allowed
             if (!await _rateLimitStore.IsAllowedAsync(clientId, path))
@@ -104,8 +104,17 @@ namespace DOL.GS.API.RateLimiting
                 && string.Equals(loadTest, "true", StringComparison.OrdinalIgnoreCase);
         }
 
-        private string GetClientIdentifier(HttpContext context)
+        private string GetClientIdentifier(HttpContext context, string path)
         {
+            // Login and account creation can be proxied by the website. For
+            // those endpoints, use the website-forwarded client IP only when
+            // the request is authenticated with the server-only API key.
+            // Direct clients without the key are keyed by their TCP peer IP.
+            if (IsIpRateLimitedEndpoint(path))
+            {
+                return $"ip:{GetClientIpAddress(context)}";
+            }
+
             // Try to get BT token from header
             if (context.Request.Headers.TryGetValue("BT", out var btToken) && !string.IsNullOrEmpty(btToken))
             {
@@ -130,6 +139,57 @@ namespace DOL.GS.API.RateLimiting
             
             // Fall back to IP address
             return $"ip:{context.Connection.RemoteIpAddress}";
+        }
+
+        private static bool IsIpRateLimitedEndpoint(string path)
+        {
+            return string.Equals(path, "/login", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(path, "/account/create", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string GetClientIpAddress(HttpContext context)
+        {
+            if (HasValidApiKey(context))
+            {
+                string forwardedIp = GetFirstValidIp(context.Request.Headers["X-Forwarded-For"].ToString());
+                if (!string.IsNullOrEmpty(forwardedIp))
+                {
+                    return forwardedIp;
+                }
+
+                string realIp = GetFirstValidIp(context.Request.Headers["X-Real-IP"].ToString());
+                if (!string.IsNullOrEmpty(realIp))
+                {
+                    return realIp;
+                }
+            }
+
+            return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        }
+
+        private static bool HasValidApiKey(HttpContext context)
+        {
+            return context.Request.Headers.TryGetValue("BTAPI_KEY", out var btApiKey)
+                && !string.IsNullOrEmpty(btApiKey)
+                && string.Equals(btApiKey.ToString(), ServerProperties.Properties.BTAPI_KEY, StringComparison.Ordinal);
+        }
+
+        private static string GetFirstValidIp(string headerValue)
+        {
+            if (string.IsNullOrWhiteSpace(headerValue))
+            {
+                return null;
+            }
+
+            foreach (string value in headerValue.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (System.Net.IPAddress.TryParse(value, out System.Net.IPAddress address))
+                {
+                    return address.ToString();
+                }
+            }
+
+            return null;
         }
     }
 }
