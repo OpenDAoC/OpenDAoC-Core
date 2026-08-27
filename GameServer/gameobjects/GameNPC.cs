@@ -2889,6 +2889,7 @@ namespace DOL.GS
 
 			if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
 			{
+				list.Add(XpChargeService.Instance.GetExamineDiagnostic(this));
 				list.Add($"Mob loot list: {this.LootListID}");
 				if (this.Brain is StandardMobBrain brain)
 				{
