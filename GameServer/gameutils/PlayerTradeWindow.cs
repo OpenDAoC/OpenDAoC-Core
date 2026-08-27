@@ -427,6 +427,11 @@ namespace DOL.GS
 				bool logTrade = ServerProperties.Properties.LOG_TRADES;
 				if (m_owner.Client.Account.PrivLevel > 1 || partner.Client.Account.PrivLevel > 1)
 					logTrade = true;
+				string gmActionAuthor = m_owner.Client.Account.PrivLevel > 1
+					? m_owner.Client.Account.Name
+					: partner.Client.Account.PrivLevel > 1
+						? partner.Client.Account.Name
+						: m_owner.Client.Account.Name;
 
 				bool completedPlayerTrade = false;
 				object ownerTradeItemsAudit = null;
@@ -604,7 +609,7 @@ namespace DOL.GS
 							if (!m_owner.Inventory.RemoveItemWithoutDbDeletion(item))
 							{
 								if (logTrade)
-									GameServer.Instance.LogGMAction("   NOTItem: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")");
+									GameServer.Instance.LogGMAction("   NOTItem: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")", gmActionAuthor);
 
 								//BOT.Ban(m_owner, "Trade Hack");
 								//BOT.Ban(partner, "Trade Hack");
@@ -620,7 +625,7 @@ namespace DOL.GS
 							if (!partner.Inventory.RemoveItemWithoutDbDeletion(item))
 							{
 								if (logTrade)
-									GameServer.Instance.LogGMAction("   NOTItem: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")");
+									GameServer.Instance.LogGMAction("   NOTItem: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")", gmActionAuthor);
 
 								//BOT.Ban(m_owner, "Trade Hack");
 								//BOT.Ban(partner, "Trade Hack");
@@ -668,7 +673,7 @@ namespace DOL.GS
                             InventoryLogging.LogInventoryAction(m_owner, partner, eInventoryActionType.Trade, item.Template, item.Count);
 						    if (logTrade)
 						    {
-						        GameServer.Instance.LogGMAction("   Item: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")");
+						        GameServer.Instance.LogGMAction("   Item: " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") -> " + partner.Name + "(" + partner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")", gmActionAuthor);
 						    }
 						}
 					}
@@ -711,7 +716,7 @@ namespace DOL.GS
                             InventoryLogging.LogInventoryAction(partner, m_owner, eInventoryActionType.Trade, item.Template, item.Count);
 						    if (logTrade)
 						    {
-						        GameServer.Instance.LogGMAction("   Item: " + partner.Name + "(" + partner.Client.Account.Name + ") -> " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")");
+						        GameServer.Instance.LogGMAction("   Item: " + partner.Name + "(" + partner.Client.Account.Name + ") -> " + m_owner.Name + "(" + m_owner.Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")", gmActionAuthor);
 						    }
 						}
 					}
@@ -732,9 +737,9 @@ namespace DOL.GS
 				if(logTrade)
 				{
 					if(m_partnerWindow.TradeMoney > 0)
-						GameServer.Instance.LogGMAction("  Money: "+partner.Name+"("+partner.Client.Account.Name+") -> "+m_owner.Name+"("+m_owner.Client.Account.Name+") : "+m_partnerWindow.TradeMoney+"coppers");
+						GameServer.Instance.LogGMAction("  Money: "+partner.Name+"("+partner.Client.Account.Name+") -> "+m_owner.Name+"("+m_owner.Client.Account.Name+") : "+m_partnerWindow.TradeMoney+"coppers", gmActionAuthor);
 					if(TradeMoney > 0)
-						GameServer.Instance.LogGMAction("  Money: "+m_owner.Name+"("+m_owner.Client.Account.Name+") -> "+partner.Name+"("+partner.Client.Account.Name+") : "+TradeMoney+"coppers");
+						GameServer.Instance.LogGMAction("  Money: "+m_owner.Name+"("+m_owner.Client.Account.Name+") -> "+partner.Name+"("+partner.Client.Account.Name+") : "+TradeMoney+"coppers", gmActionAuthor);
 				}
 
 				if (TradeMoney > 0 || m_partnerWindow.TradeMoney > 0)
