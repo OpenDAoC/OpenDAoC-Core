@@ -446,7 +446,8 @@ namespace DOL.GS
 
             if (spellHandler != null)
             {
-                if (spellHandler.IsInCastingPhase)
+                // interrupt animation is only sent if the spell is in the casting phase and not an archery spell (which has its own animation handling)
+                if (spellHandler.IsInCastingPhase && spellHandler is not HybridRangedShotSpellHandler)
                 {
                     foreach (GamePlayer player in Owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                         player.Out.SendInterruptAnimation(Owner);
