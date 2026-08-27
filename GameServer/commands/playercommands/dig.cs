@@ -20,6 +20,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Blackthorn.GS.QuestDirector;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.Services;
@@ -92,14 +93,15 @@ namespace DOL.GS.Commands
             }
 
             // Show the loot window
-            ShowLootWindow(player, lootListId);
+            if (ShowLootWindow(player, lootListId))
+                QuestDirectorNpcBehaviorService.Progress(player, new QuestDirectorObjectiveSignal("use-command", "dig"));
             return 0;
         }
 
         /// <summary>
-        /// Shows the loot window to the player
+        /// Shows the loot window to the player. Returns true when the window was shown.
         /// </summary>
-        private static void ShowLootWindow(GamePlayer player, string lootListId)
+        private static bool ShowLootWindow(GamePlayer player, string lootListId)
         {
             try
             {
@@ -179,11 +181,13 @@ namespace DOL.GS.Commands
                 // Send the custom text window
                 player.Out.SendCustomTextWindow($"Loot Analysis - {lootListId}", lootInfo);
                 player.Out.SendMessage("You examine the remains and identify potential loot.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return true;
             }
             catch (Exception ex)
             {
                 log.Error($"Error showing loot window for player {player.Name}: {ex.Message}", ex);
                 player.Out.SendMessage("You couldn't make sense of the remains.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
             }
         }
     }
