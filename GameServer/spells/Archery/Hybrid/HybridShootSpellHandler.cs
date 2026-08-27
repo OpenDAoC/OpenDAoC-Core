@@ -35,12 +35,7 @@ namespace DOL.GS.Spells
 
         protected override void PerformShot(GameLiving target)
         {
-            target = ResolveTargetForFiring();
-
-            if (target == null)
-                return;
-
-            FireArrow(target, eRangedAttackType.Normal, 1.0);
+            HandOffToRealAttack(eRangedAttackType.Normal);
         }
 
         public HybridShootSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }

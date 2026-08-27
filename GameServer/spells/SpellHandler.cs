@@ -672,7 +672,12 @@ namespace DOL.GS.Spells
 			}
 
 			// Stop our melee attack. NPC brains will resume it automatically.
-			if (!Spell.IsInstantCast && m_caster.attackComponent.AttackState && !m_caster.CanCastWhileAttacking())
+			// [BT] Hybrid ranged shots use AttackComponent.AttackState themselves (see
+			// HybridRangedShotSpellHandler.HandOffToRealAttack) to track a *previous* hybrid shot's own
+			// still-resolving hand-off, not a genuine melee/ranged attack — stopping it here would silently
+			// cancel a queued follow-up shot's predecessor before it ever gets to fire. A new hand-off already
+			// supersedes whatever the previous one was doing once this cast's own draw completes.
+			if (!Spell.IsInstantCast && m_caster.attackComponent.AttackState && !m_caster.CanCastWhileAttacking() && this is not HybridRangedShotSpellHandler)
 				m_caster.attackComponent.StopAttack();
 
 			// Check interrupt timer.

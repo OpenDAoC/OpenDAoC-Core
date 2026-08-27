@@ -1,5 +1,3 @@
-using DOL.GS.PacketHandler;
-
 namespace DOL.GS.Spells
 {
     /// <summary>
@@ -33,12 +31,12 @@ namespace DOL.GS.Spells
 
         protected override void PerformShot(GameLiving target)
         {
-            target = ResolveTargetForFiring();
-
-            if (target == null)
-                return;
-
-            FireArrow(target, eRangedAttackType.RapidFire, RangeAttackComponent.RAPID_FIRE_ATTACK_SPEED_MODIFIER);
+            // The real AttackAction.PrepareRangedAttack computes RapidFire effectiveness from elapsed time
+            // (relative to RangeAttackComponent.AttackStartTime, which HandOffToRealAttack sets to this cast's
+            // own draw start) versus a freshly-recomputed *normal* draw speed for the same weapon — since our
+            // RapidFire-scaled draw time is already exactly half that normal speed, this naturally lands on the
+            // same 50% floor the hardcoded RAPID_FIRE_ATTACK_SPEED_MODIFIER used to apply manually.
+            HandOffToRealAttack(eRangedAttackType.RapidFire);
         }
 
         public HybridRapidFireSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
