@@ -6,6 +6,8 @@ public sealed class I50ActivationPolicyTests
 {
     [Theory]
     [Trait("Category", "Unit")]
+    [InlineData(1, 2026, 8, 24, false)]
+    [InlineData(2, 2026, 8, 24, true)]
     [InlineData(49, 2026, 8, 24, true)]
     [InlineData(49, 2026, 8, 25, false)]
     [InlineData(49, 2026, 8, 26, false)]

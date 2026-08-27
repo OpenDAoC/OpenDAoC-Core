@@ -25,7 +25,7 @@ namespace DOL.GS
 
         public static bool ShouldShowI50RewardWarning(int level, DateTime creationDate)
         {
-            return level < 50 && creationDate.Date < I50RewardWarningCreationCutoff;
+            return level > 1 && level < 50 && creationDate.Date < I50RewardWarningCreationCutoff;
         }
 
         public static int GetI50RealmLevel(bool isRaceWinner, bool isTrailblazer)
