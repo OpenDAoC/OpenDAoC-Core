@@ -6,7 +6,7 @@ using DOL.Language;
 namespace DOL.GS.Spells
 {
     /// <summary>
-    /// Base for every "hybrid" ranged-weapon shot (bow archery, crossbow/shortbow Shoot, thrown-weapon Throw):
+    /// Base for every ranged weapon spell (bow archery, crossbow/shortbow Shoot, thrown-weapon Throw):
     /// a real spell cast (cast bar + normal CastingComponent queueing) whose cast time is the player's weapon
     /// draw time. On completion the shot is fired through the same WeaponAction pipeline the normal ranged-attack
     /// draw already uses, instead of applying a generic spell effect.
@@ -25,7 +25,7 @@ namespace DOL.GS.Spells
             MessageToCaster($"You prepare a {Spell.Name}. ({seconds:0.0}s)", eChatType.CT_Spell);
         }
 
-        // "...your spell is interrupted!" -> "...your shot is interrupted!" for the archery-flavored casts.
+        // "...your spell is interrupted!" -> "...your shot is interrupted!"
         protected override string GetSpellInterruptedMessage(GameLiving attacker)
         {
             return $"{attacker.GetName(0, true)} attacks you and your shot is interrupted!";
@@ -90,7 +90,7 @@ namespace DOL.GS.Spells
 
         public override int CalculateCastingTime()
         {
-            // Same formula (and Quickness scaling) as a normal weapon draw.
+            // Same formula as a normal bow draw.
             return Caster.attackComponent.AttackSpeed(Caster.ActiveWeapon);
         }
 
