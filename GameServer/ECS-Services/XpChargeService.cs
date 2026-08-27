@@ -49,6 +49,33 @@ namespace DOL.GS
             }
         }
 
+        public string GetExamineDiagnostic(GameNPC npc)
+        {
+            if (!Properties.XP_CHARGES_ENABLED)
+                return "XP charges: disabled by server property.";
+
+            if (npc == null)
+                return "XP charges: unavailable.";
+
+            EnsureInitialized();
+
+            lock (_lock)
+            {
+                if (!_memberByNpc.TryGetValue(npc, out XpChargeMemberRuntime member))
+                {
+                    string exclusionReason = GetEligibilityExclusionReason(npc);
+                    return exclusionReason == null
+                        ? "XP charges: no camp (spawn was not assigned to a qualifying cluster)."
+                        : $"XP charges: ineligible ({exclusionReason}).";
+                }
+
+                XpChargeCampRuntime camp = member.Camp;
+                string memberState = camp.IsAlive(member.MemberIndex) ? "alive" : "dead";
+                string regenerationState = GetRegenerationDiagnostic(camp);
+                return $"XP charges: {camp.State.Charges}/{camp.State.MaximumCharges}; camp alive: {camp.AliveMembers}/{camp.MemberCount}; this spawn: {memberState}; regen: {regenerationState}.";
+            }
+        }
+
         public void NotifyMobDying(GameNPC npc)
         {
             if (!Properties.XP_CHARGES_ENABLED || npc == null || !_initialized)
@@ -196,23 +223,49 @@ namespace DOL.GS
 
         private static bool IsEligibleSpawn(GameNPC npc)
         {
-            return npc != null &&
-                npc.Realm == eRealm.None &&
-                npc.Level > 0 &&
-                !string.IsNullOrEmpty(npc.InternalID) &&
-                !npc.LoadedFromScript &&
-                !npc.IsNamed &&
-                string.IsNullOrEmpty(npc.PathID) &&
-                npc is not GameMerchant &&
-                npc is not GameKeepGuard &&
-                npc is not GameGuard &&
-                npc is not GameSummonedPet &&
-                npc is not GameTrainingDummy &&
-                npc.Brain is not IControlledBrain &&
-                !npc.Flags.HasFlag(GameNPC.eFlags.PEACE) &&
-                !npc.Flags.HasFlag(GameNPC.eFlags.CANTTARGET) &&
-                !npc.Flags.HasFlag(GameNPC.eFlags.DONTSHOWNAME) &&
-                !npc.Flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS);
+            return GetEligibilityExclusionReason(npc) == null;
+        }
+
+        private static string GetEligibilityExclusionReason(GameNPC npc)
+        {
+            if (npc == null) return "missing NPC";
+            if (npc.Realm != eRealm.None) return "realm-aligned spawn";
+            if (npc.Level <= 0) return "invalid level";
+            if (string.IsNullOrEmpty(npc.InternalID)) return "no persistent spawn ID";
+            if (npc.LoadedFromScript) return "script-loaded spawn";
+            if (npc.IsNamed) return "named monster";
+            if (!string.IsNullOrEmpty(npc.PathID)) return "pathing spawn";
+            if (npc is GameMerchant) return "merchant";
+            if (npc is GameKeepGuard || npc is GameGuard) return "guard";
+            if (npc is GameSummonedPet) return "summoned pet";
+            if (npc is GameTrainingDummy) return "training dummy";
+            if (npc.Brain is IControlledBrain) return "controlled creature";
+            if (npc.Flags.HasFlag(GameNPC.eFlags.PEACE)) return "peaceful spawn";
+            if (npc.Flags.HasFlag(GameNPC.eFlags.CANTTARGET)) return "untargetable spawn";
+            if (npc.Flags.HasFlag(GameNPC.eFlags.DONTSHOWNAME)) return "hidden-name spawn";
+            if (npc.Flags.HasFlag(GameNPC.eFlags.INVISIBLETOPLAYERS)) return "invisible spawn";
+            return null;
+        }
+
+        private string GetRegenerationDiagnostic(XpChargeCampRuntime camp)
+        {
+            if (camp.State.Charges >= camp.State.MaximumCharges)
+                return "full";
+
+            if (camp.AliveMembers == camp.MemberCount)
+                return "paused until a member dies";
+
+            if (camp.AliveMembers == 0)
+                return "paused while camp is empty";
+
+            double alivePercent = camp.AliveMembers * 100.0 / camp.MemberCount;
+            int intervalSeconds = _regenerationSettings.GetIntervalSeconds(alivePercent);
+
+            if (intervalSeconds <= 0)
+                return "disabled for this alive band";
+
+            int secondsRemaining = Math.Max(0, (int)Math.Ceiling((1.0 - camp.State.RegenerationProgress) * intervalSeconds));
+            return $"next charge in about {secondsRemaining}s";
         }
 
         private void Regenerate(double elapsedSeconds)
@@ -267,6 +320,8 @@ namespace DOL.GS
             public int AliveMembers { get; private set; }
             public int ActiveIndex { get; set; } = -1;
             public XpChargeState State { get; }
+
+            public bool IsAlive(int memberIndex) => _aliveMembers[memberIndex];
 
             public bool MarkDead(int memberIndex)
             {
