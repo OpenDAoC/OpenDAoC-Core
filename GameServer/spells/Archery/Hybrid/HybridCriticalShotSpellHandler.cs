@@ -1,6 +1,3 @@
-using System;
-using DOL.GS.PacketHandler;
-
 namespace DOL.GS.Spells
 {
     /// <summary>
@@ -27,15 +24,9 @@ namespace DOL.GS.Spells
 
         protected override void PerformShot(GameLiving target)
         {
-            target = ResolveTargetForFiring();
-
-            if (target == null)
-                return;
-
-            // Same level-based effectiveness multiplier as a normal Critical Shot ('AttackAction.PrepareRangedAttack').
-            double levelModifier = 2 + (Caster.EffectiveLevel - target.EffectiveLevel) * 0.075;
-            double effectiveness = Math.Clamp(levelModifier, 1.1, 2.0);
-            FireArrow(target, eRangedAttackType.Critical, effectiveness);
+            // The level-based effectiveness multiplier is applied automatically by the real
+            // AttackAction.PrepareRangedAttack once RangedAttackType is Critical — no need to duplicate it here.
+            HandOffToRealAttack(eRangedAttackType.Critical);
         }
 
         public HybridCriticalShotSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }

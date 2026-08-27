@@ -446,8 +446,7 @@ namespace DOL.GS
 
             if (spellHandler != null)
             {
-                // interrupt animation is only sent if the spell is in the casting phase and not an archery spell (which has its own animation handling)
-                if (spellHandler.IsInCastingPhase && spellHandler is not HybridRangedShotSpellHandler)
+                if (spellHandler.IsInCastingPhase)
                 {
                     foreach (GamePlayer player in Owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                         player.Out.SendInterruptAnimation(Owner);
@@ -1012,8 +1011,18 @@ namespace DOL.GS
                         newSpellHandler.Tick();
                     else
                     {
-                        CastingComponent.SpellHandler = newSpellHandler;
-                        newSpellHandler.Tick();
+                        // [BT] Nothing is currently casting, so this would normally start a brand new cast bar
+                        // right away — but if this player already has an unresolved hybrid archery hold pending
+                        // (an earlier hybrid shot's own cast bar already finished and it's just waiting on a
+                        // valid target), a fresh press here is a stray re-press, not a real new shot. See
+                        // HybridRangedShotSpellHandler.RetryPendingHold.
+                        if (newSpellHandler is HybridRangedShotSpellHandler && CastingComponent.Owner is GamePlayer holdOwner && holdOwner.attackComponent.AttackState)
+                            HybridRangedShotSpellHandler.RetryPendingHold(holdOwner);
+                        else
+                        {
+                            CastingComponent.SpellHandler = newSpellHandler;
+                            newSpellHandler.Tick();
+                        }
                     }
                 }
             }
