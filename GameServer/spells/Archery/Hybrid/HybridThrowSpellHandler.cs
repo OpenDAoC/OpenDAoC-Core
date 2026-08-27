@@ -23,24 +23,13 @@ namespace DOL.GS.Spells
             return $"{attacker.GetName(0, true)} attacks you and your throw is interrupted!";
         }
 
-        public override bool CheckBeginCast(GameLiving selectedTarget)
-        {
-            if (!base.CheckBeginCast(selectedTarget))
-                return false;
-
-            GamePlayer player = (GamePlayer) Caster;
-
-            if (Target == null || !player.IsWithinRadius(Target, player.attackComponent.AttackRange))
-            {
-                MessageToCaster("Your target is out of range!", eChatType.CT_SpellResisted);
-                return false;
-            }
-
-            return true;
-        }
-
         protected override void PerformShot(GameLiving target)
         {
+            target = ResolveTargetForFiring();
+
+            if (target == null)
+                return;
+
             FireArrow(target, eRangedAttackType.Normal, 1.0);
         }
 

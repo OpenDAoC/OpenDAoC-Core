@@ -107,6 +107,50 @@ namespace DOL.GS.Spells
         protected abstract void PerformShot(GameLiving target);
 
         /// <summary>
+        /// Resolves and validates the target to actually fire at, mirroring 'RangeAttackComponent.CheckRangeAttackState's
+        /// checks. Deferred to fire time rather than blocking 'CheckBeginCast' (these spells have Spell.Range == 0,
+        /// which skips the base class's own target/range/LOS gate) so the draw can start without a target, out of
+        /// range, or out of LOS — exactly like the traditional ranged-attack draw, which only validates the target
+        /// once it fires.
+        ///
+        /// Reads the caster's *current* target rather than the one passed to 'PerformShot' (captured once at
+        /// 'CheckBeginCast'/cast start), so switching targets mid-draw fires at whichever target is selected when
+        /// the cast completes — matching the traditional draw, which re-checks the live target every tick.
+        /// </summary>
+        /// <returns>The validated, currently-selected target, or null if firing should be aborted.</returns>
+        protected GameLiving ResolveTargetForFiring()
+        {
+            GamePlayer player = (GamePlayer) Caster;
+            GameLiving target = player.TargetObject as GameLiving;
+
+            if (target == null)
+            {
+                MessageToCaster(LanguageMgr.GetTranslation(player.Client.Account.Language, "System.MustSelectTarget"), eChatType.CT_System);
+                return null;
+            }
+
+            if (!player.IsWithinRadius(target, player.attackComponent.AttackRange))
+            {
+                MessageToCaster(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.TooFarAway", target.GetName(0, true)), eChatType.CT_System);
+                return null;
+            }
+
+            if (!player.TargetInView)
+            {
+                MessageToCaster(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.CantSeeTarget"), eChatType.CT_System);
+                return null;
+            }
+
+            if (!player.IsObjectInFront(target, 90))
+            {
+                MessageToCaster(LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.Attack.NotInView", target.GetName(0, true)), eChatType.CT_System);
+                return null;
+            }
+
+            return target;
+        }
+
+        /// <summary>
         /// Fires the shot through the normal 'WeaponAction' pipeline (same trick 'AtlasOF_VolleyECSEffect.MakeAttack' uses),
         /// instead of running back through the normal draw state machine a second time.
         /// </summary>

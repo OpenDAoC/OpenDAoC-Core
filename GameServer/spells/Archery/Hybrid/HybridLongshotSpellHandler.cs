@@ -34,12 +34,16 @@ namespace DOL.GS.Spells
                 return false;
             }
 
-            // Longshot bypasses the normal minimum-range restriction, so skip our own base range gate.
             return base.CheckBeginCast(selectedTarget);
         }
 
         protected override void PerformShot(GameLiving target)
         {
+            target = ResolveTargetForFiring();
+
+            if (target == null)
+                return;
+
             GamePlayer player = (GamePlayer) Caster;
             FireArrow(target, eRangedAttackType.Long, 1.0);
 

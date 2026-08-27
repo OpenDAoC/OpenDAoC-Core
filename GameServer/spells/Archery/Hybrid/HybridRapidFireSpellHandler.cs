@@ -17,22 +17,6 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.HybridRapidFire)]
     public class HybridRapidFireSpellHandler : HybridArcheryShotSpellHandler
     {
-        public override bool CheckBeginCast(GameLiving selectedTarget)
-        {
-            if (!base.CheckBeginCast(selectedTarget))
-                return false;
-
-            GamePlayer player = (GamePlayer) Caster;
-
-            if (Target == null || !player.IsWithinRadius(Target, player.attackComponent.AttackRange))
-            {
-                MessageToCaster("Your target is out of range!", eChatType.CT_SpellResisted);
-                return false;
-            }
-
-            return true;
-        }
-
         public override int CalculateCastingTime()
         {
             // 'AttackComponent.AttackSpeed()' reads 'RangedAttackType' to apply the Rapid Fire speed modifier
@@ -49,6 +33,11 @@ namespace DOL.GS.Spells
 
         protected override void PerformShot(GameLiving target)
         {
+            target = ResolveTargetForFiring();
+
+            if (target == null)
+                return;
+
             FireArrow(target, eRangedAttackType.RapidFire, RangeAttackComponent.RAPID_FIRE_ATTACK_SPEED_MODIFIER);
         }
 
