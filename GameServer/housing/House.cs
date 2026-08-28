@@ -949,9 +949,11 @@ namespace DOL.GS.Housing
                 .And(DB.Column("SlotPosition").IsGreaterOrEqualTo((int) eInventorySlot.Consignment_First))
                 .And(DB.Column("SlotPosition").IsLessOrEqualTo((int) eInventorySlot.Consignment_Last));
 
+            foreach (DbInventoryItem cachedItem in MarketCache.SearchItems(new ItemQuery(Owner: OwnerID)))
+                MarketCache.RemoveItem(cachedItem);
+
             foreach (DbInventoryItem item in DOLDB<DbInventoryItem>.SelectObjects(consignmentItems))
             {
-                MarketCache.RemoveItem(item);
                 item.OwnerLot = 0;
                 GameServer.Database.SaveObject(item);
             }
