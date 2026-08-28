@@ -1,3 +1,4 @@
+using DOL.Database;
 using DOL.GS;
 
 namespace Blackthorn.UnitTests;
@@ -66,5 +67,30 @@ public sealed class I50ActivationPolicyTests
         long existingRealmPoints = rr6Reward + 100_000;
 
         Assert.Equal(2_121_250, existingRealmPoints + rr6Reward);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData("Trailblazer", true)]
+    [InlineData("trailblazer", true)]
+    [InlineData("TRAILBLAZER", true)]
+    [InlineData("race_winner", false)]
+    public void HasAccountCustomParam_MatchesEntitlementCaseInsensitively(string keyName, bool expected)
+    {
+        DbAccountXCustomParam[] customParams = [new("account", keyName, "1")];
+
+        bool actual = CharacterModeRules.HasAccountCustomParam(
+            customParams,
+            CharacterModeRules.I50TrailblazerParamKey);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void HasAccountCustomParam_HandlesMissingParameters()
+    {
+        Assert.False(CharacterModeRules.HasAccountCustomParam(null, CharacterModeRules.I50TrailblazerParamKey));
+        Assert.False(CharacterModeRules.HasAccountCustomParam([], CharacterModeRules.I50TrailblazerParamKey));
     }
 }
