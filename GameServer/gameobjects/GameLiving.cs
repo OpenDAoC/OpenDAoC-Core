@@ -3499,11 +3499,9 @@ namespace DOL.GS
 				long whisperdelay = player.TempProperties.GetProperty<long>("WHISPERDELAY");
 				if (whisperdelay > 0 && (GameLoop.GameLoopTime - 1500) < whisperdelay && player.Client.Account.PrivLevel == 1)
 				{
-					//player.Out.SendMessage("Speak slower!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+					player.Out.SendMessage("Speak slower!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
 					return false;
 				}
-				
-				player.TempProperties.SetProperty("WHISPERDELAY", GameLoop.GameLoopTime);
 
 				foreach (var q in RewardQuestTemplates)
 				{
@@ -3542,11 +3540,17 @@ namespace DOL.GS
 
             Notify(GameLivingEvent.Whisper, this, whisperArgs);
 			
-			if (target is GameLiving)
+			if (target is GameLiving living)
 			{
-				return ((GameLiving)target).WhisperReceive(this, str);
+				if (!living.WhisperReceive(this, str))
+					return false;
+
+				if (this is GamePlayer whisperer)
+					whisperer.TempProperties.SetProperty("WHISPERDELAY", GameLoop.GameLoopTime);
+
+				return true;
 			}
-			
+
 			return false;
 		}
 		/// <summary>

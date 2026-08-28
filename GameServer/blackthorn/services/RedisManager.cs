@@ -70,6 +70,7 @@ namespace DOL.GS.Services
                     configurationOptions.AbortOnConnectFail = false;
                     configurationOptions.ConnectRetry = 3;
                     configurationOptions.ConnectTimeout = 5000;
+                    configurationOptions.SyncTimeout = 1000;
 
                     // Create connection redis://localhost:6379:6379/Interactive
                     _connection = ConnectionMultiplexer.Connect(configurationOptions); 
@@ -144,7 +145,7 @@ namespace DOL.GS.Services
         /// <param name="value">The value to add</param>
         /// <param name="maxLength">Optional maximum length - if provided, the list will be trimmed to this size after adding</param>
         /// <returns>The new length of the list after adding</returns>
-        public static long AddToList(string key, string value, int? maxLength = null)
+        public static long AddToList(string key, string value, int? maxLength = null, bool fireAndForget = false)
         {
             if (string.IsNullOrEmpty(ServerProperties.Properties.REDIS_URL))
             {
@@ -158,27 +159,35 @@ namespace DOL.GS.Services
             if (value == null)
                 throw new ArgumentException("Value cannot be null", nameof(value));
 
+            CommandFlags flags = fireAndForget ? CommandFlags.FireAndForget : CommandFlags.None;
+
             try
             {
                 EnsureConnection();
 
                 // Add to the beginning of the list (LPUSH)
-                var length = _database.ListLeftPush(key, value);
+                var length = _database.ListLeftPush(key, value, flags: flags);
 
                 // Trim if max length is specified
                 if (maxLength.HasValue && maxLength.Value > 0)
                 {
-                    _database.ListTrim(key, 0, maxLength.Value - 1);
+                    _database.ListTrim(key, 0, maxLength.Value - 1, flags);
+
                     // Return the actual length after trimming
-                    length = Math.Min(length, maxLength.Value);
+                    if (!fireAndForget)
+                        length = Math.Min(length, maxLength.Value);
                 }
 
                 //log.Debug($"Added item to Redis list '{key}'. New length: {length}");
-                return length;
+                return fireAndForget ? 0 : length;
             }
             catch (Exception ex)
             {
                 log.Error($"Error adding item to Redis list '{key}'", ex);
+
+                if (fireAndForget)
+                    return 0;
+
                 throw;
             }
         }
@@ -187,7 +196,7 @@ namespace DOL.GS.Services
         /// Adds an item to the beginning of a Redis list while removing any prior
         /// duplicates of the same value first.
         /// </summary>
-        public static long AddToListUniqueFront(string key, string value, int? maxLength = null)
+        public static long AddToListUniqueFront(string key, string value, int? maxLength = null, bool fireAndForget = false)
         {
             if (string.IsNullOrEmpty(ServerProperties.Properties.REDIS_URL))
             {
@@ -200,24 +209,32 @@ namespace DOL.GS.Services
             if (value == null)
                 throw new ArgumentException("Value cannot be null", nameof(value));
 
+            CommandFlags flags = fireAndForget ? CommandFlags.FireAndForget : CommandFlags.None;
+
             try
             {
                 EnsureConnection();
 
-                _database.ListRemove(key, value, 0);
-                var length = _database.ListLeftPush(key, value);
+                _database.ListRemove(key, value, 0, flags);
+                var length = _database.ListLeftPush(key, value, flags: flags);
 
                 if (maxLength.HasValue && maxLength.Value > 0)
                 {
-                    _database.ListTrim(key, 0, maxLength.Value - 1);
-                    length = Math.Min(length, maxLength.Value);
+                    _database.ListTrim(key, 0, maxLength.Value - 1, flags);
+
+                    if (!fireAndForget)
+                        length = Math.Min(length, maxLength.Value);
                 }
 
-                return length;
+                return fireAndForget ? 0 : length;
             }
             catch (Exception ex)
             {
                 log.Error($"Error adding unique item to Redis list '{key}'", ex);
+
+                if (fireAndForget)
+                    return 0;
+
                 throw;
             }
         }
@@ -487,6 +504,46 @@ namespace DOL.GS.Services
             }
             catch
             {
+                return false;
+            }
+        }
+
+        public static bool TryIncrementCountersWithLeaderboard(IReadOnlyCollection<KeyValuePair<string, long>> deltas, string leaderboardKey)
+        {
+            if (string.IsNullOrEmpty(ServerProperties.Properties.REDIS_URL) ||
+                string.IsNullOrEmpty(leaderboardKey) ||
+                deltas == null ||
+                deltas.Count == 0)
+            {
+                return false;
+            }
+
+            try
+            {
+                EnsureConnection();
+
+                IBatch batch = _database.CreateBatch();
+                List<Task> pending = new List<Task>(deltas.Count * 2);
+
+                foreach (KeyValuePair<string, long> delta in deltas)
+                {
+                    if (string.IsNullOrEmpty(delta.Key) || delta.Value == 0)
+                        continue;
+
+                    pending.Add(batch.StringIncrementAsync(delta.Key, delta.Value));
+                    pending.Add(batch.SortedSetIncrementAsync(leaderboardKey, delta.Key, delta.Value));
+                }
+
+                if (pending.Count == 0)
+                    return true;
+
+                batch.Execute();
+                Task.WaitAll(pending.ToArray());
+                return true;
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Error incrementing Redis counters for leaderboard '{leaderboardKey}'", ex);
                 return false;
             }
         }

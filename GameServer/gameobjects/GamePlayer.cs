@@ -13451,7 +13451,7 @@ namespace DOL.GS
         {
             try
             {
-                RedisManager.AddToListUniqueFront(GetFirstTimeMobKillsRedisKey(), name);
+                RedisManager.AddToListUniqueFront(GetFirstTimeMobKillsRedisKey(), name, fireAndForget: true);
             }
             catch (Exception ex)
             {
