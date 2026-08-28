@@ -3342,6 +3342,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "realm_task_quest_enabled", "realm_task_enabled", false)]
         public static bool REALM_TASK_ENABLED;
 
+        [ServerProperty("blackthorn", "director_enabled", "Enable the NPC, Spell, and Quest Director systems.", false)]
+        public static bool DIRECTOR_ENABLED;
+
         [ServerProperty("blackthorn", "realm_task_reward_yellows_worth", "realm_task_reward_yellows_worth", 10)]
         public static int REALM_TASK_REWARD_YELLOWS_WORTH;
 
