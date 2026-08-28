@@ -47,6 +47,8 @@ namespace DOL.GS
     /// </summary>
     public class GamePlayer : GameLiving, IGameStaticItemOwner, IPooledList<GamePlayer>
     {
+        public const string SUPPRESS_NEWS_PROPERTY = "SUPPRESS_PLAYER_NEWS";
+
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         private const int SECONDS_TO_QUIT_ON_LINKDEATH = 30; 
@@ -5280,7 +5282,7 @@ namespace DOL.GS
                     Out.SendMessage("Congratulations on reaching level 50 in Hardcore mode!", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
                 }
 
-                if (GameServer.ServerRules.CanGenerateNews(this))
+                if (!TempProperties.GetProperty<bool>(SUPPRESS_NEWS_PROPERTY) && GameServer.ServerRules.CanGenerateNews(this))
                 {
                     string newsmessage = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnLevelUp.Reached", Name, Level, LastPositionUpdateZone.Description);
                     NewsMgr.CreateNews(newsmessage, Realm, eNewsType.PvE, true);
@@ -14585,7 +14587,7 @@ namespace DOL.GS
                     {
                         GameEventMgr.Notify(GamePlayerEvent.NextCraftingTierReached, this,new NextCraftingTierReachedEventArgs(skill,currentSkillLevel) );
                     }
-                    if (GameServer.ServerRules.CanGenerateNews(this) && currentSkillLevel >= 1000 && currentSkillLevel - count < 1000)
+                    if (!TempProperties.GetProperty<bool>(SUPPRESS_NEWS_PROPERTY) && GameServer.ServerRules.CanGenerateNews(this) && currentSkillLevel >= 1000 && currentSkillLevel - count < 1000)
                     {
                         string message = string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainCraftingSkill.ReachedSkill", Name, craftingSkill.Name));
                         NewsMgr.CreateNews(message, Realm, eNewsType.PvE, true);

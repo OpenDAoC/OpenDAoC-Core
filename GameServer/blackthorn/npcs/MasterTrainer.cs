@@ -238,8 +238,11 @@ namespace Blackthorn.GS
             player.SetCharacterMode(CharacterMode.I50, true);
             // Grant these once at activation so completing or recovering class selection
             // cannot duplicate the money award.
-            GrantI50Resources(player);
-            player.Level = 5;
+            RunWithoutPlayerNews(player, () =>
+            {
+                GrantI50Resources(player);
+                player.Level = 5;
+            });
 
             if (IsAwaitingAdvancedClass(player))
             {
@@ -300,11 +303,29 @@ namespace Blackthorn.GS
 
         private static void PrepareI50Player(GamePlayer player)
         {
-            player.Level = 50;
+            RunWithoutPlayerNews(player, () => player.Level = 50);
             GrantI50RealmPoints(player);
             player.RefreshSpecDependantSkills(false);
             player.Health = player.MaxHealth;
             player.Mana = player.MaxMana;
+        }
+
+        private static void RunWithoutPlayerNews(GamePlayer player, Action action)
+        {
+            bool wasSuppressed = player.TempProperties.GetProperty<bool>(GamePlayer.SUPPRESS_NEWS_PROPERTY);
+            player.TempProperties.SetProperty(GamePlayer.SUPPRESS_NEWS_PROPERTY, true);
+
+            try
+            {
+                action();
+            }
+            finally
+            {
+                if (wasSuppressed)
+                    player.TempProperties.SetProperty(GamePlayer.SUPPRESS_NEWS_PROPERTY, true);
+                else
+                    player.TempProperties.RemoveProperty(GamePlayer.SUPPRESS_NEWS_PROPERTY);
+            }
         }
 
         private static void CompleteI50Onboarding(GamePlayer player)
