@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -24,6 +26,7 @@ namespace DOL.GS
         private static readonly Dictionary<GameDoorBase, ulong[]> _doorPolyRefs = new();
         private static readonly Lock _doorPolyRefsLock = new();
         private static readonly Dictionary<GameKeepComponent, ulong[]> _keepWallPolyRefs = new();
+        private static readonly Dictionary<(ushort ZoneId, int KeepId, int ComponentId), KeepWallClaim> _keepWallClaims = new();
         private static readonly Lock _keepWallPolyRefsLock = new();
         private static readonly Dictionary<ushort, long> _navigationRevisions = new();
 
@@ -33,8 +36,13 @@ namespace DOL.GS
         private static readonly ThreadLocal<Dictionary<ushort, DetourNavMeshQuery>> _navmeshQueries = new(() => []);
 
         private static readonly EDtPolyFlags[] _doorMask = [EDtPolyFlags.Door, 0];
-        private static readonly EDtPolyFlags[] _keepWallClaimFilter = [EDtPolyFlags.All ^ EDtPolyFlags.Disabled, 0];
+        // BuildNav bakes each destructible breach as a dedicated Door-area convex
+        // volume. Restrict claims to those split-out polygons; querying every walkable
+        // polygon in the box can capture a large courtyard floor polygon.
+        private static readonly EDtPolyFlags[] _keepWallClaimFilter = [EDtPolyFlags.Door, 0];
         private static readonly Vector3 _defaultHalfExtents = RecastCoords.DefaultHalfExtents;
+
+        private readonly record struct KeepWallClaim(Vector3 Center, Vector3 HalfExtents);
 
         public override bool Init()
         {
@@ -97,7 +105,42 @@ namespace DOL.GS
                 _navigationRevisions[zone.ID] = 0;
             }
 
+            LoadKeepWallClaims(zone.ID, Path.ChangeExtension(path, ".keepwalls"));
+
             zone.IsPathfindingEnabled = true;
+        }
+
+        private static void LoadKeepWallClaims(ushort zoneId, string path)
+        {
+            lock (_keepWallPolyRefsLock)
+            {
+                foreach (var key in _keepWallClaims.Keys.Where(key => key.ZoneId == zoneId).ToArray())
+                    _keepWallClaims.Remove(key);
+
+                if (!File.Exists(path))
+                    return;
+
+                foreach (string line in File.ReadLines(path))
+                {
+                    string[] values = line.Split(',');
+                    if (values.Length != 8 ||
+                        !int.TryParse(values[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int keepId) ||
+                        !int.TryParse(values[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int componentId) ||
+                        !float.TryParse(values[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) ||
+                        !float.TryParse(values[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) ||
+                        !float.TryParse(values[4], NumberStyles.Float, CultureInfo.InvariantCulture, out float z) ||
+                        !float.TryParse(values[5], NumberStyles.Float, CultureInfo.InvariantCulture, out float xRange) ||
+                        !float.TryParse(values[6], NumberStyles.Float, CultureInfo.InvariantCulture, out float yRange) ||
+                        !float.TryParse(values[7], NumberStyles.Float, CultureInfo.InvariantCulture, out float zRange))
+                        continue;
+
+                    _keepWallClaims[(zoneId, keepId, componentId)] =
+                        new(new(x, y, z), new(xRange, yRange, zRange));
+                }
+            }
+
+            if (log.IsInfoEnabled)
+                log.Info($"Loaded baked keep-wall claims for zone {zoneId} from {path}");
         }
 
         public static void UnloadNavMesh(Zone zone)
@@ -111,6 +154,12 @@ namespace DOL.GS
 
                 _navMeshSourceBytes.Remove(zone.ID);
                 _navigationRevisions.Remove(zone.ID);
+            }
+
+            lock (_keepWallPolyRefsLock)
+            {
+                foreach (var key in _keepWallClaims.Keys.Where(key => key.ZoneId == zone.ID).ToArray())
+                    _keepWallClaims.Remove(key);
             }
 
             zone.IsPathfindingEnabled = false;
@@ -132,6 +181,7 @@ namespace DOL.GS
 
             _doorPolyRefs.Clear();
             _keepWallPolyRefs.Clear();
+            _keepWallClaims.Clear();
             _navmeshQueries.Value.Clear();
         }
 
@@ -242,13 +292,18 @@ namespace DOL.GS
             if (zone == null)
                 return false;
 
-            // The baked wall uses its authored damaged collision. Claim only the floor
-            // polygons in the central breach; the remaining authored wall stays solid.
-            bool runsNorthSouth = component.ComponentHeading % 2 != 0;
-            float xRange = runsNorthSouth ? 144f : 96f;
-            float yRange = runsNorthSouth ? 96f : 144f;
-            ulong[] polyRefs = GetNearestPolys(zone, new(component.X, component.Y, component.Z + 64),
-                _keepWallClaimFilter, xRange, yRange, 160f, MAX_WALL_POLYS);
+            KeepWallClaim claim;
+            lock (_keepWallPolyRefsLock)
+            {
+                if (!_keepWallClaims.TryGetValue((zone.ID, component.Keep.KeepID, component.ID), out claim))
+                    return false;
+            }
+
+            // Query the exact authored breach volume emitted by BuildNav. A keep-piece
+            // NIF pivot is not its breach center, and the offset varies by wall shape.
+            ulong[] polyRefs = GetNearestPolys(zone, claim.Center,
+                _keepWallClaimFilter, claim.HalfExtents.X, claim.HalfExtents.Y,
+                claim.HalfExtents.Z, MAX_WALL_POLYS);
 
             if (polyRefs.Length == 0)
                 return false;

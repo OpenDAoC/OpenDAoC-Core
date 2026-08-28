@@ -915,7 +915,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 								  player.Name, a.HouseModel, a.HookpointID, a.X, a.Y, a.Z);
 				
 				log.Debug(action);
-				GameServer.Instance.LogGMAction(action);
+				GameServer.Instance.LogGMAction(action, player.Client.Account.Name);
 			}
 			else
 			{

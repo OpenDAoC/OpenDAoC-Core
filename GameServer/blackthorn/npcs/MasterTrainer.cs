@@ -128,8 +128,8 @@ namespace Blackthorn.GS
             return base.AddToWorld();
         }
 
-        // This trainer doesn't offer normal spec training; it only handles i50 onboarding.
-        public override bool CanTrain(GamePlayer player) => false;
+        public override bool CanTrain(GamePlayer player) =>
+            player != null && CharacterModeRules.CanUseI50MasterTrainer(player.Level);
 
         private static List<ClassChoice> GetAvailablePromotions(GamePlayer player)
         {
@@ -168,7 +168,10 @@ namespace Blackthorn.GS
                     return true;
                 }
 
-                SayTo(player, "You have already embraced i50. There is nothing more for me to offer you.");
+                player.Out.SendMessage(
+                    "Your i50 respecs are free. Keep me targeted and use /respec ALL, /respec REALM, or /respec <specialization name>. Use /respec by itself to see this help again.",
+                    eChatType.CT_Advise,
+                    eChatLoc.CL_PopupWindow);
                 return true;
             }
 
@@ -345,18 +348,25 @@ namespace Blackthorn.GS
 
         private static void GrantI50RealmPoints(GamePlayer player)
         {
-            DbAccountXCustomParam[] customParams = player.Client?.Account?.CustomParams ?? [];
-            bool isRaceWinner = customParams.Any(param =>
-                string.Equals(param?.KeyName, "race_winner", StringComparison.OrdinalIgnoreCase));
-            bool isTrailblazer = customParams.Any(param =>
-                string.Equals(param?.KeyName, "trailblazer", StringComparison.OrdinalIgnoreCase));
+            string mockMode = player.TempProperties.GetProperty<string>(CharacterModeRules.I50RewardMockPropertyKey, null);
+            bool isRaceWinner;
+            bool isTrailblazer;
+            if (mockMode != null)
+            {
+                isRaceWinner = mockMode.Equals("racewinner", StringComparison.OrdinalIgnoreCase);
+                isTrailblazer = mockMode.Equals("trailblazer", StringComparison.OrdinalIgnoreCase);
+            }
+            else
+            {
+                DbAccountXCustomParam[] customParams = player.Client?.Account?.CustomParams ?? [];
+                isRaceWinner = customParams.Any(param =>
+                    string.Equals(param?.KeyName, CharacterModeRules.I50RaceWinnerParamKey, StringComparison.OrdinalIgnoreCase));
+                isTrailblazer = customParams.Any(param =>
+                    string.Equals(param?.KeyName, CharacterModeRules.I50TrailblazerParamKey, StringComparison.OrdinalIgnoreCase));
+            }
 
-            int targetRealmLevel = CharacterModeRules.GetI50RealmLevel(isRaceWinner, isTrailblazer);
-            long targetRealmPoints = GamePlayer.REALMPOINTS_FOR_LEVEL[targetRealmLevel];
-            long realmPointGrant = CharacterModeRules.GetI50RealmPointGrant(player.RealmPoints, targetRealmPoints);
-
-            if (realmPointGrant > 0)
-                player.GainRealmPoints(realmPointGrant, false);
+            long rewardRealmPoints = CharacterModeRules.GetI50RealmPointReward(isRaceWinner, isTrailblazer);
+            player.GainRealmPoints(rewardRealmPoints, false);
         }
 
         private static void GrantCraftedEquipment(GamePlayer player)

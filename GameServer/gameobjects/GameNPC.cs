@@ -2889,6 +2889,7 @@ namespace DOL.GS
 
 			if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
 			{
+				list.Add(XpChargeService.Instance.GetExamineDiagnostic(this));
 				list.Add($"Mob loot list: {this.LootListID}");
 				if (this.Brain is StandardMobBrain brain)
 				{
@@ -4484,6 +4485,8 @@ namespace DOL.GS
 			if (EchoCamp != null)
 				EchoService.Instance.NotifyCampMobDying(this, killer);
 
+			XpChargeService.Instance.NotifyMobDying(this);
+
 			lock (XpGainersLock)
 			{	
 				XPGainers.Clear();
@@ -4878,6 +4881,7 @@ namespace DOL.GS
 				Flags |= eFlags.STEALTH;
 
 			AddToWorld();
+			XpChargeService.Instance.NotifyMobRespawned(this);
 
 			// Restore echo camp reference and re-apply all visual effects if the camp is still active.
 			// LoadTemplate (called above) resets Size, Flags, and GuildName from the NPC template,

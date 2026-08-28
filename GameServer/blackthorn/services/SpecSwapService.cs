@@ -149,7 +149,7 @@ namespace DOL.GS
 
         public static bool HasFreeSpecSwapEligibility(GamePlayer player)
         {
-            return ServerProperties.Properties.FREE_RESPEC || RespecWindowPolicy.IsWithinFreeLevelRespecWindow(player);
+            return ServerProperties.Properties.FREE_RESPEC || RespecWindowPolicy.IsEligibleForFreeRespec(player);
         }
 
         public static bool TryCollectSwapCost(BTPlayer player, int targetSpecId, out long collectedCost, out string message)

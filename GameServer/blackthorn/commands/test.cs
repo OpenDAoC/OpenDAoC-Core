@@ -54,6 +54,14 @@ namespace DOL.GS.Commands
         )]
     public class testcommandhandler : AbstractCommandHandler, ICommandHandler
     {
+        public enum I50RewardMockMode
+        {
+            None,
+            Trailblazer,
+            RaceWinner
+        }
+
+        private const string MockI50Usage = "Usage: /test mocki50 <trailblazer|racewinner|none>";
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public void OnCommand(GameClient client, string[] args)
@@ -70,6 +78,28 @@ namespace DOL.GS.Commands
 
             switch (args[1])
             {
+                case "mocki50":
+                    if (args.Length < 3 || !TryParseMockI50Mode(args[2], out I50RewardMockMode mockMode))
+                    {
+                        player.Out.SendMessage(MockI50Usage, eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                        return;
+                    }
+
+                    string mockValue = mockMode switch
+                    {
+                        I50RewardMockMode.Trailblazer => "trailblazer",
+                        I50RewardMockMode.RaceWinner => "racewinner",
+                        _ => "none"
+                    };
+                    player.TempProperties.SetProperty(CharacterModeRules.I50RewardMockPropertyKey, mockValue);
+                    string mockDescription = mockMode switch
+                    {
+                        I50RewardMockMode.Trailblazer => "Trailblazer (RR6)",
+                        I50RewardMockMode.RaceWinner => "race winner (RR7)",
+                        _ => "none (RR5 default)"
+                    };
+                    player.Out.SendMessage($"i50 reward mock set to {mockDescription}.", eChatType.CT_Staff, eChatLoc.CL_SystemWindow);
+                    break;
                 case "killevent":
                     if (PvPKillLogService.TryQueueTestKillFeedEvent(out string killDescription))
                     {
@@ -799,6 +829,30 @@ namespace DOL.GS.Commands
             }
 
             player.Out.SendCustomTextWindow("Aggro Diagnostics", text);
+        }
+
+        public static bool TryParseMockI50Mode(string option, out I50RewardMockMode mode)
+        {
+            if (option.Equals("trailblazer", StringComparison.OrdinalIgnoreCase))
+            {
+                mode = I50RewardMockMode.Trailblazer;
+                return true;
+            }
+
+            if (option.Equals("racewinner", StringComparison.OrdinalIgnoreCase))
+            {
+                mode = I50RewardMockMode.RaceWinner;
+                return true;
+            }
+
+            if (option.Equals("none", StringComparison.OrdinalIgnoreCase))
+            {
+                mode = I50RewardMockMode.None;
+                return true;
+            }
+
+            mode = I50RewardMockMode.None;
+            return false;
         }
 
         private static string FormatTick(long now, long tick) =>

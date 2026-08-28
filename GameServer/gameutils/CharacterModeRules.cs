@@ -7,6 +7,9 @@ namespace DOL.GS
 {
     public static class CharacterModeRules
     {
+        public const string I50RaceWinnerParamKey = "race_winner";
+        public const string I50TrailblazerParamKey = "Trailblazer";
+        public const string I50RewardMockPropertyKey = "mock_i50_reward";
         private static readonly DateTime I50RewardWarningCreationCutoff = new(2026, 8, 25);
         private const int RaceTo50MaximumHelperLevelDifference = 10;
         private const int RaceTo50RestrictedPickupLevel = 20;
@@ -25,7 +28,12 @@ namespace DOL.GS
 
         public static bool ShouldShowI50RewardWarning(int level, DateTime creationDate)
         {
-            return level < 50 && creationDate.Date < I50RewardWarningCreationCutoff;
+            return level > 1 && level < 50 && creationDate.Date < I50RewardWarningCreationCutoff;
+        }
+
+        public static bool CanUseI50MasterTrainer(int level)
+        {
+            return level == 50;
         }
 
         public static int GetI50RealmLevel(bool isRaceWinner, bool isTrailblazer)
@@ -36,9 +44,9 @@ namespace DOL.GS
             return isTrailblazer ? 50 : 40;
         }
 
-        public static long GetI50RealmPointGrant(long currentRealmPoints, long targetRealmPoints)
+        public static long GetI50RealmPointReward(bool isRaceWinner, bool isTrailblazer)
         {
-            return Math.Max(0, targetRealmPoints - currentRealmPoints);
+            return GamePlayer.REALMPOINTS_FOR_LEVEL[GetI50RealmLevel(isRaceWinner, isTrailblazer)];
         }
 
         public static bool HasRaceTo50Mismatch(GamePlayer first, GamePlayer second)

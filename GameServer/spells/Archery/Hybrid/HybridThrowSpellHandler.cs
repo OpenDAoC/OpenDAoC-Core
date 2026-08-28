@@ -3,7 +3,7 @@ using DOL.GS.PacketHandler;
 namespace DOL.GS.Spells
 {
     /// <summary>
-    /// Hybrid (spell-cast-bar) shot for thrown weapons (eObjectType.Thrown). Single target, normal
+    /// Spell for thrown weapons (eObjectType.Thrown). Single target, normal
     /// effectiveness, no cooldown beyond the draw time.
     /// </summary>
     [SpellHandler(eSpellType.HybridThrow)]
@@ -11,7 +11,7 @@ namespace DOL.GS.Spells
     {
         protected override bool IsValidWeapon(eObjectType weaponType) => weaponType is eObjectType.Thrown;
 
-        // "You prepare a Throw." -> throw-flavored wording instead of the shared "shot" phrasing.
+
         public override void SendSpellMessages()
         {
             double seconds = CalculateCastingTime() * 0.001;

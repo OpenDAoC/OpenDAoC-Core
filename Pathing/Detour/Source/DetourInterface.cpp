@@ -378,3 +378,31 @@ DLLEXPORT dtStatus GetPolysInBox(dtNavMeshQuery *query, float center[], float po
 	filter.setExcludeFlags(queryFilter[1]);
 	return query->queryPolygons(center, polyPickExt, &filter, polyRefs, polyCount, maxPolys);
 }
+
+DLLEXPORT dtStatus GetPolyVertices(dtNavMesh *navMesh, dtPolyRef polyRef, float *vertices, int *vertexCount, int maxVertices, unsigned short *flags)
+{
+	if (!navMesh || !polyRef || !vertices || !vertexCount || maxVertices <= 0)
+		return DT_FAILURE | DT_INVALID_PARAM;
+
+	const dtMeshTile *tile = nullptr;
+	const dtPoly *poly = nullptr;
+	dtStatus status = navMesh->getTileAndPolyByRef(polyRef, &tile, &poly);
+	if (dtStatusFailed(status))
+		return status;
+
+	if (poly->vertCount > maxVertices)
+		return DT_FAILURE | DT_BUFFER_TOO_SMALL;
+
+	for (int i = 0; i < poly->vertCount; ++i)
+	{
+		const float *vertex = &tile->verts[poly->verts[i] * 3];
+		vertices[i * 3] = vertex[0];
+		vertices[i * 3 + 1] = vertex[1];
+		vertices[i * 3 + 2] = vertex[2];
+	}
+
+	*vertexCount = poly->vertCount;
+	if (flags)
+		*flags = poly->flags;
+	return DT_SUCCESS;
+}

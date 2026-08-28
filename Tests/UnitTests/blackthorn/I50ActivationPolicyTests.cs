@@ -6,6 +6,8 @@ public sealed class I50ActivationPolicyTests
 {
     [Theory]
     [Trait("Category", "Unit")]
+    [InlineData(1, 2026, 8, 24, false)]
+    [InlineData(2, 2026, 8, 24, true)]
     [InlineData(49, 2026, 8, 24, true)]
     [InlineData(49, 2026, 8, 25, false)]
     [InlineData(49, 2026, 8, 26, false)]
@@ -36,17 +38,33 @@ public sealed class I50ActivationPolicyTests
         Assert.Equal(expected, CharacterModeRules.GetI50RealmLevel(isRaceWinner, isTrailblazer));
     }
 
-    [Theory]
+    [Fact]
     [Trait("Category", "Unit")]
-    [InlineData(0, 100, 100)]
-    [InlineData(25, 100, 75)]
-    [InlineData(100, 100, 0)]
-    [InlineData(125, 100, 0)]
-    public void GetI50RealmPointGrant_OnlyReturnsMissingRealmPoints(
-        long currentRealmPoints,
-        long targetRealmPoints,
-        long expected)
+    public void Trailblazer_With300kRealmPoints_AddsFullRR6Reward()
     {
-        Assert.Equal(expected, CharacterModeRules.GetI50RealmPointGrant(currentRealmPoints, targetRealmPoints));
+        const long existingRealmPoints = 300_000;
+        long rr6Reward = CharacterModeRules.GetI50RealmPointReward(false, true);
+
+        Assert.Equal(1_310_625, existingRealmPoints + rr6Reward);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RaceWinner_With600kRealmPoints_AddsFullRR7Reward()
+    {
+        const long existingRealmPoints = 600_000;
+        long rr7Reward = CharacterModeRules.GetI50RealmPointReward(true, false);
+
+        Assert.Equal(2_355_250, existingRealmPoints + rr7Reward);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ExistingRealmPointsAtOrAboveReward_StillAddsFullReward()
+    {
+        long rr6Reward = CharacterModeRules.GetI50RealmPointReward(false, true);
+        long existingRealmPoints = rr6Reward + 100_000;
+
+        Assert.Equal(2_121_250, existingRealmPoints + rr6Reward);
     }
 }

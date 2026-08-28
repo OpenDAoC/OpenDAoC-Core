@@ -240,6 +240,27 @@ namespace OpenDAoC.Pathing
             return count;
         }
 
+        public bool TryGetPolyVertices(ulong polyRef, Span<Vector3> vertices, out int vertexCount, out EDtPolyFlags flags)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            const int maxDetourVertices = 12;
+            Span<float> nativeVertices = stackalloc float[maxDetourVertices * 3];
+            EDtStatus status = DetourNative.GetPolyVertices(
+                Mesh.Handle, polyRef, nativeVertices, out vertexCount, maxDetourVertices, out flags);
+
+            if (!status.Succeeded() || vertexCount <= 0 || vertices.Length < vertexCount)
+            {
+                vertexCount = 0;
+                return false;
+            }
+
+            for (int i = 0; i < vertexCount; ++i)
+                vertices[i] = RecastCoords.FromRecastFloats(nativeVertices.Slice(i * 3, 3));
+
+            return true;
+        }
+
         public void Dispose()
         {
             if (_disposed)

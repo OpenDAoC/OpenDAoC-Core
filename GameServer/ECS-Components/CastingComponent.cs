@@ -986,10 +986,10 @@ namespace DOL.GS
 
                         if (player.SpellQueue)
                         {
-                            // [BT] Archery-flavored follow-up message for the hybrid ranged shots (throw-flavored for HybridThrow); every other spell keeps the generic text.
+                            // [BT] Archery/Throw spell follow-up messages; every other spell keeps the generic text.
                             string followUpMessage = newSpellHandler switch
                             {
-                                HybridThrowSpellHandler => "You are already preparing to throw! You prepare this throw as a follow up!",
+                                HybridThrowSpellHandler => "You prepare a follow up throw!",
                                 HybridRangedShotSpellHandler => "You are already preparing a shot! You prepare this shot as a follow up!",
                                 _ => $"{ALREADY_CASTING_MESSAGE} You prepare this spell as a follow up!"
                             };

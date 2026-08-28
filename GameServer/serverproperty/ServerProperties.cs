@@ -3342,6 +3342,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "realm_task_quest_enabled", "realm_task_enabled", false)]
         public static bool REALM_TASK_ENABLED;
 
+        [ServerProperty("blackthorn", "director_enabled", "Enable the NPC, Spell, and Quest Director systems.", false)]
+        public static bool DIRECTOR_ENABLED;
+
         [ServerProperty("blackthorn", "realm_task_reward_yellows_worth", "realm_task_reward_yellows_worth", 10)]
         public static int REALM_TASK_REWARD_YELLOWS_WORTH;
 
@@ -3499,6 +3502,33 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("blackthorn", "downlevel_camp_xp_penalty_max", "Maximum XP penalty percent applied to downleveled killers on a fully depleted camp. 0 disables the penalty.", 50)]
         public static int DOWNLEVEL_CAMP_XP_PENALTY_MAX;
+
+        [ServerProperty("blackthorn", "xp_charges_enabled", "Enable shared XP charges for healthy static monster camps.", true)]
+        public static bool XP_CHARGES_ENABLED;
+
+        [ServerProperty("blackthorn", "xp_charges_maximum", "Maximum XP charges held by each XP camp.", 5)]
+        public static int XP_CHARGES_MAXIMUM;
+
+        [ServerProperty("blackthorn", "xp_charges_camp_radius", "Maximum three-dimensional distance between any two spawns in an XP camp.", 1500)]
+        public static int XP_CHARGES_CAMP_RADIUS;
+
+        [ServerProperty("blackthorn", "xp_charges_level_tolerance", "Maximum level difference between any two spawns in an XP camp.", 3)]
+        public static int XP_CHARGES_LEVEL_TOLERANCE;
+
+        [ServerProperty("blackthorn", "xp_charges_min_camp_size", "Minimum eligible static spawns required to form an XP camp.", 3)]
+        public static int XP_CHARGES_MIN_CAMP_SIZE;
+
+        [ServerProperty("blackthorn", "xp_charges_regen_above_80_seconds", "Seconds needed to regenerate one XP charge while more than 80% of a camp is alive.", 30)]
+        public static int XP_CHARGES_REGEN_ABOVE_80_SECONDS;
+
+        [ServerProperty("blackthorn", "xp_charges_regen_above_60_seconds", "Seconds needed to regenerate one XP charge while more than 60% and at most 80% of a camp is alive.", 60)]
+        public static int XP_CHARGES_REGEN_ABOVE_60_SECONDS;
+
+        [ServerProperty("blackthorn", "xp_charges_regen_above_40_seconds", "Seconds needed to regenerate one XP charge while more than 40% and at most 60% of a camp is alive.", 120)]
+        public static int XP_CHARGES_REGEN_ABOVE_40_SECONDS;
+
+        [ServerProperty("blackthorn", "xp_charges_regen_above_0_seconds", "Seconds needed to regenerate one XP charge while more than 0% and at most 40% of a camp remains alive.", 300)]
+        public static int XP_CHARGES_REGEN_ABOVE_0_SECONDS;
 
         /// <summary>
         /// How many minutes a player's recent group size is remembered after leaving a group.

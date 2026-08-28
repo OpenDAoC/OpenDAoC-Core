@@ -470,7 +470,7 @@ namespace DOL.GS
                     if (client.Player.TargetObject is GamePlayer)
                         targetName += "(" + ((GamePlayer) client.Player.TargetObject).Client.Account.Name + ")";
                 }
-                GameServer.Instance.LogGMAction("Command: " + playerName + "(" + accountName + ") -> " + targetName + " - \"/" + commandText.Remove(0, 1) + "\"");
+                GameServer.Instance.LogGMAction("Command: " + playerName + "(" + accountName + ") -> " + targetName + " - \"/" + commandText.Remove(0, 1) + "\"", accountName);
 
             }
             string fullCmdTxt = string.Join(' ', pars);
