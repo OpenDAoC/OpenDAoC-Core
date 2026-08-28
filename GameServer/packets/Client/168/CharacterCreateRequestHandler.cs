@@ -911,7 +911,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
                 // If this character had a house, prevent deletion.
                 // Eventually we should change the owner ID, house name, and update items in consignment merchant and vault slots if possible.
-                if (HouseMgr.GetHouseByCharacterIds([character.ObjectId]) != null)
+                if (HasHouse(character))
                 {
                     if (log.IsWarnEnabled)
                         log.Warn($"Character deletion prevented because the character has a house. (Account {client.Account.Name}) (Character: {character.Name}) (Slot position: {character.AccountSlot}) (Client slot {slot})");
@@ -930,6 +930,11 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
 
             return false;
+        }
+
+        public static bool HasHouse(DbCoreCharacter character)
+        {
+            return HouseMgr.GetHouseByCharacterIds([character.ObjectId]) != null;
         }
 
         public static void DeleteCharacter(GameClient client, DbCoreCharacter character)
