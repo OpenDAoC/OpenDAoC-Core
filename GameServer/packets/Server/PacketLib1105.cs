@@ -99,8 +99,10 @@ namespace DOL.GS.PacketHandler
 					// kill switch is off, same as GamePlayerUtils.UpdateUsableSkills does for the actual usable
 					// skill list - otherwise a player could still see what they'd get from Longbows/Composite
 					// Bow/Recurve Bow via the trainer even though the spells themselves stay uncastable and
-					// absent from their spellbook.
-					foreach (KeyValuePair<SpellLine, List<Skill>> ls in spec.PretendLinesSpellsForLiving(player, GamePlayer.MAX_LEVEL).Where(k => !k.Key.IsBaseLine && (DOL.GS.ServerProperties.Properties.ENABLE_HYBRID_ARCHERY || !k.Key.KeyName.StartsWith("HybridArchery_"))))
+					// absent from their spellbook. GMs/Admins bypass this, same as the other hybrid archery
+					// visibility checks.
+					bool hideHybridArchery = !DOL.GS.ServerProperties.Properties.ENABLE_HYBRID_ARCHERY && player.Client.Account.PrivLevel < (uint) ePrivLevel.GM;
+					foreach (KeyValuePair<SpellLine, List<Skill>> ls in spec.PretendLinesSpellsForLiving(player, GamePlayer.MAX_LEVEL).Where(k => !k.Key.IsBaseLine && (!hideHybridArchery || !k.Key.KeyName.StartsWith("HybridArchery_"))))
 					{
 						foreach (Skill sk in ls.Value)
 						{

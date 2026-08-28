@@ -72,7 +72,8 @@ namespace DOL.GS.Spells
             if (Caster is not GamePlayer player)
                 return false;
 
-            if (!Properties.ENABLE_HYBRID_ARCHERY)
+            // [BT] GMs/Admins can use (and see) hybrid archery regardless of the kill switch, for testing.
+            if (!Properties.ENABLE_HYBRID_ARCHERY && player.Client.Account.PrivLevel < (uint) ePrivLevel.GM)
             {
                 MessageToCaster("This ability is temporarily disabled.", eChatType.CT_System);
                 return false;

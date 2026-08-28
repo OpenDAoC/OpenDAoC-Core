@@ -601,9 +601,13 @@ namespace DOL.GS
                         // Bow/Recurve Bow, via LiveSpellHybridSpecialization) since they're auto-granted by spec
                         // level rather than trained separately - while the kill switch is off they must stay
                         // fully out of the spell list, not just uncastable. Every other hybrid spec (Augmentation,
-                        // Enhancement, Nurture, Soulrending, etc.) is untouched by this check.
-                        if (!Properties.ENABLE_HYBRID_ARCHERY && pair.Key.KeyName.StartsWith("HybridArchery_"))
+                        // Enhancement, Nurture, Soulrending, etc.) is untouched by this check. GMs/Admins bypass
+                        // this, same as the casting-time and trainer-preview checks.
+                        if (!Properties.ENABLE_HYBRID_ARCHERY && pair.Key.KeyName.StartsWith("HybridArchery_") &&
+                            player.Client.Account.PrivLevel < (uint) ePrivLevel.GM)
+                        {
                             continue;
+                        }
 
                         spellSlots.TryGetValue(pair.Key.ID, out Queue<int> availableIndices);
 
