@@ -23,10 +23,22 @@ namespace DOL.GS.Spells
         // the style of 'AtlasOF_VolleyECSEffect.PrepareBow's "You prepare to shoot. ({time}s)" message.
         // '_calculatedCastTime' (set right before this is called, in 'SpellHandler.Tick') is private on the
         // base class, so the draw time is recomputed here instead — deterministic, so this yields the same value.
+        //
+        // Also appends the same in-range/out-of-range suffix the traditional draw's own "You prepare your X"
+        // message includes ('AttackComponent.StartAttack') — checked against the caster's currently-selected
+        // target and 'AttackRange', same as the traditional check; omitted entirely when nothing is targeted.
         public override void SendSpellMessages()
         {
             double seconds = CalculateCastingTime() * 0.001;
-            MessageToCaster($"You prepare a {Spell.Name}. ({seconds:0.0}s)", eChatType.CT_Spell);
+            GamePlayer player = (GamePlayer) Caster;
+            GameLiving target = player.TargetObject as GameLiving;
+            string targetMessage = target == null
+                ? string.Empty
+                : LanguageMgr.GetTranslation(player.Client.Account.Language, player.IsWithinRadius(target, player.attackComponent.AttackRange)
+                    ? "GamePlayer.StartAttack.TargetInRange"
+                    : "GamePlayer.StartAttack.TargetOutOfRange");
+
+            MessageToCaster($"You prepare a {Spell.Name}. ({seconds:0.0}s{targetMessage})", eChatType.CT_Spell);
         }
 
         // "...your spell is interrupted!" -> "...your shot is interrupted!"
@@ -60,7 +72,8 @@ namespace DOL.GS.Spells
             if (Caster is not GamePlayer player)
                 return false;
 
-            if (!Properties.ENABLE_HYBRID_ARCHERY)
+            // [BT] GMs/Admins can use (and see) hybrid archery regardless of the kill switch, for testing.
+            if (!Properties.ENABLE_HYBRID_ARCHERY && player.Client.Account.PrivLevel < (uint) ePrivLevel.GM)
             {
                 MessageToCaster("This ability is temporarily disabled.", eChatType.CT_System);
                 return false;
