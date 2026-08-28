@@ -18,6 +18,23 @@ namespace DOL.GS
             return totalHours <= GetFreeWindowHours(isLoyalToCurrentRealm);
         }
 
+        public static bool IsEligibleForFreeRespec(bool isI50, double playedTimeSinceLevelSeconds, bool isLoyalToCurrentRealm)
+        {
+            return isI50 || IsWithinFreeLevelRespecWindow(playedTimeSinceLevelSeconds, isLoyalToCurrentRealm);
+        }
+
+        public static bool IsEligibleForFreeRespec(GamePlayer player)
+        {
+            if (player == null)
+                return false;
+
+            bool isLoyalToCurrentRealm = player.Client != null && RealmLoyaltyService.IsLoyalTo(player.Client, player.Realm);
+            return IsEligibleForFreeRespec(
+                CharacterModeRules.IsI50(player),
+                player.PlayedTimeSinceLevel,
+                isLoyalToCurrentRealm);
+        }
+
         public static bool IsWithinFreeLevelRespecWindow(GamePlayer player)
         {
             if (player == null)

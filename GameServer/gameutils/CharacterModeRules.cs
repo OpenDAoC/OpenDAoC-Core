@@ -31,6 +31,11 @@ namespace DOL.GS
             return level > 1 && level < 50 && creationDate.Date < I50RewardWarningCreationCutoff;
         }
 
+        public static bool CanUseI50MasterTrainer(int level)
+        {
+            return level == 50;
+        }
+
         public static int GetI50RealmLevel(bool isRaceWinner, bool isTrailblazer)
         {
             if (isRaceWinner)
