@@ -2262,32 +2262,6 @@ namespace DOL.GS
                 {
                     receivedEntryMessage = true;
 
-                    DateTime eligibilityCutoffUtc = new(2026, 7, 24, 17, 0, 0, DateTimeKind.Utc);
-                    string eligibilityMessage;
-                    if (CharacterModeRules.IsRaceTo50(this))
-                    {
-                        eligibilityMessage = $"{Name}, you ride in the Race to 50. Even if you do not win, reaching level 50 will grant RR6 to all your characters during the Instant 50 phase.";
-                    }
-                    else
-                    {
-                        DbTimeXLevel levelTwoRecord = GameServer.Database.SelectObject<DbTimeXLevel>(
-                            DB.Column(nameof(DbTimeXLevel.Character_ID)).IsEqualTo(ObjectId)
-                                .And(DB.Column(nameof(DbTimeXLevel.Character_Level)).IsEqualTo(2)));
-                        DateTime levelTwoReachedAtUtc = levelTwoRecord?.RecordedAt.Kind == DateTimeKind.Unspecified
-                            ? DateTime.SpecifyKind(levelTwoRecord.RecordedAt, DateTimeKind.Utc)
-                            : levelTwoRecord?.RecordedAt.ToUniversalTime() ?? DateTime.MinValue;
-                        bool isRaceEligible = levelTwoReachedAtUtc > eligibilityCutoffUtc;
-                        eligibilityMessage = isRaceEligible
-                            ? $"{Name}, your tale is entered in the Trailblazer track. Reach level 50 to earn RR6 for the Instant 50 phase."
-                            : $"{Name}, your tale began before the Trailblazer call. Only characters that reached level 2 after 17:00 UTC on 24 July 2026 can earn its RR6 reward.";
-                    }
-                    string message = $"Race to 50 is live! On a fresh level 1 character, type /race to join. Read #announcements on Discord for details.\nLevel a fresh character to 50 to earn RR6 for the Instant 50 phase.\n{eligibilityMessage}";
-                    foreach (string msg in message.Split('\n'))
-                    {
-                        Out.SendMessage(msg, eChatType.CT_BattleGroup, eChatLoc.CL_ChatWindow);
-                    }
-
-                    Out.SendMessage("[BETA] Use /ofbolster to boost your character from Level 10 for RvR testing. This feature will be removed at launch.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
                     int accountVersion = Launcher.GetAccountVersion(Client.Account.Name);
 
                     int latestLauncher = LauncherVersionTimer.LauncherVersion;
