@@ -44,6 +44,37 @@ namespace DOL.GS.Blackthorn.API
         }
 
         [Test]
+        public async Task WebsiteAuthEndpointsPreferPrivateForwardedIp()
+        {
+            const string apiKey = "rate-limit-test-key";
+            string originalApiKey = Properties.BTAPI_KEY;
+            Properties.BTAPI_KEY = apiKey;
+
+            try
+            {
+                var store = new RecordingRateLimitStore();
+                var middleware = new RateLimitingMiddleware(
+                    _ => Task.CompletedTask,
+                    store,
+                    new RateLimitOptions());
+                var context = new DefaultHttpContext();
+                context.Request.Path = "/account/create";
+                context.Connection.RemoteIpAddress = IPAddress.Parse("10.0.0.8");
+                context.Request.Headers["BTAPI_KEY"] = apiKey;
+                context.Request.Headers["X-Blackthorn-Client-IP"] = "84.119.20.172";
+                context.Request.Headers["X-Forwarded-For"] = "152.55.185.48";
+
+                await middleware.InvokeAsync(context);
+
+                Assert.That(store.ClientId, Is.EqualTo("ip:84.119.20.172"));
+            }
+            finally
+            {
+                Properties.BTAPI_KEY = originalApiKey;
+            }
+        }
+
+        [Test]
         public async Task WebsiteAuthEndpointsDoNotTrustForwardedIpWithoutApiKey()
         {
             string originalApiKey = Properties.BTAPI_KEY;

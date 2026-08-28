@@ -149,22 +149,46 @@ namespace DOL.GS.API.RateLimiting
 
         private static string GetClientIpAddress(HttpContext context)
         {
+            string clientIp;
+
             if (HasValidApiKey(context))
             {
+                string privateForwardedIp = GetFirstValidIp(context.Request.Headers["X-Blackthorn-Client-IP"].ToString());
+                if (!string.IsNullOrEmpty(privateForwardedIp))
+                {
+                    clientIp = privateForwardedIp;
+                    LogClientIpDiagnostics(context, clientIp);
+                    return clientIp;
+                }
+
                 string forwardedIp = GetFirstValidIp(context.Request.Headers["X-Forwarded-For"].ToString());
                 if (!string.IsNullOrEmpty(forwardedIp))
                 {
-                    return forwardedIp;
+                    clientIp = forwardedIp;
+                    LogClientIpDiagnostics(context, clientIp);
+                    return clientIp;
                 }
 
                 string realIp = GetFirstValidIp(context.Request.Headers["X-Real-IP"].ToString());
                 if (!string.IsNullOrEmpty(realIp))
                 {
-                    return realIp;
+                    clientIp = realIp;
+                    LogClientIpDiagnostics(context, clientIp);
+                    return clientIp;
                 }
             }
 
-            return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            clientIp = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            LogClientIpDiagnostics(context, clientIp);
+            return clientIp;
+        }
+
+        private static void LogClientIpDiagnostics(HttpContext context, string resolvedIp)
+        {
+            if (string.Equals(Environment.GetEnvironmentVariable("BLACKTHORN_DEBUG_CLIENT_IP"), "true", StringComparison.OrdinalIgnoreCase))
+            {
+                log.Info($"[client-ip] rate-limit request: path='{context.Request.Path}', resolved='{resolvedIp}', remote='{context.Connection.RemoteIpAddress}', x-blackthorn-client-ip='{context.Request.Headers["X-Blackthorn-Client-IP"].ToString()}', x-forwarded-for='{context.Request.Headers["X-Forwarded-For"].ToString()}', x-real-ip='{context.Request.Headers["X-Real-IP"].ToString()}'");
+            }
         }
 
         private static bool HasValidApiKey(HttpContext context)
