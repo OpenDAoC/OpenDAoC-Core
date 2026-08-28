@@ -2104,8 +2104,7 @@ namespace DOL.GS
 			if (ServerProperties.Properties.ENABLE_1V1_FIGHT_TRACKING &&
 			    xpGainer is GamePlayer attacker && this is GamePlayer defender && attacker.Realm != defender.Realm)
 			{
-				Services.PvPFightTrackingService.OnPlayerEnterPvPCombat(attacker);
-				Services.PvPFightTrackingService.OnPlayerEnterPvPCombat(defender);
+				Services.PvPFightTrackingService.OnPlayerEnterPvPCombat(attacker, defender);
 			}
 
 			if (ServerProperties.Properties.ENABLE_GROUP_FIGHT_TRACKING &&
@@ -2222,9 +2221,12 @@ namespace DOL.GS
 		{
 			attackComponent.StopAttack();
 
-			lock (CombatSessionLock)
+			if (this is not GamePlayer)
 			{
-				m_combatSessionParticipants.Clear();
+				lock (CombatSessionLock)
+				{
+					m_combatSessionParticipants.Clear();
+				}
 			}
 
 			List<GamePlayer> playerAttackers = new();

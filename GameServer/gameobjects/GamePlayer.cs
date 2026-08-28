@@ -6884,6 +6884,11 @@ namespace DOL.GS
             //effectListComponent.CancelAll();
 
             IsSwimming = false;
+
+            lock (CombatSessionLock)
+            {
+                m_combatSessionParticipants.Clear();
+            }
         }
 
         public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)

@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
+using System.Threading;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.ServerProperties;
@@ -21,14 +21,21 @@ namespace DOL.GS.Services
 		private const int MATCHES_THRESHOLD_NEW = 30;
 		private const int MATCHES_THRESHOLD_INTERMEDIATE = 100;
 
-		private const int MIN_MATCHUP_SAMPLE_SIZE = 20;     // Minimum fights to trust matchup data
-		private const double MATCHUP_MULTIPLIER_MIN = 0.8;
-		private const double MATCHUP_MULTIPLIER_MAX = 1.5;
+		private const int RR_ELO_PER_RANK = 20;             // Rating equivalent of one realm rank
+		private const int LEVEL_ELO_PER_LEVEL = 15;         // Rating equivalent of one character level
+		private const double MATCHUP_MIN_WIN_RATE = 0.05;
+		private const double MATCHUP_MAX_WIN_RATE = 0.95;
+		private const double MATCHUP_CONFIDENCE_SAMPLES = 40.0;  // Weighted matches at which the matchup offset reaches half strength
+		private const double MATCHUP_MAX_ELO_OFFSET = 200.0;
+
+		private static readonly TimeSpan REPEAT_PAIR_WINDOW = TimeSpan.FromMinutes(30);
 
 		public static EloRatingService Instance { get; private set; }
 
 		private static readonly ConcurrentDictionary<string, PlayerEloData> _playerEloCache = new();
 		private static readonly ConcurrentDictionary<string, DbClassMatchupStats> _classMatchupCache = new();
+		private static readonly ConcurrentDictionary<string, RepeatPairData> _repeatPairCache = new();
+		private static long _lastRepeatPairCleanupTicks = DateTime.UtcNow.Ticks;
 
 		static EloRatingService()
 		{
@@ -132,83 +139,89 @@ namespace DOL.GS.Services
 			if (player == null)
 				return;
 
-			if (!_playerEloCache.TryGetValue(player.Name, out var eloData) || !eloData.IsDirty)
+			if (!_playerEloCache.TryGetValue(player.Name, out var eloData))
 				return;
 
-			try
+			lock (eloData)
 			{
-				var eloParam = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(
-					DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)
-					  .And(DB.Column("KeyName").IsEqualTo("PvP_ELO_Rating"))
-				);
+				if (!eloData.IsDirty)
+					return;
 
-				if (eloParam == null)
+				try
 				{
-					eloParam = new DbCoreCharacterXCustomParam
+					var eloParam = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(
+						DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)
+						  .And(DB.Column("KeyName").IsEqualTo("PvP_ELO_Rating"))
+					);
+
+					if (eloParam == null)
 					{
-						DOLCharactersObjectId = player.ObjectId,
-						KeyName = "PvP_ELO_Rating",
-						Value = eloData.CurrentElo.ToString()
-					};
-					GameServer.Database.AddObject(eloParam);
-				}
-				else
-				{
-					eloParam.Value = eloData.CurrentElo.ToString();
-					eloParam.Dirty = true;
-					GameServer.Database.SaveObject(eloParam);
-				}
-
-				var matchesParam = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(
-					DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)
-					  .And(DB.Column("KeyName").IsEqualTo("PvP_ELO_Matches"))
-				);
-
-				if (matchesParam == null)
-				{
-					matchesParam = new DbCoreCharacterXCustomParam
+						eloParam = new DbCoreCharacterXCustomParam
+						{
+							DOLCharactersObjectId = player.ObjectId,
+							KeyName = "PvP_ELO_Rating",
+							Value = eloData.CurrentElo.ToString()
+						};
+						GameServer.Database.AddObject(eloParam);
+					}
+					else
 					{
-						DOLCharactersObjectId = player.ObjectId,
-						KeyName = "PvP_ELO_Matches",
-						Value = eloData.MatchesPlayed.ToString()
-					};
-					GameServer.Database.AddObject(matchesParam);
-				}
-				else
-				{
-					matchesParam.Value = eloData.MatchesPlayed.ToString();
-					matchesParam.Dirty = true;
-					GameServer.Database.SaveObject(matchesParam);
-				}
+						eloParam.Value = eloData.CurrentElo.ToString();
+						eloParam.Dirty = true;
+						GameServer.Database.SaveObject(eloParam);
+					}
 
-				var peakParam = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(
-					DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)
-					  .And(DB.Column("KeyName").IsEqualTo("PvP_ELO_PeakRating"))
-				);
+					var matchesParam = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(
+						DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)
+						  .And(DB.Column("KeyName").IsEqualTo("PvP_ELO_Matches"))
+					);
 
-				if (peakParam == null)
-				{
-					peakParam = new DbCoreCharacterXCustomParam
+					if (matchesParam == null)
 					{
-						DOLCharactersObjectId = player.ObjectId,
-						KeyName = "PvP_ELO_PeakRating",
-						Value = eloData.PeakElo.ToString()
-					};
-					GameServer.Database.AddObject(peakParam);
-				}
-				else
-				{
-					peakParam.Value = eloData.PeakElo.ToString();
-					peakParam.Dirty = true;
-					GameServer.Database.SaveObject(peakParam);
-				}
+						matchesParam = new DbCoreCharacterXCustomParam
+						{
+							DOLCharactersObjectId = player.ObjectId,
+							KeyName = "PvP_ELO_Matches",
+							Value = eloData.MatchesPlayed.ToString()
+						};
+						GameServer.Database.AddObject(matchesParam);
+					}
+					else
+					{
+						matchesParam.Value = eloData.MatchesPlayed.ToString();
+						matchesParam.Dirty = true;
+						GameServer.Database.SaveObject(matchesParam);
+					}
 
-				eloData.IsDirty = false;
-				log.Debug($"ELO: Saved data for {player.Name}: {eloData.CurrentElo} ELO");
-			}
-			catch (Exception ex)
-			{
-				log.Error($"EloRatingService: Error saving ELO for {player.Name}: {ex.Message}", ex);
+					var peakParam = DOLDB<DbCoreCharacterXCustomParam>.SelectObject(
+						DB.Column("DOLCharactersObjectId").IsEqualTo(player.ObjectId)
+						  .And(DB.Column("KeyName").IsEqualTo("PvP_ELO_PeakRating"))
+					);
+
+					if (peakParam == null)
+					{
+						peakParam = new DbCoreCharacterXCustomParam
+						{
+							DOLCharactersObjectId = player.ObjectId,
+							KeyName = "PvP_ELO_PeakRating",
+							Value = eloData.PeakElo.ToString()
+						};
+						GameServer.Database.AddObject(peakParam);
+					}
+					else
+					{
+						peakParam.Value = eloData.PeakElo.ToString();
+						peakParam.Dirty = true;
+						GameServer.Database.SaveObject(peakParam);
+					}
+
+					eloData.IsDirty = false;
+					log.Debug($"ELO: Saved data for {player.Name}: {eloData.CurrentElo} ELO");
+				}
+				catch (Exception ex)
+				{
+					log.Error($"EloRatingService: Error saving ELO for {player.Name}: {ex.Message}", ex);
+				}
 			}
 		}
 
@@ -242,61 +255,78 @@ namespace DOL.GS.Services
 					PeakElo = DEFAULT_ELO
 				});
 
-				int winnerEloPreFight = winnerElo.CurrentElo;
-				int loserEloPreFight = loserElo.CurrentElo;
+				double repeatMultiplier = GetRepeatPairMultiplier(winner.Name, loser.Name);
+				bool countsAsRatedMatch = repeatMultiplier > 0.0;
 
-				double expectedWinProbability = CalculateExpectedScore(winnerEloPreFight, loserEloPreFight);
+				double matchupOffset = GetClassMatchupEloOffset(winner.CharacterClass.ID, loser.CharacterClass.ID);
 
-				int winnerBaseK = GetBaseKFactor(winnerElo.MatchesPlayed);
-				int loserBaseK = GetBaseKFactor(loserElo.MatchesPlayed);
+				int winnerEloPreFight;
+				int loserEloPreFight;
+				double expectedWinProbability;
+				int delta;
 
-				// Calculate separate multipliers for winner and loser (opposite sides of matchup)
-				double winnerMultiplier = GetMatchupDifficultyMultiplier(
-					winner.CharacterClass.ID,
-					loser.CharacterClass.ID,
-					true
-				);
+				// Deterministic lock ordering so two concurrent fights involving the same pair can't deadlock.
+				bool winnerLocksFirst = string.CompareOrdinal(winner.Name, loser.Name) <= 0;
+				object firstLock = winnerLocksFirst ? winnerElo : loserElo;
+				object secondLock = winnerLocksFirst ? loserElo : (object) winnerElo;
 
-				double loserMultiplier = GetMatchupDifficultyMultiplier(
-					winner.CharacterClass.ID,
-					loser.CharacterClass.ID,
-					false
-				);
+				lock (firstLock)
+				{
+					lock (secondLock)
+					{
+						winnerEloPreFight = winnerElo.CurrentElo;
+						loserEloPreFight = loserElo.CurrentElo;
 
-				double winnerK = winnerBaseK * winnerMultiplier;
-				double loserK = loserBaseK * loserMultiplier;
+						double effectiveWinner = GetEffectiveRating(winner, winnerEloPreFight) + matchupOffset;
+						double effectiveLoser = GetEffectiveRating(loser, loserEloPreFight);
+						expectedWinProbability = 1.0 / (1.0 + Math.Pow(10, (effectiveLoser - effectiveWinner) / 400.0));
 
-				int winnerEloChange = CalculateEloChange(winnerK, 1.0, expectedWinProbability);
-				int loserEloChange = CalculateEloChange(loserK, 0.0, 1.0 - expectedWinProbability);
+						double effectiveK = (GetBaseKFactor(winnerElo.MatchesPlayed) + GetBaseKFactor(loserElo.MatchesPlayed)) / 2.0;
+						delta = (int) Math.Round(effectiveK * (1.0 - expectedWinProbability) * repeatMultiplier);
+						delta = Math.Max(0, Math.Min(delta, loserEloPreFight - MIN_ELO));
 
-				winnerElo.CurrentElo = Math.Max(MIN_ELO, winnerElo.CurrentElo + winnerEloChange);
-				loserElo.CurrentElo = Math.Max(MIN_ELO, loserElo.CurrentElo + loserEloChange);
+						if (delta > 0)
+						{
+							winnerElo.CurrentElo = winnerEloPreFight + delta;
+							loserElo.CurrentElo = loserEloPreFight - delta;
 
-				winnerElo.MatchesPlayed++;
-				loserElo.MatchesPlayed++;
+							if (winnerElo.CurrentElo > winnerElo.PeakElo)
+								winnerElo.PeakElo = winnerElo.CurrentElo;
+						}
 
-				if (winnerElo.CurrentElo > winnerElo.PeakElo)
-					winnerElo.PeakElo = winnerElo.CurrentElo;
+						if (countsAsRatedMatch)
+						{
+							winnerElo.MatchesPlayed++;
+							loserElo.MatchesPlayed++;
+						}
 
-				winnerElo.IsDirty = true;
-				loserElo.IsDirty = true;
-				winnerElo.LastUpdated = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-				loserElo.LastUpdated = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+						if (delta > 0 || countsAsRatedMatch)
+						{
+							long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+							winnerElo.IsDirty = true;
+							loserElo.IsDirty = true;
+							winnerElo.LastUpdated = now;
+							loserElo.LastUpdated = now;
+						}
+					}
+				}
 
-				// Calculate fairness weight based on level/RR disparities
-				double fightWeight = CalculateFightFairnessWeight(winner, loser);
-				UpdateClassMatchupStats(winner.CharacterClass.ID, loser.CharacterClass.ID, fightWeight);
+				if (countsAsRatedMatch)
+				{
+					// Calculate fairness weight based on level/RR disparities
+					double fightWeight = CalculateFightFairnessWeight(winner, loser);
+					UpdateClassMatchupStats(winner.CharacterClass.ID, loser.CharacterClass.ID, fightWeight);
+				}
 
 				return new EloFightResult
 				{
 					WinnerEloPreFight = winnerEloPreFight,
-					WinnerEloPostFight = winnerElo.CurrentElo,
-					WinnerEloChange = winnerEloChange,
+					WinnerEloPostFight = winnerEloPreFight + delta,
+					WinnerEloChange = delta,
 					LoserEloPreFight = loserEloPreFight,
-					LoserEloPostFight = loserElo.CurrentElo,
-					LoserEloChange = loserEloChange,
-					ExpectedWinProbability = expectedWinProbability,
-					MatchupDifficultyMultiplier = winnerMultiplier
+					LoserEloPostFight = loserEloPreFight - delta,
+					LoserEloChange = -delta,
+					ExpectedWinProbability = expectedWinProbability
 				};
 			}
 			catch (Exception ex)
@@ -306,9 +336,111 @@ namespace DOL.GS.Services
 			}
 		}
 
-		private double CalculateExpectedScore(int ratingA, int ratingB)
+		/// <summary>
+		/// Rating a player is judged on: their ELO plus the rating equivalent of their realm rank and level.
+		/// </summary>
+		private static double GetEffectiveRating(GamePlayer player, int currentElo)
 		{
-			return 1.0 / (1.0 + Math.Pow(10, (ratingB - ratingA) / 400.0));
+			int realmRank = player.RealmLevel / 10 + 1;
+			return currentElo + RR_ELO_PER_RANK * (realmRank - 1) + LEVEL_ELO_PER_LEVEL * (double) player.LevelToUse;
+		}
+
+		/// <summary>
+		/// Converts the recorded win rate of the winner's class against the loser's class into a rating offset,
+		/// shrunk towards zero while the sample is small. A favoured class is expected to win, so it gains less.
+		/// </summary>
+		private static double GetClassMatchupEloOffset(int winnerClassId, int loserClassId)
+		{
+			if (winnerClassId == loserClassId)
+				return 0.0;
+
+			int classA = Math.Min(winnerClassId, loserClassId);
+			int classB = Math.Max(winnerClassId, loserClassId);
+
+			if (!_classMatchupCache.TryGetValue($"{classA}_{classB}", out var matchupData))
+				return 0.0;
+
+			double totalMatches;
+			double classAScore;
+
+			lock (matchupData)
+			{
+				totalMatches = matchupData.TotalMatches;
+				classAScore = matchupData.ClassAScore;
+			}
+
+			if (totalMatches <= 0.0)
+				return 0.0;
+
+			double winRate = classAScore / totalMatches;
+
+			if (winnerClassId != classA)
+				winRate = 1.0 - winRate;
+
+			winRate = Math.Clamp(winRate, MATCHUP_MIN_WIN_RATE, MATCHUP_MAX_WIN_RATE);
+
+			double rawOffset = 400.0 * Math.Log10(winRate / (1.0 - winRate));
+			double offset = rawOffset * (totalMatches / (totalMatches + MATCHUP_CONFIDENCE_SAMPLES));
+			return Math.Clamp(offset, -MATCHUP_MAX_ELO_OFFSET, MATCHUP_MAX_ELO_OFFSET);
+		}
+
+		/// <summary>
+		/// Diminishing returns for the same two players fighting repeatedly inside a sliding window.
+		/// </summary>
+		private static double GetRepeatPairMultiplier(string winnerName, string loserName)
+		{
+			CleanupRepeatPairs();
+
+			string key = string.CompareOrdinal(winnerName, loserName) <= 0
+				? $"{winnerName}|{loserName}"
+				: $"{loserName}|{winnerName}";
+
+			var pairData = _repeatPairCache.GetOrAdd(key, _ => new RepeatPairData());
+			DateTime now = DateTime.UtcNow;
+			int occurrence;
+
+			lock (pairData)
+			{
+				if (now - pairData.WindowStart >= REPEAT_PAIR_WINDOW)
+				{
+					pairData.WindowStart = now;
+					pairData.Count = 0;
+				}
+
+				pairData.Count++;
+				occurrence = pairData.Count;
+			}
+
+			return occurrence switch
+			{
+				1 => 1.0,
+				2 => 0.5,
+				3 => 0.25,
+				_ => 0.0
+			};
+		}
+
+		private static void CleanupRepeatPairs()
+		{
+			long lastCleanup = Interlocked.Read(ref _lastRepeatPairCleanupTicks);
+			DateTime now = DateTime.UtcNow;
+
+			if (now.Ticks - lastCleanup < REPEAT_PAIR_WINDOW.Ticks)
+				return;
+
+			if (Interlocked.CompareExchange(ref _lastRepeatPairCleanupTicks, now.Ticks, lastCleanup) != lastCleanup)
+				return;
+
+			foreach (var pair in _repeatPairCache)
+			{
+				bool expired;
+
+				lock (pair.Value)
+					expired = now - pair.Value.WindowStart >= REPEAT_PAIR_WINDOW;
+
+				if (expired)
+					_repeatPairCache.TryRemove(pair.Key, out _);
+			}
 		}
 
 		private int GetBaseKFactor(int matchesPlayed)
@@ -321,54 +453,12 @@ namespace DOL.GS.Services
 				return BASE_K_ESTABLISHED;
 		}
 
-		private int CalculateEloChange(double kFactor, double actualScore, double expectedScore)
-		{
-			return (int)Math.Round(kFactor * (actualScore - expectedScore));
-		}
-
-		// Underdog classes get higher K, favorites get lower K
-		private double GetMatchupDifficultyMultiplier(int winnerClassId, int loserClassId, bool isWinner)
-		{
-			// Normalize: classA is always lower ID
-			int classA = Math.Min(winnerClassId, loserClassId);
-			int classB = Math.Max(winnerClassId, loserClassId);
-			string cacheKey = $"{classA}_{classB}";
-
-			var matchupData = _classMatchupCache.GetOrAdd(cacheKey, _ => new DbClassMatchupStats
-			{
-				ClassAId = classA,
-				ClassBId = classB,
-				ClassAScore = 0.0,
-				ClassBScore = 0.0,
-				TotalMatches = 0.0,
-				LastUpdated = DateTime.UtcNow
-			});
-
-			if (matchupData.TotalMatches < MIN_MATCHUP_SAMPLE_SIZE)
-				return 1.0;
-
-			double classAWinRate = (double)matchupData.ClassAScore / matchupData.TotalMatches;
-
-			bool playerIsClassA = (isWinner ? winnerClassId : loserClassId) == classA;
-			double playerClassWinRate = playerIsClassA ? classAWinRate : (1.0 - classAWinRate);
-
-			double multiplier;
-			if (playerClassWinRate < 0.4)
-				multiplier = 1.0 + ((0.5 - playerClassWinRate) * 1.0); // Underdog
-			else if (playerClassWinRate > 0.6)
-				multiplier = 1.0 - ((playerClassWinRate - 0.5) * 0.4); // Favorite
-			else
-				multiplier = 1.0; // Balanced
-
-			return Math.Clamp(multiplier, MATCHUP_MULTIPLIER_MIN, MATCHUP_MULTIPLIER_MAX);
-		}
-
 		private double CalculateFightFairnessWeight(GamePlayer winner, GamePlayer loser)
 		{
 			double weight = 1.0;
 
 			// Level difference exponential penalty
-			int levelDiff = Math.Abs(winner.Level - loser.Level);
+			int levelDiff = Math.Abs(winner.LevelToUse - loser.LevelToUse);
 			if (levelDiff > 0)
 			{
 				double levelWeight = Math.Exp(-levelDiff * 0.1);
@@ -376,10 +466,10 @@ namespace DOL.GS.Services
 			}
 
 			// Realm Rank difference exponential penalty
-			int rrDiff = Math.Abs(winner.RealmLevel - loser.RealmLevel);
+			int rrDiff = Math.Abs(winner.RealmLevel / 10 - loser.RealmLevel / 10);
 			if (rrDiff > 0)
 			{
-				double rrWeight = Math.Exp(-rrDiff * 0.05);
+				double rrWeight = Math.Exp(-rrDiff * 0.15);
 				weight *= rrWeight;
 			}
 
@@ -388,6 +478,10 @@ namespace DOL.GS.Services
 
 		private void UpdateClassMatchupStats(int winnerClassId, int loserClassId, double fightWeight)
 		{
+			// Mirror matches carry no balance information and would credit ClassA with every win.
+			if (winnerClassId == loserClassId)
+				return;
+
 			try
 			{
 				int classA = Math.Min(winnerClassId, loserClassId);
@@ -404,16 +498,19 @@ namespace DOL.GS.Services
 					LastUpdated = DateTime.UtcNow
 				});
 
-				// Weighted update: fair fights contribute full weight, unfair fights contribute less
-				bool winnerIsClassA = (winnerClassId == classA);
-				if (winnerIsClassA)
-					matchupData.ClassAScore += fightWeight;
-				else
-					matchupData.ClassBScore += fightWeight;
+				lock (matchupData)
+				{
+					// Weighted update: fair fights contribute full weight, unfair fights contribute less
+					bool winnerIsClassA = (winnerClassId == classA);
+					if (winnerIsClassA)
+						matchupData.ClassAScore += fightWeight;
+					else
+						matchupData.ClassBScore += fightWeight;
 
-				matchupData.TotalMatches += fightWeight;
-				matchupData.LastUpdated = DateTime.UtcNow;
-				matchupData.Dirty = true;
+					matchupData.TotalMatches += fightWeight;
+					matchupData.LastUpdated = DateTime.UtcNow;
+					matchupData.Dirty = true;
+				}
 			}
 			catch (Exception ex)
 			{
@@ -435,13 +532,19 @@ namespace DOL.GS.Services
 
 			try
 			{
-				foreach (var matchup in _classMatchupCache.Values.Where(m => m.Dirty))
+				foreach (var matchup in _classMatchupCache.Values)
 				{
-					// New objects have MatchupStatsID == 0 (auto-increment primary key)
-					if (matchup.MatchupStatsID == 0)
-						GameServer.Database.AddObject(matchup);
-					else
-						GameServer.Database.SaveObject(matchup);
+					lock (matchup)
+					{
+						if (!matchup.Dirty)
+							continue;
+
+						// New objects have MatchupStatsID == 0 (auto-increment primary key)
+						if (matchup.MatchupStatsID == 0)
+							GameServer.Database.AddObject(matchup);
+						else
+							GameServer.Database.SaveObject(matchup);
+					}
 
 					count++;
 				}
@@ -465,6 +568,12 @@ namespace DOL.GS.Services
 			public long LastUpdated { get; set; }
 			public bool IsDirty { get; set; } = false;
 		}
+
+		private class RepeatPairData
+		{
+			public int Count { get; set; }
+			public DateTime WindowStart { get; set; } = DateTime.UtcNow;
+		}
 	}
 
 	public class EloFightResult
@@ -476,6 +585,5 @@ namespace DOL.GS.Services
 		public int LoserEloPostFight { get; set; }
 		public int LoserEloChange { get; set; }
 		public double ExpectedWinProbability { get; set; }
-		public double MatchupDifficultyMultiplier { get; set; }
 	}
 }
