@@ -128,8 +128,8 @@ namespace Blackthorn.GS
             return base.AddToWorld();
         }
 
-        // This trainer doesn't offer normal spec training; it only handles i50 onboarding.
-        public override bool CanTrain(GamePlayer player) => false;
+        public override bool CanTrain(GamePlayer player) =>
+            player != null && CharacterModeRules.CanUseI50MasterTrainer(player.Level);
 
         private static List<ClassChoice> GetAvailablePromotions(GamePlayer player)
         {
@@ -168,7 +168,10 @@ namespace Blackthorn.GS
                     return true;
                 }
 
-                SayTo(player, "You have already embraced i50. There is nothing more for me to offer you.");
+                player.Out.SendMessage(
+                    "Your i50 respecs are free. Keep me targeted and use /respec ALL, /respec REALM, or /respec <specialization name>. Use /respec by itself to see this help again.",
+                    eChatType.CT_Advise,
+                    eChatLoc.CL_PopupWindow);
                 return true;
             }
 

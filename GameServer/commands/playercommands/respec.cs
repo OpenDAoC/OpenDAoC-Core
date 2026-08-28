@@ -21,14 +21,16 @@ namespace DOL.GS.Commands
         {
             if (args.Length < 2)
             {
-                if (ServerProperties.Properties.FREE_RESPEC || RespecWindowPolicy.IsWithinFreeLevelRespecWindow(client.Player))
+                if (ServerProperties.Properties.FREE_RESPEC || RespecWindowPolicy.IsEligibleForFreeRespec(client.Player))
                 {
-                    int windowHours = RespecWindowPolicy.GetFreeWindowHours(client.Player);
                     DisplayMessage(client, "Target any trainer and use:");
                     DisplayMessage(client, "/respec ALL to respec all skills");
                     DisplayMessage(client, "/respec <line name> to respec a single skill line");
                     DisplayMessage(client, "/respec REALM to respec realm abilities");
-                    DisplayMessage(client, $"Your current level has a free respec window for the first {windowHours} hours played at this level.");
+                    if (CharacterModeRules.IsI50(client.Player))
+                        DisplayMessage(client, "Respecs are always free for your i50 character.");
+                    else
+                        DisplayMessage(client, $"Your current level has a free respec window for the first {RespecWindowPolicy.GetFreeWindowHours(client.Player)} hours played at this level.");
                     //DisplayMessage(client, "/respec CHAMPION to respec champion abilities");
                     return;
                 }
@@ -70,7 +72,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            bool hasFreeLevelRespec = ServerProperties.Properties.FREE_RESPEC || RespecWindowPolicy.IsWithinFreeLevelRespecWindow(client.Player);
+            bool hasFreeLevelRespec = ServerProperties.Properties.FREE_RESPEC || RespecWindowPolicy.IsEligibleForFreeRespec(client.Player);
             switch (args[1].ToLower())
             {
                 //case "buy":
