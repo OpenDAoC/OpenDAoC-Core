@@ -1,6 +1,3 @@
-using System;
-using DOL.GS.PacketHandler;
-
 namespace DOL.GS.Spells
 {
     /// <summary>
@@ -10,22 +7,6 @@ namespace DOL.GS.Spells
     [SpellHandler(eSpellType.HybridCriticalShot)]
     public class HybridCriticalShotSpellHandler : HybridArcheryShotSpellHandler
     {
-        public override bool CheckBeginCast(GameLiving selectedTarget)
-        {
-            if (!base.CheckBeginCast(selectedTarget))
-                return false;
-
-            GamePlayer player = (GamePlayer) Caster;
-
-            if (Target == null || !player.IsWithinRadius(Target, player.attackComponent.AttackRange))
-            {
-                MessageToCaster("Your target is out of range!", eChatType.CT_SpellResisted);
-                return false;
-            }
-
-            return true;
-        }
-
         public override int CalculateCastingTime()
         {
             // 'AttackComponent.AttackSpeed()' reads 'RangedAttackType' to apply Critical Shot's draw-time penalty
@@ -43,10 +24,9 @@ namespace DOL.GS.Spells
 
         protected override void PerformShot(GameLiving target)
         {
-            // Same level-based effectiveness multiplier as a normal Critical Shot ('AttackAction.PrepareRangedAttack').
-            double levelModifier = 2 + (Caster.EffectiveLevel - target.EffectiveLevel) * 0.075;
-            double effectiveness = Math.Clamp(levelModifier, 1.1, 2.0);
-            FireArrow(target, eRangedAttackType.Critical, effectiveness);
+            // The level-based effectiveness multiplier is applied automatically by the real
+            // AttackAction.PrepareRangedAttack once RangedAttackType is Critical — no need to duplicate it here.
+            HandOffToRealAttack(eRangedAttackType.Critical);
         }
 
         public HybridCriticalShotSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }

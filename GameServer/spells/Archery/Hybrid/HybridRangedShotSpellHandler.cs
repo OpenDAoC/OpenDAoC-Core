@@ -8,8 +8,12 @@ namespace DOL.GS.Spells
     /// <summary>
     /// Base for every ranged weapon spell (bow archery, crossbow/shortbow Shoot, thrown-weapon Throw):
     /// a real spell cast (cast bar + normal CastingComponent queueing) whose cast time is the player's weapon
-    /// draw time. On completion the shot is fired through the same WeaponAction pipeline the normal ranged-attack
-    /// draw already uses, instead of applying a generic spell effect.
+    /// draw time. On completion the shot hands off to the real 'AttackComponent'/'AttackAction'/
+    /// 'RangeAttackComponent' tick loop the traditional ranged-attack draw already uses (see
+    /// 'HandOffToRealAttack') instead of reimplementing target validation, firing, and animation ourselves —
+    /// so movement/sitting interrupts, the 15s "too tired" timeout (and its Crossbow exemption), and damage
+    /// effectiveness (Critical's level modifier, Rapid Fire's elapsed-time scaling) all come from the exact
+    /// same code the traditional draw uses, instead of a parallel reimplementation that can drift from it.
     /// </summary>
     public abstract class HybridRangedShotSpellHandler : SpellHandler
     {
@@ -31,11 +35,25 @@ namespace DOL.GS.Spells
             return $"{attacker.GetName(0, true)} attacks you and your shot is interrupted!";
         }
 
+        // Suppressed: 'SpellHandler.Tick' unconditionally sends this generic, ClientEffect-driven casting
+        // animation for every non-instant spell, timed to the cast duration — separate from (and layered on top
+        // of) our own 'BowPrepare'/'BowShoot' combat animations. Left enabled, its client-side completion at the
+        // end of the cast bar plays a phantom release/shoot animation even when nothing was actually fired yet.
+        public override void SendCastAnimation(ushort castTime) { }
+
         /// <summary>
         /// Which weapon type this shot requires to be active (bow types for archery, Crossbow/Fired for
         /// Shoot, Thrown for Throw).
         /// </summary>
         protected abstract bool IsValidWeapon(eObjectType weaponType);
+
+        // Tick this spell's draw actually started at (captured in CheckBeginCast), used as
+        // RangeAttackComponent.AttackStartTime at hand-off time — matches the traditional draw, where
+        // AttackStartTime marks the start of the whole draw+wait cycle, not just the "wait" portion. This is
+        // what makes Rapid Fire's elapsed-time-based effectiveness formula and the 15s "too tired" timeout
+        // (both computed relative to AttackStartTime, inside the real RangeAttackComponent/AttackAction code)
+        // line up correctly with our own cast-bar timing.
+        private long _drawStartTick;
 
         public override bool CheckBeginCast(GameLiving selectedTarget)
         {
@@ -61,11 +79,15 @@ namespace DOL.GS.Spells
                 return false;
             }
 
-            if (player.attackComponent.AttackState)
-            {
-                MessageToCaster(LanguageMgr.GetTranslation(player.Client.Account.Language, "Skill.Ability.CriticalShot.AlreadyFiring"), eChatType.CT_Important);
-                return false;
-            }
+            // Deliberately not rejecting on 'player.attackComponent.AttackState' here (unlike the traditional
+            // draw's own "already firing" guard): HandOffToRealAttack sets it the instant a shot's draw
+            // completes, even if that shot is still waiting on a target — rejecting a fresh cast in that window
+            // would silently break follow-up/queued shots (their CheckBeginCast runs immediately after the
+            // previous shot's draw finishes, almost always while it's still AttackState == true). A new hand-off
+            // simply supersedes whatever the previous one was doing once this cast's own draw completes —
+            // ServiceObjectStore.Add is idempotent, so there's no risk of double-registering with the tick
+            // service. Pressing the real ranged-attack button while a hybrid shot is holding still works
+            // correctly the other way — AttackComponent.StartAttack already cancels an in-progress spell cast.
 
             // 'IsAmmoCompatible' only reflects the last call to 'UpdateAmmo', so it must be refreshed here.
             player.rangeAttackComponent.UpdateAmmo(player.ActiveWeapon);
@@ -79,11 +101,17 @@ namespace DOL.GS.Spells
             if (!base.CheckBeginCast(selectedTarget))
                 return false;
 
-            // Draw animation for the cast itself; mirrors 'AttackAction.PrepareRangedAttack's initial 'Aim' branch.
-            int model = player.ActiveWeapon == null ? 0 : player.ActiveWeapon.Model;
+            _drawStartTick = GameLoop.GameLoopTime;
 
-            foreach (GamePlayer playerInRadius in player.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-                playerInRadius.Out.SendCombatAnimation(player, null, (ushort) model, 0, playerInRadius.Out.BowPrepare, 0x1A, 0x00, 0x00);
+            // Draw animation for the cast itself; mirrors 'AttackAction.PrepareRangedAttack's initial 'Aim' branch.
+            // Skipped if a previous hybrid shot's hold is still active (a queued follow-up starting the instant
+            // the previous shot hands off, before it's found a target to fire at): the player is already
+            // visibly holding this exact pose, so resending it would just replay the draw/reload animation from
+            // the start for no reason — it should look like one continuous hold, not a restart. If the previous
+            // shot's own fire animation ends up clobbering the pose shortly after (the BowShoot-cancels-
+            // BowPrepare collision), AttackAction's fire sequence repairs it once that's resolved.
+            if (!player.attackComponent.AttackState)
+                SendDrawAnimation(player);
 
             return true;
         }
@@ -96,7 +124,7 @@ namespace DOL.GS.Spells
 
         public override int PowerCost(GameLiving target) => 0;
 
-        public override int CalculateEnduranceCost() => 0; // Endurance is charged manually in 'FireArrow', matching each shot type's real cost.
+        public override int CalculateEnduranceCost() => 0; // Endurance is charged by the real RangeAttackComponent/PlayerAttackAction pipeline once the shot actually fires.
 
         public override bool StartSpell(GameLiving target)
         {
@@ -106,9 +134,93 @@ namespace DOL.GS.Spells
 
         protected abstract void PerformShot(GameLiving target);
 
+        // Stance 0x1A tells the client to hold this pose (looping) rather than play it once and return to idle.
+        private static void SendDrawAnimation(GamePlayer player)
+        {
+            int model = player.ActiveWeapon == null ? 0 : player.ActiveWeapon.Model;
+
+            foreach (GamePlayer playerInRadius in player.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                playerInRadius.Out.SendCombatAnimation(player, null, (ushort) model, 0, playerInRadius.Out.BowPrepare, 0x1A, 0x00, 0x00);
+        }
+
+        private const int READY_TO_FIRE_NUDGE_INTERVAL = 2000; // How often we re-attempt a Held shot once a target is available; also the effective throttle on the traditional "must select target"/etc. messages while holding.
+
         /// <summary>
-        /// Fires the shot through the normal 'WeaponAction' pipeline (same trick 'AtlasOF_VolleyECSEffect.MakeAttack' uses),
-        /// instead of running back through the normal draw state machine a second time.
+        /// Hands the "wait for a valid target and fire" tail end of this shot off to the real
+        /// AttackComponent/AttackAction/RangeAttackComponent tick loop — the same code the traditional ranged-
+        /// attack draw uses once it reaches "fully drawn, attempting to fire". Everything from here on
+        /// (target/range/LOS validation and its messages, effectiveness for Critical/Rapid Fire, ammo/endurance
+        /// removal, the BowShoot animation, the WeaponAction that applies damage, the movement/sitting
+        /// interrupt, and the 15s "too tired" timeout with its Crossbow exemption) is handled by that real code,
+        /// not reimplemented here.
+        ///
+        /// 'RangedAttackState' is set directly to 'Fire' (skipping 'Aim'/'ReadyToFire') since our own cast bar
+        /// already covered the draw; 'AttackAction.SkipDrawPhase' skips the corresponding internal "still
+        /// drawing" checks so the very next tick evaluates the current target immediately. If that check fails
+        /// (no/invalid target), the real code drops back to 'ReadyToFire' and — unlike the traditional draw,
+        /// which then waits for an explicit second button press — 'NudgeReadyToFire' periodically flips it back
+        /// to 'Fire' so the shot fires automatically as soon as a valid target becomes available, without
+        /// requiring a second press (an intentional convenience of the spell version).
+        ///
+        /// 'PlayerAttackAction.FinalizeRangedAttack' already stops after exactly one shot unless
+        /// 'RangedAttackState' is 'AimFireReload' (the traditional "hold to keep firing" state, reached only via
+        /// two extra button presses before the shot releases) — we never set that, so there's no risk of an
+        /// unwanted auto-repeat loop after this fires.
+        /// </summary>
+        protected void HandOffToRealAttack(eRangedAttackType rangedAttackType)
+        {
+            GamePlayer player = (GamePlayer) Caster;
+            RangeAttackComponent rangeAttackComponent = player.rangeAttackComponent;
+            AttackComponent attackComponent = player.attackComponent;
+
+            rangeAttackComponent.RangedAttackType = rangedAttackType;
+            rangeAttackComponent.RangedAttackState = eRangedAttackState.Fire;
+            rangeAttackComponent.AttackStartTime = _drawStartTick;
+            attackComponent.attackAction.SkipDrawPhase();
+            attackComponent.AttackState = true;
+            ServiceObjectStore.Add(attackComponent);
+
+            NudgeReadyToFire(player);
+        }
+
+        /// <summary>
+        /// A fresh (non-queued) hybrid cast request arriving while this player already has an unresolved hybrid
+        /// hold pending (CastingComponent.CastSpellRequest.StartSkill's "nothing is currently casting" branch,
+        /// which — unlike the mid-draw queueing branch — would otherwise start a brand new cast bar/draw
+        /// immediately) is almost always a stray re-press: the player pressing the same hotkey again because
+        /// their earlier shot's own cast bar already finished and it's now just holding, waiting on a valid
+        /// target. Starting an entirely new draw here would be wrong — the traditional draw doesn't restart
+        /// either when the ranged-attack button is pressed again while ReadyToFire, it just retries firing. This
+        /// does the same: it's called instead of starting the new cast, and simply nudges the existing hold.
+        /// </summary>
+        public static void RetryPendingHold(GamePlayer player)
+        {
+            TryNudgeFire(player);
+        }
+
+        private static void NudgeReadyToFire(GamePlayer player)
+        {
+            new ECSGameTimer(player, timer =>
+            {
+                if (!player.attackComponent.AttackState)
+                    return 0; // Fired, timed out, or cancelled (movement/sitting/etc.) — the real system already handled it.
+
+                TryNudgeFire(player);
+                return READY_TO_FIRE_NUDGE_INTERVAL;
+            }, READY_TO_FIRE_NUDGE_INTERVAL);
+        }
+
+        private static void TryNudgeFire(GamePlayer player)
+        {
+            if (player.rangeAttackComponent.RangedAttackState is eRangedAttackState.ReadyToFire)
+                player.rangeAttackComponent.RangedAttackState = eRangedAttackState.Fire;
+        }
+
+        /// <summary>
+        /// Fires the shot through the normal 'WeaponAction' pipeline directly (same trick
+        /// 'AtlasOF_VolleyECSEffect.MakeAttack' uses), instead of the tick-driven hand-off above. Used by Volley,
+        /// which fires immediately at a randomly-selected target within its AoE radius rather than waiting on a
+        /// single target — there's no "hold and wait" phase for it to hand off.
         /// </summary>
         /// <param name="flightOrigin">Point the projectile travel time is measured from; defaults to 'target' (used by Volley to measure from the ground target instead).</param>
         protected void FireArrow(GameLiving target, eRangedAttackType rangedAttackType, double effectiveness, IPoint3D flightOrigin = null)

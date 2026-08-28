@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using DOL.Database;
+using DOL.GS.Spells;
 using DOL.GS.Styles;
 
 namespace DOL.GS
@@ -175,7 +176,18 @@ namespace DOL.GS
         {
             // 1.82 changed the reactionary window to a fixed 3 seconds. This made placing reactionary styles easier against fast attacks,
             // but it's also suspected that this is when it became impossible to spam them when the target is stunned.
-            return !_owner.IsCrowdControlled && !_owner.IsEngaging && (_owner.CurrentSpellHandler?.Spell.Uninterruptible) != false;
+            if (_owner.IsCrowdControlled || _owner.IsEngaging)
+                return false;
+
+            // [BT] Mirrors the exclusion in SpellHandler.CheckBeginCast's own attack-stop check: only a *queued
+            // hybrid follow-up shot* should let a pending hybrid hand-off keep resolving while it draws — that's
+            // the deliberate "queue a follow-up shot" convenience. An ordinary (non-instant) spell must still
+            // cancel a pending ranged attack exactly like it always has; only Spell.IsInstantCast spells are
+            // exempt from that, per the existing rule this method otherwise defers to below.
+            if (_owner.CurrentSpellHandler is HybridRangedShotSpellHandler)
+                return true;
+
+            return (_owner.CurrentSpellHandler?.Spell.Uninterruptible) != false;
         }
 
         protected virtual bool PrepareMeleeAttack()
@@ -307,6 +319,19 @@ namespace DOL.GS
                 player.Out.SendCombatAnimation(_owner, _target, (ushort)model, 0x00, player.Out.BowShoot, flightDuration, 0x00, ((GameLiving)_target).HealthPercent);
             }
 
+            // [BT] If a different hybrid ranged shot is currently mid-draw for this player (a queued follow-up
+            // whose own CheckBeginCast skipped resending its hold pose because one was already visually active
+            // — see HybridRangedShotSpellHandler.CheckBeginCast), the BowShoot just sent above also cancelled
+            // that shot's pose (bows/crossbows treat any BowShoot as an implicit cancel of a held BowPrepare,
+            // regardless of which logical shot it belongs to). Re-assert it immediately, in the same tick,
+            // instead of polling for it afterward — a deferred repair left a window during which the client
+            // could end up stuck holding rather than properly firing once the queued shot's own draw completed.
+            if (_owner.castingComponent.SpellHandler is HybridRangedShotSpellHandler)
+            {
+                foreach (GamePlayer player in _owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
+                    player.Out.SendCombatAnimation(_owner, null, (ushort) model, 0, player.Out.BowPrepare, 0x1A, 0x00, 0x00);
+            }
+
             switch (_owner.rangeAttackComponent.RangedAttackType)
             {
                 case eRangedAttackType.Critical:
@@ -408,7 +433,11 @@ namespace DOL.GS
 
             // A positive ticksToTarget means the effects of our attack will be delayed. Typically used for ranged attacks.
             if (_ticksToTarget > 0)
-                _ = new ECSGameTimer(_owner, AttackComponent.weaponAction.Execute, _ticksToTarget);
+            {
+                WeaponAction scheduledAction = AttackComponent.weaponAction;
+
+                _ = new ECSGameTimer(_owner, timer => scheduledAction.Execute(timer), _ticksToTarget);
+            }
             else
                 AttackComponent.weaponAction.Execute();
         }
@@ -452,6 +481,31 @@ namespace DOL.GS
             _owner.rangeAttackComponent.RangedAttackState = eRangedAttackState.None;
             _halfwayDrawChecked = false;
             return true;
+        }
+
+        /// <summary>
+        /// [BT] Used by hybrid archery spells to hand off the "wait for a valid target and fire" tail end of a
+        /// shot to this real ranged-attack tick loop, after their own spell cast bar has already covered the
+        /// draw duration (same AttackSpeed formula) and their own casting system has already handled
+        /// "interrupted while drawing". Without this, the next tick would re-run the traditional draw-timing/
+        /// interrupt-check (via '!_halfwayDrawChecked' in 'PrepareRangedAttack') and effectively double the draw.
+        ///
+        /// The caller is still responsible for setting RangeAttackComponent.RangedAttackType/RangedAttackState/
+        /// AttackStartTime and AttackComponent.AttackState, then registering the AttackComponent for ticking
+        /// (ServiceObjectStore.Add). No traditional (non-hybrid) code path calls this.
+        ///
+        /// Also resets '_nextRangedTick' to now: this AttackAction instance is created once per player and lives
+        /// for their whole session, so without this, a hand-off inherits whatever '_interval'-based scheduling
+        /// was last left behind by an earlier attack (traditional or an earlier hybrid shot) — 'IsTickDue()' would
+        /// then keep returning false until that stale timestamp is reached, silently stalling this hand-off
+        /// (potentially for seconds) until something else happens to touch the scheduling again. The traditional
+        /// flow avoids this because 'AttackAction.OnStopAttack' already resets it whenever an attack sequence
+        /// ends; we bypass that path, so we reset it here instead.
+        /// </summary>
+        public void SkipDrawPhase()
+        {
+            _halfwayDrawChecked = true;
+            _nextRangedTick = GameLoop.GameLoopTime;
         }
 
         public virtual void OnForcedWeaponSwitch() { }
