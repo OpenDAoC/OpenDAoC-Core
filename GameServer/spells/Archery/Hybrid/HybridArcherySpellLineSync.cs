@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using DOL.GS.RealmAbilities;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Spells
 {
@@ -52,6 +53,20 @@ namespace DOL.GS.Spells
 
         public static void Sync(GamePlayer player)
         {
+            // [BT] While the kill switch is off, none of these RA-/ability-gated placeholders should exist —
+            // not just "can't be cast" (that's handled separately in HybridRangedShotSpellHandler.CheckBeginCast)
+            // but genuinely absent from the spellbook and trainer window, same as if the feature didn't exist.
+            // Strip any that got granted while it was previously enabled, and don't grant any new ones.
+            if (!Properties.ENABLE_HYBRID_ARCHERY)
+            {
+                player.RemoveSpecialization(LongshotSpecKeyName);
+                player.RemoveSpecialization(VolleySpecKeyName);
+                player.RemoveSpecialization(CrossbowSpecKeyName);
+                player.RemoveSpecialization(ShortbowSpecKeyName);
+                player.RemoveSpecialization(ThrowSpecKeyName);
+                return;
+            }
+
             List<RealmAbility> realmAbilities = player.GetRealmAbilities();
 
             if (realmAbilities.Any(ra => ra is AtlasOF_Longshot))

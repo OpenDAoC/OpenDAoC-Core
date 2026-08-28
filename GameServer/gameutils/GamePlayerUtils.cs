@@ -5,6 +5,7 @@ using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
 using DOL.Database;
+using DOL.GS.ServerProperties;
 using DOL.GS.Styles;
 using DOL.Language;
 
@@ -596,6 +597,14 @@ namespace DOL.GS
                 {
                     foreach (var pair in spellLines)
                     {
+                        // [BT] The hybrid archery spell lines ride along on real bow specs (Longbows/Composite
+                        // Bow/Recurve Bow, via LiveSpellHybridSpecialization) since they're auto-granted by spec
+                        // level rather than trained separately - while the kill switch is off they must stay
+                        // fully out of the spell list, not just uncastable. Every other hybrid spec (Augmentation,
+                        // Enhancement, Nurture, Soulrending, etc.) is untouched by this check.
+                        if (!Properties.ENABLE_HYBRID_ARCHERY && pair.Key.KeyName.StartsWith("HybridArchery_"))
+                            continue;
+
                         spellSlots.TryGetValue(pair.Key.ID, out Queue<int> availableIndices);
 
                         foreach (Skill skill in pair.Value)
