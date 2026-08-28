@@ -3576,6 +3576,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("keep_siege", "keep_siege_pool_cap_per_participant", "Pool cap per unique participant (attackers + defenders)", 1000)]
         public static int KEEP_SIEGE_POOL_CAP_PER_PARTICIPANT;
 
+        [ServerProperty("keep_siege", "keep_siege_tick_pool_drain_percent", "Percentage of the current pool removed after each defender reward tick", 20)]
+        public static int KEEP_SIEGE_TICK_POOL_DRAIN_PERCENT;
+
         [ServerProperty("keep_siege", "keep_siege_radius", "Radius in units from keep center where kills contribute to pool", 5000)]
         public static int KEEP_SIEGE_RADIUS;
 
