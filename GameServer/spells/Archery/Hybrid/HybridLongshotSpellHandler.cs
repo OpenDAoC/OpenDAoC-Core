@@ -34,17 +34,19 @@ namespace DOL.GS.Spells
                 return false;
             }
 
-            // Longshot bypasses the normal minimum-range restriction, so skip our own base range gate.
             return base.CheckBeginCast(selectedTarget);
         }
 
         protected override void PerformShot(GameLiving target)
         {
             GamePlayer player = (GamePlayer) Caster;
-            FireArrow(target, eRangedAttackType.Long, 1.0);
 
-            // Shares the cooldown with the real RA button.
+            // Shares the cooldown with the real RA button. Applied now (matching when the real RA's own cooldown
+            // starts — on activation, not on a confirmed hit) since HandOffToRealAttack no longer gives us a
+            // callback for "the shot actually fired".
             player.GetAbility<AtlasOF_Longshot>()?.DisableSkill(player);
+
+            HandOffToRealAttack(eRangedAttackType.Long);
         }
 
         public HybridLongshotSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }

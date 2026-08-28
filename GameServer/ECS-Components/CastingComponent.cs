@@ -1008,6 +1008,29 @@ namespace DOL.GS
                         newSpellHandler.Tick();
                     else
                     {
+                        if (newSpellHandler is HybridRangedShotSpellHandler && CastingComponent.Owner is GamePlayer hybridOwner)
+                        {
+                            // [BT] Hybrid ranged shots are meant to be usable straight off the hotbar without
+                            // first manually switching to the ranged weapon slot (unlike the traditional
+                            // ranged-attack button, which requires it already active) — auto-equip it here,
+                            // before this cast is registered as CurrentSpellHandler, since
+                            // GamePlayer.SwitchWeapon cancels whatever spell is currently casting and we don't
+                            // want it cancelling the very cast we're about to start.
+                            if (hybridOwner.ActiveWeaponSlot is not eActiveWeaponSlot.Distance && hybridOwner.Inventory.GetItem(eInventorySlot.DistanceWeapon) != null)
+                                hybridOwner.SwitchWeapon(eActiveWeaponSlot.Distance);
+
+                            // Nothing is currently casting, so this would normally start a brand new cast bar
+                            // right away — but if this player already has an unresolved hybrid archery hold
+                            // pending (an earlier hybrid shot's own cast bar already finished and it's just
+                            // waiting on a valid target), a fresh press here is a stray re-press, not a real new
+                            // shot. See HybridRangedShotSpellHandler.RetryPendingHold.
+                            if (hybridOwner.attackComponent.AttackState)
+                            {
+                                HybridRangedShotSpellHandler.RetryPendingHold(hybridOwner);
+                                return;
+                            }
+                        }
+
                         CastingComponent.SpellHandler = newSpellHandler;
                         newSpellHandler.Tick();
                     }
