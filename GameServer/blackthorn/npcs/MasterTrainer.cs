@@ -359,10 +359,8 @@ namespace Blackthorn.GS
             else
             {
                 DbAccountXCustomParam[] customParams = player.Client?.Account?.CustomParams ?? [];
-                isRaceWinner = customParams.Any(param =>
-                    string.Equals(param?.KeyName, CharacterModeRules.I50RaceWinnerParamKey, StringComparison.OrdinalIgnoreCase));
-                isTrailblazer = customParams.Any(param =>
-                    string.Equals(param?.KeyName, CharacterModeRules.I50TrailblazerParamKey, StringComparison.OrdinalIgnoreCase));
+                isRaceWinner = CharacterModeRules.HasAccountCustomParam(customParams, CharacterModeRules.I50RaceWinnerParamKey);
+                isTrailblazer = CharacterModeRules.HasAccountCustomParam(customParams, CharacterModeRules.I50TrailblazerParamKey);
             }
 
             long rewardRealmPoints = CharacterModeRules.GetI50RealmPointReward(isRaceWinner, isTrailblazer);

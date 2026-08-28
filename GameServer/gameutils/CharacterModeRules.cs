@@ -49,6 +49,15 @@ namespace DOL.GS
             return GamePlayer.REALMPOINTS_FOR_LEVEL[GetI50RealmLevel(isRaceWinner, isTrailblazer)];
         }
 
+        public static bool HasAccountCustomParam(DbAccountXCustomParam[] customParams, string keyName)
+        {
+            if (customParams == null || string.IsNullOrWhiteSpace(keyName))
+                return false;
+
+            return customParams.Any(param =>
+                string.Equals(param?.KeyName, keyName, StringComparison.OrdinalIgnoreCase));
+        }
+
         public static bool HasRaceTo50Mismatch(GamePlayer first, GamePlayer second)
         {
             if (first == null || second == null)
