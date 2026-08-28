@@ -93,6 +93,15 @@ namespace DOL.GS.Housing
         public abstract void EmptyHookPoint(GamePlayer player, GameObject obj, bool addToInventory = true);
         public abstract int GetAvailableVaultSlot();
 
+        public static bool IsHouseVaultTemplate(string templateId)
+        {
+            if (string.IsNullOrEmpty(templateId))
+                return false;
+
+            DbItemTemplate template = GameServer.Database.FindObjectByKey<DbItemTemplate>(templateId);
+            return template != null && (eObjectType) template.Object_Type is eObjectType.HouseVault;
+        }
+
         public eRealm Realm
         {
             get
@@ -936,14 +945,19 @@ namespace DOL.GS.Housing
 
         public override bool RemoveConsignmentMerchant()
         {
-            if (ConsignmentMerchant == null)
-                return false;
+            WhereClause consignmentItems = DB.Column("OwnerID").IsEqualTo(OwnerID)
+                .And(DB.Column("SlotPosition").IsGreaterOrEqualTo((int) eInventorySlot.Consignment_First))
+                .And(DB.Column("SlotPosition").IsLessOrEqualTo((int) eInventorySlot.Consignment_Last));
 
-            foreach (DbInventoryItem item in ConsignmentMerchant.GetDbItems(null))
+            foreach (DbInventoryItem item in DOLDB<DbInventoryItem>.SelectObjects(consignmentItems))
             {
+                MarketCache.RemoveItem(item);
                 item.OwnerLot = 0;
                 GameServer.Database.SaveObject(item);
             }
+
+            if (ConsignmentMerchant == null)
+                return false;
 
             DbHouseConsignmentMerchant houseCM = DOLDB<DbHouseConsignmentMerchant>.SelectObject(DB.Column("HouseNumber").IsEqualTo(HouseNumber));
 
@@ -1259,9 +1273,9 @@ namespace DOL.GS.Housing
         {
             bool[] slots = new bool[MAX_VAULT_COUNT];
 
-            foreach (DbHouseHookPointItem housePointItem in DOLDB<DbHouseHookPointItem>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(HouseNumber).And(DB.Column("ItemTemplateID").IsLike("%_vault"))))
+            foreach (DbHouseHookPointItem housePointItem in DOLDB<DbHouseHookPointItem>.SelectObjects(DB.Column("HouseNumber").IsEqualTo(HouseNumber)))
             {
-                if (housePointItem.Index is >= 0 and < MAX_VAULT_COUNT)
+                if (housePointItem.Index is >= 0 and < MAX_VAULT_COUNT && IsHouseVaultTemplate(housePointItem.ItemTemplateID))
                     slots[housePointItem.Index] = true;
             }
 

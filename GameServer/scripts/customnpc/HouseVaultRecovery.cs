@@ -130,7 +130,7 @@ namespace DOL.GS.Scripts
                 .And(vaultRange.Or(consignmentRange));
 
             // Personal items filtered against personal house active slots only.
-            HashSet<int> personalActiveSlots = GetActiveVaultSlotsForHouse(HouseMgr.GetHouseByPlayer(player));
+            HashSet<int> personalActiveSlots = GetActiveVaultSlotsForHouse(HouseMgr.GetHouseByCharacterIds([player.InternalID]));
             IList<DbInventoryItem> personalCandidates = DOLDB<DbInventoryItem>.SelectObjects(personalFilter);
             IEnumerable<DbInventoryItem> personalItems = personalActiveSlots.Count > 0
                 ? personalCandidates.Where(item => !personalActiveSlots.Contains(item.SlotPosition))
@@ -143,7 +143,10 @@ namespace DOL.GS.Scripts
             WhereClause guildFilter = DB.Column("OwnerID").IsEqualTo(player.Guild.GuildID)
                 .And(vaultRange.Or(consignmentRange));
 
-            HashSet<int> guildActiveSlots = GetActiveVaultSlotsForHouse(HouseMgr.GetGuildHouseByPlayer(player));
+            House guildHouse = HouseMgr.GetGuildHouseByPlayer(player);
+            HashSet<int> guildActiveSlots = guildHouse != null && guildHouse.OwnerID == player.Guild.GuildID
+                ? GetActiveVaultSlotsForHouse(guildHouse)
+                : [];
             IList<DbInventoryItem> guildCandidates = DOLDB<DbInventoryItem>.SelectObjects(guildFilter);
             IEnumerable<DbInventoryItem> guildItems = guildActiveSlots.Count > 0
                 ? guildCandidates.Where(item => !guildActiveSlots.Contains(item.SlotPosition))
@@ -209,6 +212,7 @@ namespace DOL.GS.Scripts
                         return false;
 
                     int previousDbSlot = sourceItem.SlotPosition;
+                    string previousOwnerId = sourceItem.OwnerID;
 
                     if (!player.Inventory.AddItemWithoutDbAddition(toClientSlot, sourceItem))
                         return false;
@@ -216,6 +220,7 @@ namespace DOL.GS.Scripts
                     OnRemoveItem(player, sourceItem, previousDbSlot);
                     player.Inventory.OnItemMove(sourceItem, null, fromClientSlot, toClientSlot);
                     player.Inventory.SaveIntoDatabase(player.InternalID);
+                    VaultItemCacheManager.InvalidateOwner(previousOwnerId);
 
                     IDictionary<int, DbInventoryItem> updatedItems = new Dictionary<int, DbInventoryItem>
                     {
@@ -466,11 +471,13 @@ namespace DOL.GS.Scripts
 
             var vaultHookpoints = DOLDB<DbHouseHookPointItem>.SelectObjects(
                 DB.Column("HouseNumber").IsEqualTo(house.HouseNumber)
-                    .And(DB.Column("ItemTemplateID").IsLike("%_vault"))
             );
 
             foreach (DbHouseHookPointItem hp in vaultHookpoints)
             {
+                if (!House.IsHouseVaultTemplate(hp.ItemTemplateID))
+                    continue;
+
                 int firstSlot = (int) eInventorySlot.HouseVault_First + VAULT_SLOT_COUNT * hp.Index;
 
                 for (int slot = firstSlot; slot < firstSlot + VAULT_SLOT_COUNT; slot++)

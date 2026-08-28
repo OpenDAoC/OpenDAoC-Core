@@ -176,12 +176,39 @@ namespace DOL.GS
                     return false;
 
                 IList<DbGuild> dbGuilds = DOLDB<DbGuild>.SelectObjects(DB.Column("GuildID").IsEqualTo(guild.GuildID));
+                List<DbCoreCharacter> members = new();
 
                 foreach (DbGuild dbGuild in dbGuilds)
                 {
                     foreach (DbCoreCharacter character in DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("GuildID").IsEqualTo(dbGuild.GuildID)))
+                    {
+                        members.Add(character);
                         character.GuildID = string.Empty;
+                        GameServer.Database.SaveObject(character);
+                    }
                 }
+
+                House guildHouse = guild.GuildHouseNumber > 0 ? HouseMgr.GetHouse(guild.GuildHouseNumber) : null;
+
+                if (guildHouse == null)
+                {
+                    foreach (House house in HouseMgr.GetHouses())
+                    {
+                        if (house.DatabaseItem.OwnerID == guild.GuildID)
+                        {
+                            guildHouse = house;
+                            break;
+                        }
+                    }
+                }
+
+                if (guildHouse != null)
+                    HouseMgr.RemoveHouse(guildHouse);
+
+                DbCoreCharacter successor = members.OrderBy(x => x.GuildRank).ThenByDescending(x => x.LastPlayed).FirstOrDefault();
+
+                if (successor != null)
+                    HouseMgr.ReKeyHouseStorage(guild.GuildID, successor.ObjectId, true);
 
                 GameServer.Database.DeleteObject(dbGuilds);
                 IList<DbGuildRank> ranks = DOLDB<DbGuildRank>.SelectObjects(DB.Column("GuildID").IsEqualTo(guild.GuildID));
