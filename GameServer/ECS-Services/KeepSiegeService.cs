@@ -144,6 +144,8 @@ namespace DOL.GS
             // Reset activity tracking for next tick
             pool.DefenderActivityThisTick.Clear();
 
+            pool.CurrentPool = Math.Max(0, pool.CurrentPool - pool.CurrentPool * Properties.KEEP_SIEGE_TICK_POOL_DRAIN_PERCENT / 100);
+
             log.Debug($"[KEEP SIEGE] Defender tick for keep {pool.KeepID}: {defenders.Count} defenders, {baseReward} base RP, pool: {pool.CurrentPool}, kills: {killsLast5Min}, multiplier: {killMultiplier:F2}x");
         }
 
@@ -234,7 +236,11 @@ namespace DOL.GS
             TrackParticipant(pool, killer, victim, nearbyKeep.Realm);
 
             // Track kill timestamp for activity modulation
-            pool.RecentKillTimestamps.Add(DateTime.UtcNow);
+            if (!pool.CountedVictimDeaths.TryGetValue(victim.ObjectId, out long countedDeathTime) || countedDeathTime != victim.DeathTime)
+            {
+                pool.CountedVictimDeaths[victim.ObjectId] = victim.DeathTime;
+                pool.RecentKillTimestamps.Add(DateTime.UtcNow);
+            }
 
             // Calculate pool contribution (25% of base RP)
             int poolContribution = (baseRP * Properties.KEEP_SIEGE_POOL_CONTRIBUTION_PERCENT) / 100;
@@ -691,6 +697,7 @@ namespace DOL.GS
 
         public Dictionary<string, DefenderActivity> DefenderActivityThisTick { get; set; }
         public List<DateTime> RecentKillTimestamps { get; set; }  // Rolling window for kill activity tracking
+        public Dictionary<string, long> CountedVictimDeaths { get; set; }
 
         public bool IsActive { get; set; }
         public eRealm? CapturingRealm { get; set; }
@@ -708,6 +715,7 @@ namespace DOL.GS
             DefenderParticipants = new HashSet<string>();
             DefenderActivityThisTick = new Dictionary<string, DefenderActivity>();
             RecentKillTimestamps = new List<DateTime>();
+            CountedVictimDeaths = new Dictionary<string, long>();
             IsActive = true;
             CapturingRealm = null;
         }
