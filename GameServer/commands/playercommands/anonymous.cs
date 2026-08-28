@@ -30,8 +30,10 @@ namespace DOL.GS.Commands
 	  ePrivLevel.Player,
 	  // Displays next to the command when '/cmd' is entered
 	  "Enables/disables anonymous mode, which hides you from player searches (e.g., '/who').",
-	  // Syntax: '/anonymous' or '/anon' - Enables/disables anonymous mode, which hides you from player searches (e.g., '/who').
-	  "PLCommands.Anonymous.Syntax.Anon")]
+	  "/anon - toggle full anonymity",
+	  "/anon loc - stay listed as online, but hide your location",
+	  "/anon friends - anonymous to everyone but the people on your friends list",
+	  "/anon off - clear anonymity")]
 	public class AnonymousCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		/// <summary>
@@ -52,17 +54,24 @@ namespace DOL.GS.Commands
 				return;
 			}
 
-			// Sets the default value for anonymous mode on a character (off)
-			client.Player.IsAnonymous = !client.Player.IsAnonymous;
+			string subject = args.Length > 1 ? args[1] : string.Empty;
 
-			// Enable anonymous mode
-			if (client.Player.IsAnonymous)
-				// Message: You are now anonymous.
-				ChatUtil.SendErrorMessage(client, "PLCommands.Anonymous.Msg.On", null);
-			// Disable anonymous mode
-			else
+			if (!AnonymousModeUtil.TryParse(subject, out eAnonymousMode requested))
+			{
+				DisplaySyntax(client);
+				return;
+			}
+
+			// A bare '/anon' toggles, and repeating a subject clears it.
+			eAnonymousMode target = client.Player.AnonymousMode == requested ? eAnonymousMode.Off : requested;
+
+			client.Player.AnonymousMode = target;
+
+			if (target == eAnonymousMode.Off)
 				// Message: You are no longer anonymous.
 				ChatUtil.SendErrorMessage(client, "PLCommands.Anonymous.Msg.Off", null);
+			else
+				client.Player.Out.SendMessage(AnonymousModeUtil.GetEnabledMessage(target), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 		}
 	}
 }

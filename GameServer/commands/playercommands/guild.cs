@@ -1455,10 +1455,15 @@ namespace DOL.GS.Commands
 								{
 									foreach (GamePlayer ply in guild.GetListOfOnlineMembers())
 									{
-										if (ply.Client.IsPlaying && !ply.IsAnonymous)
+										if (ply.Client.IsPlaying && !ply.IsAnonymousTo(client.Player))
 										{
 											ind++;
-											string mesg = $"{ind}) {ply.Name} <{guild.Name}> the Level {ply.Level} {ply.CharacterClass.Name} in {ply.CurrentZone?.Description ?? "(null)"}";
+											string allyZone = ply.GetVisibleZoneName(client.Player);
+											string mesg = $"{ind}) {ply.Name} <{guild.Name}> the Level {ply.Level} {ply.CharacterClass.Name}";
+
+											if (allyZone.Length > 0)
+												mesg += $" in {allyZone}";
+
 											client.Out.SendMessage(mesg, eChatType.CT_Guild, eChatLoc.CL_SystemWindow);
 										}
 									}
@@ -1477,17 +1482,18 @@ namespace DOL.GS.Commands
 
 						foreach (GamePlayer ply in onlineGuildMembers)
 						{
-							if (ply.Client.IsPlaying && !ply.IsAnonymous)
+							if (ply.Client.IsPlaying && !ply.IsAnonymousTo(client.Player))
 							{
 								if (startInd + ind > startInd + WhoCommandHandler.MAX_LIST_SIZE)
 									break;
 								ind++;
-								string zoneName = (ply.CurrentZone == null ? "(null)" : ply.CurrentZone.Description);
-								string mesg;
-								if (ply.GuildRank.Title != null)
-									mesg = ind.ToString() + ") " + ply.Name + " <" + ply.GuildRank.Title + "> the Level " + ply.Level.ToString() + " " + ply.CharacterClass.Name + " in " + zoneName;
-								else
-									mesg = ind.ToString() + ") " + ply.Name + " <" + ply.GuildRank.RankLevel.ToString() + "> the Level " + ply.Level.ToString() + " " + ply.CharacterClass.Name + " in " + zoneName;
+								string zoneName = ply.GetVisibleZoneName(client.Player);
+								string rankLabel = ply.GuildRank.Title ?? ply.GuildRank.RankLevel.ToString();
+								string mesg = ind.ToString() + ") " + ply.Name + " <" + rankLabel + "> the Level " + ply.Level.ToString() + " " + ply.CharacterClass.Name;
+
+								if (zoneName.Length > 0)
+									mesg += " in " + zoneName;
+
 								if (ServerProperties.Properties.ALLOW_CHANGE_LANGUAGE)
 									mesg += " <" + ply.Client.Account.Language + ">";
 								if (ind >= startInd)

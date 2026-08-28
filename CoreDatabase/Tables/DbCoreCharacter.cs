@@ -140,6 +140,7 @@ namespace DOL.Database
 		private DateTime m_lastPrimaryCraftingSkillChange;
 		private bool m_cancelStyle;
 		private bool m_isAnonymous;
+		private byte m_anonymousMode;
 
 		private byte m_customisationStep;
 
@@ -1777,6 +1778,22 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_isAnonymous = value;
+			}
+		}
+
+		/// <summary>
+		/// Scope of anonymity, matching eAnonymousMode. 0 = off, 1 = full,
+		/// 3 = listed but with the location withheld.
+		/// <see cref="IsAnonymous"/> stays in sync so older readers keep working.
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public byte AnonymousMode
+		{
+			get { return m_anonymousMode; }
+			set
+			{
+				Dirty = true;
+				m_anonymousMode = value;
 			}
 		}
 

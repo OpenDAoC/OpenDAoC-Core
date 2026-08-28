@@ -247,7 +247,7 @@ namespace DOL.GS.Friends
 			var offlineFriends = this[player].ToList();
 			var index = 0;
 			foreach (var friend in this[player].Select(name => PlayersFriendsListsCache.FirstOrDefault(kv => kv.Key.Name == name))
-					 .Where(kv => kv.Key != null && !kv.Key.IsAnonymous && kv.Key.Realm == player.Realm).Select(kv => kv.Key))
+					 .Where(kv => kv.Key != null && !kv.Key.IsAnonymousTo(player) && kv.Key.Realm == player.Realm).Select(kv => kv.Key))
 			{
 				offlineFriends.Remove(friend.Name);
 				var zoneLabel = friend.CurrentZone == null
@@ -292,7 +292,7 @@ namespace DOL.GS.Friends
 			// Get online friends - check if the friend name matches OR if any character on their account is friended
 			var onlineFriends = new List<string>();
 
-			foreach (var onlinePlayer in PlayersFriendsListsCache.Keys.Where(p => p != null && !p.IsAnonymous && p.Realm == player.Realm))
+			foreach (var onlinePlayer in PlayersFriendsListsCache.Keys.Where(p => p != null && !p.IsAnonymousTo(player) && p.Realm == player.Realm))
 			{
 				// Get all character names on this online player's account
 				var accountCharacterNames = new HashSet<string>();
@@ -316,10 +316,12 @@ namespace DOL.GS.Friends
 		}
 
 		/// <summary>
-		/// Notify Friends of this Player that he entered Game
+		/// Push this Player's current visibility to each of their Friends.
+		/// Anonymity is decided per observer, so a friend who is exempt from the
+		/// player's anonymous mode still sees them as online.
 		/// </summary>
 		/// <param name="player">GamePlayer to notify to friends</param>
-		private void NotifyPlayerFriendsEnteringGame(GamePlayer player)
+		private void NotifyPlayerFriendsVisibility(GamePlayer player)
 		{
 			var playerName = player.Name;
 			var playerUpdate = new[] { playerName };
@@ -337,7 +339,10 @@ namespace DOL.GS.Friends
 			// Notify friends who have ANY character from this account on their friends list
 			foreach (GamePlayer friend in PlayersFriendsListsCache.Where(kv => kv.Key.Realm == player.Realm && kv.Value.Any(friendName => accountCharacterNames.Contains(friendName))).Select(kv => kv.Key))
 			{
-				friend.Out.SendAddFriends(playerUpdate);
+				if (player.IsAnonymousTo(friend))
+					friend.Out.SendRemoveFriends(playerUpdate);
+				else
+					friend.Out.SendAddFriends(playerUpdate);
 			}
 		}
 
@@ -393,8 +398,7 @@ namespace DOL.GS.Friends
 			if (player == null)
 				return;
 
-			if (!player.IsAnonymous)
-				NotifyPlayerFriendsEnteringGame(player);
+			NotifyPlayerFriendsVisibility(player);
 		}
 
 		/// <summary>
@@ -407,8 +411,10 @@ namespace DOL.GS.Friends
 				return;
 
 			RemovePlayerFriendsListFromCache(player);
-			if (!player.IsAnonymous)
-				NotifyPlayerFriendsExitingGame(player);
+
+			// Always sent: friends anonymity leaves the player listed for some friends,
+			// so those clients still need the removal.
+			NotifyPlayerFriendsExitingGame(player);
 		}
 
 		/// <summary>
@@ -420,10 +426,7 @@ namespace DOL.GS.Friends
 			if (player == null)
 				return;
 
-			if (player.IsAnonymous)
-				NotifyPlayerFriendsExitingGame(player);
-			else
-				NotifyPlayerFriendsEnteringGame(player);
+			NotifyPlayerFriendsVisibility(player);
 		}
 	}
 }
