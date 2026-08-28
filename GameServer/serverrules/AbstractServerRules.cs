@@ -2792,7 +2792,7 @@ namespace DOL.GS.ServerRules
             if (GameServer.KeepManager.GetBattleground(keep.Region) != null)
                 value = Math.Min(value, 250);
 
-            return value;
+            return Math.Max(value, Properties.KEEP_MIN_RP_VALUE);
         }
 
         /// <summary>

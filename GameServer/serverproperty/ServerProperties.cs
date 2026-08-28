@@ -1790,6 +1790,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("keeps", "keep_rp_base", "Base RP value of a keep", 0)] // Previously 4500.
 		public static int KEEP_RP_BASE;
 
+		[ServerProperty("keeps", "keep_min_rp_value", "Minimum RP value of a keep or tower when captured", 100)]
+		public static int KEEP_MIN_RP_VALUE;
+
 		/// <summary>
 		/// Base RP value of a tower
 		/// </summary>
