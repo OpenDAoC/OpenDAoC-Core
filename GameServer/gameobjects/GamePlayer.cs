@@ -5639,7 +5639,13 @@ namespace DOL.GS
 
             if (CurrentSpellHandler != null)
             {
-                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.SwitchWeapon.SpellCancelled"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                // [BT] Hybrid ranged shots use a cast bar the same way a spell does, but they're the player's
+                // draw, not a spell in the traditional sense - "your shot is cancelled" matches what switching
+                // weapons mid-draw says in the traditional system, instead of the generic spell-cancel message.
+                string cancelMessageKey = CurrentSpellHandler is HybridRangedShotSpellHandler
+                    ? "GamePlayer.SwitchWeapon.ShotCancelled"
+                    : "GamePlayer.SwitchWeapon.SpellCancelled";
+                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, cancelMessageKey), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                 StopCurrentSpellcast();
             }
 
