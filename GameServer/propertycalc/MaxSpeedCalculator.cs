@@ -66,7 +66,10 @@ namespace DOL.GS.PropertyCalc
 
                 if (player.IsStealthed && player.Client.Account.PrivLevel == 1)
                 {
-                    AtlasOF_MasteryOfStealth mos = player.GetAbility<AtlasOF_MasteryOfStealth>();
+                    // GetAbility matches on the exact runtime type, and both 'Mastery of Stealth' and
+                    // 'AtlasOF_MasteryOfStealth' are backed by MasteryOfStealthAbility. Asking for a derived
+                    // type here returns null and silently drops the bonus.
+                    MasteryOfStealthAbility mos = player.GetAbility<MasteryOfStealthAbility>();
                     //GameSpellEffect bloodrage = SpellHandler.FindEffectOnTarget(player, "BloodRage");
                     //VanishEffect vanish = player.EffectList.GetOfType<VanishEffect>();
                     double stealthSpec = player.GetModifiedSpecLevel(Specs.Stealth);
