@@ -1,11 +1,11 @@
 import { type MouseEvent, useState } from "react";
-import { invoke } from "../../runtime";
+import { getCurrentWebviewWindow, invoke } from "../../runtime";
 import { flushWindowGeometry } from "../windowState";
 import { useSearchParams } from "react-router-dom";
 
 import "./../shared.css";
 
-import { isTauri } from "../../http/http";
+import { isCefInGame, isTauri } from "../../http/http";
 import { useListen } from "../../hooks/useListen";
 import { WindowType } from "../../util";
 import { openWindow } from "../../websockets/handlers/OpenWindowHandler";
@@ -110,7 +110,11 @@ function BTUIMenu() {
   };
 
   const startShiftDrag = async (event: MouseEvent<HTMLDivElement>) => {
-    if (!isTauri || event.button !== 0) return;
+    if (event.button !== 0 || (!isTauri && !isCefInGame)) return;
+
+    // CEF's bridge is a drag request rather than a Shift-aware command, so
+    // gate it here while keeping ordinary menu clicks available.
+    if (isCefInGame && !event.shiftKey) return;
 
     // Keep this mousedown away from BTUIWindow's own Shift-drag handler. Both
     // would ask Windows to start a drag on the same click, and the second
@@ -119,11 +123,15 @@ function BTUIMenu() {
     event.stopPropagation();
     event.nativeEvent.stopImmediatePropagation();
 
-    // BTUI overlays deliberately leave keyboard focus with DAoC, so React's
-    // event.shiftKey is not reliable. The native command checks Windows'
-    // physical Shift key state and starts a drag only when it is held.
+    // BTUI overlays deliberately leave keyboard focus with DAoC. Companion
+    // mode therefore uses the native command, which checks Windows' physical
+    // Shift key state; CEF uses its existing host drag bridge directly.
     try {
-      await invoke("start_shift_drag");
+      if (isCefInGame) {
+        await getCurrentWebviewWindow().startDragging();
+      } else {
+        await invoke("start_shift_drag");
+      }
     } catch (error) {
       console.warn("[BTUIMenu] Failed to start Shift-drag", error);
     }
