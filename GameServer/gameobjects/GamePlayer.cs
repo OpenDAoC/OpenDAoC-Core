@@ -657,7 +657,20 @@ namespace DOL.GS
                 return false;
 
             CharacterModes &= ~CharacterMode.RaceTo50;
+            ClearRaceTo50Title();
             return true;
+        }
+
+        private void ClearRaceTo50Title()
+        {
+            IPlayerTitle racerTitle = PlayerTitleMgr.GetTitleByTypeName(typeof(RacerTitle).FullName);
+            string racerTitleType = racerTitle?.GetType().FullName ?? typeof(RacerTitle).FullName;
+
+            if (CurrentTitle == racerTitle || string.Equals(DBCharacter?.CurrentTitleType, racerTitleType, StringComparison.Ordinal))
+                CurrentTitle = PlayerTitleMgr.ClearTitle;
+
+            if (racerTitle != null)
+                RemoveTitle(racerTitle);
         }
 
         public bool HasPermanentDeathMode
@@ -11845,6 +11858,14 @@ namespace DOL.GS
                 return;
 
             m_dbCharacter = dbCoreCharacter;
+            if (CharacterModeRules.IsRaceTo50(this))
+            {
+                CharacterModes &= ~CharacterMode.RaceTo50;
+                ClearRaceTo50Title();
+                GameServer.Database.SaveObject(DBCharacter);
+                log.Info($"Race to 50 disabled on login for {Name} (account {Client?.Account?.Name}, character id {InternalID}).");
+            }
+
             m_previousLoginDate = DBCharacter.LastPlayed;
             DBCharacter.LastPlayed = DateTime.Now; // Has to be updated on load to ensure time offline isn't added to character /played.
             IsMuted = Client.Account.IsMuted; // Account mutes are persistent.
