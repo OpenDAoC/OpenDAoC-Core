@@ -491,6 +491,9 @@ namespace DOL.GS
                 if (!InitComponent(AuditLogService.Init(), "Audit Log Service"))
                     return false;
 
+                if (!InitComponent(CommandUsageStatsService.Init(), "Command Usage Stats Service"))
+                    return false;
+
                 if (!InitComponent(ActionTimingPersistenceService.Init(), "Action Timing Persistence Service"))
                     return false;
 

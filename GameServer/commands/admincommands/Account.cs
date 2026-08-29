@@ -217,6 +217,15 @@ namespace DOL.GS.Commands
 							return;
 						}
 
+						foreach (DbCoreCharacter ch in acc.Characters ?? [])
+						{
+							if (CharacterCreateRequestHandler.HasHouse(ch))
+							{
+								ChatUtil.SendErrorMessage(client, $"Account '{acc.Name}' cannot be deleted: {ch.Name} owns a house.");
+								return;
+							}
+						}
+
 						// Removes the player from the server, closes the DAoC client, and deletes the account
 						KickAccount(acc);
 						GameServer.Database.DeleteObject(acc);
@@ -257,6 +266,12 @@ namespace DOL.GS.Commands
                         {
 	                        // Message: "No character exists with the name '{0}'. Please make sure you entered their full first name correctly."
                             ChatUtil.SendErrorMessage(client, "AdminCommands.Account.Err.CharacterNotFound", charname);
+                            return;
+                        }
+
+                        if (CharacterCreateRequestHandler.HasHouse(cha))
+                        {
+                            ChatUtil.SendErrorMessage(client, $"{cha.Name} owns a house. Remove or transfer it before deleting the character.");
                             return;
                         }
 

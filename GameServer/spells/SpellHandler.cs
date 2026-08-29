@@ -1091,7 +1091,7 @@ namespace DOL.GS.Spells
 						{
 							GamePlayer petOwner = petBrain.GetPlayerOwner();
 
-							if (petOwner == null || (petOwner.CharacterClass.ID != (int)eCharacterClass.Hunter && !petOwner.CanDetect(stealthedTarget)))
+							if (petOwner == null || ((petOwner.CharacterClass.ID != (int)eCharacterClass.Hunter || petCaster is not GameSummonedPet) && !petOwner.CanDetect(stealthedTarget)))
 							{
 								(petCaster.Brain as StandardMobBrain)?.RemoveFromAggroList(stealthedTarget);
 								return false;

@@ -104,7 +104,7 @@ namespace DOL.AI.Brain
                 GamePlayer petOwner = brain.GetPlayerOwner();
 
                 if (petOwner == null ||
-                    ((eCharacterClass) petOwner.CharacterClass.ID is not eCharacterClass.Hunter && !petOwner.CanDetect(playerTarget)))
+                    (((eCharacterClass) petOwner.CharacterClass.ID is not eCharacterClass.Hunter || brain.Body is not GameSummonedPet) && !petOwner.CanDetect(playerTarget)))
                 {
                     brain.RemoveFromAggroList(playerTarget);
                     brain.OrderedAttackTarget = null;

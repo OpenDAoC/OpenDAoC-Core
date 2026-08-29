@@ -1,11 +1,13 @@
 using DOL.AI.Brain;
 using DOL.Database;
+using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
 using DOL.GS.ServerProperties;
 using DOL.Language;
 using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Linq;
@@ -28,7 +30,11 @@ namespace DOL.GS
 		}
 
 		private const int SpellcraftEnhancementBaseSpellId = 980000;
+		public const int SpellcraftEnhancementGroupRange = 3000;
+		private const int SpellcraftEnhancementRangeMonitorInterval = 2500;
 		private const int UnselectedSpellcraftEnhancementSpellSlot = -1;
+
+		private static readonly ConcurrentDictionary<GamePlayer, ECSGameTimer> SpellcraftEnhancementRangeMonitors = new();
 
 		private sealed class SpellcraftEnhancementSpellSpec
 		{
@@ -289,6 +295,9 @@ namespace DOL.GS
 				spellHandler?.StartSpell(player, item);
 				ApplySpellcraftEnhancementSpellToPets(player, spell, spellLine);
 			}
+
+			if (player.Group != null)
+				StartSpellcraftEnhancementRangeMonitor(player);
 		}
 
 		private static IEnumerable<GameLiving> GetPets(GamePlayer player)
@@ -334,25 +343,7 @@ namespace DOL.GS
 			if (spellLine == null)
 				return;
 
-			Dictionary<int, (DbInventoryItem Item, Spell Spell)> bestSpellsBySlot = new();
-
-			foreach (DbInventoryItem item in player.Inventory.EquippedItems)
-			{
-				if (!TryGetSpellcraftEnhancementTier(item, out _))
-					continue;
-
-				foreach (Spell spell in GetSpellcraftEnhancementSpells(item))
-				{
-					int slot = GetSpellcraftEnhancementSpellSlot(spell);
-					if (slot == UnselectedSpellcraftEnhancementSpellSlot)
-						continue;
-
-					if (!bestSpellsBySlot.TryGetValue(slot, out var existing) || IsSpellcraftEnhancementSpellBetter(spell, existing.Spell))
-						bestSpellsBySlot[slot] = (item, spell);
-				}
-			}
-
-			foreach (var bestSpell in bestSpellsBySlot.Values)
+			foreach (var bestSpell in GetBestEquippedSpellcraftEnhancementSpells(player).Values)
 			{
 				Spell spell = bestSpell.Spell;
 				spell.Duration = ushort.MaxValue * 1000;
@@ -373,6 +364,32 @@ namespace DOL.GS
 				ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(player, spell, spellLine);
 				spellHandler?.StartSpell(player, bestSpell.Item);
 			}
+		}
+
+		private static Dictionary<int, (DbInventoryItem Item, Spell Spell)> GetBestEquippedSpellcraftEnhancementSpells(GamePlayer player)
+		{
+			Dictionary<int, (DbInventoryItem Item, Spell Spell)> bestSpellsBySlot = new();
+
+			if (player?.Inventory?.EquippedItems == null)
+				return bestSpellsBySlot;
+
+			foreach (DbInventoryItem item in player.Inventory.EquippedItems)
+			{
+				if (!TryGetSpellcraftEnhancementTier(item, out _))
+					continue;
+
+				foreach (Spell spell in GetSpellcraftEnhancementSpells(item))
+				{
+					int slot = GetSpellcraftEnhancementSpellSlot(spell);
+					if (slot == UnselectedSpellcraftEnhancementSpellSlot)
+						continue;
+
+					if (!bestSpellsBySlot.TryGetValue(slot, out var existing) || IsSpellcraftEnhancementSpellBetter(spell, existing.Spell))
+						bestSpellsBySlot[slot] = (item, spell);
+				}
+			}
+
+			return bestSpellsBySlot;
 		}
 
 		public static void HandleZoneChanged(GamePlayer player, Zone oldZone, Zone newZone)
@@ -491,16 +508,25 @@ namespace DOL.GS
 				return;
 
 			HashSet<int> spellIds = GetSpellcraftEnhancementSpells(item).Select(spell => spell.ID).ToHashSet();
+			if (spellIds.Count == 0)
+				return;
+
+			bool Filter(ISpellHandler handler) => handler.Caster == player && spellIds.Contains(handler.Spell.ID);
 
 			foreach (GameLiving living in GetPets(player).Prepend(player))
-			{
-				foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects())
-				{
-					if (!spellIds.Contains(effect.SpellHandler.Spell.ID))
-						continue;
+				EndSpellcraftEnhancementEffects(living, Filter);
 
-					effect.End();
-				}
+			Group group = player.Group;
+			if (group == null)
+				return;
+
+			foreach (GamePlayer member in new List<GamePlayer>(group.GetPlayersInTheGroup()))
+			{
+				if (member == player)
+					continue;
+
+				foreach (GameLiving living in GetPets(member).Prepend(member))
+					EndSpellcraftEnhancementEffects(living, Filter);
 			}
 		}
 
@@ -549,6 +575,219 @@ namespace DOL.GS
 		{
 			return player?.CurrentZone?.IsRvR == true || player?.CurrentRegion?.IsRvR == true;
 		}
+
+		#region Group sharing
+
+		[GameServerStartedEvent]
+		public static void RegisterSpellcraftEnhancementGroupEvents(DOLEvent e, object sender, EventArgs args)
+		{
+			GameEventMgr.AddHandlerUnique(GroupEvent.MemberJoined, OnSpellcraftEnhancementMemberJoined);
+			GameEventMgr.AddHandlerUnique(GroupEvent.MemberDisbanded, OnSpellcraftEnhancementMemberDisbanded);
+		}
+
+		private static void OnSpellcraftEnhancementMemberJoined(DOLEvent e, object sender, EventArgs args)
+		{
+			if (args is not MemberJoinedEventArgs joinedArgs || joinedArgs.Member is not GamePlayer joiner)
+				return;
+
+			if (sender is not Group group)
+				return;
+
+			foreach (GamePlayer member in new List<GamePlayer>(group.GetPlayersInTheGroup()))
+			{
+				if (member == joiner)
+					continue;
+
+				ShareSpellcraftEnhancementBuffs(joiner, member);
+				ShareSpellcraftEnhancementBuffs(member, joiner);
+				StartSpellcraftEnhancementRangeMonitor(member);
+			}
+
+			StartSpellcraftEnhancementRangeMonitor(joiner);
+		}
+
+		private static void OnSpellcraftEnhancementMemberDisbanded(DOLEvent e, object sender, EventArgs args)
+		{
+			if (args is not MemberDisbandedEventArgs disbandedArgs || disbandedArgs.Member is not GamePlayer leaver)
+				return;
+
+			foreach (GameLiving living in GetPets(leaver).Prepend(leaver))
+				EndSpellcraftEnhancementEffects(living, handler => handler.Caster != leaver);
+
+			if (sender is not Group group)
+				return;
+
+			foreach (GamePlayer member in new List<GamePlayer>(group.GetPlayersInTheGroup()))
+			{
+				if (member == leaver)
+					continue;
+
+				foreach (GameLiving living in GetPets(member).Prepend(member))
+					EndSpellcraftEnhancementEffects(living, handler => handler.Caster == leaver);
+			}
+		}
+
+		private static void ShareSpellcraftEnhancementBuffs(GamePlayer owner, GamePlayer target)
+		{
+			if (owner == null || target == null || IsPlayerInRvR(owner))
+				return;
+
+			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+			if (spellLine == null)
+				return;
+
+			foreach (var bestSpell in GetBestEquippedSpellcraftEnhancementSpells(owner).Values)
+			{
+				Spell spell = bestSpell.Spell;
+				spell.Duration = ushort.MaxValue * 1000;
+
+				if (ScriptMgr.CreateSpellHandler(owner, spell, spellLine) is not SpellHandler spellHandler)
+					continue;
+
+				foreach (GameLiving living in GetPets(target).Prepend(target))
+					TryApplySpellcraftEnhancementSpell(spellHandler, owner, living);
+			}
+		}
+
+		private static void TryApplySpellcraftEnhancementSpell(SpellHandler spellHandler, GamePlayer owner, GameLiving target)
+		{
+			if (target == null || target.ObjectState != GameObject.eObjectState.Active || !target.IsAlive)
+				return;
+
+			if (IsPlayerInRvR(target as GamePlayer ?? ((target as GameNPC)?.Brain as IControlledBrain)?.GetPlayerOwner()))
+				return;
+
+			if (!owner.IsWithinRadius(target, SpellcraftEnhancementGroupRange))
+				return;
+
+			if (HasActiveSpellcraftEnhancementOfSameSlotAtLeastAsGood(target, spellHandler.Spell))
+				return;
+
+			if (HasActiveConflictingEffect(target, spellHandler))
+				return;
+
+			// The speed handler messages the target on rejection, so pre-check its conditions to avoid repeating them every monitor tick.
+			if (spellHandler is SpellcraftSpeedEnhancementSpellHandler && target is GamePlayer targetPlayer &&
+				(SpellcraftSpeedEnhancementSpellHandler.IsInRvRZone(targetPlayer) ||
+				SpellcraftSpeedEnhancementSpellHandler.HasNearbyMonsterWithAggroOn(targetPlayer) ||
+				SpellcraftSpeedEnhancementSpellHandler.HasActiveNonSpellcraftSpeedBuff(targetPlayer)))
+				return;
+
+			spellHandler.ApplyEffectOnTarget(target);
+		}
+
+		private static void EndSpellcraftEnhancementEffects(GameLiving living, Func<ISpellHandler, bool> filter)
+		{
+			if (living?.effectListComponent == null)
+				return;
+
+			foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects().ToList())
+			{
+				if (effect?.SpellHandler?.Spell == null || effect.SpellHandler.Spell.ID < SpellcraftEnhancementBaseSpellId)
+					continue;
+
+				if (!filter(effect.SpellHandler))
+					continue;
+
+				effect.End();
+			}
+		}
+
+		private static void StartSpellcraftEnhancementRangeMonitor(GamePlayer player)
+		{
+			if (player == null || player.Group == null || SpellcraftEnhancementRangeMonitors.ContainsKey(player))
+				return;
+
+			if (GetBestEquippedSpellcraftEnhancementSpells(player).Count == 0)
+				return;
+
+			ECSGameTimer timer = new(player, monitorTimer => SpellcraftEnhancementRangeMonitorCallback(player), SpellcraftEnhancementRangeMonitorInterval);
+
+			if (!SpellcraftEnhancementRangeMonitors.TryAdd(player, timer))
+				timer.Stop();
+		}
+
+		private static int SpellcraftEnhancementRangeMonitorCallback(GamePlayer owner)
+		{
+			Group group = owner.Group;
+
+			if (group == null || owner.ObjectState != GameObject.eObjectState.Active)
+			{
+				SpellcraftEnhancementRangeMonitors.TryRemove(owner, out _);
+				return 0;
+			}
+
+			if (IsPlayerInRvR(owner))
+			{
+				foreach (GamePlayer rvrMember in new List<GamePlayer>(group.GetPlayersInTheGroup()))
+				{
+					if (rvrMember == owner)
+						continue;
+
+					foreach (GameLiving living in GetPets(rvrMember).Prepend(rvrMember))
+						EndSpellcraftEnhancementEffects(living, handler => handler.Caster == owner);
+				}
+
+				return SpellcraftEnhancementRangeMonitorInterval;
+			}
+
+			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
+			List<SpellHandler> spellHandlers = new();
+
+			foreach (var bestSpell in GetBestEquippedSpellcraftEnhancementSpells(owner).Values)
+			{
+				Spell spell = bestSpell.Spell;
+				spell.Duration = ushort.MaxValue * 1000;
+
+				if (spellLine != null && ScriptMgr.CreateSpellHandler(owner, spell, spellLine) is SpellHandler spellHandler)
+					spellHandlers.Add(spellHandler);
+			}
+
+			if (spellHandlers.Count == 0)
+			{
+				SpellcraftEnhancementRangeMonitors.TryRemove(owner, out _);
+				return 0;
+			}
+
+			foreach (GamePlayer member in new List<GamePlayer>(group.GetPlayersInTheGroup()))
+			{
+				if (member == owner)
+					continue;
+
+				foreach (GameLiving living in GetPets(member).Prepend(member))
+				{
+					if (!owner.IsWithinRadius(living, SpellcraftEnhancementGroupRange))
+					{
+						EndSpellcraftEnhancementEffects(living, handler => handler.Caster == owner);
+						continue;
+					}
+
+					foreach (SpellHandler spellHandler in spellHandlers)
+						TryApplySpellcraftEnhancementSpell(spellHandler, owner, living);
+				}
+			}
+
+			return SpellcraftEnhancementRangeMonitorInterval;
+		}
+
+		private static bool HasActiveConflictingEffect(GameLiving living, ISpellHandler spellHandler)
+		{
+			if (living?.effectListComponent == null)
+				return false;
+
+			foreach (ECSGameSpellEffect effect in living.effectListComponent.GetSpellEffects())
+			{
+				if (!effect.IsActive || effect.SpellHandler?.Spell == null || effect.SpellHandler.Spell.ID >= SpellcraftEnhancementBaseSpellId)
+					continue;
+
+				if (effect.SpellHandler.HasConflictingEffectWith(spellHandler) || spellHandler.HasConflictingEffectWith(effect.SpellHandler))
+					return true;
+			}
+
+			return false;
+		}
+
+		#endregion
 
 		public static int GetAppliedSpellcraftStatSlot(DbInventoryItem item)
 		{
@@ -884,7 +1123,7 @@ namespace DOL.GS
 				Pulse = 0,
 				PulsePower = 0,
 				Range = 0,
-				Radius = 0,
+				Radius = SpellcraftEnhancementGroupRange,
 				Power = 0,
 				CastTime = 0,
 				RecastDelay = 0,

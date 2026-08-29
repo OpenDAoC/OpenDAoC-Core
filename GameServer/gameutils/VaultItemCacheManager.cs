@@ -26,6 +26,18 @@ namespace DOL.GS
                 log.Debug($"Cache was already replaced before removal, or never existed. (key: {key})");
         }
 
+        public static void InvalidateOwner(string ownerId)
+        {
+            if (string.IsNullOrEmpty(ownerId))
+                return;
+
+            foreach (var pair in _caches)
+            {
+                if (pair.Key.OwnerId == ownerId)
+                    _caches.TryRemove(pair);
+            }
+        }
+
         public readonly record struct VaultItemCacheKey(string OwnerId, int FirstDbSlot);
     }
 }

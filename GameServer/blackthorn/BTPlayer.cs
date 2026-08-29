@@ -1467,8 +1467,7 @@ namespace DOL.GS
         {
             base.Die(killer);
 
-            bool killedByPlayer = killer is GamePlayer || killer is GameSummonedPet;
-            if (killedByPlayer || true)
+            if (CurrentZone != null && CurrentZone.IsRvR)
             {
                 foreach (DbInventoryItem item in this.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
                 {

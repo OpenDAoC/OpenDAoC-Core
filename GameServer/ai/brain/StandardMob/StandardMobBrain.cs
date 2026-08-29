@@ -1847,11 +1847,31 @@ namespace DOL.AI.Brain
                 return false;
             }
 
-            // True if the target has the effect, or the immunity effect for this effect.
+            // True if the target has the effect and our spell wouldn't improve it, or the immunity effect for this effect.
             // Treat NPC immunity effects as full immunity effects.
-            return EffectListService.GetEffectOnTarget(target, spellEffect) != null ||
+            return HasSameOrStrongerEffect(target, spellEffect, spell) ||
                 HasImmunityEffect(target, EffectHelper.GetImmunityEffectFromSpell(spell)) ||
                 HasImmunityEffect(target, EffectHelper.GetNpcImmunityEffectFromSpell(spell));
+
+            static bool HasSameOrStrongerEffect(GameLiving target, eEffect spellEffect, Spell spell)
+            {
+                foreach (ECSGameSpellEffect effect in target.effectListComponent.GetSpellEffects(spellEffect))
+                {
+                    Spell existingSpell = effect.SpellHandler.Spell;
+
+                    if (existingSpell.ID == spell.ID || (spell.EffectGroup > 0 && existingSpell.EffectGroup == spell.EffectGroup))
+                        return true;
+
+                    bool isBetter = spell.Value > 0 && existingSpell.Value > 0 ?
+                        spell.Value > existingSpell.Value * effect.Effectiveness :
+                        spell.Damage > existingSpell.Damage * effect.Effectiveness;
+
+                    if (!isBetter)
+                        return true;
+                }
+
+                return false;
+            }
 
             static bool HasImmunityEffect(GameLiving target, eEffect immunityEffect)
             {

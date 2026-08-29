@@ -456,7 +456,7 @@ namespace DOL.GS.Commands
                     if (CheckBorderKeep())
                         return true;
 
-                    foreach (AbstractArea area in client.Player.CurrentAreas.OfType<AbstractArea>())
+                    foreach (AbstractArea area in client.Player.CurrentRegion.GetAreasOfSpot(client.Player).OfType<AbstractArea>())
                     {
                         switch (area.Description)
                         {
@@ -482,7 +482,7 @@ namespace DOL.GS.Commands
                 // Darkness Falls
                 if (client.Player.CurrentRegion.ID == 249)
                 {
-                    foreach (AbstractArea area in client.Player.CurrentAreas.OfType<AbstractArea>())
+                    foreach (AbstractArea area in client.Player.CurrentRegion.GetAreasOfSpot(client.Player).OfType<AbstractArea>())
                     {
                         switch (area.Description)
                         {

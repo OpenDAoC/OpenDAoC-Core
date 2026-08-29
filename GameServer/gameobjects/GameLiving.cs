@@ -868,13 +868,6 @@ namespace DOL.GS
 			if (weapon == null || (ad.AttackResult != eAttackResult.HitStyle && ad.AttackResult != eAttackResult.HitUnstyled))
 				return;
 
-            if (this is BTPlayer btp && btp.Bolstered && weapon.Level >= LevelToUse + 10 && (weapon.ProcSpellID > 0 || weapon.ProcSpellID1 > 0))
-            {
-                btp.Out.SendMessage($"This item is too powerful to proc.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-                
-            }
-
             // Proc chance is 2.5% per SPD, i.e. 10% for a 3.5 SPD weapon. - Tolakram, changed average speed to 3.5
 
             double procChance = CalculateRealProcChanceForWeapon(weapon);
@@ -957,11 +950,21 @@ namespace DOL.GS
 				{
 					if (ignoreLevel == false)
 					{
-						if (ad.Attacker is GamePlayer attackerPlayer && !GameInventoryItem.CanPlayerUseMagicalProperties(attackerPlayer, weapon))
+						if (ad.Attacker is GamePlayer attackerPlayer)
 						{
-							attackerPlayer.Out.SendMessage(LanguageMgr.GetTranslation(attackerPlayer.Client.Account.Language, "GameLiving.StartWeaponMagicalEffect.NotPowerful"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+							if (!GameInventoryItem.CanPlayerUseMagicalProperties(attackerPlayer, weapon))
+							{
+								attackerPlayer.Out.SendMessage(LanguageMgr.GetTranslation(attackerPlayer.Client.Account.Language, "GameLiving.StartWeaponMagicalEffect.NotPowerful"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
 
-							return;
+								return;
+							}
+
+							if (GameInventoryItem.ExceedsBolsteredItemLevel(attackerPlayer, weapon))
+							{
+								attackerPlayer.Out.SendMessage("This item is too powerful to proc.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+								return;
+							}
 						}
 					}
 
@@ -1005,12 +1008,6 @@ namespace DOL.GS
 			if (this is GamePlayer armorOwner && !GameInventoryItem.CanPlayerUseMagicalProperties(armorOwner, armor))
 				return;
 
-			if (this is BTPlayer btp && btp.Bolstered  && armor.Level >= LevelToUse + 10 && (armor.ProcSpellID > 0 || armor.ProcSpellID1 > 0))
-			{
-				btp.Out.SendMessage($"This item is too powerful to proc.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
 			int chance = armor.ProcChance > 0 ? armor.ProcChance : 10;
 			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
 
@@ -1025,6 +1022,12 @@ namespace DOL.GS
 		{
 			if (armor == null || attacker == null || spell == null)
 				return;
+
+			if (this is GamePlayer armorOwner && GameInventoryItem.ExceedsBolsteredItemLevel(armorOwner, armor))
+			{
+				armorOwner.Out.SendMessage("This item is too powerful to proc.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
 
 			if (spellLine == null)
 				spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
@@ -2101,8 +2104,7 @@ namespace DOL.GS
 			if (ServerProperties.Properties.ENABLE_1V1_FIGHT_TRACKING &&
 			    xpGainer is GamePlayer attacker && this is GamePlayer defender && attacker.Realm != defender.Realm)
 			{
-				Services.PvPFightTrackingService.OnPlayerEnterPvPCombat(attacker);
-				Services.PvPFightTrackingService.OnPlayerEnterPvPCombat(defender);
+				Services.PvPFightTrackingService.OnPlayerEnterPvPCombat(attacker, defender);
 			}
 
 			if (ServerProperties.Properties.ENABLE_GROUP_FIGHT_TRACKING &&
@@ -2219,9 +2221,12 @@ namespace DOL.GS
 		{
 			attackComponent.StopAttack();
 
-			lock (CombatSessionLock)
+			if (this is not GamePlayer)
 			{
-				m_combatSessionParticipants.Clear();
+				lock (CombatSessionLock)
+				{
+					m_combatSessionParticipants.Clear();
+				}
 			}
 
 			List<GamePlayer> playerAttackers = new();
@@ -3494,11 +3499,9 @@ namespace DOL.GS
 				long whisperdelay = player.TempProperties.GetProperty<long>("WHISPERDELAY");
 				if (whisperdelay > 0 && (GameLoop.GameLoopTime - 1500) < whisperdelay && player.Client.Account.PrivLevel == 1)
 				{
-					//player.Out.SendMessage("Speak slower!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+					player.Out.SendMessage("Speak slower!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
 					return false;
 				}
-				
-				player.TempProperties.SetProperty("WHISPERDELAY", GameLoop.GameLoopTime);
 
 				foreach (var q in RewardQuestTemplates)
 				{
@@ -3537,11 +3540,17 @@ namespace DOL.GS
 
             Notify(GameLivingEvent.Whisper, this, whisperArgs);
 			
-			if (target is GameLiving)
+			if (target is GameLiving living)
 			{
-				return ((GameLiving)target).WhisperReceive(this, str);
+				if (!living.WhisperReceive(this, str))
+					return false;
+
+				if (this is GamePlayer whisperer)
+					whisperer.TempProperties.SetProperty("WHISPERDELAY", GameLoop.GameLoopTime);
+
+				return true;
 			}
-			
+
 			return false;
 		}
 		/// <summary>

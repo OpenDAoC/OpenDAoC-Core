@@ -28,6 +28,7 @@ namespace DOL.GS.ServerRules
     {
         private const int ThidrankiZoneId = 299;
         private const double ThidrankiPvpRewardMultiplier = 0.4;
+        private const double MAX_NON_PLAYER_DAMAGE_RATIO_FOR_1V1 = 0.20;
 
         List<int> AlbionIDs = new List<int> { 1, 239 }; // Albion frontier zone IDs
         List<int> MidgardIDs = new List<int> { 100, 240 }; // Midgard frontier zone IDs  
@@ -1892,7 +1893,7 @@ namespace DOL.GS.ServerRules
             killedPlayer.DeathsPvP++;
 
             // Track 1v1 fight metrics
-            if (Properties.ENABLE_1V1_FIGHT_TRACKING && killer is GamePlayer killerPlayer)
+            if (Properties.ENABLE_1V1_FIGHT_TRACKING && isWorthAnything && killer is GamePlayer killerPlayer)
             {
                 // Check if this was a true 1v1 (includes healers/assisters, not just damage dealers)
                 var involvedPlayers = new HashSet<string>();
@@ -1906,14 +1907,20 @@ namespace DOL.GS.ServerRules
                 {
                     // Build complete damage picture for both fighters
                     var fightDamage = new Dictionary<GamePlayer, double>();
+                    double killedTotalDamage = 0;
+                    double killedNonPlayerDamage = 0;
 
                     // Collect damage TO the killed player
                     lock (killedPlayer.XpGainersLock)
                     {
                         foreach (var pair in killedPlayer.XPGainers)
                         {
+                            killedTotalDamage += pair.Value;
+
                             if (pair.Key is GamePlayer attacker)
                                 fightDamage[attacker] = pair.Value;
+                            else
+                                killedNonPlayerDamage += pair.Value;
                         }
                     }
 
@@ -1927,11 +1934,14 @@ namespace DOL.GS.ServerRules
                         }
                     }
 
-                    // Now symmetric access to both players' damage
-                    double killerDamage = fightDamage.GetValueOrDefault(killerPlayer, 0);
-                    double killedDamage = fightDamage.GetValueOrDefault(killedPlayer, 0);
+                    if (killedTotalDamage <= 0 || killedNonPlayerDamage / killedTotalDamage <= MAX_NON_PLAYER_DAMAGE_RATIO_FOR_1V1)
+                    {
+                        // Now symmetric access to both players' damage
+                        double killerDamage = fightDamage.GetValueOrDefault(killerPlayer, 0);
+                        double killedDamage = fightDamage.GetValueOrDefault(killedPlayer, 0);
 
-                    Services.PvPFightTrackingService.RecordFightCompletion(killerPlayer, killedPlayer, killerDamage, killedDamage);
+                        Services.PvPFightTrackingService.RecordFightCompletion(killerPlayer, killedPlayer, killerDamage, killedDamage);
+                    }
                 }
             }
 
@@ -2792,7 +2802,7 @@ namespace DOL.GS.ServerRules
             if (GameServer.KeepManager.GetBattleground(keep.Region) != null)
                 value = Math.Min(value, 250);
 
-            return value;
+            return Math.Max(value, Properties.KEEP_MIN_RP_VALUE);
         }
 
         /// <summary>
