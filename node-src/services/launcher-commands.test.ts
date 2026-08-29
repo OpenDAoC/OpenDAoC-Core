@@ -14,7 +14,11 @@ import {
   normalizeNameplateOptions,
   shouldApplyNameplateForClientState,
 } from "./nameplate.ts";
-import { handleSpecSwapIni, resolveSpecSwapDirectory } from "./spec-swap.ts";
+import {
+  handleSpecSwapIni,
+  resetSpecSwapStateForTests,
+  resolveSpecSwapDirectory,
+} from "./spec-swap.ts";
 import { ZoneBoundsCache } from "./zone-bounds.ts";
 
 test("zone bounds parses multiple zones and skips incomplete entries", () => {
@@ -33,6 +37,7 @@ test("zone bounds parses multiple zones and skips incomplete entries", () => {
 });
 
 test("spec swap preserves outgoing slot and handles first-time and returning layouts", async () => {
+  resetSpecSwapStateForTests();
   const directory = await mkdtemp(path.join(os.tmpdir(), "bt-spec-"));
   const stable = async () => {};
   await writeFile(path.join(directory, "Hero-5.ini"), "spec-one");
@@ -48,23 +53,22 @@ test("spec swap preserves outgoing slot and handles first-time and returning lay
     await readFile(path.join(directory, "Hero-5-1.ini"), "utf8"),
     "spec-one",
   );
-  await writeFile(path.join(directory, "Hero-5.ini"), "spec-one-new");
-  await writeFile(path.join(directory, "Hero-5-2.ini"), "spec-two");
+  await writeFile(path.join(directory, "Hero-5.ini"), "spec-two-new");
   const returning = await handleSpecSwapIni({
     directory,
     characterName: "Hero",
-    previousSpecSwapId: 1,
-    newSpecSwapId: 2,
+    previousSpecSwapId: 2,
+    newSpecSwapId: 1,
     waitForStable: stable,
   });
   assert.equal(returning.firstTime, false);
   assert.equal(
     await readFile(path.join(directory, "Hero-5.ini"), "utf8"),
-    "spec-two",
+    "spec-one",
   );
   assert.equal(
-    await readFile(path.join(directory, "Hero-5-1.ini"), "utf8"),
-    "spec-one-new",
+    await readFile(path.join(directory, "Hero-5-2.ini"), "utf8"),
+    "spec-two-new",
   );
   await assert.rejects(
     () =>
@@ -76,6 +80,37 @@ test("spec swap preserves outgoing slot and handles first-time and returning lay
       }),
     /invalid/,
   );
+});
+
+test("live spec swap saves and reloads through the game bridge and ignores duplicates", async () => {
+  resetSpecSwapStateForTests();
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-spec-live-"));
+  const calls: string[] = [];
+  await writeFile(path.join(directory, "Hero-5.ini"), "spec-one");
+  await writeFile(path.join(directory, "Hero-5-2.ini"), "spec-two");
+  const options = {
+    directory,
+    characterName: "Hero",
+    previousSpecSwapId: 1,
+    newSpecSwapId: 2,
+    processId: 42,
+    saveActiveIni: async (name: string) => {
+      calls.push(`save:${name}`);
+    },
+    reloadActiveIni: async (name: string) => {
+      calls.push(`reload:${name}`);
+    },
+  };
+  const result = await handleSpecSwapIni(options);
+  assert.deepEqual(calls, ["save:Hero", "reload:Hero"]);
+  assert.equal(result.processId, 42);
+  assert.equal(
+    await readFile(path.join(directory, "Hero-5.ini"), "utf8"),
+    "spec-two",
+  );
+  const duplicate = await handleSpecSwapIni(options);
+  assert.equal(duplicate.ignoredDuplicate, true);
+  assert.deepEqual(calls, ["save:Hero", "reload:Hero"]);
 });
 
 test("spec swap resolves Linux character INIs inside the selected Wine prefix", () => {

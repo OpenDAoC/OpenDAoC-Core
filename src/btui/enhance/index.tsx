@@ -22,7 +22,7 @@ import {
 } from "../../util";
 import Tooltip from "rc-tooltip";
 import { FaSyncAlt } from "react-icons/fa";
-import { BTChip, BTIconTextButton, BTTextButton } from "../design-system";
+import { BTIconTextButton, BTTextButton } from "../design-system";
 import EnhanceItemTooltip from "../components/EnhanceItemTooltip";
 import OverlayItemTooltip from "../components/OverlayItemTooltip";
 import ExperienceBar from "../components/ExperienceBar";
@@ -264,8 +264,46 @@ export const getPreferredEnhancementOption = (
 const isDarknessFallsOption = (option?: EnhancePreviewResponse) =>
   !!option?.darknessFallsSealEnhancement;
 
-const getSealCostText = (option?: EnhancePreviewResponse) =>
-  `${option?.sealCostCount || 0} ${option?.sealCostName || "seals"}`;
+export const getEnhancementModeForOption = (
+  option?: EnhancePreviewResponse,
+): EnhancementMode => (isDarknessFallsOption(option) ? "seals" : "materials");
+
+export const getSealCostText = (option?: EnhancePreviewResponse) => {
+  const sealName =
+    option?.sealCostName ||
+    (option?.sealCostId === "EmeraldSeal"
+      ? "emerald seals"
+      : option?.sealCostId === "SapphireSeal"
+        ? "sapphire seals"
+        : option?.sealCostId === "DiamondSeal"
+          ? "diamond seals"
+          : "seals");
+
+  return `${option?.sealCostCount || 0} ${sealName}`;
+};
+
+export const getEnhancementRouteCostText = (
+  option?: EnhancePreviewResponse,
+) => {
+  if (!option?.preview) return "Unavailable";
+  if (isDarknessFallsOption(option)) {
+    return `DF · ${getSealCostText(option)}`;
+  }
+
+  return (option.preview.barsNeeded || 0) > 0
+    ? `Materials · ${option.preview.barsNeeded} ${option.preview.name || "materials"}`
+    : "Materials · No cost";
+};
+
+const getMissingCostText = (count: number, name: string) => {
+  const displayName =
+    count === 1
+      ? name.replace(/\b(bars|boards|squares|seals)$/i, (word) =>
+          word.slice(0, -1),
+        )
+      : name;
+  return `Missing ${count} ${displayName}`;
+};
 
 const hasEnoughSeals = (option?: EnhancePreviewResponse) =>
   (option?.sealCount || 0) >= (option?.sealCostCount || 0);
@@ -322,23 +360,14 @@ const getEnhancementChoiceTitle = (option?: EnhancePreviewResponse) => {
   }
 };
 
-const getEnhancementChoiceSummary = (option?: EnhancePreviewResponse) => {
+export const getEnhancementChoiceSummary = (
+  option?: EnhancePreviewResponse,
+) => {
   const preview = option?.preview;
   if (!option?.skill || !preview) return "";
 
   if (isDarknessFallsOption(option)) {
-    if (option.completedMasterpieceBonus) {
-      return `Consumes seals to grant the missed ${getSealRouteName(option).toLowerCase()} quality assessment rewards this masterpiece would have earned from the start.`;
-    }
-
-    switch (option.skill) {
-      case eCraftingSkill.SpellCrafting:
-        return "Consumes seals to add spellcraft power: a stat bonus plus one random equipped spell effect. Doubles QA rewards.";
-      case eCraftingSkill.Alchemy:
-        return "Consumes seals to add alchemy power: one random proc from this item's tier pool. Doubles QA rewards.";
-      default:
-        return `Consumes seals to apply the base craft upgrade: +${preview.levelIncrease || 0} item levels and +${preview.qualityIncrease || 0}% quality, plus the DF reward bonus.`;
-    }
+    return "Activates item leveling. Qualifying kills will raise this item to its Seal-tier maximum.";
   }
 
   switch (option.skill) {
@@ -351,11 +380,19 @@ const getEnhancementChoiceSummary = (option?: EnhancePreviewResponse) => {
   }
 };
 
-const getEnhancementChoiceDetails = (option?: EnhancePreviewResponse) => {
+export const getEnhancementChoiceDetails = (
+  option?: EnhancePreviewResponse,
+) => {
   const preview = option?.preview;
   if (!option?.skill || !preview) return [];
 
   const details: string[] = [];
+
+  if (isDarknessFallsOption(option)) {
+    details.push("Crafter rewarded whenever the item gains a level");
+    details.push(getSealCostText(option));
+    return details;
+  }
 
   switch (option.skill) {
     case eCraftingSkill.SpellCrafting:
@@ -382,18 +419,11 @@ const getEnhancementChoiceDetails = (option?: EnhancePreviewResponse) => {
       break;
   }
 
-  if (isDarknessFallsOption(option)) {
-    details.push(`${option.rewardMultiplier || 2}x quality assessment rewards`);
-    if (option.completedMasterpieceBonus) details.push("Rewards paid now");
-  }
-
   if ((preview.expPercentage || 0) > 0) {
     details.push(`${preview.expPercentage}% quality assessment progress`);
   }
 
-  if (isDarknessFallsOption(option)) {
-    details.push(getSealCostText(option));
-  } else if ((preview.barsNeeded || 0) > 0) {
+  if ((preview.barsNeeded || 0) > 0) {
     details.push(`${preview.barsNeeded || 0} ${preview.name || "materials"}`);
   } else {
     details.push("No material cost");
@@ -430,31 +460,9 @@ export const getEnhancementMaterialError = (
   return `You need ${option.preview.barsNeeded || 0} ${option.preview.name || "materials"} to enhance this item, but you only have ${option.preview.barsCount || 0}!`;
 };
 
-const getEnhancementMaterialGuidance = (option?: EnhancePreviewResponse) => {
-  const preview = option?.preview;
-  if (isDarknessFallsOption(option)) {
-    if (option!.error) return option!.error;
-    return "Darkness Falls rite: stand near the normal craft station inside DF. No salvage materials are consumed.";
-  }
-
-  if (!preview || (preview.barsNeeded || 0) <= 0) {
-    return "This route does not consume salvage materials.";
-  }
-
-  return `Uses the same material family this item salvages into: ${preview.name || "materials"}.`;
-};
-
 // Sized for the longest label the pair can show, "Enhance Weaponcrafting",
 // which measures 275px at the BTTextButton 15px/0.08em.
 const ENHANCE_ACTION_WIDTH = "w-[220px]";
-
-const getEnhancementChoiceActionText = (option?: EnhancePreviewResponse) => {
-  if (option?.error) return "Blocked";
-  if (isDarknessFallsOption(option) && !hasEnoughSeals(option)) {
-    return "Need Seals";
-  }
-  return isDarknessFallsOption(option) ? "Invoke" : "Select";
-};
 
 const getEnhancementNoRewardReason = (
   option: EnhancePreviewResponse,
@@ -470,8 +478,6 @@ const getEnhancementNoRewardReason = (
 
   return `This route matches your primary crafting skill, but your ${getCraftSkillName(skill)} skill is already above the skill-up range for this item's level.`;
 };
-
-const hasOriginalCrafter = (item?: ItemToEnhance) => !!item?.craftedBy?.trim();
 
 const getItemSlotLabel = (slot?: number) => {
   if (!slot) return "Equipped";
@@ -675,9 +681,7 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
     undefined,
   );
   const [itemListFilter, setItemListFilter] = useState<ItemListFilter>("all");
-  const [enhancementMode, setEnhancementMode] = useState<
-    EnhancementMode | undefined
-  >(undefined);
+  const enhancementMode: EnhancementMode | undefined = undefined;
   const [enhanceGroups, setEnhanceGroups] = useState<ItemToEnhanceGroup[]>([]);
   const [pendingRequests, setPendingRequests] = useState<EnhancementRequest[]>(
     [],
@@ -770,12 +774,6 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
   useEffect(() => {
     getEnhanceGroups(true);
   }, []);
-
-  useEffect(() => {
-    if (enhancementMode) {
-      getEnhanceGroups(true);
-    }
-  }, [enhancementMode]);
 
   useEffect(() => {
     let intervalId: ReturnType<typeof setInterval> | null = null;
@@ -931,15 +929,6 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
   const selectedOption = selectedOptions.find(
     (option) => option.skill === chosenItem?.skill,
   );
-  const selectedAllowsCompletionXp =
-    chosenItem && selectedOption
-      ? grantsCompletionXpForSelection(
-          chosenItem.player,
-          selectedOption.skill || activeEnhancementSkill,
-          playerInfo,
-        )
-      : false;
-
   const enhanceItem = () => {
     if (!chosenItem?.item || !selectedOption?.skill) return;
 
@@ -955,7 +944,7 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
       player: chosenItem.player,
       itemId: chosenItem.item.objectId,
       craftSkillValue: selectedOption.skill,
-      enhancementMode,
+      enhancementMode: getEnhancementModeForOption(selectedOption),
     })
       .then((response) => {
         console.log("[Enhance] response", response);
@@ -1028,7 +1017,6 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
     httpPost(`enhance/complete-equipped`, {
       player: group.name,
       craftSkillValue: activeEnhancementSkill,
-      enhancementMode,
     })
       .then((response) => {
         getEnhanceGroups();
@@ -1461,8 +1449,9 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
                     What items can be enhanced?
                   </div>
                   <div className="text-neutral-300">
-                    Any <span className="text-white">armor or weapon</span> at
-                    level 1-48 that hasn't been enhanced yet.
+                    Eligible armor and weapons use materials. Recovered Darkness
+                    Falls items use their matching seals instead. The item
+                    determines the route automatically.
                   </div>
                 </div>
 
@@ -1485,8 +1474,10 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
                     Materials
                   </div>
                   <div className="text-neutral-300">
-                    Enhancing items costs the material the item salvages into.
-                    You can buy those at a merchant.
+                    Ordinary items cost the material they salvage into.
+                    Recovered Darkness Falls items can only be enhanced with
+                    five seals matching their persisted seal tier, at a valid
+                    crafting station inside Darkness Falls.
                   </div>
                 </div>
 
@@ -1581,74 +1572,18 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
               </div>
             )}
 
-            <div className="mb-2 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setEnhancementMode("seals");
-                  setChosenItem(undefined);
-                  setEnhanceError("");
-                  setItemListFilter("all");
-                }}
-                className={`enhance-path-card ${
-                  enhancementMode === "seals"
-                    ? "df-seal-option is-active text-neutral-100"
-                    : "text-neutral-300 hover:border-[#c08a36]/60"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-[17px] font-semibold uppercase text-[#ffe0a3]">
-                    Enhance with Seals
-                  </div>
-                  <span className="enhance-path-pill">DF</span>
-                </div>
-                <div className="mt-1 text-[14px] leading-snug text-neutral-400">
-                  Uses raw Darkness Falls seals, consumes no salvage materials,
-                  adds the basic glow, and doubles QA craft rewards.
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEnhancementMode("materials");
-                  setChosenItem(undefined);
-                  setEnhanceError("");
-                  setItemListFilter("all");
-                }}
-                className={`enhance-path-card ${
-                  enhancementMode === "materials"
-                    ? "is-active border-neutral-500 bg-[rgba(34,34,34,0.9)] text-white shadow-[inset_0_-2px_0_rgba(246,239,0,0.58)]"
-                    : "text-neutral-300 hover:border-neutral-500"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-[17px] font-semibold uppercase text-yellow-200">
-                    Enhance with Materials
-                  </div>
-                  <span className="enhance-path-pill">Mat</span>
-                </div>
-                <div className="mt-1 text-[14px] leading-snug text-neutral-400">
-                  Uses the item&apos;s salvage material family and applies the
-                  normal enhancement benefits with standard QA rewards.
-                </div>
-              </button>
+            <div className="mb-2 border border-neutral-700 bg-[rgba(14,14,14,0.72)] px-3 py-2 text-[15px] text-neutral-300">
+              Select an item. Recovered Darkness Falls items require matching
+              seals; other eligible items require crafting materials.
             </div>
 
-            {!enhancementMode && (
-              <div className="border border-dashed border-neutral-700 bg-[rgba(8,8,8,0.55)] px-4 py-6 text-center text-[20px] text-neutral-400">
-                Choose a seal or material enhancement path to begin.
+            {visibleGroups.length === 0 && pendingRequests.length === 0 && (
+              <div className="border border-dashed border-neutral-700 bg-[rgba(8,8,8,0.55)] px-4 py-8 text-center text-[20px] text-neutral-400">
+                {getNoTargetsMessage(enhancementMode)}
               </div>
             )}
 
-            {enhancementMode &&
-              visibleGroups.length === 0 &&
-              pendingRequests.length === 0 && (
-                <div className="border border-dashed border-neutral-700 bg-[rgba(8,8,8,0.55)] px-4 py-8 text-center text-[20px] text-neutral-400">
-                  {getNoTargetsMessage(enhancementMode)}
-                </div>
-              )}
-
-            {enhancementMode && selectedGroup && (
+            {selectedGroup && (
               <div className="enhance-browser">
                 <div className="enhance-tabs flex min-h-0 overflow-x-auto overflow-y-hidden bg-black/25">
                   {visibleGroups.map((group) => (
@@ -1779,6 +1714,18 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
                                 {item.name}
                               </div>
                             </div>
+                            <div
+                              className={`mt-0.5 truncate text-[13px] uppercase ${
+                                isDarknessFallsOption(preferredOption)
+                                  ? "text-[#e9bd72]"
+                                  : "text-neutral-400"
+                              }`}
+                            >
+                              {getEnhancementRouteCostText(preferredOption)}
+                              {getEnhancementMaterialError(preferredOption)
+                                ? " · Blocked"
+                                : ""}
+                            </div>
                           </div>
                         </button>
                       </Tooltip>
@@ -1791,8 +1738,8 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
         )}
 
         {chosenItem && (
-          <div className="flex h-full flex-col overflow-hidden p-3 text-white">
-            <div className="mb-1 flex h-[31px] shrink-0 items-center justify-between gap-3">
+          <div className="enhance-detail-page flex h-full flex-col overflow-hidden p-3 text-white">
+            <div className="mb-2 flex h-[31px] shrink-0 items-center justify-between gap-3">
               <BTTextButton
                 height={30}
                 onClick={() => {
@@ -1812,13 +1759,13 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
             </div>
 
             <div
-              className={`grid min-h-0 flex-1 border border-neutral-700 bg-[rgba(12,12,12,0.78)] px-3 py-2 shadow-[0_10px_30px_rgba(0,0,0,0.22)] enhance-detail ${
+              className={`grid min-h-0 flex-1 overflow-hidden border border-neutral-700 enhance-detail ${
                 selectedOption
-                  ? "grid-rows-[60px_minmax(0,1fr)_auto]"
-                  : "grid-rows-[60px_minmax(0,1fr)]"
+                  ? "grid-rows-[72px_minmax(0,1fr)_auto]"
+                  : "grid-rows-[72px_minmax(0,1fr)]"
               }`}
             >
-              <div className="relative grid grid-cols-[54px_minmax(0,1fr)_auto] items-center gap-3">
+              <div className="enhance-detail-hero craft-recipe-hero relative grid grid-cols-[62px_minmax(0,1fr)_auto] items-center gap-4 px-4">
                 {withDelveTooltip(
                   chosenItem.player,
                   chosenItem.item,
@@ -1830,44 +1777,64 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
                         iconVersion,
                       ),
                     }}
-                    className="slot h-[48px] w-[48px] shrink-0 border border-transparent"
+                    className="slot craft-recipe-main-slot h-[52px] w-[52px] shrink-0 border border-transparent"
                   ></div>,
                 )}
 
                 <div className="min-w-0 w-full text-left">
-                  <div className="truncate text-[23px] font-bold leading-none text-white">
+                  <div className="truncate text-[22px] font-bold leading-none text-[#f1dfb3]">
                     {chosenItem.item.name}
                   </div>
-                  <div className="mt-1 text-[14px] uppercase text-yellow-200">
-                    {getEnhancePlayerLabel(chosenItem.player, playerInfo)}
+                  <div className="mt-2 flex items-center gap-1.5 text-[12px]">
+                    <span className="craft-recipe-badge bt-border text-[#bbab88]">
+                      {getEnhancePlayerLabel(chosenItem.player, playerInfo)}
+                    </span>
+                    <span className="craft-recipe-badge bt-border text-[#bbab88]">
+                      {isDarknessFallsOption(
+                        getPreferredEnhancementOption(chosenItem.item),
+                      )
+                        ? "Recovered DF item"
+                        : "Material enhancement"}
+                    </span>
                   </div>
                 </div>
 
-                {selectedOption &&
-                  (enhanceError ||
-                    getEnhancementMaterialError(selectedOption)) && (
-                    <div
-                      className="max-w-[280px] text-right text-[16px] leading-tight text-red-500"
-                      role="alert"
-                    >
-                      {enhanceError ||
-                        getEnhancementMaterialError(selectedOption)}
-                    </div>
-                  )}
+                {selectedOption && enhanceError && (
+                  <div
+                    className="max-w-[280px] text-right text-[16px] leading-tight text-red-500"
+                    role="alert"
+                  >
+                    {enhanceError}
+                  </div>
+                )}
               </div>
 
               <div
-                className={`relative z-10 min-h-0 bg-[rgba(14,14,14,0.62)] px-3 py-1 text-[16px] leading-relaxed text-neutral-300 ${
+                className={`relative z-10 min-h-0 px-4 py-3 text-[16px] leading-relaxed text-neutral-300 ${
                   selectedOption ? "overflow-visible" : "overflow-hidden"
                 }`}
               >
                 {!selectedOption ? (
                   <div className="flex h-full min-h-0 flex-col">
-                    <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
+                    <div className="mb-2 flex shrink-0 items-end justify-between">
+                      <div>
+                        <div className="text-[18px] font-semibold text-white">
+                          Choose a craft discipline
+                        </div>
+                        <div className="text-[13px] text-neutral-500">
+                          The item determines the cost; the discipline
+                          determines the reward.
+                        </div>
+                      </div>
+                      <div className="text-[12px] uppercase tracking-[0.12em] text-neutral-600">
+                        {selectedOptions.length} option
+                        {selectedOptions.length === 1 ? "" : "s"}
+                      </div>
+                    </div>
+                    <div className="enhance-route-list min-h-0 flex-1 space-y-2 overflow-y-auto pr-4">
                       {selectedOptions.map((option) => {
                         const isDfOption = isDarknessFallsOption(option);
-                        const actionText =
-                          getEnhancementChoiceActionText(option);
+                        const routeError = getEnhancementMaterialError(option);
 
                         return (
                           <button
@@ -1887,70 +1854,46 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
                               setEnhanceError("");
                               setIsComplete(false);
                             }}
-                            className={`enhance-choice-card grid min-h-[86px] w-full gap-3 border px-4 py-3 text-left transition-colors ${
+                            className={`enhance-choice-card grid min-h-[82px] w-full gap-x-3 border px-3 py-2.5 text-left transition-colors ${
                               singleBusy || !!bulkBusyPlayer
                                 ? "cursor-not-allowed border-neutral-800 bg-neutral-950/60 text-neutral-500"
                                 : isDfOption
-                                  ? "df-seal-option text-neutral-200"
+                                  ? `df-seal-option text-neutral-200 ${routeError ? "is-blocked" : ""}`
                                   : "border-neutral-700 bg-[rgba(16,16,16,0.82)] text-neutral-300 hover:border-neutral-500 hover:bg-[rgba(34,34,34,0.82)]"
                             }`}
                           >
-                            {isDfOption && (
-                              <div className="enhance-route-crest">
-                                <img
-                                  src={getSealRouteIconUrl(option)}
-                                  alt=""
-                                  aria-hidden="true"
-                                />
-                              </div>
-                            )}
-                            <div className="min-w-0 self-center">
-                              <div className="min-w-0">
-                                <div className="flex min-w-0 items-center gap-2">
-                                  <div className="truncate text-[19px] font-semibold leading-none text-white">
-                                    {getEnhancementChoiceTitle(option)}
-                                  </div>
-                                </div>
-                                {isDfOption && (
-                                  <div
-                                    className={`enhance-route-requirements mt-2 ${
-                                      option.error
-                                        ? "is-blocked"
-                                        : hasEnoughSeals(option)
-                                          ? "is-ready"
-                                          : "is-short"
-                                    }`}
-                                  >
-                                    <span>
-                                      {option.error
-                                        ? `Blocked: ${option.error}`
-                                        : `Seal cost: ${getSealCostText(option)}`}
-                                    </span>
-                                    {!option.error && (
-                                      <strong>
-                                        Have {option.sealCount || 0}
-                                      </strong>
-                                    )}
-                                  </div>
-                                )}
-                                <div className="mt-1 text-[14px] leading-snug text-neutral-400">
-                                  {getEnhancementChoiceSummary(option)}
-                                </div>
-                              </div>
+                            <div className="enhance-route-crest">
+                              <img
+                                src={getSealRouteIconUrl(option)}
+                                alt=""
+                                aria-hidden="true"
+                              />
                             </div>
-
-                            <div className="flex items-center justify-end">
-                              <BTChip
-                                surface="flat"
-                                tone={isDfOption ? "highlight" : "default"}
-                                className={`enhance-choice-action px-2 py-1 text-[14px] uppercase ${
-                                  isDfOption
-                                    ? "border-[#c08a36]/70 bg-[#24170c] text-[#ffd891]"
-                                    : ""
-                                }`}
-                              >
-                                {actionText}
-                              </BTChip>
+                            <div className="min-w-0 self-center">
+                              <div className="enhance-choice-heading">
+                                <div className="min-w-0 truncate text-[18px] font-semibold leading-none text-white">
+                                  {getEnhancementChoiceTitle(option)}
+                                </div>
+                                <div
+                                  className={`enhance-choice-state ${routeError ? "is-unavailable" : "is-ready"}`}
+                                >
+                                  <span>
+                                    {isDfOption
+                                      ? getSealCostText(option)
+                                      : getEnhancementRouteCostText(
+                                          option,
+                                        ).replace("Materials · ", "")}
+                                  </span>
+                                  <span aria-hidden="true">·</span>
+                                  <span>
+                                    {routeError ? "Unavailable" : "Ready"}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="mt-1 line-clamp-2 text-[13px] leading-snug text-neutral-400">
+                                {routeError ||
+                                  getEnhancementChoiceSummary(option)}
+                              </div>
                             </div>
                           </button>
                         );
@@ -1958,96 +1901,76 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
                     </div>
                   </div>
                 ) : (
-                  <div className="grid h-full min-h-0 grid-rows-[40px_minmax(0,1fr)] gap-1">
-                    <div className="relative -top-[25px] pb-1 text-center">
-                      {selectedOption.skill === eCraftingSkill.Alchemy && (
-                        <div className="mb-0.5 text-[20px] leading-none text-white">
-                          +1 Proc
-                        </div>
-                      )}
-                      <div className="text-[13px] uppercase text-yellow-200">
+                  <div className="enhance-recipe-sheet flex h-full min-h-0 flex-col gap-2 overflow-y-auto">
+                    <div className="flex shrink-0 items-center justify-between px-0.5">
+                      <div className="text-[13px] font-bold uppercase tracking-[0.08em] text-[#cdb783]">
                         {getEnhancementChoiceTitle(selectedOption)}
                       </div>
-                      <div className="mx-auto mt-1 max-w-[680px] text-[14px] leading-snug text-neutral-300">
-                        {isDarknessFallsOption(selectedOption)
-                          ? selectedOption.completedMasterpieceBonus
-                            ? `Seal cost: ${getSealCostText(selectedOption)}. The missed quality assessment rewards pay immediately.`
-                            : `Seal cost: ${getSealCostText(selectedOption)}. ${getEnhancementChoiceSummary(selectedOption)}`
-                          : `Kills with this item equipped feed quality assessment progress.${
-                              selectedAllowsCompletionXp
-                                ? " Keeps normal completion experience."
-                                : " without extra completion experience."
-                            }`}
-                      </div>
+                      <button
+                        type="button"
+                        className="craft-recipe-badge bt-border text-[12px] text-[#bbab88]"
+                        onClick={() => {
+                          setChosenItem((current) =>
+                            current
+                              ? { ...current, skill: undefined }
+                              : current,
+                          );
+                          setEnhanceError("");
+                          setIsComplete(false);
+                        }}
+                      >
+                        Change discipline
+                      </button>
                     </div>
 
-                    <div className="flex min-h-0 items-center justify-center px-3">
-                      <div className="w-full max-w-[620px]">
-                        {isDarknessFallsOption(selectedOption) ? (
-                          renderDarknessFallsRite()
-                        ) : (
-                          <div className="flex min-h-[116px] flex-col justify-center border border-neutral-700 bg-[rgba(11,11,11,0.72)] px-5 py-1 text-center">
-                            {renderItemGains()}
-                          </div>
-                        )}
-
-                        <div className="mt-2 grid grid-cols-2 gap-2 text-center text-[14px]">
-                          <div className="bg-[rgba(24,24,24,0.86)] px-3 py-1.5 text-neutral-200">
-                            {isDarknessFallsOption(selectedOption)
-                              ? `Cost: ${getSealCostText(selectedOption)}`
-                              : (selectedOption.preview?.barsNeeded || 0) > 0
-                                ? `Cost: ${selectedOption.preview?.barsNeeded || 0} ${selectedOption.preview?.name || "materials"}`
-                                : "Cost: none"}
-                          </div>
-                          {getEnhancerQaSkillReward(selectedOption) > 0 ? (
-                            <div className="bg-[rgba(24,24,24,0.86)] px-3 py-1.5 text-neutral-200">
-                              {`Reward: +${getEnhancerQaSkillReward(selectedOption)} ${getCraftSkillName(
-                                selectedOption?.skill ||
-                                  eCraftingSkill.NoCrafting,
-                              )} skill point${
-                                getEnhancerQaSkillReward(selectedOption) === 1
-                                  ? ""
-                                  : "s"
-                              }`}
-                            </div>
-                          ) : (
-                            <Tooltip
-                              overlayClassName="pop-in pointer-events-none"
-                              destroyTooltipOnHide={true}
-                              placement="top"
-                              trigger={["hover"]}
-                              getTooltipContainer={() => document.body}
-                              overlay={
-                                <div className="max-w-[260px] border border-neutral-600 bg-[rgba(8,8,8,0.96)] px-3 py-2 text-[17px] leading-snug text-neutral-200 shadow-[0_8px_24px_rgba(0,0,0,0.55)]">
-                                  {getEnhancementNoRewardReason(
-                                    selectedOption,
-                                    chosenItem.player,
-                                    playerInfo,
-                                  )}
-                                </div>
-                              }
-                            >
-                              <div className="cursor-help bg-[rgba(24,24,24,0.86)] px-3 py-1.5 text-neutral-200 underline decoration-dotted underline-offset-2">
-                                Reward: no crafting skill points
-                              </div>
-                            </Tooltip>
-                          )}
+                    <div
+                      className={`enhance-simple-summary bt-border ${
+                        getEnhancementMaterialError(selectedOption)
+                          ? "is-blocked"
+                          : "is-ready"
+                      }`}
+                    >
+                      <div className="enhance-route-crest">
+                        <img
+                          src={getSealRouteIconUrl(selectedOption)}
+                          alt=""
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[17px] font-semibold text-neutral-100">
+                          {getEnhancementMaterialError(selectedOption) ||
+                            getEnhancementChoiceSummary(selectedOption)}
                         </div>
-                        {hasOriginalCrafter(chosenItem?.item) &&
-                          getCrafterQaSkillReward(selectedOption) > 0 && (
-                            <div className="mt-1 bg-[rgba(24,24,24,0.86)] px-3 py-1.5 text-center text-[14px] text-neutral-200">
-                              Crafter reward at full completion: +
-                              {getCrafterQaSkillReward(selectedOption)}{" "}
-                              {getCraftSkillName(
-                                selectedOption?.skill ||
-                                  eCraftingSkill.NoCrafting,
-                              )}{" "}
-                              skill point
-                              {getCrafterQaSkillReward(selectedOption) === 1
-                                ? ""
-                                : "s"}
-                            </div>
-                          )}
+                        <div className="mt-1 text-[13px] text-neutral-400">
+                          {getEnhancementChoiceDetails(selectedOption)
+                            .slice(0, -1)
+                            .join(" · ")}
+                        </div>
+                      </div>
+                      <div className="enhance-simple-cost">
+                        <div>
+                          {isDarknessFallsOption(selectedOption)
+                            ? getSealCostText(selectedOption)
+                            : getEnhancementRouteCostText(
+                                selectedOption,
+                              ).replace("Materials · ", "")}
+                        </div>
+                        <div
+                          className={
+                            getEnhancementMaterialError(selectedOption)
+                              ? "text-[#e88674]"
+                              : "text-[#9fd2aa]"
+                          }
+                        >
+                          {getEnhancementMaterialError(selectedOption)
+                            ? "Unavailable"
+                            : `${
+                                isDarknessFallsOption(selectedOption)
+                                  ? selectedOption.sealCount || 0
+                                  : selectedOption.preview?.barsCount || 0
+                              } held · Ready`}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -2055,35 +1978,13 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
               </div>
 
               {selectedOption && (
-                <div className="enhance-detail-actions">
-                  <div className="enhance-detail-notes">
-                    <div>{getEnhancementMaterialGuidance(selectedOption)}</div>
-                    {getEnhancerQaSkillReward(selectedOption) > 0 && (
-                      <div>
-                        Skill points are earned as quality assessment advances.
-                      </div>
-                    )}
-                  </div>
+                <div className="enhance-detail-actions craft-command-bar">
                   <div className="enhance-detail-buttons">
-                    <BTTextButton
-                      className={ENHANCE_ACTION_WIDTH}
-                      height={28}
-                      disabled={singleBusy || !!bulkBusyPlayer}
-                      onClick={() => {
-                        setChosenItem((current) =>
-                          current ? { ...current, skill: undefined } : current,
-                        );
-                        setEnhanceError("");
-                        setIsComplete(false);
-                      }}
-                    >
-                      Back To Options
-                    </BTTextButton>
                     {!isComplete && (
                       <BTTextButton
-                        variant="primary"
+                        variant="action"
                         className={ENHANCE_ACTION_WIDTH}
-                        height={28}
+                        height={35}
                         onClick={() => {
                           enhanceItem();
                         }}
@@ -2096,11 +1997,8 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
                         {singleBusy
                           ? "Enhancing..."
                           : isDarknessFallsOption(selectedOption)
-                            ? getEnhancementChoiceActionText(selectedOption)
-                            : `Enhance ${getCraftSkillName(
-                                selectedOption.skill ||
-                                  eCraftingSkill.NoCrafting,
-                              )}`}
+                            ? "Enhance with Seals"
+                            : "Enhance with Materials"}
                       </BTTextButton>
                     )}
                   </div>

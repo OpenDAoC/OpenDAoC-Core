@@ -26,6 +26,16 @@ export const CEF_NATIVE_COMMANDS: ReadonlySet<string> = new Set([
   // for from there too.
   "save_floating_ui_position",
   "reset_floating_ui_position",
+  // INI panel snapshots are restricted to the active character profile and
+  // launcher-owned snapshot directory by their service handlers.
+  "list_panel_snapshots",
+  "rename_panel_snapshot",
+  "delete_panel_snapshot",
+  "snapshot_character_panels",
+  "apply_panel_snapshot",
+  "get_new_character_panel_default_status",
+  "save_new_character_panel_default",
+  "restore_new_character_panel_default",
   // In-game settings can ask the launcher to update the already running
   // client instead of waiting for the next launch.
   "apply_nameplate_distance_patch",

@@ -12,6 +12,7 @@ import {
   MarkerVisibilitySettings,
 } from "./markerSettings";
 import { isAreaTaskQuestStart, isQuestReadyToFinish } from "../questState";
+import { getConLevel } from "../../util";
 import {
   getNpcLocationKey,
   getQuestStartDiscoveryVersion,
@@ -33,6 +34,7 @@ interface UseMapMarkersProps {
   focusedMarkerId?: string | null;
   markerVisibility: MarkerVisibilitySettings;
   playerLevel?: number;
+  hideGreyNamed?: boolean;
 }
 
 const isDrawableMarker = (marker: MapMarker) =>
@@ -138,6 +140,18 @@ const applyDungeonBounds = (
   });
 };
 
+/** Named NPCs carry their level in `metadata.level`, so the map can drop the
+ *  ones that would con grey - nothing left to gain from killing them. A marker
+ *  with no level is kept: it is unknown, not grey. */
+const isGreyNamedForPlayer = (marker: MapMarker, playerLevel?: number) => {
+  if (marker.type !== MapMarkerType.Boss) return false;
+
+  const level = Number(marker.metadata?.level);
+  if (!Number.isFinite(level) || level <= 0 || !playerLevel) return false;
+
+  return getConLevel(level, playerLevel) === "daoc-gray";
+};
+
 const isGreyQuestForPlayer = (quest: Quest, playerLevel?: number) => {
   if (quest.nameColor === "daoc-gray") {
     return true;
@@ -240,6 +254,7 @@ export const useMapMarkers = ({
   focusedMarkerId,
   markerVisibility,
   playerLevel,
+  hideGreyNamed,
 }: UseMapMarkersProps) => {
   // Finding a new quest start has to redraw the map even though no quest,
   // marker or player prop changed.
@@ -498,12 +513,19 @@ export const useMapMarkers = ({
             // marker is stamped at the player and would just sit under the
             // player arrow. The marker list still carries it.
             !marker.metadata?.isFinishCommand &&
+            (!hideGreyNamed || !isGreyNamedForPlayer(marker, playerLevel)) &&
             (isVisibleMarkerType(marker, markerVisibility) ||
               marker.id === focusedMarkerId),
         ),
         focusedMarkerId,
       ),
-    [markerBrowserMarkers, focusedMarkerId, markerVisibility],
+    [
+      markerBrowserMarkers,
+      focusedMarkerId,
+      hideGreyNamed,
+      markerVisibility,
+      playerLevel,
+    ],
   );
 
   return { mapMarkersToDraw, markerBrowserMarkers, staticBTUIMarkers };

@@ -707,6 +707,14 @@ export default function UIMapMarker({
         const realm = Number(marker.metadata?.realm);
         const templeImage = getRelicTempleImage(realm);
         const realmGlow = getRealmGlow(realm);
+        const templeWidth = markerWidth * 1.2;
+        const templeLabelFontSize = Math.max(scaledSize(15), 9);
+        const templeLabelAbove = labelOverflowsBottom(
+          drawCoords.y,
+          templeWidth / 2,
+          templeLabelFontSize,
+          labelBottomBound,
+        );
 
         return (
           <BTTooltip key={marker.id} tooltip={marker.name}>
@@ -716,7 +724,7 @@ export default function UIMapMarker({
               style={{
                 left: `${drawCoords.x}px`,
                 top: `${drawCoords.y}px`,
-                width: `${markerWidth * 1.2}px`,
+                width: `${templeWidth}px`,
                 transform: "translateX(-50%) translateY(-50%)",
                 filter: `drop-shadow(0 0 2px rgba(255,255,255,0.75)) drop-shadow(0 0 7px ${realmGlow}) drop-shadow(0 2px 2px rgba(0,0,0,0.95))`,
               }}
@@ -728,6 +736,16 @@ export default function UIMapMarker({
                 className="relative h-auto w-full object-contain"
                 draggable={false}
               />
+              {showLabel && marker.name && (
+                <span
+                  className={`btmap-marker-label ysabeauBold${
+                    templeLabelAbove ? " btmap-marker-label-above" : ""
+                  }`}
+                  style={{ fontSize: `${templeLabelFontSize}px` }}
+                >
+                  {marker.name}
+                </span>
+              )}
             </button>
           </BTTooltip>
         );

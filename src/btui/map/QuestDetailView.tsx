@@ -24,6 +24,7 @@ interface QuestDetailViewProps {
   setOverrideMapZone: (zone: MapZone | undefined) => void;
   heatmapQuestIds: number[];
   onToggleQuestHeatmap: (quest: Quest) => void;
+  isGrouped: boolean;
 }
 
 const QuestDetailView: React.FC<QuestDetailViewProps> = ({
@@ -39,6 +40,7 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
   setOverrideMapZone,
   heatmapQuestIds,
   onToggleQuestHeatmap,
+  isGrouped,
 }) => {
   const [canRevealDetails, setCanRevealDetails] = useState<boolean | null>(
     null,
@@ -236,6 +238,7 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
         onClickBack={onClickBack}
         quest={selectedQuest}
         inventoryItems={inventoryItems}
+        isGrouped={isGrouped}
       />
     );
   }
@@ -279,6 +282,7 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
       inventoryItems={inventoryItems}
       isHeatmapEnabled={heatmapQuestIds.includes(selectedQuest.id)}
       onToggleHeatmap={onToggleQuestHeatmap}
+      isGrouped={isGrouped}
     />
   );
 };

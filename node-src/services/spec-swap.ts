@@ -5,12 +5,25 @@ import type { Environment, Platform } from "./types.ts";
 export interface SpecSwapResult {
   ok: true;
   firstTime: boolean;
+  ignoredDuplicate?: boolean;
+  processId?: number;
   characterName: string;
   previousSpecSwapId: number;
+  reportedPreviousSpecSwapId?: number;
   newSpecSwapId: number;
   currentIni: string;
   previousSlotIni: string;
   newSlotIni?: string;
+}
+
+type SlotState =
+  | { kind: "active"; slot: number }
+  | { kind: "switching"; from: number; to: number };
+
+const slotStates = new Map<string, SlotState>();
+
+export function resetSpecSwapStateForTests(): void {
+  slotStates.clear();
 }
 
 async function exists(file: string): Promise<boolean> {
@@ -104,6 +117,9 @@ export async function handleSpecSwapIni(options: {
   previousSpecSwapId: number;
   newSpecSwapId: number;
   waitForStable?: typeof waitForRecentStableFile;
+  processId?: number;
+  saveActiveIni?: (characterName: string) => Promise<void>;
+  reloadActiveIni?: (characterName: string) => Promise<void>;
 }): Promise<SpecSwapResult> {
   if (!/^[^<>:"/\\|?*\x00-\x1f]+$/.test(options.characterName))
     throw new Error("Character name is invalid for an INI filename.");
@@ -114,6 +130,8 @@ export async function handleSpecSwapIni(options: {
     if (!Number.isInteger(value) || value < 1 || value > 5)
       throw new Error(`Invalid ${name} ${value}; expected 1-5`);
   }
+  if (options.previousSpecSwapId === options.newSpecSwapId)
+    throw new Error("Previous and new spec swap IDs must be different.");
   if (
     !(await stat(options.directory).then(
       (value) => value.isDirectory(),
@@ -127,28 +145,91 @@ export async function handleSpecSwapIni(options: {
     options.directory,
     `${options.characterName}-5.ini`,
   );
-  await (options.waitForStable ?? waitForRecentStableFile)(currentIni);
-  const previousSlotIni = path.join(
-    options.directory,
-    `${options.characterName}-5-${options.previousSpecSwapId}.ini`,
-  );
-  const newSlotIni = path.join(
-    options.directory,
-    `${options.characterName}-5-${options.newSpecSwapId}.ini`,
-  );
-  const firstTime = !(await exists(newSlotIni));
-  await rm(previousSlotIni, { force: true });
-  await copyFile(currentIni, previousSlotIni);
-  if (firstTime) await rm(currentIni);
-  else await copyFile(newSlotIni, currentIni);
-  return {
-    ok: true,
-    firstTime,
-    characterName: options.characterName,
-    previousSpecSwapId: options.previousSpecSwapId,
-    newSpecSwapId: options.newSpecSwapId,
-    currentIni,
-    previousSlotIni,
-    ...(firstTime ? {} : { newSlotIni }),
-  };
+  const key = `${options.processId ?? 0}:${options.characterName.toLowerCase()}`;
+  const tracked = slotStates.get(key);
+  if (tracked?.kind === "active" && tracked.slot === options.newSpecSwapId) {
+    return {
+      ok: true,
+      firstTime: false,
+      ignoredDuplicate: true,
+      ...(options.processId ? { processId: options.processId } : {}),
+      characterName: options.characterName,
+      previousSpecSwapId: tracked.slot,
+      reportedPreviousSpecSwapId: options.previousSpecSwapId,
+      newSpecSwapId: options.newSpecSwapId,
+      currentIni,
+      previousSlotIni: path.join(
+        options.directory,
+        `${options.characterName}-5-${tracked.slot}.ini`,
+      ),
+    };
+  }
+  if (tracked?.kind === "switching") {
+    if (tracked.to === options.newSpecSwapId)
+      return {
+        ok: true,
+        firstTime: false,
+        ignoredDuplicate: true,
+        ...(options.processId ? { processId: options.processId } : {}),
+        characterName: options.characterName,
+        previousSpecSwapId: tracked.from,
+        reportedPreviousSpecSwapId: options.previousSpecSwapId,
+        newSpecSwapId: options.newSpecSwapId,
+        currentIni,
+        previousSlotIni: path.join(
+          options.directory,
+          `${options.characterName}-5-${tracked.from}.ini`,
+        ),
+      };
+    throw new Error(
+      `Another INI spec swap is already running for ${options.characterName}: ${tracked.from}->${tracked.to}`,
+    );
+  }
+  const previousSpecSwapId =
+    tracked?.kind === "active" ? tracked.slot : options.previousSpecSwapId;
+  slotStates.set(key, {
+    kind: "switching",
+    from: previousSpecSwapId,
+    to: options.newSpecSwapId,
+  });
+  try {
+    if (options.saveActiveIni)
+      await options.saveActiveIni(options.characterName);
+    else await (options.waitForStable ?? waitForRecentStableFile)(currentIni);
+    if (!(await exists(currentIni)))
+      throw new Error(
+        `Live client save did not create the active INI: ${currentIni}`,
+      );
+    const previousSlotIni = path.join(
+      options.directory,
+      `${options.characterName}-5-${previousSpecSwapId}.ini`,
+    );
+    const newSlotIni = path.join(
+      options.directory,
+      `${options.characterName}-5-${options.newSpecSwapId}.ini`,
+    );
+    const firstTime = !(await exists(newSlotIni));
+    await rm(previousSlotIni, { force: true });
+    await copyFile(currentIni, previousSlotIni);
+    if (firstTime) await rm(currentIni);
+    else await copyFile(newSlotIni, currentIni);
+    if (options.reloadActiveIni)
+      await options.reloadActiveIni(options.characterName);
+    slotStates.set(key, { kind: "active", slot: options.newSpecSwapId });
+    return {
+      ok: true,
+      firstTime,
+      characterName: options.characterName,
+      ...(options.processId ? { processId: options.processId } : {}),
+      previousSpecSwapId,
+      reportedPreviousSpecSwapId: options.previousSpecSwapId,
+      newSpecSwapId: options.newSpecSwapId,
+      currentIni,
+      previousSlotIni,
+      ...(firstTime ? {} : { newSlotIni }),
+    };
+  } catch (error) {
+    slotStates.set(key, { kind: "active", slot: previousSpecSwapId });
+    throw error;
+  }
 }

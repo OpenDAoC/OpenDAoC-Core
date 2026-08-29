@@ -11,6 +11,7 @@ import { Quest, QuestStep } from "../../models/Quest";
 import { isQuestReadyToFinish } from "../questState";
 import { abandonQuestAndSync } from "../abandonedQuests";
 import { isCompanionWindow } from "../../http/http";
+import { canShareQuest, shareQuestsWithGroup } from "../questSharing";
 
 // Tints the eye icon to match the red the heatmap draws with.
 export const HEATMAP_ACTIVE_ICON_FILTER =
@@ -32,6 +33,14 @@ const TAB_LABEL_ACTIVE = "ysabeauBold relative truncate text-btgold";
 const CURRENT_QUESTS_CATEGORY = "Current Quests";
 
 const questZoneLabel = (quest?: Quest) => quest?.zone?.trim() || "Other Quests";
+
+// The quest context menu is positioned by hand, so its size has to be known
+// before it renders to keep it inside the window.
+const MENU_WIDTH = 168;
+const MENU_HEIGHT = 96;
+
+const MENU_ITEM_CLASS =
+  "flex h-[26px] w-full items-center whitespace-nowrap px-3 text-left text-[13px] text-neutral-100 transition-colors hover:bg-[#4a4540]/20 hover:text-white disabled:cursor-not-allowed disabled:text-neutral-600 disabled:hover:bg-transparent";
 
 export type QuestPanelTab = "quests" | "exploration";
 
@@ -77,6 +86,8 @@ interface QuestPanelProps {
     } | null;
   };
   onToggleNamedTomeHighlight: () => void;
+  onlyShowMyQuests: boolean;
+  isGrouped: boolean;
 }
 
 const QuestPanel: React.FC<QuestPanelProps> = ({
@@ -97,6 +108,8 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
   missingExploration,
   namedTomeProgress,
   onToggleNamedTomeHighlight,
+  onlyShowMyQuests,
+  isGrouped,
 }) => {
   const [expandedCategories, setExpandedCategories] = useLocalStorage<
     Record<string, boolean>
@@ -119,6 +132,54 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
       ...currentState,
       [categoryName]: !isCategoryExpanded(categoryName),
     });
+  };
+
+  const [questContextMenu, setQuestContextMenu] = useState<{
+    quest: Quest;
+    left: number;
+    top: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!questContextMenu) {
+      return;
+    }
+
+    const close = () => setQuestContextMenu(null);
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        close();
+      }
+    };
+
+    window.addEventListener("click", close);
+    window.addEventListener("resize", close);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [questContextMenu]);
+
+  const openQuestContextMenu = (
+    quest: Quest,
+    event: React.MouseEvent<HTMLElement>,
+  ) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setQuestContextMenu({
+      quest,
+      left: Math.min(event.clientX, window.innerWidth - MENU_WIDTH - 4),
+      top: Math.min(event.clientY, window.innerHeight - MENU_HEIGHT - 4),
+    });
+  };
+
+  const shareFromContextMenu = (
+    target: { questId: number } | { shareAll: true },
+  ) => {
+    setQuestContextMenu(null);
+    void shareQuestsWithGroup(target);
   };
 
   const [questPendingAbandon, setQuestPendingAbandon] = useState<Quest | null>(
@@ -232,6 +293,45 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
         isCompanionWindow ? "" : "border border-[#4a4540]/45"
       } bg-neutral-950 text-left shadow-[0_8px_18px_rgba(0,0,0,0.55)]`}
     >
+      {questContextMenu && (
+        <div
+          className="fixed z-[99999] overflow-hidden"
+          style={{
+            left: questContextMenu.left,
+            top: questContextMenu.top,
+            width: MENU_WIDTH,
+            background: "rgba(10,10,10,0.96)",
+            border: "1px solid rgba(76,72,68,0.72)",
+            boxShadow: "0 8px 18px rgba(0,0,0,0.7)",
+          }}
+          onClick={(event) => event.stopPropagation()}
+          onContextMenu={(event) => event.preventDefault()}
+        >
+          <button
+            type="button"
+            disabled={!isGrouped || !canShareQuest(questContextMenu.quest)}
+            onClick={() =>
+              shareFromContextMenu({ questId: questContextMenu.quest.id })
+            }
+            className={MENU_ITEM_CLASS}
+          >
+            Share this Quest
+          </button>
+          <button
+            type="button"
+            disabled={!isGrouped}
+            onClick={() => shareFromContextMenu({ shareAll: true })}
+            className={MENU_ITEM_CLASS}
+          >
+            Share all Quests
+          </button>
+          {!isGrouped && (
+            <div className="border-t border-neutral-800 px-3 py-1 text-[11px] leading-tight text-neutral-500">
+              Join a group to share quests.
+            </div>
+          )}
+        </div>
+      )}
       {questPendingAbandon && (
         <ConfirmDialog
           title="Abandon Quest"
@@ -419,9 +519,30 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                       <span className="flex w-2 translate-y-[-2px] items-center justify-center text-xs text-neutral-500">
                         {isCategoryExpanded(category.name) ? "-" : "+"}
                       </span>
-                      <span className="ysabeauBold text-[13px] leading-none text-btgold">
-                        {category.name}
-                      </span>
+                      {isCurrentQuests && onlyShowMyQuests ? (
+                        <Tooltip
+                          overlayClassName="pop-in pointer-events-none"
+                          destroyTooltipOnHide={true}
+                          placement="top"
+                          trigger={["hover"]}
+                          getTooltipContainer={() => document.body}
+                          overlay={
+                            <div className="px-2 py-1 bg-black text-white">
+                              "Only Show My Quests" is on in the map settings,
+                              so only quests you have already accepted are
+                              listed. Turn it off to see every available quest.
+                            </div>
+                          }
+                        >
+                          <span className="ysabeauBold text-[13px] leading-none text-orange-400">
+                            Only Showing Current Quests
+                          </span>
+                        </Tooltip>
+                      ) : (
+                        <span className="ysabeauBold text-[13px] leading-none text-btgold">
+                          {category.name}
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-2">
                       {category.icon && (
@@ -488,6 +609,9 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                           )}
                           <div
                             className="flex w-full items-center gap-1.5 border-b border-neutral-900 bg-black/55 pr-2 transition-colors last:border-b-0 hover:bg-neutral-900"
+                            onContextMenu={(event) =>
+                              openQuestContextMenu(quest, event)
+                            }
                             onMouseEnter={() => onPreviewQuestHeatmap(quest)}
                             onMouseLeave={() =>
                               onPreviewQuestHeatmap(undefined)

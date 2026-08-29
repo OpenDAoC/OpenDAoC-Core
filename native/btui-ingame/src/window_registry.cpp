@@ -319,6 +319,22 @@ NameplateRequestState SharedWindowRegistry::GetNameplateRequest() const
     };
 }
 
+ProfileIniRequestState SharedWindowRegistry::GetProfileIniRequest() const
+{
+    if (!IsOpen()) return {};
+    const auto& header = *static_cast<const WindowRegistryHeader*>(mapping_);
+    return {
+        LoadAcquire(header.profile_ini_request_sequence),
+        static_cast<protocol::ProfileIniOperation>(
+            LoadAcquire(header.profile_ini_operation)),
+        LoadAcquire(header.profile_ini_applied_sequence),
+        LoadAcquire(header.profile_ini_status),
+        std::string(header.profile_ini_character,
+            strnlen(header.profile_ini_character,
+                sizeof(header.profile_ini_character))),
+    };
+}
+
 std::uint32_t SharedWindowRegistry::RequestNameplateRange(std::uint32_t monster_range)
 {
     if (!IsOpen() || monster_range < 1200U || monster_range > 4000U) return 0U;
@@ -335,6 +351,35 @@ bool SharedWindowRegistry::CompleteNameplateRequest(
     auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
     StoreRelease(header.nameplate_status, success ? 1U : 2U);
     StoreRelease(header.nameplate_applied_sequence, request_sequence);
+    return true;
+}
+
+std::uint32_t SharedWindowRegistry::RequestProfileIni(
+    protocol::ProfileIniOperation operation, std::string_view character_name)
+{
+    if (!IsOpen() || character_name.empty() ||
+        character_name.size() >= protocol::kCharacterNameBytes ||
+        (operation != protocol::ProfileIniOperation::Save &&
+            operation != protocol::ProfileIniOperation::Reload))
+        return 0U;
+    auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
+    std::memset(header.profile_ini_character, 0,
+        sizeof(header.profile_ini_character));
+    std::memcpy(header.profile_ini_character, character_name.data(),
+        character_name.size());
+    StoreRelease(header.profile_ini_operation,
+        static_cast<std::uint32_t>(operation));
+    StoreRelease(header.profile_ini_status, 0U);
+    return Increment(header.profile_ini_request_sequence);
+}
+
+bool SharedWindowRegistry::CompleteProfileIniRequest(
+    std::uint32_t request_sequence, bool success)
+{
+    if (!IsOpen() || request_sequence == 0U) return false;
+    auto& header = *static_cast<WindowRegistryHeader*>(mapping_);
+    StoreRelease(header.profile_ini_status, success ? 1U : 2U);
+    StoreRelease(header.profile_ini_applied_sequence, request_sequence);
     return true;
 }
 

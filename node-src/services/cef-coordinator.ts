@@ -7,7 +7,7 @@ export type CefRuntimeTarget = "windows-x86" | "linux-x64";
 // generated from native/btui-ingame/include/btui/protocol.h in the build
 // pipelines and must agree with these values.
 export const BTUI_CEF_PROTOCOL_VERSION = 4;
-export const BTUI_CEF_REGISTRY_VERSION = 6;
+export const BTUI_CEF_REGISTRY_VERSION = 7;
 
 export const DEFAULT_CEF_MANIFEST_URLS: Record<CefRuntimeTarget, string> = {
   "windows-x86":
@@ -457,6 +457,22 @@ export function buildCefBridgeHeartbeatCommand(options: {
   };
 }
 
+export function buildCefViewportCommand(options: {
+  runtime: string;
+  target: CefRuntimeTarget;
+  session: CefSessionPaths;
+}): CommandSpec {
+  return {
+    command: runtimeExecutable(
+      options.runtime,
+      options.target,
+      "btui_window_control",
+    ),
+    args: [options.session.nativeRegistry, "@viewport", "get"],
+    cwd: options.runtime,
+  };
+}
+
 export function buildCefNameplateCommand(options: {
   runtime: string;
   target: CefRuntimeTarget;
@@ -481,6 +497,31 @@ export function buildCefNameplateCommand(options: {
       options.session.nativeRegistry,
       "@nameplates",
       String(options.monsterRange),
+    ],
+    cwd: options.runtime,
+  };
+}
+
+export function buildCefProfileIniCommand(options: {
+  runtime: string;
+  target: CefRuntimeTarget;
+  session: CefSessionPaths;
+  operation: "save" | "reload";
+  characterName: string;
+}): CommandSpec {
+  if (!/^[\x20-\x7e]{1,63}$/u.test(options.characterName))
+    throw new Error("Character name must be 1-63 ASCII characters.");
+  return {
+    command: runtimeExecutable(
+      options.runtime,
+      options.target,
+      "btui_window_control",
+    ),
+    args: [
+      options.session.nativeRegistry,
+      "@profile",
+      options.operation,
+      options.characterName,
     ],
     cwd: options.runtime,
   };

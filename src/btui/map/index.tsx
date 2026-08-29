@@ -4,6 +4,7 @@ import { useEntityInfluences } from "../../hooks/useEntityInfluences";
 import zoneData from "../../data/zone_data.json";
 import regionData from "../../data/region_data.json";
 
+import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { hideCurrentBTUIWindow } from "../runtime/windowControl";
 import { isCompanionWindow } from "../../http/http";
@@ -344,6 +345,9 @@ function Map() {
     showTownNames,
     showKeepNames,
     showDungeonNames,
+    hideGreyNamed,
+    showGrid,
+    gridSpacing,
     showQuestsPanel,
   } = mapSettings;
   const markerVisibility = useMemo<MarkerVisibilitySettings>(
@@ -450,6 +454,14 @@ function Map() {
   const liveStateMarkers = useMemo(
     () => applyLivePlayerCoordinates(stateMarkers, allZones, playerPosition),
     [allZones, playerPosition, stateMarkers],
+  );
+
+  // Group members are the only grouping signal the map receives, and the
+  // server stops sending them as soon as the player leaves the group.
+  const isGrouped = useMemo(
+    () =>
+      stateMarkers.some((marker) => marker.type === MapMarkerType.GroupMember),
+    [stateMarkers],
   );
 
   // Live position, which stays correct even while the map is showing another
@@ -959,6 +971,7 @@ function Map() {
     focusedMarkerId,
     markerVisibility: effectiveMarkerVisibility,
     playerLevel: playerInfo?.level,
+    hideGreyNamed,
   });
 
   const tomeRedeemerMarker = useMemo(
@@ -1364,6 +1377,18 @@ function Map() {
                   setShowDungeonNames={(value) =>
                     updateMapSettings({ showDungeonNames: value })
                   }
+                  hideGreyNamed={hideGreyNamed}
+                  setHideGreyNamed={(value) =>
+                    updateMapSettings({ hideGreyNamed: value })
+                  }
+                  showGrid={showGrid}
+                  setShowGrid={(value) =>
+                    updateMapSettings({ showGrid: value })
+                  }
+                  gridSpacing={gridSpacing}
+                  setGridSpacing={(value) =>
+                    updateMapSettings({ gridSpacing: value })
+                  }
                   setShowRealmOverview={setShowRealmOverview}
                   setOverrideMapZone={setOverrideMapZone}
                   onSelectMap={onSelectMap}
@@ -1451,6 +1476,8 @@ function Map() {
                           showTownNames={showTownNames}
                           showKeepNames={showKeepNames}
                           showDungeonNames={showDungeonNames}
+                          showGrid={showGrid}
+                          gridSpacing={gridSpacing}
                           heatmapMarkers={heatmapMarkers}
                           heatmapQuests={heatmapQuests}
                           hoveredHeatmapQuestId={hoveredHeatmapQuestId}
@@ -1539,6 +1566,8 @@ function Map() {
                           isFetched={isFetched}
                           refetchQuests={refetchQuests}
                           playerInfo={playerInfo}
+                          onlyShowMyQuests={onlyShowMyQuests}
+                          isGrouped={isGrouped}
                           zoneExploreProgress={zoneExploreProgress}
                           missingExploration={{
                             items: missingExplorationItems,
@@ -1578,6 +1607,7 @@ function Map() {
                         setOverrideMapZone={setOverrideMapZone}
                         heatmapQuestIds={heatmapQuestIds}
                         onToggleQuestHeatmap={toggleQuestHeatmap}
+                        isGrouped={isGrouped}
                       />
                     </Suspense>
                   )}
@@ -1701,6 +1731,7 @@ function Map() {
     >
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       {renderMapWindowContent()}
+      <ToastContainer position="top-right" autoClose={3000} />
     </BTWindowShell>
   );
 }

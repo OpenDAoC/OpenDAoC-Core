@@ -38,7 +38,8 @@ export const INVENTORY_LAYOUTS: Record<
     // 2px border, then the frame border and the same right-edge slack the
     // other layouts leave for the bag icons.
     windowWidth: 583,
-    windowHeight: 690,
+    // Exactly 20 rows per column (26px each) plus the chrome above and below.
+    windowHeight: 660,
     columns: 2,
     scrolls: false,
     listWidth: 535,
@@ -46,7 +47,7 @@ export const INVENTORY_LAYOUTS: Record<
   singleColumn: {
     label: "Single Column",
     windowWidth: 316,
-    windowHeight: 682,
+    windowHeight: 656,
     columns: 1,
     scrolls: true,
     listWidth: 270,
@@ -54,7 +55,7 @@ export const INVENTORY_LAYOUTS: Record<
   tall: {
     label: "Tall",
     windowWidth: 316,
-    windowHeight: 1206,
+    windowHeight: 1178,
     columns: 1,
     scrolls: false,
     listWidth: 270,
