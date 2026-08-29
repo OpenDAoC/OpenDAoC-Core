@@ -1199,6 +1199,24 @@ namespace DOL.GS
         {
             base.Notify(e, sender, args);
 
+            if (e == GamePlayerEvent.GameEntered && CharacterModeRules.IsI50(this))
+            {
+                bool statsAreCorrect = CharacterStatValidator.ValidateCurrentStats(this, out int distributedPoints);
+                if (!statsAreCorrect && I50StatRepair.TryRepair(this, out int adjustedStatPoints))
+                {
+                    GameServer.Database.SaveObject(DBCharacter);
+                    Out.SendCharStatsUpdate();
+                    Out.SendUpdatePoints();
+                    log.Warn($"Repaired {adjustedStatPoints} i50 stat points for {Name} ({ObjectId}).");
+                    Out.SendMessage("Your i50 stats were not correct and have been fixed automatically.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                }
+                else if (!statsAreCorrect)
+                {
+                    Out.SendMessage("Your i50 stats are not correct. Please contact the Blackthorn team.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    log.Warn($"i50 stat validation failed for {Name} ({ObjectId}); distributed points: {distributedPoints}.");
+                }
+            }
+
             List<int> questIdsToGive = new();
             if (e.Name == PlayerInventoryEvent.ItemAdded.Name)
             {

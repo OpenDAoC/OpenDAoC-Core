@@ -334,6 +334,11 @@ namespace Blackthorn.GS
             PrepareI50Player(player);
             GrantCraftedEquipment(player);
 
+            if (I50StatRepair.TryRepair(player, out int adjustedStatPoints))
+            {
+                Log.Warn($"Repaired {adjustedStatPoints} i50 stat points during onboarding for {player.Name} ({player.ObjectId}).");
+            }
+
             SendI50UpdatesAndSave(player);
 
             player.Out.SendMessage($"You have embraced i50 as a level 50 {player.CharacterClass.Name} with at least realm rank 5, 100 platinum, and 1300 skill in every craft.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
