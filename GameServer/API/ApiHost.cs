@@ -164,7 +164,6 @@ namespace DOL.GS.API
                 options.ExcludedPaths.Add("/launchererrors/report");
                 options.ExcludedPaths.Add("/launcherhub");
                 options.ExcludedPaths.Add("/map/request-dynamic");
-                options.ExcludedPaths.Add("/login");
 
                 // Configure endpoint-specific limits
                 options.EndpointLimits["/market"] = new EndpointRateLimit(30, 60); // 30 requests per minute
@@ -178,6 +177,7 @@ namespace DOL.GS.API
                 options.EndpointLimits["/quests"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/map"] = new EndpointRateLimit(10, 30); // 10 requests per 30 seconds
                 options.EndpointLimits["/mail"] = new EndpointRateLimit(20, 60); // 20 requests per minute
+                options.EndpointLimits["/login"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/account/create"] = new EndpointRateLimit(10, 60); // 10 requests per minute
                 options.EndpointLimits["/patterns"] = new EndpointRateLimit(30, 60); // Pattern preview/apply windows make several related requests
                 options.EndpointLimits["/db/items/search"] = new EndpointRateLimit(30, 60); // 20 requests per minute
