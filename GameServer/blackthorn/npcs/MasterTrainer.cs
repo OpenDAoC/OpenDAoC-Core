@@ -241,7 +241,8 @@ namespace Blackthorn.GS
             RunWithoutPlayerNews(player, () =>
             {
                 GrantI50Resources(player);
-                player.Level = 5;
+                if (player.Level < 5)
+                    player.Level = 5;
             });
 
             if (IsAwaitingAdvancedClass(player))
@@ -332,6 +333,11 @@ namespace Blackthorn.GS
         {
             PrepareI50Player(player);
             GrantCraftedEquipment(player);
+
+            if (I50StatRepair.TryRepair(player, out int adjustedStatPoints))
+            {
+                Log.Warn($"Repaired {adjustedStatPoints} i50 stat points during onboarding for {player.Name} ({player.ObjectId}).");
+            }
 
             SendI50UpdatesAndSave(player);
 

@@ -27,7 +27,7 @@ namespace DOL.GS.API.Realtime
             }
 
             LauncherHubConnectionStore.AddConnection(claims.AccountName, token, Context.ConnectionId);
-            log.Info($"SignalR launcher connected: account='{claims.AccountName}', connection='{Context.ConnectionId}', userAgent='{Context.GetHttpContext()?.Request?.Headers["User-Agent"].ToString()}', remoteIp='{Context.GetHttpContext()?.Connection?.RemoteIpAddress}', totalConnections={LauncherHubConnectionStore.CountConnections()}");
+            log.Debug($"SignalR launcher connected: account='{claims.AccountName}', connection='{Context.ConnectionId}', userAgent='{Context.GetHttpContext()?.Request?.Headers["User-Agent"].ToString()}', remoteIp='{Context.GetHttpContext()?.Connection?.RemoteIpAddress}', totalConnections={LauncherHubConnectionStore.CountConnections()}");
             LauncherQueueService.Instance.NotifyLauncherConnected(claims.AccountName, token, claims.PrivLevel);
             await base.OnConnectedAsync();
         }
@@ -190,7 +190,7 @@ namespace DOL.GS.API.Realtime
                 return Task.CompletedTask;
             }
 
-            log.Info($"SignalR window state update: connection='{Context.ConnectionId}', window='{request.WindowName}', isOpen={request.IsOpen}");
+            log.Debug($"SignalR window state update: connection='{Context.ConnectionId}', window='{request.WindowName}', isOpen={request.IsOpen}");
             LauncherHubConnectionStore.SetWindowOpen(Context.ConnectionId, request.WindowName, request.IsOpen);
 
             if (request.IsOpen &&

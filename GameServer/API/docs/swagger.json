@@ -1050,16 +1050,16 @@
         "type": "object",
         "properties": {
           "Albion": {
-            "type": "integer",
-            "example": 159
+            "type": "string",
+            "example": "31%"
           },
           "Midgard": {
-            "type": "integer",
-            "example": 156
+            "type": "string",
+            "example": "34%"
           },
           "Hibernia": {
-            "type": "integer",
-            "example": 163
+            "type": "string",
+            "example": "33%"
           },
           "Total": {
             "type": "integer",
