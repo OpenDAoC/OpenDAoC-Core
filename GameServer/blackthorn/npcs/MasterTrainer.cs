@@ -241,7 +241,8 @@ namespace Blackthorn.GS
             RunWithoutPlayerNews(player, () =>
             {
                 GrantI50Resources(player);
-                player.Level = 5;
+                if (player.Level < 5)
+                    player.Level = 5;
             });
 
             if (IsAwaitingAdvancedClass(player))
