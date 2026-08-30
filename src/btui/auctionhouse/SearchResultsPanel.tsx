@@ -3,6 +3,7 @@ import { formatTimeAgo } from "../components/SellItemsTab";
 import { GetShortString, getItemImageUrl2 } from "../../util";
 import { InventoryItem } from "./types";
 import { useIconVersion } from "../hooks/useIconVersion";
+import { computeUtility } from "../components/ItemTooltip";
 
 interface SearchResultsPanelProps {
   results: InventoryItem[] | null;
@@ -14,8 +15,36 @@ interface SearchResultsPanelProps {
   currentPage: number;
   isLastPage: boolean;
   onPageChange: (page: number) => void;
+  sortBy: string;
+  sortDirection: "asc" | "desc";
+  onSort: (column: string) => void;
   // Equipped item(s) the hovered item would replace, shown beside its tooltip.
   getCompareItems?: (item: InventoryItem) => InventoryItem[];
+}
+
+function SortableHeader({
+  column,
+  label,
+  className,
+  sortBy,
+  sortDirection,
+  onSort,
+}: {
+  column: string;
+  label: string;
+  className: string;
+  sortBy: string;
+  sortDirection: "asc" | "desc";
+  onSort: (column: string) => void;
+}) {
+  return (
+    <div
+      onClick={() => onSort(column)}
+      className={`${className} outlineText cursor-pointer hover:text-white select-none`}
+    >
+      {label} {sortBy === column && (sortDirection === "asc" ? "▲" : "▼")}
+    </div>
+  );
 }
 
 export default function SearchResultsPanel({
@@ -25,6 +54,9 @@ export default function SearchResultsPanel({
   setSelectedItem,
   playerLevel,
   onContextMenu,
+  sortBy,
+  sortDirection,
+  onSort,
   getCompareItems,
 }: SearchResultsPanelProps) {
   const { iconVersion } = useIconVersion();
@@ -32,10 +64,46 @@ export default function SearchResultsPanel({
   return (
     <div className="flex-grow overflow-hidden h-[433px] rounded-md flex flex-col">
       <div className="rounded-t-lg text-left text-[#94EF7B] px-2 flex justify-start items-center">
-        <div className="w-[300px] mr-1 outlineText">Name</div>
-        <div className="w-[100px] outlineText">Level</div>
-        <div className="w-[150px] outlineText">Listed</div>
-        <div className="w-[100px] outlineText">Price</div>
+        <SortableHeader
+          column="name"
+          label="Name"
+          className="w-[300px] mr-1"
+          sortBy={sortBy}
+          sortDirection={sortDirection}
+          onSort={onSort}
+        />
+        <SortableHeader
+          column="level"
+          label="Level"
+          className="w-[70px]"
+          sortBy={sortBy}
+          sortDirection={sortDirection}
+          onSort={onSort}
+        />
+        <SortableHeader
+          column="utility"
+          label="Utility"
+          className="w-[80px]"
+          sortBy={sortBy}
+          sortDirection={sortDirection}
+          onSort={onSort}
+        />
+        <SortableHeader
+          column="listed"
+          label="Listed"
+          className="w-[130px]"
+          sortBy={sortBy}
+          sortDirection={sortDirection}
+          onSort={onSort}
+        />
+        <SortableHeader
+          column="price"
+          label="Price"
+          className="w-[100px]"
+          sortBy={sortBy}
+          sortDirection={sortDirection}
+          onSort={onSort}
+        />
       </div>
       <div className="overflow-y-auto flex-grow">
         {isSearching && (
@@ -81,8 +149,11 @@ export default function SearchResultsPanel({
               {item.count > 1 ? item.count + " " + item.name : item.name}
             </div>
 
-            <div className="w-[100px]">{item.level}</div>
-            <div className="w-[150px]">
+            <div className="w-[70px]">{item.level}</div>
+            <div className="w-[80px]">
+              {Math.round(computeUtility(item) * 10) / 10}
+            </div>
+            <div className="w-[130px]">
               {item.secondsSinceList > 0
                 ? formatTimeAgo(item.secondsSinceList)
                 : "Old"}

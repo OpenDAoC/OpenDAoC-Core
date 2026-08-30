@@ -17,7 +17,7 @@ const isWeaponItem = (item: InventoryItem) =>
   item.object_type <= eObjectType.MaulerStaff;
 
 // Utility from the bonus fields, for items where it is not pre-calculated.
-function computeUtility(item: InventoryItem) {
+export function computeUtility(item: InventoryItem) {
   if (item.utility != null && item.utility > 0) return item.utility;
   let u = 0;
   for (let i = 1; i <= 10; i++) {

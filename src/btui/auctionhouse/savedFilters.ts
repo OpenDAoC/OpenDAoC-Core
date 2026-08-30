@@ -118,6 +118,7 @@ export const sanitizeSearchFilter = (value: unknown): SearchFilter => {
   filter.sortBy =
     source.sortBy === "name" ||
     source.sortBy === "level" ||
+    source.sortBy === "utility" ||
     source.sortBy === "price" ||
     source.sortBy === "listed" ||
     source.sortBy === "zone" ||

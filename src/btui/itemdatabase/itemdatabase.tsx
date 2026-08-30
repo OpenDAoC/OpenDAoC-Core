@@ -32,7 +32,12 @@ import CategoryMenu from "../auctionhouse/CategoryMenu";
 import { buildMenusFromItemTypes } from "../auctionhouse/menuUtils";
 import SaveFilterModal from "../auctionhouse/SaveFilterModal";
 import SearchResultsPanel from "../auctionhouse/SearchResultsPanel";
-import { SearchFilter, DefaultSearchFilter, Menu } from "../auctionhouse/types";
+import {
+  SearchFilter,
+  DefaultSearchFilter,
+  Menu,
+  toServerSortBy,
+} from "../auctionhouse/types";
 import {
   normalizeSavedFilters,
   parseSavedFilters,
@@ -40,6 +45,11 @@ import {
   toFiniteNumber,
   type SavedSearchFilter,
 } from "../auctionhouse/savedFilters";
+import {
+  sortByRenderedValue,
+  textSortValue,
+} from "../auctionhouse/sortResults";
+import { computeUtility } from "../components/ItemTooltip";
 import ItemDBSearchResultsPanel from "./ItemDBSearchResultsPanel";
 import { BTSearchField, BTSelect, BTTextButton } from "../design-system";
 import DAoCCheckbox from "../components/DAoCCheckbox";
@@ -321,6 +331,44 @@ function ItemDatabase({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [effectiveRealm, canonicalZoneRealmById, frontierZoneNames],
   );
+
+  // The results panel shows values the server does not order by — utility, and the
+  // realm-preferred drop behind the Zone/Monster columns — so the fetched page is
+  // re-sorted here against exactly what each row renders.
+  const sortedResults = useMemo(() => {
+    if (!results) return results;
+
+    const { sortBy, sortByDirection } = searchFilter;
+    if (
+      sortBy !== "name" &&
+      sortBy !== "utility" &&
+      sortBy !== "zone" &&
+      sortBy !== "monster"
+    ) {
+      return results;
+    }
+
+    return sortByRenderedValue(
+      results,
+      (item) => {
+        if (sortBy === "name") {
+          return textSortValue(
+            item.level === -1 ? item.unlockMessage : item.name,
+          );
+        }
+        if (item.level === -1) return null;
+        if (sortBy === "utility") return computeUtility(item) || null;
+        const drop = getDisplayDrop(item);
+        return textSortValue(sortBy === "zone" ? drop?.zoneName : drop?.name);
+      },
+      sortByDirection,
+    );
+  }, [
+    results,
+    searchFilter.sortBy,
+    searchFilter.sortByDirection,
+    getDisplayDrop,
+  ]);
 
   /**
    * If `value` looks like a tome-unlock string (e.g. "Required Tome of Llyn Barfog"),
@@ -760,6 +808,7 @@ function ItemDatabase({
       searchTerm: sanitizedFilter.searchTerm,
       ...(overrideMenu?.searchData || selectedMenu?.searchData),
       ...sanitizedFilter,
+      sortBy: toServerSortBy(sanitizedFilter.sortBy),
       ...(resolvedTemplateRealm ? { realm: resolvedTemplateRealm } : {}),
       btBonus1Value: toFiniteNumber(stat1Ref.current),
       btBonus1: toFiniteNumber(stat1TypeRef.current),
@@ -1259,7 +1308,7 @@ function ItemDatabase({
             />
             <ItemDBSearchResultsPanel
               visible={!showAdvancedFilters}
-              results={results}
+              results={sortedResults}
               isSearching={isSearching}
               selectedItem={selectedItem}
               setSelectedItem={setSelectedItem}

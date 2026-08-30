@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import "./../shared.css";
 import "./../components/tooltip.css";
@@ -21,6 +21,7 @@ import {
   InventoryItem,
   SearchFilter,
   DefaultSearchFilter,
+  toServerSortBy,
 } from "./types";
 import { buildMenusFromItemTypes } from "./menuUtils";
 import SaveFilterModal from "./SaveFilterModal";
@@ -38,6 +39,8 @@ import {
 import { BTSearchField, BTTextButton } from "../design-system";
 import DAoCCheckbox from "../components/DAoCCheckbox";
 import { useTooltipCompareItems } from "../hooks/useTooltipCompareItems";
+import { computeUtility } from "../components/ItemTooltip";
+import { sortByRenderedValue, textSortValue } from "./sortResults";
 
 // Re-export InventoryItem for backwards compatibility
 export { InventoryItem } from "./types";
@@ -194,15 +197,18 @@ function AuctionHouse() {
     success(`Filter "${filterNameToDelete}" deleted!`);
   };
 
-  const search = async (page: number = 1) => {
+  const search = async (page: number = 1, overrideFilter?: SearchFilter) => {
     console.log("[Auction] search", { searchFilter, page });
     setShowAdvancedFilters(false);
 
+    const filterToUse = overrideFilter ?? searchFilter;
+
     // Build search params with current filter values
     const searchParams = {
-      searchTerm: searchFilter.searchTerm,
+      searchTerm: filterToUse.searchTerm,
       ...selectedMenu?.searchData,
-      ...searchFilter,
+      ...filterToUse,
+      sortBy: toServerSortBy(filterToUse.sortBy),
       btBonus1Value: toFiniteNumber(stat1Ref.current),
       btBonus1: toFiniteNumber(stat1TypeRef.current),
       btBonus2Value: toFiniteNumber(stat2Ref.current),
@@ -253,6 +259,52 @@ function AuctionHouse() {
     // If we get less than RESULTS_PER_PAGE results, we're on the last page
     setIsLastPage(response.items.length < RESULTS_PER_PAGE);
   };
+
+  const handleSort = (column: string) => {
+    const direction: "asc" | "desc" =
+      searchFilter.sortBy === column && searchFilter.sortByDirection === "asc"
+        ? "desc"
+        : "asc";
+
+    const updatedFilter: SearchFilter = {
+      ...searchFilter,
+      sortBy: column as SearchFilter["sortBy"],
+      sortByDirection: direction,
+      page: 1,
+    };
+    setSearchFilter(updatedFilter);
+    search(1, updatedFilter);
+  };
+
+  // The table renders values the server does not order by — utility is derived
+  // client-side, and price shows `sellPrice` — so the fetched page is re-sorted
+  // here against exactly what each row shows.
+  const sortedResults = useMemo(() => {
+    if (!results) return results;
+
+    const { sortBy, sortByDirection } = searchFilter;
+
+    return sortByRenderedValue(
+      results,
+      (item) => {
+        switch (sortBy) {
+          case "name":
+            return textSortValue(item.name);
+          case "level":
+            return item.level;
+          case "utility":
+            return computeUtility(item) || null;
+          case "listed":
+            return item.secondsSinceList > 0 ? item.secondsSinceList : null;
+          case "price":
+            return item.sellPrice ?? null;
+          default:
+            return null;
+        }
+      },
+      sortByDirection,
+    );
+  }, [results, searchFilter.sortBy, searchFilter.sortByDirection]);
 
   const reset = () => {
     setResults(null);
@@ -630,7 +682,7 @@ function AuctionHouse() {
                   />
                 ) : (
                   <SearchResultsPanel
-                    results={results}
+                    results={sortedResults}
                     isSearching={isSearching}
                     selectedItem={selectedItem}
                     setSelectedItem={setSelectedItem}
@@ -639,6 +691,9 @@ function AuctionHouse() {
                     currentPage={currentPage}
                     isLastPage={isLastPage}
                     onPageChange={(page) => search(page)}
+                    sortBy={searchFilter.sortBy}
+                    sortDirection={searchFilter.sortByDirection}
+                    onSort={handleSort}
                     getCompareItems={getCompareItems}
                   />
                 )}

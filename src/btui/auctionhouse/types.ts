@@ -113,7 +113,14 @@ export class InventoryItem {
 
 export class SearchFilter {
   page!: number;
-  sortBy!: "name" | "level" | "price" | "listed" | "zone" | "monster";
+  sortBy!:
+    | "name"
+    | "level"
+    | "utility"
+    | "price"
+    | "listed"
+    | "zone"
+    | "monster";
   sortByDirection!: "asc" | "desc";
   minLevel!: number;
   maxLevel!: number;
@@ -148,6 +155,13 @@ export class SearchFilter {
   btChargeType?: string;
 }
 
+// "utility" is a client-only sort column: the server has no utility ordering, so
+// it is asked for "level" and the fetched page is re-sorted by utility locally.
+export const toServerSortBy = (
+  sortBy: SearchFilter["sortBy"],
+): Exclude<SearchFilter["sortBy"], "utility"> =>
+  sortBy === "utility" ? "level" : sortBy;
+
 export const DefaultSearchFilter: SearchFilter = {
   minLevel: 0,
   maxLevel: 90,
@@ -162,7 +176,7 @@ export const DefaultSearchFilter: SearchFilter = {
   handFilter: 0,
   useableInLeftHandOnly: false,
   characterClass: 0,
-  sortBy: "level",
+  sortBy: "utility",
   sortByDirection: "desc",
   page: 1,
 };

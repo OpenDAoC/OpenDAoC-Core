@@ -6,6 +6,7 @@ import { InventoryItem } from "../auctionhouse/types";
 type MobDrop = NonNullable<InventoryItem["mobsThatDrop"]>[number];
 import ItemDetailsPanel from "./ItemDetailsPanel";
 import { useIconVersion } from "../hooks/useIconVersion";
+import { computeUtility } from "../components/ItemTooltip";
 
 interface ItemDBSearchResultsPanelProps {
   visible: boolean;
@@ -60,11 +61,11 @@ export default function ItemDBSearchResultsPanel({
             Name {sortBy === "name" && (sortDirection === "asc" ? "▲" : "▼")}
           </div>
           <div
-            onClick={() => onSort("level")}
+            onClick={() => onSort("utility")}
             className="w-[70px] outlineText cursor-pointer hover:text-white select-none"
           >
             Utility{" "}
-            {sortBy === "level" && (sortDirection === "asc" ? "▲" : "▼")}
+            {sortBy === "utility" && (sortDirection === "asc" ? "▲" : "▼")}
           </div>
           <div
             onClick={() => onSort("zone")}
@@ -181,7 +182,7 @@ export default function ItemDBSearchResultsPanel({
                   <div className="w-[70px]">
                     {item.level === -1
                       ? "-"
-                      : Math.round((item.utility ?? 0) * 10) / 10}
+                      : Math.round(computeUtility(item) * 10) / 10}
                   </div>
                   <div
                     className={`${selectedItem ? "w-[120px]" : "w-[160px]"} whitespace-nowrap overflow-hidden text-ellipsis`}
