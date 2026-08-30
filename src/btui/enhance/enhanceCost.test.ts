@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  getEnhancementModeForOption,
   getEnhancementChoiceDetails,
   getEnhancementChoiceSummary,
   getEnhancementRouteCostText,
@@ -43,7 +42,6 @@ describe("automatic enhancement route", () => {
       preview: { barsNeeded: 99 } as EnhancePreviewResponse["preview"],
     };
 
-    expect(getEnhancementModeForOption(option)).toBe("seals");
     expect(getEnhancementRouteCostText(option)).toBe("DF · 5 emerald seals");
   });
 
@@ -55,7 +53,6 @@ describe("automatic enhancement route", () => {
       } as EnhancePreviewResponse["preview"],
     };
 
-    expect(getEnhancementModeForOption(option)).toBe("materials");
     expect(getEnhancementRouteCostText(option)).toBe(
       "Materials · 4 arcanite metal bars",
     );

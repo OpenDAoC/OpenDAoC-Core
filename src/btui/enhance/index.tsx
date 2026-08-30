@@ -163,8 +163,6 @@ interface ActiveEnhancementTimer {
 }
 
 type ItemListFilter = "all" | "ready" | "blocked" | "enhanced";
-export type EnhancementMode = "seals" | "materials";
-
 interface EnhancementRequest {
   requestId: string;
   enhancerName: string;
@@ -172,7 +170,6 @@ interface EnhancementRequest {
   itemName: string;
   itemSlot: number;
   craftSkillValue: eCraftingSkill;
-  enhancementMode?: EnhancementMode;
   secondsRemaining: number;
 }
 
@@ -237,14 +234,8 @@ const hasAnyEnhancement = (item: ItemToEnhance) =>
 const getEnhancementOptionsForSkill = (
   item?: ItemToEnhance,
   skill?: eCraftingSkill,
-  mode?: EnhancementMode,
 ) => {
-  let options = getAllEnhancementOptions(item);
-  if (mode === "seals") {
-    options = options.filter((option) => option.darknessFallsSealEnhancement);
-  } else if (mode === "materials") {
-    options = options.filter((option) => !option.darknessFallsSealEnhancement);
-  }
+  const options = getAllEnhancementOptions(item);
 
   if (skill == null || skill === eCraftingSkill.NoCrafting) {
     return options;
@@ -256,17 +247,12 @@ const getEnhancementOptionsForSkill = (
 export const getPreferredEnhancementOption = (
   item?: ItemToEnhance,
   skill?: eCraftingSkill,
-  mode?: EnhancementMode,
 ) =>
-  getEnhancementOptionsForSkill(item, skill, mode)[0] ||
-  getEnhancementOptionsForSkill(item, eCraftingSkill.NoCrafting, mode)[0];
+  getEnhancementOptionsForSkill(item, skill)[0] ||
+  getEnhancementOptionsForSkill(item, eCraftingSkill.NoCrafting)[0];
 
 const isDarknessFallsOption = (option?: EnhancePreviewResponse) =>
   !!option?.darknessFallsSealEnhancement;
-
-export const getEnhancementModeForOption = (
-  option?: EnhancePreviewResponse,
-): EnhancementMode => (isDarknessFallsOption(option) ? "seals" : "materials");
 
 export const getSealCostText = (option?: EnhancePreviewResponse) => {
   const sealName =
@@ -484,21 +470,14 @@ const getItemSlotLabel = (slot?: number) => {
   return EQUIPPED_SLOT_LABELS[slot] || `Slot ${slot}`;
 };
 
-const getEligibleItems = (
-  items: ItemToEnhance[],
-  skill: eCraftingSkill,
-  mode?: EnhancementMode,
-) =>
-  items.filter(
-    (item) => getEnhancementOptionsForSkill(item, skill, mode).length > 0,
-  );
+const getEligibleItems = (items: ItemToEnhance[], skill: eCraftingSkill) =>
+  items.filter((item) => getEnhancementOptionsForSkill(item, skill).length > 0);
 
 const getItemReadinessRank = (
   item: ItemToEnhance,
   preferredSkill: eCraftingSkill,
-  mode?: EnhancementMode,
 ): number => {
-  const option = getPreferredEnhancementOption(item, preferredSkill, mode);
+  const option = getPreferredEnhancementOption(item, preferredSkill);
   if (option && !getEnhancementMaterialError(option)) {
     return 0;
   }
@@ -517,12 +496,11 @@ const getItemReadinessRank = (
 const sortItemsForEnhancement = (
   items: ItemToEnhance[],
   preferredSkill: eCraftingSkill,
-  mode?: EnhancementMode,
 ) =>
   [...items].sort((a, b) => {
     const readinessDiff =
-      getItemReadinessRank(a, preferredSkill, mode) -
-      getItemReadinessRank(b, preferredSkill, mode);
+      getItemReadinessRank(a, preferredSkill) -
+      getItemReadinessRank(b, preferredSkill);
     if (readinessDiff !== 0) return readinessDiff;
 
     return a.name.localeCompare(b.name);
@@ -606,10 +584,9 @@ const getVisibleItemsForFilter = (
   items: ItemToEnhance[],
   preferredSkill: eCraftingSkill,
   filter: ItemListFilter,
-  mode?: EnhancementMode,
 ) =>
   items.filter((item) => {
-    const rank = getItemReadinessRank(item, preferredSkill, mode);
+    const rank = getItemReadinessRank(item, preferredSkill);
 
     if (rank >= 2) {
       return false;
@@ -627,23 +604,14 @@ const getVisibleItemsForFilter = (
     }
   });
 
-const getNoTargetsMessage = (mode?: EnhancementMode) =>
-  mode === "seals"
-    ? "No nearby targets have items ready for seal enhancement."
-    : "No nearby targets have items ready for enhancement.";
+const getNoTargetsMessage = () =>
+  "No nearby targets have items ready for enhancement.";
 
-const getNoReadyItemsMessage = (playerName: string, mode?: EnhancementMode) =>
-  mode === "seals"
-    ? `${playerName} has no equipped or backpack items ready for seal enhancement.`
-    : `${playerName} has no equipped or backpack items ready for enhancement.`;
+const getNoReadyItemsMessage = (playerName: string) =>
+  `${playerName} has no equipped or backpack items ready for enhancement.`;
 
-const getNoAffordableItemsMessage = (
-  playerName: string,
-  mode?: EnhancementMode,
-) =>
-  mode === "seals"
-    ? `${playerName} has no items with enough Darkness Falls seals ready for enhancement.`
-    : `${playerName} has no items with materials ready for enhancement.`;
+const getNoAffordableItemsMessage = (playerName: string) =>
+  `${playerName} has no items with the required seals or materials ready for enhancement.`;
 
 const getFirstPreviewError = (item?: ItemToEnhance) => {
   if (!item) return undefined;
@@ -681,7 +649,6 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
     undefined,
   );
   const [itemListFilter, setItemListFilter] = useState<ItemListFilter>("all");
-  const enhancementMode: EnhancementMode | undefined = undefined;
   const [enhanceGroups, setEnhanceGroups] = useState<ItemToEnhanceGroup[]>([]);
   const [pendingRequests, setPendingRequests] = useState<EnhancementRequest[]>(
     [],
@@ -855,11 +822,7 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
       playerInfo,
     );
 
-    const modeQuery = enhancementMode
-      ? `?enhancementMode=${encodeURIComponent(enhancementMode)}`
-      : "";
-
-    httpGet(`enhance/get-players${modeQuery}`).then((response) => {
+    httpGet("enhance/get-players").then((response) => {
       if (response.error) {
         setError(response.error);
         return;
@@ -886,7 +849,6 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
         const refreshedOptions = getEnhancementOptionsForSkill(
           refreshedItem,
           eCraftingSkill.NoCrafting,
-          enhancementMode,
         );
         if (refreshedOptions.length === 0) {
           setIsComplete(false);
@@ -908,11 +870,8 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
 
   const onClickItem = (player: string, item: ItemToEnhance) => {
     if (
-      getEnhancementOptionsForSkill(
-        item,
-        eCraftingSkill.NoCrafting,
-        enhancementMode,
-      ).length === 0
+      getEnhancementOptionsForSkill(item, eCraftingSkill.NoCrafting).length ===
+      0
     )
       return;
 
@@ -924,7 +883,6 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
   const selectedOptions = getEnhancementOptionsForSkill(
     chosenItem?.item,
     eCraftingSkill.NoCrafting,
-    enhancementMode,
   );
   const selectedOption = selectedOptions.find(
     (option) => option.skill === chosenItem?.skill,
@@ -944,7 +902,6 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
       player: chosenItem.player,
       itemId: chosenItem.item.objectId,
       craftSkillValue: selectedOption.skill,
-      enhancementMode: getEnhancementModeForOption(selectedOption),
     })
       .then((response) => {
         console.log("[Enhance] response", response);
@@ -979,28 +936,20 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
       return;
     }
 
-    const eligibleItems = getEligibleItems(
-      group.items,
-      activeEnhancementSkill,
-      enhancementMode,
-    );
+    const eligibleItems = getEligibleItems(group.items, activeEnhancementSkill);
     if (eligibleItems.length === 0) {
-      setBulkStatus(getNoReadyItemsMessage(group.name, enhancementMode));
+      setBulkStatus(getNoReadyItemsMessage(group.name));
       return;
     }
 
     const readyItems = eligibleItems.filter(
       (item) =>
         !getEnhancementMaterialError(
-          getPreferredEnhancementOption(
-            item,
-            activeEnhancementSkill,
-            enhancementMode,
-          ),
+          getPreferredEnhancementOption(item, activeEnhancementSkill),
         ),
     );
     if (readyItems.length === 0) {
-      setBulkStatus(getNoAffordableItemsMessage(group.name, enhancementMode));
+      setBulkStatus(getNoAffordableItemsMessage(group.name));
       return;
     }
 
@@ -1333,14 +1282,9 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
     .map((group) => ({
       ...group,
       items: getVisibleItemsForFilter(
-        sortItemsForEnhancement(
-          group.items,
-          listEnhancementSkill,
-          enhancementMode,
-        ),
+        sortItemsForEnhancement(group.items, listEnhancementSkill),
         listEnhancementSkill,
         itemListFilter,
-        enhancementMode,
       ),
     }))
     .filter((group) => group.items.length > 0)
@@ -1356,9 +1300,7 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
     visibleGroups[0];
   const selectedGroupReadyCount = selectedGroup
     ? selectedGroup.items.filter(
-        (item) =>
-          getItemReadinessRank(item, listEnhancementSkill, enhancementMode) ===
-          0,
+        (item) => getItemReadinessRank(item, listEnhancementSkill) === 0,
       ).length
     : 0;
   useEffect(() => {
@@ -1579,7 +1521,7 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
 
             {visibleGroups.length === 0 && pendingRequests.length === 0 && (
               <div className="border border-dashed border-neutral-700 bg-[rgba(8,8,8,0.55)] px-4 py-8 text-center text-[20px] text-neutral-400">
-                {getNoTargetsMessage(enhancementMode)}
+                {getNoTargetsMessage()}
               </div>
             )}
 
@@ -1639,20 +1581,14 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
                     const optionBadges = getEnhancementOptionsForSkill(
                       item,
                       eCraftingSkill.NoCrafting,
-                      enhancementMode,
                     );
                     const preferredOption = getPreferredEnhancementOption(
                       item,
                       listEnhancementSkill,
-                      enhancementMode,
                     );
                     const isSelectable = !itemError && optionBadges.length > 0;
                     const hasEnoughMaterials =
-                      getItemReadinessRank(
-                        item,
-                        listEnhancementSkill,
-                        enhancementMode,
-                      ) === 0;
+                      getItemReadinessRank(item, listEnhancementSkill) === 0;
                     return (
                       <Tooltip
                         key={`${item.objectId}-${itemKey}`}
@@ -1671,7 +1607,6 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
                             }
                             item={item}
                             preferredSkill={listEnhancementSkill}
-                            mode={enhancementMode}
                           />
                         }
                       >

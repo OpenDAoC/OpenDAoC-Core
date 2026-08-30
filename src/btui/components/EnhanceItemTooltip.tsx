@@ -10,18 +10,13 @@ interface Props {
   item: ItemToEnhance;
   playerCrafterName: string;
   preferredSkill?: eCraftingSkill;
-  mode?: "seals" | "materials";
 }
-export default function EnhanceItemTooltip({
-  item,
-  preferredSkill,
-  mode,
-}: Props) {
+export default function EnhanceItemTooltip({ item, preferredSkill }: Props) {
   if (!item) {
     return <></>;
   }
 
-  const option = getPreferredEnhancementOption(item, preferredSkill, mode);
+  const option = getPreferredEnhancementOption(item, preferredSkill);
   const errorMessage =
     getEnhancementMaterialError(option) || ItemToEnhanceError(item);
 
