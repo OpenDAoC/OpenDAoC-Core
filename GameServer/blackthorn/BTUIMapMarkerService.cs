@@ -911,11 +911,7 @@ namespace DOL.GS
                 realm = (int)camp.Realm,
                 originalRealm = (int)camp.OriginalRealm,
                 regionId = camp.CurrentRegionID,
-                currentSupplies = camp.CurrentSupplies,
-                supplyCapacity = camp.SupplyCapacity,
-                supplyGenerationRate = camp.SupplyGenerationRate,
                 captureRadius = camp.CaptureRadius,
-                totalGuardsUnlocked = camp.TotalGuardsUnlocked,
                 lastCaptureTime = camp.LastCaptureTime,
                 serviceType = "Supply Camp"
             };
@@ -1077,11 +1073,7 @@ namespace DOL.GS
         public int realm { get; set; }
         public int originalRealm { get; set; }
         public ushort regionId { get; set; }
-        public int currentSupplies { get; set; }
-        public int supplyCapacity { get; set; }
-        public int supplyGenerationRate { get; set; }
         public int captureRadius { get; set; }
-        public int totalGuardsUnlocked { get; set; }
         public DateTime lastCaptureTime { get; set; }
         public string serviceType { get; set; }
     }

@@ -1270,20 +1270,6 @@ namespace DOL.GS.Keeps
 				banner.ChangeRealm();
 			}
 
-			//we reset any supply masters - use the lord as anchor point
-			foreach (GameKeepGuard guard in Guards.Values)
-			{
-				if (guard is GuardLord)
-				{
-					foreach (GameNPC npc in guard.GetNPCsInRadius(5000))
-					{
-						if (npc is GameSupplyMaster supplyMaster)
-							supplyMaster.RefreshAppearance();
-					}
-					break;
-				}
-			}
-
 			//update guard level for every keep
 			if (!IsPortalKeep && ServerProperties.Properties.USE_KEEP_BALANCING)
 				GameServer.KeepManager.UpdateBaseLevels();

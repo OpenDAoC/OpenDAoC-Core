@@ -2422,6 +2422,69 @@ namespace DOL.GS.ServerProperties
 
 		#endregion
 
+		#region CAMP
+		/// <summary>
+		/// Max health of the supply crate that must be destroyed to capture a camp
+		/// </summary>
+		[ServerProperty("camp", "camp_crate_health", "Max health of the supply crate that must be destroyed to capture a camp", 40000)]
+		public static int CAMP_CRATE_HEALTH;
+
+		/// <summary>
+		/// Seconds after a capture during which the camp's supply crate cannot be damaged
+		/// </summary>
+		[ServerProperty("camp", "camp_capture_immunity", "Seconds after a capture during which the camp's supply crate cannot be damaged", 900)]
+		public static int CAMP_CAPTURE_IMMUNITY;
+
+		/// <summary>
+		/// Seconds before a slain camp guard respawns
+		/// </summary>
+		[ServerProperty("camp", "camp_guard_respawn_time", "Seconds before a slain camp guard respawns", 300)]
+		public static int CAMP_GUARD_RESPAWN_TIME;
+
+		/// <summary>
+		/// Mini ram blueprint price at the camp siege merchant, in copper
+		/// </summary>
+		[ServerProperty("camp", "camp_siege_price_ram_mini", "Mini ram blueprint price at the camp siege merchant, in copper", 20000)]
+		public static int CAMP_SIEGE_PRICE_RAM_MINI;
+
+		/// <summary>
+		/// Light ram blueprint price at the camp siege merchant, in copper
+		/// </summary>
+		[ServerProperty("camp", "camp_siege_price_ram_light", "Light ram blueprint price at the camp siege merchant, in copper", 50000)]
+		public static int CAMP_SIEGE_PRICE_RAM_LIGHT;
+
+		/// <summary>
+		/// Medium ram blueprint price at the camp siege merchant, in copper
+		/// </summary>
+		[ServerProperty("camp", "camp_siege_price_ram_medium", "Medium ram blueprint price at the camp siege merchant, in copper", 100000)]
+		public static int CAMP_SIEGE_PRICE_RAM_MEDIUM;
+
+		/// <summary>
+		/// Heavy ram blueprint price at the camp siege merchant, in copper
+		/// </summary>
+		[ServerProperty("camp", "camp_siege_price_ram_heavy", "Heavy ram blueprint price at the camp siege merchant, in copper", 200000)]
+		public static int CAMP_SIEGE_PRICE_RAM_HEAVY;
+
+		/// <summary>
+		/// Ballista blueprint price at the camp siege merchant, in copper
+		/// </summary>
+		[ServerProperty("camp", "camp_siege_price_ballista", "Ballista blueprint price at the camp siege merchant, in copper", 50000)]
+		public static int CAMP_SIEGE_PRICE_BALLISTA;
+
+		/// <summary>
+		/// Catapult blueprint price at the camp siege merchant, in copper
+		/// </summary>
+		[ServerProperty("camp", "camp_siege_price_catapult", "Catapult blueprint price at the camp siege merchant, in copper", 150000)]
+		public static int CAMP_SIEGE_PRICE_CATAPULT;
+
+		/// <summary>
+		/// Trebuchet blueprint price at the camp siege merchant, in copper
+		/// </summary>
+		[ServerProperty("camp", "camp_siege_price_trebuchet", "Trebuchet blueprint price at the camp siege merchant, in copper", 300000)]
+		public static int CAMP_SIEGE_PRICE_TREBUCHET;
+
+		#endregion
+
 		#region PVE / TOA
 		/// <summary>
 		/// Allow currency exchange?

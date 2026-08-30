@@ -543,7 +543,6 @@ namespace DOL.GS
             int turnedIn = TakeCarriedResources(player, GetCampResourceStorage(camp), out int albion, out int midgard, out int hibernia);
             if (turnedIn > 0)
             {
-                camp.GenerateSupplies(turnedIn);
                 AwardResourceContribution(player, turnedIn);
                 AwardResourceTaskCompletions(player, turnedIn, StorageTypeCamp, camp.CampID);
                 AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesTurnedIn, new
@@ -669,7 +668,7 @@ namespace DOL.GS
 
             DbFrontierResourceStorage storage = GetCampResourceStorage(camp);
             return "Frontier Resource Task: gather 5 frontier resources from nodes, then return here. "
-                + "A full delivery earns task rewards and adds raw resources plus supplies to this camp.\n"
+                + "A full delivery earns task rewards and adds raw resources to this camp.\n"
                 + $"Stored raw resources: {storage.AlbionResources} Highland Lumber, {storage.MidgardResources} Runic Ore, {storage.HiberniaResources} Verdant Fiber.";
         }
 

@@ -13,6 +13,10 @@ namespace DOL.GS
     public class GameSupplyCamp : GameStaticItem
     {
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
+
+        private const int CRATE_OFFSET = 150;
+        private const int MERCHANT_OFFSET = 250;
+
         private DbSupplyCamp m_dbCamp;
 
         public int CampID { get; set; }
@@ -20,30 +24,20 @@ namespace DOL.GS
         public new eRealm Realm { get; set; }
         public eRealm OriginalRealm { get; set; }
 
-        public byte[] GuardSlots { get; set; }
-        public int TotalGuardsUnlocked { get; set; }
-
-        public int CurrentSupplies { get; set; }
-        public int SupplyCapacity { get; set; }
-        public int SupplyGenerationRate { get; set; }
-
         public List<GameSupplyCampGuard> Guards { get; set; }
         public GameSupplyCampBanner BannerInteractive { get; set; }
         public GameStaticItem BannerVisual { get; set; }
+        public GameSupplyCrate Crate { get; set; }
+        public GameCampSiegeMerchant Merchant { get; set; }
         public Dictionary<byte, DbSupplyCampGuard> GuardTemplates { get; set; }
 
         public int CaptureRadius { get; set; }
         public DateTime LastCaptureTime { get; set; }
-        public bool IsCaptureInProgress { get; set; }
-        public GamePlayer CapturingPlayer { get; set; }
 
         public GameSupplyCamp()
         {
-            GuardSlots = new byte[3];
             Guards = new List<GameSupplyCampGuard>();
             GuardTemplates = new Dictionary<byte, DbSupplyCampGuard>();
-            SupplyCapacity = Properties.SUPPLY_CAMP_CAPACITY;
-            SupplyGenerationRate = Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK;
             CaptureRadius = 500;
             Model = 3411;
         }
@@ -77,11 +71,6 @@ namespace DOL.GS
             Model = dbCamp.Model;
             Realm = (eRealm)dbCamp.Realm;
             OriginalRealm = (eRealm)dbCamp.OriginalRealm;
-            GuardSlots = ParseSlotString(dbCamp.GuardSlots);
-            TotalGuardsUnlocked = dbCamp.TotalGuardsUnlocked;
-            SupplyCapacity = dbCamp.SupplyCapacity;
-            SupplyGenerationRate = dbCamp.SupplyGenerationRate;
-            CurrentSupplies = dbCamp.CurrentSupplies;
             CaptureRadius = dbCamp.CaptureRadius;
             LastCaptureTime = dbCamp.LastCaptureTime;
         }
@@ -92,49 +81,22 @@ namespace DOL.GS
             {
                 m_dbCamp = new DbSupplyCamp();
                 GameServer.Database.AddObject(m_dbCamp);
-
-                m_dbCamp.CampID = CampID;
-                m_dbCamp.Name = CampName;
-                m_dbCamp.Region = CurrentRegionID;
-                m_dbCamp.X = X;
-                m_dbCamp.Y = Y;
-                m_dbCamp.Z = Z;
-                m_dbCamp.Heading = Heading;
-                m_dbCamp.Model = Model;
-                m_dbCamp.Realm = (byte)Realm;
-                m_dbCamp.OriginalRealm = (byte)OriginalRealm;
-                m_dbCamp.GuardSlots = SerializeSlots(GuardSlots);
-                m_dbCamp.TotalGuardsUnlocked = TotalGuardsUnlocked;
-                m_dbCamp.SupplyCapacity = SupplyCapacity;
-                m_dbCamp.SupplyGenerationRate = SupplyGenerationRate;
-                m_dbCamp.CurrentSupplies = CurrentSupplies;
-                m_dbCamp.CaptureRadius = CaptureRadius;
-                m_dbCamp.LastCaptureTime = LastCaptureTime;
-
-                GameServer.Database.SaveObject(m_dbCamp);
-                return;
             }
 
-            SupplyCampService.Instance.QueueCampPersistence(this);
-        }
+            m_dbCamp.CampID = CampID;
+            m_dbCamp.Name = CampName;
+            m_dbCamp.Region = CurrentRegionID;
+            m_dbCamp.X = X;
+            m_dbCamp.Y = Y;
+            m_dbCamp.Z = Z;
+            m_dbCamp.Heading = Heading;
+            m_dbCamp.Model = Model;
+            m_dbCamp.Realm = (byte)Realm;
+            m_dbCamp.OriginalRealm = (byte)OriginalRealm;
+            m_dbCamp.CaptureRadius = CaptureRadius;
+            m_dbCamp.LastCaptureTime = LastCaptureTime;
 
-        private byte[] ParseSlotString(string slotString)
-        {
-            if (string.IsNullOrEmpty(slotString))
-                return new byte[3];
-
-            var parts = slotString.Split(',');
-            var slots = new byte[3];
-            for (int i = 0; i < Math.Min(parts.Length, 3); i++)
-            {
-                byte.TryParse(parts[i], out slots[i]);
-            }
-            return slots;
-        }
-
-        private string SerializeSlots(byte[] slots)
-        {
-            return string.Join(",", slots);
+            GameServer.Database.SaveObject(m_dbCamp);
         }
 
         public override bool AddToWorld()
@@ -144,9 +106,9 @@ namespace DOL.GS
 
             SpawnBanner();
             LoadGuardTemplates();
-            LoadExistingGuards();
-            // Barricades disabled for now - only guards active
-            //LoadExistingBarricades();
+            SpawnAllGuards();
+            SpawnCrate();
+            SpawnMerchant();
 
             return true;
         }
@@ -154,6 +116,9 @@ namespace DOL.GS
         public override bool RemoveFromWorld()
         {
             DespawnBanner();
+            DespawnAllGuards();
+            DespawnCrate();
+            DespawnMerchant();
             return base.RemoveFromWorld();
         }
 
@@ -225,149 +190,82 @@ namespace DOL.GS
             };
         }
 
+        public void SpawnCrate()
+        {
+            DespawnCrate();
+
+            Crate = new GameSupplyCrate(this);
+            Crate.X = X + CRATE_OFFSET;
+            Crate.Y = Y;
+            Crate.Z = Z;
+            Crate.Heading = Heading;
+            Crate.CurrentRegionID = CurrentRegionID;
+            Crate.Realm = Realm;
+            Crate.AddToWorld();
+        }
+
+        public void DespawnCrate()
+        {
+            if (Crate == null)
+                return;
+
+            Crate.RemoveFromWorld();
+            Crate = null;
+        }
+
+        public void SpawnMerchant()
+        {
+            DespawnMerchant();
+
+            if (Realm == eRealm.None)
+                return;
+
+            Merchant = new GameCampSiegeMerchant(this);
+            Merchant.X = X - MERCHANT_OFFSET;
+            Merchant.Y = Y;
+            Merchant.Z = Z;
+            Merchant.Heading = Heading;
+            Merchant.CurrentRegionID = CurrentRegionID;
+            Merchant.ConfigureForRealm(Realm);
+            Merchant.AddToWorld();
+        }
+
+        public void DespawnMerchant()
+        {
+            if (Merchant == null)
+                return;
+
+            Merchant.RemoveFromWorld();
+            Merchant = null;
+        }
+
         public override bool Interact(GamePlayer player)
         {
             if (!base.Interact(player))
                 return false;
 
-            if (IsEnemyOf(player))
-            {
-                player.Out.SendMessage("This camp belongs to an enemy realm.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return true;
-            }
-
-            if (CurrentSupplies == 0)
-            {
-                player.Out.SendMessage("This camp has no supplies available.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return true;
-            }
-
-            int playerCapacity = SupplyCurrency.GetPlayerCapacity(player);
-            int playerCurrent = SupplyCurrency.GetPlayerSupplies(player);
-            int playerSpace = playerCapacity - playerCurrent;
-
-            if (playerSpace == 0)
-            {
-                player.Out.SendMessage("You are at maximum supply capacity!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return true;
-            }
-
-            int toWithdraw = Math.Min(CurrentSupplies, playerSpace);
-            CurrentSupplies -= toWithdraw;
-            SupplyCurrency.AddSupplies(player, toWithdraw);
-            SaveToDatabase();
-
-            player.Out.SendMessage($"You withdrew {toWithdraw} supplies from {CampName}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Camp supplies: {CurrentSupplies}/{SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Your supplies: {playerCurrent + toWithdraw}/{playerCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-            SupplyCampService.Instance.OnSupplyWithdrawn(this, player, toWithdraw);
-
+            ShowCampStatus(player);
             return true;
         }
 
-        public bool UnlockGuardSlot(GamePlayer player, int slotIndex, int cost)
+        public void ShowCampStatus(GamePlayer player)
         {
-            if (slotIndex < 0 || slotIndex >= GuardSlots.Length)
-                return false;
+            player.Out.SendMessage($"=== {CampName} ===", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Controlled by: {GlobalConstants.RealmToName(Realm)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Guards: {Guards.Count(g => g.IsAlive)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-            if (GuardSlots[slotIndex] != 0)
-            {
-                player.Out.SendMessage("This slot is already unlocked!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
+            int immunity = GetCaptureImmunityRemaining();
 
-            if (CurrentSupplies < cost)
-            {
-                player.Out.SendMessage($"This camp needs {cost} supplies! (Currently: {CurrentSupplies})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            CurrentSupplies -= cost;
-            GuardSlots[slotIndex] = 1;
-            TotalGuardsUnlocked++; // Increment total (never decreases)
-            SpawnGuard((byte)slotIndex);
-            SaveToDatabase();
-
-            player.Out.SendMessage($"Guard Slot {slotIndex + 1} unlocked!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-            BroadcastToRealm($"{player.Name} unlocked a guard slot at {CampName}!");
-
-            return true;
+            if (immunity > 0)
+                player.Out.SendMessage($"The supply crate is fortified for another {FormatDuration(immunity)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            else if (IsEnemyOf(player))
+                player.Out.SendMessage("Destroy the supply crate to capture this camp.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
-        public int GetGuardSlotCost(int slotIndex)
+        public static string FormatDuration(int seconds)
         {
-            // Cost based on total guards ever unlocked (never decreases)
-            return TotalGuardsUnlocked switch
-            {
-                0 => Properties.SUPPLY_CAMP_UPGRADE_TIER1_COST,  // First unlock: 100
-                1 => Properties.SUPPLY_CAMP_UPGRADE_TIER2_COST,  // Second unlock: 150
-                2 => Properties.SUPPLY_CAMP_UPGRADE_TIER3_COST,  // Third unlock: 200
-                _ => 0
-            };
-        }
-
-        private void BroadcastToRealm(string message)
-        {
-            foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
-            {
-                if (player.Realm == Realm)
-                {
-                    player.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-            }
-        }
-
-        public void GenerateSupplies(int amount)
-        {
-            if (amount <= 0)
-                return;
-
-            int newSupplies = Math.Min(CurrentSupplies + amount, SupplyCapacity);
-            if (newSupplies == CurrentSupplies)
-                return;
-
-            CurrentSupplies = newSupplies;
-            SaveToDatabase();
-        }
-
-        public bool WithdrawSupplies(GamePlayer player, int amount)
-        {
-            if (amount <= 0)
-            {
-                player.Out.SendMessage("Invalid amount.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            if (CurrentSupplies <= 0)
-            {
-                player.Out.SendMessage("This camp has no supplies available.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            int playerCapacity = SupplyCurrency.GetPlayerCapacity(player);
-            int playerCurrent = SupplyCurrency.GetPlayerSupplies(player);
-            int playerSpace = playerCapacity - playerCurrent;
-
-            if (playerSpace <= 0)
-            {
-                player.Out.SendMessage("You are already at maximum supply capacity.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
-            }
-
-            int toTransfer = Math.Min(amount, Math.Min(CurrentSupplies, playerSpace));
-
-            CurrentSupplies -= toTransfer;
-            SupplyCurrency.AddSupplies(player, toTransfer);
-            SaveToDatabase();
-
-            player.Out.SendMessage($"You withdrew {toTransfer} supplies from {CampName}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Camp supplies: {CurrentSupplies}/{SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Your supplies: {playerCurrent + toTransfer}/{playerCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-            SupplyCampService.Instance.OnSupplyWithdrawn(this, player, toTransfer);
-
-            return true;
+            int minutes = seconds / 60;
+            return minutes > 0 ? $"{minutes}m {seconds % 60}s" : $"{seconds}s";
         }
 
         public bool IsEnemyOf(GamePlayer player)
@@ -380,109 +278,32 @@ namespace DOL.GS
             return this.IsWithinRadius(player, CaptureRadius);
         }
 
-        public int GetCaptureTime()
-        {
-            // Capture time based on total guards ever unlocked (never decreases, even if guards die)
-            return TotalGuardsUnlocked switch
-            {
-                0 => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER0 * 1000,
-                1 => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER1 * 1000,
-                2 => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER2 * 1000,
-                3 => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER3 * 1000,
-                _ => Properties.SUPPLY_CAMP_CAPTURE_TIME_TIER0 * 1000
-            };
-        }
-
-        public bool CanCapture(GamePlayer player, out string reason)
-        {
-            reason = string.Empty;
-
-            if (!IsEnemyOf(player))
-            {
-                reason = "This camp belongs to your realm.";
-                return false;
-            }
-
-            if (!IsPlayerInCaptureRadius(player))
-            {
-                reason = "You are too far from the camp.";
-                return false;
-            }
-
-            if (player.InCombat)
-            {
-                reason = "You cannot capture while in combat!";
-                return false;
-            }
-
-            if (player.IsStealthed)
-            {
-                reason = "You cannot capture while stealthed!";
-                return false;
-            }
-
-            if (IsCaptureInProgress)
-            {
-                reason = "This camp is already being captured!";
-                return false;
-            }
-
-            // Check capture cooldown
-            int cooldownRemaining = GetCaptureCooldownRemaining();
-            if (cooldownRemaining > 0)
-            {
-                reason = $"This camp was recently captured and is immune for {cooldownRemaining} more seconds.";
-                return false;
-            }
-
-            // Check if any guards are alive
-            if (Guards != null && Guards.Any(guard => guard.IsAlive))
-            {
-                reason = "This camp cannot be captured while guards are alive!";
-                return false;
-            }
-
-            return true;
-        }
-
         /// <summary>
-        /// Gets the remaining capture cooldown in seconds, or 0 if no cooldown is active
+        /// Gets the remaining post-capture immunity in seconds, or 0 if the camp can be attacked
         /// </summary>
-        public int GetCaptureCooldownRemaining()
+        public int GetCaptureImmunityRemaining()
         {
             if (LastCaptureTime == DateTime.MinValue)
                 return 0;
 
-            int cooldownSeconds = Properties.SUPPLY_CAMP_CAPTURE_COOLDOWN;
-            DateTime cooldownEnd = LastCaptureTime.AddSeconds(cooldownSeconds);
+            DateTime immunityEnd = LastCaptureTime.AddSeconds(Properties.CAMP_CAPTURE_IMMUNITY);
 
-            if (DateTime.Now >= cooldownEnd)
+            if (DateTime.Now >= immunityEnd)
                 return 0;
 
-            return (int)(cooldownEnd - DateTime.Now).TotalSeconds;
-        }
-
-        public void StartCapture(GamePlayer player)
-        {
-            IsCaptureInProgress = true;
-            CapturingPlayer = player;
-
-            player.Out.SendMessage($"You begin capturing {CampName}...", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-            var captureTimer = new CaptureTimer(this, player);
-            captureTimer.Start(1);
+            return (int)(immunityEnd - DateTime.Now).TotalSeconds;
         }
 
         public void OnCaptured(GamePlayer capturer)
         {
             eRealm oldRealm = Realm;
             Realm = capturer.Realm;
-
-            ResetUpgrades();
-            UpdateBannerRealm();
             LastCaptureTime = DateTime.Now;
-            IsCaptureInProgress = false;
-            CapturingPlayer = null;
+
+            UpdateBannerRealm();
+            DespawnAllGuards();
+            SpawnAllGuards();
+            SpawnMerchant();
 
             capturer.Out.SendMessage($"You have captured {CampName} for {GlobalConstants.RealmToName(Realm)}!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
             capturer.Out.SendMessage($"You have captured {CampName}!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -500,26 +321,20 @@ namespace DOL.GS
             SaveToDatabase();
         }
 
-        public void CancelCapture(string reason)
+        /// <summary>
+        /// Puts the camp back into a clean owned state: fresh crate, guards and merchant, no immunity.
+        /// </summary>
+        public void Reset()
         {
-            if (!IsCaptureInProgress)
-                return;
+            LastCaptureTime = DateTime.MinValue;
 
-            if (CapturingPlayer != null)
-            {
-                CapturingPlayer.Out.SendMessage($"Capture interrupted: {reason}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            }
-
-            IsCaptureInProgress = false;
-            CapturingPlayer = null;
-        }
-
-        public void ResetUpgrades()
-        {
+            UpdateBannerRealm();
             DespawnAllGuards();
+            SpawnAllGuards();
+            SpawnCrate();
+            SpawnMerchant();
 
-            GuardSlots = new byte[3];
-            TotalGuardsUnlocked = 0;
+            SaveToDatabase();
         }
 
         public void DespawnAllGuards()
@@ -528,8 +343,8 @@ namespace DOL.GS
             {
                 guard.RemoveFromWorld();
             }
+
             Guards.Clear();
-            DeleteAllGuardInstances();
         }
 
         public void LoadGuardTemplates()
@@ -546,29 +361,30 @@ namespace DOL.GS
             }
         }
 
-        public DbSupplyCampGuard LoadGuardTemplate(byte guardIndex)
+        public void SpawnAllGuards()
         {
-            if (GuardTemplates.TryGetValue(guardIndex, out var template))
-                return template;
+            if (Realm == eRealm.None)
+                return;
 
-            var dbTemplate = GameServer.Database.SelectObject<DbSupplyCampGuard>(
-                DB.Column("CampID").IsEqualTo(CampID).And(DB.Column("GuardIndex").IsEqualTo(guardIndex))
-            );
-
-            if (dbTemplate != null)
-                GuardTemplates[guardIndex] = dbTemplate;
-
-            return dbTemplate;
+            foreach (byte guardIndex in GuardTemplates.Keys.ToList())
+            {
+                SpawnGuard(guardIndex);
+            }
         }
 
         public void SpawnGuard(byte guardIndex)
         {
-            var template = LoadGuardTemplate(guardIndex);
-            if (template == null)
+            if (Realm == eRealm.None)
+                return;
+
+            if (!GuardTemplates.TryGetValue(guardIndex, out DbSupplyCampGuard template))
             {
                 log.Error($"No guard template found for camp {CampName} guard index {guardIndex}");
                 return;
             }
+
+            if (Guards.Any(g => g.GuardIndex == guardIndex))
+                return;
 
             var guard = new GameSupplyCampGuard();
             guard.Camp = this;
@@ -590,10 +406,6 @@ namespace DOL.GS
 
             guard.AddToWorld();
             Guards.Add(guard);
-
-            CreateGuardInstance(guard);
-
-            log.Info($"Spawned guard {guardIndex} at {CampName}");
         }
 
         public void DespawnGuard(byte guardIndex)
@@ -604,82 +416,15 @@ namespace DOL.GS
 
             guard.RemoveFromWorld();
             Guards.Remove(guard);
-            DeleteGuardInstance(guard);
-
-            log.Info($"Despawned guard {guardIndex} from {CampName}");
-        }
-
-        public void LoadExistingGuards()
-        {
-            for (byte i = 0; i < GuardSlots.Length; i++)
-            {
-                if (GuardSlots[i] == 1)
-                {
-                    var template = LoadGuardTemplate(i);
-                    if (template != null && template.IsAlive)
-                    {
-                        SpawnGuard(i);
-                    }
-                }
-            }
         }
 
         public void OnGuardKilled(GameSupplyCampGuard guard, GameObject killer)
         {
             Guards.Remove(guard);
-            UpdateGuardInstanceStatus(guard, false);
-
-            // Reset slot to 0 so it can be re-unlocked (but TotalGuardsUnlocked stays the same)
-            GuardSlots[guard.GuardIndex] = 0;
-            SaveToDatabase();
 
             SupplyCampService.Instance.OnCampGuardKilled(this, guard, killer);
 
-            log.Info($"Supply camp guard killed: {guard.Name} at {CampName} (index {guard.GuardIndex}) by {killer?.Name ?? "Unknown"}");
-        }
-
-        private void CreateGuardInstance(GameSupplyCampGuard guard)
-        {
-            var guardData = LoadGuardTemplate(guard.GuardIndex);
-            if (guardData != null)
-            {
-                guardData.IsAlive = true;
-                guardData.InternalID = guard.InternalID;
-                guardData.SpawnedAt = DateTime.Now;
-                GameServer.Database.SaveObject(guardData);
-                guard.GuardInstanceID = guardData.InternalID;
-            }
-        }
-
-        private void UpdateGuardInstanceStatus(GameSupplyCampGuard guard, bool isAlive)
-        {
-            var guardData = LoadGuardTemplate(guard.GuardIndex);
-            if (guardData != null)
-            {
-                guardData.IsAlive = isAlive;
-                GameServer.Database.SaveObject(guardData);
-            }
-        }
-
-        private void DeleteGuardInstance(GameSupplyCampGuard guard)
-        {
-            var guardData = LoadGuardTemplate(guard.GuardIndex);
-            if (guardData != null)
-            {
-                guardData.IsAlive = false;
-                guardData.InternalID = string.Empty;
-                GameServer.Database.SaveObject(guardData);
-            }
-        }
-
-        private void DeleteAllGuardInstances()
-        {
-            foreach (var guardData in GuardTemplates.Values)
-            {
-                guardData.IsAlive = false;
-                guardData.InternalID = string.Empty;
-                GameServer.Database.SaveObject(guardData);
-            }
+            new GuardRespawnTimer(this, guard.GuardIndex).Start(Math.Max(1, Properties.CAMP_GUARD_RESPAWN_TIME) * 1000);
         }
 
         private static ushort GetGuardModel(eRealm realm)
@@ -709,62 +454,23 @@ namespace DOL.GS
             }
         }
 
-        private class CaptureTimer : ECSGameTimerWrapperBase
+        private class GuardRespawnTimer : ECSGameTimerWrapperBase
         {
             private readonly GameSupplyCamp _camp;
-            private readonly GamePlayer _player;
-            private readonly int _captureTime;
-            private int _elapsed;
+            private readonly byte _guardIndex;
 
-            public CaptureTimer(GameSupplyCamp camp, GamePlayer player) : base(player)
+            public GuardRespawnTimer(GameSupplyCamp camp, byte guardIndex) : base(camp)
             {
                 _camp = camp;
-                _player = player;
-                _captureTime = camp.GetCaptureTime();
-                _elapsed = 0;
+                _guardIndex = guardIndex;
             }
 
             protected override int OnTick(ECSGameTimer timer)
             {
-                if (_player == null || !_player.IsAlive || _player.ObjectState != GameObject.eObjectState.Active)
-                {
-                    _camp.CancelCapture("Player disconnected");
-                    return 0;
-                }
+                if (_camp.ObjectState == GameObject.eObjectState.Active)
+                    _camp.SpawnGuard(_guardIndex);
 
-                if (_player.InCombat)
-                {
-                    _camp.CancelCapture("Entered combat");
-                    return 0;
-                }
-
-                if (!_camp.IsPlayerInCaptureRadius(_player))
-                {
-                    _camp.CancelCapture("Moved too far away");
-                    return 0;
-                }
-
-                if (_player.IsStealthed)
-                {
-                    _camp.CancelCapture("Entered stealth");
-                    return 0;
-                }
-
-                _elapsed += 1000;
-
-                if (_elapsed % 5000 == 0)
-                {
-                    int remaining = (_captureTime - _elapsed) / 1000;
-                    _player.Out.SendMessage($"Capturing {_camp.CampName}... {remaining} seconds remaining", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-
-                if (_elapsed >= _captureTime)
-                {
-                    _camp.OnCaptured(_player);
-                    return 0;
-                }
-
-                return 1000;
+                return 0;
             }
         }
     }
@@ -786,79 +492,8 @@ namespace DOL.GS
             if (Camp == null)
                 return false;
 
-            if (Camp.IsEnemyOf(player))
-            {
-                ShowEnemyInfo(player);
-                if (Camp.CanCapture(player, out string reason))
-                {
-                    Camp.StartCapture(player);
-                }
-                else
-                {
-                    player.Out.SendMessage(reason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-            }
-            else
-            {
-                ShowFriendlyMenu(player);
-            }
-
+            Camp.ShowCampStatus(player);
             return true;
-        }
-
-        private void ShowEnemyInfo(GamePlayer player)
-        {
-            player.Out.SendMessage($"Supply Camp: {Camp.CampName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Realm: {GlobalConstants.RealmToName(Camp.Realm)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Guards: {Camp.Guards.Count}/3", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Supplies: {Camp.CurrentSupplies}/{Camp.SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-        }
-
-        private void ShowFriendlyMenu(GamePlayer player)
-        {
-            player.Out.SendMessage($"Supply Camp: {Camp.CampName}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Realm: {GlobalConstants.RealmToName(Camp.Realm)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Guards: {Camp.Guards.Count}/3", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Supplies: {Camp.CurrentSupplies}/{Camp.SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-
-            player.Out.SendMessage("Guard Slots:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            for (int i = 0; i < Camp.GuardSlots.Length; i++)
-            {
-                if (Camp.GuardSlots[i] == 0)
-                {
-                    int cost = Camp.GetGuardSlotCost(i);
-                    player.Out.SendMessage($"  Slot {i + 1}: Empty (Cost: {cost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-                else
-                {
-                    player.Out.SendMessage($"  Slot {i + 1}: Guard Active", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                }
-            }
-
-            // Barricades disabled - hide from player UI
-            //player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            //player.Out.SendMessage("Barricade Slots:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            //for (int i = 0; i < Camp.BarricadeSlots.Length; i++)
-            //{
-            //    if (Camp.BarricadeSlots[i] == 0)
-            //    {
-            //        int cost = Camp.GetBarricadeSlotCost(i);
-            //        player.Out.SendMessage($"  Slot {i + 1}: Empty (Cost: {cost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            //    }
-            //    else if (Camp.BarricadeSlots[i] >= 2)
-            //    {
-            //        player.Out.SendMessage($"  Slot {i + 1}: Level {Camp.BarricadeSlots[i]} (Max Level)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            //    }
-            //    else
-            //    {
-            //        int upgradeCost = Camp.GetBarricadeUpgradeCost(Camp.BarricadeSlots[i]);
-            //        player.Out.SendMessage($"  Slot {i + 1}: Level {Camp.BarricadeSlots[i]} (Upgrade: {upgradeCost} supplies)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            //    }
-            //}
-
-            player.Out.SendMessage("", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage("Commands: /supply guard <1-3>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
     }
 }

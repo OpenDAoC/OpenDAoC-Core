@@ -159,18 +159,23 @@ namespace DOL.GS
 			return false;
 		}
 
-		private static bool HasSameRealmRamBuildSiteAtDoor(GameKeepDoor door, eRealm realm)
+		private static GameSiegeWeapon CreateSiegeWeapon(eObjectType siegeType)
 		{
-			if (door == null)
-				return false;
-
-			foreach (GameObject obj in door.GetItemsInRadius(600))
+			switch (siegeType)
 			{
-				if (obj is GameSiegeBuildSite { SiegeType: eObjectType.SiegeRam } existingBuild && existingBuild.Realm == realm)
-					return true;
+				case eObjectType.SiegeBalista:
+					return new GameSiegeBallista();
+				case eObjectType.SiegeCatapult:
+					return new GameSiegeCatapult();
+				case eObjectType.SiegeCauldron:
+					return new GameSiegeCauldron();
+				case eObjectType.SiegeRam:
+					return new GameSiegeRam();
+				case eObjectType.SiegeTrebuchet:
+					return new GameSiegeTrebuchet();
+				default:
+					return null;
 			}
-
-			return false;
 		}
 
 		public override bool Use(GamePlayer player)
@@ -220,21 +225,12 @@ namespace DOL.GS
 						&& door.IsAttackableDoor
 						&& door.Health > 0
 						&& GameServer.ServerRules.IsAllowedToAttack(player, door, true))
-					.Any(door => !HasSameRealmRamAtDoor(door, player.Realm) && !HasSameRealmRamBuildSiteAtDoor(door, player.Realm));
+					.Any(door => !HasSameRealmRamAtDoor(door, player.Realm));
 
-				if (!hasAvailableDoor)
+				if (!hasAvailableDoor && HasSameRealmRamAtDoor(ramDoor, player.Realm))
 				{
-					if (HasSameRealmRamAtDoor(ramDoor, player.Realm))
-					{
-						player.Out.SendMessage("There is already a ram at this door!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						return true;
-					}
-
-					if (HasSameRealmRamBuildSiteAtDoor(ramDoor, player.Realm))
-					{
-						player.Out.SendMessage("There is already a ram blueprint being built at this door!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-						return true;
-					}
+					player.Out.SendMessage("There is already a ram at this door!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+					return true;
 				}
 			}
 
@@ -271,26 +267,71 @@ namespace DOL.GS
 				}
 			}
 
-			var buildSite = new GameSiegeBuildSite
-			{
-				SiegeType = siegeType,
-				SiegeLevel = SiegeLevel,
-				SuppliesRequired = GameSiegeBuildSite.GetSupplyCost(siegeType, SiegeLevel),
-				ItemId = Template.Id_nb,
-				Placer = player,
-				CurrentRegion = player.CurrentRegion,
-				Heading = nearbyKeepDoor?.Heading ?? player.Heading,
-				X = placementPosition.X,
-				Y = placementPosition.Y,
-				Z = placementPosition.Z,
-				Realm = player.Realm,
-				Name = $"{Template.Name} Build Site"
-			};
+			GameSiegeWeapon siege = CreateSiegeWeapon(siegeType);
 
-			buildSite.AddToWorld();
+			if (siege == null)
+			{
+				player.Out.SendMessage("Invalid siege blueprint!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return true;
+			}
+
+			siege.X = placementPosition.X;
+			siege.Y = placementPosition.Y;
+			siege.Z = placementPosition.Z;
+			siege.Heading = nearbyKeepDoor?.Heading ?? player.Heading;
+			siege.CurrentRegion = player.CurrentRegion;
+			siege.Realm = player.Realm;
+			siege.Level = SiegeLevel;
+
+			switch (siegeType)
+			{
+				case eObjectType.SiegeRam:
+					switch (SiegeLevel)
+					{
+						case 0:
+							siege.Name = "mini siege ram";
+							siege.Model = 2605;
+							break;
+						case 1:
+							siege.Name = "light siege ram";
+							siege.Model = 2600;
+							break;
+						case 2:
+							siege.Name = "medium siege ram";
+							siege.Model = 2601;
+							break;
+						case 3:
+							siege.Name = "heavy siege ram";
+							siege.Model = 2602;
+							break;
+					}
+					break;
+
+				case eObjectType.SiegeBalista:
+					siege.Name = "field ballista";
+					siege.Model = 0x0A55;
+					break;
+
+				case eObjectType.SiegeCatapult:
+					siege.Name = "catapult";
+					siege.Model = 0xA26;
+					break;
+
+				case eObjectType.SiegeTrebuchet:
+					siege.Name = "trebuchet";
+					siege.Model = 0xA2E;
+					break;
+
+				case eObjectType.SiegeCauldron:
+					siege.Name = "cauldron of boiling oil";
+					siege.Model = 0xA2F;
+					break;
+			}
+
+			siege.AddToWorld();
 
 			player.Inventory.RemoveCountFromStack(this, 1);
-			player.Out.SendMessage($"You placed a {Template.Name} build site. Players can now contribute supplies to build it.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"You deployed a {siege.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 			return true;
 		}
