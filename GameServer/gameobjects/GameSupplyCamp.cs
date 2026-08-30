@@ -20,6 +20,14 @@ namespace DOL.GS
         /// <summary>Index used for the implicit guard spawned when a camp has no guard rows.</summary>
         public const byte FALLBACK_GUARD_INDEX = 1;
 
+        /// <summary>
+        /// How far from the camp a realm mate counts as having helped take it. Wider than
+        /// <see cref="CaptureRadius"/> so players fighting off the defenders still earn the capture.
+        /// </summary>
+        private const ushort CAPTURE_CREDIT_RADIUS = 2000;
+
+        internal const int SUPPLY_LINES_DURATION_MS = 20 * 60 * 1000;
+
         private DbSupplyCamp m_dbCamp;
 
         public int CampID { get; set; }
@@ -352,7 +360,41 @@ namespace DOL.GS
 
             SupplyCampService.Instance.OnCampCaptured(this, oldRealm, Realm, capturer);
 
+            ApplyCaptureBuffs(capturer);
+
             SaveToDatabase();
+        }
+
+        private void ApplyCaptureBuffs(GamePlayer capturer)
+        {
+            foreach (GamePlayer player in GetCaptureParticipants(capturer))
+            {
+                ECSGameEffectFactory.Create(
+                    new(player, SUPPLY_LINES_DURATION_MS, 1),
+                    static (in ECSGameEffectInitParams i) => new SupplyLinesECSEffect(i));
+            }
+        }
+
+        /// <summary>
+        /// Every player of the capturing realm holding the camp, plus the capturer even if they
+        /// are standing at the edge of the credit radius.
+        /// </summary>
+        private List<GamePlayer> GetCaptureParticipants(GamePlayer capturer)
+        {
+            List<GamePlayer> participants = new();
+
+            foreach (GamePlayer player in GetPlayersInRadius(CAPTURE_CREDIT_RADIUS))
+            {
+                if (player.Realm != Realm)
+                    continue;
+
+                participants.Add(player);
+            }
+
+            if (!participants.Contains(capturer))
+                participants.Add(capturer);
+
+            return participants;
         }
 
         /// <summary>
