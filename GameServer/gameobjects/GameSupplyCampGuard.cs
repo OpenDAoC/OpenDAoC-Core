@@ -5,6 +5,8 @@ namespace DOL.GS
 {
     public class GameSupplyCampGuard : GameNPC
     {
+        public const int AGGRO_RADIUS = 900;
+
         // Reference to parent camp
         public GameSupplyCamp Camp { get; set; }
 
@@ -14,7 +16,7 @@ namespace DOL.GS
         public GameSupplyCampGuard()
         {
             RespawnInterval = -1; // The camp owns the respawn timer
-            SetOwnBrain(new GuardBrain { Body = this });
+            SetOwnBrain(new CampDefenderBrain(AGGRO_RADIUS) { Body = this });
         }
 
         public override bool AddToWorld()

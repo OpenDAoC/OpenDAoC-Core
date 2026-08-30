@@ -13,8 +13,8 @@ namespace DOL.GS.Commands
 		"/camp list - List all camps in region",
 		"/camp info <campID> - Show detailed camp info",
 		"/camp setrealm <campID> <realm> - Change camp realm",
-		"/camp addguard <campID> <index> - Add guard template at your location",
-		"/camp reload <campID> - Reload guard templates from database",
+		"/camp addguard <campID> <slot> - Set a spawn position at your location (0 = siege merchant, 1 or higher = a guard)",
+		"/camp reload <campID> - Reload spawn positions from database and respawn all guards and the merchant",
 		"/camp reset <campID> - Respawn crate, guards and merchant, clear capture immunity")]
 	public class CampCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
@@ -196,7 +196,7 @@ namespace DOL.GS.Commands
 
 			foreach (var camp in camps)
 			{
-				player.Out.SendMessage($"  [{camp.CampID}] {camp.CampName} - {camp.Realm} - Guards:{camp.Guards.Count} - Immunity:{camp.GetCaptureImmunityRemaining()}s", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage($"  [{camp.CampID}] {camp.CampName} - {camp.Realm} - Guards:{camp.AliveGuardCount}/{camp.ExpectedGuardCount} - Immunity:{camp.GetCaptureImmunityRemaining()}s", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 		}
 
@@ -212,7 +212,7 @@ namespace DOL.GS.Commands
 			player.Out.SendMessage($"Location: {camp.X}, {camp.Y}, {camp.Z}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Region: {camp.CurrentRegionID}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Capture Radius: {camp.CaptureRadius}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage($"Guard Templates: {camp.GuardTemplates.Count} - Alive: {camp.Guards.Count}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Spawn Rows: {camp.GuardTemplates.Count} - Guards: {camp.AliveGuardCount}/{camp.ExpectedGuardCount} alive - Merchant: {(camp.IsMerchantAlive ? "alive" : "slain")}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Crate Health: {camp.Crate?.Health ?? 0}/{camp.Crate?.MaxHealth ?? 0}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Capture Immunity: {camp.GetCaptureImmunityRemaining()}s", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Last Captured: {camp.LastCaptureTime}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -249,7 +249,7 @@ namespace DOL.GS.Commands
 		{
 			if (args.Length < 4)
 			{
-				player.Out.SendMessage("Usage: /camp addguard <campID> <index>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Usage: /camp addguard <campID> <slot> (0 = siege merchant, 1 or higher = a guard)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
@@ -259,9 +259,15 @@ namespace DOL.GS.Commands
 
 			if (!byte.TryParse(args[3], out byte guardIndex))
 			{
-				player.Out.SendMessage("Invalid guard index.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Invalid slot. Use 0 for the siege merchant, or 1 or higher for a guard.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
+
+			var existing = GameServer.Database.SelectObjects<DbSupplyCampGuard>(
+				DB.Column("CampID").IsEqualTo(camp.CampID).And(DB.Column("GuardIndex").IsEqualTo(guardIndex)));
+
+			foreach (var row in existing)
+				GameServer.Database.DeleteObject(row);
 
 			var guardTemplate = new DbSupplyCampGuard
 			{
@@ -276,9 +282,18 @@ namespace DOL.GS.Commands
 			GameServer.Database.AddObject(guardTemplate);
 
 			camp.LoadGuardTemplates();
-			camp.SpawnGuard(guardIndex);
 
-			player.Out.SendMessage($"Added guard template {guardIndex} to {camp.CampName} at your location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			if (guardIndex == GameSupplyCamp.MERCHANT_INDEX)
+			{
+				camp.SpawnMerchant();
+				player.Out.SendMessage($"Set the siege merchant position for {camp.CampName} to your location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+			else
+			{
+				camp.DespawnAllGuards();
+				camp.SpawnAllGuards();
+				player.Out.SendMessage($"Set the position of guard {guardIndex} for {camp.CampName} to your location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
 		}
 
 		private void ReloadCamp(GamePlayer player, string[] args)
@@ -290,8 +305,9 @@ namespace DOL.GS.Commands
 			camp.LoadGuardTemplates();
 			camp.DespawnAllGuards();
 			camp.SpawnAllGuards();
+			camp.SpawnMerchant();
 
-			player.Out.SendMessage($"Reloaded templates for {camp.CampName}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Reloaded spawn positions for {camp.CampName}: {camp.Guards.Count} guard(s) and the siege merchant respawned.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
 		private void ResetCamp(GamePlayer player, string[] args)

@@ -1,3 +1,4 @@
+using System;
 using DOL.AI.Brain;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
@@ -5,11 +6,16 @@ using DOL.GS.ServerProperties;
 namespace DOL.GS
 {
     /// <summary>
-    /// Stationary, non-attacking objective at a supply camp. Destroying it flips the camp to the killer's realm.
+    /// Stationary, non-attacking objective at a supply camp. It can only be damaged once the camp's
+    /// guard and siege merchant are dead. Destroying it flips the camp to the killer's realm.
     /// </summary>
     public class GameSupplyCrate : GameNPC
     {
         public const ushort CRATE_MODEL = 3473;
+
+        private const ushort ENEMY_SCAN_RADIUS = 2500;
+
+        private int _enemyCount = 1;
 
         public GameSupplyCamp Camp { get; }
 
@@ -25,7 +31,7 @@ namespace DOL.GS
             Health = MaxHealth;
         }
 
-        public override int MaxHealth => Properties.CAMP_CRATE_HEALTH;
+        public override int MaxHealth => Properties.CAMP_CRATE_HEALTH * Math.Max(1, _enemyCount);
 
         public override RewardEligibility RewardStatus => RewardEligibility.DeniedInvalid;
 
@@ -34,7 +40,7 @@ namespace DOL.GS
             if (!base.AddToWorld())
                 return false;
 
-            Health = MaxHealth;
+            Restock();
             return true;
         }
 
@@ -59,6 +65,14 @@ namespace DOL.GS
                 return;
             }
 
+            if (Camp.AreDefendersAlive)
+            {
+                attacker?.Out.SendMessage("The camp's defenders must be slain before the supply crate can be damaged.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            RefreshEnemyCount();
+
             Health -= damageAmount + criticalAmount;
 
             if (!IsAlive)
@@ -75,14 +89,52 @@ namespace DOL.GS
         {
             GamePlayer capturer = ResolvePlayer(killer);
 
+            if (Camp != null && capturer != null && capturer.Realm != Camp.Realm)
+            {
+                Camp.OnCaptured(capturer);
+                Realm = Camp.Realm;
+                ClientService.UpdateNpcForPlayers(this);
+            }
+
+            Restock();
+        }
+
+        private void Restock()
+        {
+            _enemyCount = CountNearbyEnemies();
             Health = MaxHealth;
+        }
 
-            if (Camp == null || capturer == null || capturer.Realm == Camp.Realm)
-                return;
+        /// <summary>
+        /// Damage already dealt is absolute, so an arriving attacker adds his share of health to what is left,
+        /// and a leaving one only ever trims the crate back down to its new maximum.
+        /// </summary>
+        private void RefreshEnemyCount()
+        {
+            int previousMaxHealth = MaxHealth;
+            _enemyCount = CountNearbyEnemies();
+            int gained = MaxHealth - previousMaxHealth;
 
-            Camp.OnCaptured(capturer);
-            Realm = Camp.Realm;
-            ClientService.UpdateNpcForPlayers(this);
+            if (gained > 0)
+                Health += gained;
+            else if (Health > MaxHealth)
+                Health = MaxHealth;
+        }
+
+        private int CountNearbyEnemies()
+        {
+            if (Camp == null)
+                return 1;
+
+            int count = 0;
+
+            foreach (GamePlayer player in GetPlayersInRadius(ENEMY_SCAN_RADIUS))
+            {
+                if (player.IsAlive && player.Realm != Camp.Realm)
+                    count++;
+            }
+
+            return Math.Max(1, count);
         }
 
         private static GamePlayer ResolvePlayer(GameObject source)

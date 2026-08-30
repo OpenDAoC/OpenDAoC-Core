@@ -199,6 +199,14 @@ namespace DOL.GS
 			BroadcastToRegion(camp, $"A guard at {camp.CampName} has been slain!", eChatType.CT_System, camp.Realm);
 		}
 
+		// Event: Camp siege merchant killed
+		public void OnCampMerchantKilled(GameSupplyCamp camp, GameObject killer)
+		{
+			log.Info($"[{SupplyCampEvent.MerchantKilled}] Siege merchant killed at {camp.CampName} (ID: {camp.CampID}) by {killer?.Name ?? "Unknown"}");
+
+			BroadcastToRegion(camp, $"The siege merchant at {camp.CampName} has been slain!", eChatType.CT_System, camp.Realm);
+		}
+
 		// Broadcasts message to all players in camp's region
 		private void BroadcastToRegion(GameSupplyCamp camp, string message, eChatType chatType, eRealm? realmFilter = null)
 		{

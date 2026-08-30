@@ -1,24 +1,29 @@
-using DOL.GS.Keeps;
+using DOL.AI.Brain;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS
 {
     /// <summary>
-    /// Sells siege blueprints for gold to the realm that holds the supply camp.
-    /// Blueprints are built in memory by <see cref="GameSiegeBlueprint.Create"/>, so the purchase
-    /// runs through a whisper menu rather than a database merchant window.
+    /// Sells siege blueprints for gold to the realm that holds the supply camp, and defends the camp
+    /// alongside its guard. Blueprints are built in memory by <see cref="GameSiegeBlueprint.Create"/>,
+    /// so the purchase runs through a whisper menu rather than a database merchant window.
     /// </summary>
     public class GameCampSiegeMerchant : GameNPC
     {
+        public const int AGGRO_RADIUS = 400;
+
         public GameSupplyCamp Camp { get; }
 
         public GameCampSiegeMerchant(GameSupplyCamp camp)
         {
             Camp = camp;
             GuildName = "Siege Merchant";
-            Level = 50;
-            Flags = eFlags.PEACE;
+            Level = 51;
+            Size = 50;
+            MaxSpeedBase = 200;
+            RespawnInterval = -1; // The camp owns the respawn timer
+            SetOwnBrain(new CampDefenderBrain(AGGRO_RADIUS) { Body = this });
         }
 
         public void ConfigureForRealm(eRealm realm)
@@ -31,24 +36,46 @@ namespace DOL.GS
                 case eRealm.Midgard:
                     Name = $"{campName}'s Huskarl";
                     Model = (ushort)(Gender == eGender.Male ? 503 : 507);
-                    Inventory = ClothingMgr.Midgard_Merchant.CloneTemplate();
                     break;
 
                 case eRealm.Hibernia:
                     Name = $"{campName}'s Warden";
                     Model = (ushort)(Gender == eGender.Male ? 302 : 310);
-                    Inventory = ClothingMgr.Hibernia_Merchant.CloneTemplate();
                     break;
 
                 default:
                     Name = $"{campName}'s Quartermaster";
                     Model = (ushort)(Gender == eGender.Male ? 32 : 35);
-                    Inventory = ClothingMgr.Albion_Merchant.CloneTemplate();
                     break;
             }
 
-            if (Inventory is GameNpcInventoryTemplate template)
-                Inventory = new GameNPCInventory(template);
+            GameSupplyCamp.EquipDefender(this, realm);
+        }
+
+        public override bool AddToWorld()
+        {
+            bool success = base.AddToWorld();
+
+            if (success)
+            {
+                RespawnInterval = -1;
+            }
+
+            return success;
+        }
+
+        public override void Die(GameObject killer)
+        {
+            base.Die(killer);
+
+            RespawnInterval = -1;
+
+            Camp?.OnMerchantKilled(killer);
+
+            if (killer is GamePlayer player)
+            {
+                player.Out.SendMessage("You have slain a supply camp siege merchant!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            }
         }
 
         public override bool Interact(GamePlayer player)

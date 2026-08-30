@@ -9,6 +9,9 @@ namespace DOL.GS
 		Captured,
 
 		/// <summary>Guard killed at camp</summary>
-		GuardKilled
+		GuardKilled,
+
+		/// <summary>Siege merchant killed at camp</summary>
+		MerchantKilled
 	}
 }

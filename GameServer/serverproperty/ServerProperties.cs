@@ -2202,9 +2202,9 @@ namespace DOL.GS.ServerProperties
 
 		#region CAMP
 		/// <summary>
-		/// Max health of the supply crate that must be destroyed to capture a camp
+		/// Supply crate health per enemy player near the camp
 		/// </summary>
-		[ServerProperty("camp", "camp_crate_health", "Max health of the supply crate that must be destroyed to capture a camp", 40000)]
+		[ServerProperty("camp", "camp_crate_health", "Supply crate health granted per enemy player near the camp. The crate's max health is this value multiplied by the number of enemy players within 2500 units", 10000)]
 		public static int CAMP_CRATE_HEALTH;
 
 		/// <summary>

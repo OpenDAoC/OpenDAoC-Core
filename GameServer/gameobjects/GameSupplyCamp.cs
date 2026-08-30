@@ -1,21 +1,24 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
-using DOL.Logging;
 
 namespace DOL.GS
 {
     public class GameSupplyCamp : GameStaticItem
     {
-        private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-
         private const int CRATE_OFFSET = 150;
         private const int MERCHANT_OFFSET = 250;
+        private const int GUARD_OFFSET = 250;
+
+        /// <summary>DbSupplyCampGuard row that holds the siege merchant spawn position.</summary>
+        public const byte MERCHANT_INDEX = 0;
+
+        /// <summary>Index used for the implicit guard spawned when a camp has no guard rows.</summary>
+        public const byte FALLBACK_GUARD_INDEX = 1;
 
         private DbSupplyCamp m_dbCamp;
 
@@ -221,10 +224,22 @@ namespace DOL.GS
                 return;
 
             Merchant = new GameCampSiegeMerchant(this);
-            Merchant.X = X - MERCHANT_OFFSET;
-            Merchant.Y = Y;
-            Merchant.Z = Z;
-            Merchant.Heading = Heading;
+
+            if (GuardTemplates.TryGetValue(MERCHANT_INDEX, out DbSupplyCampGuard template))
+            {
+                Merchant.X = template.SpawnX;
+                Merchant.Y = template.SpawnY;
+                Merchant.Z = template.SpawnZ;
+                Merchant.Heading = template.SpawnHeading;
+            }
+            else
+            {
+                Merchant.X = X - MERCHANT_OFFSET;
+                Merchant.Y = Y;
+                Merchant.Z = Z;
+                Merchant.Heading = Heading;
+            }
+
             Merchant.CurrentRegionID = CurrentRegionID;
             Merchant.ConfigureForRealm(Realm);
             Merchant.AddToWorld();
@@ -248,16 +263,32 @@ namespace DOL.GS
             return true;
         }
 
+        public bool IsGuardAlive => Guards.Any(g => g.IsAlive);
+
+        public int AliveGuardCount => Guards.Count(g => g.IsAlive);
+
+        public int ExpectedGuardCount => Math.Max(1, GuardTemplates.Count(t => t.Key != MERCHANT_INDEX));
+
+        public bool IsMerchantAlive => Merchant != null && Merchant.IsAlive;
+
+        /// <summary>
+        /// The supply crate cannot be damaged while any defender still stands.
+        /// </summary>
+        public bool AreDefendersAlive => IsGuardAlive || IsMerchantAlive;
+
         public void ShowCampStatus(GamePlayer player)
         {
             player.Out.SendMessage($"=== {CampName} ===", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             player.Out.SendMessage($"Controlled by: {GlobalConstants.RealmToName(Realm)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendMessage($"Guards: {Guards.Count(g => g.IsAlive)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Guards: {AliveGuardCount}/{ExpectedGuardCount} alive", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"Siege merchant: {(IsMerchantAlive ? "alive" : "slain")}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             int immunity = GetCaptureImmunityRemaining();
 
             if (immunity > 0)
                 player.Out.SendMessage($"The supply crate is fortified for another {FormatDuration(immunity)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            else if (AreDefendersAlive)
+                player.Out.SendMessage("The supply crate cannot be damaged until the camp's guards and the siege merchant are slain.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             else if (IsEnemyOf(player))
                 player.Out.SendMessage("Destroy the supply crate to capture this camp.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
@@ -363,25 +394,22 @@ namespace DOL.GS
 
         public void SpawnAllGuards()
         {
-            if (Realm == eRealm.None)
-                return;
+            var guardIndexes = GuardTemplates.Keys.Where(i => i != MERCHANT_INDEX).OrderBy(i => i).ToList();
 
-            foreach (byte guardIndex in GuardTemplates.Keys.ToList())
+            if (guardIndexes.Count == 0)
             {
-                SpawnGuard(guardIndex);
+                SpawnGuard(FALLBACK_GUARD_INDEX);
+                return;
             }
+
+            foreach (byte guardIndex in guardIndexes)
+                SpawnGuard(guardIndex);
         }
 
         public void SpawnGuard(byte guardIndex)
         {
-            if (Realm == eRealm.None)
+            if (Realm == eRealm.None || guardIndex == MERCHANT_INDEX)
                 return;
-
-            if (!GuardTemplates.TryGetValue(guardIndex, out DbSupplyCampGuard template))
-            {
-                log.Error($"No guard template found for camp {CampName} guard index {guardIndex}");
-                return;
-            }
 
             if (Guards.Any(g => g.GuardIndex == guardIndex))
                 return;
@@ -391,18 +419,30 @@ namespace DOL.GS
             guard.GuardIndex = guardIndex;
             guard.Name = $"{CampName} Guard";
             guard.GuildName = $"{GlobalConstants.RealmToName(Realm)} Guard";
-            guard.X = template.SpawnX;
-            guard.Y = template.SpawnY;
-            guard.Z = template.SpawnZ;
-            guard.Heading = template.SpawnHeading;
+
+            if (GuardTemplates.TryGetValue(guardIndex, out DbSupplyCampGuard template))
+            {
+                guard.X = template.SpawnX;
+                guard.Y = template.SpawnY;
+                guard.Z = template.SpawnZ;
+                guard.Heading = template.SpawnHeading;
+            }
+            else
+            {
+                guard.X = X;
+                guard.Y = Y + GUARD_OFFSET;
+                guard.Z = Z;
+                guard.Heading = Heading;
+            }
+
             guard.CurrentRegionID = CurrentRegionID;
             guard.Realm = Realm;
-            guard.Level = 50;
+            guard.Level = 51;
             guard.Size = 50;
             guard.RespawnInterval = -1;
             guard.MaxSpeedBase = 200;
             guard.Model = GetGuardModel(Realm);
-            EquipGuard(guard, Realm);
+            EquipDefender(guard, Realm);
 
             guard.AddToWorld();
             Guards.Add(guard);
@@ -424,7 +464,26 @@ namespace DOL.GS
 
             SupplyCampService.Instance.OnCampGuardKilled(this, guard, killer);
 
-            new GuardRespawnTimer(this, guard.GuardIndex).Start(Math.Max(1, Properties.CAMP_GUARD_RESPAWN_TIME) * 1000);
+            byte guardIndex = guard.GuardIndex;
+            StartDefenderRespawnTimer(camp => camp.SpawnGuard(guardIndex));
+        }
+
+        public void OnMerchantKilled(GameObject killer)
+        {
+            SupplyCampService.Instance.OnCampMerchantKilled(this, killer);
+
+            StartDefenderRespawnTimer(camp => camp.RespawnMerchantIfDead());
+        }
+
+        public void RespawnMerchantIfDead()
+        {
+            if (Merchant == null || !Merchant.IsAlive)
+                SpawnMerchant();
+        }
+
+        private void StartDefenderRespawnTimer(Action<GameSupplyCamp> respawn)
+        {
+            new DefenderRespawnTimer(this, respawn).Start(Math.Max(1, Properties.CAMP_GUARD_RESPAWN_TIME) * 1000);
         }
 
         private static ushort GetGuardModel(eRealm realm)
@@ -438,37 +497,37 @@ namespace DOL.GS
             };
         }
 
-        private static void EquipGuard(GameSupplyCampGuard guard, eRealm realm)
+        public static void EquipDefender(GameNPC defender, eRealm realm)
         {
             switch (realm)
             {
                 case eRealm.Albion:
-                    guard.Inventory = ClothingMgr.Albion_Fighter.CloneTemplate();
+                    defender.Inventory = ClothingMgr.Albion_Fighter.CloneTemplate();
                     break;
                 case eRealm.Midgard:
-                    guard.Inventory = ClothingMgr.Midgard_Fighter.CloneTemplate();
+                    defender.Inventory = ClothingMgr.Midgard_Fighter.CloneTemplate();
                     break;
                 case eRealm.Hibernia:
-                    guard.Inventory = ClothingMgr.Hibernia_Fighter.CloneTemplate();
+                    defender.Inventory = ClothingMgr.Hibernia_Fighter.CloneTemplate();
                     break;
             }
         }
 
-        private class GuardRespawnTimer : ECSGameTimerWrapperBase
+        private class DefenderRespawnTimer : ECSGameTimerWrapperBase
         {
             private readonly GameSupplyCamp _camp;
-            private readonly byte _guardIndex;
+            private readonly Action<GameSupplyCamp> _respawn;
 
-            public GuardRespawnTimer(GameSupplyCamp camp, byte guardIndex) : base(camp)
+            public DefenderRespawnTimer(GameSupplyCamp camp, Action<GameSupplyCamp> respawn) : base(camp)
             {
                 _camp = camp;
-                _guardIndex = guardIndex;
+                _respawn = respawn;
             }
 
             protected override int OnTick(ECSGameTimer timer)
             {
                 if (_camp.ObjectState == GameObject.eObjectState.Active)
-                    _camp.SpawnGuard(_guardIndex);
+                    _respawn(_camp);
 
                 return 0;
             }
