@@ -145,36 +145,39 @@ public sealed class DarknessFallsMerchantDropTests
         Assert.Contains("no seal tier", error);
     }
 
-    [Fact]
-    public void EnhancementRoute_RejectsMaterialsForRecoveredItem()
-    {
-        DbInventoryItem item = DormantDrop(20, 37);
-
-        Assert.False(EnhanceGetPlayers.TryResolveEnhancementRoute(
-            item, "materials", out _, out string error));
-        Assert.Contains("only be enhanced", error);
-    }
-
-    [Fact]
-    public void EnhancementRoute_RejectsSealsForOrdinaryItem()
-    {
-        DbInventoryItem item = new();
-
-        Assert.False(EnhanceGetPlayers.TryResolveEnhancementRoute(
-            item, "seals", out _, out string error));
-        Assert.Contains("Only Recovered", error);
-    }
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void EnhancementRoute_IsDerivedFromItemWhenModeIsOmitted(bool recovered)
+    public void EnhancementRoute_IsAlwaysDerivedFromItem(bool recovered)
     {
         DbInventoryItem item = recovered ? DormantDrop(20, 37) : new DbInventoryItem();
 
-        Assert.True(EnhanceGetPlayers.TryResolveEnhancementRoute(
-            item, null, out bool useSeals, out _));
-        Assert.Equal(recovered, useSeals);
+        Assert.Equal(recovered, EnhanceGetPlayers.UsesDarknessFallsSeals(item));
+    }
+
+    [Fact]
+    public void SealRewards_RejectOrdinaryEnhancedItem()
+    {
+        DbInventoryItem item = new()
+        {
+            ItemData = new DbItemData
+            {
+                BaseEnhancementType = (int)eCraftingSkill.Fletching,
+                QualityAssessmentCompleted = false
+            }
+        };
+
+        Assert.False(DarknessFallsSealEnhancementService.CanApplySealRewards(item));
+    }
+
+    [Fact]
+    public void SealRewards_AcceptRecoveredEnhancedItemDuringQualityAssessment()
+    {
+        DbInventoryItem item = DormantDrop(20, 37);
+        item.ItemData.BaseEnhancementType = (int)eCraftingSkill.Fletching;
+        item.ItemData.QualityAssessmentCompleted = false;
+
+        Assert.True(DarknessFallsSealEnhancementService.CanApplySealRewards(item));
     }
 
     [Theory]

@@ -74,7 +74,9 @@ namespace DOL.GS
 
         public static bool CanApplySealRewards(DbInventoryItem item)
         {
-            if (item?.ItemData == null || !QualityAssessmentService.HasAnyEnhancement(item.ItemData))
+            if (!DarknessFallsMerchantDropService.IsRecoveredDrop(item)
+                || item?.ItemData == null
+                || !QualityAssessmentService.HasAnyEnhancement(item.ItemData))
                 return false;
 
             if (GetRewardMultiplier(item) > 1)

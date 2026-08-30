@@ -25,37 +25,9 @@ namespace DOL.GS
             return skill == eCraftingSkill.Alchemy || skill == eCraftingSkill.SpellCrafting;
         }
 
-        public static bool ShouldUseDarknessFallsSeals(string enhancementMode)
+        public static bool UsesDarknessFallsSeals(DbInventoryItem item)
         {
-            return !string.Equals(enhancementMode, "materials", System.StringComparison.OrdinalIgnoreCase);
-        }
-
-        public static bool TryResolveEnhancementRoute(DbInventoryItem item, string requestedMode, out bool useDarknessFallsSeals, out string error)
-        {
-            useDarknessFallsSeals = DarknessFallsMerchantDropService.IsRecoveredDrop(item);
-            error = null;
-
-            if (string.IsNullOrWhiteSpace(requestedMode))
-                return true;
-
-            bool requestedSeals;
-            if (string.Equals(requestedMode, "seals", System.StringComparison.OrdinalIgnoreCase))
-                requestedSeals = true;
-            else if (string.Equals(requestedMode, "materials", System.StringComparison.OrdinalIgnoreCase))
-                requestedSeals = false;
-            else
-            {
-                error = "Unknown enhancement route.";
-                return false;
-            }
-
-            if (requestedSeals == useDarknessFallsSeals)
-                return true;
-
-            error = useDarknessFallsSeals
-                ? "Recovered Darkness Falls items can only be enhanced with their matching seals."
-                : "Only Recovered Darkness Falls items can be enhanced with seals.";
-            return false;
+            return DarknessFallsMerchantDropService.IsRecoveredDrop(item);
         }
 
         private static IEnumerable<DbInventoryItem> GetEnhanceableInventoryItems(GamePlayer player)
@@ -101,8 +73,6 @@ namespace DOL.GS
             {
                 selectedSkill = (eCraftingSkill)requestedSkillValue;
             }
-            bool useDarknessFallsSeals = ShouldUseDarknessFallsSeals(c.Request.Query["enhancementMode"]);
-
             TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
             // Built on the game loop because it walks live world structures: the nearby-player scan
@@ -110,30 +80,30 @@ namespace DOL.GS
             // read live inventory/crafting state. Doing this off-thread races those mutations.
             GameLoopService.Instance.Post(static state =>
             {
-                var (player, selectedSkill, useDarknessFallsSeals, completionSource) = state;
+                var (player, selectedSkill, completionSource) = state;
 
                 try
                 {
-                    completionSource.SetResult(BuildResponse(player, selectedSkill, useDarknessFallsSeals));
+                    completionSource.SetResult(BuildResponse(player, selectedSkill));
                 }
                 catch (System.Exception e)
                 {
                     completionSource.SetException(e);
                 }
-            }, (player, selectedSkill, useDarknessFallsSeals, completionSource));
+            }, (player, selectedSkill, completionSource));
 
             await c.Response.WriteAsJsonAsync(await completionSource.Task);
             taskCompletionSource.SetResult();
         }
 
-        private static object BuildResponse(BTPlayer player, eCraftingSkill selectedSkill, bool useDarknessFallsSeals)
+        private static object BuildResponse(BTPlayer player, eCraftingSkill selectedSkill)
         {
             EnhancePlayer enhancer = new EnhancePlayer()
             {
                 Name = player.Name,
                 Id = player.ObjectId,
                 Items = GetEnhanceableInventoryItems(player)
-                    .Select(item => new EnhanceItem(item, player, player, selectedSkill, useDarknessFallsSeals))
+                    .Select(item => new EnhanceItem(item, player, player, selectedSkill))
                     .ToList()
             };
 
@@ -166,7 +136,7 @@ namespace DOL.GS
                     Name = nearBtPlayer.Name,
                     Id = nearBtPlayer.ObjectId,
                     Items = GetEnhanceableInventoryItems(nearBtPlayer)
-                        .Select(item => new EnhanceItem(item, player, nearBtPlayer, selectedSkill, useDarknessFallsSeals))
+                        .Select(item => new EnhanceItem(item, player, nearBtPlayer, selectedSkill))
                         .ToList()
                 });
             }
@@ -183,7 +153,6 @@ namespace DOL.GS
                     itemName = request.ItemName,
                     itemSlot = request.ItemSlot,
                     craftSkillValue = request.CraftSkill,
-                    enhancementMode = request.UseDarknessFallsSeals ? "seals" : "materials",
                     secondsRemaining = request.SecondsRemaining
                 })
                 .ToList();
@@ -318,7 +287,7 @@ namespace DOL.GS
             get;
             set;
         }
-        public EnhanceItem(DbInventoryItem item, BTPlayer player, BTPlayer targetPlayer, eCraftingSkill selectedSkill, bool useDarknessFallsSeals = true):
+        public EnhanceItem(DbInventoryItem item, BTPlayer player, BTPlayer targetPlayer, eCraftingSkill selectedSkill):
             base(item)
         {
             var itemData = item.ItemData;
@@ -338,10 +307,10 @@ namespace DOL.GS
                 spellcraftEnhancement = BuildEnhancementData(item, itemData, eCraftingSkill.SpellCrafting, itemData.SpellcraftEnhancedBy);
             }
 
+            bool useDarknessFallsSeals = EnhanceGetPlayers.UsesDarknessFallsSeals(item);
             bool hasAnyEnhancement = QualityAssessmentService.HasAnyEnhancement(itemData);
-            bool shouldBuildMaterialPreviews = !useDarknessFallsSeals || !hasAnyEnhancement;
 
-            if (shouldBuildMaterialPreviews)
+            if (!useDarknessFallsSeals || !hasAnyEnhancement)
             {
                 if (ShouldBuildBaseMaterialPreview(item))
                 {
@@ -416,7 +385,6 @@ namespace DOL.GS
         public string itemName { get; set; }
         public int itemSlot { get; set; }
         public eCraftingSkill craftSkillValue { get; set; }
-        public string enhancementMode { get; set; }
         public int secondsRemaining { get; set; }
     }
 
