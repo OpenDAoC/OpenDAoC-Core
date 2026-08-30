@@ -18,6 +18,8 @@ namespace DOL.GS
     {
         public static bool IS_BETA = true;
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Dictionary<string, DbItemTemplate> _questItemTemplates = new Dictionary<string, DbItemTemplate>();
+        private static readonly object _questItemTemplateLock = new object();
         /// <summary>
         /// Will get the string value for a given enums value, this will
         /// only work if you assign the StringValue attribute to
@@ -169,18 +171,33 @@ namespace DOL.GS
         {
             // Generate a unique ID for the item based on name (lowercase, spaces replaced with underscores)
             string itemId = "quest_" + name.ToLower().Replace(" ", "_");
-            
+
+            lock (_questItemTemplateLock)
+            {
+                if (_questItemTemplates.TryGetValue(itemId, out DbItemTemplate cached))
+                    return cached;
+
+                DbItemTemplate ensured = CreateQuestItem(model, name, itemId);
+
+                if (ensured != null)
+                    _questItemTemplates[itemId] = ensured;
+
+                return ensured;
+            }
+        }
+
+        private static DbItemTemplate CreateQuestItem(int model, string name, string itemId)
+        {
             // Check if item already exists in database
-            DbItemTemplate existingItem = GameServer.Database.FindObjectByKey<DbItemTemplate>(itemId);
+            DbItemTemplate existingItem = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsEqualTo(itemId)).FirstOrDefault();
             if (existingItem != null)
             {
                 return existingItem;
             }
-            
+
             // Create a new item template
             DbItemTemplate item = new DbItemTemplate();
-            item.AllowUpdate = true;
-            
+
             // Set basic properties
             item.Id_nb = itemId;
             item.Name = name;
@@ -207,8 +224,14 @@ namespace DOL.GS
             item.IsTradable = true;
             
             // Save to database
-            GameServer.Database.AddObject(item);
-            
+            if (!GameServer.Database.AddObject(item) || !item.IsPersisted)
+            {
+                log.Error($"Could not create the quest item template. (TemplateId: {itemId})");
+                return null;
+            }
+
+            GameServer.Database.UpdateInCache<DbItemTemplate>(itemId);
+
             return item;
         }
 

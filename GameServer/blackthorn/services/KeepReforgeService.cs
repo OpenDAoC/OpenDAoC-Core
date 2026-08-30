@@ -87,6 +87,8 @@ namespace DOL.GS
     public static class KeepReforgeService
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Dictionary<string, DbItemTemplate> _frontierResourceTemplates = new Dictionary<string, DbItemTemplate>();
+        private static readonly object _frontierResourceTemplateLock = new object();
 
         public const int MaxLines = 10;
         public const int NearbyKeepRadius = 4500;
@@ -189,8 +191,25 @@ namespace DOL.GS
         public static DbItemTemplate EnsureFrontierResourceTemplate(eRealm realm)
         {
             FrontierResourceInfo info = GetFrontierResourceInfo(realm);
-            DbItemTemplate existing = StartDbCache.GetItemTemplate(info.templateId)
-                ?? GameServer.Database.FindObjectByKey<DbItemTemplate>(info.templateId);
+
+            lock (_frontierResourceTemplateLock)
+            {
+                if (_frontierResourceTemplates.TryGetValue(info.templateId, out DbItemTemplate cached))
+                    return cached;
+
+                DbItemTemplate ensured = EnsureFrontierResourceTemplate(info);
+
+                if (ensured != null)
+                    _frontierResourceTemplates[info.templateId] = ensured;
+
+                return ensured;
+            }
+        }
+
+        private static DbItemTemplate EnsureFrontierResourceTemplate(FrontierResourceInfo info)
+        {
+            List<DbItemTemplate> matches = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsEqualTo(info.templateId));
+            DbItemTemplate existing = matches.Count > 0 ? matches[0] : null;
             if (existing != null)
             {
                 bool changed = false;
@@ -200,28 +219,40 @@ namespace DOL.GS
                     if (EqualityComparer<T>.Default.Equals(current, expected))
                         return;
 
-                    existing.AllowUpdate = true;
                     apply(expected);
                     changed = true;
                 }
 
-                UpdateIfNeeded(existing.Model, info.itemModel, value => existing.Model = value);
-                UpdateIfNeeded(existing.MaxCount, FrontierResourceCarryCap, value => existing.MaxCount = value);
-                UpdateIfNeeded(existing.PackSize, 1, value => existing.PackSize = value);
-                UpdateIfNeeded(existing.Object_Type, (int)eObjectType.GenericItem, value => existing.Object_Type = value);
-                UpdateIfNeeded(existing.Item_Type, (int)eInventorySlot.FirstBackpack, value => existing.Item_Type = value);
-                UpdateIfNeeded(existing.Realm, (int)info.realm, value => existing.Realm = value);
-                UpdateIfNeeded(existing.Description ?? string.Empty, FrontierResourceDescription, value => existing.Description = value);
+                existing.AllowUpdate = true;
+                try
+                {
+                    UpdateIfNeeded(existing.Model, info.itemModel, value => existing.Model = value);
+                    UpdateIfNeeded(existing.MaxCount, FrontierResourceCarryCap, value => existing.MaxCount = value);
+                    UpdateIfNeeded(existing.PackSize, 1, value => existing.PackSize = value);
+                    UpdateIfNeeded(existing.Object_Type, (int)eObjectType.GenericItem, value => existing.Object_Type = value);
+                    UpdateIfNeeded(existing.Item_Type, (int)eInventorySlot.FirstBackpack, value => existing.Item_Type = value);
+                    UpdateIfNeeded(existing.Realm, (int)info.realm, value => existing.Realm = value);
+                    UpdateIfNeeded(existing.Description ?? string.Empty, FrontierResourceDescription, value => existing.Description = value);
+
+                    if (changed && !GameServer.Database.SaveObject(existing))
+                    {
+                        log.Error($"Could not update the frontier resource template. (TemplateId: {info.templateId})");
+                        return null;
+                    }
+                }
+                finally
+                {
+                    existing.AllowUpdate = false;
+                }
 
                 if (changed)
-                    GameServer.Database.SaveObject(existing);
+                    GameServer.Database.UpdateInCache<DbItemTemplate>(info.templateId);
 
                 return existing;
             }
 
             DbItemTemplate item = new()
             {
-                AllowUpdate = true,
                 Id_nb = info.templateId,
                 Name = info.name,
                 Level = 1,
@@ -240,7 +271,13 @@ namespace DOL.GS
                 Description = FrontierResourceDescription,
             };
 
-            GameServer.Database.AddObject(item);
+            if (!GameServer.Database.AddObject(item) || !item.IsPersisted)
+            {
+                log.Error($"Could not create the frontier resource template. (TemplateId: {info.templateId})");
+                return null;
+            }
+
+            GameServer.Database.UpdateInCache<DbItemTemplate>(info.templateId);
             return item;
         }
 
@@ -1538,6 +1575,12 @@ namespace DOL.GS
 
             count = Math.Clamp(count, 1, 200);
             DbItemTemplate template = EnsureFrontierResourceTemplate(resourceRealm);
+            if (template == null)
+            {
+                error = "Could not create the resource item template.";
+                return false;
+            }
+
             GameInventoryItem item = GameInventoryItem.Create(template);
             item.Count = count;
             item.Creator = GatherResourceCreator;
