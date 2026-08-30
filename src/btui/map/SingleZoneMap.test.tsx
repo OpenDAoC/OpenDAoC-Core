@@ -86,7 +86,7 @@ const renderMap = (
 };
 
 describe("SingleZoneMap connected zone labels", () => {
-  it("rotates west-edge zone labels counter-clockwise", () => {
+  it("lays west-edge zone labels out vertically, reading bottom-to-top", () => {
     renderMap(vi.fn(), {
       north: [],
       south: [],
@@ -99,11 +99,12 @@ describe("SingleZoneMap connected zone labels", () => {
     });
     expect(label).toHaveClass("whitespace-nowrap");
     expect(label).toHaveStyle({
-      transform: "translateX(calc(-50% + 8px)) rotate(-90deg)",
+      writingMode: "vertical-rl",
+      transform: "rotate(180deg)",
     });
   });
 
-  it("rotates east-edge zone labels clockwise", () => {
+  it("lays east-edge zone labels out vertically, reading top-to-bottom", () => {
     renderMap(vi.fn(), {
       north: [],
       south: [],
@@ -115,9 +116,7 @@ describe("SingleZoneMap connected zone labels", () => {
       name: "Camelot Hills",
     });
     expect(label).toHaveClass("whitespace-nowrap");
-    expect(label).toHaveStyle({
-      transform: "translateX(calc(50% - 8px)) rotate(90deg)",
-    });
+    expect(label).toHaveStyle({ writingMode: "vertical-rl" });
   });
 });
 

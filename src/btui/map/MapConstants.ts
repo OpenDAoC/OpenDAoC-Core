@@ -55,6 +55,37 @@ export const OVERVIEW_ZONES: MapZone[] = (() => {
 
 export type ZoneAdjacencyDirection = "north" | "south" | "west" | "east";
 
+const ZONE_ADJACENCY_DIRECTIONS: ZoneAdjacencyDirection[] = [
+  "north",
+  "south",
+  "west",
+  "east",
+];
+
+const OPPOSITE_ZONE_ADJACENCY_DIRECTION: Record<
+  ZoneAdjacencyDirection,
+  ZoneAdjacencyDirection
+> = {
+  north: "south",
+  south: "north",
+  west: "east",
+  east: "west",
+};
+
+// Zone extents are not in the data, so every zone is treated as one full tile.
+// A zone whose real bounds are smaller than its tile then picks up neighbors it
+// does not actually border - Sheeroe Hills sits half a tile off both Shannon
+// Estuary and Lough Gur and touches neither in game. A zone listed here states
+// its real neighbors outright and the derived adjacency is corrected to match
+// from both sides.
+const EXPLICIT_ZONE_NEIGHBOR_IDS: Record<
+  number,
+  Partial<Record<ZoneAdjacencyDirection, number[]>>
+> = {
+  // Sheeroe Hills - only borders Bog of Cullen, to the south.
+  216: { north: [], south: [205], west: [], east: [] },
+};
+
 export const ADJACENT_ZONE_IDS_BY_ZONE_ID: Record<
   ZoneAdjacencyDirection,
   Map<number, number[]>
@@ -114,6 +145,43 @@ export const ADJACENT_ZONE_IDS_BY_ZONE_ID: Record<
       )
       .map((b) => b.ZoneID);
     if (westIds.length > 0) west.set(a.ZoneID, westIds);
+  }
+
+  const byDirection: Record<ZoneAdjacencyDirection, Map<number, number[]>> = {
+    north,
+    south,
+    west,
+    east,
+  };
+
+  for (const [zoneIdKey, declared] of Object.entries(
+    EXPLICIT_ZONE_NEIGHBOR_IDS,
+  )) {
+    const zoneId = Number(zoneIdKey);
+
+    for (const direction of ZONE_ADJACENCY_DIRECTIONS) {
+      const allowedIds = declared[direction];
+      if (!allowedIds) continue;
+
+      const forward = byDirection[direction];
+      if (allowedIds.length > 0) forward.set(zoneId, [...allowedIds]);
+      else forward.delete(zoneId);
+
+      // The neighbor's own list comes from the same geometry, so it has to lose
+      // this zone as well or the connection simply returns from the other side.
+      const reverse = byDirection[OPPOSITE_ZONE_ADJACENCY_DIRECTION[direction]];
+      for (const [otherZoneId, ids] of Array.from(reverse)) {
+        if (allowedIds.includes(otherZoneId) || !ids.includes(zoneId)) continue;
+        const pruned = ids.filter((id) => id !== zoneId);
+        if (pruned.length > 0) reverse.set(otherZoneId, pruned);
+        else reverse.delete(otherZoneId);
+      }
+
+      for (const otherZoneId of allowedIds) {
+        const ids = reverse.get(otherZoneId) ?? [];
+        if (!ids.includes(zoneId)) reverse.set(otherZoneId, [...ids, zoneId]);
+      }
+    }
   }
 
   return { north, south, west, east };
