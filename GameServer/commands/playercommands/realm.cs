@@ -93,7 +93,7 @@ namespace DOL.GS.Commands
 
                 if (keep is GameKeep)
                 {
-                    thidKeeps += KeepStringBuilder(keep);
+                    thidKeeps += KeepStringBuilder(keep, client);
                 }
             }
             foreach (AbstractGameKeep keep in albKeepList)
@@ -104,7 +104,7 @@ namespace DOL.GS.Commands
 
                 if (keep is GameKeep)
                 {
-                    albKeeps += KeepStringBuilder(keep);
+                    albKeeps += KeepStringBuilder(keep, client);
                 }
             }
 
@@ -115,7 +115,7 @@ namespace DOL.GS.Commands
                     continue;
                 if (keep is GameKeep)
                 {
-                    midKeeps += KeepStringBuilder(keep);
+                    midKeeps += KeepStringBuilder(keep, client);
                 }
             }
 
@@ -127,7 +127,7 @@ namespace DOL.GS.Commands
 
                 if (keep is GameKeep)
                 {
-                    hibKeeps += KeepStringBuilder(keep);
+                    hibKeeps += KeepStringBuilder(keep, client);
                 }
             }
 
@@ -246,13 +246,18 @@ namespace DOL.GS.Commands
             client.Out.SendCustomTextWindow(LanguageMgr.GetTranslation(client.Account.Language, "Scripts.Players.Realm.Title"), realmInfo);
         }
 
-        private string KeepStringBuilder(AbstractGameKeep keep)
+        private string KeepStringBuilder(AbstractGameKeep keep, GameClient client)
         {
             string buffer = string.Empty;
             buffer += keep.Name + ": " + GlobalConstants.RealmToName(keep.Realm);
             if (keep.Guild != null)
             {
                 buffer += " (" + keep.Guild.Name + ")";
+            }
+
+            if (ExposedKeepService.Instance.IsExposed(keep, client.Player.Realm))
+            {
+                buffer += " [Exposed]";
             }
 
             // Check for active siege

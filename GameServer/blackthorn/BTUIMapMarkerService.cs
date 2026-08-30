@@ -238,6 +238,7 @@ namespace DOL.GS
                 capturedTime = keep.CapturedTime,
                 isPortalKeep = keep.IsPortalKeep,
                 isRelic = keep.IsRelic,
+                isExposed = ExposedKeepService.Instance.IsExposed(keep, player.Realm),
                 relics = BuildKeepRelicMetadata(keep)
             });
         }
@@ -1013,6 +1014,7 @@ namespace DOL.GS
         public DateTime capturedTime { get; set; }
         public bool isPortalKeep { get; set; }
         public bool isRelic { get; set; }
+        public bool isExposed { get; set; }
         public List<KeepRelicMapMarkerMetadata> relics { get; set; }
     }
 

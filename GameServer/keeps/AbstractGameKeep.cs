@@ -1284,6 +1284,7 @@ namespace DOL.GS.Keeps
 				BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
 
 			RelicGateMgr.CheckKeep(this);
+			ExposedKeepService.Instance.Recompute();
 
 			#region Broken Item Schedule
 			var rewardComponents = GameServer.Instance.KeepActivitiesService.KillJobs(Name);

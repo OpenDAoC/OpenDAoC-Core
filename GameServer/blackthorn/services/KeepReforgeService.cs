@@ -115,6 +115,7 @@ namespace DOL.GS
         private const string KeepReforgeBreadcrumb = "Keep Reforged";
         private const string KeepReforgeCreatorPrefix = "Reforged at ";
         private const string KeepReforgeDescriptionPrefix = "Reforged in ";
+        private const string NotExposedError = "This keep is not Exposed. You can only retrieve items here.";
 
         public static bool IsEnabled => Properties.ENABLE_KEEP_REFORGE;
 
@@ -854,6 +855,12 @@ namespace DOL.GS
                 return null;
             }
 
+            if (!ExposedKeepService.Instance.IsExposed(keep, player.Realm))
+            {
+                error = NotExposedError;
+                return null;
+            }
+
             DbInventoryItem item = FindBackpackItem(player, itemObjectId);
             if (item == null)
             {
@@ -993,7 +1000,7 @@ namespace DOL.GS
             }
 
             DbKeepReforgeOrder order = GetOrder(orderId);
-            if (!CanUseOrderAtCurrentKeep(player, order, out error))
+            if (!CanUseOrderAtCurrentKeep(player, order, true, out error))
                 return false;
 
             if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials
@@ -1140,7 +1147,7 @@ namespace DOL.GS
             }
 
             DbKeepReforgeOrder order = GetOrder(orderId);
-            if (!CanUseOrderAtCurrentKeep(player, order, out error))
+            if (!CanUseOrderAtCurrentKeep(player, order, true, out error))
                 return false;
 
             if (order.Status != (int)KeepReforgeOrderStatus.ReadyForCrafter)
@@ -1208,7 +1215,7 @@ namespace DOL.GS
                 return false;
             }
 
-            if (!CanUseOrderAtCurrentKeep(player, order, out error))
+            if (!CanUseOrderAtCurrentKeep(player, order, false, out error))
                 return false;
 
             DbInventoryItem item = GetStoredItem(order);
@@ -2897,7 +2904,7 @@ namespace DOL.GS
             return 0;
         }
 
-        private static bool CanUseOrderAtCurrentKeep(BTPlayer player, DbKeepReforgeOrder order, out string error)
+        private static bool CanUseOrderAtCurrentKeep(BTPlayer player, DbKeepReforgeOrder order, bool requireExposed, out string error)
         {
             error = null;
             if (order == null)
@@ -2910,6 +2917,12 @@ namespace DOL.GS
             if (keep == null || keep.KeepID != order.KeepId)
             {
                 error = $"You must be at {order.KeepName} to work on this reforge";
+                return false;
+            }
+
+            if (requireExposed && !ExposedKeepService.Instance.IsExposed(keep, player.Realm))
+            {
+                error = NotExposedError;
                 return false;
             }
 
