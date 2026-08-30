@@ -55,6 +55,10 @@ namespace DOL.GS.Keeps
 		protected long m_lastAttackedByEnemyTick = 0;
 		private readonly KeepCombatDamageWindow _combatDamageWindow = new();
 		private ECSGameTimer _mapMarkerCombatClearTimer;
+		private int _combatGuardKills = 0;
+
+		private const int SIEGE_GUARD_KILL_THRESHOLD = 5;
+		private const int SIEGE_STRUCTURE_HEALTH_PERCENT = 90;
 
 		public long LastAttackedByEnemyTick
 		{
@@ -66,6 +70,7 @@ namespace DOL.GS.Keeps
 				// if we aren't currently in combat then treat this attack as the beginning of combat
 				if (!wasInCombat)
 				{
+					_combatGuardKills = 0;
 					bool underAttack = false;
 					foreach (GameKeepDoor door in this.Doors.Values)
 					{
@@ -174,6 +179,43 @@ namespace DOL.GS.Keeps
 				if (m_lastAttackedByEnemyTick == 0)
 					return false;
 				return CurrentRegion.Time - m_lastAttackedByEnemyTick < (ServerProperties.Properties.KEEP_COMBAT_TIMEOUT_MINUTES * 60 * 1000);
+			}
+		}
+
+		public void OnGuardKilled()
+		{
+			_combatGuardKills++;
+		}
+
+		public bool IsUnderSiege
+		{
+			get
+			{
+				if (!InCombat)
+					return false;
+
+				if (_combatGuardKills < SIEGE_GUARD_KILL_THRESHOLD)
+					return false;
+
+				foreach (GameKeepComponent component in this.KeepComponents)
+				{
+					if (component.MaxHealth <= 0)
+						continue;
+
+					if (component.Health * 100 < component.MaxHealth * SIEGE_STRUCTURE_HEALTH_PERCENT)
+						return true;
+				}
+
+				foreach (GameKeepDoor door in this.Doors.Values)
+				{
+					if (door.MaxHealth <= 0)
+						continue;
+
+					if (door.Health * 100 < door.MaxHealth * SIEGE_STRUCTURE_HEALTH_PERCENT)
+						return true;
+				}
+
+				return false;
 			}
 		}
 
@@ -1182,6 +1224,7 @@ namespace DOL.GS.Keeps
 
 			m_lastAttackedByEnemyTick = 0;
 			_combatDamageWindow.Clear();
+			_combatGuardKills = 0;
 			StartCombatTick = 0;
 			StopMapMarkerCombatClearUpdate();
 

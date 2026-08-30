@@ -620,7 +620,11 @@ namespace DOL.GS.Keeps
         public override void Die(GameObject killer)
         {
             if (killer != this)
+            {
                 GuardSpam(this);
+                Component?.Keep?.OnGuardKilled();
+            }
+
             base.Die(killer);
             if (RespawnInterval == -1)
                 Delete();

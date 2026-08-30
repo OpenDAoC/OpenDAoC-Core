@@ -13,15 +13,10 @@ namespace DOL.GS
 
         private static readonly eRealm[] REALMS = { eRealm.Albion, eRealm.Midgard, eRealm.Hibernia };
 
-        // Band 1 (closest to the enemy portal keeps) through band 5 (deepest). All realms' keeps share each band.
-        private static readonly int[][] BANDS =
-        {
-            new int[] { 50, 75, 100 },
-            new int[] { 52, 76, 101 },
-            new int[] { 53, 54, 77, 78, 104, 109 },
-            new int[] { 51, 79, 110 },
-            new int[] { 55, 56, 80, 81, 112, 113 }
-        };
+        // Ordered by priority, highest first.
+        private static readonly int[] ALBION_PRIORITY = { 50, 52, 53, 54, 51 };
+        private static readonly int[] MIDGARD_PRIORITY = { 75, 76, 78, 77, 79 };
+        private static readonly int[] HIBERNIA_PRIORITY = { 100, 101, 109, 104, 110 };
 
         public static ExposedKeepService Instance { get; }
 
@@ -91,7 +86,7 @@ namespace DOL.GS
             lock (_lock)
             {
                 previousKeepId = _exposedKeepIds[realm];
-                newKeepId = SelectExposedKeepId(realm, GetFrontierRegion(realm), previousKeepId);
+                newKeepId = SelectExposedKeepId(realm, GetFrontierRegion(realm));
 
                 if (previousKeepId == newKeepId)
                     return;
@@ -112,39 +107,47 @@ namespace DOL.GS
                 BTUIMapMarkerService.SendKeepMapMarkerUpdate(newKeep);
         }
 
-        private static int SelectExposedKeepId(eRealm realm, ushort frontierRegion, int currentKeepId)
+        private static int SelectExposedKeepId(eRealm realm, ushort frontierRegion)
         {
-            foreach (int[] band in BANDS)
-            {
-                List<int> validKeepIds = GetValidKeepIds(band, realm, frontierRegion);
-
-                if (validKeepIds.Count == 0)
-                    continue;
-
-                if (validKeepIds.Contains(currentKeepId))
-                    return currentKeepId;
-
-                return validKeepIds[Util.Random(validKeepIds.Count - 1)];
-            }
-
-            return 0;
-        }
-
-        private static List<int> GetValidKeepIds(int[] band, eRealm realm, ushort frontierRegion)
-        {
-            List<int> keepIds = new();
-
-            foreach (int keepId in band)
+            foreach (int keepId in GetPriorityKeepIds(realm))
             {
                 AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(keepId);
 
                 if (keep == null || keep.Region != frontierRegion || keep.Realm != realm)
                     continue;
 
-                keepIds.Add(keepId);
+                return keepId;
             }
 
-            return keepIds;
+            return 0;
+        }
+
+        public AbstractGameKeep GetPortableHomeKeep(eRealm realm)
+        {
+            ushort frontierRegion = GetFrontierRegion(realm);
+
+            foreach (int keepId in GetPriorityKeepIds(realm))
+            {
+                AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(keepId);
+
+                if (keep == null || keep.Region != frontierRegion || keep.Realm != realm || keep.IsUnderSiege)
+                    continue;
+
+                return keep;
+            }
+
+            return null;
+        }
+
+        private static int[] GetPriorityKeepIds(eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Albion => ALBION_PRIORITY,
+                eRealm.Midgard => MIDGARD_PRIORITY,
+                eRealm.Hibernia => HIBERNIA_PRIORITY,
+                _ => System.Array.Empty<int>()
+            };
         }
 
         private static ushort GetFrontierRegion(eRealm realm)
