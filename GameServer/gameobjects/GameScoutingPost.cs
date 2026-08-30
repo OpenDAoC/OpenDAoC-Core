@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Blackthorn.GS;
@@ -27,6 +28,11 @@ namespace DOL.GS
 		internal const int SCOUT_REPORT_COOLDOWN_MS = 60 * 1000;
 		internal const string SCOUT_REPORT_COOLDOWN = "ScoutReportCooldown";
 		internal const int STEALTH_PREVENTION_DURATION_MS = 10 * 1000;
+		internal const int CAPTURE_BUFF_DURATION_MS = 10 * 60 * 1000;
+
+		private const int CAPTURE_SPEED_SPELL_ID = 900200;
+
+		private static Spell _captureSpeedSpell;
 
 		public int PostID { get; set; }
 		public string PostName { get; set; }
@@ -248,6 +254,53 @@ namespace DOL.GS
 				static (in ECSGameEffectInitParams i) => new StealthPreventionECSEffect(i));
 		}
 
+		/// <summary>
+		/// The hastener speed buff, rebuilt in memory so the capture reward can run at its own
+		/// value and duration while still going through the real SpeedOfTheRealm mechanism.
+		/// </summary>
+		private static Spell CaptureSpeedSpell
+		{
+			get
+			{
+				if (_captureSpeedSpell == null)
+				{
+					Spell hastenerSpell = SkillBase.GetSpellByID(GameHastener.SPEEDOFTHEREALMID);
+
+					if (hastenerSpell == null)
+						return null;
+
+					DbSpell dbSpell = new();
+					dbSpell.AllowAdd = false;
+					dbSpell.CastTime = 0;
+					dbSpell.Uninterruptible = true;
+					dbSpell.ClientEffect = hastenerSpell.ClientEffect;
+					dbSpell.Icon = hastenerSpell.Icon;
+					dbSpell.Description = "Increases the target's movement speed.";
+					dbSpell.Name = "Speed of the Realm";
+					dbSpell.Range = 0;
+					dbSpell.Value = 175;
+					dbSpell.Duration = CAPTURE_BUFF_DURATION_MS / 1000;
+					dbSpell.SpellID = CAPTURE_SPEED_SPELL_ID;
+					dbSpell.Target = eSpellTarget.SELF.ToString();
+					dbSpell.Type = eSpellType.SpeedOfTheRealm.ToString();
+					_captureSpeedSpell = new Spell(dbSpell, 50);
+				}
+
+				return _captureSpeedSpell;
+			}
+		}
+
+		private static void ApplyCaptureSpeed(GamePlayer player)
+		{
+			Spell speedSpell = CaptureSpeedSpell;
+			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells);
+
+			if (speedSpell == null || spellLine == null)
+				return;
+
+			ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine)?.StartSpell(player);
+		}
+
 		public bool IsEnemyOf(GamePlayer player)
 		{
 			return player.Realm != Realm;
@@ -338,6 +391,8 @@ namespace DOL.GS
 
 			NotifyCaptureQuestGoals(capturer, oldRealm);
 
+			ApplyCaptureBuffs(capturer);
+
 			ScoutingPostService.Instance.DisplayScoutReport(capturer);
 			capturer.TempProperties.SetProperty(SCOUT_REPORT_COOLDOWN, DateTime.Now);
 			ApplyStealthPrevention(capturer);
@@ -355,20 +410,46 @@ namespace DOL.GS
 		private void NotifyCaptureQuestGoals(GamePlayer capturer, eRealm previousRealm)
 		{
 			ScoutCampCapturedEventArgs captureArgs = new(this, previousRealm, Realm);
-			bool capturerCredited = false;
+
+			foreach (GamePlayer player in GetCaptureParticipants(capturer))
+			{
+				if (player is BTPlayer participant)
+					participant.OnDoAction(EPlayerAction.CaptureScoutCamp, captureArgs);
+			}
+		}
+
+		private void ApplyCaptureBuffs(GamePlayer capturer)
+		{
+			foreach (GamePlayer player in GetCaptureParticipants(capturer))
+			{
+				ApplyCaptureSpeed(player);
+
+				ECSGameEffectFactory.Create(
+					new(player, CAPTURE_BUFF_DURATION_MS, 1),
+					static (in ECSGameEffectInitParams i) => new StealthLoreECSEffect(i));
+			}
+		}
+
+		/// <summary>
+		/// Every player of the capturing realm holding the post, plus the capturer even if they
+		/// are standing at the edge of the credit radius.
+		/// </summary>
+		private List<GamePlayer> GetCaptureParticipants(GamePlayer capturer)
+		{
+			List<GamePlayer> participants = new();
 
 			foreach (GamePlayer player in GetPlayersInRadius(CAPTURE_CREDIT_RADIUS))
 			{
-				if (player is not BTPlayer nearbyPlayer || nearbyPlayer.Realm != Realm)
+				if (player.Realm != Realm)
 					continue;
 
-				nearbyPlayer.OnDoAction(EPlayerAction.CaptureScoutCamp, captureArgs);
-				capturerCredited |= nearbyPlayer == capturer;
+				participants.Add(player);
 			}
 
-			// The capturer always earns the capture, even standing at the edge of the credit radius.
-			if (!capturerCredited && capturer is BTPlayer capturingPlayer)
-				capturingPlayer.OnDoAction(EPlayerAction.CaptureScoutCamp, captureArgs);
+			if (!participants.Contains(capturer))
+				participants.Add(capturer);
+
+			return participants;
 		}
 
 		public void CancelCapture(string reason)
