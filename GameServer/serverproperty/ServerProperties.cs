@@ -2220,6 +2220,12 @@ namespace DOL.GS.ServerProperties
 		public static int CAMP_GUARD_RESPAWN_TIME;
 
 		/// <summary>
+		/// Radius around a supply camp or scouting post used for siege pool kill credit, defender tick rewards, and capture participation credit
+		/// </summary>
+		[ServerProperty("camp", "camp_siege_radius", "Radius around a supply camp or scouting post used for siege pool kill credit, defender tick rewards, and capture participation credit", 2500)]
+		public static int CAMP_SIEGE_RADIUS;
+
+		/// <summary>
 		/// Mini ram blueprint price at the camp siege merchant, in copper
 		/// </summary>
 		[ServerProperty("camp", "camp_siege_price_ram_mini", "Mini ram blueprint price at the camp siege merchant, in copper", 250000)]

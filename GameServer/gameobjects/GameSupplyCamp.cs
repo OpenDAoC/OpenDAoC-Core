@@ -20,12 +20,6 @@ namespace DOL.GS
         /// <summary>Index used for the implicit guard spawned when a camp has no guard rows.</summary>
         public const byte FALLBACK_GUARD_INDEX = 1;
 
-        /// <summary>
-        /// How far from the camp a realm mate counts as having helped take it. Wider than
-        /// <see cref="CaptureRadius"/> so players fighting off the defenders still earn the capture.
-        /// </summary>
-        private const ushort CAPTURE_CREDIT_RADIUS = 2000;
-
         internal const int SUPPLY_LINES_DURATION_MS = 20 * 60 * 1000;
 
         private DbSupplyCamp m_dbCamp;
@@ -360,14 +354,18 @@ namespace DOL.GS
 
             SupplyCampService.Instance.OnCampCaptured(this, oldRealm, Realm, capturer);
 
-            ApplyCaptureBuffs(capturer);
+            List<GamePlayer> participants = GetCaptureParticipants(capturer);
+
+            ApplyCaptureBuffs(participants);
+
+            KeepSiegeService.OnLinkedCampCaptured(LinkedKeepID, capturer, participants);
 
             SaveToDatabase();
         }
 
-        private void ApplyCaptureBuffs(GamePlayer capturer)
+        private void ApplyCaptureBuffs(List<GamePlayer> participants)
         {
-            foreach (GamePlayer player in GetCaptureParticipants(capturer))
+            foreach (GamePlayer player in participants)
             {
                 ECSGameEffectFactory.Create(
                     new(player, SUPPLY_LINES_DURATION_MS, 1),
@@ -383,7 +381,7 @@ namespace DOL.GS
         {
             List<GamePlayer> participants = new();
 
-            foreach (GamePlayer player in GetPlayersInRadius(CAPTURE_CREDIT_RADIUS))
+            foreach (GamePlayer player in GetPlayersInRadius((ushort)Properties.CAMP_SIEGE_RADIUS))
             {
                 if (player.Realm != Realm)
                     continue;

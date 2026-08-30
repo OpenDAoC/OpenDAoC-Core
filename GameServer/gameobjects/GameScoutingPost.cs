@@ -18,12 +18,6 @@ namespace DOL.GS
 
 		private const int REFRESH_RADIUS = 1000;
 
-		/// <summary>
-		/// How far from the post a realm mate counts as having helped take it. Wider than
-		/// <see cref="CaptureRadius"/> so players fighting off the defenders still earn the capture.
-		/// </summary>
-		private const ushort CAPTURE_CREDIT_RADIUS = 2000;
-
 		private const int MIN_REFRESH_INTERVAL = 5 * 60 * 1000;
 		internal const int SCOUT_REPORT_COOLDOWN_MS = 60 * 1000;
 		internal const string SCOUT_REPORT_COOLDOWN = "ScoutReportCooldown";
@@ -393,6 +387,8 @@ namespace DOL.GS
 
 			ApplyCaptureBuffs(capturer);
 
+			KeepSiegeService.OnLinkedCampCaptured(LinkedKeepID, capturer, GetCaptureParticipants(capturer));
+
 			ScoutingPostService.Instance.DisplayScoutReport(capturer);
 			capturer.TempProperties.SetProperty(SCOUT_REPORT_COOLDOWN, DateTime.Now);
 			ApplyStealthPrevention(capturer);
@@ -438,7 +434,7 @@ namespace DOL.GS
 		{
 			List<GamePlayer> participants = new();
 
-			foreach (GamePlayer player in GetPlayersInRadius(CAPTURE_CREDIT_RADIUS))
+			foreach (GamePlayer player in GetPlayersInRadius((ushort)Properties.CAMP_SIEGE_RADIUS))
 			{
 				if (player.Realm != Realm)
 					continue;
