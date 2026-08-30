@@ -1,4 +1,5 @@
 import type { ChildProcess } from "node:child_process";
+import { watch } from "node:fs";
 import path from "node:path";
 import {
   cefWindowCommandForRoute,
@@ -36,6 +37,8 @@ import {
   applyPanelSnapshot,
   deletePanelSnapshot,
   listPanelSnapshots,
+  listIniSections,
+  listCharactersInIniDirectory,
   getNewCharacterPanelDefaultStatus,
   renamePanelSnapshot,
   resolvePanelSnapshotDirectory,
@@ -128,6 +131,51 @@ export interface CefHandlerOptions {
  * Shell-neutral handler surface. Electron owns IPC registration, sender
  * validation and process lifetime; this object owns launcher behavior only.
  */
+const DEFERRED_SECTIONS = new Set(["Panels", "Chat", "NameOptions"]);
+const _deferredWatchers = new Map<string, () => void>();
+
+function scheduleDeferredApply(job: {
+  characterName: string;
+  snapshotName: string;
+  sections: string[];
+  iniDirectory: string;
+  snapshotDirectory: string;
+  logger?: { info: (message: string, details?: unknown) => void; error: (message: string, details?: unknown) => void };
+}): void {
+  _deferredWatchers.get(job.characterName)?.();
+  const iniPath = path.join(job.iniDirectory, `${job.characterName}-5.ini`);
+  let cancelled = false;
+  let debounce: ReturnType<typeof setTimeout> | null = null;
+  const watcher = watch(iniPath, { persistent: false }, () => {
+    if (cancelled) return;
+    if (debounce) clearTimeout(debounce);
+    debounce = setTimeout(() => {
+      if (cancelled) return;
+      void applyPanelSnapshot({
+        iniDirectory: job.iniDirectory,
+        snapshotDirectory: job.snapshotDirectory,
+        characterName: job.characterName,
+        snapshotName: job.snapshotName,
+        sections: job.sections,
+      })
+        .then(() =>
+          job.logger?.info("[INI panels] deferred apply done", { characterName: job.characterName }),
+        )
+        .catch((err: unknown) =>
+          job.logger?.error("[INI panels] deferred apply failed", {
+            characterName: job.characterName,
+            err: String(err),
+          }),
+        );
+    }, 800);
+  });
+  _deferredWatchers.set(job.characterName, () => {
+    cancelled = true;
+    if (debounce) clearTimeout(debounce);
+    watcher.close();
+  });
+}
+
 export function createLauncherServiceHandlers(
   context: LauncherServiceContext,
   options: {
@@ -401,7 +449,37 @@ export function createLauncherServiceHandlers(
         snapshotDirectory: resolvePanelSnapshotDirectory(context.config.file),
         snapshotName,
       }),
-    snapshotCharacterPanels: async (characterName: string) => {
+    listCharacterIniSections: async (characterName: string) => {
+      const config = await context.config.load();
+      const iniDirectory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      if (options.cefLifecycle) {
+        try {
+          await options.cefLifecycle.requestProfileIni("save", characterName);
+        } catch {
+          // game not running or flush failed — read from disk as-is
+        }
+      }
+      return listIniSections(
+        path.join(iniDirectory, `${characterName}-5.ini`),
+      );
+    },
+    listCharactersInIniDirectory: async () => {
+      const config = await context.config.load();
+      const iniDirectory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      return listCharactersInIniDirectory(iniDirectory);
+    },
+    snapshotCharacterPanels: async (
+      characterName: string,
+      sections?: string[],
+    ) => {
       const pid = await activeDaocProcessId();
       if (!options.cefLifecycle)
         throw new Error("CEF game bridge is not configured.");
@@ -420,14 +498,29 @@ export function createLauncherServiceHandlers(
         iniDirectory,
       });
       await options.cefLifecycle.requestProfileIni("save", characterName);
+      let width: number | undefined;
+      let height: number | undefined;
+      try {
+        const viewport = await options.cefLifecycle.getGameViewport();
+        width = viewport.width;
+        height = viewport.height;
+      } catch {
+        // viewport not critical — omit silently
+      }
       options.logger?.info("[INI panels] writing panel snapshot", {
         characterName,
         snapshotDirectory,
+        sections,
+        width,
+        height,
       });
       const entry = await snapshotCharacterPanels({
         iniDirectory,
         snapshotDirectory,
         characterName,
+        sections,
+        width,
+        height,
       });
       options.logger?.info("[INI panels] panel snapshot written", entry);
       return entry;
@@ -473,7 +566,11 @@ export function createLauncherServiceHandlers(
         ...viewport,
       });
     },
-    applyPanelSnapshot: async (characterName: string, snapshotName: string) => {
+    applyPanelSnapshot: async (
+      characterName: string,
+      snapshotName: string,
+      sections?: string[],
+    ) => {
       const pid = await activeDaocProcessId();
       if (!options.cefLifecycle)
         throw new Error("CEF game bridge is not configured.");
@@ -497,16 +594,23 @@ export function createLauncherServiceHandlers(
         characterName,
       });
       await options.cefLifecycle.requestProfileIni("save", characterName);
-      options.logger?.info("[INI panels] replacing target [Panels] section", {
+      options.logger?.info("[INI panels] replacing target INI sections", {
         characterName,
         snapshotName,
+        sections,
       });
+      const deferred = sections?.filter((s) => DEFERRED_SECTIONS.has(s)) ?? [];
+      await options.cefLifecycle.requestProfileIni("reload", characterName);
       await applyPanelSnapshot({
         iniDirectory,
         snapshotDirectory,
         characterName,
         snapshotName,
+        sections,
       });
+      if (deferred.length > 0) {
+        scheduleDeferredApply({ characterName, snapshotName, sections: deferred, iniDirectory, snapshotDirectory, logger: options.logger });
+      }
       options.logger?.info("[INI panels] requesting live profile reload", {
         characterName,
       });
@@ -515,6 +619,65 @@ export function createLauncherServiceHandlers(
         characterName,
         snapshotName,
       });
+      return { deferred };
+    },
+    applyPanelSnapshotToAllCharacters: async (
+      snapshotName: string,
+      sections?: string[],
+    ) => {
+      await activeDaocProcessId();
+      if (!options.cefLifecycle)
+        throw new Error("CEF game bridge is not configured.");
+      const config = await context.config.load();
+      const iniDirectory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      const snapshotDirectory = resolvePanelSnapshotDirectory(
+        context.config.file,
+      );
+      const characters = await listCharactersInIniDirectory(iniDirectory);
+      options.logger?.info("[INI panels] applying snapshot to all characters", {
+        snapshotName,
+        sections,
+        characters,
+      });
+      const activeWindows = context.state.activeWindows ?? [];
+      const deferredFor: string[] = [];
+      for (const characterName of characters) {
+        const isActive = activeWindows.includes(characterName);
+        const deferredSections = isActive
+          ? (sections?.filter((s) => DEFERRED_SECTIONS.has(s)) ?? [])
+          : [];
+        await options.cefLifecycle.requestProfileIni("save", characterName);
+        if (isActive) {
+          await options.cefLifecycle.requestProfileIni("reload", characterName);
+        }
+        await applyPanelSnapshot({
+          iniDirectory,
+          snapshotDirectory,
+          characterName,
+          snapshotName,
+          sections,
+        });
+        if (deferredSections.length > 0) {
+          scheduleDeferredApply({
+            characterName,
+            snapshotName,
+            sections: deferredSections,
+            iniDirectory,
+            snapshotDirectory,
+            logger: options.logger,
+          });
+          deferredFor.push(characterName);
+        }
+      }
+      options.logger?.info(
+        "[INI panels] apply-to-all completed",
+        { snapshotName, characters },
+      );
+      return { deferredFor };
     },
     watchChatLogForItem: (file: string, signal?: AbortSignal) =>
       context.chatLog.watch(file, { signal }),

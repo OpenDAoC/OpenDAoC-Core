@@ -56,6 +56,10 @@ export interface CefSessionPaths {
   bridgeRoot: string;
   bridgeRegistry: string;
   ephemeral: boolean;
+  /** Linux: TMPDIR-based log path to avoid buffer overflow in btui_cef_host with long wine prefix paths */
+  cefLogPath?: string;
+  /** Linux: TMPDIR-based cache path to avoid buffer overflow in btui_cef_host with long wine prefix paths */
+  cefCachePath?: string;
 }
 
 export interface CefRuntimeManifest {
@@ -185,12 +189,18 @@ export function createCefSessionPaths(options: {
   );
   const nativeRoot = path.join(prefix, "drive_c", relative);
   const bridgeRoot = `C:\\${relative.split(path.sep).join("\\")}`;
+  const tmpdir = environment.TMPDIR || "/tmp";
+  const shortId = options.sessionId.slice(0, 8);
+  const cefLogPath = path.join(tmpdir, `btui-cef-${shortId}.log`);
+  const cefCachePath = path.join(tmpdir, `btui-cef-${shortId}-cache`);
   return {
     nativeRoot,
     nativeRegistry: path.join(nativeRoot, "btui-mvp.registry"),
     bridgeRoot,
     bridgeRegistry: `${bridgeRoot}\\btui-mvp.registry`,
     ephemeral: true,
+    cefLogPath,
+    cefCachePath,
   };
 }
 
@@ -322,8 +332,8 @@ export function buildCefHostCommand(options: {
     args: [
       ...(options.disableGpu ? ["--disable-gpu"] : []),
       `--registry=${registry}`,
-      `--cache-path=${path.join(session.nativeRoot, "cef-cache")}`,
-      `--log-path=${path.join(session.nativeRoot, "btui-cef-native.log")}`,
+      `--cache-path=${session.cefCachePath ?? path.join(session.nativeRoot, "cef-cache")}`,
+      `--log-path=${session.cefLogPath ?? path.join(session.nativeRoot, "btui-cef-native.log")}`,
       `--bridge-surface-root=${session.bridgeRoot}`,
       ...windowsToPreload.map(
         (window) =>
