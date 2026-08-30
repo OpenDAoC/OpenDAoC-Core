@@ -1,4 +1,5 @@
 using DOL.Database;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Commands
@@ -15,7 +16,9 @@ namespace DOL.GS.Commands
 		"/camp setrealm <campID> <realm> - Change camp realm",
 		"/camp addguard <campID> <slot> - Set a spawn position at your location (0 = siege merchant, 1 or higher = a guard)",
 		"/camp reload <campID> - Reload spawn positions from database and respawn all guards and the merchant",
-		"/camp reset <campID> - Respawn crate, guards and merchant, clear capture immunity")]
+		"/camp reset <campID> - Respawn crate, guards and merchant, clear capture immunity",
+		"/camp link <campID> <keepID> - Link a camp to a keep",
+		"/camp unlink <campID> - Remove a camp's keep link")]
 	public class CampCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		public void OnCommand(GameClient client, string[] args)
@@ -64,6 +67,14 @@ namespace DOL.GS.Commands
 
 				case "reset":
 					ResetCamp(player, args);
+					break;
+
+				case "link":
+					LinkCamp(player, args);
+					break;
+
+				case "unlink":
+					UnlinkCamp(player, args);
 					break;
 
 				default:
@@ -196,7 +207,8 @@ namespace DOL.GS.Commands
 
 			foreach (var camp in camps)
 			{
-				player.Out.SendMessage($"  [{camp.CampID}] {camp.CampName} - {camp.Realm} - Guards:{camp.AliveGuardCount}/{camp.ExpectedGuardCount} - Immunity:{camp.GetCaptureImmunityRemaining()}s", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				string link = camp.LinkedKeepID > 0 ? $" -> Keep {camp.LinkedKeepID}" : string.Empty;
+				player.Out.SendMessage($"  [{camp.CampID}] {camp.CampName} - {camp.Realm} - Guards:{camp.AliveGuardCount}/{camp.ExpectedGuardCount} - Immunity:{camp.GetCaptureImmunityRemaining()}s{link}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 		}
 
@@ -212,6 +224,7 @@ namespace DOL.GS.Commands
 			player.Out.SendMessage($"Location: {camp.X}, {camp.Y}, {camp.Z}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Region: {camp.CurrentRegionID}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Capture Radius: {camp.CaptureRadius}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Linked Keep: {GetLinkedKeepDescription(camp.LinkedKeepID)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Spawn Rows: {camp.GuardTemplates.Count} - Guards: {camp.AliveGuardCount}/{camp.ExpectedGuardCount} alive - Merchant: {(camp.IsMerchantAlive ? "alive" : "slain")}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Crate Health: {camp.Crate?.Health ?? 0}/{camp.Crate?.MaxHealth ?? 0}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Capture Immunity: {camp.GetCaptureImmunityRemaining()}s", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -319,6 +332,59 @@ namespace DOL.GS.Commands
 			camp.Reset();
 
 			player.Out.SendMessage($"Reset {camp.CampName}: crate, guards and merchant respawned, capture immunity cleared.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void LinkCamp(GamePlayer player, string[] args)
+		{
+			if (args.Length < 4)
+			{
+				player.Out.SendMessage("Usage: /camp link <campID> <keepID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			GameSupplyCamp camp = GetCamp(player, args, 2);
+			if (camp == null)
+				return;
+
+			if (!int.TryParse(args[3], out int keepID))
+			{
+				player.Out.SendMessage("Invalid keep ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(keepID);
+
+			if (keep == null)
+			{
+				player.Out.SendMessage($"Keep {keepID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			camp.LinkedKeepID = keepID;
+			camp.SaveToDatabase();
+
+			player.Out.SendMessage($"Linked {camp.CampName} to {keep.Name} (ID: {keep.KeepID}).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void UnlinkCamp(GamePlayer player, string[] args)
+		{
+			GameSupplyCamp camp = GetCamp(player, args, 2);
+			if (camp == null)
+				return;
+
+			camp.LinkedKeepID = 0;
+			camp.SaveToDatabase();
+
+			player.Out.SendMessage($"Removed the keep link from {camp.CampName}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private static string GetLinkedKeepDescription(int keepID)
+		{
+			if (keepID == 0)
+				return "none";
+
+			AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(keepID);
+			return keep != null ? $"{keep.Name} (ID: {keep.KeepID})" : $"unknown keep (ID: {keepID})";
 		}
 	}
 }

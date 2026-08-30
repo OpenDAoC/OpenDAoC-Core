@@ -21,6 +21,7 @@ namespace DOL.Database
 		private int m_captureRadius;
 		private DateTime m_lastCaptureTime;
 		private ushort m_model;
+		private int m_linkedKeepID;
 
 		public DbSupplyCamp()
 		{
@@ -147,6 +148,16 @@ namespace DOL.Database
 		{
 			get { return m_model; }
 			set { Dirty = true; m_model = value; }
+		}
+
+		/// <summary>
+		/// KeepID this camp is linked to, or 0 when unlinked
+		/// </summary>
+		[DataElement(AllowDbNull = true, Index = true)]
+		public int LinkedKeepID
+		{
+			get { return m_linkedKeepID; }
+			set { Dirty = true; m_linkedKeepID = value; }
 		}
 	}
 }

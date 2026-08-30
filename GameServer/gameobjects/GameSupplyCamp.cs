@@ -36,6 +36,7 @@ namespace DOL.GS
 
         public int CaptureRadius { get; set; }
         public DateTime LastCaptureTime { get; set; }
+        public int LinkedKeepID { get; set; }
 
         public GameSupplyCamp()
         {
@@ -76,6 +77,7 @@ namespace DOL.GS
             OriginalRealm = (eRealm)dbCamp.OriginalRealm;
             CaptureRadius = dbCamp.CaptureRadius;
             LastCaptureTime = dbCamp.LastCaptureTime;
+            LinkedKeepID = dbCamp.LinkedKeepID;
         }
 
         public void SaveToDatabase()
@@ -98,6 +100,7 @@ namespace DOL.GS
             m_dbCamp.OriginalRealm = (byte)OriginalRealm;
             m_dbCamp.CaptureRadius = CaptureRadius;
             m_dbCamp.LastCaptureTime = LastCaptureTime;
+            m_dbCamp.LinkedKeepID = LinkedKeepID;
 
             GameServer.Database.SaveObject(m_dbCamp);
         }

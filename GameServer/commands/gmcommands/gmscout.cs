@@ -1,4 +1,5 @@
 using DOL.Database;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 
 namespace DOL.GS.Commands
@@ -13,7 +14,9 @@ namespace DOL.GS.Commands
 		"/gmscout setrealm <postID> <realm> - Change post realm",
 		"/gmscout reset <postID> - Reset post to original realm",
 		"/gmscout info <postID> - Show detailed post info",
-		"/gmscout move <postID> - Move post to your location")]
+		"/gmscout move <postID> - Move post to your location",
+		"/gmscout link <postID> <keepID> - Link a post to a keep",
+		"/gmscout unlink <postID> - Remove a post's keep link")]
 	public class GMScoutCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		public void OnCommand(GameClient client, string[] args)
@@ -56,6 +59,14 @@ namespace DOL.GS.Commands
 
 				case "move":
 					MovePost(player, args);
+					break;
+
+				case "link":
+					LinkPost(player, args);
+					break;
+
+				case "unlink":
+					UnlinkPost(player, args);
 					break;
 
 				default:
@@ -130,7 +141,8 @@ namespace DOL.GS.Commands
 			foreach (var post in posts)
 			{
 				double distance = player.GetDistanceTo(post);
-				player.Out.SendMessage($"  [{post.PostID}] {post.PostName} - {GlobalConstants.RealmToName(post.Realm)} - {distance:F0} units away", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				string link = post.LinkedKeepID > 0 ? $" -> Keep {post.LinkedKeepID}" : string.Empty;
+				player.Out.SendMessage($"  [{post.PostID}] {post.PostName} - {GlobalConstants.RealmToName(post.Realm)} - {distance:F0} units away{link}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
 		}
 
@@ -301,6 +313,7 @@ namespace DOL.GS.Commands
 			player.Out.SendMessage($"Location: {post.X}, {post.Y}, {post.Z}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Region: {post.CurrentRegionID}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Capture Radius: {post.CaptureRadius}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Linked Keep: {GetLinkedKeepDescription(post.LinkedKeepID)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Last Captured: {post.LastCaptureTime}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Distance from you: {player.GetDistanceTo(post):F0} units", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
@@ -341,6 +354,82 @@ namespace DOL.GS.Commands
 			post.SaveToDatabase();
 
 			player.Out.SendMessage($"Moved {post.PostName} to your location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void LinkPost(GamePlayer player, string[] args)
+		{
+			if (args.Length < 4)
+			{
+				player.Out.SendMessage("Usage: /gmscout link <postID> <keepID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (!int.TryParse(args[2], out int postID))
+			{
+				player.Out.SendMessage("Invalid post ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (!int.TryParse(args[3], out int keepID))
+			{
+				player.Out.SendMessage("Invalid keep ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			var post = ScoutingPostService.Instance.GetPost(postID);
+			if (post == null)
+			{
+				player.Out.SendMessage($"Post {postID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(keepID);
+			if (keep == null)
+			{
+				player.Out.SendMessage($"Keep {keepID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			post.LinkedKeepID = keepID;
+			post.SaveToDatabase();
+
+			player.Out.SendMessage($"Linked {post.PostName} to {keep.Name} (ID: {keep.KeepID}).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void UnlinkPost(GamePlayer player, string[] args)
+		{
+			if (args.Length < 3)
+			{
+				player.Out.SendMessage("Usage: /gmscout unlink <postID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (!int.TryParse(args[2], out int postID))
+			{
+				player.Out.SendMessage("Invalid post ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			var post = ScoutingPostService.Instance.GetPost(postID);
+			if (post == null)
+			{
+				player.Out.SendMessage($"Post {postID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			post.LinkedKeepID = 0;
+			post.SaveToDatabase();
+
+			player.Out.SendMessage($"Removed the keep link from {post.PostName}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private static string GetLinkedKeepDescription(int keepID)
+		{
+			if (keepID == 0)
+				return "none";
+
+			AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(keepID);
+			return keep != null ? $"{keep.Name} (ID: {keep.KeepID})" : $"unknown keep (ID: {keepID})";
 		}
 	}
 }

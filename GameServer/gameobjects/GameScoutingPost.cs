@@ -40,6 +40,7 @@ namespace DOL.GS
 		public int RefreshRadius { get; set; }
 		public DateTime LastCaptureTime { get; set; }
 		public DateTime LastRefreshTime { get; set; }
+		public int LinkedKeepID { get; set; }
 		public bool IsCaptureInProgress { get; set; }
 		public GamePlayer CapturingPlayer { get; set; }
 		private DecayCheckTimer _decayTimer;
@@ -68,6 +69,7 @@ namespace DOL.GS
 			CaptureRadius = dbPost.CaptureRadius;
 			LastCaptureTime = dbPost.LastCaptureTime;
 			LastRefreshTime = dbPost.LastRefreshTime;
+			LinkedKeepID = dbPost.LinkedKeepID;
 		}
 
 		public void SaveToDatabase()
@@ -91,6 +93,7 @@ namespace DOL.GS
 			m_dbPost.CaptureRadius = CaptureRadius;
 			m_dbPost.LastCaptureTime = LastCaptureTime;
 			m_dbPost.LastRefreshTime = LastRefreshTime;
+			m_dbPost.LinkedKeepID = LinkedKeepID;
 
 			GameServer.Database.SaveObject(m_dbPost);
 		}
