@@ -2222,43 +2222,43 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Mini ram blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_price_ram_mini", "Mini ram blueprint price at the camp siege merchant, in copper", 20000)]
+		[ServerProperty("camp", "camp_siege_price_ram_mini", "Mini ram blueprint price at the camp siege merchant, in copper", 250000)]
 		public static int CAMP_SIEGE_PRICE_RAM_MINI;
 
 		/// <summary>
 		/// Light ram blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_price_ram_light", "Light ram blueprint price at the camp siege merchant, in copper", 50000)]
+		[ServerProperty("camp", "camp_siege_price_ram_light", "Light ram blueprint price at the camp siege merchant, in copper", 500000)]
 		public static int CAMP_SIEGE_PRICE_RAM_LIGHT;
 
 		/// <summary>
 		/// Medium ram blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_price_ram_medium", "Medium ram blueprint price at the camp siege merchant, in copper", 100000)]
+		[ServerProperty("camp", "camp_siege_price_ram_medium", "Medium ram blueprint price at the camp siege merchant, in copper", 1000000)]
 		public static int CAMP_SIEGE_PRICE_RAM_MEDIUM;
 
 		/// <summary>
 		/// Heavy ram blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_price_ram_heavy", "Heavy ram blueprint price at the camp siege merchant, in copper", 200000)]
+		[ServerProperty("camp", "camp_siege_price_ram_heavy", "Heavy ram blueprint price at the camp siege merchant, in copper", 2000000)]
 		public static int CAMP_SIEGE_PRICE_RAM_HEAVY;
 
 		/// <summary>
 		/// Ballista blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_price_ballista", "Ballista blueprint price at the camp siege merchant, in copper", 50000)]
+		[ServerProperty("camp", "camp_siege_price_ballista", "Ballista blueprint price at the camp siege merchant, in copper", 500000)]
 		public static int CAMP_SIEGE_PRICE_BALLISTA;
 
 		/// <summary>
 		/// Catapult blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_price_catapult", "Catapult blueprint price at the camp siege merchant, in copper", 150000)]
+		[ServerProperty("camp", "camp_siege_price_catapult", "Catapult blueprint price at the camp siege merchant, in copper", 1000000)]
 		public static int CAMP_SIEGE_PRICE_CATAPULT;
 
 		/// <summary>
 		/// Trebuchet blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("camp", "camp_siege_price_trebuchet", "Trebuchet blueprint price at the camp siege merchant, in copper", 300000)]
+		[ServerProperty("camp", "camp_siege_price_trebuchet", "Trebuchet blueprint price at the camp siege merchant, in copper", 2000000)]
 		public static int CAMP_SIEGE_PRICE_TREBUCHET;
 
 		#endregion
