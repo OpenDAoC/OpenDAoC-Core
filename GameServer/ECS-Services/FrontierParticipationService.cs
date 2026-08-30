@@ -327,28 +327,6 @@ namespace DOL.GS
             AddPlayerParticipation(repairer.FrontierParticipant, eParticipationType.WallRepair);
         }
 
-        public static void PlayerSuppliesKeep(BTPlayer supplier, int depositedAmount)
-        {
-            if (supplier == null) return;
-            if (supplier.CurrentRegionID == 249) return; // Don't count Darkness Falls
-            if (depositedAmount <= 0) return;
-
-            int amount = supplier.FrontierParticipant.RecordKeepSupplyDeposit(depositedAmount);
-            if (amount <= 0) return;
-
-            var effortResult = supplier.FrontierParticipant.AddEffortAndGetTotal(amount);
-            if (effortResult.gained > 0)
-            {
-                SendContributionUpdateMessage(supplier.FrontierParticipant, effortResult.gained, effortResult.totalEffort);
-                if (supplier.Settings != null)
-                {
-                    supplier.Settings.TotalEffort = effortResult.totalEffort;
-                    supplier.Settings.LastBountyUpdate = DateTime.UtcNow;
-                    supplier.Settings.Dirty = true;
-                }
-            }
-        }
-
         public static void PlayerCapturesSupplyCamp(BTPlayer capturer)
         {
             if (capturer == null) return;
@@ -591,7 +569,6 @@ namespace DOL.GS
         private int _guardKills;
         private int _mobKills;
         private int _totalEffort;
-        private int _keepSupplyWithdrawalBalance;
         private long _personalBountyPool;
         private long _stealableBountyPool;
 
@@ -618,11 +595,6 @@ namespace DOL.GS
         public int TotalEffort
         {
             get { return Volatile.Read(ref _totalEffort); }
-        }
-
-        public int KeepSupplyWithdrawalBalance
-        {
-            get { return Volatile.Read(ref _keepSupplyWithdrawalBalance); }
         }
 
         public long PersonalBountyPool
@@ -678,30 +650,6 @@ namespace DOL.GS
             var result = AddEffortAndGetTotal(amount);
             IncrementKill(type);
             return result;
-        }
-
-        public void RecordKeepSupplyWithdrawal(int amount)
-        {
-            if (amount <= 0)
-                return;
-
-            Interlocked.Add(ref _keepSupplyWithdrawalBalance, amount);
-        }
-
-        public int RecordKeepSupplyDeposit(int amount)
-        {
-            if (amount <= 0)
-                return 0;
-
-            while (true)
-            {
-                int balance = Volatile.Read(ref _keepSupplyWithdrawalBalance);
-                int amountOffsetByWithdrawals = Math.Min(amount, balance);
-                int updatedBalance = balance - amountOffsetByWithdrawals;
-
-                if (Interlocked.CompareExchange(ref _keepSupplyWithdrawalBalance, updatedBalance, balance) == balance)
-                    return amount - amountOffsetByWithdrawals;
-            }
         }
 
         public int AddEffortAndGetGained(int amount)

@@ -177,7 +177,6 @@ namespace DOL.GS
             AddStep(ZoneService.Instance, ZoneService.Instance.Tick);
 
             // [BT] Blackthorn services start.
-            AddStep(SupplyCampService.Instance, SupplyCampService.Instance.Tick);
             AddStep(ThidrankiParticipationService.Instance, ThidrankiParticipationService.Instance.Tick);
             AddStep(FrontierParticipationService.Instance, FrontierParticipationService.Instance.Tick);
             AddStep(RvrQueueService.Instance, RvrQueueService.Instance.Tick);

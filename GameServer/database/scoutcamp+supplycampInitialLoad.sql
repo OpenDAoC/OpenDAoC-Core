@@ -63,47 +63,38 @@ CREATE TABLE IF NOT EXISTS `supplycamp` (
   `Heading` smallint(5) unsigned NOT NULL DEFAULT 0,
   `Realm` tinyint(3) unsigned NOT NULL DEFAULT 0,
   `OriginalRealm` tinyint(3) unsigned NOT NULL DEFAULT 0,
-  `CurrentTier` tinyint(3) unsigned NOT NULL DEFAULT 0,
-  `UpgradeProgress` int(11) NOT NULL DEFAULT 0,
-  `SupplyCapacity` int(11) NOT NULL DEFAULT 0,
-  `SupplyGenerationRate` int(11) NOT NULL DEFAULT 0,
-  `CurrentSupplies` int(11) NOT NULL DEFAULT 0,
   `CaptureRadius` int(11) NOT NULL DEFAULT 0,
   `LastCaptureTime` datetime DEFAULT NULL,
   `Model` smallint(5) unsigned NOT NULL DEFAULT 0,
   `LastTimeRowUpdated` datetime NOT NULL DEFAULT '2000-01-01 00:00:00',
-  `GuardSlots` varchar(20) NOT NULL,
-  `BarricadeSlots` varchar(20) NOT NULL,
-  `TotalGuardsUnlocked` int(11) NOT NULL DEFAULT 0,
-  `TotalBarricadesUnlocked` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`CampID`),
   KEY `I_SupplyCamp_Region` (`Region`),
   KEY `I_SupplyCamp_Realm` (`Realm`)
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 /*!40000 ALTER TABLE `supplycamp` DISABLE KEYS */;
-REPLACE INTO `supplycamp` (`CampID`, `Name`, `Region`, `X`, `Y`, `Z`, `Heading`, `Realm`, `OriginalRealm`, `CurrentTier`, `UpgradeProgress`, `SupplyCapacity`, `SupplyGenerationRate`, `CurrentSupplies`, `CaptureRadius`, `LastCaptureTime`, `Model`, `LastTimeRowUpdated`, `GuardSlots`, `BarricadeSlots`, `TotalGuardsUnlocked`, `TotalBarricadesUnlocked`) VALUES
-	(1, 'Emain Hills', 241, 426729, 343655, 5272, 730, 3, 3, 1, 0, 500, 10, 0, 500, '2025-11-18 12:37:05', 3429, '2025-11-18 20:37:05', '0,0,0', '0,0,0', 0, 0),
-	(2, 'North Lake Ailinne', 241, 377418, 364906, 3473, 1906, 3, 3, 0, 0, 500, 10, 500, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '1,1,1', '1,1,1', 3, 3),
-	(3, 'West Briefine', 241, 389508, 387512, 3416, 3800, 3, 3, 0, 0, 500, 10, 500, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(4, 'North Breifine', 241, 423003, 369023, 1850, 3995, 3, 3, 0, 0, 500, 10, 500, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(5, 'East Breifine', 241, 430290, 390229, 4114, 2091, 3, 3, 0, 0, 500, 10, 500, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(6, 'South Breifine', 241, 411833, 403512, 2484, 3134, 3, 3, 0, 0, 500, 10, 500, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(7, 'Lake Scathaig', 241, 419671, 458253, 1731, 3108, 3, 3, 0, 0, 500, 10, 500, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(8, 'Forest Tower', 239, 594996, 448919, 5054, 3094, 1, 1, 0, 0, 500, 10, 377, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(9, 'Hadrian\'s Tower', 239, 634371, 324307, 4081, 2028, 1, 1, 0, 0, 500, 10, 364, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(10, 'Snowdonia Tower', 239, 530963, 336191, 7120, 2569, 1, 1, 0, 0, 500, 10, 325, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(11, 'West Pennine', 239, 577274, 385735, 4723, 900, 1, 1, 0, 0, 500, 10, 325, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(12, 'North Pennine', 239, 604534, 360088, 4300, 3126, 1, 1, 0, 0, 500, 10, 325, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(13, 'East Pennine', 239, 615979, 387043, 5980, 1064, 1, 1, 0, 0, 500, 10, 312, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(14, 'South Pennine', 239, 600557, 414618, 5018, 20, 1, 1, 0, 0, 500, 10, 312, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(15, 'Bone-Eater Hill', 240, 743363, 636735, 8435, 2000, 2, 2, 0, 0, 500, 10, 299, 500, '2025-11-18 10:33:49', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(16, 'Grallarhorn Approach', 240, 691478, 695149, 5553, 1020, 2, 2, 0, 0, 500, 10, 286, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(17, 'Odin\'s Crossroads', 240, 635994, 601395, 5449, 1142, 2, 2, 0, 0, 500, 10, 260, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(18, 'South Jamtland', 240, 694229, 668024, 3995, 135, 2, 2, 0, 0, 500, 10, 208, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(19, 'East Jamtland', 240, 711042, 647477, 4037, 3141, 2, 2, 0, 0, 500, 10, 208, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(20, 'North Jamtland', 240, 682267, 614908, 5293, 2500, 2, 2, 0, 0, 500, 10, 195, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0),
-	(21, 'West Jamtland', 240, 665026, 637842, 5379, 826, 2, 2, 0, 0, 500, 10, 182, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37', '0,0,0', '0,0,0', 0, 0);
+REPLACE INTO `supplycamp` (`CampID`, `Name`, `Region`, `X`, `Y`, `Z`, `Heading`, `Realm`, `OriginalRealm`, `CaptureRadius`, `LastCaptureTime`, `Model`, `LastTimeRowUpdated`) VALUES
+	(1, 'Emain Hills', 241, 426729, 343655, 5272, 730, 3, 3, 500, '2025-11-18 12:37:05', 3429, '2025-11-18 20:37:05'),
+	(2, 'North Lake Ailinne', 241, 377418, 364906, 3473, 1906, 3, 3, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(3, 'West Briefine', 241, 389508, 387512, 3416, 3800, 3, 3, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(4, 'North Breifine', 241, 423003, 369023, 1850, 3995, 3, 3, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(5, 'East Breifine', 241, 430290, 390229, 4114, 2091, 3, 3, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(6, 'South Breifine', 241, 411833, 403512, 2484, 3134, 3, 3, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(7, 'Lake Scathaig', 241, 419671, 458253, 1731, 3108, 3, 3, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(8, 'Forest Tower', 239, 594996, 448919, 5054, 3094, 1, 1, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(9, 'Hadrian\'s Tower', 239, 634371, 324307, 4081, 2028, 1, 1, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(10, 'Snowdonia Tower', 239, 530963, 336191, 7120, 2569, 1, 1, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(11, 'West Pennine', 239, 577274, 385735, 4723, 900, 1, 1, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(12, 'North Pennine', 239, 604534, 360088, 4300, 3126, 1, 1, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(13, 'East Pennine', 239, 615979, 387043, 5980, 1064, 1, 1, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(14, 'South Pennine', 239, 600557, 414618, 5018, 20, 1, 1, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(15, 'Bone-Eater Hill', 240, 743363, 636735, 8435, 2000, 2, 2, 500, '2025-11-18 10:33:49', 3411, '2025-11-18 20:35:37'),
+	(16, 'Grallarhorn Approach', 240, 691478, 695149, 5553, 1020, 2, 2, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(17, 'Odin\'s Crossroads', 240, 635994, 601395, 5449, 1142, 2, 2, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(18, 'South Jamtland', 240, 694229, 668024, 3995, 135, 2, 2, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(19, 'East Jamtland', 240, 711042, 647477, 4037, 3141, 2, 2, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(20, 'North Jamtland', 240, 682267, 614908, 5293, 2500, 2, 2, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37'),
+	(21, 'West Jamtland', 240, 665026, 637842, 5379, 826, 2, 2, 500, '0001-01-01 00:00:00', 3411, '2025-11-18 20:35:37');
 /*!40000 ALTER TABLE `supplycamp` ENABLE KEYS */;
 
 CREATE TABLE IF NOT EXISTS `supplycampguard` (
@@ -194,25 +185,3 @@ REPLACE INTO `supplycampguard` (`GuardID`, `CampID`, `RequiredTier`, `GuardIndex
 /*!40014 SET FOREIGN_KEY_CHECKS=IFNULL(@OLD_FOREIGN_KEY_CHECKS, 1) */;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40111 SET SQL_NOTES=IFNULL(@OLD_SQL_NOTES, 1) */;
-
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Caer Hurbury\'s Quartermaster', '', 'Supply Master', '', '', 548769, 338812, 3808, 200, 3476, 239, 35, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 1, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:43:39', '1c113e79-5ca3-488f-80e8-2bd4ccb7027f', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Caer Boldiam\'s Quartermaster', '', 'Supply Master', '', '', 623343, 406303, 4208, 200, 1982, 239, 35, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 1, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:44:57', '21b564df-5004-4ba8-ae1a-6abf8616e389', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Caer Berkstaed\'s Quartermaster', '', 'Supply Master', '', '', 584912, 392024, 4744, 200, 3794, 239, 43, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 1, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:44:28', '47e7ec3d-c4de-4eb7-acbc-cda6fe0bc4f0', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Caer Sursbroke\'s Warden', '', 'Supply Master', '', '', 581377, 367596, 4728, 200, 236, 239, 310, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 3, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:43:06', '96458e15-4704-4105-9295-f14a791b3762', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Caer Erasleigh\'s Warden', '', 'Supply Master', '', '', 620507, 368304, 4768, 200, 1896, 239, 294, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 3, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:42:33', 'd962f646-f343-46dd-82f1-da0950daf7d9', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Caer Renaris\'s Quartermaster', '', 'Supply Master', '', '', 580142, 431516, 3304, 200, 3974, 239, 35, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 1, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:45:39', 'dc659218-d6a0-48a7-8c09-5a9f34735469', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Caer Benowyc\'s Warden', '', 'Supply Master', '', '', 651243, 345050, 4696, 200, 1072, 239, 310, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 3, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:41:49', 'eca794fa-f4b0-4fc0-b819-9b59d30dc175', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Glenlock Faste\'s Huskarl', '', 'Supply Master', '', '', 705183, 657374, 4304, 200, 889, 240, 507, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 2, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:47:44', '0cd16d68-e359-440f-994a-8600a4657100', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Blendrake Faste\'s Huskarl', '', 'Supply Master', '', '', 704014, 629421, 3808, 200, 3446, 240, 193, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 2, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:47:20', '12b8957b-9cec-4a95-878f-5a0716031905', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Nottmoor Faste\'s Huskarl', '', 'Supply Master', '', '', 677978, 629201, 4712, 200, 3629, 240, 193, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 2, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:48:53', '5ace118a-428b-4494-86ba-a330a5a3dfa8', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Hlidskialf Faste\'s Huskarl', '', 'Supply Master', '', '', 681249, 656017, 4408, 200, 3241, 240, 507, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 2, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:48:32', 'a04c60ab-900c-40ef-a767-a42fe9ca6c8b', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Fensalir Faste\'s Huskarl', '', 'Supply Master', '', '', 738547, 654784, 6496, 200, 1752, 240, 193, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 2, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:46:47', 'ae20f97c-1b69-42dc-bb01-02c687ad3717', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Arvakr Faste\'s Huskarl', '', 'Supply Master', '', '', 695600, 681408, 6208, 200, 706, 240, 193, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 2, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:48:08', 'b5c45f70-6650-4f24-ae23-cb71f413fd36', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Bledmeer Faste\'s Huskarl', '', 'Supply Master', '', '', 648208, 584339, 7008, 200, 4081, 240, 507, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 2, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:50:03', 'eccb4403-5322-423d-9e81-cdcbb4e948f7', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Dun Bolg\'s Warden', '', 'Supply Master', '', '', 402643, 369516, 3872, 200, 4093, 241, 294, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 3, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:37:28', '064e7502-b69b-434e-b094-68cf7ad56f94', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Dun Scathaig\'s Warden', '', 'Supply Master', '', '', 415627, 440383, 1920, 200, 2015, 241, 294, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 3, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:39:48', '1317e816-957f-43ef-97be-c4a96fb10bc0', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Dun Crimthain\'s Warden', '', 'Supply Master', '', '', 435309, 367245, 3184, 200, 1069, 241, 294, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 3, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:36:47', '280c2747-1040-45cf-8d51-21a1de147357', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Dun Crauchon\'s Quartermaster', '', 'Supply Master', '', '', 428317, 319041, 4328, 200, 3084, 241, 32, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 3, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 04:19:39', '5638f822-f5c9-4244-997e-ddfc53dd319d', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Dun nGed\'s Warden', '', 'Supply Master', '', '', 399089, 399854, 3472, 200, 3023, 241, 310, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 3, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:38:44', '77f6c08d-4e2e-44f5-a89d-1f86913bb6c0', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Dun Ailline\'s Warden', '', 'Supply Master', '', '', 369009, 393676, 3696, 200, 1817, 241, 310, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 3, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:38:08', '9d43ac24-edbb-48bd-ac5f-474b0a60025e', 0, '', 0, '', 0);
-INSERT INTO `mob` VALUES ('DOL.GS.GameSupplyMaster', '', 'Dun da Behn\'s Warden', '', 'Supply Master', '', '', 431057, 402071, 4296, 200, 1434, 241, 310, 50, 30, 30, 30, 30, 30, 30, 30, 30, 1, 3, NULL, NULL, -1, 0, 16, 0, 0, 2, 0, 0, 0, 0, '', NULL, 0, '', 0, 0, 0, NULL, 255, '2025-11-23 05:39:12', 'b779df5e-5684-4342-8e02-fb62ba08c998', 0, '', 0, '', 0);
