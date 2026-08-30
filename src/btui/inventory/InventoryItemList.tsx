@@ -313,8 +313,9 @@ export default function InventoryItemList({
       if (!target) {
         return;
       }
-      // Dropping a stack asks how much of it to move.
-      if (pending.item.count > 1) {
+      // Dropping a stack on another slot asks how much of it to move.
+      // Equipping (e.g. a poison onto a weapon) always uses the whole stack.
+      if (pending.item.count > 1 && target.kind !== "equip") {
         setSplitPopup({
           item: pending.item,
           count: pending.item.count,
