@@ -9,7 +9,7 @@ namespace DOL.GS
     /// </summary>
     public class GameSupplyCrate : GameNPC
     {
-        public const ushort CRATE_MODEL = 1596;
+        public const ushort CRATE_MODEL = 3473;
 
         public GameSupplyCamp Camp { get; }
 
