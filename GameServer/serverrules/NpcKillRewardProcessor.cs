@@ -154,11 +154,6 @@ namespace DOL.GS.ServerRules
                 _audit.DownlevelXpPenaltyPercent = _downlevelXpPenaltyPercent;
             }
 
-            // No clue if this is actually used
-            long xpBonus = _player.GetModified(eProperty.XpPoints);
-            if (xpBonus != 0)
-                _baseXpReward += _baseXpReward * xpBonus / 100;
-
             // RVR vs PVE overall XP rate. SHOULD NOT BE USED ANYWHERE ELSE
             if (_player.Level > 4)
             {
@@ -468,7 +463,7 @@ namespace DOL.GS.ServerRules
                 _damagePercent,
                 _xpCap,
                 _downlevelXpPenaltyPercent,
-                _player.GetModified(eProperty.XpPoints),
+                0,
                 xpRate,
                 Properties.GROUP_XP_SCALING);
         }
