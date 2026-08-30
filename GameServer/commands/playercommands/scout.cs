@@ -5,33 +5,32 @@ using DOL.GS.PacketHandler;
 namespace DOL.GS.Commands
 {
 	[CmdAttribute(
-		"&gmscout",
+		"&scout",
 		ePrivLevel.GM,
-		"GM scouting post commands",
-		"/gmscout create <name> <realm> - Create post at your location",
-		"/gmscout list - List all posts in region",
-		"/gmscout delete <postID> - Delete a scouting post",
-		"/gmscout setrealm <postID> <realm> - Change post realm",
-		"/gmscout reset <postID> - Reset post to original realm",
-		"/gmscout info <postID> - Show detailed post info",
-		"/gmscout move <postID> - Move post to your location",
-		"/gmscout link <postID> <keepID> - Link a post to a keep",
-		"/gmscout unlink <postID> - Remove a post's keep link")]
-	public class GMScoutCommandHandler : AbstractCommandHandler, ICommandHandler
+		"GM scouting post management",
+		"/scout create <name> <realm> - Create post at your location",
+		"/scout list - List all posts in region",
+		"/scout report - Show intel from all friendly posts in your region",
+		"/scout delete <postID> - Delete a scouting post",
+		"/scout setrealm <postID> <realm> - Change post realm",
+		"/scout reset <postID> - Reset post to original realm",
+		"/scout info <postID> - Show detailed post info",
+		"/scout move <postID> - Move post to your location",
+		"/scout link <postID> <keepID> - Link a post to a keep",
+		"/scout unlink <postID> - Remove a post's keep link")]
+	public class ScoutCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
 		public void OnCommand(GameClient client, string[] args)
 		{
-			GamePlayer player = client.Player;
-
 			if (args.Length < 2)
 			{
 				DisplaySyntax(client);
 				return;
 			}
 
-			string subcommand = args[1].ToLower();
+			GamePlayer player = client.Player;
 
-			switch (subcommand)
+			switch (args[1].ToLower())
 			{
 				case "create":
 					CreatePost(player, args);
@@ -39,6 +38,10 @@ namespace DOL.GS.Commands
 
 				case "list":
 					ListPosts(player);
+					break;
+
+				case "report":
+					ShowScoutReport(player);
 					break;
 
 				case "delete":
@@ -75,24 +78,43 @@ namespace DOL.GS.Commands
 			}
 		}
 
-		private void CreatePost(GamePlayer player, string[] args)
+		private static eRealm ParseRealm(string realmStr)
 		{
-			if (args.Length < 4)
-			{
-				player.Out.SendMessage("Usage: /gmscout create <name> <realm>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			string name = args[2];
-			string realmStr = args[3].ToLower();
-
-			eRealm realm = realmStr switch
+			return realmStr switch
 			{
 				"albion" or "alb" or "1" => eRealm.Albion,
 				"midgard" or "mid" or "2" => eRealm.Midgard,
 				"hibernia" or "hib" or "3" => eRealm.Hibernia,
 				_ => eRealm.None
 			};
+		}
+
+		private static GameScoutingPost GetPost(GamePlayer player, string[] args, int argIndex)
+		{
+			if (args.Length <= argIndex || !int.TryParse(args[argIndex], out int postID))
+			{
+				player.Out.SendMessage("Invalid post ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return null;
+			}
+
+			GameScoutingPost post = ScoutingPostService.Instance.GetPost(postID);
+
+			if (post == null)
+				player.Out.SendMessage($"Post {postID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			return post;
+		}
+
+		private void CreatePost(GamePlayer player, string[] args)
+		{
+			if (args.Length < 4)
+			{
+				player.Out.SendMessage("Usage: /scout create <name> <realm>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			string name = args[2];
+			eRealm realm = ParseRealm(args[3].ToLower());
 
 			if (realm == eRealm.None)
 			{
@@ -108,7 +130,7 @@ namespace DOL.GS.Commands
 				Y = player.Y,
 				Z = player.Z,
 				Heading = player.Heading,
-				Model = 0, // No model - banner is visible
+				Model = 0,
 				Realm = (byte)realm,
 				OriginalRealm = (byte)realm,
 				CaptureRadius = 250
@@ -146,39 +168,35 @@ namespace DOL.GS.Commands
 			}
 		}
 
+		private void ShowScoutReport(GamePlayer player)
+		{
+			if (IsSpammingCommand(player, "scoutreport"))
+				return;
+
+			ScoutingPostService.Instance.DisplayScoutReport(player);
+		}
+
 		private void DeletePost(GamePlayer player, string[] args)
 		{
 			if (args.Length < 3)
 			{
-				player.Out.SendMessage("Usage: /gmscout delete <postID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Usage: /scout delete <postID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			if (!int.TryParse(args[2], out int postID))
-			{
-				player.Out.SendMessage("Invalid post ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			var post = ScoutingPostService.Instance.GetPost(postID);
+			GameScoutingPost post = GetPost(player, args, 2);
 			if (post == null)
-			{
-				player.Out.SendMessage($"Post {postID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
-			}
 
 			string postName = post.PostName;
+			int postID = post.PostID;
 
-			// Remove from world and service
 			ScoutingPostService.Instance.UnregisterPost(post);
 			post.RemoveFromWorld();
 
-			// Delete from database
 			var dbPost = GameServer.Database.SelectObject<DbScoutingPost>(DB.Column("PostID").IsEqualTo(postID));
 			if (dbPost != null)
-			{
 				GameServer.Database.DeleteObject(dbPost);
-			}
 
 			player.Out.SendMessage($"Deleted scouting post: {postName} (ID: {postID})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
@@ -187,24 +205,11 @@ namespace DOL.GS.Commands
 		{
 			if (args.Length < 4)
 			{
-				player.Out.SendMessage("Usage: /gmscout setrealm <postID> <realm>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Usage: /scout setrealm <postID> <realm>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			if (!int.TryParse(args[2], out int postID))
-			{
-				player.Out.SendMessage("Invalid post ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			string realmStr = args[3].ToLower();
-			eRealm realm = realmStr switch
-			{
-				"albion" or "alb" or "1" => eRealm.Albion,
-				"midgard" or "mid" or "2" => eRealm.Midgard,
-				"hibernia" or "hib" or "3" => eRealm.Hibernia,
-				_ => eRealm.None
-			};
+			eRealm realm = ParseRealm(args[3].ToLower());
 
 			if (realm == eRealm.None)
 			{
@@ -212,17 +217,15 @@ namespace DOL.GS.Commands
 				return;
 			}
 
-			var post = ScoutingPostService.Instance.GetPost(postID);
+			GameScoutingPost post = GetPost(player, args, 2);
 			if (post == null)
-			{
-				player.Out.SendMessage($"Post {postID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
-			}
 
-			// Directly set realm and update banners
 			post.Realm = realm;
+
 			if (post.BannerInteractive != null)
 				post.BannerInteractive.Realm = realm;
+
 			if (post.BannerVisual != null)
 			{
 				post.BannerVisual.Model = realm switch
@@ -245,29 +248,20 @@ namespace DOL.GS.Commands
 		{
 			if (args.Length < 3)
 			{
-				player.Out.SendMessage("Usage: /gmscout reset <postID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Usage: /scout reset <postID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			if (!int.TryParse(args[2], out int postID))
-			{
-				player.Out.SendMessage("Invalid post ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			var post = ScoutingPostService.Instance.GetPost(postID);
+			GameScoutingPost post = GetPost(player, args, 2);
 			if (post == null)
-			{
-				player.Out.SendMessage($"Post {postID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
-			}
 
 			eRealm originalRealm = post.OriginalRealm;
 			post.Realm = originalRealm;
 
-			// Update banners
 			if (post.BannerInteractive != null)
 				post.BannerInteractive.Realm = originalRealm;
+
 			if (post.BannerVisual != null)
 			{
 				post.BannerVisual.Model = originalRealm switch
@@ -290,22 +284,13 @@ namespace DOL.GS.Commands
 		{
 			if (args.Length < 3)
 			{
-				player.Out.SendMessage("Usage: /gmscout info <postID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Usage: /scout info <postID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			if (!int.TryParse(args[2], out int postID))
-			{
-				player.Out.SendMessage("Invalid post ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			var post = ScoutingPostService.Instance.GetPost(postID);
+			GameScoutingPost post = GetPost(player, args, 2);
 			if (post == null)
-			{
-				player.Out.SendMessage($"Post {postID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
-			}
 
 			player.Out.SendMessage($"=== {post.PostName} (ID: {post.PostID}) ===", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Current Realm: {GlobalConstants.RealmToName(post.Realm)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -322,34 +307,22 @@ namespace DOL.GS.Commands
 		{
 			if (args.Length < 3)
 			{
-				player.Out.SendMessage("Usage: /gmscout move <postID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Usage: /scout move <postID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			if (!int.TryParse(args[2], out int postID))
-			{
-				player.Out.SendMessage("Invalid post ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			var post = ScoutingPostService.Instance.GetPost(postID);
+			GameScoutingPost post = GetPost(player, args, 2);
 			if (post == null)
-			{
-				player.Out.SendMessage($"Post {postID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
-			}
 
-			// Remove from world
 			post.RemoveFromWorld();
 
-			// Update position
 			post.X = player.X;
 			post.Y = player.Y;
 			post.Z = player.Z;
 			post.Heading = player.Heading;
 			post.CurrentRegionID = player.CurrentRegionID;
 
-			// Re-add to world (this will respawn banners at new location)
 			post.AddToWorld();
 			post.SaveToDatabase();
 
@@ -360,15 +333,13 @@ namespace DOL.GS.Commands
 		{
 			if (args.Length < 4)
 			{
-				player.Out.SendMessage("Usage: /gmscout link <postID> <keepID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Usage: /scout link <postID> <keepID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			if (!int.TryParse(args[2], out int postID))
-			{
-				player.Out.SendMessage("Invalid post ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			GameScoutingPost post = GetPost(player, args, 2);
+			if (post == null)
 				return;
-			}
 
 			if (!int.TryParse(args[3], out int keepID))
 			{
@@ -376,14 +347,8 @@ namespace DOL.GS.Commands
 				return;
 			}
 
-			var post = ScoutingPostService.Instance.GetPost(postID);
-			if (post == null)
-			{
-				player.Out.SendMessage($"Post {postID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
 			AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(keepID);
+
 			if (keep == null)
 			{
 				player.Out.SendMessage($"Keep {keepID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -400,22 +365,13 @@ namespace DOL.GS.Commands
 		{
 			if (args.Length < 3)
 			{
-				player.Out.SendMessage("Usage: /gmscout unlink <postID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				player.Out.SendMessage("Usage: /scout unlink <postID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
 			}
 
-			if (!int.TryParse(args[2], out int postID))
-			{
-				player.Out.SendMessage("Invalid post ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			var post = ScoutingPostService.Instance.GetPost(postID);
+			GameScoutingPost post = GetPost(player, args, 2);
 			if (post == null)
-			{
-				player.Out.SendMessage($"Post {postID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				return;
-			}
 
 			post.LinkedKeepID = 0;
 			post.SaveToDatabase();

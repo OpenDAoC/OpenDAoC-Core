@@ -240,7 +240,7 @@ namespace DOL.GS
 		#region Intel System
 
 		/// <summary>
-		/// Displays the scouting report to a player (used by /scoutreport command and post interaction)
+		/// Displays the scouting report to a player (used by /scout report command and post interaction)
 		/// </summary>
 		public void DisplayScoutReport(GamePlayer player)
 		{
