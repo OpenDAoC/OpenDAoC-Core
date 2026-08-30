@@ -478,6 +478,26 @@ namespace DOL.GS
 			return BaseDamage;
 		}
 
+		public int GetDamageToTarget(GameLiving target)
+		{
+			int damage = CalcDamageToTarget(target);
+
+			if (Owner == null)
+				return damage;
+
+			AbstractGameKeep keep = target switch
+			{
+				GameKeepDoor door => door.Component?.Keep,
+				GameKeepComponent component => component.Keep,
+				_ => null
+			};
+
+			if (keep == null)
+				return damage;
+
+			return (int)(damage * SupplyCampService.Instance.GetSiegeDamageMultiplier(keep, Owner.Realm));
+		}
+
 		public virtual void DoDamage()
 		{
 		}

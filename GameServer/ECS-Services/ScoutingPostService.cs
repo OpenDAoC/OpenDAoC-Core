@@ -25,6 +25,9 @@ namespace DOL.GS
 			Instance = new ScoutingPostService();
 		}
 
+		private const double FRIENDLY_POST_RESPAWN_MULTIPLIER = 0.5;
+		private const double HOSTILE_POST_RESPAWN_MULTIPLIER = 2.0;
+
 		private readonly Dictionary<int, GameScoutingPost> _posts = new();
 		private readonly Dictionary<ushort, List<GameScoutingPost>> _postsByRegion = new();
 		private readonly Lock _lock = new();
@@ -121,6 +124,42 @@ namespace DOL.GS
 			{
 				return new List<GameScoutingPost>(_posts.Values);
 			}
+		}
+
+		// Gets all posts linked to a keep
+		public List<GameScoutingPost> GetPostsLinkedToKeep(int keepID)
+		{
+			lock (_lock)
+			{
+				return _posts.Values.Where(p => p.LinkedKeepID == keepID).ToList();
+			}
+		}
+
+		// Gets the guard respawn multiplier granted by the posts linked to a keep
+		public double GetGuardRespawnMultiplier(AbstractGameKeep keep)
+		{
+			if (keep == null)
+				return 1.0;
+
+			List<GameScoutingPost> posts = GetPostsLinkedToKeep(keep.KeepID);
+
+			if (posts.Count == 0)
+				return 1.0;
+
+			double multiplier = 1.0;
+
+			foreach (GameScoutingPost post in posts)
+			{
+				if (post.Realm == eRealm.None)
+					continue;
+
+				if (post.Realm == keep.Realm)
+					multiplier *= Math.Pow(FRIENDLY_POST_RESPAWN_MULTIPLIER, 1.0 / posts.Count);
+				else
+					multiplier *= Math.Pow(HOSTILE_POST_RESPAWN_MULTIPLIER, 1.0 / posts.Count);
+			}
+
+			return multiplier;
 		}
 
 		// Gets friendly posts for a player's realm in their region

@@ -89,7 +89,7 @@ namespace DOL.GS
 			GameLiving target = (TargetObject as GameLiving);
 			if (target == null) return;
 
-			int damageAmount = CalcDamageToTarget(target) + Util.Random(50);
+			int damageAmount = GetDamageToTarget(target) + Util.Random(50);
 
 			AttackData ad = new AttackData();
 			ad.Target = target;

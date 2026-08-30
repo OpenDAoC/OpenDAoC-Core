@@ -196,7 +196,7 @@ namespace DOL.GS
 				return;
 			}
 
-			int damageAmount = CalcDamageToTarget(target);
+			int damageAmount = GetDamageToTarget(target);
 
 			AttackData ad = new AttackData();
 			ad.Attacker = this;

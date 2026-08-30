@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Threading;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.Logging;
 
@@ -22,6 +23,9 @@ namespace DOL.GS
 		{
 			Instance = new SupplyCampService();
 		}
+
+		private const double ATTACKER_SIEGE_DAMAGE_MULTIPLIER = 2.0;
+		private const double DEFENDER_SIEGE_DAMAGE_MULTIPLIER = 0.5;
 
 		private readonly Dictionary<int, GameSupplyCamp> _camps = new();
 		private readonly Dictionary<ushort, List<GameSupplyCamp>> _campsByRegion = new();
@@ -141,6 +145,41 @@ namespace DOL.GS
 
 				return new List<GameSupplyCamp>();
 			}
+		}
+
+		// Gets the camp linked to a keep, or null if none is linked
+		public GameSupplyCamp GetCampLinkedToKeep(int keepID)
+		{
+			lock (_lock)
+			{
+				foreach (GameSupplyCamp camp in _camps.Values)
+				{
+					if (camp.LinkedKeepID == keepID)
+						return camp;
+				}
+
+				return null;
+			}
+		}
+
+		// Gets the siege damage multiplier a keep's linked camp grants to an attacking realm
+		public double GetSiegeDamageMultiplier(AbstractGameKeep keep, eRealm attackerRealm)
+		{
+			if (keep == null)
+				return 1.0;
+
+			GameSupplyCamp camp = GetCampLinkedToKeep(keep.KeepID);
+
+			if (camp == null || camp.Realm == eRealm.None)
+				return 1.0;
+
+			if (camp.Realm == attackerRealm)
+				return ATTACKER_SIEGE_DAMAGE_MULTIPLIER;
+
+			if (camp.Realm == keep.Realm)
+				return DEFENDER_SIEGE_DAMAGE_MULTIPLIER;
+
+			return 1.0;
 		}
 
 		// Gets all camps

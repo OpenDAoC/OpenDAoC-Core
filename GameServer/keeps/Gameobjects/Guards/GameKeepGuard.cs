@@ -119,11 +119,14 @@ namespace DOL.GS.Keeps
         {
             get
             {
-                if (Component != null && Component.Keep.Guild != null)
-                {
-                    return base.RespawnInterval * 3;
-                }
-                return base.RespawnInterval * 6;
+                int interval = Component != null && Component.Keep.Guild != null
+                    ? base.RespawnInterval * 3
+                    : base.RespawnInterval * 6;
+
+                if (Component?.Keep != null)
+                    interval = (int)(interval * ScoutingPostService.Instance.GetGuardRespawnMultiplier(Component.Keep));
+
+                return interval;
             }
             set { base.RespawnInterval = value; }
         }
