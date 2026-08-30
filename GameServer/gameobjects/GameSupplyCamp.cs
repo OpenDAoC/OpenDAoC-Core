@@ -199,7 +199,7 @@ namespace DOL.GS
             }
         }
 
-        private void UpdateBannerRealm()
+        public void UpdateBannerRealm()
         {
             if (BannerInteractive != null)
             {

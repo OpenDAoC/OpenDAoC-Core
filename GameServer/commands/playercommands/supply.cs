@@ -1,3 +1,4 @@
+using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.Keeps;
 using System.Linq;
@@ -18,9 +19,43 @@ namespace DOL.GS.Commands
 		"/supply guard <slot> - Unlock guard slot at nearby camp (1-3)")]
 	public class SupplyCommandHandler : AbstractCommandHandler, ICommandHandler
 	{
+		private static readonly string[] GMUsage =
+		{
+			"/supply create <name> <realm> - Create camp at your location (GM)",
+			"/supply setcapacity <campID> <amount> - Set camp supply capacity (GM)",
+			"/supply setrate <campID> <rate> - Set camp generation rate (GM)",
+			"/supply addsupplies <campID> <amount> - Add supplies to camp (GM)",
+			"/supply reset <campID> - Reset camp to base state (GM)",
+			"/supply list - List all camps in region (GM)",
+			"/supply addguard <campID> <slot> - Add guard template at your location (slot 0-2) (GM)",
+			"/supply reload <campID> - Reload camp templates from database (GM)",
+			"/supply move <campID> - Move camp to your location (GM)",
+			"/supply delete <campID> - Delete a supply camp (GM)",
+			"/supply setrealm <campID> <realm> - Change camp realm (GM)",
+			"/supply info <campID> - Show detailed camp info (GM)"
+		};
+
+		private static bool IsGM(GameClient client)
+		{
+			return client.Account.PrivLevel >= (uint)ePrivLevel.GM;
+		}
+
+		public override void DisplaySyntax(GameClient client)
+		{
+			base.DisplaySyntax(client);
+
+			if (client?.Player == null || !IsGM(client))
+				return;
+
+			foreach (string line in GMUsage)
+				client.Player.Out.SendMessage(line, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
 		public void OnCommand(GameClient client, string[] args)
 		{
-			if (IsSpammingCommand(client.Player, "supply"))
+			bool isGM = IsGM(client);
+
+			if (!isGM && IsSpammingCommand(client.Player, "supply"))
 				return;
 
 			GamePlayer player = client.Player;
@@ -36,7 +71,10 @@ namespace DOL.GS.Commands
 			switch (subcommand)
 			{
 				case "info":
-					ShowPlayerSupplies(player);
+					if (isGM && args.Length > 2)
+						ShowCampInfo(player, args);
+					else
+						ShowPlayerSupplies(player);
 					break;
 
 				case "keeps":
@@ -61,6 +99,50 @@ namespace DOL.GS.Commands
 
 				case "guard":
 					HandleGuardSlot(player, args);
+					break;
+
+				case "create" when isGM:
+					CreateCamp(player, args);
+					break;
+
+				case "setcapacity" when isGM:
+					SetCapacity(player, args);
+					break;
+
+				case "setrate" when isGM:
+					SetGenerationRate(player, args);
+					break;
+
+				case "addsupplies" when isGM:
+					AddSupplies(player, args);
+					break;
+
+				case "reset" when isGM:
+					ResetCamp(player, args);
+					break;
+
+				case "list" when isGM:
+					ListCamps(player);
+					break;
+
+				case "addguard" when isGM:
+					AddGuardTemplate(player, args);
+					break;
+
+				case "reload" when isGM:
+					ReloadCamp(player, args);
+					break;
+
+				case "move" when isGM:
+					MoveCamp(player, args);
+					break;
+
+				case "delete" when isGM:
+					DeleteCamp(player, args);
+					break;
+
+				case "setrealm" when isGM:
+					SetRealm(player, args);
 					break;
 
 				default:
@@ -367,6 +449,397 @@ namespace DOL.GS.Commands
 				btPlayer.FrontierParticipant.RecordKeepSupplyWithdrawal(toWithdraw);
 
 			player.Out.SendMessage($"You withdrew {toWithdraw} supplies from {keep.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		#endregion
+
+		#region GM Camp Commands
+
+		private static eRealm ParseRealm(string realmStr)
+		{
+			return realmStr switch
+			{
+				"albion" or "alb" or "1" => eRealm.Albion,
+				"midgard" or "mid" or "2" => eRealm.Midgard,
+				"hibernia" or "hib" or "3" => eRealm.Hibernia,
+				_ => eRealm.None
+			};
+		}
+
+		private void CreateCamp(GamePlayer player, string[] args)
+		{
+			if (args.Length < 4)
+			{
+				player.Out.SendMessage("Usage: /supply create <name> <realm>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			string name = args[2];
+			eRealm realm = ParseRealm(args[3].ToLower());
+
+			if (realm == eRealm.None)
+			{
+				player.Out.SendMessage("Invalid realm. Use: albion, midgard, or hibernia", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			var dbCamp = new DbSupplyCamp
+			{
+				Name = name,
+				Region = player.CurrentRegionID,
+				X = player.X,
+				Y = player.Y,
+				Z = player.Z,
+				Heading = player.Heading,
+				Model = 3411,
+				Realm = (byte)realm,
+				OriginalRealm = (byte)realm,
+				GuardSlots = "0,0,0",
+				SupplyCapacity = ServerProperties.Properties.SUPPLY_CAMP_CAPACITY,
+				SupplyGenerationRate = ServerProperties.Properties.SUPPLY_CAMP_SUPPLIES_PER_TICK,
+				CurrentSupplies = 0,
+				CaptureRadius = 500
+			};
+
+			GameServer.Database.AddObject(dbCamp);
+
+			var camp = new GameSupplyCamp();
+			camp.LoadFromDatabase(dbCamp);
+			camp.AddToWorld();
+
+			SupplyCampService.Instance.RegisterCamp(camp);
+
+			player.Out.SendMessage($"Created supply camp: {name} (ID: {dbCamp.CampID})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void SetCapacity(GamePlayer player, string[] args)
+		{
+			if (args.Length < 4)
+			{
+				player.Out.SendMessage("Usage: /supply setcapacity <campID> <amount>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (!int.TryParse(args[2], out int campID) || !int.TryParse(args[3], out int capacity))
+			{
+				player.Out.SendMessage("Invalid parameters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			var camp = SupplyCampService.Instance.GetCamp(campID);
+			if (camp == null)
+			{
+				player.Out.SendMessage($"Camp {campID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			camp.SupplyCapacity = capacity;
+			camp.SaveToDatabase();
+
+			player.Out.SendMessage($"Set {camp.CampName} capacity to {capacity}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void SetGenerationRate(GamePlayer player, string[] args)
+		{
+			if (args.Length < 4)
+			{
+				player.Out.SendMessage("Usage: /supply setrate <campID> <rate>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (!int.TryParse(args[2], out int campID) || !int.TryParse(args[3], out int rate))
+			{
+				player.Out.SendMessage("Invalid parameters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			var camp = SupplyCampService.Instance.GetCamp(campID);
+			if (camp == null)
+			{
+				player.Out.SendMessage($"Camp {campID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			camp.SupplyGenerationRate = rate;
+			camp.SaveToDatabase();
+
+			player.Out.SendMessage($"Set {camp.CampName} generation rate to {rate}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void AddSupplies(GamePlayer player, string[] args)
+		{
+			if (args.Length < 4)
+			{
+				player.Out.SendMessage("Usage: /supply addsupplies <campID> <amount>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (!int.TryParse(args[2], out int campID) || !int.TryParse(args[3], out int amount))
+			{
+				player.Out.SendMessage("Invalid parameters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			var camp = SupplyCampService.Instance.GetCamp(campID);
+			if (camp == null)
+			{
+				player.Out.SendMessage($"Camp {campID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			camp.GenerateSupplies(amount);
+
+			player.Out.SendMessage($"Added {amount} supplies to {camp.CampName}. New total: {camp.CurrentSupplies}/{camp.SupplyCapacity}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void ResetCamp(GamePlayer player, string[] args)
+		{
+			if (args.Length < 3)
+			{
+				player.Out.SendMessage("Usage: /supply reset <campID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (!int.TryParse(args[2], out int campID))
+			{
+				player.Out.SendMessage("Invalid camp ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			var camp = SupplyCampService.Instance.GetCamp(campID);
+			if (camp == null)
+			{
+				player.Out.SendMessage($"Camp {campID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			camp.ResetUpgrades();
+			camp.CurrentSupplies = 0;
+			camp.SaveToDatabase();
+
+			player.Out.SendMessage($"Reset {camp.CampName} (cleared all guards).", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void ListCamps(GamePlayer player)
+		{
+			var camps = SupplyCampService.Instance.GetCampsByRegion(player.CurrentRegionID);
+
+			if (camps.Count == 0)
+			{
+				player.Out.SendMessage("No camps in this region.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			player.Out.SendMessage($"Supply Camps in region {player.CurrentRegionID}:", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+			foreach (var camp in camps)
+			{
+				int guardsUnlocked = camp.GuardSlots.Count(s => s == 1);
+				player.Out.SendMessage($"  [{camp.CampID}] {camp.CampName} - {camp.Realm} - Guards:{guardsUnlocked}/3 - {camp.CurrentSupplies}/{camp.SupplyCapacity} supplies", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+		}
+
+		private void AddGuardTemplate(GamePlayer player, string[] args)
+		{
+			if (args.Length < 4)
+			{
+				player.Out.SendMessage("Usage: /supply addguard <campID> <slot>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (!int.TryParse(args[2], out int campID) || !byte.TryParse(args[3], out byte slot))
+			{
+				player.Out.SendMessage("Invalid parameters.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (slot > 2)
+			{
+				player.Out.SendMessage("Slot must be 0-2.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			var camp = SupplyCampService.Instance.GetCamp(campID);
+			if (camp == null)
+			{
+				player.Out.SendMessage($"Camp {campID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			var guardTemplate = new DbSupplyCampGuard
+			{
+				CampID = campID,
+				RequiredTier = 0,
+				GuardIndex = slot,
+				SpawnX = player.X,
+				SpawnY = player.Y,
+				SpawnZ = player.Z,
+				SpawnHeading = player.Heading,
+				IsAlive = false
+			};
+
+			GameServer.Database.AddObject(guardTemplate);
+
+			player.Out.SendMessage($"Added guard template for slot {slot} to {camp.CampName} at your location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void ReloadCamp(GamePlayer player, string[] args)
+		{
+			if (args.Length < 3)
+			{
+				player.Out.SendMessage("Usage: /supply reload <campID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (!int.TryParse(args[2], out int campID))
+			{
+				player.Out.SendMessage("Invalid camp ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			var camp = SupplyCampService.Instance.GetCamp(campID);
+			if (camp == null)
+			{
+				player.Out.SendMessage($"Camp {campID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			camp.LoadGuardTemplates();
+
+			player.Out.SendMessage($"Reloaded templates for {camp.CampName}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void MoveCamp(GamePlayer player, string[] args)
+		{
+			if (args.Length < 3)
+			{
+				player.Out.SendMessage("Usage: /supply move <campID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (!int.TryParse(args[2], out int campID))
+			{
+				player.Out.SendMessage("Invalid camp ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			var camp = SupplyCampService.Instance.GetCamp(campID);
+			if (camp == null)
+			{
+				player.Out.SendMessage($"Camp {campID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			SupplyCampService.Instance.UnregisterCamp(camp);
+			camp.RemoveFromWorld();
+
+			camp.X = player.X;
+			camp.Y = player.Y;
+			camp.Z = player.Z;
+			camp.Heading = player.Heading;
+			camp.CurrentRegionID = player.CurrentRegionID;
+
+			camp.AddToWorld();
+			camp.SaveToDatabase();
+			SupplyCampService.Instance.RegisterCamp(camp);
+
+			player.Out.SendMessage($"Moved {camp.CampName} to your location.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void DeleteCamp(GamePlayer player, string[] args)
+		{
+			if (args.Length < 3)
+			{
+				player.Out.SendMessage("Usage: /supply delete <campID>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (!int.TryParse(args[2], out int campID))
+			{
+				player.Out.SendMessage("Invalid camp ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			var camp = SupplyCampService.Instance.GetCamp(campID);
+			if (camp == null)
+			{
+				player.Out.SendMessage($"Camp {campID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			string campName = camp.CampName;
+
+			SupplyCampService.Instance.UnregisterCamp(camp);
+			camp.RemoveFromWorld();
+
+			var dbCamp = GameServer.Database.SelectObject<DbSupplyCamp>(DB.Column("CampID").IsEqualTo(campID));
+			if (dbCamp != null)
+				GameServer.Database.DeleteObject(dbCamp);
+
+			player.Out.SendMessage($"Deleted supply camp: {campName} (ID: {campID})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void SetRealm(GamePlayer player, string[] args)
+		{
+			if (args.Length < 4)
+			{
+				player.Out.SendMessage("Usage: /supply setrealm <campID> <realm>", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			if (!int.TryParse(args[2], out int campID))
+			{
+				player.Out.SendMessage("Invalid camp ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			eRealm realm = ParseRealm(args[3].ToLower());
+
+			if (realm == eRealm.None)
+			{
+				player.Out.SendMessage("Invalid realm. Use: albion, midgard, or hibernia", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			var camp = SupplyCampService.Instance.GetCamp(campID);
+			if (camp == null)
+			{
+				player.Out.SendMessage($"Camp {campID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			camp.Realm = realm;
+			camp.UpdateBannerRealm();
+			camp.SaveToDatabase();
+
+			player.Out.SendMessage($"Set {camp.CampName} realm to {GlobalConstants.RealmToName(realm)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+		}
+
+		private void ShowCampInfo(GamePlayer player, string[] args)
+		{
+			if (!int.TryParse(args[2], out int campID))
+			{
+				player.Out.SendMessage("Invalid camp ID.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			var camp = SupplyCampService.Instance.GetCamp(campID);
+			if (camp == null)
+			{
+				player.Out.SendMessage($"Camp {campID} not found.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
+			player.Out.SendMessage($"=== {camp.CampName} (ID: {camp.CampID}) ===", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Current Realm: {GlobalConstants.RealmToName(camp.Realm)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Original Realm: {GlobalConstants.RealmToName(camp.OriginalRealm)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Location: {camp.X}, {camp.Y}, {camp.Z}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Region: {camp.CurrentRegionID}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Capture Radius: {camp.CaptureRadius}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Supplies: {camp.CurrentSupplies}/{camp.SupplyCapacity} (rate {camp.SupplyGenerationRate})", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Guard Slots: {string.Join(",", camp.GuardSlots)} - Total Unlocked: {camp.TotalGuardsUnlocked}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Last Captured: {camp.LastCaptureTime}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Distance from you: {player.GetDistanceTo(camp):F0} units", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
 		#endregion
