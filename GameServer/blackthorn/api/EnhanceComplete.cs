@@ -103,7 +103,6 @@ namespace DOL.GS
             }
 
             eCraftingSkill selectedSkill = dto.craftSkillValue != 0 ? dto.craftSkillValue : enhancerPlayer.CraftingPrimarySkill;
-            bool useDarknessFallsSeals;
             if (!AbstractCraftingSkill.IsEnhancementSkill(selectedSkill))
             {
                 await c.Response.WriteAsJsonAsync(new
@@ -137,15 +136,7 @@ namespace DOL.GS
                 return;
             }
 
-            if (!EnhanceGetPlayers.TryResolveEnhancementRoute(dbItem, dto.enhancementMode, out useDarknessFallsSeals, out string routeError))
-            {
-                await c.Response.WriteAsJsonAsync(new
-                {
-                    success = false,
-                    error = routeError
-                });
-                return;
-            }
+            bool useDarknessFallsSeals = EnhanceGetPlayers.UsesDarknessFallsSeals(dbItem);
 
             if (!ReferenceEquals(playerWithItemBeingEnhanced, enhancerPlayer))
             {
@@ -473,11 +464,6 @@ namespace DOL.GS
             set;
         }
         public eCraftingSkill craftSkillValue
-        {
-            get;
-            set;
-        }
-        public string enhancementMode
         {
             get;
             set;

@@ -157,6 +157,45 @@ public sealed class MasterTrainerTests
         Assert.False(I50StatRepair.TryRepair(player, out _));
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void I50StatRepair_RepairsLegacyStoredStatsThatAlreadyContainLevelGrowth()
+    {
+        DbCoreCharacter character = new()
+        {
+            Race = (int)eRace.Saracen,
+            Level = 50,
+            CharacterModes = (int)CharacterMode.I50
+        };
+        character.StoreBaseStats(65, 140, 50, 93, 60, 60, 60, 60);
+
+        GamePlayer player = new(CreateTestClient(), character);
+        Assert.True(player.SetCharacterClass((int)eCharacterClass.Scout));
+
+        player.ChangeBaseStat(eStat.STR, 80);
+        player.ChangeBaseStat(eStat.DEX, 185);
+        player.ChangeBaseStat(eStat.CON, 50);
+        player.ChangeBaseStat(eStat.QUI, 116);
+        player.ChangeBaseStat(eStat.INT, 60);
+        player.ChangeBaseStat(eStat.PIE, 60);
+        player.ChangeBaseStat(eStat.EMP, 60);
+        player.ChangeBaseStat(eStat.CHR, 60);
+
+        Assert.False(CharacterStatValidator.ValidateCurrentStats(player, out _));
+        Assert.True(I50StatRepair.TryRepair(player, out int adjustedStatPoints));
+        Assert.Equal(45 + 23 + 15, adjustedStatPoints);
+        Assert.True(CharacterStatValidator.ValidateCurrentStats(player, out _));
+        Assert.Equal(65, character.Strength);
+        Assert.Equal(140, character.Dexterity);
+        Assert.Equal(50, character.Constitution);
+        Assert.Equal(93, character.Quickness);
+        Assert.Equal(50, character.BaseStrength);
+        Assert.Equal(95, character.BaseDexterity);
+        Assert.Equal(50, character.BaseConstitution);
+        Assert.Equal(70, character.BaseQuickness);
+        Assert.False(I50StatRepair.TryRepair(player, out _));
+    }
+
     private static GameClient CreateTestClient()
     {
         return new GameClient(null)
