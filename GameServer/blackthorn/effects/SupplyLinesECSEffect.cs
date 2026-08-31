@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace DOL.GS
 {
 	public class SupplyLinesECSEffect : ECSGameAbilityEffect
@@ -20,6 +22,18 @@ namespace DOL.GS
 		public override ushort Icon => 2914;
 		public override string Name => "Supply Lines";
 		public override bool HasPositiveEffect => true;
+
+		public override List<string> DelveInfo()
+		{
+			return new List<string>
+			{
+				"Your realm's supply lines flow through this camp.",
+				" ",
+				$"Grants a {BONUS_PERCENT}% bonus to experience, bounty point and mythical coin gains.",
+				" ",
+				"Awarded for capturing a supply camp."
+			};
+		}
 
 		public override void OnStartEffect()
 		{

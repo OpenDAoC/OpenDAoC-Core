@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace DOL.GS
 {
 	public class StealthLoreECSEffect : ECSGameAbilityEffect
@@ -13,6 +15,23 @@ namespace DOL.GS
 		public override ushort Icon => 3013;
 		public override string Name => "Stealth Lore";
 		public override bool HasPositiveEffect => true;
+
+		public override List<string> DelveInfo()
+		{
+			List<string> delve = new()
+			{
+				"Reveals enemy stealthers who stray too close.",
+				" ",
+				$"Detection range: {BASE_DETECTION_RANGE} units when solo, reduced sharply for each member in your group."
+			};
+
+			if (OwnerPlayer != null)
+				delve.Add($"Your current detection range: {GetDetectionRange(OwnerPlayer)} units.");
+
+			delve.Add(" ");
+			delve.Add("Awarded for capturing a scouting post.");
+			return delve;
+		}
 
 		public override void OnStartEffect()
 		{
