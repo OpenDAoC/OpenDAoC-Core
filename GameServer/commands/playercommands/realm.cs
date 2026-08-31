@@ -249,15 +249,15 @@ namespace DOL.GS.Commands
         private string KeepStringBuilder(AbstractGameKeep keep, GameClient client)
         {
             string buffer = string.Empty;
+            if (ExposedKeepService.Instance.IsExposed(keep, client.Player.Realm))
+            {
+                buffer += "(E) ";
+            }
+
             buffer += keep.Name + ": " + GlobalConstants.RealmToName(keep.Realm);
             if (keep.Guild != null)
             {
                 buffer += " (" + keep.Guild.Name + ")";
-            }
-
-            if (ExposedKeepService.Instance.IsExposed(keep, client.Player.Realm))
-            {
-                buffer += " [Exposed]";
             }
 
             // Check for active siege

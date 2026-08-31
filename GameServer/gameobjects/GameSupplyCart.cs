@@ -9,29 +9,27 @@ namespace DOL.GS
     /// Stationary, non-attacking objective at a supply camp. It can only be damaged once the camp's
     /// guard and siege merchant are dead. Destroying it flips the camp to the killer's realm.
     /// </summary>
-    public class GameSupplyCrate : GameNPC
+    public class GameSupplyCart : GameNPC
     {
-        public const ushort CRATE_MODEL = 3473;
-
         private const ushort ENEMY_SCAN_RADIUS = 2500;
 
         private int _enemyCount = 1;
 
         public GameSupplyCamp Camp { get; }
 
-        public GameSupplyCrate(GameSupplyCamp camp) : base(new BlankBrain())
+        public GameSupplyCart(GameSupplyCamp camp) : base(new BlankBrain())
         {
             Camp = camp;
-            Name = "supply crate";
-            Model = CRATE_MODEL;
+            Name = "supply cart";
+            Model = GetCartModel(camp.Realm);
             Level = 50;
-            Size = 100;
+            Size = 70;
             MaxSpeedBase = 0;
             RespawnInterval = -1;
             Health = MaxHealth;
         }
 
-        public override int MaxHealth => Properties.CAMP_CRATE_HEALTH * Math.Max(1, _enemyCount);
+        public override int MaxHealth => Properties.CAMP_CART_HEALTH * Math.Max(1, _enemyCount);
 
         public override RewardEligibility RewardStatus => RewardEligibility.DeniedInvalid;
 
@@ -53,7 +51,7 @@ namespace DOL.GS
 
             if (attacker != null && attacker.Realm == Camp.Realm)
             {
-                attacker.Out.SendMessage("The supply crate belongs to your realm.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                attacker.Out.SendMessage("The supply cart belongs to your realm.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -61,13 +59,13 @@ namespace DOL.GS
 
             if (immunity > 0)
             {
-                attacker?.Out.SendMessage($"The supply crate is still being fortified and cannot be damaged for another {GameSupplyCamp.FormatDuration(immunity)}.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                attacker?.Out.SendMessage($"The supply cart is still being fortified and cannot be damaged for another {GameSupplyCamp.FormatDuration(immunity)}.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                 return;
             }
 
             if (Camp.AreDefendersAlive)
             {
-                attacker?.Out.SendMessage("The camp's defenders must be slain before the supply crate can be damaged.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                attacker?.Out.SendMessage("The camp's defenders must be slain before the supply cart can be damaged.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                 return;
             }
 
@@ -83,7 +81,7 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// The crate is never removed from the world - it hands the camp to the killer's realm and restocks itself.
+        /// The cart is never removed from the world - it hands the camp to the killer's realm and restocks itself.
         /// </summary>
         public override void Die(GameObject killer)
         {
@@ -93,6 +91,7 @@ namespace DOL.GS
             {
                 Camp.OnCaptured(capturer);
                 Realm = Camp.Realm;
+                Model = GetCartModel(Camp.Realm);
                 ClientService.UpdateNpcForPlayers(this);
             }
 
@@ -107,7 +106,7 @@ namespace DOL.GS
 
         /// <summary>
         /// Damage already dealt is absolute, so an arriving attacker adds his share of health to what is left,
-        /// and a leaving one only ever trims the crate back down to its new maximum.
+        /// and a leaving one only ever trims the cart back down to its new maximum.
         /// </summary>
         private void RefreshEnemyCount()
         {
@@ -137,6 +136,17 @@ namespace DOL.GS
             return Math.Max(1, count);
         }
 
+        private static ushort GetCartModel(eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Albion => 2030,
+                eRealm.Midgard => 2031,
+                eRealm.Hibernia => 2028,
+                _ => 2030
+            };
+        }
+
         private static GamePlayer ResolvePlayer(GameObject source)
         {
             if (source is GamePlayer player)
@@ -146,6 +156,18 @@ namespace DOL.GS
                 return brain.GetLivingOwner() as GamePlayer;
 
             return null;
+        }
+
+        public override bool Interact(GamePlayer player)
+        {
+            if (!base.Interact(player))
+                return false;
+
+            if (Camp == null)
+                return false;
+
+            Camp.ShowCampStatus(player);
+            return true;
         }
     }
 }

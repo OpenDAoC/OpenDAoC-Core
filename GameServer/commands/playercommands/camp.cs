@@ -1,3 +1,4 @@
+using System.Linq;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
@@ -16,7 +17,7 @@ namespace DOL.GS.Commands
 		"/camp setrealm <campID> <realm> - Change camp realm",
 		"/camp addguard <campID> <slot> - Set a spawn position at your location (0 = siege merchant, 1 or higher = a guard)",
 		"/camp reload <campID> - Reload spawn positions from database and respawn all guards and the merchant",
-		"/camp reset <campID> - Respawn crate, guards and merchant, clear capture immunity",
+		"/camp reset <campID> - Respawn cart, guards and merchant, clear capture immunity",
 		"/camp link <campID> <keepID> - Link a camp to a keep",
 		"/camp unlink <campID> - Remove a camp's keep link")]
 	public class CampCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -135,7 +136,7 @@ namespace DOL.GS.Commands
 				Y = player.Y,
 				Z = player.Z,
 				Heading = player.Heading,
-				Model = 3411,
+				Model = 0,
 				Realm = (byte)realm,
 				OriginalRealm = (byte)realm,
 				CaptureRadius = 500
@@ -200,6 +201,7 @@ namespace DOL.GS.Commands
 			if (camps.Count == 0)
 			{
 				player.Out.SendMessage("No camps in this region.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				ListRegionKeeps(player);
 				return;
 			}
 
@@ -210,6 +212,22 @@ namespace DOL.GS.Commands
 				string link = camp.LinkedKeepID > 0 ? $" -> Keep {camp.LinkedKeepID}" : string.Empty;
 				player.Out.SendMessage($"  [{camp.CampID}] {camp.CampName} - {camp.Realm} - Guards:{camp.AliveGuardCount}/{camp.ExpectedGuardCount} - Immunity:{camp.GetCaptureImmunityRemaining()}s{link}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			}
+
+			ListRegionKeeps(player);
+		}
+
+		private static void ListRegionKeeps(GamePlayer player)
+		{
+			var keeps = GameServer.KeepManager.GetKeepsOfRegion(player.CurrentRegionID)
+				.Where(k => !k.IsPortalKeep && !k.IsRelic)
+				.OrderBy(k => k.KeepID)
+				.Select(k => $"{k.KeepID} {k.Name}")
+				.ToList();
+
+			if (keeps.Count == 0)
+				return;
+
+			player.Out.SendMessage($"Keeps in this region: {string.Join(", ", keeps)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
 		private void ShowCampInfo(GamePlayer player, string[] args)
@@ -226,7 +244,7 @@ namespace DOL.GS.Commands
 			player.Out.SendMessage($"Capture Radius: {camp.CaptureRadius}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Linked Keep: {GetLinkedKeepDescription(camp.LinkedKeepID)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Spawn Rows: {camp.GuardTemplates.Count} - Guards: {camp.AliveGuardCount}/{camp.ExpectedGuardCount} alive - Merchant: {(camp.IsMerchantAlive ? "alive" : "slain")}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage($"Crate Health: {camp.Crate?.Health ?? 0}/{camp.Crate?.MaxHealth ?? 0}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Cart Health: {camp.Cart?.Health ?? 0}/{camp.Cart?.MaxHealth ?? 0}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Capture Immunity: {camp.GetCaptureImmunityRemaining()}s", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Last Captured: {camp.LastCaptureTime}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Distance from you: {player.GetDistanceTo(camp):F0} units", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -331,7 +349,7 @@ namespace DOL.GS.Commands
 
 			camp.Reset();
 
-			player.Out.SendMessage($"Reset {camp.CampName}: crate, guards and merchant respawned, capture immunity cleared.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Reset {camp.CampName}: cart, guards and merchant respawned, capture immunity cleared.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
 		private void LinkCamp(GamePlayer player, string[] args)

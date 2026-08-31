@@ -70,7 +70,7 @@ namespace DOL.GS
                 return false;
 
             if (regionRealm != viewerRealm)
-                return true;
+                return keep.Realm == viewerRealm;
 
             lock (_lock)
             {
