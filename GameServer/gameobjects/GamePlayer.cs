@@ -9286,7 +9286,7 @@ namespace DOL.GS
             if (petBrain.WalkState == eWalkState.Stay)
                 return true;
 
-            pet.MoveInRegion(CurrentRegionID, point.X, point.Y, Z + 10, (ushort) ((Heading + 2048) % 4096), false);
+            pet.MoveInRegion(CurrentRegionID, point.X, point.Y, Z + 10, (ushort) ((Heading + 2048) % 4096));
             return true;
         }
 
