@@ -7927,11 +7927,28 @@ namespace DOL.GS
 
             useItem.Charges--;
 
+            // Reported before the item is taken away, so the last charge still gets a line.
+            SendChargesRemaining(useItem, useItem.Charges, useItem.MaxCharges);
+
             if (useItem.Charges < 1)
             {
                 Inventory.RemoveCountFromStack(useItem, 1);
                 InventoryLogging.LogInventoryAction(this, "(potion)", eInventoryActionType.Other, useItem.Template);
             }
+        }
+
+        /// <summary>
+        /// Tells the player what a charge use left behind. Spending the charge is the only point
+        /// that knows the new count, so both consumers report from there rather than each caller
+        /// working it out again.
+        /// </summary>
+        private void SendChargesRemaining(DbInventoryItem item, int remaining, int maxCharges)
+        {
+            // Items that never had charges (artifacts, non-charge magical items) shouldn't report any.
+            if (item == null || maxCharges < 1)
+                return;
+
+            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.ChargesRemaining", item.GetName(0, true), remaining, maxCharges), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
         }
 
         // Check if the spell timer allows for a potion to be drank
@@ -8220,6 +8237,7 @@ namespace DOL.GS
                             if (useItem.MaxCharges > 0)
                             {
                                 useItem.Charges--;
+                                SendChargesRemaining(useItem, useItem.Charges, useItem.MaxCharges);
                             }
                         }
                         else
@@ -8227,6 +8245,7 @@ namespace DOL.GS
                             if (useItem.MaxCharges1 > 0)
                             {
                                 useItem.Charges1--;
+                                SendChargesRemaining(useItem, useItem.Charges1, useItem.MaxCharges1);
                             }
                         }
 
