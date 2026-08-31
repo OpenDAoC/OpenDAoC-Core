@@ -41,6 +41,7 @@ namespace Blackthorn.GS
         private const int LEADER_CHECK_MS = 10 * 60 * 1000; // 10 minutes
         private const int SNAPSHOT_LIMIT = 10;
         private const int FAIR_FIGHT_WINDOW_DAYS = 7;
+        public const int MinimumTrackedLevel = 36;
         private static readonly eRealm[] PlayableRealms =
         {
             eRealm.Albion,
@@ -240,7 +241,8 @@ namespace Blackthorn.GS
                 // Load every character with weekly solo kills so a restart cannot truncate a
                 // realm leaderboard based on a global cross-realm LIMIT.
                 var soloChars = DOLDB<DbCoreCharacter>.SelectObjects(
-                    DB.Column("CurrentWeekSoloKills").IsGreaterThan(0));
+                    DB.Column("CurrentWeekSoloKills").IsGreaterThan(0)
+                      .And(DB.Column("Level").IsGreaterOrEqualTo(MinimumTrackedLevel)));
 
                 // Build _playerSoloMap and find the #1 per realm from the DB results.
                 var leaderByRealm = new Dictionary<eRealm, DbCoreCharacter>();
@@ -436,6 +438,9 @@ namespace Blackthorn.GS
                         foreach (DbGroupFightParticipant participant in fightParticipants)
                         {
                             if (!participant.Survived || (eRealm)participant.Realm != winningRealm)
+                                continue;
+
+                            if (participant.Level < MinimumTrackedLevel)
                                 continue;
 
                             AddFairFightVictoryLocked(tracking, winningRealm, participant.PlayerName, expiresAt);
@@ -721,6 +726,7 @@ namespace Blackthorn.GS
         public void TrackSoloKill(GamePlayer killer)
         {
             if (killer == null) return;
+            if (killer.Level < MinimumTrackedLevel) return;
 
             eRealm realm = killer.Realm;
             if (realm != eRealm.Albion && realm != eRealm.Midgard && realm != eRealm.Hibernia) return;
