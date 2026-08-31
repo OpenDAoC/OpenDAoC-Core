@@ -29,7 +29,8 @@ namespace DOL.GS
         public eRealm OriginalRealm { get; set; }
 
         public List<GameSupplyCampGuard> Guards { get; set; }
-        public GameSupplyCart Cart { get; set; }
+        public GameSupplyCampBanner BannerInteractive { get; set; }
+        public GameStaticItem BannerVisual { get; set; }
         public GameCampSiegeMerchant Merchant { get; set; }
         public Dictionary<byte, DbSupplyCampGuard> GuardTemplates { get; set; }
 
@@ -42,7 +43,7 @@ namespace DOL.GS
             Guards = new List<GameSupplyCampGuard>();
             GuardTemplates = new Dictionary<byte, DbSupplyCampGuard>();
             CaptureRadius = 500;
-            Model = 0;
+            Model = 3411;
         }
 
         public static List<GameSupplyCamp> LoadAllFromDatabase()
@@ -71,6 +72,7 @@ namespace DOL.GS
             Y = dbCamp.Y;
             Z = dbCamp.Z;
             Heading = dbCamp.Heading;
+            Model = dbCamp.Model != 0 ? dbCamp.Model : (ushort)3411;
             Realm = (eRealm)dbCamp.Realm;
             OriginalRealm = (eRealm)dbCamp.OriginalRealm;
             CaptureRadius = dbCamp.CaptureRadius;
@@ -108,9 +110,9 @@ namespace DOL.GS
             if (!base.AddToWorld())
                 return false;
 
+            SpawnBanner();
             LoadGuardTemplates();
             SpawnAllGuards();
-            SpawnCart();
             SpawnMerchant();
 
             return true;
@@ -118,33 +120,78 @@ namespace DOL.GS
 
         public override bool RemoveFromWorld()
         {
+            DespawnBanner();
             DespawnAllGuards();
-            DespawnCart();
             DespawnMerchant();
             return base.RemoveFromWorld();
         }
 
-        public void SpawnCart()
+        private void SpawnBanner()
         {
-            DespawnCart();
+            DespawnBanner();
 
-            Cart = new GameSupplyCart(this);
-            Cart.X = X;
-            Cart.Y = Y;
-            Cart.Z = Z;
-            Cart.Heading = Heading;
-            Cart.CurrentRegionID = CurrentRegionID;
-            Cart.Realm = Realm;
-            Cart.AddToWorld();
+            BannerInteractive = new GameSupplyCampBanner(this);
+            BannerInteractive.Model = 2072;
+            BannerInteractive.X = X;
+            BannerInteractive.Y = Y;
+            BannerInteractive.Z = Z;
+            BannerInteractive.Heading = Heading;
+            BannerInteractive.CurrentRegionID = CurrentRegionID;
+            BannerInteractive.Name = $"{CampName} Banner";
+            BannerInteractive.Realm = Realm;
+            BannerInteractive.AddToWorld();
+
+            BannerVisual = new GameStaticItem();
+            BannerVisual.Model = GetBannerModel(Realm);
+            BannerVisual.X = X;
+            BannerVisual.Y = Y;
+            BannerVisual.Z = Z;
+            BannerVisual.Heading = Heading;
+            BannerVisual.CurrentRegionID = CurrentRegionID;
+            BannerVisual.Name = $"{GlobalConstants.RealmToName(Realm)} Banner";
+            BannerVisual.Realm = Realm;
+            BannerVisual.AddToWorld();
         }
 
-        public void DespawnCart()
+        private void DespawnBanner()
         {
-            if (Cart == null)
-                return;
+            if (BannerInteractive != null)
+            {
+                BannerInteractive.RemoveFromWorld();
+                BannerInteractive = null;
+            }
 
-            Cart.RemoveFromWorld();
-            Cart = null;
+            if (BannerVisual != null)
+            {
+                BannerVisual.RemoveFromWorld();
+                BannerVisual = null;
+            }
+        }
+
+        public void UpdateBannerRealm()
+        {
+            if (BannerInteractive != null)
+            {
+                BannerInteractive.Realm = Realm;
+            }
+
+            if (BannerVisual != null)
+            {
+                BannerVisual.Model = GetBannerModel(Realm);
+                BannerVisual.Realm = Realm;
+                BannerVisual.Name = $"{GlobalConstants.RealmToName(Realm)} Banner";
+            }
+        }
+
+        private static ushort GetBannerModel(eRealm realm)
+        {
+            return realm switch
+            {
+                eRealm.Albion => 464,
+                eRealm.Midgard => 465,
+                eRealm.Hibernia => 466,
+                _ => 464
+            };
         }
 
         public void SpawnMerchant()
@@ -202,11 +249,6 @@ namespace DOL.GS
 
         public bool IsMerchantAlive => Merchant != null && Merchant.IsAlive;
 
-        /// <summary>
-        /// The supply cart cannot be damaged while any defender still stands.
-        /// </summary>
-        public bool AreDefendersAlive => IsGuardAlive || IsMerchantAlive;
-
         public void ShowCampStatus(GamePlayer player)
         {
             player.Out.SendMessage($"=== {CampName} ===", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -217,11 +259,11 @@ namespace DOL.GS
             int immunity = GetCaptureImmunityRemaining();
 
             if (immunity > 0)
-                player.Out.SendMessage($"The supply cart is fortified for another {FormatDuration(immunity)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            else if (AreDefendersAlive)
-                player.Out.SendMessage("The supply cart cannot be damaged until the camp's guards and the siege merchant are slain.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"The siege merchant is fortified for another {FormatDuration(immunity)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            else if (IsGuardAlive)
+                player.Out.SendMessage("The siege merchant cannot be attacked until the camp's guards are slain.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             else if (IsEnemyOf(player))
-                player.Out.SendMessage("Destroy the supply cart to capture this camp.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("Slay the siege merchant to capture this camp.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         public static string FormatDuration(int seconds)
@@ -262,6 +304,7 @@ namespace DOL.GS
             Realm = capturer.Realm;
             LastCaptureTime = DateTime.Now;
 
+            UpdateBannerRealm();
             DespawnAllGuards();
             SpawnAllGuards();
             SpawnMerchant();
@@ -321,15 +364,15 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Puts the camp back into a clean owned state: fresh cart, guards and merchant, no immunity.
+        /// Puts the camp back into a clean owned state: fresh guards and merchant, no immunity.
         /// </summary>
         public void Reset()
         {
             LastCaptureTime = DateTime.MinValue;
 
+            UpdateBannerRealm();
             DespawnAllGuards();
             SpawnAllGuards();
-            SpawnCart();
             SpawnMerchant();
 
             SaveToDatabase();
@@ -498,6 +541,28 @@ namespace DOL.GS
 
                 return 0;
             }
+        }
+    }
+
+    public class GameSupplyCampBanner : GameStaticItem
+    {
+        public GameSupplyCamp Camp { get; set; }
+
+        public GameSupplyCampBanner(GameSupplyCamp camp)
+        {
+            Camp = camp;
+        }
+
+        public override bool Interact(GamePlayer player)
+        {
+            if (!base.Interact(player))
+                return false;
+
+            if (Camp == null)
+                return false;
+
+            Camp.ShowCampStatus(player);
+            return true;
         }
     }
 }

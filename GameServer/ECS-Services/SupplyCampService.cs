@@ -10,9 +10,6 @@ using DOL.Logging;
 
 namespace DOL.GS
 {
-	/// <summary>
-	/// Service managing all supply camps in the game world
-	/// </summary>
 	public sealed class SupplyCampService : GameServiceBase
 	{
 		private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
@@ -35,7 +32,6 @@ namespace DOL.GS
 		{
 		}
 
-		// Loads all camps from database and adds to world
 		public bool Load()
 		{
 			lock (_lock)
@@ -82,7 +78,6 @@ namespace DOL.GS
 			}
 		}
 
-		// Registers camp in service (thread-safe)
 		public void RegisterCamp(GameSupplyCamp camp)
 		{
 			lock (_lock)
@@ -109,7 +104,6 @@ namespace DOL.GS
 			}
 		}
 
-		// Unregisters camp from service (thread-safe)
 		public void UnregisterCamp(GameSupplyCamp camp)
 		{
 			lock (_lock)
@@ -125,7 +119,6 @@ namespace DOL.GS
 			}
 		}
 
-		// Gets camp by ID
 		public GameSupplyCamp GetCamp(int campID)
 		{
 			lock (_lock)
@@ -135,7 +128,6 @@ namespace DOL.GS
 			}
 		}
 
-		// Gets all camps in a region
 		public List<GameSupplyCamp> GetCampsByRegion(ushort region)
 		{
 			lock (_lock)
@@ -147,7 +139,6 @@ namespace DOL.GS
 			}
 		}
 
-		// Gets the camp linked to a keep, or null if none is linked
 		public GameSupplyCamp GetCampLinkedToKeep(int keepID)
 		{
 			lock (_lock)
@@ -182,7 +173,6 @@ namespace DOL.GS
 			return 1.0;
 		}
 
-		// Gets all camps
 		public List<GameSupplyCamp> GetAllCamps()
 		{
 			lock (_lock)
@@ -191,7 +181,6 @@ namespace DOL.GS
 			}
 		}
 
-		// Gets nearest camp to coordinates, optionally filtered by realm
 		public GameSupplyCamp GetNearestCamp(int x, int y, ushort region, eRealm realm = eRealm.None)
 		{
 			var camps = GetCampsByRegion(region);
@@ -218,19 +207,16 @@ namespace DOL.GS
 			return nearest;
 		}
 
-		// Event: Camp captured by realm
 		public void OnCampCaptured(GameSupplyCamp camp, eRealm oldRealm, eRealm newRealm, GamePlayer capturer)
 		{
 			log.Info($"[{SupplyCampEvent.Captured}] {camp.CampName} (ID: {camp.CampID}) captured by {capturer?.Name ?? "Unknown"}: {oldRealm} -> {newRealm}");
 
 			BroadcastToRegion(camp, $"{camp.CampName} has been captured by {GlobalConstants.RealmToName(newRealm)}!", eChatType.CT_Important);
 
-			// Award frontier participation
 			if (capturer is BTPlayer btPlayer)
 				FrontierParticipationService.PlayerCapturesSupplyCamp(btPlayer);
 		}
 
-		// Event: Camp guard killed
 		public void OnCampGuardKilled(GameSupplyCamp camp, GameSupplyCampGuard guard, GameObject killer)
 		{
 			log.Info($"[{SupplyCampEvent.GuardKilled}] Guard {guard.GuardIndex} killed at {camp.CampName} (ID: {camp.CampID}) by {killer?.Name ?? "Unknown"}");
@@ -238,7 +224,6 @@ namespace DOL.GS
 			BroadcastToRegion(camp, $"A guard at {camp.CampName} has been slain!", eChatType.CT_System, camp.Realm);
 		}
 
-		// Event: Camp siege merchant killed
 		public void OnCampMerchantKilled(GameSupplyCamp camp, GameObject killer)
 		{
 			log.Info($"[{SupplyCampEvent.MerchantKilled}] Siege merchant killed at {camp.CampName} (ID: {camp.CampID}) by {killer?.Name ?? "Unknown"}");
@@ -246,7 +231,6 @@ namespace DOL.GS
 			BroadcastToRegion(camp, $"The siege merchant at {camp.CampName} has been slain!", eChatType.CT_System, camp.Realm);
 		}
 
-		// Broadcasts message to all players in camp's region
 		private void BroadcastToRegion(GameSupplyCamp camp, string message, eChatType chatType, eRealm? realmFilter = null)
 		{
 			var region = WorldMgr.GetRegion(camp.CurrentRegionID);

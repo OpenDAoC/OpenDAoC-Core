@@ -7,7 +7,6 @@ namespace DOL.GS
     {
         public const int AGGRO_RADIUS = 900;
 
-        // Reference to parent camp
         public GameSupplyCamp Camp { get; set; }
 
         // Index of the DbSupplyCampGuard template this guard spawned from

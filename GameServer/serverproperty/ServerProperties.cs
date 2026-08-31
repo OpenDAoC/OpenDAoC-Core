@@ -2202,15 +2202,15 @@ namespace DOL.GS.ServerProperties
 
 		#region CAMP
 		/// <summary>
-		/// Supply cart health per enemy player near the camp
+		/// Siege merchant health per enemy player near the camp
 		/// </summary>
-		[ServerProperty("camp", "camp_cart_health", "Supply cart health granted per enemy player near the camp. The cart's max health is this value multiplied by the number of enemy players within 2500 units", 10000)]
-		public static int CAMP_CART_HEALTH;
+		[ServerProperty("camp", "camp_merchant_health", "Siege merchant health granted per enemy player near the camp. The merchant's max health is this value multiplied by the number of enemy players within 2500 units", 10000)]
+		public static int CAMP_MERCHANT_HEALTH;
 
 		/// <summary>
-		/// Seconds after a capture during which the camp's supply cart cannot be damaged
+		/// Seconds after a capture during which the camp's siege merchant cannot be attacked
 		/// </summary>
-		[ServerProperty("camp", "camp_capture_immunity", "Seconds after a capture during which the camp's supply cart cannot be damaged", 900)]
+		[ServerProperty("camp", "camp_capture_immunity", "Seconds after a capture during which the camp's siege merchant cannot be attacked", 900)]
 		public static int CAMP_CAPTURE_IMMUNITY;
 
 		/// <summary>

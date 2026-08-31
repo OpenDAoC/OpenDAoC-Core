@@ -17,7 +17,7 @@ namespace DOL.GS.Commands
 		"/camp setrealm <campID> <realm> - Change camp realm",
 		"/camp addguard <campID> <slot> - Set a spawn position at your location (0 = siege merchant, 1 or higher = a guard)",
 		"/camp reload <campID> - Reload spawn positions from database and respawn all guards and the merchant",
-		"/camp reset <campID> - Respawn cart, guards and merchant, clear capture immunity",
+		"/camp reset <campID> - Respawn guards and merchant, clear capture immunity",
 		"/camp link <campID> <keepID> - Link a camp to a keep",
 		"/camp unlink <campID> - Remove a camp's keep link")]
 	public class CampCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -136,7 +136,7 @@ namespace DOL.GS.Commands
 				Y = player.Y,
 				Z = player.Z,
 				Heading = player.Heading,
-				Model = 0,
+				Model = 3411,
 				Realm = (byte)realm,
 				OriginalRealm = (byte)realm,
 				CaptureRadius = 500
@@ -244,7 +244,7 @@ namespace DOL.GS.Commands
 			player.Out.SendMessage($"Capture Radius: {camp.CaptureRadius}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Linked Keep: {GetLinkedKeepDescription(camp.LinkedKeepID)}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Spawn Rows: {camp.GuardTemplates.Count} - Guards: {camp.AliveGuardCount}/{camp.ExpectedGuardCount} alive - Merchant: {(camp.IsMerchantAlive ? "alive" : "slain")}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-			player.Out.SendMessage($"Cart Health: {camp.Cart?.Health ?? 0}/{camp.Cart?.MaxHealth ?? 0}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Merchant Health: {camp.Merchant?.Health ?? 0}/{camp.Merchant?.MaxHealth ?? 0}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Capture Immunity: {camp.GetCaptureImmunityRemaining()}s", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Last Captured: {camp.LastCaptureTime}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Distance from you: {player.GetDistanceTo(camp):F0} units", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -349,7 +349,7 @@ namespace DOL.GS.Commands
 
 			camp.Reset();
 
-			player.Out.SendMessage($"Reset {camp.CampName}: cart, guards and merchant respawned, capture immunity cleared.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			player.Out.SendMessage($"Reset {camp.CampName}: guards and merchant respawned, capture immunity cleared.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 		}
 
 		private void LinkCamp(GamePlayer player, string[] args)

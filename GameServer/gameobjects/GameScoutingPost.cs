@@ -131,7 +131,7 @@ namespace DOL.GS
 			if (_decayTimer == null && Realm != eRealm.None)
 			{
 				_decayTimer = new DecayCheckTimer(this);
-				_decayTimer.Start(60000); // Check every 60 seconds
+				_decayTimer.Start(60000);
 			}
 		}
 
@@ -218,7 +218,6 @@ namespace DOL.GS
 			if (!base.Interact(player))
 				return false;
 
-			// Scouting posts don't have supplies to withdraw - just show info
 			ShowPostInfo(player);
 			return true;
 		}
@@ -307,7 +306,6 @@ namespace DOL.GS
 
 		public int GetCaptureTime()
 		{
-			// Fixed capture time for scouting posts (simpler than supply camps)
 			return Properties.SCOUTING_POST_CAPTURE_TIME * 1000;
 		}
 
@@ -366,7 +364,7 @@ namespace DOL.GS
 
 			UpdateBannerRealm();
 			LastCaptureTime = DateTime.Now;
-			LastRefreshTime = DateTime.Now; // Initialize refresh time on capture
+			LastRefreshTime = DateTime.Now;
 			IsCaptureInProgress = false;
 			CapturingPlayer = null;
 
@@ -393,7 +391,6 @@ namespace DOL.GS
 			capturer.TempProperties.SetProperty(SCOUT_REPORT_COOLDOWN, DateTime.Now);
 			ApplyStealthPrevention(capturer);
 
-			// Start the decay timer if not already running
 			StartDecayTimer();
 
 			SaveToDatabase();
@@ -465,7 +462,7 @@ namespace DOL.GS
 		public void DecayToNeutral()
 		{
 			if (Realm == eRealm.None)
-				return; // Already neutral
+				return;
 
 			eRealm oldRealm = Realm;
 			Realm = eRealm.None;
@@ -474,7 +471,6 @@ namespace DOL.GS
 			LastCaptureTime = DateTime.Now;
 			LastRefreshTime = DateTime.MinValue;
 
-			// Broadcast to region
 			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
 			{
 				player.Out.SendMessage($"{PostName} is no longer controlled by any realm!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -483,28 +479,25 @@ namespace DOL.GS
 			ScoutingPostService.Instance.OnPostDecayed(this, oldRealm);
 
 			SaveToDatabase();
-			StopDecayTimer(); // Stop the timer since we're now neutral
+			StopDecayTimer();
 		}
 
 		public bool CanRefresh(GamePlayer player, out string reason)
 		{
 			reason = string.Empty;
 
-			// Must be friendly
 			if (IsEnemyOf(player))
 			{
 				reason = "This post belongs to an enemy realm.";
 				return false;
 			}
 
-			// Must be owned by a realm (not neutral)
 			if (Realm == eRealm.None)
 			{
 				reason = "This post is not controlled by any realm.";
 				return false;
 			}
 
-			// Must be in refresh radius
 			if (!this.IsWithinRadius(player, RefreshRadius))
 			{
 				reason = "You are too far from the post to refresh it.";
@@ -514,7 +507,6 @@ namespace DOL.GS
 			DateTime now = DateTime.Now;
 			DateTime lastActivity = LastRefreshTime > LastCaptureTime ? LastRefreshTime : LastCaptureTime;
 
-			// Must be at least 5 minutes since last refresh/capture
 			if (lastActivity != DateTime.MinValue && (now - lastActivity).TotalMilliseconds < MIN_REFRESH_INTERVAL)
 			{
 				int remainingSeconds = (int)((MIN_REFRESH_INTERVAL - (now - lastActivity).TotalMilliseconds) / 1000);
@@ -530,20 +522,16 @@ namespace DOL.GS
 			DateTime now = DateTime.Now;
 			DateTime lastActivity = LastRefreshTime > LastCaptureTime ? LastRefreshTime : LastCaptureTime;
 
-			// Calculate scaling based on time remaining
-			double maxOwnershipDuration = Properties.SCOUTING_POST_DECAY_TIME * 60 * 1000; // Convert minutes to milliseconds
+			double maxOwnershipDuration = Properties.SCOUTING_POST_DECAY_TIME * 60 * 1000;
 			double elapsedMilliseconds = (now - lastActivity).TotalMilliseconds;
 			double remainingMilliseconds = maxOwnershipDuration - elapsedMilliseconds;
 			double scalingFactor = Math.Max(0, remainingMilliseconds / maxOwnershipDuration);
 
-			// Update refresh time
 			LastRefreshTime = now;
 
-			// Send messages
 			refresher.Out.SendMessage($"You have refreshed {PostName}!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
 			refresher.Out.SendMessage($"Ownership extended for {GlobalConstants.RealmToName(Realm)}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-			// Award participation with scaling
 			if (refresher is BTPlayer btPlayer)
 			{
 				FrontierParticipationService.PlayerRefreshesScoutingPost(btPlayer, scalingFactor);
@@ -625,25 +613,22 @@ namespace DOL.GS
 				if (_post == null || _post.ObjectState != GameObject.eObjectState.Active)
 					return 0;
 
-				// Don't decay neutral posts
 				if (_post.Realm == eRealm.None)
-					return 60000; // Check again in 60 seconds
+					return 60000;
 
 				DateTime now = DateTime.Now;
 				DateTime lastActivity = _post.LastRefreshTime > _post.LastCaptureTime
 					? _post.LastRefreshTime
 					: _post.LastCaptureTime;
 
-				// Check if decay time has passed since last capture/refresh
-				double maxOwnershipDuration = ServerProperties.Properties.SCOUTING_POST_DECAY_TIME * 60 * 1000; // Convert minutes to milliseconds
+				double maxOwnershipDuration = ServerProperties.Properties.SCOUTING_POST_DECAY_TIME * 60 * 1000;
 				if (lastActivity != DateTime.MinValue && (now - lastActivity).TotalMilliseconds >= maxOwnershipDuration)
 				{
-					// Decay to neutral
 					_post.DecayToNeutral();
 					return 0; // Stop the timer
 				}
 
-				return 60000; // Check again in 60 seconds
+				return 60000;
 			}
 		}
 	}
