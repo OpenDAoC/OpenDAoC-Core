@@ -25,7 +25,6 @@ namespace DOL.GS
 
         public uint LifetimeMilliseconds { get; set; }
         public long ExpireTick { get; set; }
-        public bool IsRealmLoyalCampfire { get; set; }
 
         public CampfireWorldObject()
         {
@@ -62,7 +61,7 @@ namespace DOL.GS
 
         public long GetLeaveDurationMilliseconds()
         {
-            return IsRealmLoyalCampfire ? TinderboxCampfireEffect.LoyalLeaveDurationMilliseconds : TinderboxCampfireEffect.NormalLeaveDurationMilliseconds;
+            return TinderboxCampfireEffect.NormalLeaveDurationMilliseconds;
         }
 
         public int GetHealthRegen(GamePlayer player)

@@ -11,14 +11,14 @@ namespace DOL.GS
         public const int MaximumSpecSlots = 3;
         public const long PaidSpecSwapCost = 250000;
 
-        public static int GetUnlockedSpecSlots(int investedStoneCount, bool isLoyalToCurrentRealm)
+        public static int GetUnlockedSpecSlots(int investedStoneCount)
         {
-            return isLoyalToCurrentRealm ? MaximumSpecSlots : BaseUnlockedSpecSlots;
+            return BaseUnlockedSpecSlots;
         }
 
-        public static bool IsSpecSlotUnlocked(int specId, int investedStoneCount, bool isLoyalToCurrentRealm)
+        public static bool IsSpecSlotUnlocked(int specId, int investedStoneCount)
         {
-            return specId >= 1 && specId <= GetUnlockedSpecSlots(investedStoneCount, isLoyalToCurrentRealm);
+            return specId >= 1 && specId <= GetUnlockedSpecSlots(investedStoneCount);
         }
 
         public static int GetRequiredStoneCountForFreeSwap(int specId)

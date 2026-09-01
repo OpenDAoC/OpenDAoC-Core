@@ -17,7 +17,6 @@ namespace DOL.GS.Scripts
 
         private int minBountyReward = Properties.BOUNTY_MIN_REWARD;
         private int maxBountyReward = Properties.BOUNTY_MAX_REWARD;
-        private int minLoyalty = Properties.BOUNTY_MIN_LOYALTY;
 
         public void OnCommand(GameClient client, string[] args)
         {

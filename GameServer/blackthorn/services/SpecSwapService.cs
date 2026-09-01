@@ -52,8 +52,7 @@ namespace DOL.GS
 
             DBSpecSwapSettings settings = GetOrCreateSettings(player);
             int investedStoneCount = Math.Min(settings.InvestedStoneCount, SpecSwapPolicy.MaximumPermanentStoneUnlocks);
-            bool isLoyalToCurrentRealm = player.Client != null && RealmLoyaltyService.IsLoyalTo(player.Client, player.Realm);
-            int unlockedSlots = SpecSwapPolicy.GetUnlockedSpecSlots(investedStoneCount, isLoyalToCurrentRealm);
+            int unlockedSlots = SpecSwapPolicy.GetUnlockedSpecSlots(investedStoneCount);
             int freeSwapSlots = SpecSwapPolicy.GetFreeSpecSwapSlots(investedStoneCount);
 
             return new SpecSwapState
@@ -64,9 +63,9 @@ namespace DOL.GS
                 FreeSwapSlots = freeSwapSlots,
                 InvestedStoneCount = investedStoneCount,
                 MaximumPermanentStoneUnlocks = SpecSwapPolicy.MaximumPermanentStoneUnlocks,
-                IsRealmLoyalToCurrentRealm = isLoyalToCurrentRealm,
+                HasThirdSlotStanding = false,
                 ThirdSlotUnlocked = unlockedSlots >= SpecSwapPolicy.MaximumSpecSlots,
-                ThirdSlotRequiresRealmLoyalty = true,
+                ThirdSlotRequiresStanding = true,
                 PaidSpecSwapCost = SpecSwapPolicy.PaidSpecSwapCost,
                 SecondSlotFeeWaived = SpecSwapPolicy.IsSpecSwapFeeWaived(2, investedStoneCount),
                 ThirdSlotFeeWaived = SpecSwapPolicy.IsSpecSwapFeeWaived(3, investedStoneCount),
@@ -267,9 +266,11 @@ namespace DOL.GS
                 paidSlotsMadeFree = state.InvestedStoneCount,
                 investedStoneCount = state.InvestedStoneCount,
                 maximumPermanentStoneUnlocks = state.MaximumPermanentStoneUnlocks,
-                isRealmLoyalToCurrentRealm = state.IsRealmLoyalToCurrentRealm,
+                isRealmLoyalToCurrentRealm = state.HasThirdSlotStanding,
                 thirdSlotUnlocked = state.ThirdSlotUnlocked,
-                thirdSlotRequiresRealmLoyalty = state.ThirdSlotRequiresRealmLoyalty,
+                thirdSlotRequiresRealmLoyalty = state.ThirdSlotRequiresStanding,
+                hasThirdSlotStanding = state.HasThirdSlotStanding,
+                thirdSlotRequiresStanding = state.ThirdSlotRequiresStanding,
                 paidSpecSwapCost = state.PaidSpecSwapCost,
                 paidSpecSwapCostText = Money.GetShortString(state.PaidSpecSwapCost),
                 secondSlotFeeWaived = state.SecondSlotFeeWaived,
@@ -283,9 +284,6 @@ namespace DOL.GS
 
         private static string BuildLockedSlotMessage(SpecSwapState state, int targetSpecId)
         {
-            if (targetSpecId == SpecSwapPolicy.MaximumSpecSlots && !state.IsRealmLoyalToCurrentRealm)
-                return "Spec swap #3 requires active realm loyalty to your current realm.";
-
             return $"Spec swap #{targetSpecId} is locked.";
         }
 
@@ -393,9 +391,9 @@ namespace DOL.GS
         public int FreeSwapSlots { get; set; }
         public int InvestedStoneCount { get; set; }
         public int MaximumPermanentStoneUnlocks { get; set; }
-        public bool IsRealmLoyalToCurrentRealm { get; set; }
+        public bool HasThirdSlotStanding { get; set; }
         public bool ThirdSlotUnlocked { get; set; }
-        public bool ThirdSlotRequiresRealmLoyalty { get; set; }
+        public bool ThirdSlotRequiresStanding { get; set; }
         public long PaidSpecSwapCost { get; set; }
         public bool SecondSlotFeeWaived { get; set; }
         public bool ThirdSlotFeeWaived { get; set; }
@@ -411,7 +409,7 @@ namespace DOL.GS
                 MaximumSlots = SpecSwapPolicy.MaximumSpecSlots,
                 FreeSwapSlots = 1,
                 MaximumPermanentStoneUnlocks = SpecSwapPolicy.MaximumPermanentStoneUnlocks,
-                ThirdSlotRequiresRealmLoyalty = true,
+                ThirdSlotRequiresStanding = true,
                 PaidSpecSwapCost = SpecSwapPolicy.PaidSpecSwapCost,
                 RequiredStoneCountForSecondSlot = SpecSwapPolicy.StonesRequiredForSecondSpecSlot,
                 RequiredStoneCountForThirdSlot = SpecSwapPolicy.StonesRequiredForThirdSpecSlot

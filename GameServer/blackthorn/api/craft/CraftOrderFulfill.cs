@@ -144,6 +144,7 @@ namespace DOL.GS
                             else if (!string.IsNullOrEmpty(gemOfflineOrdererObjectId))
                                 PendingIngameMessageService.QueueSystemMessage(gemOfflineOrdererObjectId, "craft_order", gemOrdererMsg);
 
+                            AwardCraftOrderStanding(crafter, order, gemOrderer);
                             responseCompletionSource.SetResult(new { success = true, copperEarned = gemPayout });
                             return;
                         }
@@ -282,6 +283,7 @@ namespace DOL.GS
                         else if (!string.IsNullOrEmpty(offlineOrdererObjectId))
                             PendingIngameMessageService.QueueSystemMessage(offlineOrdererObjectId, "craft_order", ordererMsg);
 
+                        AwardCraftOrderStanding(crafter, order, onlineOrderer);
                         responseCompletionSource.SetResult(new { success = true, copperEarned = payout });
                     }
                     catch (Exception ex)
@@ -304,6 +306,31 @@ namespace DOL.GS
                 CraftOrderHelper.ReleaseOrderLock(orderId, orderLock);
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "Internal server error" });
             }
+        }
+
+        /// <summary>
+        /// Pays the crafter realm standing for an order that belongs to another account. An offline
+        /// orderer is resolved the same way delivery resolves them, by character name.
+        /// </summary>
+        private static void AwardCraftOrderStanding(BTPlayer crafter, DbCraftOrder order, GamePlayer onlineOrderer)
+        {
+            if (crafter == null || order == null)
+                return;
+
+            string ordererAccount = onlineOrderer?.Client?.Account?.Name;
+
+            if (string.IsNullOrEmpty(ordererAccount))
+            {
+                DbCoreCharacter character = GameServer.Database.SelectObject<DbCoreCharacter>(
+                    DB.Column("Name").IsEqualTo(order.OrdererName));
+                ordererAccount = character?.AccountName;
+            }
+
+            if (string.IsNullOrEmpty(ordererAccount)
+                || string.Equals(ordererAccount, crafter.AccountName, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            RealmStandingService.AwardSource(crafter, EStandingSource.CraftOrderForOther);
         }
 
         /// <summary>

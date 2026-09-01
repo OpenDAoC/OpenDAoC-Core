@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using DOL.Database;
+using DOL.GS.ServerProperties;
+
+namespace DOL.GS
+{
+    /// <summary>
+    /// Turns the cached standing state into the shape the commands and the launcher read. Kept apart
+    /// from the service so the mutation surface stays about mutations.
+    /// </summary>
+    public static class RealmStandingStatusBuilder
+    {
+        public static RealmStandingStatusDto Build(string accountName, GamePlayer player = null)
+        {
+            RealmStandingState state = RealmStandingService.GetState(accountName);
+            StandingRolloverSettings settings = RealmStandingService.Settings;
+
+            RealmStandingStatusDto status = new()
+            {
+                enabled = RealmStandingService.IsEnabled,
+                accountName = state?.AccountName ?? RealmStandingService.NormalizeAccountName(accountName),
+                characterRealm = player == null ? 0 : (int)player.Realm,
+                qualifyDays = settings.QualifyDays,
+                dailyCap = settings.DailyCap,
+                unswornMaxRank = settings.UnswornMaxRank,
+                maxRank = settings.MaxRank
+            };
+
+            if (state == null)
+                return status;
+
+            status.swornRealm = state.SwornRealm;
+            status.swornRealmName = state.SwornRealm == 0 ? null : GlobalConstants.RealmToName((eRealm)state.SwornRealm);
+            status.swornAt = AsNullable(state.Account?.SwornAt);
+            status.canSwearAgainAt = AsNullable(state.Account?.CanSwearAgainAt);
+            status.overflowPoints = state.OverflowPoints;
+            status.overflowRealm = state.OverflowRealm;
+            status.pendingPoints = state.PendingPoints;
+            status.earnDayStreak = state.EarnDayStreak;
+            status.todayPoints = GetTodayPoints(state);
+
+            for (int realm = 1; realm < RealmStandingState.RealmSlots; realm++)
+                status.realms.Add(BuildRealm(state, realm, settings));
+
+            return status;
+        }
+
+        private static RealmStandingRealmDto BuildRealm(RealmStandingState state, int realm, in StandingRolloverSettings settings)
+        {
+            int rank = state.GetRank(realm);
+            int points = state.GetStandingPoints(realm);
+            int maxReachableRank = RealmStandingPolicy.GetMaxReachableRank(state.SwornRealm, realm, settings);
+            int nextRank = rank < maxReachableRank ? rank + 1 : 0;
+
+            RealmStandingRealmDto dto = new()
+            {
+                realm = realm,
+                realmName = GlobalConstants.RealmToName((eRealm)realm),
+                rank = rank,
+                rankName = RealmStandingCatalog.GetRankName(rank),
+                standingPoints = points,
+                maxReachableRank = maxReachableRank,
+                nextRank = nextRank,
+                nextRankPoints = nextRank == 0 ? 0 : RealmStandingCatalog.GetThreshold(nextRank),
+                pointsToNextRank = nextRank == 0 ? 0 : Math.Max(0, RealmStandingCatalog.GetThreshold(nextRank) - points),
+                pendingDecision = state.HasPendingDecision(realm),
+                isSworn = state.SwornRealm == realm
+            };
+
+            for (int currentRank = 1; currentRank <= RealmStandingCatalog.MaxRank; currentRank++)
+                dto.ranks.Add(BuildRank(state, realm, currentRank, rank));
+
+            return dto;
+        }
+
+        private static RealmStandingRankDto BuildRank(RealmStandingState state, int realm, int rank, int earnedRank)
+        {
+            EStandingBonus chosen = state.GetChoice(realm, rank);
+
+            RealmStandingRankDto dto = new()
+            {
+                rank = rank,
+                name = RealmStandingCatalog.GetRankName(rank),
+                cumulativePoints = RealmStandingCatalog.GetThreshold(rank),
+                earned = rank <= earnedRank,
+                chosenBonusId = (int)chosen,
+                chosenBonus = chosen == EStandingBonus.None ? null : RealmStandingCatalog.GetBonusName(chosen)
+            };
+
+            IReadOnlyList<StandingBonusGrant> automatic = RealmStandingCatalog.GetAutomatic(rank);
+            for (int index = 0; index < automatic.Count; index++)
+                dto.automatic.Add(BuildBonus(automatic[index], rank, earnedRank));
+
+            IReadOnlyList<StandingBonusGrant> choices = RealmStandingCatalog.GetChoices(rank);
+            for (int index = 0; index < choices.Count; index++)
+                dto.choices.Add(BuildBonus(choices[index], rank, earnedRank));
+
+            return dto;
+        }
+
+        /// <summary>
+        /// Describes a grant both as the catalog offers it and as it currently stands for this
+        /// player, so the launcher can show "5% (+2% per rank)" beside the 13% they actually have.
+        /// </summary>
+        private static RealmStandingBonusDto BuildBonus(StandingBonusGrant grant, int grantRank, int earnedRank)
+        {
+            bool held = grantRank <= earnedRank;
+
+            return new RealmStandingBonusDto
+            {
+                bonusId = (int)grant.Bonus,
+                bonus = grant.Bonus.ToString(),
+                name = RealmStandingCatalog.GetBonusName(grant.Bonus),
+                value = grant.BaseValue,
+                perRankStep = grant.PerRankStep,
+                maxValue = grant.MaxValue,
+                tierRanks = grant.TierRanks,
+                isSwitch = RealmStandingCatalog.IsSwitchBonus(grant.Bonus),
+                isScaling = grant.IsScaling,
+                isTiered = grant.IsTiered,
+                currentValue = held ? grant.GetValueAtRank(grantRank, earnedRank) : grant.BaseValue,
+                currentTier = held ? grant.GetTierAtRank(earnedRank) : 0,
+                shortLabel = held
+                    ? RealmStandingCatalog.GetShortLabel(grant, grant.GetValueAtRank(grantRank, earnedRank))
+                    : RealmStandingCatalog.GetShortLabel(grant),
+                implemented = RealmStandingCatalog.IsImplemented(grant.Bonus),
+                description = held
+                    ? RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank, earnedRank)
+                    : RealmStandingCatalog.DescribeGrant(grant)
+            };
+        }
+
+        private static int GetTodayPoints(RealmStandingState state)
+        {
+            int dayKey = RealmStandingService.GetCurrentDayKey();
+            int total = 0;
+
+            for (int realm = 1; realm < RealmStandingState.RealmSlots; realm++)
+            {
+                DBRealmStandingDaily row = state.GetTodayRow(realm);
+
+                if (row != null && row.EarnDay == dayKey)
+                    total += row.Points;
+            }
+
+            return total;
+        }
+
+        private static DateTime? AsNullable(DateTime? value)
+        {
+            return value.HasValue && value.Value != default ? value : null;
+        }
+    }
+}

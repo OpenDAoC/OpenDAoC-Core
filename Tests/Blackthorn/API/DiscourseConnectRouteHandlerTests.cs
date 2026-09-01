@@ -177,44 +177,35 @@ namespace DOL.GS.Blackthorn.API
         [TestCase(1, "loyalist-alb")]
         [TestCase(2, "loyalist-mid")]
         [TestCase(3, "loyalist-hib")]
-        public async Task Connect_AddsLoyalistGroupsForLoyalistIIMembers(int realm, string realmGroup)
+        public async Task Connect_AddsForumGroupsForRankSixStanding(int realm, string realmGroup)
         {
             await using ApiEndpointTestHost host = await ApiEndpointTestHost.StartAsync();
             string oldSecret = Properties.DISCOURSE_CONNECT_SECRET;
             string oldForumUrl = Properties.DISCOURSE_FORUM_URL;
-            bool oldRealmLoyaltyEnabled = Properties.ENABLE_REALM_LOYALTY;
+            bool oldRealmStandingEnabled = Properties.REALM_STANDING_ENABLED;
 
             try
             {
                 Properties.DISCOURSE_CONNECT_SECRET = Secret;
                 Properties.DISCOURSE_FORUM_URL = ForumUrl;
-                Properties.ENABLE_REALM_LOYALTY = true;
+                Properties.REALM_STANDING_ENABLED = true;
 
-                string accountName = $"loyalistaccount{realm}";
-                host.Database.AddObject(CreateVerifiedAccount(accountName, "Loyal Forum Hero"));
-                host.Database.AddObject(new DbAccountRealmLoyalty
+                string accountName = $"standingaccount{realm}";
+                host.Database.AddObject(CreateVerifiedAccount(accountName, "Standing Forum Hero"));
+
+                // The forum group rides on the automatic rank 6 channel bonus, so rank alone is enough.
+                host.Database.AddObject(new DBRealmStanding
                 {
                     AccountName = accountName,
-                    Realm = realm,
-                    Status = RealmLoyaltyService.StatusActive,
-                    DeclaredAt = DateTime.UtcNow
+                    Realm = (byte)realm,
+                    Rank = 6,
+                    StandingPoints = RealmStandingCatalog.GetThreshold(6),
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
                 });
-                for (int day = 0; day < 17; day++)
-                {
-                    host.Database.AddObject(new DbAccountRealmLoyaltyDailyPoint
-                    {
-                        AccountName = accountName,
-                        Realm = realm,
-                        EarnedDate = DateTime.UtcNow.Date.AddDays(-day),
-                        Played = true,
-                        Grouped = true,
-                        NewContact = true,
-                        UpdatedAt = DateTime.UtcNow
-                    });
-                }
 
-                ClassicAssert.IsTrue(RealmLoyaltyService.TryGetActiveLoyaltyRealmAtOrAboveTier(accountName, 2, out eRealm loyaltyRealm));
-                ClassicAssert.AreEqual((eRealm)realm, loyaltyRealm);
+                ClassicAssert.IsTrue(RealmStandingBonusMgr.TryGetBonusRealm(accountName, EStandingBonus.StandingChannel, out eRealm standingRealm, out _));
+                ClassicAssert.AreEqual((eRealm)realm, standingRealm);
 
                 string token = host.SignInAccount(accountName);
                 using HttpRequestMessage request = CreateSsoRequest(token);
@@ -229,7 +220,7 @@ namespace DOL.GS.Blackthorn.API
             {
                 Properties.DISCOURSE_CONNECT_SECRET = oldSecret;
                 Properties.DISCOURSE_FORUM_URL = oldForumUrl;
-                Properties.ENABLE_REALM_LOYALTY = oldRealmLoyaltyEnabled;
+                Properties.REALM_STANDING_ENABLED = oldRealmStandingEnabled;
             }
         }
 

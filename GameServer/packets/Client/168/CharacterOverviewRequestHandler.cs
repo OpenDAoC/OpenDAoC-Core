@@ -28,13 +28,13 @@ namespace DOL.GS.PacketHandler.Client.v168
 			}
 
 			string accountName = packet.ReadString(24);
-			bool hasActiveLoyaltyRealm = TryGetActiveLoyaltyRealm(client, out eRealm loyaltyRealm);
+			bool hasSwornRealm = RealmStandingService.TryGetSwornRealm(client, out eRealm swornRealm);
 
 			if(accountName.EndsWith("-X"))
 			{
-				if (hasActiveLoyaltyRealm)
+				if (hasSwornRealm)
 				{
-					client.Out.SendRealm(loyaltyRealm);
+					client.Out.SendRealm(swornRealm);
 				}
 				else if(GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
 				{
@@ -72,7 +72,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 						return;
 					}
 
-					if (client.Account.Realm == (int)eRealm.None && !GameServer.ServerRules.IsAllowedCharsInAllRealms(client) && !hasActiveLoyaltyRealm)
+					if (client.Account.Realm == (int)eRealm.None && !GameServer.ServerRules.IsAllowedCharsInAllRealms(client) && !hasSwornRealm)
 					{
 						// save the choice
 						client.Account.Realm = (int)chosenRealm;
@@ -88,9 +88,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 				}
 
 				eRealm requestedRealm = chosenRealm;
-				if (hasActiveLoyaltyRealm)
+				if (hasSwornRealm)
 				{
-					chosenRealm = RealmLoyaltyPolicy.ResolveSelectedRealm(false, (int)loyaltyRealm, chosenRealm);
+					chosenRealm = RealmStandingPolicy.ResolveSelectedRealm(false, (int)swornRealm, chosenRealm);
 					requestedRealm = chosenRealm;
 					client.Account.Realm = (int)chosenRealm;
 				}
@@ -110,11 +110,11 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 			//string accountName = packet.Readstring(24);
 			byte realm = (byte)packet.ReadByte();
-			bool hasActiveLoyaltyRealm = TryGetActiveLoyaltyRealm(client, out eRealm loyaltyRealm);
+			bool hasSwornRealm = RealmStandingService.TryGetSwornRealm(client, out eRealm swornRealm);
 			if (realm == 0)
 			{
-				if (hasActiveLoyaltyRealm)
-					client.Out.SendRealm(loyaltyRealm);
+				if (hasSwornRealm)
+					client.Out.SendRealm(swornRealm);
 				else if (GameServer.ServerRules.IsAllowedCharsInAllRealms(client))
 					client.Out.SendRealm(eRealm.None);
 				else
@@ -151,7 +151,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 						return;
 					}
 
-					if (!hasActiveLoyaltyRealm)
+					if (!hasSwornRealm)
 						client.Account.Realm = (int)chosenRealm;
 				}
 				else
@@ -159,9 +159,9 @@ namespace DOL.GS.PacketHandler.Client.v168
 					chosenRealm = (eRealm)client.Account.Realm;
 
 				eRealm requestedRealm = chosenRealm;
-				if (hasActiveLoyaltyRealm)
+				if (hasSwornRealm)
 				{
-					chosenRealm = RealmLoyaltyPolicy.ResolveSelectedRealm(false, (int)loyaltyRealm, chosenRealm);
+					chosenRealm = RealmStandingPolicy.ResolveSelectedRealm(false, (int)swornRealm, chosenRealm);
 					requestedRealm = chosenRealm;
 					client.Account.Realm = (int)chosenRealm;
 				}
@@ -171,20 +171,6 @@ namespace DOL.GS.PacketHandler.Client.v168
 			}
 		}
 
-		private static bool TryGetActiveLoyaltyRealm(GameClient client, out eRealm realm)
-		{
-			realm = eRealm.None;
-
-			if (client?.Account == null || client.Account.PrivLevel > 1)
-				return false;
-
-			RealmLoyaltyState loyalty = RealmLoyaltyService.GetState(client);
-			if (!loyalty.IsActive)
-				return false;
-
-			realm = (eRealm)loyalty.Realm;
-			return realm >= eRealm._FirstPlayerRealm && realm <= eRealm._LastPlayerRealm;
-		}
 
 		private static void MapCharacterSelectSlots(GameClient client, eRealm requestedRealm, eRealm displayedRealm)
 		{

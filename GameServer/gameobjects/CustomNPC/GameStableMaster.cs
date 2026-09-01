@@ -245,6 +245,18 @@ namespace DOL.GS
 			    TipsCommandHandler.SendTipWindow(player, -1);
 		}
 
+
+		/// <summary>
+		/// The speed a bought horse route is ridden at. Realm standing can raise it, which shortens
+		/// the ride because the path is walked at the mount's max speed.
+		/// </summary>
+		private static short GetHorseRouteSpeed(GamePlayer player, short baseSpeed)
+		{
+			if (!RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.HorseRouteSpeed, value: out double standingSpeed))
+				return baseSpeed;
+
+			return (short) Math.Min(short.MaxValue, baseSpeed * standingSpeed);
+		}
 		private static int GetGroupLeaderMountTemplate(GamePlayer player)
 		{
 			return player != null && player.Realm == eRealm.Midgard ? GryphonTemplateId : DragonFlyTemplateId;
@@ -402,7 +414,7 @@ namespace DOL.GS
 						mount.CurrentRegion = CurrentRegion;
 						mount.Heading = path.GetHeading( path.Next );
 						mount.FixedSpeed = true;
-						mount.MaxSpeedBase = 1500;
+						mount.MaxSpeedBase = GetHorseRouteSpeed(player, 1500);
 						mount.AddToWorld();
 						mount.CurrentPathPoint = path;
 						new MountHorseAction(player, mount).Start(400);

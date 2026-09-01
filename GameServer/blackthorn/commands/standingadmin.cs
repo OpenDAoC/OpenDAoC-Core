@@ -1,0 +1,246 @@
+using System;
+using System.Collections.Generic;
+using DOL.Database;
+using DOL.GS.PacketHandler;
+
+namespace DOL.GS.Commands
+{
+    [CmdAttribute(
+        "&standingadmin",
+        new[] { "&stadmin" },
+        ePrivLevel.Admin,
+        "Inspect and drive the realm standing system for testing.",
+        "/standingadmin status <account> - show the full standing of an account",
+        "/standingadmin grant <account> <realm> <points> - add points to today's earnings",
+        "/standingadmin remove <account> <realm> <points> - take points off the standing score",
+        "/standingadmin uprank <account> <realm> - grant exactly enough points to owe the next rank decision",
+        "/standingadmin downrank <account> <realm> - drop one rank and remove the choice made there",
+        "/standingadmin setoverflow <account> <realm> <points> - set the overflow bucket and its realm",
+        "/standingadmin rollover <account> - close the account's outstanding earning days now",
+        "/standingadmin rollover all - close every earning day that has elapsed",
+        "/standingadmin swear <account> <realm> - swear an oath on the account's behalf",
+        "/standingadmin forsake <account> - break the account's oath",
+        "/standingadmin reset <account> - wipe all realm standing for an account",
+        "/standingadmin conflicts - list open device conflicts")]
+    public class StandingAdminCommandHandler : AbstractCommandHandler, ICommandHandler
+    {
+        public void OnCommand(GameClient client, string[] args)
+        {
+            if (client == null)
+                return;
+
+            if (args.Length < 2)
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            switch (args[1].ToLowerInvariant())
+            {
+                case "status":
+                    Status(client, args);
+                    break;
+                case "grant":
+                    RealmPoints(client, args, RealmStandingService.AdminGrantPoints);
+                    break;
+                case "remove":
+                    RealmPoints(client, args, RealmStandingService.AdminRemovePoints);
+                    break;
+                case "uprank":
+                    RealmAction(client, args, RealmStandingService.AdminUpRank);
+                    break;
+                case "downrank":
+                    RealmAction(client, args, RealmStandingService.AdminDownRank);
+                    break;
+                case "setoverflow":
+                    RealmPoints(client, args, RealmStandingService.AdminSetOverflow);
+                    break;
+                case "rollover":
+                    Rollover(client, args);
+                    break;
+                case "swear":
+                    Swear(client, args);
+                    break;
+                case "forsake":
+                    Forsake(client, args);
+                    break;
+                case "reset":
+                    Reset(client, args);
+                    break;
+                case "conflicts":
+                    Conflicts(client);
+                    break;
+                default:
+                    DisplaySyntax(client);
+                    break;
+            }
+        }
+
+        /// <summary>Runs a staff action that needs only an account and a realm.</summary>
+        private void RealmAction(GameClient client, string[] args, Func<string, eRealm, RealmStandingResult> action)
+        {
+            if (args.Length < 4 || !TryParseRealm(args[3], out eRealm realm))
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            SendResult(client, action(args[2], realm));
+        }
+
+        private void RealmPoints(GameClient client, string[] args, Func<string, eRealm, int, RealmStandingResult> action)
+        {
+            if (args.Length < 5 || !TryParseRealm(args[3], out eRealm realm) || !int.TryParse(args[4], out int value))
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            SendResult(client, action(args[2], realm, value));
+        }
+
+        private void Rollover(GameClient client, string[] args)
+        {
+            if (args.Length < 3)
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            if (args[2].Equals("all", StringComparison.OrdinalIgnoreCase))
+            {
+                RealmStandingService.Flush();
+                int applied = RealmStandingRolloverManager.EnsureCurrent();
+                int currentDay = RealmStandingService.GetCurrentDayKey();
+
+                Send(client, applied > 0
+                    ? $"Rolled over {applied} earning day row(s) that had closed before day {currentDay}."
+                    : $"Nothing to roll over. Day {currentDay} is still open, and only closed days are applied here. Use /standingadmin rollover <account> to close the current day for one account.");
+                return;
+            }
+
+            SendResult(client, RealmStandingRolloverManager.ForceRollover(args[2]));
+        }
+
+        private void Swear(GameClient client, string[] args)
+        {
+            if (args.Length < 4 || !TryParseRealm(args[3], out eRealm realm))
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            SendResult(client, RealmStandingService.TrySwear(args[2], realm));
+        }
+
+        private void Forsake(GameClient client, string[] args)
+        {
+            if (args.Length < 3)
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            SendResult(client, RealmStandingService.TryForsake(args[2]));
+        }
+
+        private void Reset(GameClient client, string[] args)
+        {
+            if (args.Length < 3)
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            SendResult(client, RealmStandingService.AdminReset(args[2]));
+        }
+
+        private void Status(GameClient client, string[] args)
+        {
+            if (args.Length < 3)
+            {
+                DisplaySyntax(client);
+                return;
+            }
+
+            RealmStandingStatusDto status = RealmStandingStatusBuilder.Build(args[2]);
+
+            Send(client, $"{status.accountName}: sworn to {status.swornRealmName ?? "nothing"}, streak {status.earnDayStreak}/{status.qualifyDays}, today {status.todayPoints}/{status.dailyCap}, banked {status.pendingPoints}, overflow {status.overflowPoints} (realm {status.overflowRealm}).");
+
+            if (status.canSwearAgainAt.HasValue)
+                Send(client, $"May swear again on {status.canSwearAgainAt.Value:u}.");
+
+            for (int index = 0; index < status.realms.Count; index++)
+            {
+                RealmStandingRealmDto realm = status.realms[index];
+                Send(client, $"  {realm.realmName}: rank {realm.rank} ({realm.rankName}), {realm.standingPoints} points, ceiling rank {realm.maxReachableRank}{(realm.pendingDecision ? ", DECISION OWED" : string.Empty)}.");
+
+                for (int rankIndex = 0; rankIndex < realm.ranks.Count; rankIndex++)
+                {
+                    RealmStandingRankDto rank = realm.ranks[rankIndex];
+
+                    if (!rank.earned)
+                        continue;
+
+                    Send(client, $"    rank {rank.rank}: {rank.chosenBonus ?? "no choice made"}");
+                }
+            }
+        }
+
+        private void Conflicts(GameClient client)
+        {
+            IList<DBRealmStandingDeviceConflict> conflicts = RealmStandingDeviceService.GetOpenConflicts();
+
+            if (conflicts == null || conflicts.Count == 0)
+            {
+                Send(client, "No open device conflicts.");
+                return;
+            }
+
+            foreach (DBRealmStandingDeviceConflict conflict in conflicts)
+                Send(client, $"{conflict.HwidHash}: detected {conflict.FirstDetectedAt:u}, expires {conflict.WarningExpiresAt:u}. {conflict.ConflictSummary}");
+        }
+
+        private static bool TryParseRealm(string text, out eRealm realm)
+        {
+            realm = eRealm.None;
+
+            if (string.IsNullOrWhiteSpace(text))
+                return false;
+
+            switch (text.Trim().ToLowerInvariant())
+            {
+                case "1":
+                case "alb":
+                case "albion":
+                    realm = eRealm.Albion;
+                    return true;
+                case "2":
+                case "mid":
+                case "midgard":
+                    realm = eRealm.Midgard;
+                    return true;
+                case "3":
+                case "hib":
+                case "hibernia":
+                    realm = eRealm.Hibernia;
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private static void SendResult(GameClient client, RealmStandingResult result)
+        {
+            client.Out.SendMessage(
+                result.Message,
+                result.Success ? eChatType.CT_Important : eChatType.CT_System,
+                eChatLoc.CL_SystemWindow);
+        }
+
+        private static void Send(GameClient client, string message)
+        {
+            client.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+    }
+}

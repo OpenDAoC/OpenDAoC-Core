@@ -808,6 +808,9 @@ namespace DOL.GS
 
 			craftingTime = (int)(craftingTime / RelicMgr.GetRealmCraftSpeedMultiplier(player.Realm));
 
+			if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.CraftingSpeed, value: out double standingCraftSpeed))
+				craftingTime = (int)(craftingTime / standingCraftSpeed);
+
 			//keep bonuses reduction in crafting time
 			if (Keeps.KeepBonusMgr.RealmHasBonus(DOL.GS.Keeps.eKeepBonusType.Craft_Timers_5, (eRealm)player.Realm))
 				craftingTime = (int)(craftingTime / 1.05);
@@ -880,6 +883,9 @@ namespace DOL.GS
                     masterpieceChance += rhTier;
                 }
             }
+            if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.MasterpieceChance, value: out double standingMasterpiece))
+                masterpieceChance += (int) standingMasterpiece;
+
 
 			if (player.HasPrimaryCraftingBenefits(m_eskill))
 				masterpieceChance += 1;
@@ -1669,6 +1675,10 @@ namespace DOL.GS
                 //ItemDataCache.Update(newItemData); // Update cache
 
 				enhancerPlayer.OnDoAction(EPlayerAction.EnhanceItem, new EnhanceEventArgs(newItem, enhancerPlayer, playerWithItemBeingEnhanced, eSkill));
+
+				if (!string.Equals(enhancerPlayer.AccountName, playerWithItemBeingEnhanced.AccountName, StringComparison.OrdinalIgnoreCase))
+					RealmStandingService.AwardSource(enhancerPlayer, EStandingSource.EnhanceForOther);
+
 				AuditLogService.Record(playerWithItemBeingEnhanced, AuditLogService.ItemEnhanced, new
 				{
 					enhancer = AuditLogService.SnapshotPlayer(enhancerPlayer),

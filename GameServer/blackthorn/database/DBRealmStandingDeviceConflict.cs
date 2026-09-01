@@ -1,12 +1,17 @@
 using System;
 using DOL.Database.Attributes;
+using DOL.Events;
+using DOL.GS;
 
 namespace DOL.Database
 {
-    [DataTable(TableName = "RealmLoyaltyDeviceConflict")]
-    public class DbRealmLoyaltyDeviceConflict : DataObject
+    /// <summary>
+    /// Records one machine holding sworn oaths to more than one realm. A warning starts a grace
+    /// period, and playing a foreign realm past it forsakes the conflicting oaths.
+    /// </summary>
+    [DataTable(TableName = "realm_standing_device_conflict")]
+    public class DBRealmStandingDeviceConflict : DataObject
     {
-        private int m_id;
         private string m_hwidHash;
         private DateTime m_firstDetectedAt;
         private DateTime m_warningExpiresAt;
@@ -15,11 +20,7 @@ namespace DOL.Database
         private string m_conflictSummary;
 
         [PrimaryKey(AutoIncrement = true)]
-        public int Id
-        {
-            get { return m_id; }
-            set { m_id = value; Dirty = true; }
-        }
+        public int Id { get; set; }
 
         [DataElement(AllowDbNull = false, Index = true, Varchar = 255)]
         public string HwidHash
@@ -61,6 +62,12 @@ namespace DOL.Database
         {
             get { return m_conflictSummary; }
             set { m_conflictSummary = value; Dirty = true; }
+        }
+
+        [ScriptLoadedEvent]
+        public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
+        {
+            GameServer.Database.RegisterDataObject(typeof(DBRealmStandingDeviceConflict));
         }
     }
 }

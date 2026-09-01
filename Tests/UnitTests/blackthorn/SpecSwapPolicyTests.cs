@@ -6,31 +6,27 @@ public sealed class SpecSwapPolicyTests
 {
     [Theory]
     [Trait("Category", "Unit")]
-    [InlineData(0, false, 2)]
-    [InlineData(1, false, 2)]
-    [InlineData(1, true, 3)]
-    [InlineData(2, false, 2)]
-    [InlineData(2, true, 3)]
-    [InlineData(5, true, 3)]
-    public void GetUnlockedSpecSlots_UsesBaseSlotsAndRealmLoyalty(int investedStoneCount, bool isLoyalToCurrentRealm, int expected)
+    [InlineData(0, 2)]
+    [InlineData(1, 2)]
+    [InlineData(2, 2)]
+    [InlineData(5, 2)]
+    public void GetUnlockedSpecSlots_ReturnsTheBaseSlots(int investedStoneCount, int expected)
     {
-        int actual = SpecSwapPolicy.GetUnlockedSpecSlots(investedStoneCount, isLoyalToCurrentRealm);
+        int actual = SpecSwapPolicy.GetUnlockedSpecSlots(investedStoneCount);
 
         Assert.Equal(expected, actual);
     }
 
     [Theory]
     [Trait("Category", "Unit")]
-    [InlineData(1, false, 0, true)]
-    [InlineData(2, false, 0, true)]
-    [InlineData(2, false, 1, true)]
-    [InlineData(3, false, 2, false)]
-    [InlineData(3, true, 0, true)]
-    [InlineData(3, true, 1, true)]
-    [InlineData(3, true, 2, true)]
-    public void IsSpecSlotUnlocked_RejectsLockedSlots(int specId, bool isLoyalToCurrentRealm, int investedStoneCount, bool expected)
+    [InlineData(1, 0, true)]
+    [InlineData(2, 0, true)]
+    [InlineData(2, 1, true)]
+    [InlineData(3, 2, false)]
+    [InlineData(3, 0, false)]
+    public void IsSpecSlotUnlocked_RejectsLockedSlots(int specId, int investedStoneCount, bool expected)
     {
-        bool actual = SpecSwapPolicy.IsSpecSlotUnlocked(specId, investedStoneCount, isLoyalToCurrentRealm);
+        bool actual = SpecSwapPolicy.IsSpecSlotUnlocked(specId, investedStoneCount);
 
         Assert.Equal(expected, actual);
     }

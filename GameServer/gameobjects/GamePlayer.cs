@@ -4144,6 +4144,9 @@ namespace DOL.GS
                              .Sum(ab => Enumerable.Range(0, ab.Level).Sum(i => ab.CostForUpgrade(i))); }
         }
 
+        /// <summary>The realm level a character passes to become realm rank 5.</summary>
+        private const int RealmStandingRealmRankFiveLevel = 40;
+
         /// <summary>
         /// Gets/sets player realm rank
         /// </summary>
@@ -4347,6 +4350,14 @@ namespace DOL.GS
                 Out.SendUpdatePlayer();
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.GainedLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
+                if (RealmLevel == RealmStandingRealmRankFiveLevel)
+                {
+                    RealmStandingService.AwardMilestone(
+                        this,
+                        EStandingSource.RealmRank5,
+                        RealmStandingService.GetCharacterMilestoneKey(EStandingSource.RealmRank5, DBCharacter?.ObjectId));
+                }
+
                 if (RealmLevel % 10 == 0)
                 {
                     Out.SendUpdatePlayerSkills(true);
@@ -4469,6 +4480,35 @@ namespace DOL.GS
             GainBountyPoints(amount, modify, true, true);
         }
 
+        /// <summary>
+        /// The strongest realm standing group experience bonus held by anyone in this player's
+        /// group, or 1.0 when nobody has one. Only the highest applies, so two holders in the same
+        /// group do not compound.
+        /// </summary>
+        private double GetHighestGroupExperienceStanding()
+        {
+            Group group = Group;
+
+            if (group == null)
+                return RealmStandingBonusMgr.NoBonus;
+
+            double highest = RealmStandingBonusMgr.NoBonus;
+
+            foreach (GamePlayer member in group.GetPlayersInTheGroup())
+            {
+                if (member == null)
+                    continue;
+
+                if (RealmStandingBonusMgr.IsEligibleFor(player: member, bonus: EStandingBonus.GroupExperienceGain, value: out double memberBonus)
+                    && memberBonus > highest)
+                {
+                    highest = memberBonus;
+                }
+            }
+
+            return highest;
+        }
+
 
         /// <summary>
         /// Called when player gains bounty points
@@ -4500,6 +4540,9 @@ namespace DOL.GS
                 {
                     amount += (amount * bpBonus) / 100;
                 }
+
+                if (RealmStandingBonusMgr.IsEligibleFor(player: this, bonus: EStandingBonus.BountyPointGain, value: out double standingBpBonus))
+                    amount = (long)(amount * standingBpBonus);
             }
 
             int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
@@ -5142,6 +5185,19 @@ namespace DOL.GS
                 appliedXpChargeBonus = (long)(appliedXpChargeBonus * 0.10);
             }
 
+            // Realm standing group experience. Only kill experience, only while grouped, and only
+            // the strongest holder in the group counts, so stacking the choice gains nothing.
+            if (arguments.XPSource == eXPSource.NPC && Group != null)
+            {
+                double groupStandingBonus = GetHighestGroupExperienceStanding();
+
+                if (groupStandingBonus > 1.0)
+                {
+                    expTotal = (long)(expTotal * groupStandingBonus);
+                    appliedXpChargeBonus = (long)(appliedXpChargeBonus * groupStandingBonus);
+                }
+            }
+
             long baseXp = arguments.ExpBase;
             long zoneBonus = 0;
             if (arguments.AllowMultiply && Properties.ENABLE_ZONE_BONUSES)
@@ -5381,6 +5437,15 @@ namespace DOL.GS
         public virtual void OnLevelUp(int previouslevel)
         {
             IsLevelSecondStage = false;
+
+            if (Level >= 50 && previouslevel < 50)
+            {
+                RealmStandingService.AwardMilestone(
+                    this,
+                    EStandingSource.Level50,
+                    RealmStandingService.GetCharacterMilestoneKey(EStandingSource.Level50, DBCharacter?.ObjectId));
+            }
+
             int isHardcore = 0;
             int realm = 0;
 
@@ -9122,7 +9187,7 @@ namespace DOL.GS
             LastPlayerActivityTime = GameLoop.GameLoopTime;
             PeriodicQuestService.OnPlayerJoin(this);
             ClientService.Instance.OnPlayerJoin(this);
-            RealmLoyaltyService.RecordDailyPlay(this);
+            RealmStandingService.RecordDailyPlay(this);
 
             // Load predator progression from database (safe if no progression exists)
             PredatorService.LoadProgression(this);

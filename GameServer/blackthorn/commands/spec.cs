@@ -94,7 +94,7 @@ namespace DOL.GS.Commands
 
             if (!state.ThirdSlotUnlocked)
             {
-                DisplayMessage(player, "Spec #3 becomes available while you are realm loyal to your current realm.");
+                DisplayMessage(player, "Spec #3 is not currently available.");
             }
         }
 

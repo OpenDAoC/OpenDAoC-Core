@@ -1,0 +1,971 @@
+using System;
+using System.Collections.Generic;
+using DOL.GS;
+
+namespace Blackthorn.UnitTests;
+
+public sealed class RealmStandingPolicyTests
+{
+    private const int Albion = (int)eRealm.Albion;
+    private const int Hibernia = (int)eRealm.Hibernia;
+
+    private static StandingRolloverSettings Settings => new(dailyCap: 10, qualifyDays: 3, maxRank: 8, unswornMaxRank: 4);
+
+    private static StandingAccountSnapshot NewAccount(int swornRealm = 0) => new() { SwornRealm = swornRealm };
+
+    #region Standing day
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // 2am US Eastern is 07:00 UTC. A moment before it still belongs to the previous day.
+    [InlineData("2026-08-30T06:59:00Z", 20260829)]
+    [InlineData("2026-08-30T07:00:00Z", 20260830)]
+    [InlineData("2026-08-30T23:00:00Z", 20260830)]
+    [InlineData("2026-08-31T06:59:59Z", 20260830)]
+    public void GetStandingDay_ClosesAtTheConfiguredLocalHour(string utcNow, int expectedDayKey)
+    {
+        DateTime now = DateTime.Parse(utcNow, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal);
+
+        (DateTime _, int dayKey) = RealmStandingPolicy.GetStandingDay(now, rolloverHour: 2, utcOffsetHours: -5);
+
+        Assert.Equal(expectedDayKey, dayKey);
+    }
+
+    #endregion Standing day
+
+    #region Rollover replay guard
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // The nightly pass refuses a day it has already banked, which is what makes a restart or a
+    // double tick harmless.
+    [InlineData(20260830, 20260830, true)]
+    [InlineData(20260829, 20260830, true)]
+    [InlineData(20260831, 20260830, false)]
+    public void TheNightlyPassRefusesADayItAlreadyBanked(int earnDay, int lastRolloverDay, bool expected)
+    {
+        Assert.Equal(expected, RealmStandingPolicy.IsEarnDayAlreadyApplied(forced: false, earnDay, lastRolloverDay));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // A staff forced rollover always applies, so the day still in progress can be granted into and
+    // rolled repeatedly. Recording the day here would make the command block its own replay.
+    [InlineData(20260831, 20260831)]
+    [InlineData(20260830, 20260831)]
+    [InlineData(20260831, 0)]
+    public void AForcedRolloverAlwaysApplies(int earnDay, int lastRolloverDay)
+    {
+        Assert.False(RealmStandingPolicy.IsEarnDayAlreadyApplied(forced: true, earnDay, lastRolloverDay));
+    }
+
+    #endregion Rollover replay guard
+
+    #region Decision cost
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // A decision is earned by reaching the next rank's threshold, so it costs that rank up.
+    [InlineData(1, 150)]   // 250 - 100
+    [InlineData(2, 200)]   // 450 - 250
+    [InlineData(3, 300)]   // 750 - 450
+    [InlineData(7, 800)]   // 3100 - 2300
+    public void ADecisionCostsTheRankUpItWasEarnedBy(int rank, int expected)
+    {
+        Assert.Equal(expected, RealmStandingCatalog.GetDecisionCost(rank));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AtTheTopRankTheDecisionCostIsTheLastRankUp()
+    {
+        Assert.Equal(RealmStandingCatalog.GetTokenCost(), RealmStandingCatalog.GetDecisionCost(RealmStandingCatalog.MaxRank));
+        Assert.Equal(
+            RealmStandingCatalog.GetThreshold(RealmStandingCatalog.MaxRank) - RealmStandingCatalog.GetThreshold(RealmStandingCatalog.MaxRank - 1),
+            RealmStandingCatalog.GetDecisionCost(RealmStandingCatalog.MaxRank));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void SpendingADecisionOnARepickDropsBackBelowTheNextThreshold()
+    {
+        // A rank 2 player who reaches the rank 3 threshold and re-picks instead of advancing must
+        // land back on the rank 2 threshold, or the next single point re-arms the decision.
+        int rank = 2;
+        int pointsAtDecision = RealmStandingCatalog.GetThreshold(rank + 1);
+
+        int afterRepick = pointsAtDecision - RealmStandingCatalog.GetDecisionCost(rank);
+
+        Assert.Equal(RealmStandingCatalog.GetThreshold(rank), afterRepick);
+        Assert.True(afterRepick < RealmStandingCatalog.GetThreshold(rank + 1));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ARepickKeepsAnyOvershootAboveTheThreshold()
+    {
+        int rank = 2;
+        int pointsAtDecision = RealmStandingCatalog.GetThreshold(rank + 1) + 7;
+
+        int afterRepick = pointsAtDecision - RealmStandingCatalog.GetDecisionCost(rank);
+
+        Assert.Equal(RealmStandingCatalog.GetThreshold(rank) + 7, afterRepick);
+    }
+
+    #endregion Decision cost
+
+    #region Wording
+
+    private static StandingBonusGrant Choice(int rank, EStandingBonus bonus)
+    {
+        Assert.True(RealmStandingCatalog.TryGetChoice(rank, bonus, out StandingBonusGrant grant), $"{bonus} is not offered at rank {rank}.");
+        return grant;
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AMultiplierIsDescribedAsAPercentageNotAsItsRawValue()
+    {
+        string text = RealmStandingCatalog.DescribeGrant(Choice(1, EStandingBonus.BountyPointGain));
+
+        Assert.Contains("6%", text);
+        Assert.Contains("2% per additional rank", text);
+        Assert.Contains("up to 20%", text);
+        Assert.DoesNotContain("1.06", text);
+        Assert.DoesNotContain("0.02", text);
+        Assert.DoesNotContain("1.2", text);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AReductionReadsAsAReductionWithAPositiveMagnitude()
+    {
+        // 0.75 must not surface as "increases by -25%".
+        string text = RealmStandingCatalog.DescribeGrant(Choice(2, EStandingBonus.ReforgeDuration));
+
+        Assert.StartsWith("Reduces", text);
+        Assert.Contains("25%", text);
+        Assert.DoesNotContain("-25%", text);
+        Assert.DoesNotContain("Increases", text);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AnAbsoluteCapIsNotDescribedAsAnIncrease()
+    {
+        string text = RealmStandingCatalog.DescribeGrant(Choice(3, EStandingBonus.ResourceCarryCap));
+
+        Assert.Contains("carry 10", text);
+        Assert.Contains("base limit is 5", text);
+        Assert.DoesNotContain("Increases", text);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PercentagePointsAreNotDescribedAsAMultiplier()
+    {
+        string text = RealmStandingCatalog.DescribeGrant(Choice(6, EStandingBonus.MasterpieceChance));
+
+        Assert.Contains("3 percentage points", text);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AnAmountGrowthClauseNamesItsUnit()
+    {
+        string text = RealmStandingCatalog.DescribeGrantAtRank(Choice(2, EStandingBonus.TinderboxDuration), grantRank: 2, currentRank: 5);
+
+        Assert.Contains("8 minutes longer", text);
+        Assert.Contains("1 minute per rank", text);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TheGrowthClauseDisappearsOnceTheValueIsCapped()
+    {
+        StandingBonusGrant grant = Choice(1, EStandingBonus.BountyPointGain);
+
+        Assert.Contains("grows", RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank: 1, currentRank: 5));
+        Assert.DoesNotContain("grows", RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank: 1, currentRank: 8));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ABonusWithCaveatsSaysSo()
+    {
+        string text = RealmStandingCatalog.DescribeGrant(Choice(1, EStandingBonus.GroupExperienceGain));
+
+        Assert.Contains("solo", text);
+        Assert.Contains("only the strongest", text);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AStubIsNotGivenAnInventedEffect()
+    {
+        StandingBonusGrant grant = Choice(4, EStandingBonus.BossCheck);
+
+        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.BossCheck));
+        Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void EveryImplementedBonusHasItsOwnWording()
+    {
+        for (int rank = 1; rank <= RealmStandingCatalog.MaxRank; rank++)
+        {
+            foreach (StandingBonusGrant grant in RealmStandingCatalog.GetChoices(rank))
+                AssertWorded(grant);
+
+            foreach (StandingBonusGrant grant in RealmStandingCatalog.GetAutomatic(rank))
+                AssertWorded(grant);
+        }
+    }
+
+    private static void AssertWorded(StandingBonusGrant grant)
+    {
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+
+        Assert.False(string.IsNullOrWhiteSpace(text));
+        Assert.EndsWith(".", text);
+
+        if (!RealmStandingCatalog.IsImplemented(grant.Bonus))
+            return;
+
+        // An implemented bonus must not fall through to the bare "Name {0}" placeholder template.
+        Assert.DoesNotContain("{0}", text);
+
+        if (!grant.IsAmount && !RealmStandingCatalog.IsSwitchBonus(grant.Bonus) && !grant.IsTiered)
+            Assert.Contains("%", text);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TheShortLabelIsTheNamePlusTheValue()
+    {
+        // Composed from GetBonusName rather than hard-coded, so retuning a display name is not a
+        // test failure. What is pinned is the shape and the unit.
+        StandingBonusGrant bounty = Choice(1, EStandingBonus.BountyPointGain);
+        StandingBonusGrant reforge = Choice(2, EStandingBonus.ReforgeDuration);
+        StandingBonusGrant carry = Choice(3, EStandingBonus.ResourceCarryCap);
+
+        Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.BountyPointGain)} +6%", RealmStandingCatalog.GetShortLabel(bounty));
+        Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.ReforgeDuration)} -25%", RealmStandingCatalog.GetShortLabel(reforge));
+        Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.ResourceCarryCap)} 10", RealmStandingCatalog.GetShortLabel(carry));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ASwitchBonusLabelIsJustItsName()
+    {
+        StandingBonusGrant channel = RealmStandingCatalog.GetAutomatic(6)[0];
+
+        Assert.Equal(RealmStandingCatalog.GetBonusName(channel.Bonus), RealmStandingCatalog.GetShortLabel(channel));
+    }
+
+    #endregion Wording
+
+    #region Qualification
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyEarnDay_BanksUntilTheThirdSameRealmEarningDay()
+    {
+        StandingAccountSnapshot account = NewAccount();
+        StandingRealmSnapshot realm = new();
+        StandingRolloverSettings settings = Settings;
+
+        Assert.Equal(0, RealmStandingPolicy.ApplyEarnDay(ref account, ref realm, Albion, 1, settings));
+        Assert.Equal(0, RealmStandingPolicy.ApplyEarnDay(ref account, ref realm, Albion, 1, settings));
+        Assert.Equal(2, account.PendingPoints);
+
+        Assert.Equal(3, RealmStandingPolicy.ApplyEarnDay(ref account, ref realm, Albion, 1, settings));
+        Assert.Equal(3, realm.StandingPoints);
+        Assert.Equal(0, account.PendingPoints);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyEarnDay_KeepsApplyingOnceQualified()
+    {
+        StandingAccountSnapshot account = NewAccount();
+        StandingRealmSnapshot realm = new();
+        StandingRolloverSettings settings = Settings;
+
+        for (int day = 0; day < 3; day++)
+            RealmStandingPolicy.ApplyEarnDay(ref account, ref realm, Albion, 1, settings);
+
+        Assert.Equal(1, RealmStandingPolicy.ApplyEarnDay(ref account, ref realm, Albion, 1, settings));
+        Assert.Equal(4, realm.StandingPoints);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyEarnDay_EarningForAnotherRealmClearsTheBankAndTheStreak()
+    {
+        StandingAccountSnapshot account = NewAccount();
+        StandingRealmSnapshot albion = new();
+        StandingRealmSnapshot hibernia = new();
+        StandingRolloverSettings settings = Settings;
+
+        RealmStandingPolicy.ApplyEarnDay(ref account, ref albion, Albion, 5, settings);
+        RealmStandingPolicy.ApplyEarnDay(ref account, ref albion, Albion, 5, settings);
+        Assert.Equal(10, account.PendingPoints);
+
+        Assert.Equal(0, RealmStandingPolicy.ApplyEarnDay(ref account, ref hibernia, Hibernia, 1, settings));
+        Assert.Equal(1, account.PendingPoints);
+        Assert.Equal(1, account.EarnDayStreak);
+        Assert.Equal(0, account.OverflowPoints);
+        Assert.Equal(Hibernia, account.OverflowRealm);
+    }
+
+    #endregion Qualification
+
+    #region Cap and overflow
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyEarnDay_CapsTheFlushTotalAndBanksTheRemainder()
+    {
+        StandingAccountSnapshot account = NewAccount();
+        StandingRealmSnapshot realm = new();
+        StandingRolloverSettings settings = Settings;
+
+        RealmStandingPolicy.ApplyEarnDay(ref account, ref realm, Albion, 15, settings);
+        RealmStandingPolicy.ApplyEarnDay(ref account, ref realm, Albion, 15, settings);
+
+        Assert.Equal(10, RealmStandingPolicy.ApplyEarnDay(ref account, ref realm, Albion, 15, settings));
+        Assert.Equal(10, realm.StandingPoints);
+        Assert.Equal(35, account.OverflowPoints);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyEarnDay_DrawsFromOverflowOnlyUpToTheCap()
+    {
+        StandingAccountSnapshot account = NewAccount();
+        StandingRealmSnapshot realm = new();
+        StandingRolloverSettings settings = Settings;
+
+        for (int day = 0; day < 3; day++)
+            RealmStandingPolicy.ApplyEarnDay(ref account, ref realm, Albion, 15, settings);
+
+        int overflowBefore = account.OverflowPoints;
+
+        // Earning something under the cap tops the day back up to the cap out of overflow.
+        Assert.Equal(10, RealmStandingPolicy.ApplyEarnDay(ref account, ref realm, Albion, 3, settings));
+        Assert.Equal(overflowBefore - 7, account.OverflowPoints);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyEarnDay_EarningNothingDrawsNothingFromOverflow()
+    {
+        StandingAccountSnapshot account = NewAccount();
+        account.OverflowPoints = 50;
+        account.OverflowRealm = Albion;
+        account.EarnDayStreak = 3;
+        StandingRealmSnapshot realm = new();
+
+        Assert.Equal(0, RealmStandingPolicy.ApplyEarnDay(ref account, ref realm, Albion, 0, Settings));
+        Assert.Equal(50, account.OverflowPoints);
+        Assert.Equal(0, realm.StandingPoints);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyEarnDay_EarningTheFullCapLeavesOverflowUntouched()
+    {
+        StandingAccountSnapshot account = NewAccount();
+        account.OverflowPoints = 50;
+        account.OverflowRealm = Albion;
+        account.EarnDayStreak = 3;
+        StandingRealmSnapshot realm = new();
+
+        Assert.Equal(10, RealmStandingPolicy.ApplyEarnDay(ref account, ref realm, Albion, 10, Settings));
+        Assert.Equal(50, account.OverflowPoints);
+    }
+
+    #endregion Cap and overflow
+
+    #region Ranks, ceilings and stalling
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyStanding_RankZeroBecomesRankOneAndStillOwesAChoice()
+    {
+        StandingAccountSnapshot account = NewAccount();
+        StandingRealmSnapshot realm = new();
+
+        RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, RealmStandingCatalog.GetThreshold(1), Settings);
+
+        Assert.Equal(1, realm.Rank);
+        Assert.True(realm.PendingDecision);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyStanding_AboveRankOneTheRankWaitsForTheDecision()
+    {
+        StandingAccountSnapshot account = NewAccount();
+        StandingRealmSnapshot realm = new() { Rank = 1, StandingPoints = RealmStandingCatalog.GetThreshold(1) };
+
+        RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, RealmStandingCatalog.GetThreshold(2) - realm.StandingPoints, Settings);
+
+        // The player may spend this on a re-pick instead, so the rank does not move on its own.
+        Assert.Equal(1, realm.Rank);
+        Assert.True(realm.PendingDecision);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyStanding_APendingDecisionFreezesTheRealmAndBanksThePoints()
+    {
+        StandingAccountSnapshot account = NewAccount();
+        StandingRealmSnapshot realm = new() { Rank = 3, StandingPoints = 500, PendingDecision = true };
+
+        Assert.Equal(0, RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, 10, Settings));
+        Assert.Equal(500, realm.StandingPoints);
+        Assert.Equal(10, account.OverflowPoints);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyStanding_UnswornStopsAtOneRankPastTheCeiling()
+    {
+        StandingAccountSnapshot account = NewAccount();
+        StandingRealmSnapshot realm = new() { Rank = 4, StandingPoints = RealmStandingCatalog.GetThreshold(5) - 5 };
+
+        Assert.Equal(5, RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, 10, Settings));
+        Assert.Equal(RealmStandingCatalog.GetThreshold(5), realm.StandingPoints);
+        Assert.Equal(4, realm.Rank);
+        Assert.False(realm.PendingDecision);
+        Assert.Equal(5, account.OverflowPoints);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyStanding_SwearingUnlocksTheRankAboveTheUnswornCeiling()
+    {
+        StandingAccountSnapshot account = NewAccount(swornRealm: Albion);
+        StandingRealmSnapshot realm = new() { Rank = 4, StandingPoints = RealmStandingCatalog.GetThreshold(5) - 1 };
+
+        RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, 1, Settings);
+
+        Assert.True(realm.PendingDecision);
+        Assert.Equal(4, realm.Rank);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ApplyStanding_MaxRankAccumulatesExactlyOneChangeToken()
+    {
+        StandingAccountSnapshot account = NewAccount(swornRealm: Albion);
+        int ceiling = RealmStandingCatalog.GetThreshold(8) + RealmStandingCatalog.GetTokenCost();
+        StandingRealmSnapshot realm = new() { Rank = 8, StandingPoints = ceiling - 4 };
+
+        Assert.Equal(4, RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, 10, Settings));
+        Assert.Equal(ceiling, realm.StandingPoints);
+        Assert.True(realm.PendingDecision);
+        Assert.Equal(6, account.OverflowPoints);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetTokenCost_MatchesTheLastRankUp()
+    {
+        Assert.Equal(
+            RealmStandingCatalog.GetThreshold(8) - RealmStandingCatalog.GetThreshold(7),
+            RealmStandingCatalog.GetTokenCost());
+    }
+
+    #endregion Ranks, ceilings and stalling
+
+    #region Staff rank stepping
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // What /standingadmin uprank grants: exactly the gap to the next threshold.
+    [InlineData(0, 0, 100)]
+    [InlineData(1, 100, 150)]
+    [InlineData(2, 300, 150)]
+    [InlineData(3, 450, 300)]
+    public void UprankGrantsExactlyTheGapToTheNextThreshold(int rank, int points, int expectedGrant)
+    {
+        int target = RealmStandingCatalog.GetThreshold(rank + 1);
+
+        Assert.Equal(expectedGrant, Math.Max(1, target - points));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void UprankLandsExactlyOnTheThresholdAndOwesADecision()
+    {
+        StandingAccountSnapshot account = NewAccount();
+        StandingRealmSnapshot realm = new() { Rank = 2, StandingPoints = 300 };
+        int target = RealmStandingCatalog.GetThreshold(3);
+
+        RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, target - realm.StandingPoints, Settings);
+
+        Assert.Equal(target, realm.StandingPoints);
+        Assert.True(realm.PendingDecision);
+        Assert.Equal(2, realm.Rank);            // the rank waits for the player's decision
+        Assert.Equal(0, account.OverflowPoints); // nothing spilled, the grant was exact
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void UprankFromUnrankedPromotesToRankOneAndStillOwesTheChoice()
+    {
+        StandingAccountSnapshot account = NewAccount();
+        StandingRealmSnapshot realm = new();
+
+        RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, RealmStandingCatalog.GetThreshold(1), Settings);
+
+        Assert.Equal(1, realm.Rank);
+        Assert.True(realm.PendingDecision);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void UprankCannotPushAnUnswornAccountPastTheCeiling()
+    {
+        // At the unsworn ceiling the points spill to overflow and no decision is armed, which is
+        // why the command refuses rather than silently doing nothing.
+        StandingAccountSnapshot account = NewAccount();
+        StandingRealmSnapshot realm = new() { Rank = 4, StandingPoints = RealmStandingCatalog.GetThreshold(5) };
+
+        RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, 100, Settings);
+
+        Assert.Equal(4, realm.Rank);
+        Assert.False(realm.PendingDecision);
+        Assert.Equal(100, account.OverflowPoints);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // What /standingadmin downrank leaves behind: the threshold of the rank below.
+    [InlineData(1, 0)]
+    [InlineData(2, 100)]
+    [InlineData(5, 750)]
+    [InlineData(8, 2300)]
+    public void DownrankFallsBackToTheThresholdOfTheRankBelow(int rank, int expectedPoints)
+    {
+        Assert.Equal(expectedPoints, RealmStandingCatalog.GetThreshold(rank - 1));
+    }
+
+    #endregion Staff rank stepping
+
+    #region Oaths
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetForsakenPoints_ClampsToTheUnswornCeiling()
+    {
+        Assert.Equal(RealmStandingCatalog.GetThreshold(4), RealmStandingPolicy.GetForsakenPoints(3100, Settings));
+        Assert.Equal(300, RealmStandingPolicy.GetForsakenPoints(300, Settings));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(false, 0, 1, true)]
+    [InlineData(false, 1, 1, true)]
+    [InlineData(false, 1, 2, false)]
+    [InlineData(true, 1, 2, true)]
+    public void IsCharacterAllowed_BlocksOffRealmCharactersUnlessStaff(bool isStaff, int swornRealm, int characterRealm, bool expected)
+    {
+        Assert.Equal(expected, RealmStandingPolicy.IsCharacterAllowed(isStaff, swornRealm, characterRealm));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void CanSwear_RefusesDuringTheCooldown()
+    {
+        DateTime now = new(2026, 8, 30, 0, 0, 0, DateTimeKind.Utc);
+
+        Assert.False(RealmStandingPolicy.CanSwear(0, now.AddDays(5), now, Albion, out _));
+        Assert.True(RealmStandingPolicy.CanSwear(0, now.AddDays(-1), now, Albion, out _));
+        Assert.False(RealmStandingPolicy.CanSwear(Hibernia, default, now, Albion, out _));
+    }
+
+    #endregion Oaths
+
+    #region Bonus resolution
+
+    private static EStandingBonus[] NoChoices => new EStandingBonus[RealmStandingCatalog.MaxRank + 1];
+
+    private static EStandingBonus[] ChoiceAt(int rank, EStandingBonus bonus)
+    {
+        EStandingBonus[] choices = NoChoices;
+        choices[rank] = bonus;
+        return choices;
+    }
+
+    private static List<(StandingBonusGrant Grant, int GrantRank)> Grants(params (StandingBonusGrant, int)[] grants)
+    {
+        return new List<(StandingBonusGrant, int)>(grants);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void EveryRankOffersAnAutomaticBonusAndThreeChoices()
+    {
+        for (int rank = 1; rank <= RealmStandingCatalog.MaxRank; rank++)
+        {
+            Assert.Equal(1, RealmStandingCatalog.GetAutomatic(rank).Count);
+            Assert.Equal(3, RealmStandingCatalog.GetChoices(rank).Count);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void BuildBonusTable_CarriesAutomaticBonusesUpFromEveryEarnedRank()
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(rank: 6, choiceByRank: null);
+
+        // Rank 3 grants the horse route speed and rank 6 the chat channel; a rank 6 player has both.
+        Assert.Equal(1.25, table.Values[(int)EStandingBonus.HorseRouteSpeed], 6);
+        Assert.Equal(1.0, table.Values[(int)EStandingBonus.StandingChannel]);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void BuildBonusTable_IgnoresRanksTheAccountHasNotEarned()
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(rank: 3, choiceByRank: null);
+
+        Assert.Equal(1.25, table.Values[(int)EStandingBonus.HorseRouteSpeed], 6);
+        Assert.Equal(0.0, table.Values[(int)EStandingBonus.StandingChannel]);
+        Assert.Equal(0.0, table.Values[(int)EStandingBonus.AccountVault]);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void BuildBonusTable_AppliesAStoredChoice()
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            rank: 4,
+            choiceByRank: ChoiceAt(4, EStandingBonus.PlayerKillRealmPoints));
+
+        Assert.Equal(1.03, table.Values[(int)EStandingBonus.PlayerKillRealmPoints], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void BuildBonusTable_IgnoresAChoiceThatIsNotOfferedAtThatRank()
+    {
+        // Crafting speed is a rank 1 choice, so naming it at rank 4 resolves to nothing.
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            rank: 4,
+            choiceByRank: ChoiceAt(4, EStandingBonus.CraftingSpeed));
+
+        Assert.Equal(0.0, table.Values[(int)EStandingBonus.CraftingSpeed]);
+    }
+
+    #endregion Bonus resolution
+
+    #region Amount bonuses
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AnAmountBonusIsPublishedAsItsLiteralValue()
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            rank: 3,
+            choiceByRank: ChoiceAt(3, EStandingBonus.ResourceCarryCap));
+
+        // The carry cap is an absolute total, not a multiplier.
+        Assert.Equal(10.0, table.Values[(int)EStandingBonus.ResourceCarryCap], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TheMasterpieceAndFirstKillAmountsMatchTheCatalog()
+    {
+        StandingBonusTable masterpiece = RealmStandingBonusMgr.BuildBonusTable(
+            rank: 6,
+            choiceByRank: ChoiceAt(6, EStandingBonus.MasterpieceChance));
+
+        StandingBonusTable firstKill = RealmStandingBonusMgr.BuildBonusTable(
+            rank: 3,
+            choiceByRank: ChoiceAt(3, EStandingBonus.FirstKillBonus));
+
+        Assert.Equal(3.0, masterpiece.Values[(int)EStandingBonus.MasterpieceChance], 6);
+        Assert.Equal(2.0, firstKill.Values[(int)EStandingBonus.FirstKillBonus], 6);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // The campfire pick is taken at rank 2 and adds a minute for each rank above it.
+    [InlineData(2, 5.0)]
+    [InlineData(5, 8.0)]
+    [InlineData(8, 11.0)]
+    public void AnAmountBonusScalesLikeAMultiplierDoes(int currentRank, double expected)
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            rank: currentRank,
+            choiceByRank: ChoiceAt(2, EStandingBonus.TinderboxDuration));
+
+        Assert.Equal(expected, table.Values[(int)EStandingBonus.TinderboxDuration], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TwoAmountGrantsOfTheSameBonusSum()
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            Grants(
+                (StandingBonusGrant.Amount(EStandingBonus.FirstKillBonus, 2), 3),
+                (StandingBonusGrant.Amount(EStandingBonus.FirstKillBonus, 1), 5)),
+            currentRank: 6);
+
+        Assert.Equal(3.0, table.Values[(int)EStandingBonus.FirstKillBonus], 6);
+    }
+
+    #endregion Amount bonuses
+
+    #region Per rank scaling
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // The rank 1 choices are tuned so seven ranks of growth land exactly on the cap.
+    [InlineData(EStandingBonus.BountyPointGain, 1.06, 1.20)]
+    [InlineData(EStandingBonus.CraftingSpeed, 1.06, 1.20)]
+    [InlineData(EStandingBonus.GroupExperienceGain, 1.08, 1.15)]
+    public void TheRankOneChoicesReachTheirCapExactlyAtTheTopRank(EStandingBonus bonus, double atRankOne, double atRankEight)
+    {
+        StandingBonusTable low = RealmStandingBonusMgr.BuildBonusTable(rank: 1, choiceByRank: ChoiceAt(1, bonus));
+        StandingBonusTable high = RealmStandingBonusMgr.BuildBonusTable(rank: 8, choiceByRank: ChoiceAt(1, bonus));
+
+        Assert.Equal(atRankOne, low.Values[(int)bonus], 6);
+        Assert.Equal(atRankEight, high.Values[(int)bonus], 6);
+
+        RealmStandingCatalog.TryGetChoice(1, bonus, out StandingBonusGrant grant);
+        Assert.Equal(grant.MaxValue, high.Values[(int)bonus], 6);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Bounty point gain is 6% growing 2% a rank, capped at 20%.
+    [InlineData(2, 1.06)]
+    [InlineData(3, 1.08)]
+    [InlineData(6, 1.14)]
+    [InlineData(8, 1.18)]
+    public void ScalingGrant_GrowsWithRanksHeldAboveTheGrantingRank(int currentRank, double expected)
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            Grants((StandingBonusGrant.Scaling(EStandingBonus.BountyPointGain, 1.06, 0.02, maxValue: 1.20), 2)),
+            currentRank);
+
+        Assert.Equal(expected, table.Values[(int)EStandingBonus.BountyPointGain], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ScalingGrant_StopsAtItsCap()
+    {
+        StandingBonusGrant grant = StandingBonusGrant.Scaling(EStandingBonus.CraftingSpeed, 1.06, 0.02, maxValue: 1.20);
+
+        Assert.Equal(1.06, grant.GetValueAtRank(grantRank: 2, currentRank: 2), 6);
+        Assert.Equal(1.20, grant.GetValueAtRank(grantRank: 2, currentRank: 20), 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void FlatGrant_DoesNotGrowWithRank()
+    {
+        StandingBonusGrant grant = StandingBonusGrant.Flat(EStandingBonus.PlayerKillRealmPoints, 1.03);
+
+        Assert.Equal(1.03, grant.GetValueAtRank(grantRank: 5, currentRank: 8), 6);
+        Assert.False(grant.IsScaling);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AReductionCapsDownwardRatherThanUpward()
+    {
+        StandingBonusGrant grant = StandingBonusGrant.Scaling(EStandingBonus.ReforgeDuration, 0.90, -0.05, maxValue: 0.75);
+
+        Assert.Equal(0.90, grant.GetValueAtRank(grantRank: 4, currentRank: 4), 6);
+        Assert.Equal(0.80, grant.GetValueAtRank(grantRank: 4, currentRank: 6), 6);
+        Assert.Equal(0.75, grant.GetValueAtRank(grantRank: 4, currentRank: 8), 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TwoMultiplierGrantsOfTheSameBonusSumTheirPercentages()
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            Grants(
+                (StandingBonusGrant.Scaling(EStandingBonus.CraftingSpeed, 1.05, 0.02), 2),
+                (StandingBonusGrant.Flat(EStandingBonus.CraftingSpeed, 1.12), 4)),
+            currentRank: 6);
+
+        // 5% + 2% x 4 ranks = 13%, plus a flat 12%.
+        Assert.Equal(1.25, table.Values[(int)EStandingBonus.CraftingSpeed], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ASwitchBonusStaysAtOneHoweverHighTheRank()
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(rank: 8, choiceByRank: null);
+
+        Assert.Equal(1.0, table.Values[(int)EStandingBonus.UnlockSpecSwap]);
+        Assert.Equal(1.0, table.Values[(int)EStandingBonus.StandingChannel]);
+    }
+
+    #endregion Per rank scaling
+
+    #region Step unlocks
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TieredGrant_SupportsIrregularSpacing()
+    {
+        StandingBonusGrant grant = StandingBonusGrant.Tiered(EStandingBonus.BossCheck, 2, 5, 6);
+
+        Assert.Equal(0, grant.GetTierAtRank(1));
+        Assert.Equal(1, grant.GetTierAtRank(2));
+        Assert.Equal(1, grant.GetTierAtRank(4));
+        Assert.Equal(2, grant.GetTierAtRank(5));
+        Assert.Equal(3, grant.GetTierAtRank(6));
+        Assert.Equal(3, grant.GetTierAtRank(8));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(2, 1)]
+    [InlineData(4, 1)]
+    [InlineData(5, 2)]
+    [InlineData(7, 3)]
+    public void BuildBonusTable_PublishesTheTierReached(int currentRank, int expectedTier)
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            Grants((StandingBonusGrant.Tiered(EStandingBonus.BossCheck, 2, 5, 7), 2)),
+            currentRank);
+
+        Assert.Equal(expectedTier, table.Tiers[(int)EStandingBonus.BossCheck]);
+
+        // A tiered bonus also reads as held, so either accessor works on it.
+        Assert.Equal(1.0, table.Values[(int)EStandingBonus.BossCheck]);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TwoTieredGrantsTakeTheHighestTier()
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            Grants(
+                (StandingBonusGrant.Tiered(EStandingBonus.BossCheck, 2, 8), 2),
+                (StandingBonusGrant.Tiered(EStandingBonus.BossCheck, 3, 4, 5), 3)),
+            currentRank: 5);
+
+        Assert.Equal(3, table.Tiers[(int)EStandingBonus.BossCheck]);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AnUnheldTieredBonusReportsNoTier()
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(rank: 8, choiceByRank: null);
+
+        Assert.Equal(0, table.Tiers[(int)EStandingBonus.BossCheck]);
+    }
+
+    #endregion Step unlocks
+
+    #region Sources
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(EStandingSource.EnhanceForOther, 1, 10)]
+    [InlineData(EStandingSource.CraftedItemAssessed, 1, 10)]
+    [InlineData(EStandingSource.CraftOrderForOther, 2, 10)]
+    [InlineData(EStandingSource.ReforgeContribution, 3, 10)]
+    [InlineData(EStandingSource.ZoneExploration, 3, 0)]
+    [InlineData(EStandingSource.ZoneNamedKills, 3, 0)]
+    [InlineData(EStandingSource.Level50, 30, 0)]
+    [InlineData(EStandingSource.RealmRank5, 50, 0)]
+    public void ASourceIsWorthItsPointsAndHoldsItsDailyLimit(EStandingSource source, int expectedPoints, int expectedLimit)
+    {
+        Assert.Equal(expectedPoints, RealmStandingPolicy.GetSourcePoints(source));
+        Assert.Equal(expectedLimit, RealmStandingPolicy.GetDailyLimit(source));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void EachCountedSourceKeepsItsOwnCounter()
+    {
+        long counts = 0;
+
+        foreach (EStandingSource source in new[]
+        {
+            EStandingSource.EnhanceForOther,
+            EStandingSource.CraftedItemAssessed,
+            EStandingSource.CraftOrderForOther,
+            EStandingSource.ReforgeContribution
+        })
+        {
+            int slot = RealmStandingPolicy.GetCountedSourceSlot(source);
+            counts = RealmStandingPolicy.SetSourceCount(counts, slot, RealmStandingPolicy.GetDailyLimit(source));
+        }
+
+        Assert.Equal(10, RealmStandingPolicy.GetSourceCount(counts, RealmStandingPolicy.GetCountedSourceSlot(EStandingSource.EnhanceForOther)));
+        Assert.Equal(10, RealmStandingPolicy.GetSourceCount(counts, RealmStandingPolicy.GetCountedSourceSlot(EStandingSource.CraftedItemAssessed)));
+        Assert.Equal(10, RealmStandingPolicy.GetSourceCount(counts, RealmStandingPolicy.GetCountedSourceSlot(EStandingSource.CraftOrderForOther)));
+        Assert.Equal(10, RealmStandingPolicy.GetSourceCount(counts, RealmStandingPolicy.GetCountedSourceSlot(EStandingSource.ReforgeContribution)));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void RewritingOneCounterLeavesTheOthersAlone()
+    {
+        long counts = RealmStandingPolicy.SetSourceCount(0, 0, 7);
+        counts = RealmStandingPolicy.SetSourceCount(counts, 1, 3);
+        counts = RealmStandingPolicy.SetSourceCount(counts, 0, 1);
+
+        Assert.Equal(1, RealmStandingPolicy.GetSourceCount(counts, 0));
+        Assert.Equal(3, RealmStandingPolicy.GetSourceCount(counts, 1));
+        Assert.Equal(0, RealmStandingPolicy.GetSourceCount(counts, 2));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AnUncountedSourceHasNoSlotAndNoLimit()
+    {
+        Assert.Equal(-1, RealmStandingPolicy.GetCountedSourceSlot(EStandingSource.DailyPlay));
+        Assert.Equal(0, RealmStandingPolicy.GetDailyLimit(EStandingSource.DailyPlay));
+        Assert.Equal(0, RealmStandingPolicy.GetSourceCount(long.MaxValue, -1));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // A day already opened decides the run, whatever the account level fields say.
+    [InlineData(Hibernia, Albion, 2, 0, 0, Hibernia)]
+    // With no day open the streak, the bank or the overflow names the realm being protected.
+    [InlineData(0, Albion, 2, 0, 0, Albion)]
+    [InlineData(0, Albion, 0, 4, 0, Albion)]
+    [InlineData(0, Albion, 0, 0, 6, Albion)]
+    // An account with nothing banked has no run to lose.
+    [InlineData(0, Albion, 0, 0, 0, 0)]
+    [InlineData(0, 0, 0, 0, 0, 0)]
+    public void TheActiveEarnRealmIsTheRunTheAccountWouldLose(
+        int realmEarnedToday, int overflowRealm, int earnDayStreak, int pendingPoints, int overflowPoints, int expected)
+    {
+        Assert.Equal(expected, RealmStandingPolicy.GetActiveEarnRealm(realmEarnedToday, overflowRealm, earnDayStreak, pendingPoints, overflowPoints));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(Albion, Hibernia, true)]
+    [InlineData(Albion, Albion, false)]
+    [InlineData(Albion, 0, false)]
+    public void EarningElsewhereOnlyBreaksAnAccountThatHasARunGoing(int earningRealm, int activeEarnRealm, bool expected)
+    {
+        Assert.Equal(expected, RealmStandingPolicy.WouldBreakEarnStreak(earningRealm, activeEarnRealm));
+    }
+
+    #endregion Sources
+}

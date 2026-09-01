@@ -824,6 +824,32 @@ namespace DOL.GS
             player.Out.SendMessage($"{enhancementType} quality assessment of {item.Name} completed! Enhancement effects have been applied and you have received various rewards.",
                 eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
             log.Info($"Player {player.Name} completed {enhancementType.ToLower()} quality assessment for {item.Name}");
+
+            AwardCrafterStanding(player, itemData);
+        }
+
+        /// <summary>
+        /// Pays the account that crafted the item for someone else finishing its assessment. The
+        /// item was made for this realm, so this realm is credited; but the crafter may have moved
+        /// on since, and an assessment finished on a customer's schedule must never cost them the
+        /// earning run they are building somewhere else, so in that case nothing is awarded at all.
+        /// </summary>
+        private static void AwardCrafterStanding(BTPlayer player, DbItemData itemData)
+        {
+            string crafterAccount = itemData?.AccountCraftedBy;
+
+            if (string.IsNullOrEmpty(crafterAccount)
+                || string.Equals(crafterAccount, player.AccountName, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            if (RealmStandingService.WouldBreakEarnStreak(crafterAccount, player.Realm))
+                return;
+
+            RealmStandingService.AwardSource(
+                crafterAccount,
+                player.Realm,
+                EStandingSource.CraftedItemAssessed,
+                RealmStandingService.FindOnlinePlayer(crafterAccount));
         }
 
         private static void MarkEnhancementTypeCompleted(DbItemData itemData, eCraftingSkill enhancementType)

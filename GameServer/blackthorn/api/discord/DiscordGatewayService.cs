@@ -630,7 +630,7 @@ namespace DOL.GS
                 {
                     string wikiLink = Properties.BLACKTHORN_WIKI_LINK;
                     string uiWikiLink = Properties.BLACKTHORN_UI_WIKI_LINK;
-                    string loyaltyWikiLink = Properties.BLACKTHORN_REALM_LOYALTY_WIKI_LINK;
+                    string standingWikiLink = Properties.BLACKTHORN_REALM_STANDING_WIKI_LINK;
                     string craftingWikiLink = Properties.BLACKTHORN_CRAFTING_WIKI_LINK;
                     string rvrWikiLink = Properties.BLACKTHORN_RVR_WIKI_LINK;
 
@@ -642,9 +642,9 @@ namespace DOL.GS
                             $"[Explore the BT Map & UI]({uiWikiLink})\n" +
                             "Learn about the custom interface and map features unique to Blackthorn.", 
                             false)
-                        .AddField("**Realm Loyalty System**", 
-                            $"[Swear Your Allegiance]({loyaltyWikiLink})\n" +
-                            "Discover rewards for staying loyal to your chosen realm.", 
+                        .AddField("**Realm Standing System**", 
+                            $"[Swear Your Allegiance]({standingWikiLink})\n" +
+                            "Discover rewards for building standing with your chosen realm.", 
                             false)
                         .AddField("**Crafting & Enhancing**", 
                             $"[Master Your Skills]({craftingWikiLink})\n" +

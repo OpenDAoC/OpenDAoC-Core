@@ -151,8 +151,7 @@ namespace DOL.GS
     }
     public class BTPlayer : GamePlayer
     {
-        public DbAccountRealmLoyalty RealmLoyalty { get; internal set; }
-        internal bool RealmLoyaltyLoaded { get; set; }
+        public RealmStandingState RealmStanding { get; internal set; }
         public DBSpecSwapSettings SpecSwapSettings { get; internal set; }
 
         public bool IsTesting
@@ -2411,6 +2410,11 @@ namespace DOL.GS
                             expMult *= 2;
                         }
 
+                        // Realm standing adds flat multiples after the named and level multipliers,
+                        // so the bonus is the same size whatever was killed.
+                        if (RealmStandingBonusMgr.IsEligibleFor(player: this, bonus: EStandingBonus.FirstKillBonus, value: out double standingFirstKill))
+                            expMult += (long) standingFirstKill;
+
 
                         long experienceValue = Math.Max(0, arguments.ExpTotal - arguments.ExpXpChargeBonus) * expMult;
                         if (Level < 5)
@@ -2939,7 +2943,7 @@ namespace DOL.GS
         {
             await base.LoadFromDatabaseAsync(obj);
 
-            RealmLoyaltyService.LoadForPlayer(this);
+            RealmStandingService.LoadForPlayer(this);
             SpecSwapService.LoadForPlayer(this);
 
             OnQuestsChanged();
