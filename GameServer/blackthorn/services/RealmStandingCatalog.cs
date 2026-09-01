@@ -53,7 +53,8 @@ namespace DOL.GS
         HouseSize = 20,             // not implemented
 
         // Rank 3
-        EnemyExamine = 21,          // not implemented
+        /// <summary>Step unlock: examining an enemy player reports their group size, then their class.</summary>
+        EnemyExamine = 21,
         /// <summary>Total frontier resources of each kind the player may carry, as an absolute count.</summary>
         ResourceCarryCap = 22,
         /// <summary>Extra multiples added to the First Kill experience bonus.</summary>
@@ -363,7 +364,8 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Flat(EStandingBonus.HorseRouteSpeed, 1.25) },
                 new[]
                 {
-                    StandingBonusGrant.Switch(EStandingBonus.EnemyExamine),
+                    // Step 1 opens at the rank it is taken, step 2 only at the top of the ladder.
+                    StandingBonusGrant.Tiered(EStandingBonus.EnemyExamine, 3, 8),
                     // An absolute cap, not a delta: the player may carry this many of each resource.
                     StandingBonusGrant.Amount(EStandingBonus.ResourceCarryCap, 10),
                     StandingBonusGrant.Amount(EStandingBonus.FirstKillBonus, 2)
@@ -594,7 +596,8 @@ namespace DOL.GS
         /// </summary>
         public static bool IsImplemented(EStandingBonus bonus)
         {
-            return bonus is EStandingBonus.WeaponProcChance
+            return bonus is EStandingBonus.EnemyExamine
+                or EStandingBonus.WeaponProcChance
                 or EStandingBonus.ArmorProcChance
                 or EStandingBonus.MasterpieceChance
                 or EStandingBonus.StandingChannel
@@ -684,8 +687,28 @@ namespace DOL.GS
         private static string DescribeTier(StandingBonusGrant grant, int tier)
         {
             int reached = Math.Clamp(tier, 0, grant.TierRanks.Length);
+            string worded = GetTierSentence(grant.Bonus, reached);
+
+            if (worded != null)
+                return worded;
+
             string ranks = string.Join(", ", grant.TierRanks);
             return $"{GetBonusName(grant.Bonus)}, at step {reached} of {grant.TierRanks.Length}. It widens at ranks {ranks}.";
+        }
+
+        /// <summary>
+        /// What a step unlock does at the step it has reached. A step unlock changes what a system
+        /// says or shows rather than moving a number, so each one needs its own wording. Null falls
+        /// back to the generic step sentence.
+        /// </summary>
+        private static string GetTierSentence(EStandingBonus bonus, int tier)
+        {
+            if (bonus is not EStandingBonus.EnemyExamine)
+                return null;
+
+            return tier >= 2
+                ? "Examining an enemy player also tells you their class and how many of their group are with them."
+                : "Examining an enemy player also tells you how many of their group are with them. At rank 8 it names their class as well.";
         }
 
         /// <summary>The core effect, with a single placeholder for the magnitude.</summary>
@@ -808,7 +831,6 @@ namespace DOL.GS
                 or EStandingBonus.AutoTrinket
                 or EStandingBonus.BossCheck
                 or EStandingBonus.HouseSize
-                or EStandingBonus.EnemyExamine
                 or EStandingBonus.SiegeDiscount
                 or EStandingBonus.UnlockSpecSwap
                 or EStandingBonus.UnlockBuff;
