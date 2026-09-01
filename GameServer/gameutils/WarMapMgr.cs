@@ -23,6 +23,29 @@ namespace DOL.GS
 
         public static long NFTime { get { return WorldMgr.GetRegion(163).Time; } }
 
+        // Old Frontiers zone IDs -> classic warmap zone codes the client expects (167-178 / 0xA7-0xB2).
+        static readonly Dictionary<byte, byte> OldFrontiersWarMapCodes = new Dictionary<byte, byte>
+        {
+            { 115, 0xA7 }, // Mid - Odin's Gate
+            { 113, 0xA8 }, // Mid - Jamtland Mountains
+            { 112, 0xA9 }, // Mid - Yggdra Forest
+            { 111, 0xAA }, // Mid - Uppland
+            { 214, 0xAB }, // Hib - Emain Macha
+            { 212, 0xAC }, // Hib - Breifine
+            { 211, 0xAD }, // Hib - Cruachan Gorge
+            { 210, 0xAE }, // Hib - Mount Collory
+            { 12,  0xAF }, // Alb - Snowdonia
+            { 11,  0xB0 }, // Alb - Forest Sauvage
+            { 14,  0xB1 }, // Alb - Pennine Mountains
+            { 15,  0xB2 }, // Alb - Hadrian's Wall
+        };
+
+        // Maps a real zone ID to the code the client's warmap understands, unchanged if not an Old Frontiers zone.
+        static byte WarMapZoneCode(byte zoneid)
+        {
+            return OldFrontiersWarMapCodes.TryGetValue(zoneid, out byte code) ? code : zoneid;
+        }
+
         public class Fight
         {
             public byte Zone;
@@ -53,7 +76,7 @@ namespace DOL.GS
             if (zone == null) return false;
             long time = NFTime;
             Fight fight = new Fight();
-            fight.Zone = zoneid;
+            fight.Zone = WarMapZoneCode(zoneid);
             fight.X = (byte)((x - zone.XOffset) >> 14);
             fight.Y = (byte)((y - zone.YOffset) >> 14);
             fight.Realm1 = realm1;
@@ -79,7 +102,7 @@ namespace DOL.GS
                 if (zone == null) return false;
                 long time = NFTime;
                 Group group = new Group();
-                group.Zone = zoneid;
+                group.Zone = WarMapZoneCode(zoneid);
                 group.X = (byte)((x - zone.XOffset) >> 14);
                 group.Y = (byte)((y - zone.YOffset) >> 14);
                 group.Realm = realm;
