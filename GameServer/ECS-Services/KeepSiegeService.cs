@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.Keeps;
@@ -466,6 +467,36 @@ namespace DOL.GS
 
         // Activity tracking hooks - called from various game events
 
+        private static bool IsDefendingAt(GamePlayer player, KeepSiegePool pool)
+        {
+            if (player == null || pool == null)
+                return false;
+
+            if (player.Realm != pool.DefendingRealm)
+                return false;
+
+            AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(pool.KeepID);
+
+            if (keep == null)
+                return false;
+
+            if (player.CurrentRegionID != keep.Region)
+                return false;
+
+            return player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) <= Properties.KEEP_SIEGE_RADIUS;
+        }
+
+        private static bool IsSiegeRelevantTarget(GameObject target)
+        {
+            if (target is GamePlayer)
+                return true;
+
+            if (target is GameKeepGuard)
+                return true;
+
+            return target is GameNPC npc && npc.Brain is IControlledBrain controlledBrain && controlledBrain.GetPlayerOwner() != null;
+        }
+
         public static void TrackPlayerKill(GamePlayer killer, GamePlayer victim)
         {
             if (killer == null || victim == null)
@@ -476,7 +507,7 @@ namespace DOL.GS
             {
                 foreach (var pool in _keepPools.Values)
                 {
-                    if (killer.Realm == pool.DefendingRealm)
+                    if (IsDefendingAt(killer, pool))
                     {
                         var activity = GetOrCreateDefenderActivity(pool, killer.ObjectId);
                         activity.Kills++;
@@ -494,7 +525,7 @@ namespace DOL.GS
             {
                 foreach (var pool in _keepPools.Values)
                 {
-                    if (assister.Realm == pool.DefendingRealm)
+                    if (IsDefendingAt(assister, pool))
                     {
                         var activity = GetOrCreateDefenderActivity(pool, assister.ObjectId);
                         activity.Assists++;
@@ -508,11 +539,14 @@ namespace DOL.GS
             if (attacker == null || damage <= 0)
                 return;
 
+            if (!IsSiegeRelevantTarget(target))
+                return;
+
             lock (_poolLock)
             {
                 foreach (var pool in _keepPools.Values)
                 {
-                    if (attacker.Realm == pool.DefendingRealm)
+                    if (IsDefendingAt(attacker, pool))
                     {
                         var activity = GetOrCreateDefenderActivity(pool, attacker.ObjectId);
                         activity.TotalDamage += damage;
@@ -526,11 +560,14 @@ namespace DOL.GS
             if (healer == null || healing <= 0)
                 return;
 
+            if (!IsSiegeRelevantTarget(target))
+                return;
+
             lock (_poolLock)
             {
                 foreach (var pool in _keepPools.Values)
                 {
-                    if (healer.Realm == pool.DefendingRealm)
+                    if (IsDefendingAt(healer, pool))
                     {
                         var activity = GetOrCreateDefenderActivity(pool, healer.ObjectId);
                         activity.TotalHealing += healing;
@@ -548,7 +585,7 @@ namespace DOL.GS
             {
                 foreach (var pool in _keepPools.Values)
                 {
-                    if (deadPlayer.Realm == pool.DefendingRealm)
+                    if (IsDefendingAt(deadPlayer, pool))
                     {
                         var activity = GetOrCreateDefenderActivity(pool, deadPlayer.ObjectId);
                         activity.Deaths++;
@@ -566,7 +603,7 @@ namespace DOL.GS
             {
                 foreach (var pool in _keepPools.Values)
                 {
-                    if (player.Realm == pool.DefendingRealm)
+                    if (IsDefendingAt(player, pool))
                     {
                         var activity = GetOrCreateDefenderActivity(pool, player.ObjectId);
                         activity.SiegeDamage += damage;
