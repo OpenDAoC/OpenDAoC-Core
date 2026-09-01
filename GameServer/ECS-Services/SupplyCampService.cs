@@ -214,7 +214,7 @@ namespace DOL.GS
 			BroadcastToRegion(camp, $"{camp.CampName} has been captured by {GlobalConstants.RealmToName(newRealm)}!", eChatType.CT_Important);
 
 			if (capturer is BTPlayer btPlayer)
-				FrontierParticipationService.PlayerCapturesSupplyCamp(btPlayer);
+				FrontierParticipationService.PlayerCapturesSupplyCamp(btPlayer, camp);
 		}
 
 		public void OnCampGuardKilled(GameSupplyCamp camp, GameSupplyCampGuard guard, GameObject killer)

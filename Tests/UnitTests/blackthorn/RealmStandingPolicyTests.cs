@@ -938,9 +938,19 @@ public sealed class RealmStandingPolicyTests
     [InlineData(EStandingSource.GolestandtKill, 3)]
     [InlineData(EStandingSource.GjalpinulvaKill, 3)]
     [InlineData(EStandingSource.CuuldurachKill, 3)]
-    public void ABossPaysItsPointsUnderAFiveADayCap(EStandingSource source, int expectedPoints)
+    public void ABossPaysItsPointsUnderAThreeADayCap(EStandingSource source, int expectedPoints)
     {
         Assert.Equal(expectedPoints, RealmStandingPolicy.GetSourcePoints(source));
+        Assert.Equal(3, RealmStandingPolicy.GetDailyLimit(source));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(EStandingSource.SupplyCampCapture)]
+    [InlineData(EStandingSource.ScoutCampCapture)]
+    public void ACampCaptureIsWorthAPointUnderAFiveADayCap(EStandingSource source)
+    {
+        Assert.Equal(1, RealmStandingPolicy.GetSourcePoints(source));
         Assert.Equal(5, RealmStandingPolicy.GetDailyLimit(source));
     }
 

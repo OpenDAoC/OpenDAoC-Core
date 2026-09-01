@@ -332,6 +332,8 @@ namespace DOL.GS
                 EStandingSource.GolestandtKill => 3,
                 EStandingSource.GjalpinulvaKill => 3,
                 EStandingSource.CuuldurachKill => 3,
+                EStandingSource.SupplyCampCapture => 1,
+                EStandingSource.ScoutCampCapture => 1,
                 _ => 0
             };
         }
@@ -354,6 +356,8 @@ namespace DOL.GS
                 EStandingSource.GolestandtKill => 3,
                 EStandingSource.GjalpinulvaKill => 3,
                 EStandingSource.CuuldurachKill => 3,
+                EStandingSource.SupplyCampCapture => 5,
+                EStandingSource.ScoutCampCapture => 5,
                 _ => 0
             };
         }
@@ -372,6 +376,8 @@ namespace DOL.GS
                 EStandingSource.GolestandtKill => 6,
                 EStandingSource.GjalpinulvaKill => 7,
                 EStandingSource.CuuldurachKill => 8,
+                EStandingSource.SupplyCampCapture => 9,
+                EStandingSource.ScoutCampCapture => 10,
                 _ => -1
             };
         }
@@ -449,6 +455,8 @@ namespace DOL.GS
                 EStandingSource.GolestandtKill => "the death of Golestandt",
                 EStandingSource.GjalpinulvaKill => "the death of Gjalpinulva",
                 EStandingSource.CuuldurachKill => "the death of Cuuldurach",
+                EStandingSource.SupplyCampCapture => "capturing a supply camp",
+                EStandingSource.ScoutCampCapture => "capturing a scouting post",
                 _ => "your deeds"
             };
         }

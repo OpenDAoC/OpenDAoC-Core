@@ -420,7 +420,7 @@ namespace DOL.GS
 			foreach (GamePlayer player in participants)
 			{
 				if (player is BTPlayer participant)
-					participant.OnDoAction(EPlayerAction.CaptureScoutCamp, captureArgs);
+					CreditCapture(participant, captureArgs);
 			}
 		}
 
@@ -454,6 +454,16 @@ namespace DOL.GS
 				participants.Add(capturer);
 
 			return participants;
+		}
+
+		/// <summary>
+		/// Everything one credited player receives for the capture, so the quest goal and the
+		/// realm standing can never disagree about who took the post.
+		/// </summary>
+		private static void CreditCapture(BTPlayer player, ScoutCampCapturedEventArgs captureArgs)
+		{
+			player.OnDoAction(EPlayerAction.CaptureScoutCamp, captureArgs);
+			RealmStandingService.AwardSource(player, EStandingSource.ScoutCampCapture);
 		}
 
 		public void CancelCapture(string reason)

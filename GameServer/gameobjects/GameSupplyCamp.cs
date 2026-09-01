@@ -23,6 +23,9 @@ namespace DOL.GS
 
         private DbSupplyCamp m_dbCamp;
 
+        /// <summary>How close a group member must be to share in the capture. Matches a scouting post.</summary>
+        public const ushort CAPTURE_CREDIT_RADIUS = 2000;
+
         public int CampID { get; set; }
         public string CampName { get; set; }
         public new eRealm Realm { get; set; }
@@ -320,6 +323,8 @@ namespace DOL.GS
                 }
             }
 
+            AwardCaptureStanding(capturer);
+
             SupplyCampService.Instance.OnCampCaptured(this, oldRealm, Realm, capturer);
 
             List<GamePlayer> participants = GetCaptureParticipants(capturer);
@@ -338,6 +343,27 @@ namespace DOL.GS
                 ECSGameEffectFactory.Create(
                     new(player, SUPPLY_LINES_DURATION_MS, 1),
                     static (in ECSGameEffectInitParams i) => new SupplyLinesECSEffect(i));
+            }
+        }
+
+        /// <summary>
+        /// Credits the capture to the capturer and to the group that helped take it. A group member
+        /// earns it only from inside the credit radius, so nobody is carried by a group they were
+        /// not standing with, and only the capturer is credited from outside it.
+        /// </summary>
+        private void AwardCaptureStanding(GamePlayer capturer)
+        {
+            RealmStandingService.AwardSource(capturer, EStandingSource.SupplyCampCapture);
+
+            Group group = capturer.Group;
+
+            if (group == null)
+                return;
+
+            foreach (GamePlayer player in GetPlayersInRadius(CAPTURE_CREDIT_RADIUS))
+            {
+                if (player != capturer && player.Group == group && player.Realm == Realm)
+                    RealmStandingService.AwardSource(player, EStandingSource.SupplyCampCapture);
             }
         }
 

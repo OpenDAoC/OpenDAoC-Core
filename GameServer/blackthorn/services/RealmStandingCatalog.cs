@@ -134,7 +134,13 @@ namespace DOL.GS
         GjalpinulvaKill = 16,
 
         /// <summary>Shared in the kill of Cuuldurach, the Hibernia dragon.</summary>
-        CuuldurachKill = 17
+        CuuldurachKill = 17,
+
+        /// <summary>Took a supply camp for the realm.</summary>
+        SupplyCampCapture = 18,
+
+        /// <summary>Took a scouting post for the realm.</summary>
+        ScoutCampCapture = 19
     }
 
     /// <summary>
