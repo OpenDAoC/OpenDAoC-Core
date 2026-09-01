@@ -134,6 +134,7 @@ export enum WindowType {
   Feedback,
   WSTest,
   Dashboard,
+  Standing,
 }
 export enum AppConfigFlag {
   DebugCraft = "DebugCraft",

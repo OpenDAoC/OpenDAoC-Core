@@ -341,6 +341,18 @@
       ]
     },
     {
+      "key": "standing",
+      "path": "/btui/standing",
+      "width": 840,
+      "height": 572,
+      "x": 620,
+      "y": 140,
+      "aliases": [
+        { "windowName": "Standing", "toggle": true },
+        { "windowName": "RealmStanding" }
+      ]
+    },
+    {
       "key": "tips",
       "path": "/btui/tips",
       "width": 563,

@@ -45,6 +45,7 @@ const Journal = lazy(() => import("./btui/journal"));
 const LFGContainer = lazy(() => import("./btui/lfg/container"));
 const Login = lazy(() => import("./Login"));
 const LoyaltyWindow = lazy(() => import("./btui/loyalty"));
+const StandingWindow = lazy(() => import("./btui/standing"));
 const LootChestWindow = lazy(() => import("./btui/lootchest"));
 const LootRollWindow = lazy(() => import("./btui/lootroll"));
 const Map = lazy(() => import("./btui/map"));
@@ -205,6 +206,11 @@ const router = wrapCreateBrowserRouterV7(createBrowserRouter)([
   {
     path: "/btui/loyalty",
     element: isBTUIRuntime ? <LoyaltyWindow /> : <Login />,
+    errorElement: <RouterErrorBoundary />,
+  },
+  {
+    path: "/btui/standing",
+    element: isBTUIRuntime ? <StandingWindow /> : <Login />,
     errorElement: <RouterErrorBoundary />,
   },
   {
