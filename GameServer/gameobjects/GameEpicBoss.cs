@@ -7,15 +7,14 @@ namespace DOL.GS
     public class GameEpicBoss : GameNPC, IGameEpicNpc
     {
         public override bool CanAwardKillCredit => true;
-        public override double MaxHealthScalingFactor => 1.0;// 1.5;
+        public override double MaxHealthScalingFactor => 1.0 * RaidEncounterHealthScalingFactor;// 1.5;
         public double DefaultArmorFactorScalingFactor => 1.6;
         public int ArmorFactorScalingFactorPetCap => 24;
-        public double ArmorFactorScalingFactor { get; set; }
+        public double ArmorFactorScalingFactor => EpicNpcArmorFactor.Resolve(this, this);
 
         public GameEpicBoss() : base()
         {
             DamageFactor = 2.25;
-            ArmorFactorScalingFactor = DefaultArmorFactorScalingFactor;
         }
 
         public override void ReturnToSpawnPoint(short speed)
