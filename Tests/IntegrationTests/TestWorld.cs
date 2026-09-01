@@ -29,7 +29,7 @@ namespace DOL.GS.Tests.Integration
                 return region;
 
             region = WorldMgr.RegisterRegion(new RegionData { Id = id, Name = $"test-{id}", Description = $"test-{id}" });
-            region.Zones.Add(new Zone(region, id, $"test-zone-{id}", 0, 0, ZONE_SIZE, ZONE_SIZE, 0, false, 0, false, 0, 0, 0, 0, 0));
+            region.Zones.Add(new Zone(region, id, $"test-zone-{id}", 0, 0, ZONE_SIZE, ZONE_SIZE, 0, false, 0, false, 0, 0, 0, 0, 0, true));
             return region;
         }
 

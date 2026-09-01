@@ -213,8 +213,8 @@ namespace DOL.AI.Brain
             if (_isRoaming || !HasAggro || !Body.IsAlive || Body.IsCasting || !victim.IsAlive || victim.ObjectState is not GameObject.eObjectState.Active || !victim.IsWithinRadius(Body, GlareSpell.Range))
                 return 0;
 
-            Body.TargetObject = victim;
-            Body.TurnTo(victim);
+            Body.TargetObject = ResolveSpellTarget(victim);
+            Body.TurnTo(Body.TargetObject);
             Body.CastSpell(GlareSpell, m_mobSpellLine);
             victim.Out.SendMessage(string.Format(Config.GlareTexts[Util.Random(Config.GlareTexts.Length - 1)], Body.Name, victim.CharacterClass.Name), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
             return 0;
@@ -238,8 +238,8 @@ namespace DOL.AI.Brain
             if (!_isRoaming || !Body.IsAlive || Body.IsCasting || !victim.IsAlive || victim.ObjectState is not GameObject.eObjectState.Active || !victim.IsWithinRadius(Body, RoamGlareSpell.Range))
                 return 0;
 
-            Body.TargetObject = victim;
-            Body.TurnTo(victim);
+            Body.TargetObject = ResolveSpellTarget(victim);
+            Body.TurnTo(Body.TargetObject);
             Body.CastSpell(RoamGlareSpell, m_mobSpellLine, false);
             victim.Out.SendMessage(string.Format(Config.GlareTexts[Util.Random(Config.GlareTexts.Length - 1)], Body.Name, victim.CharacterClass.Name), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
             return 0;
@@ -452,6 +452,11 @@ namespace DOL.AI.Brain
             }
 
             return victims;
+        }
+
+        private static GameLiving ResolveSpellTarget(GamePlayer player)
+        {
+            return player.CharacterClass.ID == (int) eCharacterClass.Necromancer ? player.ControlledBrain?.Body as GameLiving ?? player : player;
         }
 
         private GamePlayer PickVictim(ushort radius, GameObject excluded)

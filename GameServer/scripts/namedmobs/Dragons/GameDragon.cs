@@ -96,15 +96,21 @@ namespace DOL.GS
             return base.AddToWorld();
         }
 
-        public override void EnemyKilled(GameLiving enemy)
+        public override bool CastSpell(Spell spell, SpellLine line, bool checkLos)
+        {
+            log.Info($"{Name} casting {spell.Name}");
+            return base.CastSpell(spell, line, checkLos);
+        }
+
+        public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
         {
             if (enemy is GamePlayer player)
                 Message.MessageToZone(CurrentZone, string.Format(Config.EnemyKilledTaunt, Name, player.CharacterClass.Name), eChatType.CT_Say, eChatLoc.CL_ChatWindow);
 
-            base.EnemyKilled(enemy);
+            base.EnemyKilled(enemy, measure);
         }
 
-        public override void ProcessDeath(GameObject killer)
+        public override void ProcessDeath(GameObject killer, PerformanceMeasurer measure = null)
         {
             RaidEncounter encounter = (Brain as StandardMobBrain)?.RaidEncounter;
             bool canReportNews = true;
@@ -117,6 +123,7 @@ namespace DOL.GS
 
                 player.Notify(GameLivingEvent.EnemyKilled, player, new EnemyKilledEventArgs(this));
                 player.KillsDragon++;
+                player.Achieve(AchievementUtils.AchievementNames.Dragon_Kills);
             }
 
             if (encounter is { Active: true })
@@ -148,7 +155,7 @@ namespace DOL.GS
                 }
             }
 
-            base.ProcessDeath(killer);
+            base.ProcessDeath(killer, measure);
             encounter?.Clear();
 
             foreach (string announce in Config.DeathAnnounces)
