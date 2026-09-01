@@ -61,7 +61,7 @@ namespace DOL.Database
         }
 
         /// <summary>
-        /// Packed occurrence counters for the repeatable sources, eight bits each. Read and written
+        /// Packed occurrence counters for the repeatable sources, four bits each. Read and written
         /// through <see cref="DOL.GS.RealmStandingPolicy.GetSourceCount"/>.
         /// </summary>
         [DataElement(AllowDbNull = false)]

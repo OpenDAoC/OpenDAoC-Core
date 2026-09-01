@@ -1235,6 +1235,11 @@ namespace DOL.GS.ServerRules
             List<GroupXpAuditEntry> auditEntries = auditGroupXp ? new() : null;
             int processingIndex = 0;
 
+            // Standing for a boss goes to the same players the kill already rewards, so it rides
+            // along with the loop that hands out experience and kill credit rather than recomputing
+            // who was involved.
+            EStandingSource standingKillSource = RealmStandingKills.GetKillSource(killedNpc.InternalID);
+
             measure?.Start($"playerCountAndDamage_{playerCountAndDamage.Count}");
             foreach (var pair in playerCountAndDamage)
             {
@@ -1256,6 +1261,9 @@ namespace DOL.GS.ServerRules
 
                 if (!string.IsNullOrEmpty(killCredit))
                     player.Achieve(killCredit);
+
+                if (standingKillSource != EStandingSource.None)
+                    RealmStandingService.AwardSource(player, standingKillSource);
 
                 // Set the temp property for the dig command feature
                 string lootListId = killedNpc.LootListID;

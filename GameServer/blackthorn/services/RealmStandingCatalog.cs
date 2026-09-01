@@ -119,7 +119,48 @@ namespace DOL.GS
         Level50 = 11,
 
         /// <summary>A character on this account reached realm rank 5.</summary>
-        RealmRank5 = 12
+        RealmRank5 = 12,
+
+        /// <summary>Shared in the kill of Grand Summoner Govannon.</summary>
+        GovannonKill = 13,
+
+        /// <summary>Shared in the kill of Legion.</summary>
+        LegionKill = 14,
+
+        /// <summary>Shared in the kill of Golestandt, the Albion dragon.</summary>
+        GolestandtKill = 15,
+
+        /// <summary>Shared in the kill of Gjalpinulva, the Midgard dragon.</summary>
+        GjalpinulvaKill = 16,
+
+        /// <summary>Shared in the kill of Cuuldurach, the Hibernia dragon.</summary>
+        CuuldurachKill = 17
+    }
+
+    /// <summary>
+    /// The bosses whose death pays realm standing, keyed by the mob's identifier. Anyone the kill
+    /// counts as a reward participant for is paid, so the lookup runs once per NPC death and must
+    /// stay a single probe.
+    /// </summary>
+    public static class RealmStandingKills
+    {
+        private static readonly Dictionary<string, EStandingSource> SourceByMobId = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["1e7798d7-0ecb-4543-a852-f2b49479d05b"] = EStandingSource.GovannonKill,
+            ["9d58f76f-ac4b-4681-b576-fe674d2cb61c"] = EStandingSource.LegionKill,
+            ["a693373e-86f5-4df8-af8c-d86266d5ac89"] = EStandingSource.GolestandtKill,
+            ["702fe166-e34a-49da-a811-81d71e223cf3"] = EStandingSource.GjalpinulvaKill,
+            ["100030567"] = EStandingSource.CuuldurachKill
+        };
+
+        /// <summary>The source a dead mob pays, or None for the overwhelming majority that pay nothing.</summary>
+        public static EStandingSource GetKillSource(string mobId)
+        {
+            if (string.IsNullOrEmpty(mobId))
+                return EStandingSource.None;
+
+            return SourceByMobId.TryGetValue(mobId, out EStandingSource source) ? source : EStandingSource.None;
+        }
     }
 
     /// <summary>

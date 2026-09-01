@@ -931,6 +931,61 @@ public sealed class RealmStandingPolicyTests
         Assert.Equal(0, RealmStandingPolicy.GetSourceCount(counts, 2));
     }
 
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(EStandingSource.GovannonKill, 4)]
+    [InlineData(EStandingSource.LegionKill, 4)]
+    [InlineData(EStandingSource.GolestandtKill, 3)]
+    [InlineData(EStandingSource.GjalpinulvaKill, 3)]
+    [InlineData(EStandingSource.CuuldurachKill, 3)]
+    public void ABossPaysItsPointsUnderAFiveADayCap(EStandingSource source, int expectedPoints)
+    {
+        Assert.Equal(expectedPoints, RealmStandingPolicy.GetSourcePoints(source));
+        Assert.Equal(5, RealmStandingPolicy.GetDailyLimit(source));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData("1e7798d7-0ecb-4543-a852-f2b49479d05b", EStandingSource.GovannonKill)]
+    [InlineData("9d58f76f-ac4b-4681-b576-fe674d2cb61c", EStandingSource.LegionKill)]
+    [InlineData("a693373e-86f5-4df8-af8c-d86266d5ac89", EStandingSource.GolestandtKill)]
+    [InlineData("702fe166-e34a-49da-a811-81d71e223cf3", EStandingSource.GjalpinulvaKill)]
+    [InlineData("100030567", EStandingSource.CuuldurachKill)]
+    [InlineData("not-a-boss", EStandingSource.None)]
+    [InlineData("", EStandingSource.None)]
+    [InlineData(null, EStandingSource.None)]
+    public void OnlyTheListedMobsPayForTheirDeath(string mobId, EStandingSource expected)
+    {
+        Assert.Equal(expected, RealmStandingKills.GetKillSource(mobId));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void EveryCountedSourceOwnsADistinctSlotThatHoldsItsLimit()
+    {
+        Dictionary<int, EStandingSource> bySlot = new();
+
+        foreach (EStandingSource source in Enum.GetValues<EStandingSource>())
+        {
+            int slot = RealmStandingPolicy.GetCountedSourceSlot(source);
+
+            if (slot < 0)
+            {
+                Assert.Equal(0, RealmStandingPolicy.GetDailyLimit(source));
+                continue;
+            }
+
+            Assert.InRange(slot, 0, RealmStandingPolicy.CountedSourceSlots - 1);
+            Assert.False(bySlot.ContainsKey(slot), $"{source} shares slot {slot} with {(bySlot.TryGetValue(slot, out EStandingSource other) ? other : EStandingSource.None)}.");
+            bySlot[slot] = source;
+
+            // A counter that cannot hold its own limit would silently stop paying out early.
+            int limit = RealmStandingPolicy.GetDailyLimit(source);
+            Assert.True(limit > 0);
+            Assert.Equal(limit, RealmStandingPolicy.GetSourceCount(RealmStandingPolicy.SetSourceCount(0, slot, limit), slot));
+        }
+    }
+
     [Fact]
     [Trait("Category", "Unit")]
     public void AnUncountedSourceHasNoSlotAndNoLimit()

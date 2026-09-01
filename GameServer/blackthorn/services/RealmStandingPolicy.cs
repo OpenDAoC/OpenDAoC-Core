@@ -305,9 +305,10 @@ namespace DOL.GS
         #region Sources
 
         /// <summary>How many counters <c>DBRealmStandingDaily.SourceCounts</c> can hold.</summary>
-        public const int CountedSourceSlots = 8;
+        public const int CountedSourceSlots = 16;
 
-        private const int CountedSourceBits = 8;
+        /// <summary>Four bits saturate at 15, which is above every limit a counted source has.</summary>
+        private const int CountedSourceBits = 4;
         private const long CountedSourceMask = (1L << CountedSourceBits) - 1;
 
         /// <summary>The points one occurrence of a source is worth.</summary>
@@ -326,14 +327,35 @@ namespace DOL.GS
                 EStandingSource.ZoneNamedKills => 3,
                 EStandingSource.Level50 => 30,
                 EStandingSource.RealmRank5 => 50,
+                EStandingSource.GovannonKill => 4,
+                EStandingSource.LegionKill => 4,
+                EStandingSource.GolestandtKill => 3,
+                EStandingSource.GjalpinulvaKill => 3,
+                EStandingSource.CuuldurachKill => 3,
                 _ => 0
             };
         }
 
-        /// <summary>How many times a day a repeatable source pays out, or 0 when it is not limited.</summary>
+        /// <summary>
+        /// How many times a day a repeatable source pays out, or 0 when it is not limited. A boss
+        /// is capped well above what its respawn allows; the number is there to bound an accident,
+        /// not to ration anything a raid could reach.
+        /// </summary>
         public static int GetDailyLimit(EStandingSource source)
         {
-            return GetCountedSourceSlot(source) < 0 ? 0 : 10;
+            return source switch
+            {
+                EStandingSource.EnhanceForOther => 10,
+                EStandingSource.CraftedItemAssessed => 10,
+                EStandingSource.CraftOrderForOther => 10,
+                EStandingSource.ReforgeContribution => 10,
+                EStandingSource.GovannonKill => 3,
+                EStandingSource.LegionKill => 3,
+                EStandingSource.GolestandtKill => 3,
+                EStandingSource.GjalpinulvaKill => 3,
+                EStandingSource.CuuldurachKill => 3,
+                _ => 0
+            };
         }
 
         /// <summary>The counter a repeatable source occupies, or -1 for a source that keeps no count.</summary>
@@ -345,6 +367,11 @@ namespace DOL.GS
                 EStandingSource.CraftedItemAssessed => 1,
                 EStandingSource.CraftOrderForOther => 2,
                 EStandingSource.ReforgeContribution => 3,
+                EStandingSource.GovannonKill => 4,
+                EStandingSource.LegionKill => 5,
+                EStandingSource.GolestandtKill => 6,
+                EStandingSource.GjalpinulvaKill => 7,
+                EStandingSource.CuuldurachKill => 8,
                 _ => -1
             };
         }
@@ -417,6 +444,11 @@ namespace DOL.GS
                 EStandingSource.ZoneNamedKills => "killing every named in a zone",
                 EStandingSource.Level50 => "reaching level 50",
                 EStandingSource.RealmRank5 => "reaching realm rank 5",
+                EStandingSource.GovannonKill => "the death of Grand Summoner Govannon",
+                EStandingSource.LegionKill => "the death of Legion",
+                EStandingSource.GolestandtKill => "the death of Golestandt",
+                EStandingSource.GjalpinulvaKill => "the death of Gjalpinulva",
+                EStandingSource.CuuldurachKill => "the death of Cuuldurach",
                 _ => "your deeds"
             };
         }
