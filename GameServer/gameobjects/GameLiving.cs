@@ -853,7 +853,25 @@ namespace DOL.GS
 
         public virtual double CalculateRealProcChanceForWeapon(DbInventoryItem weapon)
         {
-            return (weapon.ProcChance > 0 ? weapon.ProcChance : 10) * (weapon.SPD_ABS / 35.0) * 0.01;
+            return GetBaseProcChancePercent(weapon) * (weapon.SPD_ABS / 35.0) * 0.01;
+        }
+
+        /// <summary>
+        /// The proc chance an item carries before a weapon's speed is taken into account, in percent,
+        /// including anything the owner adds to it such as realm standing.
+        /// </summary>
+        public double GetBaseProcChancePercent(DbInventoryItem item)
+        {
+            if (item == null)
+                return 0.0;
+
+            return (item.ProcChance > 0 ? item.ProcChance : 10) + GetProcChanceBonusPercent(item);
+        }
+
+        /// <summary>Percentage points the owner adds to an item's proc chance. Nothing by default.</summary>
+        public virtual double GetProcChanceBonusPercent(DbInventoryItem item)
+        {
+            return 0.0;
         }
 
         private const int BowWeaponProcRange = 1500;
@@ -1008,7 +1026,7 @@ namespace DOL.GS
 			if (this is GamePlayer armorOwner && !GameInventoryItem.CanPlayerUseMagicalProperties(armorOwner, armor))
 				return;
 
-			int chance = armor.ProcChance > 0 ? armor.ProcChance : 10;
+			double chance = GetBaseProcChancePercent(armor) * 0.01;
 			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
 
 			if (armor.ProcSpellID != 0 && RandomProvider.Chance(RandomContextFactory.DefensiveProcChance(), chance))

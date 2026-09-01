@@ -18,13 +18,15 @@ namespace DOL.GS
         None = 0,
 
         // Rank 8
-        WeaponProcChance = 1,       // not implemented
+        /// <summary>Percentage points added to the base proc chance of the player's weapons.</summary>
+        WeaponProcChance = 1,
         GlowExtraction = 2,         // not implemented
         TargetDropIncrease = 3,     // not implemented
         Title = 4,                  // not implemented
 
         // Rank 7
-        ArmorProcChance = 5,        // not implemented
+        /// <summary>Percentage points added to the proc chance of the player's armor.</summary>
+        ArmorProcChance = 5,
         SkinExtraction = 6,         // not implemented
         RestedIncrease = 7,         // not implemented
         AccountVault = 8,           // not implemented
@@ -399,7 +401,7 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Switch(EStandingBonus.AccountVault) },
                 new[]
                 {
-                    StandingBonusGrant.Switch(EStandingBonus.ArmorProcChance),
+                    StandingBonusGrant.Amount(EStandingBonus.ArmorProcChance, 1),
                     StandingBonusGrant.Switch(EStandingBonus.SkinExtraction),
                     StandingBonusGrant.Switch(EStandingBonus.RestedIncrease)
                 }),
@@ -408,7 +410,7 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Switch(EStandingBonus.Title) },
                 new[]
                 {
-                    StandingBonusGrant.Switch(EStandingBonus.WeaponProcChance),
+                    StandingBonusGrant.Amount(EStandingBonus.WeaponProcChance, 1),
                     StandingBonusGrant.Switch(EStandingBonus.GlowExtraction),
                     StandingBonusGrant.Switch(EStandingBonus.TargetDropIncrease)
                 })
@@ -592,7 +594,9 @@ namespace DOL.GS
         /// </summary>
         public static bool IsImplemented(EStandingBonus bonus)
         {
-            return bonus is EStandingBonus.MasterpieceChance
+            return bonus is EStandingBonus.WeaponProcChance
+                or EStandingBonus.ArmorProcChance
+                or EStandingBonus.MasterpieceChance
                 or EStandingBonus.StandingChannel
                 or EStandingBonus.PlayerKillRealmPoints
                 or EStandingBonus.ResourceCarryCap
@@ -689,6 +693,8 @@ namespace DOL.GS
         {
             return bonus switch
             {
+                EStandingBonus.WeaponProcChance => "Increases the base proc chance of your weapons by {0} percentage points",
+                EStandingBonus.ArmorProcChance => "Increases the proc chance of your armor by {0} percentage points",
                 EStandingBonus.MasterpieceChance => "Increases your chance to craft a masterpiece by {0} percentage points",
                 EStandingBonus.PlayerKillRealmPoints => "Increases the realm points you earn from player kills by {0}",
                 EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time",
@@ -708,6 +714,7 @@ namespace DOL.GS
         {
             return bonus switch
             {
+                EStandingBonus.WeaponProcChance => "A weapon's speed scales the raised base chance as it always does.",
                 EStandingBonus.ResourceCarryCap => "The base limit is 5.",
                 EStandingBonus.GroupExperienceGain => "It does not apply while you are solo, and if several people in a group have it, only the strongest applies.",
                 EStandingBonus.PlayerKillRealmPoints => "Realm points from every other source are unaffected.",
@@ -757,7 +764,8 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.TinderboxDuration => value == 1.0 ? "minute" : "minutes",
-                EStandingBonus.MasterpieceChance => value == 1.0 ? "percentage point" : "percentage points",
+                EStandingBonus.WeaponProcChance or EStandingBonus.ArmorProcChance or EStandingBonus.MasterpieceChance
+                    => value == 1.0 ? "percentage point" : "percentage points",
                 _ => null
             };
         }
@@ -770,7 +778,7 @@ namespace DOL.GS
 
             return grant.Bonus switch
             {
-                EStandingBonus.MasterpieceChance => $"+{value:0.#}%",
+                EStandingBonus.WeaponProcChance or EStandingBonus.ArmorProcChance or EStandingBonus.MasterpieceChance => $"+{value:0.#}%",
                 EStandingBonus.ResourceCarryCap => $"{value:0}",
                 EStandingBonus.FirstKillBonus => $"+{value:0.#}x",
                 EStandingBonus.TinderboxDuration => $"+{value:0.#} min",
@@ -784,11 +792,9 @@ namespace DOL.GS
         /// </summary>
         public static bool IsSwitchBonus(EStandingBonus bonus)
         {
-            return bonus is EStandingBonus.WeaponProcChance
-                or EStandingBonus.GlowExtraction
+            return bonus is EStandingBonus.GlowExtraction
                 or EStandingBonus.TargetDropIncrease
                 or EStandingBonus.Title
-                or EStandingBonus.ArmorProcChance
                 or EStandingBonus.SkinExtraction
                 or EStandingBonus.RestedIncrease
                 or EStandingBonus.AccountVault
