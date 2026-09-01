@@ -4156,7 +4156,8 @@ namespace DOL.GS
             if (m_guild != null && Client.Account.PrivLevel == 1)
             {
                 m_guild.RealmPoints     += finalAmount;
-                m_guild.CurrentWeekRps  += finalAmount;
+                if (Level >= global::Blackthorn.GS.AchievementGuardService.MinimumTrackedLevel)
+                    m_guild.CurrentWeekRps  += finalAmount;
             }
 
             if (sendMessage && amount > 0)

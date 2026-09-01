@@ -123,6 +123,14 @@ namespace DOL.GS.RealmAbilities
             {
                 player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "PurgeAbility.RemoveNegativeEffects.FallFromYou"), eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 player.Stealth(false);
+
+                foreach (GamePlayer rangePlayer in effectListComponent.Owner.GetPlayersInRadius(WorldMgr.INFO_DISTANCE))
+                {
+                    if (rangePlayer == player)
+                        continue;
+
+                    rangePlayer.Out.SendMessage(LanguageMgr.GetTranslation(rangePlayer.Client.Account.Language, "PurgeAbility.RemoveNegativeEffects.FallFromTarget", effectListComponent.Owner.Name), eChatType.CT_Spell, eChatLoc.CL_SystemWindow);
+                }
             }
             else if (!isFromGroupPurge)
             {
