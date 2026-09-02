@@ -4,8 +4,7 @@ import process from "node:process";
 
 const launcherRoot = process.cwd();
 const coreRoot = path.resolve(
-  process.env.BLACKTHORN_CORE_PATH ??
-    path.join(launcherRoot, "..", ".."),
+  process.env.BLACKTHORN_CORE_PATH ?? path.join(launcherRoot, "..", ".."),
 );
 
 async function filesUnder(root, extensions) {

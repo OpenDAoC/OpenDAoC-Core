@@ -3,8 +3,7 @@ import path from "node:path";
 import process from "node:process";
 
 const coreRoot = path.resolve(
-  process.env.BLACKTHORN_CORE_PATH ??
-    path.join(process.cwd(), "..", ".."),
+  process.env.BLACKTHORN_CORE_PATH ?? path.join(process.cwd(), "..", ".."),
 );
 const project = path.join(
   coreRoot,

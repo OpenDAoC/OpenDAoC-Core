@@ -53,6 +53,11 @@ jobs:
       - name: test frontend units and components
         run: npm run test:frontend
 
+      - name: audit launcher/server HTTP contracts
+        env:
+          BLACKTHORN_CORE_PATH: ${{ github.workspace }}
+        run: npm run test:contracts
+
       - name: install Playwright Chromium
         run: npx playwright install --with-deps chromium
 

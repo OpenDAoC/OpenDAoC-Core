@@ -1,4 +1,5 @@
 # OpenDAoC
+
 [![Build and Release](https://github.com/OpenDAoC/OpenDAoC-Core/actions/workflows/build-and-release.yml/badge.svg)](https://github.com/OpenDAoC/OpenDAoC-Core/actions/workflows/build-and-release.yml)
 
 > **Blackthorn monorepo:** The OpenDAoC-derived server retains its upstream
