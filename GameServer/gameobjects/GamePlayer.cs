@@ -9409,6 +9409,9 @@ namespace DOL.GS
             if (targetZone == null)
                 return false;
 
+            if (!HomelandProtection.CheckAccess(this, targetZone, moveToBind: false))
+                return false;
+
             if (targetZone.IsRvR && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(this))
             {
                 RealmSwitchingTimer.SendBtClientVersionDeniedMessage(this);

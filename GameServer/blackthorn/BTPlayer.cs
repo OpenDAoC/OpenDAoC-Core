@@ -719,8 +719,6 @@ namespace DOL.GS
 
             base.OnZoneChanged(oldZone, newZone);
 
-            HomelandProtection.ApplyTo(this, newZone);
-
             if (newZone?.IsDungeon == true)
             {
                 DiscoverArea.TryDiscoverDungeonZone(this, newZone, out _);
@@ -2145,6 +2143,9 @@ namespace DOL.GS
             {
                 LastTrackPositionChangeTime = GameLoop.GameLoopTime;
                 ResetDailyMobTypeTasksIfNeeded();
+
+                if (!HomelandProtection.CheckAccess(this, CurrentZone))
+                    return true;
 
                 //[BT] client patch gate
                 bool inBorderKeepSafeArea = CurrentZone != null && BorderKeeps.IsInBorderKeepSafeArea(CurrentZone.ID, Y);
