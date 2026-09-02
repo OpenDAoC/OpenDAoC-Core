@@ -278,7 +278,8 @@ namespace DOL.GS
 							guildId = character.GuildID,
 							guildName = guild?.Name ?? character.GuildID,
 							emblem = guild?.Emblem ?? 0,
-							hasListing = existingListing != null
+							hasListing = existingListing != null,
+							isListedLeader = existingListing != null && string.Equals(existingListing.LeaderCharacterId, character.ObjectId, StringComparison.Ordinal)
 						};
 					})
 					.Cast<object>()
@@ -305,6 +306,7 @@ namespace DOL.GS
 			var request = await InternalCommunityTicketsRouteHandler.ReadJson(c);
 			string account = GuildFinderInternalApi.GetAccount(request);
 			string characterId = GuildFinderInternalApi.GetRawString(request, "characterId")?.Trim();
+			string leaderCharacterId = GuildFinderInternalApi.GetRawString(request, "leaderCharacterId")?.Trim();
 			string bio = GuildFinderInternalApi.GetRawString(request, "bio")?.Trim();
 			string access = GuildFinderInternalApi.GetRawString(request, "access");
 			List<string> tags = GuildFinderInternalApi.GetStringList(request, "tags");
@@ -321,7 +323,7 @@ namespace DOL.GS
 			TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			GameLoopService.Instance.Post(static state =>
 			{
-				var (account, characterId, bio, access, tags, rvrStyle, timezone, archetype, completionSource) = state;
+				var (account, characterId, leaderCharacterId, bio, access, tags, rvrStyle, timezone, archetype, completionSource) = state;
 				var character = BTUtils.GetPlayer(characterId);
 				if (character == null || !string.Equals(character.AccountName, account, StringComparison.OrdinalIgnoreCase))
 				{
@@ -348,8 +350,7 @@ namespace DOL.GS
 				}
 
 				listing.GuildName = guild.Name;
-				listing.LeaderCharacterId = character.ObjectId;
-				listing.LeaderName = character.Name;
+				GuildFinderApi.ApplyLeader(listing, character, leaderCharacterId);
 				listing.Bio = bio.Length > 255 ? bio.Substring(0, 255) : bio;
 				listing.Access = GuildFinderApi.NormalizeAccess(access);
 				listing.Tags = GuildFinderApi.NormalizeTags(tags);
@@ -365,7 +366,7 @@ namespace DOL.GS
 				StartDbCache.AddOrUpdateGuildFinderListing(listing);
 
 				completionSource.SetResult(new { success = true, guild = GuildFinderApi.ToDto(listing, account) });
-			}, (account, characterId, bio, access, tags, rvrStyle, timezone, archetype, completionSource));
+			}, (account, characterId, leaderCharacterId, bio, access, tags, rvrStyle, timezone, archetype, completionSource));
 
 			await c.Response.WriteAsJsonAsync(await completionSource.Task);
 		}

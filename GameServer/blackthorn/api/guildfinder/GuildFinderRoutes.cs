@@ -37,6 +37,7 @@ namespace DOL.GS
 				id = listing.GuildId,
 				name = guild?.Name ?? listing.GuildName,
 				leaderName = listing.LeaderName,
+				leaderCharacterId = listing.LeaderCharacterId,
 				realm = (int)(guild?.Realm ?? (eRealm)0),
 				memberCount = members.Count,
 				access = listing.Access,
@@ -68,6 +69,38 @@ namespace DOL.GS
 				className = character?.Class.ToString() ?? "Unknown",
 				note = application.Note ?? string.Empty
 			};
+		}
+
+		internal static void ApplyLeader(DbGuildFinderListing listing, DbCoreCharacter submitter, string requestedLeaderCharacterId)
+		{
+			if (!string.IsNullOrWhiteSpace(requestedLeaderCharacterId))
+			{
+				var requested = BTUtils.GetPlayer(requestedLeaderCharacterId.Trim());
+				if (requested != null
+					&& string.Equals(requested.AccountName, submitter.AccountName, StringComparison.OrdinalIgnoreCase)
+					&& string.Equals(requested.GuildID, listing.GuildId, StringComparison.Ordinal)
+					&& requested.GuildRank == 0)
+				{
+					listing.LeaderCharacterId = requested.ObjectId;
+					listing.LeaderName = requested.Name;
+					return;
+				}
+			}
+
+			if (!string.IsNullOrEmpty(listing.LeaderCharacterId))
+			{
+				var currentLeader = BTUtils.GetPlayer(listing.LeaderCharacterId);
+				if (currentLeader != null
+					&& string.Equals(currentLeader.GuildID, listing.GuildId, StringComparison.Ordinal)
+					&& currentLeader.GuildRank == 0)
+				{
+					listing.LeaderName = currentLeader.Name;
+					return;
+				}
+			}
+
+			listing.LeaderCharacterId = submitter.ObjectId;
+			listing.LeaderName = submitter.Name;
 		}
 
 		internal static bool TryGetOwnedGuild(DbCoreCharacter character, out Guild guild)
@@ -254,8 +287,7 @@ namespace DOL.GS
 				}
 
 				listing.GuildName = guild.Name;
-				listing.LeaderCharacterId = character.ObjectId;
-				listing.LeaderName = character.Name;
+				GuildFinderApi.ApplyLeader(listing, character, dto.leaderCharacterId);
 				listing.Bio = dto.bio.Trim();
 				listing.Access = GuildFinderApi.NormalizeAccess(dto.access);
 				listing.Tags = GuildFinderApi.NormalizeTags(dto.tags);
@@ -510,6 +542,7 @@ namespace DOL.GS
 		public string id { get; set; }
 		public string name { get; set; }
 		public string leaderName { get; set; }
+		public string leaderCharacterId { get; set; }
 		public int realm { get; set; }
 		public int memberCount { get; set; }
 		public string access { get; set; }
@@ -539,6 +572,7 @@ namespace DOL.GS
 	public class RegisterGuildFinderListingDto
 	{
 		public string characterId { get; set; }
+		public string leaderCharacterId { get; set; }
 		public string access { get; set; }
 		public string bio { get; set; }
 		public List<string> tags { get; set; }
