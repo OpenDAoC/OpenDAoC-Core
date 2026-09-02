@@ -1,0 +1,1573 @@
+{
+  "success": true,
+  "areas": [
+    {
+      "name": "Spook Herd",
+      "x": 7647,
+      "y": 26849,
+      "z": 5683,
+      "zoneId": 103
+    },
+    {
+      "name": "Loken & Wolfpack",
+      "x": 46960,
+      "y": 25153,
+      "z": 4596,
+      "zoneId": 108
+    },
+    {
+      "name": "Blodfelag Camp Two",
+      "x": 17410,
+      "y": 21881,
+      "z": 5608,
+      "zoneId": 102
+    },
+    {
+      "name": "Home of the Soot Harvester",
+      "x": 11381,
+      "y": 41422,
+      "z": 6048,
+      "zoneId": 104
+    },
+    {
+      "name": "Graves Of Former Seafarers",
+      "x": 42840,
+      "y": 17592,
+      "z": 4458,
+      "zoneId": 103
+    },
+    {
+      "name": "Werewolf Lake Shelter",
+      "x": 16451,
+      "y": 61149,
+      "z": 1721,
+      "zoneId": 106
+    },
+    {
+      "name": "Vanern Canyon",
+      "x": 5028,
+      "y": 60215,
+      "z": 1541,
+      "zoneId": 107
+    },
+    {
+      "name": "Spirit of Flames Spawn",
+      "x": 41960,
+      "y": 21942,
+      "z": 6605,
+      "zoneId": 104
+    },
+    {
+      "name": "Spat the Little Cat",
+      "x": 34080,
+      "y": 40934,
+      "z": 6365,
+      "zoneId": 100
+    },
+    {
+      "name": "Drakulv Stronghold",
+      "x": 29409,
+      "y": 24719,
+      "z": 2824,
+      "zoneId": 116
+    },
+    {
+      "name": "Young Wyrm Lord Hillside",
+      "x": 54524,
+      "y": 12934,
+      "z": 5682,
+      "zoneId": 104
+    },
+    {
+      "name": "Jotun Swamp Lookout",
+      "x": 54885,
+      "y": 15113,
+      "z": 1670,
+      "zoneId": 107
+    },
+    {
+      "name": "Blodfelag Sleeping Quarters",
+      "x": 17509,
+      "y": 8815,
+      "z": 5661,
+      "zoneId": 102
+    },
+    {
+      "name": "Audliten Bind Stone",
+      "x": 4223,
+      "y": 22941,
+      "z": 4653,
+      "zoneId": 101
+    },
+    {
+      "name": "Tas's Pack",
+      "x": 61666,
+      "y": 48931,
+      "z": 7445,
+      "zoneId": 103
+    },
+    {
+      "name": "Big Paw Spawn",
+      "x": 10732,
+      "y": 38799,
+      "z": 1598,
+      "zoneId": 106
+    },
+    {
+      "name": "Vik the Merchant",
+      "x": 24706,
+      "y": 55435,
+      "z": 4704,
+      "zoneId": 100
+    },
+    {
+      "name": "Kleng Spawn",
+      "x": 47568,
+      "y": 44969,
+      "z": 2821,
+      "zoneId": 116
+    },
+    {
+      "name": "Desolate Island",
+      "x": 13045,
+      "y": 51740,
+      "z": 1624,
+      "zoneId": 107
+    },
+    {
+      "name": "Gunnolf in the Middle",
+      "x": 33246,
+      "y": 35355,
+      "z": 2806,
+      "zoneId": 116
+    },
+    {
+      "name": "Windswept Plain",
+      "x": 46845,
+      "y": 10466,
+      "z": 4479,
+      "zoneId": 108
+    },
+    {
+      "name": "Lunacy of Werewolves",
+      "x": 62213,
+      "y": 14378,
+      "z": 5087,
+      "zoneId": 106
+    },
+    {
+      "name": "Gokstorm the Giant Scout",
+      "x": 7169,
+      "y": 38995,
+      "z": 5578,
+      "zoneId": 104
+    },
+    {
+      "name": "Icy Corner of Raumarik",
+      "x": 4530,
+      "y": 60160,
+      "z": 7909,
+      "zoneId": 108
+    },
+    {
+      "name": "Vindvasen Spawn",
+      "x": 51267,
+      "y": 34139,
+      "z": 4547,
+      "zoneId": 106
+    },
+    {
+      "name": "Lord Fire Bridge",
+      "x": 42652,
+      "y": 39137,
+      "z": 2249,
+      "zoneId": 104
+    },
+    {
+      "name": "Blodfelag Small Camp",
+      "x": 35842,
+      "y": 33658,
+      "z": 5713,
+      "zoneId": 102
+    },
+    {
+      "name": "Chillsome Degradation of Wraiths & Wights",
+      "x": 55212,
+      "y": 57058,
+      "z": 6204,
+      "zoneId": 108
+    },
+    {
+      "name": "Svartalf Tents",
+      "x": 53076,
+      "y": 24692,
+      "z": 4031,
+      "zoneId": 116
+    },
+    {
+      "name": "Lost Pilgrimage",
+      "x": 60859,
+      "y": 13291,
+      "z": 4813,
+      "zoneId": 102
+    },
+    {
+      "name": "Siv's Peninsula",
+      "x": 19564,
+      "y": 44944,
+      "z": 4714,
+      "zoneId": 101
+    },
+    {
+      "name": "Vendo Lake Camp",
+      "x": 24996,
+      "y": 23035,
+      "z": 4825,
+      "zoneId": 100
+    },
+    {
+      "name": "Hrrgyfs Clowder of Hill Cats",
+      "x": 12623,
+      "y": 26727,
+      "z": 7243,
+      "zoneId": 100
+    },
+    {
+      "name": "Fallen Sea Royalty",
+      "x": 6515,
+      "y": 15329,
+      "z": 3207,
+      "zoneId": 107
+    },
+    {
+      "name": "Myrkwood Forest's Svartalf Town",
+      "x": 42909,
+      "y": 60473,
+      "z": 4744,
+      "zoneId": 105
+    },
+    {
+      "name": "Ant King & Royal Guard",
+      "x": 34010,
+      "y": 52749,
+      "z": 4672,
+      "zoneId": 100
+    },
+    {
+      "name": "West Svealand Island",
+      "x": 53217,
+      "y": 30633,
+      "z": 4773,
+      "zoneId": 102
+    },
+    {
+      "name": "Heap of Bones",
+      "x": 16901,
+      "y": 6523,
+      "z": 4761,
+      "zoneId": 105
+    },
+    {
+      "name": "Weeping Willow Hill",
+      "x": 26269,
+      "y": 24656,
+      "z": 4968,
+      "zoneId": 105
+    },
+    {
+      "name": "Lone Weeping Willow's Spawn",
+      "x": 44638,
+      "y": 18001,
+      "z": 4425,
+      "zoneId": 102
+    },
+    {
+      "name": "Werewolf Huts",
+      "x": 50697,
+      "y": 39242,
+      "z": 5568,
+      "zoneId": 106
+    },
+    {
+      "name": "Wind Sprite Snow Hill",
+      "x": 22840,
+      "y": 56732,
+      "z": 5908,
+      "zoneId": 102
+    },
+    {
+      "name": "Rip's Svartalfar",
+      "x": 31513,
+      "y": 55058,
+      "z": 4578,
+      "zoneId": 102
+    },
+    {
+      "name": "Shrieking Willow Camp South",
+      "x": 16444,
+      "y": 60145,
+      "z": 4989,
+      "zoneId": 105
+    },
+    {
+      "name": "Fire Giant Lookout Highpoint",
+      "x": 56823,
+      "y": 33262,
+      "z": 9679,
+      "zoneId": 104
+    },
+    {
+      "name": "Plague Rat Island",
+      "x": 27321,
+      "y": 19769,
+      "z": 4829,
+      "zoneId": 101
+    },
+    {
+      "name": "Cui & Armard Cave",
+      "x": 20764,
+      "y": 54901,
+      "z": 2700,
+      "zoneId": 104
+    },
+    {
+      "name": "Abandoned Merchant Ship",
+      "x": 49966,
+      "y": 41512,
+      "z": 4398,
+      "zoneId": 101
+    },
+    {
+      "name": "Oona Spawn",
+      "x": 17409,
+      "y": 49570,
+      "z": 4384,
+      "zoneId": 108
+    },
+    {
+      "name": "Malmohus & Skona Border",
+      "x": 42573,
+      "y": 345,
+      "z": 4710,
+      "zoneId": 116
+    },
+    {
+      "name": "Middle of the Pond",
+      "x": 10415,
+      "y": 28109,
+      "z": 2714,
+      "zoneId": 116
+    },
+    {
+      "name": "Haunted Myrkwood Forest",
+      "x": 31963,
+      "y": 50084,
+      "z": 5047,
+      "zoneId": 105
+    },
+    {
+      "name": "Mature Wyvern Hill",
+      "x": 25441,
+      "y": 11913,
+      "z": 7473,
+      "zoneId": 108
+    },
+    {
+      "name": "Revenant Rise of the Dead",
+      "x": 11530,
+      "y": 11200,
+      "z": 8296,
+      "zoneId": 108
+    },
+    {
+      "name": "Hagall's Red Daggers",
+      "x": 36243,
+      "y": 45207,
+      "z": 5432,
+      "zoneId": 108
+    },
+    {
+      "name": "Boney Spawn",
+      "x": 27874,
+      "y": 20931,
+      "z": 4663,
+      "zoneId": 103
+    },
+    {
+      "name": "Skona Bridge",
+      "x": 35685,
+      "y": 30795,
+      "z": 3382,
+      "zoneId": 106
+    },
+    {
+      "name": "Bridge of the Fire Giant North",
+      "x": 54779,
+      "y": 49637,
+      "z": 2519,
+      "zoneId": 104
+    },
+    {
+      "name": "East Crab Pond",
+      "x": 58992,
+      "y": 54867,
+      "z": 1648,
+      "zoneId": 107
+    },
+    {
+      "name": "Svasud Faste Bind Stone",
+      "x": 44312,
+      "y": 61993,
+      "z": 5736,
+      "zoneId": 111
+    },
+    {
+      "name": "Charred Skeletal Congress",
+      "x": 42176,
+      "y": 6831,
+      "z": 5530,
+      "zoneId": 104
+    },
+    {
+      "name": "Blodfelag Sleeping Arrangements",
+      "x": 15912,
+      "y": 8815,
+      "z": 5629,
+      "zoneId": 102
+    },
+    {
+      "name": "Hagbui Settlement",
+      "x": 8714,
+      "y": 43461,
+      "z": 1693,
+      "zoneId": 107
+    },
+    {
+      "name": "Svartalf Village",
+      "x": 61454,
+      "y": 56564,
+      "z": 4779,
+      "zoneId": 105
+    },
+    {
+      "name": "North West Muspelheim Bridge",
+      "x": 17335,
+      "y": 31884,
+      "z": 4979,
+      "zoneId": 104
+    },
+    {
+      "name": "Dirge Homestead",
+      "x": 36592,
+      "y": 32841,
+      "z": 4800,
+      "zoneId": 101
+    },
+    {
+      "name": "Lynnleigh's Tiny Island",
+      "x": 39300,
+      "y": 21084,
+      "z": 4740,
+      "zoneId": 101
+    },
+    {
+      "name": "Ulga's Dwellings",
+      "x": 34718,
+      "y": 23063,
+      "z": 5848,
+      "zoneId": 102
+    },
+    {
+      "name": "Vrede Spawn",
+      "x": 25567,
+      "y": 37264,
+      "z": 5481,
+      "zoneId": 100
+    },
+    {
+      "name": "Quirk's Huldu Camp",
+      "x": 10796,
+      "y": 34094,
+      "z": 4672,
+      "zoneId": 100
+    },
+    {
+      "name": "Svartalf Merchant Town",
+      "x": 19482,
+      "y": 27970,
+      "z": 4794,
+      "zoneId": 103
+    },
+    {
+      "name": "Vendo Caverns Entrance",
+      "x": 24942,
+      "y": 7159,
+      "z": 6556,
+      "zoneId": 100
+    },
+    {
+      "name": "Mista's Initiates",
+      "x": 62812,
+      "y": 59637,
+      "z": 1781,
+      "zoneId": 107
+    },
+    {
+      "name": "Haunted Hill",
+      "x": 59643,
+      "y": 42535,
+      "z": 6986,
+      "zoneId": 105
+    },
+    {
+      "name": "East Svealand Forest",
+      "x": 18316,
+      "y": 32801,
+      "z": 4546,
+      "zoneId": 101
+    },
+    {
+      "name": "Coal's Ashmonger Army",
+      "x": 31470,
+      "y": 3966,
+      "z": 5743,
+      "zoneId": 104
+    },
+    {
+      "name": "Olash Cliff",
+      "x": 8469,
+      "y": 17924,
+      "z": 3967,
+      "zoneId": 104
+    },
+    {
+      "name": "Erikstaad Entrance",
+      "x": 60782,
+      "y": 50241,
+      "z": 5456,
+      "zoneId": 100
+    },
+    {
+      "name": "Hobyah Island",
+      "x": 9635,
+      "y": 12814,
+      "z": 4504,
+      "zoneId": 100
+    },
+    {
+      "name": "Blodfelag Encampment",
+      "x": 33501,
+      "y": 38748,
+      "z": 6280,
+      "zoneId": 102
+    },
+    {
+      "name": "Vasudheim Bind Stone",
+      "x": 53637,
+      "y": 18205,
+      "z": 4600,
+      "zoneId": 101
+    },
+    {
+      "name": "East Svealand's Mountain",
+      "x": 58855,
+      "y": 36589,
+      "z": 10050,
+      "zoneId": 100
+    },
+    {
+      "name": "Spider Queen Spawn",
+      "x": 60253,
+      "y": 5848,
+      "z": 1940,
+      "zoneId": 107
+    },
+    {
+      "name": "Nalliten Town",
+      "x": 49820,
+      "y": 34462,
+      "z": 4624,
+      "zoneId": 103
+    },
+    {
+      "name": "Ravine Pass",
+      "x": 35479,
+      "y": 31182,
+      "z": 2036,
+      "zoneId": 106
+    },
+    {
+      "name": "Fire Giant Lookout Vantage Point",
+      "x": 58070,
+      "y": 12842,
+      "z": 7844,
+      "zoneId": 104
+    },
+    {
+      "name": "Sacrificial Stone Formation",
+      "x": 20376,
+      "y": 38521,
+      "z": 2824,
+      "zoneId": 116
+    },
+    {
+      "name": "Svarhamr",
+      "x": 59046,
+      "y": 5318,
+      "z": 4024,
+      "zoneId": 116
+    },
+    {
+      "name": "Southern Ravine Center",
+      "x": 39473,
+      "y": 49891,
+      "z": 2509,
+      "zoneId": 106
+    },
+    {
+      "name": "Hilltop Poachment of Mature Wyverns",
+      "x": 37819,
+      "y": 59869,
+      "z": 7000,
+      "zoneId": 108
+    },
+    {
+      "name": "Arachite Webbing Practice",
+      "x": 4276,
+      "y": 20340,
+      "z": 5066,
+      "zoneId": 105
+    },
+    {
+      "name": "Haunting of Tree Spirits",
+      "x": 46544,
+      "y": 58774,
+      "z": 5208,
+      "zoneId": 106
+    },
+    {
+      "name": "Fort Atla Bind Stone",
+      "x": 28349,
+      "y": 12920,
+      "z": 4533,
+      "zoneId": 103
+    },
+    {
+      "name": "Sidhe Draoi Camp",
+      "x": 6091,
+      "y": 45165,
+      "z": 1720,
+      "zoneId": 106
+    },
+    {
+      "name": "Broadleaf Forest",
+      "x": 54533,
+      "y": 39058,
+      "z": 4752,
+      "zoneId": 108
+    },
+    {
+      "name": "Golga's Svartalf Camp",
+      "x": 41065,
+      "y": 55050,
+      "z": 4390,
+      "zoneId": 102
+    },
+    {
+      "name": "Frost Stallion Ridge",
+      "x": 22650,
+      "y": 58255,
+      "z": 5810,
+      "zoneId": 108
+    },
+    {
+      "name": "Huldu Camp",
+      "x": 8727,
+      "y": 37458,
+      "z": 4674,
+      "zoneId": 100
+    },
+    {
+      "name": "Smyga the Hobgoblin",
+      "x": 38654,
+      "y": 31945,
+      "z": 5021,
+      "zoneId": 100
+    },
+    {
+      "name": "Ancient Tree Grove",
+      "x": 5392,
+      "y": 60220,
+      "z": 1720,
+      "zoneId": 106
+    },
+    {
+      "name": "Werewolf Camp",
+      "x": 24773,
+      "y": 48499,
+      "z": 3542,
+      "zoneId": 106
+    },
+    {
+      "name": "Forgotten Island",
+      "x": 62300,
+      "y": 33870,
+      "z": 4563,
+      "zoneId": 103
+    },
+    {
+      "name": "Gjalpinulva's Lair",
+      "x": 20672,
+      "y": 54995,
+      "z": 3027,
+      "zoneId": 116
+    },
+    {
+      "name": "Vindsaul Crossroads",
+      "x": 47597,
+      "y": 11783,
+      "z": 5863,
+      "zoneId": 102
+    },
+    {
+      "name": "Mularn Bind Stone",
+      "x": 50658,
+      "y": 52292,
+      "z": 4757,
+      "zoneId": 100
+    },
+    {
+      "name": "Jotun Swamps",
+      "x": 30856,
+      "y": 9755,
+      "z": 1728,
+      "zoneId": 107
+    },
+    {
+      "name": "Terentius' Dwellings",
+      "x": 56742,
+      "y": 11478,
+      "z": 1798,
+      "zoneId": 107
+    },
+    {
+      "name": "Blodfelag's Road Camp",
+      "x": 13191,
+      "y": 44984,
+      "z": 4608,
+      "zoneId": 102
+    },
+    {
+      "name": "Dvalin Town",
+      "x": 4375,
+      "y": 52822,
+      "z": 4600,
+      "zoneId": 101
+    },
+    {
+      "name": "Bjame's Hilltop",
+      "x": 18593,
+      "y": 12528,
+      "z": 9262,
+      "zoneId": 104
+    },
+    {
+      "name": "Wind Sprite Tree Stump",
+      "x": 41476,
+      "y": 45565,
+      "z": 5852,
+      "zoneId": 102
+    },
+    {
+      "name": "Drakulv Outpost",
+      "x": 19677,
+      "y": 5808,
+      "z": 2836,
+      "zoneId": 116
+    },
+    {
+      "name": "West Svealand's Forest",
+      "x": 25512,
+      "y": 33047,
+      "z": 5860,
+      "zoneId": 102
+    },
+    {
+      "name": "Hund the Hound",
+      "x": 34586,
+      "y": 19909,
+      "z": 4488,
+      "zoneId": 103
+    },
+    {
+      "name": "Blodfelag's Control Headland",
+      "x": 51506,
+      "y": 24266,
+      "z": 4522,
+      "zoneId": 102
+    },
+    {
+      "name": "West Crab Pond",
+      "x": 54700,
+      "y": 56446,
+      "z": 1648,
+      "zoneId": 107
+    },
+    {
+      "name": "Viper Infested Forest",
+      "x": 18050,
+      "y": 59275,
+      "z": 2476,
+      "zoneId": 107
+    },
+    {
+      "name": "Araxia's Arachites",
+      "x": 3403,
+      "y": 11324,
+      "z": 4766,
+      "zoneId": 105
+    },
+    {
+      "name": "Tomte Camp",
+      "x": 36091,
+      "y": 25610,
+      "z": 4730,
+      "zoneId": 101
+    },
+    {
+      "name": "Wyvern infested Border",
+      "x": 64904,
+      "y": 28442,
+      "z": 4539,
+      "zoneId": 108
+    },
+    {
+      "name": "Miles the Questgiver",
+      "x": 35310,
+      "y": 10202,
+      "z": 2796,
+      "zoneId": 116
+    },
+    {
+      "name": "Kelic's Drudge of Blooded Skeletons",
+      "x": 31767,
+      "y": 8602,
+      "z": 4590,
+      "zoneId": 108
+    },
+    {
+      "name": "Spider Hill",
+      "x": 25700,
+      "y": 5104,
+      "z": 5381,
+      "zoneId": 105
+    },
+    {
+      "name": "Askheim",
+      "x": 15851,
+      "y": 43225,
+      "z": 5704,
+      "zoneId": 105
+    },
+    {
+      "name": "Svartalf Camp One",
+      "x": 11360,
+      "y": 31436,
+      "z": 4792,
+      "zoneId": 103
+    },
+    {
+      "name": "Nisse's Lair Entrance",
+      "x": 35155,
+      "y": 54017,
+      "z": 4682,
+      "zoneId": 101
+    },
+    {
+      "name": "Smack's Tomte Camp",
+      "x": 42810,
+      "y": 45471,
+      "z": 4936,
+      "zoneId": 101
+    },
+    {
+      "name": "Embers Maelstrom of Salamanders",
+      "x": 37736,
+      "y": 15718,
+      "z": 6300,
+      "zoneId": 104
+    },
+    {
+      "name": "Island of Winds",
+      "x": 56582,
+      "y": 50617,
+      "z": 4635,
+      "zoneId": 101
+    },
+    {
+      "name": "Lava River South West",
+      "x": 42483,
+      "y": 29434,
+      "z": 1466,
+      "zoneId": 104
+    },
+    {
+      "name": "Ugals territory",
+      "x": 63022,
+      "y": 63054,
+      "z": 3677,
+      "zoneId": 107
+    },
+    {
+      "name": "Clay Jotun Camp",
+      "x": 28576,
+      "y": 37995,
+      "z": 2031,
+      "zoneId": 107
+    },
+    {
+      "name": "Hill of Asbjom",
+      "x": 26419,
+      "y": 3584,
+      "z": 8670,
+      "zoneId": 100
+    },
+    {
+      "name": "Darkness Falls Entrance Midgard",
+      "x": 7076,
+      "y": 28921,
+      "z": 6263,
+      "zoneId": 100
+    },
+    {
+      "name": "Bonk's Tomte Camp",
+      "x": 47666,
+      "y": 29977,
+      "z": 4790,
+      "zoneId": 101
+    },
+    {
+      "name": "Stone Formations",
+      "x": 51181,
+      "y": 57872,
+      "z": 2824,
+      "zoneId": 116
+    },
+    {
+      "name": "Mularn & East Svealand Border",
+      "x": 8529,
+      "y": 65479,
+      "z": 4773,
+      "zoneId": 100
+    },
+    {
+      "name": "Rock Crab Island",
+      "x": 55811,
+      "y": 36208,
+      "z": 4776,
+      "zoneId": 101
+    },
+    {
+      "name": "Roaming Dirge Campfire",
+      "x": 51075,
+      "y": 38839,
+      "z": 4744,
+      "zoneId": 105
+    },
+    {
+      "name": "Shrieking Willow Camp North",
+      "x": 21825,
+      "y": 55836,
+      "z": 5032,
+      "zoneId": 105
+    },
+    {
+      "name": "Webmother's Clutter",
+      "x": 3134,
+      "y": 30911,
+      "z": 5019,
+      "zoneId": 105
+    },
+    {
+      "name": "Bridge of the Fire Giant South",
+      "x": 54789,
+      "y": 53035,
+      "z": 2517,
+      "zoneId": 104
+    },
+    {
+      "name": "Wind Sprite Hill",
+      "x": 61429,
+      "y": 3735,
+      "z": 6119,
+      "zoneId": 102
+    },
+    {
+      "name": "Carrion Crawler Camp",
+      "x": 61284,
+      "y": 61228,
+      "z": 8203,
+      "zoneId": 103
+    },
+    {
+      "name": "Icestrider Interceptor Hill",
+      "x": 50326,
+      "y": 42877,
+      "z": 8273,
+      "zoneId": 108
+    },
+    {
+      "name": "Siv & Riv's Peninsula",
+      "x": 20098,
+      "y": 45414,
+      "z": 4704,
+      "zoneId": 101
+    },
+    {
+      "name": "Seithkona Camp",
+      "x": 5806,
+      "y": 56023,
+      "z": 4854,
+      "zoneId": 103
+    },
+    {
+      "name": "Cursed Tomb Entrance",
+      "x": 60009,
+      "y": 53968,
+      "z": 7782,
+      "zoneId": 103
+    },
+    {
+      "name": "Southern Werewolf Hall",
+      "x": 39027,
+      "y": 31643,
+      "z": 3573,
+      "zoneId": 106
+    },
+    {
+      "name": "Jotun Pond North",
+      "x": 46603,
+      "y": 5965,
+      "z": 1648,
+      "zoneId": 107
+    },
+    {
+      "name": "Huginfel Bind Stone",
+      "x": 57118,
+      "y": 46718,
+      "z": 4797,
+      "zoneId": 102
+    },
+    {
+      "name": "Taldos & Companions",
+      "x": 39364,
+      "y": 5407,
+      "z": 5019,
+      "zoneId": 105
+    },
+    {
+      "name": "Trolki's Ship",
+      "x": 49159,
+      "y": 27648,
+      "z": 4501,
+      "zoneId": 103
+    },
+    {
+      "name": "Island of Fjalar & Galar",
+      "x": 5786,
+      "y": 18543,
+      "z": 1716,
+      "zoneId": 106
+    },
+    {
+      "name": "Varulvhamn Entrance",
+      "x": 21142,
+      "y": 40618,
+      "z": 2800,
+      "zoneId": 106
+    },
+    {
+      "name": "Haggerfel Bind Stone",
+      "x": 50827,
+      "y": 30177,
+      "z": 4956,
+      "zoneId": 100
+    },
+    {
+      "name": "Tomte Hill Camp",
+      "x": 25698,
+      "y": 62833,
+      "z": 5263,
+      "zoneId": 101
+    },
+    {
+      "name": "Top of a Hill",
+      "x": 29097,
+      "y": 13267,
+      "z": 9650,
+      "zoneId": 104
+    },
+    {
+      "name": "Northern Werewolf Hall",
+      "x": 36863,
+      "y": 27266,
+      "z": 3573,
+      "zoneId": 106
+    },
+    {
+      "name": "Stone House Ruins",
+      "x": 29814,
+      "y": 15988,
+      "z": 1768,
+      "zoneId": 107
+    },
+    {
+      "name": "Hill Cat Hill",
+      "x": 21557,
+      "y": 16183,
+      "z": 6809,
+      "zoneId": 100
+    },
+    {
+      "name": "Haglion & Minions",
+      "x": 30924,
+      "y": 52927,
+      "z": 5033,
+      "zoneId": 105
+    },
+    {
+      "name": "Ulfketill Spawn",
+      "x": 7399,
+      "y": 29600,
+      "z": 2291,
+      "zoneId": 107
+    },
+    {
+      "name": "Hagbui House",
+      "x": 4278,
+      "y": 7415,
+      "z": 3284,
+      "zoneId": 107
+    },
+    {
+      "name": "Aimiliona's Vexation of Zombies",
+      "x": 46776,
+      "y": 62906,
+      "z": 2989,
+      "zoneId": 107
+    },
+    {
+      "name": "Ridgeback Hill",
+      "x": 24118,
+      "y": 34224,
+      "z": 5364,
+      "zoneId": 105
+    },
+    {
+      "name": "Svartalf Guardtower",
+      "x": 24225,
+      "y": 42879,
+      "z": 4785,
+      "zoneId": 103
+    },
+    {
+      "name": "Svaldifari's Lookout Hill",
+      "x": 11718,
+      "y": 58774,
+      "z": 8725,
+      "zoneId": 103
+    },
+    {
+      "name": "Runic Stone Formation",
+      "x": 47520,
+      "y": 32422,
+      "z": 2824,
+      "zoneId": 116
+    },
+    {
+      "name": "Svartalf Camp Two",
+      "x": 60161,
+      "y": 36125,
+      "z": 2831,
+      "zoneId": 116
+    },
+    {
+      "name": "Blodfelag Campfire",
+      "x": 6402,
+      "y": 23298,
+      "z": 4801,
+      "zoneId": 102
+    },
+    {
+      "name": "Wolverine Camp",
+      "x": 24478,
+      "y": 12139,
+      "z": 1451,
+      "zoneId": 106
+    },
+    {
+      "name": "Seithkona Stone Pillar Circle",
+      "x": 54428,
+      "y": 10248,
+      "z": 5856,
+      "zoneId": 106
+    },
+    {
+      "name": "Wild Hog Field",
+      "x": 22451,
+      "y": 3155,
+      "z": 4568,
+      "zoneId": 103
+    },
+    {
+      "name": "Runil's Desertion",
+      "x": 52890,
+      "y": 19261,
+      "z": 4481,
+      "zoneId": 108
+    },
+    {
+      "name": "Skeleton Camp",
+      "x": 7935,
+      "y": 12035,
+      "z": 4730,
+      "zoneId": 103
+    },
+    {
+      "name": "Chilling Corner of Raumarik",
+      "x": 63088,
+      "y": 4709,
+      "z": 7137,
+      "zoneId": 108
+    },
+    {
+      "name": "Forgotten Campfire",
+      "x": 42267,
+      "y": 23863,
+      "z": 4770,
+      "zoneId": 103
+    },
+    {
+      "name": "Jordheim North Gate",
+      "x": 52746,
+      "y": 59021,
+      "z": 5036,
+      "zoneId": 100
+    },
+    {
+      "name": "Storslange Spawn",
+      "x": 10919,
+      "y": 50675,
+      "z": 1541,
+      "zoneId": 106
+    },
+    {
+      "name": "One of the Corners",
+      "x": 5439,
+      "y": 59185,
+      "z": 4237,
+      "zoneId": 116
+    },
+    {
+      "name": "Congregation of Ghouls",
+      "x": 50887,
+      "y": 8712,
+      "z": 5031,
+      "zoneId": 104
+    },
+    {
+      "name": "Rottild the Traitor Spawn",
+      "x": 31374,
+      "y": 29701,
+      "z": 2352,
+      "zoneId": 107
+    },
+    {
+      "name": "Jango's Hideout",
+      "x": 2607,
+      "y": 60938,
+      "z": 3238,
+      "zoneId": 107
+    },
+    {
+      "name": "Sleuth of Frost Bears",
+      "x": 38679,
+      "y": 12242,
+      "z": 4772,
+      "zoneId": 108
+    },
+    {
+      "name": "Frigol's Tomte Camp",
+      "x": 28940,
+      "y": 53509,
+      "z": 4639,
+      "zoneId": 101
+    },
+    {
+      "name": "Corpse Eaten by Arachite",
+      "x": 59535,
+      "y": 6769,
+      "z": 4752,
+      "zoneId": 105
+    },
+    {
+      "name": "Konung Botolf's Hall",
+      "x": 15411,
+      "y": 14623,
+      "z": 6031,
+      "zoneId": 102
+    },
+    {
+      "name": "West Skona Camp",
+      "x": 24221,
+      "y": 22845,
+      "z": 5045,
+      "zoneId": 106
+    },
+    {
+      "name": "Dryad Small Heap of Rocks",
+      "x": 12545,
+      "y": 8957,
+      "z": 6224,
+      "zoneId": 103
+    },
+    {
+      "name": "Haunted Island",
+      "x": 39780,
+      "y": 56887,
+      "z": 4719,
+      "zoneId": 103
+    },
+    {
+      "name": "Hobgoblin Tiny Fallen Branch",
+      "x": 60785,
+      "y": 23181,
+      "z": 4777,
+      "zoneId": 105
+    },
+    {
+      "name": "Blodfelag Camp One",
+      "x": 54202,
+      "y": 35576,
+      "z": 4680,
+      "zoneId": 102
+    },
+    {
+      "name": "Undead Gathering",
+      "x": 19278,
+      "y": 29872,
+      "z": 2911,
+      "zoneId": 104
+    },
+    {
+      "name": "Askheim Watchtower",
+      "x": 21882,
+      "y": 42874,
+      "z": 5396,
+      "zoneId": 105
+    },
+    {
+      "name": "Prugors Vendo Frighteners",
+      "x": 29117,
+      "y": 16820,
+      "z": 5092,
+      "zoneId": 100
+    },
+    {
+      "name": "Snaebjorn's Hill",
+      "x": 34866,
+      "y": 14991,
+      "z": 7194,
+      "zoneId": 100
+    },
+    {
+      "name": "Lava River North East",
+      "x": 49163,
+      "y": 23351,
+      "z": 1671,
+      "zoneId": 104
+    },
+    {
+      "name": "Wretch of Winter Spawn",
+      "x": 38187,
+      "y": 26859,
+      "z": 4393,
+      "zoneId": 108
+    },
+    {
+      "name": "Hugi's Cyclops Army",
+      "x": 9670,
+      "y": 52614,
+      "z": 5437,
+      "zoneId": 108
+    },
+    {
+      "name": "North Crab Pond",
+      "x": 58311,
+      "y": 51145,
+      "z": 1648,
+      "zoneId": 107
+    },
+    {
+      "name": "Pellinistra's Werewolf Camp",
+      "x": 52800,
+      "y": 51355,
+      "z": 5980,
+      "zoneId": 106
+    },
+    {
+      "name": "Drakulv Camp",
+      "x": 5746,
+      "y": 29480,
+      "z": 2824,
+      "zoneId": 116
+    },
+    {
+      "name": "Top in Between Three Bridges",
+      "x": 17387,
+      "y": 36663,
+      "z": 8084,
+      "zoneId": 104
+    },
+    {
+      "name": "Ljagnid & Freyana",
+      "x": 30975,
+      "y": 51374,
+      "z": 1727,
+      "zoneId": 107
+    },
+    {
+      "name": "Tradman & Tradalva",
+      "x": 56586,
+      "y": 60081,
+      "z": 5506,
+      "zoneId": 106
+    },
+    {
+      "name": "Storehouse Remains",
+      "x": 44913,
+      "y": 32934,
+      "z": 4744,
+      "zoneId": 105
+    },
+    {
+      "name": "Jordheim West Gate",
+      "x": 63485,
+      "y": 16385,
+      "z": 5008,
+      "zoneId": 101
+    },
+    {
+      "name": "Throng of Nocuous Hounds",
+      "x": 36584,
+      "y": 34834,
+      "z": 2493,
+      "zoneId": 104
+    },
+    {
+      "name": "Fire Flower Concentration",
+      "x": 15165,
+      "y": 18243,
+      "z": 5814,
+      "zoneId": 104
+    },
+    {
+      "name": "Pack of Sleipneirsson",
+      "x": 14219,
+      "y": 31660,
+      "z": 4603,
+      "zoneId": 108
+    },
+    {
+      "name": "Morana's Spawn",
+      "x": 30503,
+      "y": 62524,
+      "z": 5190,
+      "zoneId": 105
+    },
+    {
+      "name": "Vendo Camp",
+      "x": 26372,
+      "y": 11913,
+      "z": 4800,
+      "zoneId": 100
+    },
+    {
+      "name": "South Crab Pond",
+      "x": 57063,
+      "y": 58513,
+      "z": 1648,
+      "zoneId": 107
+    },
+    {
+      "name": "Thrall House",
+      "x": 41623,
+      "y": 14898,
+      "z": 4664,
+      "zoneId": 101
+    },
+    {
+      "name": "Drakulv Encampment",
+      "x": 34593,
+      "y": 52112,
+      "z": 2824,
+      "zoneId": 116
+    },
+    {
+      "name": "Weeping Willow Gathering",
+      "x": 17435,
+      "y": 16498,
+      "z": 4916,
+      "zoneId": 105
+    },
+    {
+      "name": "Forest of Shrieking Willows",
+      "x": 61957,
+      "y": 5187,
+      "z": 5014,
+      "zoneId": 106
+    },
+    {
+      "name": "Lost Island",
+      "x": 50983,
+      "y": 50512,
+      "z": 4552,
+      "zoneId": 101
+    },
+    {
+      "name": "Sunken Tower",
+      "x": 19775,
+      "y": 17624,
+      "z": 1550,
+      "zoneId": 107
+    },
+    {
+      "name": "Galplen Bind Stone",
+      "x": 45235,
+      "y": 25229,
+      "z": 4744,
+      "zoneId": 105
+    },
+    {
+      "name": "Mularn Panoramic Corner",
+      "x": 2764,
+      "y": 3138,
+      "z": 9928,
+      "zoneId": 100
+    },
+    {
+      "name": "Liberty Hill of Undeads & Ghosts",
+      "x": 40330,
+      "y": 34221,
+      "z": 8017,
+      "zoneId": 108
+    },
+    {
+      "name": "Yandu's Island",
+      "x": 44597,
+      "y": 54634,
+      "z": 4544,
+      "zoneId": 101
+    }
+  ]
+}

@@ -1,0 +1,3212 @@
+{
+  "abilities": [
+    {
+      "keyName": "Augmented Strength",
+      "name": "Augmented Strength",
+      "description": "Increases Strength by the listed amount per level.",
+      "abilityId": 1,
+      "internalId": 129,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.RAStrengthEnhancer"
+    },
+    {
+      "keyName": "Stag",
+      "name": "Stag %n",
+      "description": "Whenever this ability is used, the Hero will shapeshift into a fearsome stag-headed Huntsman from Celtic Lore, and will receive bonus hit points. There are four different levels of of this ability: Initiate(15th level), Member(25th level), Leader(35th level), and Master(45th level). While in this form, the hero has increased hit points - +20% for the 15th level ability up to +50% for the 45th level ability. The ability lasts for thirty seconds - at the end of this time, the hero's maximum hits will return to normal, but he keeps any hit point gain from the ability in his current hits.",
+      "abilityId": 2,
+      "internalId": 130,
+      "icon": 480,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Blunt",
+      "name": "Weaponry: Blunt",
+      "description": "The ability to use one-handed blunt weapons of all kinds. Training in the Blunt Skill results in a decreased damage variance and gives you access to the combat styles.",
+      "abilityId": 3,
+      "internalId": 32,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Spears",
+      "name": "Weaponry: Spears",
+      "description": "The ability to use spears of all kinds. Training in the Spears Skill results in a decreased damage variance and gives you access to the combat styles.",
+      "abilityId": 4,
+      "internalId": 25,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Instruments",
+      "name": "Weaponry: Instruments",
+      "description": "The ability to wield instruments to use for various abilities.",
+      "abilityId": 5,
+      "internalId": 133,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Staves",
+      "name": "Weaponry: Staves",
+      "description": "The ability to use staves of all kinds except quarterstaves. Every class has this ability.",
+      "abilityId": 6,
+      "internalId": 13,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Augmented Dexterity",
+      "name": "Augmented Dexterity",
+      "description": "Increases Dexterity by the listed amount per level.",
+      "abilityId": 7,
+      "internalId": 135,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.RADexterityEnhancer"
+    },
+    {
+      "keyName": "Avoidance of Magic",
+      "name": "Avoidance of Magic",
+      "description": "Reduces all magic damage taken by the listed percentage. (This only works on damage. Does not work on disease, dots, or debuffs and does not affect the duration of crowd control spells)",
+      "abilityId": 8,
+      "internalId": 136,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AvoidanceOfMagicAbility"
+    },
+    {
+      "keyName": "Studded Armor",
+      "name": "Studded Armor",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 9,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "HibArmor",
+      "name": "0|GenericArmor;1|Armor Ability: Cloth;2|Armor Ability: Leather;3|Armor Ability: Reinforced;4|Armor Ability: Scale",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 10,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Safe Fall",
+      "name": "Safe Fall",
+      "description": "A player may drop from greater heights, taking less damage as this skill increases.",
+      "abilityId": 11,
+      "internalId": 43,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Lifter",
+      "name": "Lifter",
+      "description": "Increases the max encumbrance of the character and the speed at which the character can move rams they control by the listed percentage.",
+      "abilityId": 12,
+      "internalId": 140,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.LifterAbility"
+    },
+    {
+      "keyName": "Veil Recovery",
+      "name": "Veil Recovery",
+      "description": "Reduces the duration of resurrection illnesses by the percentage listed.",
+      "abilityId": 13,
+      "internalId": 141,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.VeilRecoveryAbility"
+    },
+    {
+      "keyName": "Critical Shot",
+      "name": "Critical Shot %n Ability",
+      "description": "Very high damage, average range and average draw time. Target will get 50% resistance against critical shots for 10 seconds. Will bypass Bladeturn, but not break it, as well as Intercept, Guard and Block.",
+      "abilityId": 14,
+      "internalId": 142,
+      "icon": 413,
+      "implementation": null
+    },
+    {
+      "keyName": "Mastery of Blocking",
+      "name": "Mastery of Blocking",
+      "description": "Increases chance to block by the listed percentage.",
+      "abilityId": 15,
+      "internalId": 143,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.MasteryOfBlocking"
+    },
+    {
+      "keyName": "Mastery of Parrying",
+      "name": "Mastery of Parrying",
+      "description": "Increases chance to parry by the listed percentage.",
+      "abilityId": 16,
+      "internalId": 144,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.MasteryOfParrying"
+    },
+    {
+      "keyName": "Sputin's Legacy",
+      "name": "Sputin's Legacy",
+      "description": "Healer can insta-cast a resurrect buff on themselves. Buff lasts 30 seconds. If the healer dies while buff is up, they have the option to /resurrect themselves anytime within 10 minutes after death with 10% H/E/P. The healer must wait 10 seconds before /resurrecting themselves.",
+      "abilityId": 17,
+      "internalId": 145,
+      "icon": 3069,
+      "implementation": "DOL.GS.RealmAbilities.SputinsLegacyAbility"
+    },
+    {
+      "keyName": "Mastery of Pain",
+      "name": "Mastery of Pain",
+      "description": "Increases chance to deal a critical hit in melee per listed percentage. (Passes on to Necro Pets)",
+      "abilityId": 18,
+      "internalId": 146,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.MasteryOfPain"
+    },
+    {
+      "keyName": "Wild Power",
+      "name": "Wild Power",
+      "description": "Increases your chance to do critical damage by the listed percentage when casting bolts direct damage spells.",
+      "abilityId": 19,
+      "internalId": 147,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.WildPowerAbility"
+    },
+    {
+      "keyName": "Wild Healing",
+      "name": "Wild Healing",
+      "description": "Adds the listed percentage chance to critical heal on each target of a heal spell.",
+      "abilityId": 20,
+      "internalId": 148,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.WildHealingAbility"
+    },
+    {
+      "keyName": "Wild Minion",
+      "name": "Wild Minion",
+      "description": "Increases chance of pet dealing a critical hit in melee by the listed percentage.",
+      "abilityId": 21,
+      "internalId": 149,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.WildMinionAbility"
+    },
+    {
+      "keyName": "Desperate Bowman",
+      "name": "Desperate Bowman",
+      "description": "This ability is used with a bow. Does 300 damage and a 5 second (non resistible) stun. Bow and melee cannot be used for 15 seconds afterwards.",
+      "abilityId": 22,
+      "internalId": 150,
+      "icon": 3060,
+      "implementation": "DOL.GS.RealmAbilities.DesperateBowmanAbility"
+    },
+    {
+      "keyName": "Mastery of Stealth",
+      "name": "Mastery of Stealth",
+      "description": "Modifies stealth detection and stealth movement. Camouflage counters the Mastery of Stealth bonus, allowing an archer to only be seen at the normal range. Doesn't affect detect hidden classes when they are detecting other detect hidden classes. (Meaning it has no affect on assassins detecting assassins.)",
+      "abilityId": 23,
+      "internalId": 151,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.MasteryOfStealthAbility"
+    },
+    {
+      "keyName": "Weaponry: Slashing",
+      "name": "Weaponry: Slashing",
+      "description": "The ability to use one-handed slashing weapons of all kinds. Training in the Slashing Skill results in a decreased damage variance and gives you access to the combat styles.",
+      "abilityId": 29,
+      "internalId": 11,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Augmented Constitution",
+      "name": "Augmented Constitution",
+      "description": "Increases Constitution by the listed amount per level.",
+      "abilityId": 30,
+      "internalId": 158,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.RAConstitutionEnhancer"
+    },
+    {
+      "keyName": "Mastery of Healing",
+      "name": "Mastery of Healing",
+      "description": "Increases the effectiveness of healing spells by the listed percentage.",
+      "abilityId": 31,
+      "internalId": 159,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.MasteryOfHealingAbility"
+    },
+    {
+      "keyName": "Scale Armor",
+      "name": "Scale Armor",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 32,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Mastery of Magery",
+      "name": "Mastery of Magery",
+      "description": "Additional effectiveness of magical damage by listed percentage.",
+      "abilityId": 33,
+      "internalId": 161,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.MasteryOfMageryAbility"
+    },
+    {
+      "keyName": "Falcons Eye",
+      "name": "Falcons Eye",
+      "description": "Increases the chance of dealing a critical hit with archery by the listed percentage amount.",
+      "abilityId": 34,
+      "internalId": 162,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.FalconsEyeAbility"
+    },
+    {
+      "keyName": "Determination",
+      "name": "Determination",
+      "description": "Reduces the duration of all crowd control spells by the listed percentage. Effect is cumulative at each level increase.",
+      "abilityId": 35,
+      "internalId": 163,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.DeterminationAbility"
+    },
+    {
+      "keyName": "Mastery of Focus",
+      "name": "Mastery of Focus",
+      "description": "Increases the level of all spells cast by the listed amount for out-right resistance purposes. (Spell levels cap at 50.)",
+      "abilityId": 36,
+      "internalId": 164,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.MasteryOfFocusAbility"
+    },
+    {
+      "keyName": "Arrow Summoning",
+      "name": "Arrow Summoning",
+      "description": "Summons 30 mystical footed flight broadhead arrows: 10 barbed, 10 keen, 10 blunt into the user's inventory. The arrows are not tradable and will disappear when a character logs out of the game.",
+      "abilityId": 37,
+      "internalId": 165,
+      "icon": 3083,
+      "implementation": "DOL.GS.RealmAbilities.ArrowSummoningAbility"
+    },
+    {
+      "keyName": "Weaponry: Fist Wraps",
+      "name": "Weaponry: Fist Wraps",
+      "description": "The ability to use Fist Wraps, a Mauler-specific weapon type. Fist Wraps function much like dual wield, but do not require a second skill for damage type (Slashing, Piercing, etc).",
+      "abilityId": 38,
+      "internalId": 67,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "First Aid",
+      "name": "First Aid",
+      "description": "Heals the user by the listed percentage.",
+      "abilityId": 39,
+      "internalId": 167,
+      "icon": 3000,
+      "implementation": "DOL.GS.RealmAbilities.FirstAidAbility"
+    },
+    {
+      "keyName": "Adrenaline Rush",
+      "name": "Adrenaline Rush",
+      "description": "Doubles the base melee damage for 20 seconds.",
+      "abilityId": 40,
+      "internalId": 168,
+      "icon": 3001,
+      "implementation": "DOL.GS.RealmAbilities.AdrenalineRushAbility"
+    },
+    {
+      "keyName": "Second Wind",
+      "name": "Second Wind",
+      "description": "Restores 100% of the user's endurance.",
+      "abilityId": 41,
+      "internalId": 169,
+      "icon": 3002,
+      "implementation": "DOL.GS.RealmAbilities.SecondWindAbility"
+    },
+    {
+      "keyName": "Ignore Pain",
+      "name": "Ignore Pain",
+      "description": "Heal that grants health equal to the percentage listed. Can be used when in combat.",
+      "abilityId": 42,
+      "internalId": 170,
+      "icon": 3003,
+      "implementation": "DOL.GS.RealmAbilities.IgnorePainAbility"
+    },
+    {
+      "keyName": "Weaponry: Blades",
+      "name": "Weaponry: Blades",
+      "description": "The ability to use one-handed bladed weapons of all kinds. Training in the Blade Skill results in a decreased damage variance and gives you access to the combat styles.",
+      "abilityId": 43,
+      "internalId": 31,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Distraction",
+      "name": "Distraction Ability",
+      "description": "Momentarily distracts the enemy, keeping them from noticing something you may be doing. ",
+      "abilityId": 44,
+      "internalId": 40,
+      "icon": 411,
+      "implementation": null
+    },
+    {
+      "keyName": "Guard",
+      "name": "Guard %n",
+      "description": "To Guard is to assign oneself to protect another character and block incoming enemy blows to that person.",
+      "abilityId": 45,
+      "internalId": 8,
+      "icon": 412,
+      "implementation": null
+    },
+    {
+      "keyName": "Augmented Quickness",
+      "name": "Augmented Quickness",
+      "description": "Increases Quickness by the listed amount per level.",
+      "abilityId": 46,
+      "internalId": 174,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.RAQuicknessEnhancer"
+    },
+    {
+      "keyName": "Trueshot",
+      "name": "Trueshot %n",
+      "description": "Grants a 50% range bonus to the next arrow fired. This arrow will penetrate and pop blade turn.",
+      "abilityId": 47,
+      "internalId": 175,
+      "icon": 3004,
+      "implementation": "DOL.GS.RealmAbilities.TrueshotAbility"
+    },
+    {
+      "keyName": "Concentration",
+      "name": "Concentration",
+      "description": "Refreshes the timer on quick-cast allowing for a second quick-casted spell without the normal 30 second wait.",
+      "abilityId": 48,
+      "internalId": 176,
+      "icon": 3005,
+      "implementation": "DOL.GS.RealmAbilities.ConcentrationAbility"
+    },
+    {
+      "keyName": "QuickCast",
+      "name": "Quickcast",
+      "description": "Allows spell caster to cast a single spell at twice the power cost to make it so that it cannot be interrupted by melee or spells. The only exception to this is the Necromancer form of Quickcast (Facilitate Painworking). It allows the Necromancer's summoned undead pet to have six seconds of uninterrupted casting time.",
+      "abilityId": 49,
+      "internalId": 3,
+      "icon": 400,
+      "implementation": null
+    },
+    {
+      "keyName": "Mastery of Concentration",
+      "name": "Mastery of Concentration",
+      "description": "Grants a 100% bonus to avoid being interrupted by any form of attack when casting a spell. The effect of the spell cast will be reduced to the percentages listed. (Necro version transfers to the pet)",
+      "abilityId": 50,
+      "internalId": 178,
+      "icon": 3006,
+      "implementation": "DOL.GS.RealmAbilities.MasteryofConcentrationAbility"
+    },
+    {
+      "keyName": "Detect Hidden",
+      "name": "Detect Hidden",
+      "description": "Ability to detect hidden players at a range greater than the average charater.",
+      "abilityId": 51,
+      "internalId": 42,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Volley",
+      "name": "Volley",
+      "description": "A Ground Targeted Area Effect archery shot, that will hit up to a maximum number of targets 3 times. The maximum number of targets is 2 more than the number of the shot. IE: Volley 1 will hit three targets max, and Volley 8 will hit 10 targets max.",
+      "abilityId": 52,
+      "internalId": 180,
+      "icon": 437,
+      "implementation": null
+    },
+    {
+      "keyName": "The Empty Mind",
+      "name": "The Empty Mind",
+      "description": "Grants the user 45 seconds of increased resistances to all magical damage by the percentage listed. This only works on damage and does not affect the duration of crowd control spell. (Necro version transfers to pet)",
+      "abilityId": 53,
+      "internalId": 181,
+      "icon": 3007,
+      "implementation": "DOL.GS.RealmAbilities.TheEmptyMindAbility"
+    },
+    {
+      "keyName": "Plate Armor",
+      "name": "Plate Armor",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 54,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Protect",
+      "name": "Protect",
+      "description": "An ability useable on a member of your group. This allows you to reduce some aggression generated by that player.",
+      "abilityId": 55,
+      "internalId": 7,
+      "icon": 411,
+      "implementation": null
+    },
+    {
+      "keyName": "Mystic Crystal Lore",
+      "name": "Mystic Crystal Lore",
+      "description": "Grants a refresh of power based on the percentages listed. Cannot be used when in combat.",
+      "abilityId": 56,
+      "internalId": 184,
+      "icon": 3008,
+      "implementation": "DOL.GS.RealmAbilities.MysticCrystalLoreAbility"
+    },
+    {
+      "keyName": "Weaponry: Large Weapons",
+      "name": "Weaponry: Large Weapons",
+      "description": "The ability to use two-handed weapons of all kinds. Training in the Large Weapons Skill results in a decreased damage variance and gives you access to the combat styles.",
+      "abilityId": 57,
+      "internalId": 34,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Climb Walls",
+      "name": "Climb Walls",
+      "description": "Climbing points are available on keeps in certain locations. Having the Climbing ability means that player is capable of using the climb points to reach the inner courtyard of the keep.",
+      "abilityId": 58,
+      "internalId": 45,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Raging Power",
+      "name": "Raging Power",
+      "description": "Grants a refresh of power based on the percentages listed. Can be used when in combat.",
+      "abilityId": 59,
+      "internalId": 187,
+      "icon": 3009,
+      "implementation": "DOL.GS.RealmAbilities.RagingPowerAbility"
+    },
+    {
+      "keyName": "Purge",
+      "name": "Purge",
+      "description": "Removes all negative effects but leaves any applicable immunity timers in place.",
+      "abilityId": 60,
+      "internalId": 188,
+      "icon": 3010,
+      "implementation": "DOL.GS.RealmAbilities.PurgeAbility"
+    },
+    {
+      "keyName": "Reflex Attack",
+      "name": "Reflex Attack",
+      "description": "Gives a chance to automatically counter-attack with an unstyled swing (or a swing from each hand in the case of duel wielding classes) anytime a hit is taken. Works against attacks from all 360 degrees with the chance based on the percentages listed.",
+      "abilityId": 61,
+      "internalId": 189,
+      "icon": 3011,
+      "implementation": "DOL.GS.RealmAbilities.ReflexAttackAbility"
+    },
+    {
+      "keyName": "Viper",
+      "name": "Viper",
+      "description": "Increases the damage of poisons by the listed amount.",
+      "abilityId": 62,
+      "internalId": 190,
+      "icon": 3012,
+      "implementation": "DOL.GS.RealmAbilities.ViperAbility"
+    },
+    {
+      "keyName": "Soldiers Barricade",
+      "name": "Soldiers Barricade",
+      "description": "Grants the group an absorption bonus to all forms of damage based on the percentages listed. 30 Second duration. (Does not stack with Barrier of Fortitude or Bedazzling Aura)",
+      "abilityId": 63,
+      "internalId": 191,
+      "icon": 3014,
+      "implementation": "DOL.GS.RealmAbilities.SoldiersBarricadeAbility"
+    },
+    {
+      "keyName": "Triple Wield",
+      "name": "Triple Wield",
+      "description": "Unique to Blademasters, this is a magical third blade that can be summoned to do extra damage each attack for a short period of time.",
+      "abilityId": 64,
+      "internalId": 192,
+      "icon": 475,
+      "implementation": null
+    },
+    {
+      "keyName": "Valhalla's Blessing",
+      "name": "Valhalla's Blessing",
+      "description": "Each spell and style used by group members has a chance of not costing power or endurance for 30 seconds.",
+      "abilityId": 65,
+      "internalId": 193,
+      "icon": 3086,
+      "implementation": "DOL.GS.RealmAbilities.ValhallasBlessingAbility"
+    },
+    {
+      "keyName": "Augmented Acuity",
+      "name": "Augmented Acuity",
+      "description": "Increases primary casting stat by the listed amount per level.",
+      "abilityId": 66,
+      "internalId": 194,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.RAAcuityEnhancer"
+    },
+    {
+      "keyName": "Barrier of Fortitude",
+      "name": "Barrier of Fortitude",
+      "description": "Grants the group a melee absorption bonus based on the percentage listed. 30 second duration. (Does not stack with Soldier's Barricade or Bedazzling Aura.)",
+      "abilityId": 67,
+      "internalId": 195,
+      "icon": 3015,
+      "implementation": "DOL.GS.RealmAbilities.BarrierOfFortitudeAbility"
+    },
+    {
+      "keyName": "Vehement Renewal",
+      "name": "Vehement Renewal",
+      "description": "Instantly heals all group members (except the user) within 2000 range for the amount listed.",
+      "abilityId": 68,
+      "internalId": 196,
+      "icon": 3016,
+      "implementation": "DOL.GS.RealmAbilities.VehementRenewalAbility"
+    },
+    {
+      "keyName": "Perfect Recovery",
+      "name": "Perfect Recovery",
+      "description": "Instantly resurrects the target with no res effects with the listed amount of health and power.",
+      "abilityId": 69,
+      "internalId": 197,
+      "icon": 3018,
+      "implementation": "DOL.GS.RealmAbilities.PerfectRecoveryAbility"
+    },
+    {
+      "keyName": "Weaponry: Mauler Staff",
+      "name": "Weaponry: Mauler Staff",
+      "description": "The ability to use Mauler Staves, a type of staff specific to the Mauler class.",
+      "abilityId": 70,
+      "internalId": 68,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Vanish",
+      "name": "Vanish",
+      "description": "Provides the stealther with super stealth, which can not be broken. Also will purge DoTs and Bleeds and provides immunity to crowd control. This ability lasts for 1 to 5 seconds depending on level of Vanish. The stealther also receives an increase in movement speed as listed. A stealther can not attack for 30 seconds after using this ability.",
+      "abilityId": 71,
+      "internalId": 199,
+      "icon": 3019,
+      "implementation": "DOL.GS.RealmAbilities.VanishAbility"
+    },
+    {
+      "keyName": "Penetrating Arrow",
+      "name": "Penetrating Arrow %n",
+      "description": "Chance to penetrate bladeturn at 30 Archery for 50% damage.  40 Archery for 75% damage. 50 Archery for 100% damage.",
+      "abilityId": 72,
+      "internalId": 200,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Master of the Hunt",
+      "name": "Master of the Hunt",
+      "description": "This level of Spirit of the Hunt grants a 50% hitpoint bonus.",
+      "abilityId": 73,
+      "internalId": 46,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Speed of Sound",
+      "name": "Speed of Sound",
+      "description": "Group ability that allows unstoppable speed 4 movement for the listed duration. Gives immunity to stun/snare/root and mesmerize spells. If the spell has a damage component, the target will take damage but be immune to the stun/snare/root or mesmerize. It breaks with any action taken except healing. (Will be negated by speedwarp.)",
+      "abilityId": 74,
+      "internalId": 202,
+      "icon": 3020,
+      "implementation": "DOL.GS.RealmAbilities.SpeedOfSoundAbility"
+    },
+    {
+      "keyName": "Ameliorating Melodies",
+      "name": "Ameliorating Melodies",
+      "description": "Heals all members of the group (except the user) by the listed amount each tick for 30 seconds. (10 total ticks)",
+      "abilityId": 75,
+      "internalId": 203,
+      "icon": 3021,
+      "implementation": "DOL.GS.RealmAbilities.AmelioratingMelodiesAbility"
+    },
+    {
+      "keyName": "Dirty Tricks",
+      "name": "Dirty Tricks",
+      "description": "The player will toss dirt into the face of the enemy, which causes his or her fumble rate to increase temporarily. It can be used once every seven minutes.",
+      "abilityId": 76,
+      "internalId": 204,
+      "icon": 478,
+      "implementation": null
+    },
+    {
+      "keyName": "Anger of the Gods",
+      "name": "Anger of the Gods",
+      "description": "30 second group damage add that stacks with all other damage adds & ignores caps. DPS bonus as listed.",
+      "abilityId": 77,
+      "internalId": 205,
+      "icon": 3022,
+      "implementation": "DOL.GS.RealmAbilities.AngerOfTheGodsAbility"
+    },
+    {
+      "keyName": "Wrath of Champions",
+      "name": "Wrath of Champions",
+      "description": "Spirit Based instantly cast PBAE with 150 radius that does the listed damage.",
+      "abilityId": 78,
+      "internalId": 206,
+      "icon": 3023,
+      "implementation": "DOL.GS.RealmAbilities.WrathofChampionsAbility"
+    },
+    {
+      "keyName": "Weaponry: Thrusting",
+      "name": "Weaponry: Thrusting",
+      "description": "The ability to use one-handed thrusting weapons of all kinds. Training in the Thrusting Skill results in a decreased damage variance and gives you access to the combat styles.",
+      "abilityId": 79,
+      "internalId": 12,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Volcanic Pillar",
+      "name": "Volcanic Pillar",
+      "description": "Heat based AE damage spell with 500 radius. Damage as listed. 2 second non-interruptible cast time. 1500 range Target is enemy.",
+      "abilityId": 80,
+      "internalId": 208,
+      "icon": 3024,
+      "implementation": "DOL.GS.RealmAbilities.VolcanicPillarAbility"
+    },
+    {
+      "keyName": "Decimation Trap",
+      "name": "Decimation Trap",
+      "description": "AE damage trap with 350 radius. Damage as listed. The trap lasts ten minutes or until detonated (whichever comes first). Energy based. 2 second non-interruptible cast time",
+      "abilityId": 81,
+      "internalId": 209,
+      "icon": 3025,
+      "implementation": "DOL.GS.RealmAbilities.DecimationTrapAbility"
+    },
+    {
+      "keyName": "Shield Ability: Large Shields",
+      "name": "Shield Ability: Large Shields",
+      "description": "An independent line of defense, which can be raised through training to gain special shield attacks.  The larger the shield, the more protection it provides",
+      "abilityId": 82,
+      "internalId": 2,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Thrown",
+      "name": "Weaponry: Thrown",
+      "description": "The ability to use thrown knives. This ability is unspeccable and unique to Shadowblades.",
+      "abilityId": 83,
+      "internalId": 27,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Tireless_old",
+      "name": "Tireless",
+      "description": "This gives a bonus of one endurance regeneration per tick. This does not stack with any other form of endurance regeneration.",
+      "abilityId": 84,
+      "internalId": 213,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Long Wind",
+      "name": "Long Wind",
+      "description": "Decreases the amount of endurance taken per tick when sprinting, by the number listed.",
+      "abilityId": 85,
+      "internalId": 213,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.LongWindAbility"
+    },
+    {
+      "keyName": "Negative Maelstrom",
+      "name": "Negative Maelstrom",
+      "description": "A 2 second non-interruptible cast time cold based pulsing GTAE storm with 350 radius. Ground target range is 1500. The damage of the storm grows with each pulse.",
+      "abilityId": 86,
+      "internalId": 214,
+      "icon": 3026,
+      "implementation": "DOL.GS.RealmAbilities.NegativeMaelstromAbility"
+    },
+    {
+      "keyName": "Thornweed Field",
+      "name": "Thornweed Field",
+      "description": "Creates a field of thorns that damage and snare all enemies caught within. 500 radius. Essence Damage. Pulses every 3 seconds. 2 second non-interruptible cast time. 1500 range",
+      "abilityId": 87,
+      "internalId": 215,
+      "icon": 3027,
+      "implementation": "DOL.GS.RealmAbilities.ThornweedFieldAbility"
+    },
+    {
+      "keyName": "Weaponry: Flexible",
+      "name": "Weaponry: Flexible",
+      "description": "The ability to use one-handed flexible weapons of all kinds, such as flails. Training in the Flexible Weapons Skill results in a decreased damage variance and gives you access to the combat styles. This skill is unique to Reavers and Heretics.",
+      "abilityId": 88,
+      "internalId": 50,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Polearms",
+      "name": "Weaponry: Polearms",
+      "description": "The ability to use polearm weapons of all kinds. Training in the Polearm Skill results in an increased overall damage and gives you access to the combat styles.",
+      "abilityId": 89,
+      "internalId": 15,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Scythe",
+      "name": "Weaponry: Scythe",
+      "description": "The ability to use scythes of all kinds. Training in the Scythes Skill results in a decreased damage variance and gives you access to the scythe combat styles. This skill is unique to Valewalkers.",
+      "abilityId": 90,
+      "internalId": 52,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Ichor of the Deep",
+      "name": "Ichor of the Deep",
+      "description": "Spirit-based root plus direct damage spell. 1875 range with 500 radius. Damage and duration as listed. Two second non-interruptible cast time.",
+      "abilityId": 91,
+      "internalId": 219,
+      "icon": 3028,
+      "implementation": "DOL.GS.RealmAbilities.IchorOfTheDeepAbility"
+    },
+    {
+      "keyName": "Danger Sense",
+      "name": "Danger Sense",
+      "description": "Notifies the player when they and their party have been spotted by scout mobs.",
+      "abilityId": 92,
+      "internalId": 41,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Bedazzling Aura",
+      "name": "Bedazzling Aura",
+      "description": "Grants the group increased resistance to magical damage for 30 seconds by the percentage listed. (Does not stack with Soldier's Barricade or Barrier of Fortitude)",
+      "abilityId": 93,
+      "internalId": 221,
+      "icon": 3029,
+      "implementation": "DOL.GS.RealmAbilities.BedazzlingAuraAbility"
+    },
+    {
+      "keyName": "Juggernaut",
+      "name": "Juggernaut",
+      "description": "Increases the effective level of the pet by the listed number of levels for 60 seconds. (capped at level 70)",
+      "abilityId": 94,
+      "internalId": 222,
+      "icon": 3030,
+      "implementation": "DOL.GS.RealmAbilities.JuggernautAbility"
+    },
+    {
+      "keyName": "Static Tempest",
+      "name": "Static Tempest",
+      "description": "Delivers a 360 radius targeted storm that procs a 3 second unresistible stun every 5 seconds for the duration listed.",
+      "abilityId": 95,
+      "internalId": 223,
+      "icon": 3031,
+      "implementation": "DOL.GS.RealmAbilities.StaticTempestAbility"
+    },
+    {
+      "keyName": "Dashing Defense",
+      "name": "Dashing Defense",
+      "description": "The tank can block and parry for all groupmates within a 1000 radius for 60 seconds. Each attack only has the chance of being blocked/parried once, regardless of how many characters in a group have Dashing Defense active at one time.",
+      "abilityId": 96,
+      "internalId": 3038,
+      "icon": 3032,
+      "implementation": "DOL.GS.RealmAbilities.DashingDefenseAbility"
+    },
+    {
+      "keyName": "Dual Threat",
+      "name": "Dual Threat",
+      "description": "Grants a bonus chance to critical hit on both melee and magic based attacks. Percentage chance as listed. (While this stacks with Wild Power and Mastery of Pain, please note that there is a 50% hard cap on the chance to crit.)",
+      "abilityId": 97,
+      "internalId": 225,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.DualThreatAbility"
+    },
+    {
+      "keyName": "Charge",
+      "name": "Charge",
+      "description": "Target does not consume endurance while sprinting for the duration. Additionally Target gains a speed boost for 7 seconds",
+      "abilityId": 98,
+      "internalId": 53,
+      "icon": 3034,
+      "implementation": "DOL.GS.RealmAbilities.ChargeAbility"
+    },
+    {
+      "keyName": "Divine Intervention",
+      "name": "Divine Intervention",
+      "description": "Gives the group a buff that provides a pool of healing. If anyone in the group takes damage inflicted through combat, they will be immediately healed from the healing pool. Pool size is based on the numbers listed. Does not heal the user. Buff Duration: 20 minutes",
+      "abilityId": 99,
+      "internalId": 227,
+      "icon": 3035,
+      "implementation": "DOL.GS.RealmAbilities.DivineInterventionAbility"
+    },
+    {
+      "keyName": "Leader of the Hunt",
+      "name": "Leader of the Hunt",
+      "description": "This level of Spirit of the Hunt grants a 40% hitpoint bonus.",
+      "abilityId": 100,
+      "internalId": 46,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Hammers",
+      "name": "Weaponry: Hammers",
+      "description": "The ability to use one-handed and two-handed hammers of all kinds. Training in the Hammers Skill results in a decreased damage variance and gives you access to the combat styles.",
+      "abilityId": 101,
+      "internalId": 24,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Nature's Womb",
+      "name": "Nature's Womb",
+      "description": "Insta-cast spell that stuns the druid for 5 seconds and converts all damage taken into healing.",
+      "abilityId": 102,
+      "internalId": 230,
+      "icon": 3052,
+      "implementation": "DOL.GS.RealmAbilities.NaturesWombAbility"
+    },
+    {
+      "keyName": "Physical Defense",
+      "name": "Physical Defense",
+      "description": "Reduces all physical damage taken by the listed percentage.",
+      "abilityId": 103,
+      "internalId": 231,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.PhysicalDefenceAbility"
+    },
+    {
+      "keyName": "Strike Prediction",
+      "name": "Strike Prediction",
+      "description": "Grants all group members a chance to evade all melee and arrow attacks for 30 seconds. This does not stack with any other chance to evade and will only benefit classes with no or very low chances of evading.",
+      "abilityId": 104,
+      "internalId": 232,
+      "icon": 3036,
+      "implementation": "DOL.GS.RealmAbilities.StrikePredictionAbility"
+    },
+    {
+      "keyName": "Cloth",
+      "name": "Armor Ability: Cloth",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 105,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Reinforced Armor",
+      "name": "Reinforced Armor",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 106,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Selfless Devotion",
+      "name": "Selfless Devotion",
+      "description": "Debuffs the user's stats by 25%. Once debuffed, the Paladin will pulse a 300 point group heal with a 750 unit range every 3-seconds for 15-seconds total. ",
+      "abilityId": 107,
+      "internalId": 235,
+      "icon": 3038,
+      "implementation": "DOL.GS.RealmAbilities.SelflessDevotionAbility"
+    },
+    {
+      "keyName": "Blinding Dust",
+      "name": "Blinding Dust",
+      "description": "Insta-cast PBAE Attack that causes the enemy to have a 25% chance to fumble melee/bow attacks for the next 15 seconds.",
+      "abilityId": 108,
+      "internalId": 236,
+      "icon": 3039,
+      "implementation": "DOL.GS.RealmAbilities.BlindingDustAbility"
+    },
+    {
+      "keyName": "Soul Quench",
+      "name": "Soul Quench",
+      "description": "Insta-PBAE attack that drains 250 points (modified up or down by the Reavers SR level) from all nearby enemies and returns 75% to the Reaver.",
+      "abilityId": 109,
+      "internalId": 237,
+      "icon": 3040,
+      "implementation": "DOL.GS.RealmAbilities.SoulQuenchAbility"
+    },
+    {
+      "keyName": "Retribution of the Faithful",
+      "name": "Retribution of the Faithful",
+      "description": "30 second buff that has a 50% chance to proc a 3 second (duration undiminished by resists) stun on any melee attack on the cleric.",
+      "abilityId": 110,
+      "internalId": 238,
+      "icon": 3041,
+      "implementation": "DOL.GS.RealmAbilities.RetributionOfTheFaithfulAbility"
+    },
+    {
+      "keyName": "Whirling Staff",
+      "name": "Whirling Staff",
+      "description": "PBAE attack that does moderate damage and makes all melee targets in 350 radius unable to attack for 6 seconds.",
+      "abilityId": 111,
+      "internalId": 239,
+      "icon": 3042,
+      "implementation": "DOL.GS.RealmAbilities.WhirlingStaffAbility"
+    },
+    {
+      "keyName": "Assassinate",
+      "name": "Assassinate",
+      "description": "The Assassin selects a target within a 750-unit range and spends 15 seconds, without moving, preparing the assassination attempt. The attempt will fail if the assassin takes any action during those 15 seconds, or if the target moves more than 750 units away from the target and the recast timer is not refunded. Once prepared, the next attack on that target by the assassin will not break stealth.",
+      "abilityId": 112,
+      "internalId": 240,
+      "icon": 3043,
+      "implementation": "DOL.GS.RealmAbilities.AssasinateAbility"
+    },
+    {
+      "keyName": "Calming Notes",
+      "name": "Calming Notes",
+      "description": "Insta-cast spell that mesmerizes all enemy pets within 750 radius for 30 seconds.",
+      "abilityId": 113,
+      "internalId": 241,
+      "icon": 3044,
+      "implementation": "DOL.GS.RealmAbilities.CalmingNotesAbility"
+    },
+    {
+      "keyName": "Shield Trip",
+      "name": "Shield Trip",
+      "description": "Throws shield at target, rooting them in place for 10 seconds (undiminished by resists). Scout cannot attack for 15 seconds afterwards.",
+      "abilityId": 114,
+      "internalId": 242,
+      "icon": 3045,
+      "implementation": "DOL.GS.RealmAbilities.ShieldTripAbility"
+    },
+    {
+      "keyName": "Shield Ability: Small Shields",
+      "name": "Shield Ability: Small Shields",
+      "description": "An independent line of defense, which can be raised through training to gain special shield attacks.  The larger the shield, the more protection it provides",
+      "abilityId": 115,
+      "internalId": 2,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Shield",
+      "name": "0|Shield Ability: none;1|Shield Ability: Small Shields;2|Shield Ability: Medium Shields;3|Shield Ability: Large Shields",
+      "description": "An independent line of defense, which can be raised through training to gain special shield attacks.  The larger the shield, the more protection it provides",
+      "abilityId": 116,
+      "internalId": 2,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Prevent Flight",
+      "name": "Prevent Flight",
+      "description": "With each hit there is a 10% chance of proccing a 25% snare. The target must be moving and in front of the player.",
+      "abilityId": 117,
+      "internalId": 245,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Serenity",
+      "name": "Serenity",
+      "description": "Adds to the amount of power regenerated over time.",
+      "abilityId": 118,
+      "internalId": 246,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.SerenityAbility"
+    },
+    {
+      "keyName": "Resolute Minion",
+      "name": "Resolute Minion",
+      "description": "Pet is immune to all forms of Crowd Control for 60 seconds. Will not purge any CC that already exists on the pet. ",
+      "abilityId": 119,
+      "internalId": 247,
+      "icon": 3046,
+      "implementation": "DOL.GS.RealmAbilities.ResoluteMinionAbility"
+    },
+    {
+      "keyName": "Shield of Immunity",
+      "name": "Shield of Immunity",
+      "description": "Shield that absorbs 90% melee/archer damage for 20 seconds.",
+      "abilityId": 120,
+      "internalId": 248,
+      "icon": 3047,
+      "implementation": "DOL.GS.RealmAbilities.ShieldOfImmunityAbility"
+    },
+    {
+      "keyName": "Minion Rescue",
+      "name": "Minion Rescue",
+      "description": "2 second cast (non-interruptible) PBAE that summons 1 level 50 fire elemental for every enemy within 500 radius. (max 8) Pets have 50 hit points, but proc a 3 second stun (duration unaffected by resists). The fire elementals have a max durations of 6 seconds.",
+      "abilityId": 121,
+      "internalId": 249,
+      "icon": 3048,
+      "implementation": "DOL.GS.RealmAbilities.MinionRescueAbility"
+    },
+    {
+      "keyName": "Wall of Flame",
+      "name": "Wall of Flame",
+      "description": "Insta-cast spell that drops a ward that pulses a 150 radius PBAE fire based for 15 seconds. Pulse is 400 points of damage every 3 seconds.",
+      "abilityId": 122,
+      "internalId": 250,
+      "icon": 3049,
+      "implementation": "DOL.GS.RealmAbilities.WallOfFlameAbility"
+    },
+    {
+      "keyName": "Call of Darkness",
+      "name": "Call of Darkness",
+      "description": "When active, the necromancer can summon a pet with only a 3 second cast time. The effect remains active for 15 minutes, or until a pet is summoned. ",
+      "abilityId": 123,
+      "internalId": 251,
+      "icon": 3050,
+      "implementation": "DOL.GS.RealmAbilities.CallOfDarknessAbility"
+    },
+    {
+      "keyName": "Dreamweaver",
+      "name": "Dreamweaver",
+      "description": "Bard creates an illusion that makes himself or herself look like a different race and class for a 5 minute duration. The bard's instrument also takes the illusion of another weapon and no spell effects are shown when casting a spell.",
+      "abilityId": 124,
+      "internalId": 252,
+      "icon": 3051,
+      "implementation": "DOL.GS.RealmAbilities.DreamweaverAbility"
+    },
+    {
+      "keyName": "Natures Womb",
+      "name": "Natures Womb",
+      "description": "Insta-cast spell that stuns the druid for 5 seconds and converts all damage taken into healing.",
+      "abilityId": 125,
+      "internalId": 253,
+      "icon": 3052,
+      "implementation": "DOL.GS.RealmAbilities.NaturesWombAbility"
+    },
+    {
+      "keyName": "Fury of Nature",
+      "name": "Fury of Nature",
+      "description": "Double style damage for 30 seconds. All damage done returns 100% to the group in spread heal form. (excluding the warden)",
+      "abilityId": 126,
+      "internalId": 254,
+      "icon": 3053,
+      "implementation": "DOL.GS.RealmAbilities.FuryOfNatureAbility"
+    },
+    {
+      "keyName": "Evade",
+      "name": "Evade %n Ability",
+      "description": "The percent chance to dodge enemy swings. If the character's class has access to the increased versions of this ability, it will progress naturally as they level.  Evasion is a frontal-arc ability and only works against attacks that are coming from the front.",
+      "abilityId": 127,
+      "internalId": 6,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Blade Barrier",
+      "name": "Blade Barrier",
+      "description": "For 30 seconds the blademaster parries 90% of all melee attacks. The blademaster is unable to attack during this time. If the blademaster attempts a style while this effect is still up, it will cancel the effect.",
+      "abilityId": 128,
+      "internalId": 256,
+      "icon": 3054,
+      "implementation": "DOL.GS.RealmAbilities.BladeBarrierAbility"
+    },
+    {
+      "keyName": "Tactics",
+      "name": "Tactics",
+      "description": "Increases groups ability to block/parry/evade by 10% for 30 seconds.",
+      "abilityId": 129,
+      "internalId": 257,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Flurry",
+      "name": "Flurry",
+      "description": "An ability that gives the player an automatic hit on the enemy.  Flurry's damage is dependent on Dual Wield or Celtic Dual Wield specialization, with the higher specialization contributing more damage.  This is an RvR-only ability.",
+      "abilityId": 130,
+      "internalId": 258,
+      "icon": 477,
+      "implementation": null
+    },
+    {
+      "keyName": "Toughness",
+      "name": "Toughness",
+      "description": "Increases hit points by the listed amount.",
+      "abilityId": 131,
+      "internalId": 259,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.ToughnessAbility"
+    },
+    {
+      "keyName": "Badge of Valor",
+      "name": "Badge of Valor",
+      "description": "Champion's melee damage for the next 20 seconds will be INCREASED by the targets armor-based ABS instead of decreased.",
+      "abilityId": 132,
+      "internalId": 260,
+      "icon": 3056,
+      "implementation": "DOL.GS.RealmAbilities.BadgeOfValorAbilityHandler"
+    },
+    {
+      "keyName": "Engage",
+      "name": "Engage Ability",
+      "description": "Use of Endurance to significantly increase blocking rate. Engage can only be used at range or while closing to attack. Once an attack is initiated, it is disabled.",
+      "abilityId": 133,
+      "internalId": 38,
+      "icon": 421,
+      "implementation": null
+    },
+    {
+      "keyName": "Arms Length",
+      "name": "Arms Length",
+      "description": "10 second unbreakable burst of extreme speed.",
+      "abilityId": 134,
+      "internalId": 262,
+      "icon": 3057,
+      "implementation": "DOL.GS.RealmAbilities.ArmsLengthAbility"
+    },
+    {
+      "keyName": "Member of the Hunt",
+      "name": "Member of the Hunt",
+      "description": "This level of Spirit of the Hunt grants a 30% hitpoint bonus.",
+      "abilityId": 135,
+      "internalId": 46,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Selective Blindness",
+      "name": "Selective Blindness",
+      "description": "When cast on an enemy player or pet, this debuff will prevent that player or pet from being able to attack the mentalist for 20 seconds. 1500 range, 150 radius. 2s uninterrupted cast. The blindness will drop on any target the Mentalist attacks.",
+      "abilityId": 136,
+      "internalId": 264,
+      "icon": 3058,
+      "implementation": "DOL.GS.RealmAbilities.SelectiveBlindnessAbility"
+    },
+    {
+      "keyName": "Remedy",
+      "name": "Remedy",
+      "description": "Assassin ingests poison that costs 10% life but grants poison immunity (from weapons only)for 60 seconds. Can be activated while stealthed without breaking stealth. HP loss is returned when the duration is up. Available to Infiltrators, Nightshades, and Shadowblades at RR5.",
+      "abilityId": 137,
+      "internalId": 265,
+      "icon": 3059,
+      "implementation": "DOL.GS.RealmAbilities.RemedyAbility"
+    },
+    {
+      "keyName": "Weaponry: Shortbows",
+      "name": "Weaponry: Shortbows",
+      "description": "The ability to use short bows of all kinds in all realms.",
+      "abilityId": 138,
+      "internalId": 17,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Desperate Bowmen",
+      "name": "Desperate Bowmen",
+      "description": "This ability is used with a bow. Does 300 damage and a 5 second (non resistible) stun. Bow and melee cannot be used for 15 seconds afterwards.",
+      "abilityId": 139,
+      "internalId": 267,
+      "icon": 3060,
+      "implementation": "DOL.GS.RealmAbilities.DesperateBowmanAbility"
+    },
+    {
+      "keyName": "Fungal Union",
+      "name": "Fungal Union",
+      "description": "Turns the animist into a mushroom for 90 seconds.",
+      "abilityId": 140,
+      "internalId": 268,
+      "icon": 3061,
+      "implementation": "DOL.GS.RealmAbilities.FungalUnionAbility"
+    },
+    {
+      "keyName": "Vale Defense",
+      "name": "Vale Defense",
+      "description": "Gives the group a 500 point 50% ablative that lasts for 10 minutes or until depleted.",
+      "abilityId": 141,
+      "internalId": 269,
+      "icon": 3062,
+      "implementation": "DOL.GS.RealmAbilities.ValeDefenseAbility"
+    },
+    {
+      "keyName": "Searing Pet",
+      "name": "Searing Pet",
+      "description": "Causes the pet to cast a PBAE DoT that ticks for 6 times for 25 points of damage per tick.",
+      "abilityId": 142,
+      "internalId": 270,
+      "icon": 3063,
+      "implementation": "DOL.GS.RealmAbilities.SearingPetAbility"
+    },
+    {
+      "keyName": "Weaponry: Crossbow",
+      "name": "Weaponry: Crossbow",
+      "description": "The ability to use crossbows of all kinds. Training in the Crossbow skill results in a decreased damage variance.",
+      "abilityId": 143,
+      "internalId": 18,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Ferocious Will",
+      "name": "Ferocious Will",
+      "description": "Gives the Berzerker an ABS buff of 25%. Lasts 30 seconds total.",
+      "abilityId": 144,
+      "internalId": 272,
+      "icon": 3064,
+      "implementation": "DOL.GS.RealmAbilities.FerociousWillAbility"
+    },
+    {
+      "keyName": "Epiphany",
+      "name": "Epiphany",
+      "description": "25% Group power refresh. Skald must be out of combat to use. (group members may be in combat)",
+      "abilityId": 145,
+      "internalId": 273,
+      "icon": 3065,
+      "implementation": "DOL.GS.RealmAbilities.EpiphanyAbility"
+    },
+    {
+      "keyName": "Ethereal Bond",
+      "name": "Ethereal Bond",
+      "description": "Increases power points by the listed amount.",
+      "abilityId": 146,
+      "internalId": 274,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.EtherealBondAbility"
+    },
+    {
+      "keyName": "Chain Lightning",
+      "name": "Chain Lightning",
+      "description": "Casts a lightning bolt at the enemy target and hits up to 5 targets (player or pet). If there is only one target available, the spell will hit once. If there are multiple targets, the spell has a chance to jump from target to target and back to the prior target. With each jump, the damage of the spell is reduced by 25%.",
+      "abilityId": 147,
+      "internalId": 275,
+      "icon": 3066,
+      "implementation": "DOL.GS.RealmAbilities.ChainLightningAbility"
+    },
+    {
+      "keyName": "Intercept",
+      "name": "Intercept",
+      "description": "Provides a player with the ability to \"take one for the team.\" With this skill, the player may choose one person to Intercept and take the damage, without armor considerations, that would have hit the protected player.  The target must be within melee range.",
+      "abilityId": 148,
+      "internalId": 9,
+      "icon": 410,
+      "implementation": null
+    },
+    {
+      "keyName": "Testudo",
+      "name": "Testudo",
+      "description": "Warrior with shield equipped covers up and takes 90% less damage for all attacks for 45 seconds. Can only move at reduced speed (speed buffs have no effect) and cannot attack. Using a style will break testudo form. This ability is only effective versus realm enemies.",
+      "abilityId": 149,
+      "internalId": 277,
+      "icon": 3067,
+      "implementation": "DOL.GS.RealmAbilities.TestudoAbility"
+    },
+    {
+      "keyName": "Blissful Ignorance",
+      "name": "Blissful Ignorance",
+      "description": "Allows the Savage to fire all savagery buffs for a single round without paying any hit point penalty.",
+      "abilityId": 150,
+      "internalId": 278,
+      "icon": 3068,
+      "implementation": "DOL.GS.RealmAbilities.BlissfulIgnoranceAbility"
+    },
+    {
+      "keyName": "Restorative Mend",
+      "name": "Restorative Mend",
+      "description": "Group Frigg that heals health, power, and endurance over 30 seconds for a total of 50%. (5% is granted every 3 seconds regardless of combat state)",
+      "abilityId": 152,
+      "internalId": 280,
+      "icon": 3070,
+      "implementation": "DOL.GS.RealmAbilities.RestorativeMindAbility"
+    },
+    {
+      "keyName": "Short Bows",
+      "name": "Short Bows",
+      "description": "The ability to use short bows of all kinds in all realms.",
+      "abilityId": 153,
+      "internalId": 17,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Entwining Snakes",
+      "name": "Entwining Snakes",
+      "description": "Insta-cast spell that is PBAE 50% snare lasting 20 seconds with a 350 unit radius. Snare breaks on attack.",
+      "abilityId": 154,
+      "internalId": 282,
+      "icon": 3071,
+      "implementation": "DOL.GS.RealmAbilities.EntwiningSnakesAbility"
+    },
+    {
+      "keyName": "Shadow Strike",
+      "name": "Shadow Strike",
+      "description": "The Assassin takes 10 seconds to disappear in the shadows. Once in the shadows the Assassin will automatically teleport to and perform perforate artery to any enemy they choose within 1000 radius. This ability cannot be used to enter a locked keep or tower.",
+      "abilityId": 155,
+      "internalId": 283,
+      "icon": 3072,
+      "implementation": "DOL.GS.RealmAbilities.ShadowStrikeAbility"
+    },
+    {
+      "keyName": "Rune of Utter Agility",
+      "name": "Rune of Utter Agility",
+      "description": "Runemaster gets a 90% chance to evade all melee attacks (regardless of direction) for 15 seconds.",
+      "abilityId": 156,
+      "internalId": 284,
+      "icon": 3073,
+      "implementation": "DOL.GS.RealmAbilities.RuneOfUtterAgilityAbility"
+    },
+    {
+      "keyName": "Spirit Martyr",
+      "name": "Spirit Martyr",
+      "description": "SM sacrifices pet in exchange for heal to all in group. Amount healed is dependant on the health of the pet at the time of release. 3200 total healing pool for a full health pet. Max of 600 hit points per any group member.",
+      "abilityId": 157,
+      "internalId": 285,
+      "icon": 3074,
+      "implementation": "DOL.GS.RealmAbilities.SpiritMartyrAbility"
+    },
+    {
+      "keyName": "AllureOfDeath",
+      "name": "Allure of Death",
+      "description": "Changes your form",
+      "abilityId": 158,
+      "internalId": 286,
+      "icon": 3075,
+      "implementation": "DOL.GS.RealmAbilities.AllureOfDeathAbility"
+    },
+    {
+      "keyName": "Enhanced Evade",
+      "name": "Enhanced Evade",
+      "description": "This is a 360-degree evading defensive mechanism",
+      "abilityId": 159,
+      "internalId": 49,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Recurve Bows",
+      "name": "Weaponry: Recurve Bow",
+      "description": "The ability to use recurve bows of all kinds. Training in the Recurved Bow Skill results in a decreased damage variance, and gives you access to special abilities.",
+      "abilityId": 160,
+      "internalId": 35,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Composite Bow",
+      "name": "Weaponry: Composite Bow",
+      "description": "The ability to use composite bows of all kinds. Training in the Composite Bows Skill results in a decreased damage variance, and gives you access to special abilities.",
+      "abilityId": 161,
+      "internalId": 26,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Envenom",
+      "name": "Envenom Ability",
+      "description": "The ability to apply poisons to one's weapon.",
+      "abilityId": 162,
+      "internalId": 290,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Stoicism",
+      "name": "Stoicism",
+      "description": "Reduces the duration of all forms of crowd control by 20%. It stacks with Determination.",
+      "abilityId": 163,
+      "internalId": 291,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_StoicismAbility"
+    },
+    {
+      "keyName": "Advanced Evade",
+      "name": "Advanced Evade",
+      "description": "Advanced Evade is a 360 degree evading defensive mechanism.",
+      "abilityId": 164,
+      "internalId": 49,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Chain Armor",
+      "name": "Chain Armor",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 165,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Stealth",
+      "name": "Stealth",
+      "description": "Stealth hides players from enemies. Realm-mates will see stealthed players as \"ghost-like? figures. Stealth must be trained up in order to gain any extra stealth-based abilities. The higher a character trains in Stealth, the less chance they have of being detected by the enemy.",
+      "abilityId": 166,
+      "internalId": 294,
+      "icon": 403,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Archery",
+      "name": "Weaponry: Archery",
+      "description": "The ability to use long bows of all kinds. Training in the Skill results in a decreased damage variance, and gives you access to special abilities.",
+      "abilityId": 167,
+      "internalId": 295,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Combat Awareness",
+      "name": "Combat Awareness",
+      "description": "The Hero gains a 360 degree 50% evade for 30 seconds, during which time the Hero's attack power is reduced by 50%. During this time, the Hero will also be snared by 50%.",
+      "abilityId": 168,
+      "internalId": 296,
+      "icon": 3090,
+      "implementation": "DOL.GS.RealmAbilities.CombatAwarenessAbility"
+    },
+    {
+      "keyName": "Mark of Prey",
+      "name": "Mark of Prey",
+      "description": "Grants all members of the Vampiir's group a 30 second damage add that stacks with all other forms of damage add. All damage done via the damage add will be returned to the Vampiir as power.",
+      "abilityId": 169,
+      "internalId": 297,
+      "icon": 3089,
+      "implementation": "DOL.GS.RealmAbilities.MarkOfPreyAbility"
+    },
+    {
+      "keyName": "Weaponry: Longbows",
+      "name": "Weaponry: Longbows",
+      "description": "The ability to use long bows of all kinds. Training in the Long Bow Skill results in a decreased damage variance, and gives you access to special abilities.",
+      "abilityId": 170,
+      "internalId": 16,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Studded",
+      "name": "Armor Ability: Studded",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 171,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Axes",
+      "name": "Weaponry: Axes",
+      "description": "The ability to use one-handed and two-handed axes of all kinds. Training in the Axes Skill results in a decreased damage variance and gives you access to the combat styles.",
+      "abilityId": 172,
+      "internalId": 23,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Bodyguard",
+      "name": "Bodyguard",
+      "description": "Ability that protects a groupmate from enemy melee attack. Target of Bodyguard can't be attacked by melee until the bodyguard is killed or moves out of range. Target of Bodyguard must not be moving.",
+      "abilityId": 173,
+      "internalId": 64,
+      "icon": 7351,
+      "implementation": null
+    },
+    {
+      "keyName": "Boiling Cauldron",
+      "name": "Boiling Cauldron",
+      "description": "Summons a large cauldron that boils in place for 5 seconds before spilling and doing damage to all those nearby.",
+      "abilityId": 174,
+      "internalId": 302,
+      "icon": 3085,
+      "implementation": "DOL.GS.RealmAbilities.BoilingCauldronAbility"
+    },
+    {
+      "keyName": "Cloth Armor",
+      "name": "Cloth Armor",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 175,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "AlbArmor",
+      "name": "0|GenericArmor;1|Armor Ability: Cloth;2|Armor Ability: Leather;3|Armor Ability: Studded;4|Armor Ability: Chain;5|Armor Ability: Plate",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 176,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Sprint",
+      "name": "Sprint",
+      "description": "This is a base ability available to all players at level one. Sprint provides players with a means of quick getaway from dangerous situations. Players can sprint as long as they have endurance. Endurance is drained as the player is in \"sprint mode.\"",
+      "abilityId": 177,
+      "internalId": 4,
+      "icon": 409,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Celtic Spears",
+      "name": "Weaponry: Celtic Spears",
+      "description": "The ability to use Celtic spears of all kinds. Celtic spears are two-handed weapons. Training in the Celtic Spear Skill results in a decreased damage variance and gives you access to the combat styles.",
+      "abilityId": 178,
+      "internalId": 37,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Camouflage",
+      "name": "Camouflage",
+      "description": "Makes the archer undetectable to the Mastery of Stealth Realm Ability. Drawing a weapon or engaging in combat will cancel the effect and cause the player to be visible. This does not modify stealth skill and can be used only when the archer is stealthed.",
+      "abilityId": 179,
+      "internalId": 48,
+      "icon": 476,
+      "implementation": null
+    },
+    {
+      "keyName": "Berserk",
+      "name": "Berserk",
+      "description": "This ability transforms the berserker into a vicious Vendo beast.  While in this form, each hit has a 100% chance to do critical damage, though this is done at the expense of any defensive abilities.",
+      "abilityId": 180,
+      "internalId": 29,
+      "icon": 479,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Hand to Hand",
+      "name": "Weaponry: Hand to Hand",
+      "description": "The ability to your fists as weapons in combat. Training in the Hand to Hand Skill results in a decreased damage variance and gives you access to the combat styles. The Hand to Hand Skill works like Dual Wield - a higher skill grants a greater chance to attack with both fists, however, at very high levels, four attacks per round becomes possible. This skill is unique to the Savage.",
+      "abilityId": 181,
+      "internalId": 51,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "CCImmunity",
+      "name": "CCImmunity",
+      "description": "Crowd Control Immunity",
+      "abilityId": 182,
+      "internalId": 310,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Composite Bows",
+      "name": "Weaponry: Composite Bows",
+      "description": "The ability to use composite bows of all kinds. Training in the Composite Bows Skill results in a decreased damage variance, and gives you access to special abilities.",
+      "abilityId": 183,
+      "internalId": 26,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Shield Ability: Medium Shields",
+      "name": "Shield Ability: Medium Shields",
+      "description": "An independent line of defense, which can be raised through training to gain special shield attacks.  The larger the shield, the more protection it provides",
+      "abilityId": 184,
+      "internalId": 2,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Rapid Fire",
+      "name": "Rapid Fire %n",
+      "description": "Release shot early; Damage % equal to Timer %",
+      "abilityId": 185,
+      "internalId": 313,
+      "icon": 484,
+      "implementation": null
+    },
+    {
+      "keyName": "Plate",
+      "name": "Armor Ability: Plate",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 186,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Defensive Combat Power Regeneration",
+      "name": "Def. Combat Power Regen %n",
+      "description": "",
+      "abilityId": 187,
+      "internalId": 69,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Advanced Evade Ability",
+      "name": "Advanced Evade Ability",
+      "description": "This is a 360-degree evading defensive mechanism",
+      "abilityId": 188,
+      "internalId": 49,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Leather",
+      "name": "Armor Ability: Leather",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 189,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "MidArmor",
+      "name": "0|GenericArmor;1|Armor Ability: Cloth;2|Armor Ability: Leather;3|Armor Ability: Studded;4|Armor Ability: Chain",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 190,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Leather Armor",
+      "name": "Leather Armor",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 191,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Chain",
+      "name": "Armor Ability: Chain",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 192,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Piercing",
+      "name": "Weaponry: Piercing",
+      "description": "The ability to use one-handed piercing weapons of all kinds. Training in the Piercing Skill results in a decreased damage variance and gives you access to the combat styles.",
+      "abilityId": 193,
+      "internalId": 33,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Sure Shot",
+      "name": "Sure Shot",
+      "description": "Ability that allows the user to not be interupted",
+      "abilityId": 194,
+      "internalId": 66,
+      "icon": 485,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Swords",
+      "name": "Weaponry: Swords",
+      "description": "The ability to use one-handed and two-handed swords of all kinds. Training in the Swords Skill results in a decreased damage variance and gives you access to the combat styles.",
+      "abilityId": 195,
+      "internalId": 22,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Initiate of the Hunt",
+      "name": "Initiate of the Hunt",
+      "description": "This ability is Native to the Hero. He can shapeshift into a fearsome stag-headed Hunstman of Celtic Lore, once per 20 minutes, lasting 30 seconds. This level of Spirit of the Hunt grants a 20% hitpoint bonus.",
+      "abilityId": 196,
+      "internalId": 46,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Reinforced",
+      "name": "Armor Ability: Reinforced",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 197,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Left Axes",
+      "name": "Weaponry: Left Axes",
+      "description": "Like Dual Wield, but only good with axes in Midgard. With Left Axe, you swing both weapons during every combat round, but your damage with those weapons is decreased.",
+      "abilityId": 198,
+      "internalId": 28,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Scale",
+      "name": "Armor Ability: Scale",
+      "description": "Each class has access to at least one armor type. The different armors perform differently in terms of protection from and defense against enemy damage. Some classes have access to many different types of armor.",
+      "abilityId": 199,
+      "internalId": 1,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Two Handed",
+      "name": "Weaponry: Two Handed",
+      "description": "The ability to use two-handed swords of all kinds. Training in the Two Handed Skill results in an increased overall damage and gives you access to the combat styles.",
+      "abilityId": 200,
+      "internalId": 14,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Crushing",
+      "name": "Weaponry: Crushing",
+      "description": "The ability to use one-handed crushing weapons of all kinds. Training in the Crushing Skill results in a decreased damage variance and gives you access to the combat styles.",
+      "abilityId": 201,
+      "internalId": 10,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Gift of Perizor",
+      "name": "Gift of Perizor",
+      "description": "Reduces damage on all players in the user's group by 25% for 60 seconds. Damage reduced by this ability is returned to the user in power.",
+      "abilityId": 202,
+      "internalId": 330,
+      "icon": 3085,
+      "implementation": "DOL.GS.RealmAbilities.GiftOfPerizorAbility"
+    },
+    {
+      "keyName": "Memories of War",
+      "name": "Memories of War %n",
+      "description": "Upon reaching level 41, the Hero, Warrior and Armsman will begin to gain more magic resistance (spell damage reduction only) as they progress towards level 50. At each level beyond 41 they gain 2%-3% extra resistance per level. At level 50, they will have the full 15% benefit.",
+      "abilityId": 203,
+      "internalId": 331,
+      "icon": 0,
+      "implementation": "DOL.GS.SkillHandler.MemoriesOfWar"
+    },
+    {
+      "keyName": "Scars of Battle",
+      "name": "Scars of Battle",
+      "description": "Upon reaching level 41, the Hero, Warrior and Armsman will begin to gain more hitpoints as they progress towards level 50. At each level beyond 41 they gain 1% extra Hit points per level. At level 50, they will have the full 10% benefit.",
+      "abilityId": 204,
+      "internalId": 332,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Soldier's Citadel",
+      "name": "Soldier's Citadel",
+      "description": "This ability grants a 50% bonus to parry and block rates for the Armsman for 30 seconds, but -10% bloc/parry rates for 15 seconds after.",
+      "abilityId": 205,
+      "internalId": 333,
+      "icon": 3091,
+      "implementation": "DOL.GS.RealmAbilities.SoldiersCitadelAbility"
+    },
+    {
+      "keyName": "Sonic Barrier",
+      "name": "Sonic Barrier",
+      "description": "Grants a refresh of power based on the percentages listed. Cannot be used when in combat.",
+      "abilityId": 206,
+      "internalId": 334,
+      "icon": 3088,
+      "implementation": "DOL.GS.RealmAbilities.SonicBarrierAbility"
+    },
+    {
+      "keyName": "Bolstering Roar",
+      "name": "Bolstering Roar",
+      "description": "A Point-Blank Area Effect attack with a 250 radius that breaks root, breakable snares and mesmerization effects on group members. If the tank is CC'd (other than root) they will have to purge themselves or wait for CC to wear off, then fire this. Re-usable every 10 minutes. ",
+      "abilityId": 207,
+      "internalId": 335,
+      "icon": 974,
+      "implementation": null
+    },
+    {
+      "keyName": "Fury",
+      "name": "Fury",
+      "description": "A self-only shout which gives a 50% chance to deflect crowd control spells (similar to the RR5 Bonedancer ability), and increases resists to magic spells by 50% for 20 seconds. Re-usable every 15 minutes. ",
+      "abilityId": 208,
+      "internalId": 336,
+      "icon": 2044,
+      "implementation": null
+    },
+    {
+      "keyName": "Metal Guard",
+      "name": "Metal Guard",
+      "description": "A group buff which increases the ABS of group members by 3% excluding the caster of the buff. If there are multiple casters of this buff within the group, then this will stack up to a maximum of 9%. Other players can receive the benefit of this buff, but the caster of this buff cannot so it is possible for another heavy tank to have a bonus to his ABS if another heavy tank joins the group and casts this buff. Duration 20 minutes.",
+      "abilityId": 209,
+      "internalId": 337,
+      "icon": 2779,
+      "implementation": null
+    },
+    {
+      "keyName": "Rampage",
+      "name": "Rampage",
+      "description": "A group shout which increases the chance to resist debuffs by 35%. Lasts for 20 seconds. Re-usable every 5 minutes. ",
+      "abilityId": 210,
+      "internalId": 338,
+      "icon": 2384,
+      "implementation": null
+    },
+    {
+      "keyName": "Taunting Shout",
+      "name": "Taunting Shout",
+      "description": "A frontal cone taunt that causes mobs to turn and fight the tank or at least increase the hate amount towards the tank. Re-usable every 20 seconds ",
+      "abilityId": 211,
+      "internalId": 339,
+      "icon": 3464,
+      "implementation": null
+    },
+    {
+      "keyName": "Fanaticism",
+      "name": "Fanaticism",
+      "description": "All Heretic groupmates who are able to bind at a keep or tower lord receive a reduction in all spell damage taken for 45 seconds.",
+      "abilityId": 212,
+      "internalId": 340,
+      "icon": 3087,
+      "implementation": "DOL.GS.RealmAbilities.FanatacismAbility"
+    },
+    {
+      "keyName": "Vampiir Bolt",
+      "name": "Vampiir Bolt",
+      "description": "This is an instant-cast bolt that drains power from target and gives power to the Vampiir.",
+      "abilityId": 213,
+      "internalId": 341,
+      "icon": 3294,
+      "implementation": null
+    },
+    {
+      "keyName": "Climbing Spikes",
+      "name": "Climbing Spikes",
+      "description": "Climbing points are available on keeps in certain locations. Having the Climbing ability means that player is capable of using the climb points to reach the inner courtyard of the keep.",
+      "abilityId": 214,
+      "internalId": 342,
+      "icon": 4135,
+      "implementation": null
+    },
+    {
+      "keyName": "Weaponry: Quarterstaves",
+      "name": "Weaponry: Quarterstaves",
+      "description": "The ability to use quarterstaves of all kinds. Training in the quarterstaff Skill results in a decreased damage variance and gives you access to the combat styles.",
+      "abilityId": 221,
+      "internalId": 30,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Offensive Combat Power Regeneration",
+      "name": "Off. Combat Power Regen %n",
+      "description": "",
+      "abilityId": 222,
+      "internalId": 70,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Siege Master",
+      "name": "Siege Master",
+      "description": "Reduces All siege times (load/aim/fire) by 30%",
+      "abilityId": 223,
+      "internalId": 57,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Pickpocket",
+      "name": "Pickpocket",
+      "description": "20% Bonus to PvE Coin",
+      "abilityId": 224,
+      "internalId": 56,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Enduring Poison",
+      "name": "Enduring Poison",
+      "description": "15% Chance poison won't be removed from weapon on a resist",
+      "abilityId": 225,
+      "internalId": 63,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Sabotage",
+      "name": "Sabotage",
+      "description": "Short range ability that destroys a targeted ward or siege equipment.",
+      "abilityId": 226,
+      "internalId": 61,
+      "icon": 7279,
+      "implementation": null
+    },
+    {
+      "keyName": "Lookout",
+      "name": "Lookout",
+      "description": "Target can't move, but any stealthed enemy moving within 350 bonus radius is exposed in shade form along with the watcher. Target of lookout must be sitting and not moving.",
+      "abilityId": 227,
+      "internalId": 65,
+      "icon": 7351,
+      "implementation": null
+    },
+    {
+      "keyName": "Unburdened Warrior",
+      "name": "Unburdened Warrior",
+      "description": "25% bonus to Encumbrance.",
+      "abilityId": 228,
+      "internalId": 58,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Greatness",
+      "name": "Greatness",
+      "description": "Increases concentration pool by 20%.",
+      "abilityId": 229,
+      "internalId": 62,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Parry",
+      "name": "Parry Ability",
+      "description": "Grant a base ability to parry your opponent physical attacks at 5% rate.",
+      "abilityId": 230,
+      "internalId": 343,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Climbing",
+      "name": "Climbing",
+      "description": "Climbing points are available on keeps in certain locations. Having the Climbing ability means that player is capable of using the climb points to reach the inner courtyard of the keep.",
+      "abilityId": 231,
+      "internalId": 45,
+      "icon": 401,
+      "implementation": null
+    },
+    {
+      "keyName": "Snapshot",
+      "name": "Snapshot",
+      "description": "Armsman can draw and fire a crossbow shot when on the run for 60 seconds.",
+      "abilityId": 232,
+      "internalId": 3037,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Siege Resist",
+      "name": "Siege Resist",
+      "description": "Reduces All siege times (load/aim/fire) by 30%",
+      "abilityId": 233,
+      "internalId": 57,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Call of a Thousand Storms",
+      "name": "Call of a Thousand Storms",
+      "description": "2 minute self only buff with a 3 minute recast timer which increases the amount of attackers based off the level of monster being battled.",
+      "abilityId": 234,
+      "internalId": 0,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Heightened Awareness",
+      "name": "Heightened Awareness",
+      "description": "Greater Chance to Detect Stealthed Enemies for 1 minute after executing a klling blow on a realm opponent.",
+      "abilityId": 235,
+      "internalId": 0,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Bloodrage",
+      "name": "Bloodrage",
+      "description": "Movement speed of the player in stealth is increased by 25% for 1 minute after they get a killing blow on a realm enemy.",
+      "abilityId": 236,
+      "internalId": 0,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Turn Weapon",
+      "name": "Turn Weapon",
+      "description": "Turn Weapon",
+      "abilityId": 237,
+      "internalId": 0,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Subtle Kills",
+      "name": "Subtle Kills",
+      "description": "Greater chance of remaining hidden while stealthed for 1 minute after executing a killing blow on a realm opponent.",
+      "abilityId": 238,
+      "internalId": 0,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Tracker's Alacrity",
+      "name": "Tracker's Alacrity",
+      "description": "Tracker's Alacrity",
+      "abilityId": 239,
+      "internalId": 0,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "Caltrops",
+      "name": "Caltrops",
+      "description": "Caltrops",
+      "abilityId": 240,
+      "internalId": 0,
+      "icon": 0,
+      "implementation": null
+    },
+    {
+      "keyName": "AtlasOF_MCL",
+      "name": "Mystic Crystal Lore",
+      "description": "Grants a refresh of power based on the percentages listed. Cannot be used when in combat.",
+      "abilityId": 241,
+      "internalId": 501,
+      "icon": 4223,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_MysticCrystalLoreAbility"
+    },
+    {
+      "keyName": "AtlasOF_Purge",
+      "name": "Purge",
+      "description": "Removes all negative effects but leaves any applicable immunity timers in place.",
+      "abilityId": 242,
+      "internalId": 502,
+      "icon": 4221,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_PurgeAbility"
+    },
+    {
+      "keyName": "AtlasOF_AugStr",
+      "name": "Augmented Strength",
+      "description": "Increases Strength by the listed amount per level.",
+      "abilityId": 243,
+      "internalId": 503,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_RAStrengthEnhancer"
+    },
+    {
+      "keyName": "AtlasOF_AugDex",
+      "name": "Augmented Dexterity",
+      "description": "Increases Dexterity by the listed amount per level.",
+      "abilityId": 244,
+      "internalId": 504,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_RADexterityEnhancer"
+    },
+    {
+      "keyName": "AtlasOF_AugCon",
+      "name": "Augmented Constitution",
+      "description": "Increases Constitution by the listed amount per level.",
+      "abilityId": 245,
+      "internalId": 505,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_RAConstitutionEnhancer"
+    },
+    {
+      "keyName": "AtlasOF_AugQui",
+      "name": "Augmented Quickness",
+      "description": "Increases Quickness by the listed amount per level.",
+      "abilityId": 246,
+      "internalId": 506,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_RAQuicknessEnhancer"
+    },
+    {
+      "keyName": "AtlasOF_AugAcuity",
+      "name": "Augmented Acuity",
+      "description": "Increases primary casting stat by the listed amount per level.",
+      "abilityId": 247,
+      "internalId": 507,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_RAAcuityEnhancer"
+    },
+    {
+      "keyName": "AtlasOF_LongWind",
+      "name": "Long Wind",
+      "description": "Decreases the amount of endurance taken per tick when sprinting, by the number listed.",
+      "abilityId": 248,
+      "internalId": 508,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_LongWindAbility"
+    },
+    {
+      "keyName": "AtlasOF_MasteryOfPain",
+      "name": "Mastery of Pain",
+      "description": "Increases chance to deal a critical hit in melee per listed percentage (passes on to Necromancer's pets). Advancing to Level 6 requires Augmented Dexterity 2. Advancing to Level 8 requires Augmented Dexterity 3.",
+      "abilityId": 249,
+      "internalId": 509,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_MasteryOfPain"
+    },
+    {
+      "keyName": "AtlasOF_MasteryOfParrying",
+      "name": "Mastery of Parrying",
+      "description": "Increases chance to parry by the listed percentage. Advancing to Level 6 requires Augmented Dexterity 2. Advancing to Level 8 requires Augmented Dexterity 3.",
+      "abilityId": 250,
+      "internalId": 510,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_MasteryOfParrying"
+    },
+    {
+      "keyName": "AtlasOF_MasteryOfBlocking",
+      "name": "Mastery of Blocking",
+      "description": "Increases chance to block by the listed percentage. Advancing to Level 6 requires Augmented Dexterity 2. Advancing to Level 8 requires Augmented Dexterity 3.",
+      "abilityId": 251,
+      "internalId": 511,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_MasteryOfBlocking"
+    },
+    {
+      "keyName": "AtlasOF_MasteryOfArms",
+      "name": "Mastery of Arms",
+      "description": "Increases melee attack speed by the listed percentage. Advancing to Level 6 requires Augmented Strength 2. Advancing to Level 8 requires Augmented Strength 3.",
+      "abilityId": 252,
+      "internalId": 512,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_MasteryOfArms"
+    },
+    {
+      "keyName": "AtlasOF_MasteryOfMagery",
+      "name": "Mastery of Magery",
+      "description": "Additional effectiveness of magical damage by listed percentage. Advancing to Level 6 requires Augmented Acuity 2. Advancing to Level 8 requires Augmented Acuity 3.",
+      "abilityId": 253,
+      "internalId": 513,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_MasteryOfMagery"
+    },
+    {
+      "keyName": "AtlasOF_MasteryOfArchery",
+      "name": "Mastery of Archery",
+      "description": "Increases bow firing speed by the listed percentage. Advancing to Level 6 requires Augmented Dexterity 2. Advancing to Level 8 requires Augmented Dexterity 3.",
+      "abilityId": 254,
+      "internalId": 514,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_MasteryOfArchery"
+    },
+    {
+      "keyName": "AtlasOF_MasteryOfWater",
+      "name": "Mastery of Water",
+      "description": "Increases swimming speed by the listed percentage.",
+      "abilityId": 255,
+      "internalId": 515,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_MasteryOfWater"
+    },
+    {
+      "keyName": "AtlasOF_MasteryOfTheArt",
+      "name": "Mastery of the Art",
+      "description": "Increases spellcasting speed by the listed percentage. Advancing to Level 6 requires Augmented Acuity 2. Advancing to Level 8 requires Augmented Acuity 3.",
+      "abilityId": 256,
+      "internalId": 516,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_MasteryOfTheArt"
+    },
+    {
+      "keyName": "AtlasOF_MasteryOfTheArcane",
+      "name": "Mastery of the Arcane",
+      "description": "Increases effectiveness of your buff spells by the listed percentage. Advancing to level 6 requires Augmented Acuity 2. Advancing to level 8 requires Augmented Acuity 3.",
+      "abilityId": 257,
+      "internalId": 517,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_MasteryOfTheArcane"
+    },
+    {
+      "keyName": "AtlasOF_MasteryOfHealing",
+      "name": "Mastery of Healing",
+      "description": "Increases the effectiveness of healing spells by the listed percentage. (Does not affect Heal-over-Time spells.) Advancing to Level 6 requires Augmented Acuity 2. Advancing to Level 8 requires Augmented Acuity 3.",
+      "abilityId": 258,
+      "internalId": 518,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_MasteryOfHealing"
+    },
+    {
+      "keyName": "AtlasOF_WildPower",
+      "name": "Wild Power",
+      "description": "Increases your chance to do critical damage by the listed percentage when casting bolts direct damage spells. Advancing to Level 6 requires Augmented Acuity 2. Advancing to Level 8 requires Augmented Acuity 3.",
+      "abilityId": 259,
+      "internalId": 519,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_WildPowerAbility"
+    },
+    {
+      "keyName": "AtlasOF_WildMinion",
+      "name": "Wild Minion",
+      "description": "Increases chance of pet dealing a critical hit with melee, archery, or spells, by the listed percentage. Advancing to Level 6 requires Augmented Acuity 2. Advancing to Level 8 requires Augmented Acuity 3.",
+      "abilityId": 260,
+      "internalId": 520,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_WildMinionAbility"
+    },
+    {
+      "keyName": "AtlasOF_WildHealing",
+      "name": "Wild Healing",
+      "description": "Adds the listed percentage chance to critical heal on each target of a heal spell. Adds the listed percentage chance to critical heal on each target of a heal spell. Advancing to Level 6 requires Augmented Acuity 2. Advancing to Level 8 requires Augmented Acuity 3.",
+      "abilityId": 261,
+      "internalId": 521,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_WildHealingAbility"
+    },
+    {
+      "keyName": "AtlasOF_WildArcana",
+      "name": "Wild Arcana",
+      "description": "Grants 5% chance per level to critical with duration-based spells including: debuffs, diseases, poisons, snares, and the non-damage component of dual effect spells. (Does not affect crowd control.) Advancing to level 6 requires Augmented Acuity 2. Advancing to level 8 requires Augmented Acuity 3.",
+      "abilityId": 262,
+      "internalId": 522,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_WildArcanaAbility"
+    },
+    {
+      "keyName": "AtlasOF_AoM",
+      "name": "Avoidance of Magic",
+      "description": "Reduces all magic damage taken by the listed percentage.",
+      "abilityId": 263,
+      "internalId": 523,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_AvoidanceOfMagicAbility"
+    },
+    {
+      "keyName": "AtlasOF_Determination",
+      "name": "Determination",
+      "description": "Reduces the duration of all crowd control spells by the listed percentage. Effect is cumulative at each level increase.",
+      "abilityId": 264,
+      "internalId": 524,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_DeterminationAbility"
+    },
+    {
+      "keyName": "AtlasOF_FalconsEye",
+      "name": "Falcon's Eye",
+      "description": "Increases the chance of dealing a critical hit with archery by the listed percentage amount. Advancing to level 6 requires Augmented Dexterity 2. Advancing to level 8 requires Augmented Dexterity 3.",
+      "abilityId": 265,
+      "internalId": 525,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_FalconsEye"
+    },
+    {
+      "keyName": "AtlasOF_Dodger",
+      "name": "Dodger",
+      "description": "Increases your chance to evade by the listed percentage amount. Advancing to Level 6 requires Augmented Quickness 2. Advancing to Level 8 requires Augmented Quickness 3.",
+      "abilityId": 266,
+      "internalId": 526,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_Dodger"
+    },
+    {
+      "keyName": "AtlasOF_Serenity",
+      "name": "Serenity",
+      "description": "Adds to the amount of power regenerated over time.",
+      "abilityId": 267,
+      "internalId": 527,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_SerenityAbility"
+    },
+    {
+      "keyName": "AtlasOF_EtherealBond",
+      "name": "Ethereal Bond",
+      "description": "Increases maximum power by listed amount per level.",
+      "abilityId": 268,
+      "internalId": 528,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_EtherealBondAbility"
+    },
+    {
+      "keyName": "AtlasOF_Lifter",
+      "name": "Lifter",
+      "description": "20% additional maximum carrying capacity per level.",
+      "abilityId": 269,
+      "internalId": 529,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_LifterAbility"
+    },
+    {
+      "keyName": "AtlasOF_Toughness",
+      "name": "Toughness",
+      "description": "Increases hit points by a percentage of the listed amount. This is a percentage of their max health, not counting plus HP from items.",
+      "abilityId": 270,
+      "internalId": 530,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_ToughnessAbility"
+    },
+    {
+      "keyName": "AtlasOF_Regeneration",
+      "name": "Regeneration",
+      "description": "Your hit points regenerate faster than normal.",
+      "abilityId": 271,
+      "internalId": 531,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_Regeneration"
+    },
+    {
+      "keyName": "AtlasOF_VeilRecovery",
+      "name": "Veil Recovery",
+      "description": "Removes resurrection sickness.",
+      "abilityId": 272,
+      "internalId": 532,
+      "icon": 4133,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_VeilRecovery"
+    },
+    {
+      "keyName": "AtlasOF_MasteryOfStealth",
+      "name": "Mastery of Stealth",
+      "description": "Grants movement speed increase while stealthed per listed percentage. Advancing to Level 6 requires Augmented Quickness 2. Advancing to Level 8 requires Augmented Quickness 3.",
+      "abilityId": 273,
+      "internalId": 533,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.MasteryOfStealthAbility"
+    },
+    {
+      "keyName": "AtlasOF_ArrowSalvaging",
+      "name": "Arrow Salvaging",
+      "description": "10% chance per level to not expend arrow on firing.",
+      "abilityId": 274,
+      "internalId": 534,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_ArrowSalvaging"
+    },
+    {
+      "keyName": "AtlasOF_DualistsReflexes",
+      "name": "Dualist's Reflexes",
+      "description": "Increases the chance to swing with both weapons for Dual Wield or Celtic Dual classes. Increases the dual wield damage for Left Axe classes. Increase the Hand To Hand multi-hit chance for Savages. Advancing to level 6 requires Augmented Dexterity 2. Advancing to level 8 requires Augmented Dexterity 3.",
+      "abilityId": 275,
+      "internalId": 535,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_DualistsReflexes"
+    },
+    {
+      "keyName": "AtlasOF_SeeHidden",
+      "name": "See Hidden",
+      "description": "Automatically detect stealthed characters that don't have the \"SeeHidden\" ability: Scouts, Hunters, Rangers, and Minstrels.",
+      "abilityId": 276,
+      "internalId": 536,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_SeeHidden"
+    },
+    {
+      "keyName": "AtlasOF_FirstAid",
+      "name": "First Aid",
+      "description": "Self heal that heals approximately 300 HP (at level 50) per level gained in the ability. It cannot be used in combat.",
+      "abilityId": 277,
+      "internalId": 537,
+      "icon": 4222,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_FirstAid"
+    },
+    {
+      "keyName": "AtlasOF_Trip",
+      "name": "Trip",
+      "description": "Point-blank radius snare that reduces the movement of all enemies in the area by 30% for 12 seconds.",
+      "abilityId": 278,
+      "internalId": 538,
+      "icon": 4225,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_Trip"
+    },
+    {
+      "keyName": "AtlasOF_Grapple",
+      "name": "Grapple",
+      "description": "Point-blank radius root that immobilizes the movement of all enemies in the area for 12 seconds. Requires Trip.",
+      "abilityId": 279,
+      "internalId": 539,
+      "icon": 4226,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_Grapple"
+    },
+    {
+      "keyName": "AtlasOF_AvoidPain",
+      "name": "Avoid Pain",
+      "description": "60 second boost to physical damage absorption, 10% per level of this ability. ",
+      "abilityId": 280,
+      "internalId": 540,
+      "icon": 4227,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_AvoidPain"
+    },
+    {
+      "keyName": "AtlasOF_ArmorOfFaith",
+      "name": "Armor of Faith",
+      "description": "60 second, 50 boost to armor factor per level of this ability.",
+      "abilityId": 281,
+      "internalId": 541,
+      "icon": 4228,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_ArmorOfFaith"
+    },
+    {
+      "keyName": "AtlasOF_WhirlingDervish",
+      "name": "Whirling Dervish",
+      "description": "60 second 5% boost to dual wield chance/left axe damage per level of this ability. ",
+      "abilityId": 282,
+      "internalId": 542,
+      "icon": 4229,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_WhirlingDervish"
+    },
+    {
+      "keyName": "AtlasOF_Bladedance",
+      "name": "Bladedance ",
+      "description": "Point-blank radius direct damage attack that damages all enemies in the spell area. ",
+      "abilityId": 283,
+      "internalId": 543,
+      "icon": 4230,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_Bladedance"
+    },
+    {
+      "keyName": "AtlasOF_HailOfBlows",
+      "name": "Hail of Blows ",
+      "description": "5% per level boosted attack speed for 60 seconds. This ability is currently affected by the haste cap, and thus has less benefit on faster weapons.",
+      "abilityId": 284,
+      "internalId": 544,
+      "icon": 4240,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_HailOfBlows"
+    },
+    {
+      "keyName": "AtlasOF_SecondWind",
+      "name": "Second Wind",
+      "description": "Completely restores your character's endurance.",
+      "abilityId": 285,
+      "internalId": 545,
+      "icon": 4224,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_SecondWind"
+    },
+    {
+      "keyName": "AtlasOF_BattleYell",
+      "name": "Battle Yell",
+      "description": "Point-blank radius taunt; does no damage but draws monster aggression for all enemy monsters in affected area. ",
+      "abilityId": 286,
+      "internalId": 546,
+      "icon": 4231,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_BattleYell"
+    },
+    {
+      "keyName": "AtlasOF_IgnorePain",
+      "name": "Ignore Pain",
+      "description": "Self heal that heals approximately 20% hit points per level, and can be used in combat. Requires First Aid 2.",
+      "abilityId": 287,
+      "internalId": 547,
+      "icon": 4233,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_IgnorePain"
+    },
+    {
+      "keyName": "AtlasOF_RainOfFire",
+      "name": "Rain of Fire",
+      "description": "Adds a 6 DPS per level heat damage-add to non-magical attacks.",
+      "abilityId": 288,
+      "internalId": 548,
+      "icon": 4235,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_RainOfFire"
+    },
+    {
+      "keyName": "AtlasOF_RainOfIce",
+      "name": "Rain of Ice",
+      "description": "Adds a 6 DPS per level cold damage-add to non-magical attacks.",
+      "abilityId": 289,
+      "internalId": 549,
+      "icon": 4236,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_RainOfIce"
+    },
+    {
+      "keyName": "AtlasOF_RainOfAnnihilation",
+      "name": "Rain of Annihilation",
+      "description": "Adds a 6 DPS per level spirit damage-add to non-magical attacks.",
+      "abilityId": 290,
+      "internalId": 550,
+      "icon": 4237,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_RainOfAnnihilation"
+    },
+    {
+      "keyName": "AtlasOF_Longshot",
+      "name": "Longshot",
+      "description": "A bow shot with no damage bonus that can be fired up to 150% of normal maximum bow range.",
+      "abilityId": 291,
+      "internalId": 551,
+      "icon": 4276,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_Longshot"
+    },
+    {
+      "keyName": "AtlasOF_Volley",
+      "name": "Volley",
+      "description": "Ground-targetted archery attack that fires successive arrows at a various targets in a given area. To use this ability, choose a ground target. This target must be at least 66% of your bow's normal max range away from you. Use the button. Once you are ready to fire, you can fire up to 5 arrows by hitting your bow button in succession. Additionally, Longshot and Volley penetrate ALL Bladeturns, regardless of who cast them. Requires Longshot 1.",
+      "abilityId": 292,
+      "internalId": 552,
+      "icon": 4281,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_Volley"
+    },
+    {
+      "keyName": "AtlasOF_Concentration",
+      "name": "Concentration",
+      "description": "Resets quickcast timer to allow for a second quickcast. ",
+      "abilityId": 293,
+      "internalId": 553,
+      "icon": 4275,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_Concentration"
+    },
+    {
+      "keyName": "AtlasOF_MasteryOfConcentration",
+      "name": "Mastery of Concentration",
+      "description": "Reduces chance of interruption by 100% for 15 seconds. Note that this ability is affected by the level of your attacker.",
+      "abilityId": 294,
+      "internalId": 554,
+      "icon": 4238,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_MasteryOfConcentration"
+    },
+    {
+      "keyName": "AtlasOF_EmptyMind",
+      "name": "The Empty Mind",
+      "description": "5% per level boost to all magic resistances for 60 seconds.",
+      "abilityId": 295,
+      "internalId": 555,
+      "icon": 4232,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_EmptyMind"
+    },
+    {
+      "keyName": "AtlasOF_MajesticWill",
+      "name": "Majestic Will",
+      "description": "Decreases your your base chance for spell resists or misses by the listed percentage.",
+      "abilityId": 296,
+      "internalId": 556,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_MajesticWill"
+    },
+    {
+      "keyName": "AtlasOF_RagingPower",
+      "name": "Raging Power",
+      "description": "Full power heal, usable in combat. Requires Mystic Crystal Lore 1.",
+      "abilityId": 297,
+      "internalId": 557,
+      "icon": 4234,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_RagingPower"
+    },
+    {
+      "keyName": "AtlasOF_ReflexAttack",
+      "name": "Reflex Attack",
+      "description": "For 30 seconds, you will automatically counter-attack any melee attack immediately, with no timer. There is no limit to the number of attackers. You can potentially Reflex Attack any player or monster who attacks you, they will receive an immedate counter attack.",
+      "abilityId": 298,
+      "internalId": 558,
+      "icon": 4277,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_ReflexAttack"
+    },
+    {
+      "keyName": "AtlasOF_Viper",
+      "name": "Viper",
+      "description": "For 30 seconds, all of your DoT poisons will do double damage.",
+      "abilityId": 299,
+      "internalId": 559,
+      "icon": 4283,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_Viper"
+    },
+    {
+      "keyName": "AtlasOF_TrueSight",
+      "name": "True Sight",
+      "description": "Detect all hidden characters for 60 seconds.",
+      "abilityId": 300,
+      "internalId": 560,
+      "icon": 4279,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_TrueSight"
+    },
+    {
+      "keyName": "AtlasOF_SoldiersBarricade",
+      "name": "Soldier's Barricade",
+      "description": "Large bonus to group's armor factor for 30 seconds.",
+      "abilityId": 301,
+      "internalId": 561,
+      "icon": 4241,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_SoldiersBarricade"
+    },
+    {
+      "keyName": "AtlasOF_BunkerOfFaith",
+      "name": "Bunker of Faith",
+      "description": "30 seconds of 50% bonus to group's melee absorption, which means your group will be able to absorb much more damage than normal.",
+      "abilityId": 302,
+      "internalId": 562,
+      "icon": 4242,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_BunkerOfFaith"
+    },
+    {
+      "keyName": "AtlasOF_SiegeBolt",
+      "name": "Siege Bolt",
+      "description": "A targeted bolt spell that does approximately 10 min. points of damage against siege equipment and keep doors.",
+      "abilityId": 303,
+      "internalId": 563,
+      "icon": 4243,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_SiegeBolt"
+    },
+    {
+      "keyName": "AtlasOF_FaithHealing",
+      "name": "Faith Healing",
+      "description": "Heal self and all groupmembers in 2000 range for 100% of their max health. ",
+      "abilityId": 304,
+      "internalId": 564,
+      "icon": 4244,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_FaithHealing"
+    },
+    {
+      "keyName": "AtlasOF_WhipOfEncouragement",
+      "name": "Whip of Encouragement",
+      "description": "Your pet moves at twice normal speed for 60 seconds.",
+      "abilityId": 305,
+      "internalId": 565,
+      "icon": 4245,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_WhipOfEncouragement"
+    },
+    {
+      "keyName": "AtlasOF_ExcitedFrenzy",
+      "name": "Excited Frenzy",
+      "description": "Your pet attacks at 50% faster than normal for 30 seconds.",
+      "abilityId": 306,
+      "internalId": 566,
+      "icon": 4246,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_ExcitedFrenzy"
+    },
+    {
+      "keyName": "AtlasOF_GroupPurge",
+      "name": "Group Purge",
+      "description": "All negative effects (DOTs, poisons, mesmerization, stun, rez sickness, etc.) are purged from all group members.",
+      "abilityId": 307,
+      "internalId": 567,
+      "icon": 4247,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_GroupPurge"
+    },
+    {
+      "keyName": "AtlasOF_PerfectRecovery",
+      "name": "Perfect Recovery",
+      "description": "After death, you will resurrect with full hitpoints and power and no resurrection side-effects.",
+      "abilityId": 308,
+      "internalId": 568,
+      "icon": 4248,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_PerfectRecovery"
+    },
+    {
+      "keyName": "AtlasOF_Vanish",
+      "name": "Vanish",
+      "description": "You will immediately hide, regardless of action state or in-combat timer.",
+      "abilityId": 309,
+      "internalId": 569,
+      "icon": 4280,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_Vanish"
+    },
+    {
+      "keyName": "AtlasOF_ShadowRun",
+      "name": "Shadow Run",
+      "description": "Your run speed while steathed is boosted for 30 seconds.",
+      "abilityId": 310,
+      "internalId": 570,
+      "icon": 4278,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_ShadowRun"
+    },
+    {
+      "keyName": "AtlasOF_SpeedOfSound",
+      "name": "Speed of Sound",
+      "description": "Group ability that allows unstoppable speed 4 movement for the listed duration. Gives immunity to stun/snare/root and mesmerize spells. If the spell has a damage component, the target will take damage but be immune to the stun/snare/root or mesmerize. It breaks with any action taken except healing.",
+      "abilityId": 311,
+      "internalId": 571,
+      "icon": 4249,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_SpeedOfSound"
+    },
+    {
+      "keyName": "AtlasOF_AmelioratingMelodies",
+      "name": "Ameliorating Melodies",
+      "description": "You and your group will receive a massive health regeneration boost for 30 seconds.",
+      "abilityId": 312,
+      "internalId": 572,
+      "icon": 4250,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_AmelioratingMelodies"
+    },
+    {
+      "keyName": "AtlasOF_FuryOfTheGods",
+      "name": "Fury of the Gods",
+      "description": "A group 20 DPS damage-add spell that lasts for 30 seconds and stacks on top of other damage-add effects. Does not stack with Triple Wield or Rain of Fire/Ice/Annihilation.",
+      "abilityId": 313,
+      "internalId": 573,
+      "icon": 4251,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_FuryOfTheGods"
+    },
+    {
+      "keyName": "AtlasOF_WrathOfTheChampion",
+      "name": "Wrath of the Champion",
+      "description": "Point-blank 350 radius direct damage that immediately damages all enemeis in area of effect for 750. This ability is percent-based, so its damage goes up with the user's level.",
+      "abilityId": 314,
+      "internalId": 574,
+      "icon": 4252,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_WrathOfTheChampion"
+    },
+    {
+      "keyName": "AtlasOF_VolcanicPillar",
+      "name": "Volcanic Pillar",
+      "description": "High damage radius direct damage spell that immediately damages all enemies in area of effect. This ability is percent-based, so its damage goes up with the user's level.",
+      "abilityId": 315,
+      "internalId": 575,
+      "icon": 4253,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_VolcanicPillar"
+    },
+    {
+      "keyName": "AtlasOF_RuneOfDecimation",
+      "name": "Rune of Decimation",
+      "description": "Trap that damages any opponents nearby when they approach. Casts at casters feet. Every few seconds the trap looks for a target in its area. When it finds one, it triggers the radius direct damage spell on that target, which will damage the target as well as all other enemies in its area of effect. The trap will stay on the ground for 20 minutes before it disappears.",
+      "abilityId": 316,
+      "internalId": 576,
+      "icon": 4254,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_RuneOfDecimation"
+    },
+    {
+      "keyName": "AtlasOF_NegativeMaelstrom",
+      "name": "Negative Maelstrom",
+      "description": "Ground-targetted radius cloud spell that lasts 30 seconds. Every 3 seconds anyone within the radius of the object representing the center of the cloud takes damage. The damage is percent based, and goes up with the user's level.",
+      "abilityId": 317,
+      "internalId": 577,
+      "icon": 4255,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_NegativeMaelstrom"
+    },
+    {
+      "keyName": "AtlasOF_ThornweedField",
+      "name": "Thornweed Field",
+      "description": "Ground-targetted cloud spell that lasts 30 seconds. Every 5 seconds, anyone within radius of the object representing the center of the cloud takes damage and is 35% snared. The damage is percent based, and goes up with the user's level.",
+      "abilityId": 318,
+      "internalId": 578,
+      "icon": 4256,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_ThornweedField"
+    },
+    {
+      "keyName": "AtlasOF_CorporealDisintegration",
+      "name": "Corporeal Distintegration",
+      "description": "350 radius DoT spell, stacks with other DOT lines. 120 damage, scaled to user's Matter level, inflicted every 3 seconds for 30 seconds.",
+      "abilityId": 319,
+      "internalId": 579,
+      "icon": 4257,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_CorporealDisintegration"
+    },
+    {
+      "keyName": "AtlasOF_Ichor",
+      "name": "Ichor Of The Deep",
+      "description": "Radius direct damage plus root, which means that any enemy in the spell's area is damaged and rooted.",
+      "abilityId": 320,
+      "internalId": 580,
+      "icon": 4258,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_Ichor"
+    },
+    {
+      "keyName": "AtlasOF_BrilliantAura",
+      "name": "Brilliant Aura Of Deflection",
+      "description": "Your character receives a 30 second boost to all magical resistances.",
+      "abilityId": 321,
+      "internalId": 581,
+      "icon": 4259,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_BrilliantAura"
+    },
+    {
+      "keyName": "AtlasOF_SeveringTheTether",
+      "name": "Severing The Tether",
+      "description": "All enemy summoned/controlled creatures (i.e. pets) in the spell's radius immediately turn on their masters and attack them. This is a ground-targetted radius effect spell.",
+      "abilityId": 322,
+      "internalId": 582,
+      "icon": 4260,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_SeveringTheTether"
+    },
+    {
+      "keyName": "AtlasOF_Juggernaut",
+      "name": "Juggernaut",
+      "description": "Summons a pet of your level (i.e. a 100% pet) that lasts for 4 minutes.",
+      "abilityId": 323,
+      "internalId": 583,
+      "icon": 4261,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_Juggernaut"
+    },
+    {
+      "keyName": "AtlasOF_StaticTempest",
+      "name": "Static Tempest",
+      "description": "Ground-targetted radius cloud spell that lasts 30 seconds. Every 7 seconds anyone near the object representing the center of the cloud is stunned for 3 seconds.",
+      "abilityId": 324,
+      "internalId": 584,
+      "icon": 4262,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_StaticTempest"
+    },
+    {
+      "keyName": "AtlasOF_StyleVoid",
+      "name": "Style: Void",
+      "description": "Combat Style: Opening: None Weapon type: Any Fatigue cost: None Damage: Very high Attack bonus: Very high Defense bonus: Medium",
+      "abilityId": 325,
+      "internalId": 585,
+      "icon": 1695,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_StyleVoid"
+    },
+    {
+      "keyName": "AtlasOF_StyleDoombringer",
+      "name": "Style: Doombringer",
+      "description": "Combat Style: Opening: None Weapon type: Any Fatigue cost: None Damage: Very high Attack bonus: Very high Defense bonus: Medium",
+      "abilityId": 326,
+      "internalId": 586,
+      "icon": 1696,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_StyleDoombringer"
+    },
+    {
+      "keyName": "AtlasOF_StyleTundra",
+      "name": "Style: Tundra",
+      "description": "Combat Style: Opening: None Weapon type: Any Fatigue cost: None Damage: Very high Attack bonus: Very high Defense bonus: Medium Note: Using Tundra and Left Axe at the same time will greatly reduce the damage of the style.",
+      "abilityId": 327,
+      "internalId": 587,
+      "icon": 1697,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_StyleTundra"
+    },
+    {
+      "keyName": "AtlasOF_StyleWinterMoon",
+      "name": "Style: Winter Moon",
+      "description": "Combat Style: Opening: None Weapon type: Any Fatigue cost: None Damage: Very high Attack bonus: Very high Defense bonus: Medium",
+      "abilityId": 328,
+      "internalId": 588,
+      "icon": 1698,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_StyleWinterMoon"
+    },
+    {
+      "keyName": "AtlasOF_StyleRazorback",
+      "name": "Style: Razorback",
+      "description": "Combat Style: Opening: None Weapon type: Any Fatigue cost: None Damage: Very high Attack bonus: Very high Defense bonus: Medium",
+      "abilityId": 329,
+      "internalId": 589,
+      "icon": 1699,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_StyleRazorback"
+    },
+    {
+      "keyName": "AtlasOF_PreventFlight",
+      "name": "Prevent Flight",
+      "description": "If the tank's selected target turns and runs, the tank has a 35% chance of hitting and proccing a 50% snare for 10 seconds.",
+      "abilityId": 330,
+      "internalId": 590,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_PreventFlight"
+    },
+    {
+      "keyName": "AtlasOF_BatteryOfLife",
+      "name": "Battery Of Life",
+      "description": "Creates a 1000HP buffer that is distributed to groupmembers within 1500 units as healing. Healing priority matches spreadheal.",
+      "abilityId": 331,
+      "internalId": 591,
+      "icon": 4274,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_BatteryOfLife"
+    },
+    {
+      "keyName": "AtlasOF_ForestheartAmbusher",
+      "name": "Forestheart Ambusher",
+      "description": "Summons ground-targetted 100% pet for 3 minutes. Automatically acquires targets that enter its aggression radius.",
+      "abilityId": 332,
+      "internalId": 592,
+      "icon": 4268,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_ForestheartAmbusher"
+    },
+    {
+      "keyName": "AtlasOF_UnquenchableThirst",
+      "name": "Unquenchable Thirst of Souls",
+      "description": "450 damage blast erupts from the caster, damaging enemies in a 350 unit radius (with falloff). 70% of damage inflicted is used to heal the caster.",
+      "abilityId": 333,
+      "internalId": 593,
+      "icon": 4269,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_UnquenchableThirst"
+    },
+    {
+      "keyName": "AtlasOF_DefenderOfTheVale",
+      "name": "Defender of the Vale",
+      "description": "Group health buffer - Absorbs 50% damage, 500hp max",
+      "abilityId": 334,
+      "internalId": 594,
+      "icon": 4270,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_DefenderOfTheVale"
+    },
+    {
+      "keyName": "AtlasOF_StrikingTheSoul",
+      "name": "Striking the Soul",
+      "description": "Resist debuff - 25% more difficult to resist caster's spells, 60sec duration",
+      "abilityId": 335,
+      "internalId": 595,
+      "icon": 4273,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_StrikingTheSoul"
+    },
+    {
+      "keyName": "AtlasOF_StyleRavager",
+      "name": "Style: Ravager",
+      "description": "Combat Style: Opening: None Weapon type: Any Fatigue cost: None Damage: Very high Attack bonus: Very high Defense bonus: Medium",
+      "abilityId": 336,
+      "internalId": 596,
+      "icon": 1690,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_StyleRavager"
+    },
+    {
+      "keyName": "AtlasOF_ResilienceOfDeath",
+      "name": "Resilience of Death",
+      "description": "AE Pet Buff - +100 Con, 500 radius",
+      "abilityId": 337,
+      "internalId": 597,
+      "icon": 4272,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_ResilienceOfDeath"
+    },
+    {
+      "keyName": "AtlasOF_PurgeReduced",
+      "name": "Purge",
+      "description": "Removes all negative effects but leaves any applicable immunity timers in place.",
+      "abilityId": 338,
+      "internalId": 598,
+      "icon": 4221,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_PurgeAbilityReduced"
+    },
+    {
+      "keyName": "AtlasOF_Tireless",
+      "name": "Tireless",
+      "description": "This gives a bonus of one endurance regeneration per tick, per rank. This stacks with other endurance regeneration. Classes without styles do not benefit from Tireless in combat.",
+      "abilityId": 339,
+      "internalId": 599,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_RAEndRegenEnhancer"
+    },
+    {
+      "keyName": "AtlasOF_AvoidanceOfMagic",
+      "name": "Avoidance of Magic",
+      "description": "Increases resistance to all types of magic by the listed percentage (This includes crowd control, debuffs, damage, etc).",
+      "abilityId": 340,
+      "internalId": 136,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_AvoidanceOfMagicAbility"
+    },
+    {
+      "keyName": "AtlasOF_IgnorePainTank",
+      "name": "Ignore Pain",
+      "description": "Self heal that heals approximately 20% hit points per level, and can be used in combat. Requires First Aid 2.",
+      "abilityId": 345,
+      "internalId": 547,
+      "icon": 4233,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_IgnorePainTank"
+    },
+    {
+      "keyName": "AtlasOF_DeterminationHybrid",
+      "name": "Determination",
+      "description": "Reduces the duration of all crowd control spells by the listed percentage. Effect is cumulative at each level increase.",
+      "abilityId": 370,
+      "internalId": 370,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_DeterminationHybridAbility"
+    },
+    {
+      "keyName": "AtlasOF_PurgeMainTank",
+      "name": "Purge",
+      "description": "Removes all negative effects but leaves any applicable immunity timers in place.",
+      "abilityId": 600,
+      "internalId": 600,
+      "icon": 4221,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_PurgeMainTank"
+    },
+    {
+      "keyName": "AtlasOF_PurgeHybrid",
+      "name": "Purge",
+      "description": "Removes all negative effects but leaves any applicable immunity timers in place.",
+      "abilityId": 601,
+      "internalId": 600,
+      "icon": 4221,
+      "implementation": "DOL.GS.RealmAbilities.AtlasOF_PurgeHybrid"
+    },
+    {
+      "keyName": "BlackthornOF_AgileStrikes",
+      "name": "Agile Strikes",
+      "description": "Your attacks will use a combination of dexterity and strength, instead of only strength.",
+      "abilityId": 602,
+      "internalId": 0,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.BlackthornOF_AgileStrikes"
+    },
+    {
+      "keyName": "BlackthornOF_Undaunted",
+      "name": "Undaunted",
+      "description": "All forms of strength debuffs, including disease, are 25% less effective on you.",
+      "abilityId": 603,
+      "internalId": 0,
+      "icon": 0,
+      "implementation": "DOL.GS.RealmAbilities.BlackthornOF_Undaunted"
+    }
+  ],
+  "effectIcons": [
+    {
+      "effectClass": "Blackthorn_BGBolsterECSEffect",
+      "icon": 3092
+    },
+    {
+      "effectClass": "DownLevelECSEffect",
+      "icon": 2045
+    },
+    {
+      "effectClass": "LoadTestECSEffect",
+      "icon": 3075
+    },
+    {
+      "effectClass": "LoadTestHealECSEffect",
+      "icon": 4274
+    },
+    {
+      "effectClass": "StealthPreventionECSEffect",
+      "icon": 3209
+    },
+    {
+      "effectClass": "BerserkECSGameEffect",
+      "icon": 479
+    },
+    {
+      "effectClass": "CamouflageECSGameEffect",
+      "icon": 476
+    },
+    {
+      "effectClass": "ChargeECSGameEffect",
+      "icon": 3034
+    },
+    {
+      "effectClass": "DashingDefenseECSEffect",
+      "icon": 7033
+    },
+    {
+      "effectClass": "DirtyTricksECSGameEffect",
+      "icon": 478
+    },
+    {
+      "effectClass": "DirtyTricksDetrimentalECSGameEffect",
+      "icon": 478
+    },
+    {
+      "effectClass": "EngageECSGameEffect",
+      "icon": 421
+    },
+    {
+      "effectClass": "GuardECSGameEffect",
+      "icon": 412
+    },
+    {
+      "effectClass": "InterceptECSGameEffect",
+      "icon": 410
+    },
+    {
+      "effectClass": "NecromancerShadeECSGameEffect",
+      "icon": 403
+    },
+    {
+      "effectClass": "ProtectECSGameEffect",
+      "icon": 411
+    },
+    {
+      "effectClass": "QuickCastECSGameEffect",
+      "icon": 400
+    },
+    {
+      "effectClass": "RapidFireECSGameEffect",
+      "icon": 484
+    },
+    {
+      "effectClass": "RestedECSAbilityEffect",
+      "icon": 520
+    },
+    {
+      "effectClass": "ShadeECSGameEffect",
+      "icon": 403
+    },
+    {
+      "effectClass": "SprintECSGameEffect",
+      "icon": 409
+    },
+    {
+      "effectClass": "StagECSGameEffect",
+      "icon": 480
+    },
+    {
+      "effectClass": "StealthECSGameEffect",
+      "icon": 403
+    },
+    {
+      "effectClass": "SureShotECSGameEffect",
+      "icon": 485
+    },
+    {
+      "effectClass": "TripleWieldECSGameEffect",
+      "icon": 475
+    },
+    {
+      "effectClass": "TrueShotECSGameEffect",
+      "icon": 3004
+    },
+    {
+      "effectClass": "BattleYellTauntECSEffect",
+      "icon": 411
+    },
+    {
+      "effectClass": "AllureofDeathEffect",
+      "icon": 3075
+    },
+    {
+      "effectClass": "FungalUnionEffect",
+      "icon": 3061
+    },
+    {
+      "effectClass": "SputinsLegacyEffect",
+      "icon": 3069
+    },
+    {
+      "effectClass": "SputinsLegacyRezzEffect",
+      "icon": 3069
+    },
+    {
+      "effectClass": "AmelioratingMelodiesECSEffect",
+      "icon": 4250
+    },
+    {
+      "effectClass": "AtlasOF_BatteryOfLifeECSEffect",
+      "icon": 4274
+    },
+    {
+      "effectClass": "AtlasOF_ForestheartAmbusherECSEffect",
+      "icon": 4268
+    },
+    {
+      "effectClass": "AtlasOF_IchorECSEffect",
+      "icon": 7029
+    },
+    {
+      "effectClass": "AtlasOF_JuggernautECSEffect",
+      "icon": 4261
+    },
+    {
+      "effectClass": "AtlasOF_LongshotECSEffect",
+      "icon": 4276
+    },
+    {
+      "effectClass": "AtlasOF_MajesticWillECSEffect",
+      "icon": 4239
+    },
+    {
+      "effectClass": "MasteryOfConcentrationECSEffect",
+      "icon": 4238
+    },
+    {
+      "effectClass": "ReflexAttackECSEffect",
+      "icon": 4277
+    },
+    {
+      "effectClass": "AtlasOF_ShadowRunECSEffect",
+      "icon": 4278
+    },
+    {
+      "effectClass": "AtlasOF_ShadowRunCCImmunityEffect",
+      "icon": 4278
+    },
+    {
+      "effectClass": "SoldiersBarricadeECSEffect",
+      "icon": 4241
+    },
+    {
+      "effectClass": "SpeedOfSoundECSEffect",
+      "icon": 4249
+    },
+    {
+      "effectClass": "StrikingTheSoulECSEffect",
+      "icon": 4271
+    },
+    {
+      "effectClass": "AtlasOF_TrueSightECSEffect",
+      "icon": 4279
+    },
+    {
+      "effectClass": "AtlasOF_VanishECSEffect",
+      "icon": 4280
+    },
+    {
+      "effectClass": "AtlasOF_ViperECSEffect",
+      "icon": 4283
+    },
+    {
+      "effectClass": "AtlasOF_VolleyECSEffect",
+      "icon": 4281
+    },
+    {
+      "effectClass": "AtlasOF_WhirlingDervishECSEffect",
+      "icon": 4282
+    }
+  ]
+}

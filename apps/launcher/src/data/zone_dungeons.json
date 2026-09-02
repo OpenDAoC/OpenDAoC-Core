@@ -1,0 +1,191 @@
+[
+  {
+    "Name": "Varulvhamn",
+    "X": 21243,
+    "Y": 40754,
+    "Z": 3024,
+    "Region": 240,
+    "ZoneID": 106,
+    "Info": "Varulvhamn is the underground lair of the werewolves.  Host to young and old alike, these caves serve as a meeting place for the werewolf nobles.  Despite some open-minded elders, known as the Wolfaur, adventurers who intrude upon their lair should expect a fierce, frantic, and furry greeting."
+  },
+  {
+    "Name": "Keltoi Fogou",
+    "X": 60543,
+    "Y": 54203,
+    "Z": 2108,
+    "Region": 239,
+    "ZoneID": 8,
+    "Info": "The druidic sect of the Keltoi live in underground caverns called fogous that are used as their spiritual centers for ceremony, initiation and teaching.  Birth and death rituals are conducted here because the fogous are seen as a transitional zone between this world and the next.  The whole site is considered a sacred space and its design is not so much to keep invaders out as to keep certain forces in."
+  },
+  {
+    "Name": "Tepok's Mine",
+    "X": 4968,
+    "Y": 2608,
+    "Z": 5176,
+    "Region": 239,
+    "ZoneID": 2,
+    "Info": "A savage force of goblins in the Black Mountains captured this mine from the surrounding townsfolk.  The goblins are led by a fierce and notorious goblin named Tepok and they now make their home within the mine."
+  },
+  {
+    "Name": "Koalinth Caverns",
+    "X": 26218,
+    "Y": 55020,
+    "Z": 5823,
+    "Region": 241,
+    "ZoneID": 203,
+    "Info": "The Koalinth are a coastal species of hobgoblins that migrated from their homeland under the sea under the coast and taken up residence in these ancient tunnels near the Cliffs of Moher.  From here, they can stage raids on nearby settlements and lure adventurers to their doom in these caves."
+  },
+  {
+    "Name": "Catacombs of Cardova",
+    "X": 31733,
+    "Y": 50665,
+    "Z": 7104,
+    "Region": 239,
+    "ZoneID": 6,
+    "Info": "A dank dangerous crypt of clearly Roman design.  Although there is no record of an emperor dying or being buried in Cornwall, the few expeditions that have returned indicate that the roman legion laid an emperor to rest there.  Locals refuse to return to the area, claiming it to be haunted by ancient ghosts.  Adventurers should be wary as the past often doesn't stay buried for long."
+  },
+  {
+    "Name": "Coruscating Mines",
+    "X": 12851,
+    "Y": 5323,
+    "Z": 7818,
+    "Region": 241,
+    "ZoneID": 206,
+    "Info": "Riches and dangers abound in the coruscating mines as a variety of townfolk from across Hibernia have found out when they have come under its spell and found themselves trapped within the mines.  In thrall to the Unseelie, they are policed by gemclickers and silvermine sentries always on the lookout for more slaves for their mines."
+  },
+  {
+    "Name": "Tomb of Mithra",
+    "X": 54460,
+    "Y": 39722,
+    "Z": 3347,
+    "Region": 239,
+    "ZoneID": 0,
+    "Info": "Mithraism is one of the many cults that the Romans introduced from the east.  Its emphasis on truth, honor, courage, and discipline soon led to Mithra becoming a god of soldiers and traders.  No one knows the truth of his birth, his life, or his death, but it is known that his Tomb is home to a number of horrors and visitors should exercise the utmost of caution."
+  },
+  {
+    "Name": "Muire Tomb",
+    "X": 36204,
+    "Y": 40237,
+    "Z": 6867,
+    "Region": 241,
+    "ZoneID": 207,
+    "Info": "The tale of the Muire family is one of excess, tragedy, and madness by turns. All that remains of the house of Muire is their neglected tomb, populated by the tortured ghosts of Quillan Muire and his victims."
+  },
+  {
+    "Name": "Treibh Caillte",
+    "X": 9253,
+    "Y": 25995,
+    "Z": 6707,
+    "Region": 241,
+    "ZoneID": 204,
+    "Info": ""
+  },
+  {
+    "Name": "Nisse's Lair",
+    "X": 35220,
+    "Y": 53933,
+    "Z": 4971,
+    "Region": 240,
+    "ZoneID": 101,
+    "Info": "A naturally formed cavern set in the hills of Lough gur, Triebh Caillte is inhabited by a small tribe of creatures locally known as ursine dwellers. Little is known of the reclusive clan except that they are hostile to outsiders. Those that seek answers within Triebh Caillte often don't return."
+  },
+  {
+    "Name": "Spraggon Den",
+    "X": 6320,
+    "Y": 20070,
+    "Z": 5409,
+    "Region": 241,
+    "ZoneID": 201,
+    "Info": "Located in the Silvermine Mountains, the Spraggon’s Den is the underground home of the wily Spraggon. Many a careless adventurer has met his end in these tunnels, dismissing the Spraggon as merely mischievous fae. The Den’s inhabitants do not take kindly to intruders and will call upon their skill at arms and magic to defend their territory."
+  },
+  {
+    "Name": "Spindelhalla",
+    "X": 4065,
+    "Y": 15617,
+    "Z": 5590,
+    "Region": 240,
+    "ZoneID": 105,
+    "Info": "A series of twisting caverns, Spindelhalla is inhabited by the arachites; a race of spider-like creatures that prefer to dwell in dark underground regions or deep forests.  Adventurers should be cautious as the arachites are not the only danger within these caves as the arachites keep svartalfar slaves to care for the spiders, harvest their silk, and fight on their behalf."
+  },
+  {
+    "Name": "Stonehenge Barrows",
+    "X": 36864,
+    "Y": 36341,
+    "Z": 2304,
+    "Region": 239,
+    "ZoneID": 1,
+    "Info": "Located beneath the sparse soils of Salisbury plains, the Stonehenge Barrows are the great tombs of lost kings and princes. At the heart of this vast complex of meandering tunnels and barrows is the majestic Barrow of Merlin.  Only the very strongest and bravest adventurers plunder its depths and return to see the light of day."
+  },
+  {
+    "Name": "Cursed Tomb",
+    "X": 60018,
+    "Y": 54090,
+    "Z": 8028,
+    "Region": 240,
+    "ZoneID": 103,
+    "Info": "The Cursed Tomb is the final resting place of dishonored warriors and kings of Midgard who deserted in the midst of battle, betrayed their comrades, let greed and vice get in the way of honor, or died in less than heroic circumstances.  The gods will never allow their entry to Valhalla, so they spend their afterlife haunting this tomb and attempting to entice visitors to join them."
+  },
+  {
+    "Name": "Vendo Caverns",
+    "X": 24878,
+    "Y": 6917,
+    "Z": 6793,
+    "Region": 240,
+    "ZoneID": 100,
+    "Info": "The central lair of the aggressive Vendo clan, these caverns serve as lodging, shelter, and thanks to the occasional careless adventurer, sport."
+  },
+  {
+    "Name": "Darkness Falls",
+    "X": 50866,
+    "Y": 52827,
+    "Z": 3654,
+    "Region": 239,
+    "ZoneID": 0,
+    "Info": "Darkness Falls is the demonic domain of Legion and his vast array of servants and followers.  Legion feeds on the warfare, bloodshed, strife, and misery.  Baited promises of power and riches lead many mortals astray and, inevitably, to their doom."
+  },
+  {
+    "Name": "Darkness Falls",
+    "X": 38620,
+    "Y": 16173,
+    "Z": 6982,
+    "Region": 241,
+    "ZoneID": 207,
+    "Info": "Darkness Falls is the demonic domain of Legion and his vast array of servants and followers.  Legion feeds on the warfare, bloodshed, strife, and misery.  Baited promises of power and riches lead many mortals astray and, inevitably, to their doom."
+  },
+  {
+    "Name": "Darkness Falls",
+    "X": 6894,
+    "Y": 28746,
+    "Z": 6955,
+    "Region": 240,
+    "ZoneID": 100,
+    "Info": "Darkness Falls is the demonic domain of Legion and his vast array of servants and followers.  Legion feeds on the warfare, bloodshed, strife, and misery.  Baited promises of power and riches lead many mortals astray and, inevitably, to their doom."
+  },
+  {
+    "Name": "Dodens Gruva",
+    "X": 63134,
+    "Y": 48611,
+    "Z": 6618,
+    "Region": 240,
+    "ZoneID": 113,
+    "Info": ""
+  },
+  {
+    "Name": "Hall of the Corrupt",
+    "X": 33373,
+    "Y": 9534,
+    "Z": 3802,
+    "Region": 239,
+    "ZoneID": 14,
+    "Info": ""
+  },
+  {
+    "Name": "Marfach Cavern",
+    "X": 60976,
+    "Y": 40280,
+    "Z": 6642,
+    "Region": 241,
+    "ZoneID": 212,
+    "Info": ""
+  }
+]

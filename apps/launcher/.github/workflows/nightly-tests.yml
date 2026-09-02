@@ -1,0 +1,124 @@
+name: "Nightly launcher suite"
+
+on:
+  schedule:
+    # 01:17 UTC avoids the top-of-hour queue. The gate uses Europe/London days.
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-launcher-main
+  cancel-in-progress: true
+
+jobs:
+  activity:
+    name: Check previous UK day for main commits
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    outputs:
+      should_run: ${{ steps.activity.outputs.should_run }}
+      commit_count: ${{ steps.activity.outputs.commit_count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - id: activity
+        shell: bash
+        run: |
+          start=$(TZ=Europe/London date -d 'yesterday 00:00' --iso-8601=seconds)
+          end=$(TZ=Europe/London date -d 'today 00:00' --iso-8601=seconds)
+          count=$(git rev-list --count --since="$start" --until="$end" origin/main)
+          echo "commit_count=$count" >> "$GITHUB_OUTPUT"
+          if [ "$count" -gt 0 ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  web:
+    name: Frontend, Node, and browser harness
+    needs: activity
+    if: needs.activity.outputs.should_run == 'true'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out blackthorn-core test host
+        uses: actions/checkout@v4
+        with:
+          repository: joshlit/blackthorn
+          ref: main
+          path: blackthorn-core
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run build-storybook
+      - run: npm run electron:check
+      - run: npm run test:node
+      - run: npm run test:frontend:coverage
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:mocked
+      - name: Audit launcher/core HTTP contracts
+        env:
+          BLACKTHORN_CORE_PATH: ${{ github.workspace }}/blackthorn-core
+        run: npm run test:contracts
+      - name: Run launcher against real core routes and SignalR
+        env:
+          BLACKTHORN_CORE_PATH: ${{ github.workspace }}/blackthorn-core
+        run: npm run test:e2e:core
+      - name: Upload browser and coverage artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launcher-web-results
+          path: |
+            artifacts/coverage/frontend
+            artifacts/playwright
+          if-no-files-found: ignore
+          retention-days: 14
+
+  electron:
+    name: Packaged Electron smoke
+    needs: activity
+    if: needs.activity.outputs.should_run == 'true'
+    runs-on: blacksmith-4vcpu-windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: npm run test:electron
+      - name: Upload Electron logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launcher-electron-failures
+          path: artifacts
+          if-no-files-found: ignore
+          retention-days: 14
+
+  native:
+    name: Native BTUI protocol
+    needs: activity
+    if: needs.activity.outputs.should_run == 'true'
+    runs-on: blacksmith-4vcpu-windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure portable native tests
+        run: cmake -S native/btui-ingame -B build/native-tests -A x64 -DBTUI_BUILD_BRIDGE=OFF -DBTUI_BUILD_CEF_HOST=OFF -DBUILD_TESTING=ON
+      - name: Build native tests
+        run: cmake --build build/native-tests --config Release
+      - name: Run native tests
+        run: ctest --test-dir build/native-tests -C Release --output-on-failure

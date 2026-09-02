@@ -1,0 +1,579 @@
+[
+  {
+    "name": "Paladin",
+    "id": 1,
+    "specMultiplier": 23,
+    "isBaseClass": false,
+    "primaryStat": 3,
+    "secondaryStat": 1,
+    "tertiaryStat": 6,
+    "playableRaces": ["Avalonian", "Briton", "Highlander", "Saracen"]
+  },
+  {
+    "name": "Armsman",
+    "id": 2,
+    "specMultiplier": 20,
+    "isBaseClass": false,
+    "primaryStat": 1,
+    "secondaryStat": 3,
+    "tertiaryStat": 2,
+    "playableRaces": ["Avalonian", "Briton", "Highlander", "Inconnu", "Saracen"]
+  },
+  {
+    "name": "Scout",
+    "id": 3,
+    "specMultiplier": 20,
+    "isBaseClass": false,
+    "primaryStat": 2,
+    "secondaryStat": 4,
+    "tertiaryStat": 1,
+    "playableRaces": ["Briton", "Highlander", "Inconnu", "Saracen"]
+  },
+  {
+    "name": "Minstrel",
+    "id": 4,
+    "specMultiplier": 15,
+    "isBaseClass": false,
+    "primaryStat": 8,
+    "secondaryStat": 2,
+    "tertiaryStat": 1,
+    "playableRaces": ["Briton", "Highlander", "Saracen"]
+  },
+  {
+    "name": "Theurgist",
+    "id": 5,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 5,
+    "secondaryStat": 2,
+    "tertiaryStat": 3,
+    "playableRaces": ["Avalonian", "Briton"]
+  },
+  {
+    "name": "Cleric",
+    "id": 6,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 6,
+    "secondaryStat": 3,
+    "tertiaryStat": 1,
+    "playableRaces": ["Avalonian", "Briton", "Highlander"]
+  },
+  {
+    "name": "Wizard",
+    "id": 7,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 5,
+    "secondaryStat": 2,
+    "tertiaryStat": 3,
+    "playableRaces": ["Avalonian", "Briton"]
+  },
+  {
+    "name": "Sorcerer",
+    "id": 8,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 5,
+    "secondaryStat": 2,
+    "tertiaryStat": 3,
+    "playableRaces": ["Avalonian", "Briton", "Inconnu", "Saracen"]
+  },
+  {
+    "name": "Infiltrator",
+    "id": 9,
+    "specMultiplier": 25,
+    "isBaseClass": false,
+    "primaryStat": 2,
+    "secondaryStat": 4,
+    "tertiaryStat": 1,
+    "playableRaces": ["Briton", "Inconnu", "Saracen"]
+  },
+  {
+    "name": "Friar",
+    "id": 10,
+    "specMultiplier": 15,
+    "isBaseClass": false,
+    "primaryStat": 6,
+    "secondaryStat": 3,
+    "tertiaryStat": 2,
+    "playableRaces": ["Briton"]
+  },
+  {
+    "name": "Mercenary",
+    "id": 11,
+    "specMultiplier": 20,
+    "isBaseClass": false,
+    "primaryStat": 1,
+    "secondaryStat": 2,
+    "tertiaryStat": 3,
+    "playableRaces": ["Avalonian", "Briton", "Highlander", "Inconnu", "Saracen"]
+  },
+  {
+    "name": "Necromancer",
+    "id": 12,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 5,
+    "secondaryStat": 2,
+    "tertiaryStat": 4,
+    "playableRaces": ["Briton", "Inconnu", "Saracen"]
+  },
+  {
+    "name": "Cabalist",
+    "id": 13,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 5,
+    "secondaryStat": 2,
+    "tertiaryStat": 3,
+    "playableRaces": ["Avalonian", "Briton", "Inconnu", "Saracen"]
+  },
+  {
+    "name": "Fighter",
+    "id": 14,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": [
+      "AlbionMinotaur",
+      "Avalonian",
+      "Briton",
+      "HalfOgre",
+      "Highlander",
+      "Inconnu",
+      "Saracen"
+    ]
+  },
+  {
+    "name": "Elementalist",
+    "id": 15,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": ["Avalonian", "Briton", "HalfOgre"]
+  },
+  {
+    "name": "Acolyte",
+    "id": 16,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": [
+      "AlbionMinotaur",
+      "Avalonian",
+      "Briton",
+      "Highlander",
+      "Inconnu"
+    ]
+  },
+  {
+    "name": "Rogue",
+    "id": 17,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": ["Briton", "Highlander", "Inconnu", "Saracen"]
+  },
+  {
+    "name": "Mage",
+    "id": 18,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": ["Avalonian", "Briton", "HalfOgre", "Inconnu", "Saracen"]
+  },
+  {
+    "name": "Reaver",
+    "id": 19,
+    "specMultiplier": 20,
+    "isBaseClass": false,
+    "primaryStat": 1,
+    "secondaryStat": 2,
+    "tertiaryStat": 6,
+    "playableRaces": ["Briton", "Inconnu", "Saracen"]
+  },
+  {
+    "name": "Disciple",
+    "id": 20,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": ["Briton", "Inconnu", "Saracen"]
+  },
+  {
+    "name": "Thane",
+    "id": 21,
+    "specMultiplier": 20,
+    "isBaseClass": false,
+    "primaryStat": 1,
+    "secondaryStat": 6,
+    "tertiaryStat": 3,
+    "playableRaces": ["Dwarf", "Norseman", "Troll"]
+  },
+  {
+    "name": "Warrior",
+    "id": 22,
+    "specMultiplier": 20,
+    "isBaseClass": false,
+    "primaryStat": 1,
+    "secondaryStat": 3,
+    "tertiaryStat": 2,
+    "playableRaces": ["Dwarf", "Kobold", "Norseman", "Troll", "Valkyn"]
+  },
+  {
+    "name": "Shadowblade",
+    "id": 23,
+    "specMultiplier": 22,
+    "isBaseClass": false,
+    "primaryStat": 2,
+    "secondaryStat": 4,
+    "tertiaryStat": 1,
+    "playableRaces": ["Kobold", "Norseman", "Valkyn"]
+  },
+  {
+    "name": "Skald",
+    "id": 24,
+    "specMultiplier": 15,
+    "isBaseClass": false,
+    "primaryStat": 8,
+    "secondaryStat": 1,
+    "tertiaryStat": 3,
+    "playableRaces": ["Dwarf", "Kobold", "Norseman", "Troll"]
+  },
+  {
+    "name": "Hunter",
+    "id": 25,
+    "specMultiplier": 20,
+    "isBaseClass": false,
+    "primaryStat": 2,
+    "secondaryStat": 4,
+    "tertiaryStat": 1,
+    "playableRaces": ["Dwarf", "Kobold", "Norseman", "Valkyn"]
+  },
+  {
+    "name": "Healer",
+    "id": 26,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 6,
+    "secondaryStat": 3,
+    "tertiaryStat": 1,
+    "playableRaces": ["Dwarf", "Norseman"]
+  },
+  {
+    "name": "Spiritmaster",
+    "id": 27,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 6,
+    "secondaryStat": 2,
+    "tertiaryStat": 3,
+    "playableRaces": ["Kobold", "Norseman"]
+  },
+  {
+    "name": "Shaman",
+    "id": 28,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 6,
+    "secondaryStat": 3,
+    "tertiaryStat": 1,
+    "playableRaces": ["Kobold", "Troll"]
+  },
+  {
+    "name": "Runemaster",
+    "id": 29,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 6,
+    "secondaryStat": 2,
+    "tertiaryStat": 3,
+    "playableRaces": ["Dwarf", "Kobold", "Norseman"]
+  },
+  {
+    "name": "Bonedancer",
+    "id": 30,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 6,
+    "secondaryStat": 2,
+    "tertiaryStat": 3,
+    "playableRaces": ["Kobold", "Troll", "Valkyn"]
+  },
+  {
+    "name": "Berserker",
+    "id": 31,
+    "specMultiplier": 20,
+    "isBaseClass": false,
+    "primaryStat": 1,
+    "secondaryStat": 2,
+    "tertiaryStat": 3,
+    "playableRaces": ["Dwarf", "Norseman", "Troll", "Valkyn"]
+  },
+  {
+    "name": "Savage",
+    "id": 32,
+    "specMultiplier": 15,
+    "isBaseClass": false,
+    "primaryStat": 2,
+    "secondaryStat": 3,
+    "tertiaryStat": 1,
+    "playableRaces": ["Dwarf", "Kobold", "Norseman", "Troll", "Valkyn"]
+  },
+  {
+    "name": "Viking",
+    "id": 35,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": [
+      "Dwarf",
+      "Frostalf",
+      "Kobold",
+      "MidgardMinotaur",
+      "Norseman",
+      "Troll",
+      "Valkyn"
+    ]
+  },
+  {
+    "name": "Mystic",
+    "id": 36,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": [
+      "Dwarf",
+      "Frostalf",
+      "Kobold",
+      "Norseman",
+      "Troll",
+      "Valkyn"
+    ]
+  },
+  {
+    "name": "Seer",
+    "id": 37,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": ["Dwarf", "Frostalf", "Kobold", "Norseman", "Troll"]
+  },
+  {
+    "name": "MidgardRogue",
+    "id": 38,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": ["Dwarf", "Frostalf", "Kobold", "Norseman", "Valkyn"]
+  },
+  {
+    "name": "Eldritch",
+    "id": 40,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 5,
+    "secondaryStat": 2,
+    "tertiaryStat": 3,
+    "playableRaces": ["Elf", "Lurikeen"]
+  },
+  {
+    "name": "Enchanter",
+    "id": 41,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 5,
+    "secondaryStat": 2,
+    "tertiaryStat": 3,
+    "playableRaces": ["Elf", "Lurikeen"]
+  },
+  {
+    "name": "Mentalist",
+    "id": 42,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 5,
+    "secondaryStat": 2,
+    "tertiaryStat": 3,
+    "playableRaces": ["Celt", "Elf", "Lurikeen"]
+  },
+  {
+    "name": "Blademaster",
+    "id": 43,
+    "specMultiplier": 20,
+    "isBaseClass": false,
+    "primaryStat": 1,
+    "secondaryStat": 2,
+    "tertiaryStat": 3,
+    "playableRaces": ["Celt", "Elf", "Firbolg"]
+  },
+  {
+    "name": "Hero",
+    "id": 44,
+    "specMultiplier": 20,
+    "isBaseClass": false,
+    "primaryStat": 1,
+    "secondaryStat": 3,
+    "tertiaryStat": 2,
+    "playableRaces": ["Celt", "Firbolg", "Lurikeen", "Sylvan"]
+  },
+  {
+    "name": "Champion",
+    "id": 45,
+    "specMultiplier": 20,
+    "isBaseClass": false,
+    "primaryStat": 1,
+    "secondaryStat": 5,
+    "tertiaryStat": 2,
+    "playableRaces": ["Celt", "Elf", "Lurikeen"]
+  },
+  {
+    "name": "Warden",
+    "id": 46,
+    "specMultiplier": 15,
+    "isBaseClass": false,
+    "primaryStat": 7,
+    "secondaryStat": 1,
+    "tertiaryStat": 3,
+    "playableRaces": ["Celt", "Firbolg", "Sylvan"]
+  },
+  {
+    "name": "Druid",
+    "id": 47,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 7,
+    "secondaryStat": 3,
+    "tertiaryStat": 1,
+    "playableRaces": ["Celt", "Firbolg", "Sylvan"]
+  },
+  {
+    "name": "Bard",
+    "id": 48,
+    "specMultiplier": 15,
+    "isBaseClass": false,
+    "primaryStat": 8,
+    "secondaryStat": 7,
+    "tertiaryStat": 3,
+    "playableRaces": ["Celt", "Firbolg"]
+  },
+  {
+    "name": "Nightshade",
+    "id": 49,
+    "specMultiplier": 22,
+    "isBaseClass": false,
+    "primaryStat": 2,
+    "secondaryStat": 4,
+    "tertiaryStat": 1,
+    "playableRaces": ["Elf", "Lurikeen"]
+  },
+  {
+    "name": "Ranger",
+    "id": 50,
+    "specMultiplier": 20,
+    "isBaseClass": false,
+    "primaryStat": 2,
+    "secondaryStat": 4,
+    "tertiaryStat": 1,
+    "playableRaces": ["Celt", "Elf", "Lurikeen"]
+  },
+  {
+    "name": "Magician",
+    "id": 51,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": ["Celt", "Elf", "Lurikeen", "Shar"]
+  },
+  {
+    "name": "Guardian",
+    "id": 52,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": [
+      "Celt",
+      "Elf",
+      "Firbolg",
+      "HiberniaMinotaur",
+      "Lurikeen",
+      "Shar",
+      "Sylvan"
+    ]
+  },
+  {
+    "name": "Naturalist",
+    "id": 53,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": ["Celt", "Firbolg", "Sylvan", "HiberniaMinotaur"]
+  },
+  {
+    "name": "Stalker",
+    "id": 54,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": ["Celt", "Elf", "Lurikeen", "Shar"]
+  },
+  {
+    "name": "Animist",
+    "id": 55,
+    "specMultiplier": 10,
+    "isBaseClass": false,
+    "primaryStat": 5,
+    "secondaryStat": 3,
+    "tertiaryStat": 2,
+    "playableRaces": ["Celt", "Firbolg", "Sylvan"]
+  },
+  {
+    "name": "Valewalker",
+    "id": 56,
+    "specMultiplier": 15,
+    "isBaseClass": false,
+    "primaryStat": 1,
+    "secondaryStat": 5,
+    "tertiaryStat": 3,
+    "playableRaces": ["Celt", "Firbolg", "Sylvan"]
+  },
+  {
+    "name": "Forester",
+    "id": 57,
+    "specMultiplier": 10,
+    "isBaseClass": true,
+    "primaryStat": 0,
+    "secondaryStat": 0,
+    "tertiaryStat": 0,
+    "playableRaces": ["Celt", "Firbolg", "Sylvan"]
+  }
+]

@@ -1,0 +1,70 @@
+name: "Node CI"
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "**/*.png"
+      - "**/*.jpg"
+      - "**/*.jpeg"
+      - "**/*.gif"
+      - "**/*.webp"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-format:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: check formatting...
+        run: npx prettier --check "**/*.{js,jsx,ts,tsx,json,css,md}"
+
+      - name: build frontend
+        run: npm run build
+
+      - name: build Electron host
+        run: npm run electron:build
+
+      - name: test Node services
+        run: npm run test:node
+
+      - name: test frontend units and components
+        run: npm run test:frontend
+
+      - name: install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: test BTUI routes in Chromium
+        run: npm run test:e2e:mocked
+
+      - name: upload Playwright failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-pr-failures
+          path: artifacts/playwright
+          if-no-files-found: ignore
+
+      - name: verify migration is Rust-free
+        run: npm run migration:audit

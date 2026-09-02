@@ -1,0 +1,152 @@
+{
+  "gamePath": "",
+  "devOptions": { "logLevel": "INFO", "localServer": false },
+  "loginOptions": { "autoLogin": false },
+  "uiOptions": {
+    "btuiPresentation": { "mode": "inGame" },
+    "btuiWindowMode": "companion",
+    "linuxGameLaunchMode": "manual",
+    "linuxGameCustomCommand": "",
+    "floatingUiEnabled": false,
+    "clipboardPasteEnabled": true,
+    "floatingUiAppearance": {
+      "damageDone": {
+        "enabled": true,
+        "fontColor": "#FFA500",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "up"
+      },
+      "damageTaken": {
+        "enabled": true,
+        "fontColor": "#FF0000",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "down"
+      },
+      "healingDone": {
+        "enabled": true,
+        "fontColor": "#32CD32",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "up"
+      },
+      "spellResisted": {
+        "enabled": true,
+        "fontColor": "#800080",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "up"
+      },
+      "spellImmune": {
+        "enabled": true,
+        "fontColor": "#800080",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "up"
+      },
+      "realmPointsGained": {
+        "enabled": true,
+        "fontColor": "#DAA520",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "down"
+      },
+      "questStepProgress": {
+        "enabled": true,
+        "fontColor": "#00FFFF",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "down"
+      },
+      "youParried": {
+        "enabled": true,
+        "fontColor": "#FF0000",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "up"
+      },
+      "youBlocked": {
+        "enabled": true,
+        "fontColor": "#FF0000",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "up"
+      },
+      "youEvaded": {
+        "enabled": true,
+        "fontColor": "#FF0000",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "up"
+      },
+      "youMissed": {
+        "enabled": true,
+        "fontColor": "#FF0000",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "up"
+      },
+      "youFumbled": {
+        "enabled": true,
+        "fontColor": "#FF0000",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "up"
+      },
+      "targetParried": {
+        "enabled": true,
+        "fontColor": "#FF0000",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "up"
+      },
+      "targetBlocked": {
+        "enabled": true,
+        "fontColor": "#FF0000",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "up"
+      },
+      "targetEvaded": {
+        "enabled": true,
+        "fontColor": "#FF0000",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "up"
+      },
+      "targetMissed": {
+        "enabled": true,
+        "fontColor": "#FF0000",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "up"
+      },
+      "targetFumbled": {
+        "enabled": true,
+        "fontColor": "#FF0000",
+        "fontSize": 24,
+        "fontFamily": "Nunito Sans",
+        "direction": "up"
+      }
+    },
+    "nameplateDistancePatch": {
+      "enabled": true,
+      "playerRange": 1200,
+      "monsterRange": 1200
+    }
+  },
+  "keyBindings": {
+    "map": "",
+    "craft": "",
+    "inventory": "",
+    "group": "",
+    "keyBindings": "",
+    "marketExplorer": "",
+    "itemDatabase": "",
+    "templateBuilder": "",
+    "sequences": "",
+    "commandCenter": "",
+    "miniMenu": ""
+  }
+}

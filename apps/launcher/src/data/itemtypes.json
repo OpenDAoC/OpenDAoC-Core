@@ -1,0 +1,244 @@
+{
+  "1": [
+    {
+      "name": "Armor",
+      "objectTypeDumps": [
+        {
+          "name": "Cloth",
+          "objectType": 32,
+          "itemTypes": [
+            { "name": "Boots", "itemType": 23 },
+            { "name": "Cap", "itemType": 21 },
+            { "name": "Gloves", "itemType": 22 },
+            { "name": "Pants", "itemType": 27 },
+            { "name": "Sleeves", "itemType": 28 },
+            { "name": "Vest", "itemType": 25 }
+          ]
+        },
+        {
+          "name": "Plate",
+          "objectType": 36,
+          "itemTypes": [
+            { "name": "Arms", "itemType": 28 },
+            { "name": "Boots", "itemType": 23 },
+            { "name": "Breastplate", "itemType": 25 },
+            { "name": "Gauntlets", "itemType": 22 },
+            { "name": "Helm", "itemType": 21 },
+            { "name": "Legs", "itemType": 27 }
+          ]
+        },
+        {
+          "name": "Leather",
+          "objectType": 33,
+          "itemTypes": [
+            { "name": "Boots", "itemType": 23 },
+            { "name": "Gloves", "itemType": 22 },
+            { "name": "Helm", "itemType": 21 },
+            { "name": "Leggings", "itemType": 27 },
+            { "name": "Sleeves", "itemType": 28 },
+            { "name": "Vest", "itemType": 25 }
+          ]
+        },
+        {
+          "name": "Chain",
+          "objectType": 35,
+          "itemTypes": [
+            { "name": "Boots", "itemType": 23 },
+            { "name": "Gloves", "itemType": 22 },
+            { "name": "Hauberk", "itemType": 25 },
+            { "name": "Helm", "itemType": 21 },
+            { "name": "Leggings", "itemType": 27 },
+            { "name": "Sleeves", "itemType": 28 }
+          ]
+        },
+        {
+          "name": "Studded",
+          "objectType": 34,
+          "itemTypes": [
+            { "name": "Boots", "itemType": 23 },
+            { "name": "Gloves", "itemType": 22 },
+            { "name": "Helm", "itemType": 21 },
+            { "name": "Leggings", "itemType": 27 },
+            { "name": "Sleeves", "itemType": 28 },
+            { "name": "Vest", "itemType": 25 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Jewelry",
+      "objectTypeDumps": [
+        { "name": "Magical", "objectType": 41, "itemTypes": [] }
+      ]
+    },
+    {
+      "name": "Weapons",
+      "objectTypeDumps": [
+        { "name": "Staff", "objectType": 8, "itemTypes": [] },
+        { "name": "Slashing", "objectType": 3, "itemTypes": [] },
+        { "name": "Shield", "objectType": 42, "itemTypes": [] },
+        { "name": "Fired", "objectType": 5, "itemTypes": [] },
+        { "name": "Thrusting", "objectType": 4, "itemTypes": [] },
+        { "name": "Longbow", "objectType": 9, "itemTypes": [] },
+        { "name": "Crushing", "objectType": 2, "itemTypes": [] },
+        { "name": "Twohanded", "objectType": 6, "itemTypes": [] },
+        { "name": "Flexible", "objectType": 24, "itemTypes": [] },
+        { "name": "Polearm", "objectType": 7, "itemTypes": [] },
+        { "name": "Crossbow", "objectType": 10, "itemTypes": [] },
+        { "name": "Instrument", "objectType": 45, "itemTypes": [] }
+      ]
+    }
+  ],
+  "2": [
+    {
+      "name": "Armor",
+      "objectTypeDumps": [
+        {
+          "name": "Cloth",
+          "objectType": 32,
+          "itemTypes": [
+            { "name": "Boots", "itemType": 23 },
+            { "name": "Cap", "itemType": 21 },
+            { "name": "Gloves", "itemType": 22 },
+            { "name": "Pants", "itemType": 27 },
+            { "name": "Sleeves", "itemType": 28 },
+            { "name": "Vest", "itemType": 25 }
+          ]
+        },
+        {
+          "name": "Leather",
+          "objectType": 33,
+          "itemTypes": [
+            { "name": "Boots", "itemType": 23 },
+            { "name": "Gloves", "itemType": 22 },
+            { "name": "Helm", "itemType": 21 },
+            { "name": "Leggings", "itemType": 27 },
+            { "name": "Sleeves", "itemType": 28 },
+            { "name": "Vest", "itemType": 25 }
+          ]
+        },
+        {
+          "name": "Chain",
+          "objectType": 35,
+          "itemTypes": [
+            { "name": "Boots", "itemType": 23 },
+            { "name": "Gloves", "itemType": 22 },
+            { "name": "Hauberk", "itemType": 25 },
+            { "name": "Helm", "itemType": 21 },
+            { "name": "Leggings", "itemType": 27 },
+            { "name": "Sleeves", "itemType": 28 }
+          ]
+        },
+        {
+          "name": "Studded",
+          "objectType": 34,
+          "itemTypes": [
+            { "name": "Boots", "itemType": 23 },
+            { "name": "Gloves", "itemType": 22 },
+            { "name": "Helm", "itemType": 21 },
+            { "name": "Jerkin", "itemType": 25 },
+            { "name": "Leggings", "itemType": 27 },
+            { "name": "Sleeves", "itemType": 28 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Jewelry",
+      "objectTypeDumps": [
+        { "name": "Magical", "objectType": 41, "itemTypes": [] }
+      ]
+    },
+    {
+      "name": "Weapons",
+      "objectTypeDumps": [
+        { "name": "Staff", "objectType": 8, "itemTypes": [] },
+        { "name": "Axe", "objectType": 13, "itemTypes": [] },
+        { "name": "Shield", "objectType": 42, "itemTypes": [] },
+        { "name": "Sword", "objectType": 11, "itemTypes": [] },
+        { "name": "Hand To Hand", "objectType": 25, "itemTypes": [] },
+        { "name": "Left Axe", "objectType": 17, "itemTypes": [] },
+        { "name": "Hammer", "objectType": 12, "itemTypes": [] },
+        { "name": "Spear", "objectType": 14, "itemTypes": [] },
+        { "name": "Composite Bow", "objectType": 15, "itemTypes": [] }
+      ]
+    }
+  ],
+  "3": [
+    {
+      "name": "Armor",
+      "objectTypeDumps": [
+        {
+          "name": "Cloth",
+          "objectType": 32,
+          "itemTypes": [
+            { "name": "Boots", "itemType": 23 },
+            { "name": "Cap", "itemType": 21 },
+            { "name": "Gloves", "itemType": 22 },
+            { "name": "Pants", "itemType": 27 },
+            { "name": "Sleeves", "itemType": 28 },
+            { "name": "Vest", "itemType": 25 }
+          ]
+        },
+        {
+          "name": "Reinforced",
+          "objectType": 37,
+          "itemTypes": [
+            { "name": "Boots", "itemType": 23 },
+            { "name": "Gloves", "itemType": 22 },
+            { "name": "Helm", "itemType": 21 },
+            { "name": "Leggings", "itemType": 27 },
+            { "name": "Sleeves", "itemType": 28 },
+            { "name": "Vest", "itemType": 25 }
+          ]
+        },
+        {
+          "name": "Scale",
+          "objectType": 38,
+          "itemTypes": [
+            { "name": "Boots", "itemType": 23 },
+            { "name": "Coif", "itemType": 21 },
+            { "name": "Gloves", "itemType": 22 },
+            { "name": "Hauberk", "itemType": 25 },
+            { "name": "Leggings", "itemType": 27 },
+            { "name": "Sleeves", "itemType": 28 }
+          ]
+        },
+        {
+          "name": "Leather",
+          "objectType": 33,
+          "itemTypes": [
+            { "name": "Boots", "itemType": 23 },
+            { "name": "Gloves", "itemType": 22 },
+            { "name": "Helm", "itemType": 21 },
+            { "name": "Leggings", "itemType": 27 },
+            { "name": "Sleeves", "itemType": 28 },
+            { "name": "Vest", "itemType": 25 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Jewelry",
+      "objectTypeDumps": [
+        { "name": "Magical", "objectType": 41, "itemTypes": [] }
+      ]
+    },
+    {
+      "name": "Weapons",
+      "objectTypeDumps": [
+        { "name": "Staff", "objectType": 8, "itemTypes": [] },
+        { "name": "Blunt", "objectType": 20, "itemTypes": [] },
+        { "name": "Large", "objectType": 22, "itemTypes": [] },
+        { "name": "Blades", "objectType": 19, "itemTypes": [] },
+        { "name": "Scythe", "objectType": 26, "itemTypes": [] },
+        { "name": "Shield", "objectType": 42, "itemTypes": [] },
+        { "name": "Piercing", "objectType": 21, "itemTypes": [] },
+        { "name": "Fired", "objectType": 5, "itemTypes": [] },
+        { "name": "Recurve Bow", "objectType": 18, "itemTypes": [] },
+        { "name": "Celtic Spear", "objectType": 23, "itemTypes": [] },
+        { "name": "Instrument", "objectType": 45, "itemTypes": [] }
+      ]
+    }
+  ]
+}

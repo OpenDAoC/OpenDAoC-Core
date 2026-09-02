@@ -1,0 +1,60 @@
+name: Electron Launcher Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }} launcher
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+              runner: blacksmith-4vcpu-windows-2025
+            command: npm run electron:dist:windows
+          - platform: linux
+              runner: blacksmith-4vcpu-ubuntu-2404
+            command: npm run electron:dist:linux
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install Linux packaging tools
+        if: matrix.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify Rust-free migration
+        run: npm run migration:audit
+
+      - name: Test Node services
+        run: npm run test:node
+
+      - name: Build release packages
+        run: ${{ matrix.command }}
+        env:
+          CI: true
+          WIN_CSC_LINK: ${{ matrix.platform == 'windows' && secrets.WIN_CSC_LINK || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ matrix.platform == 'windows' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: blackthorn-launcher-${{ matrix.platform }}-${{ github.ref_name }}
+          path: artifacts/electron/**/*
+          if-no-files-found: error

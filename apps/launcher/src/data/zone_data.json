@@ -1,0 +1,829 @@
+[
+  {
+    "ZoneID": 299,
+    "IsFrontiers": true,
+    "ZoneName": "Thidranki",
+    "OffsetX": 72,
+    "OffsetY": 70,
+    "Realm": 0,
+    "RegionID": 238
+  },
+  {
+    "ZoneID": 26,
+    "ZoneName": "City of Camelot",
+    "OffsetX": 92,
+    "OffsetY": 82,
+    "Realm": 1,
+    "RegionID": 10,
+    "MapFixStartX": 22021,
+    "MapFixStartY": 13512,
+    "MapFixWidth": 11100
+  },
+  {
+    "ZoneID": 0,
+    "ZoneName": "Camelot Hills",
+    "OffsetX": 67,
+    "OffsetY": 59,
+    "Realm": 1,
+    "RegionID": 239
+  },
+  {
+    "ZoneID": 1,
+    "ZoneName": "Salisbury Plains",
+    "OffsetX": 67,
+    "OffsetY": 67,
+    "Realm": 1,
+    "RegionID": 239
+  },
+  {
+    "ZoneID": 2,
+    "ZoneName": "Black Mtns. South",
+    "OffsetX": 59,
+    "OffsetY": 53,
+    "Realm": 1,
+    "RegionID": 239
+  },
+  {
+    "ZoneID": 3,
+    "ZoneName": "Black Mtns. North",
+    "OffsetX": 59,
+    "OffsetY": 45,
+    "Realm": 1,
+    "RegionID": 239
+  },
+  {
+    "ZoneID": 6,
+    "ZoneName": "Cornwall",
+    "OffsetX": 43,
+    "OffsetY": 77,
+    "Realm": 1,
+    "RegionID": 239
+  },
+  {
+    "ZoneID": 8,
+    "ZoneName": "Campacorentin Forest",
+    "OffsetX": 59,
+    "OffsetY": 71,
+    "Realm": 1,
+    "RegionID": 239
+  },
+  {
+    "ZoneID": 9,
+    "ZoneName": "Avalon Marsh",
+    "OffsetX": 51,
+    "OffsetY": 75,
+    "Realm": 1,
+    "RegionID": 239
+  },
+
+  {
+    "ZoneID": 7,
+    "ZoneName": "Llyn Barfog",
+    "OffsetX": 51,
+    "OffsetY": 45,
+    "Realm": 1,
+    "RegionID": 239
+  },
+  {
+    "ZoneID": 10,
+    "ZoneName": "Lyonesse",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 1,
+    "RegionID": 239
+  },
+
+  {
+    "ZoneID": 4,
+    "ZoneName": "Dartmoor",
+    "OffsetX": 43,
+    "OffsetY": 85,
+    "Realm": 1,
+    "RegionID": 239
+  },
+  {
+    "ZoneID": 21,
+    "ZoneName": "Tomb of Mithra",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 1,
+    "RegionID": 21,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 24,
+    "ZoneName": "Tepok's Mine",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 1,
+    "RegionID": 24,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 22,
+    "ZoneName": "Keltoi Fogou",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 1,
+    "RegionID": 22,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 23,
+    "ZoneName": "Catacombs of Cardova",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 1,
+    "RegionID": 23,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 19,
+    "ZoneName": "Stonehenge Barrows",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 1,
+    "RegionID": 20,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 11,
+    "IsFrontiers": true,
+    "ZoneName": "Forest Sauvage",
+    "OffsetX": 69,
+    "OffsetY": 51,
+    "Realm": 0,
+    "RegionID": 239,
+    "ZoneType": "frontiers"
+  },
+  {
+    "ZoneID": 12,
+    "IsFrontiers": true,
+    "ZoneName": "Snowdonia",
+    "OffsetX": 61,
+    "OffsetY": 37,
+    "Realm": 0,
+    "RegionID": 239,
+    "ZoneType": "frontiers"
+  },
+  {
+    "ZoneID": 14,
+    "IsFrontiers": true,
+    "ZoneName": "Pennine Mountains",
+    "OffsetX": 69,
+    "OffsetY": 43,
+    "Realm": 0,
+    "RegionID": 239,
+    "ZoneType": "frontiers"
+  },
+  {
+    "ZoneID": 15,
+    "IsFrontiers": true,
+    "ZoneName": "Hadrian's Wall",
+    "OffsetX": 73,
+    "OffsetY": 35,
+    "Realm": 0,
+    "RegionID": 239,
+    "ZoneType": "frontiers"
+  },
+  {
+    "ZoneID": 13,
+    "ZoneName": "Caerwent",
+    "OffsetX": 16,
+    "OffsetY": 8,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 16,
+    "ZoneName": "Old Sarum",
+    "OffsetX": 16,
+    "OffsetY": 16,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 17,
+    "ZoneName": "Rilan",
+    "OffsetX": 16,
+    "OffsetY": 0,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 18,
+    "ZoneName": "Dalton",
+    "OffsetX": 8,
+    "OffsetY": 8,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 20,
+    "ZoneName": "Brisworthy",
+    "OffsetX": 8,
+    "OffsetY": 0,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 64,
+    "ZoneName": "Aylesbury",
+    "OffsetX": 8,
+    "OffsetY": 16,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 260,
+    "ZoneName": "Chiltern",
+    "OffsetX": 0,
+    "OffsetY": 8,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 261,
+    "ZoneName": "Sherborne",
+    "OffsetX": 0,
+    "OffsetY": 16,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 262,
+    "ZoneName": "Stoneleigh",
+    "OffsetX": 0,
+    "OffsetY": 0,
+    "Realm": 1,
+    "RegionID": 2,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 120,
+    "ZoneName": "Jordheim",
+    "OffsetX": 92,
+    "OffsetY": 82,
+    "Realm": 2,
+    "RegionID": 101,
+    "MapFixStartX": 18616,
+    "MapFixStartY": 18065,
+    "MapFixWidth": 11400
+  },
+  {
+    "ZoneID": 100,
+    "ZoneName": "Vale of Mularn",
+    "OffsetX": 92,
+    "OffsetY": 82,
+    "Realm": 2,
+    "RegionID": 240
+  },
+  {
+    "ZoneID": 101,
+    "ZoneName": "East Svealand",
+    "OffsetX": 88,
+    "OffsetY": 90,
+    "Realm": 2,
+    "RegionID": 240
+  },
+  {
+    "ZoneID": 102,
+    "ZoneName": "West Svealand",
+    "OffsetX": 80,
+    "OffsetY": 90,
+    "Realm": 2,
+    "RegionID": 240
+  },
+  {
+    "ZoneID": 103,
+    "ZoneName": "Gotar",
+    "OffsetX": 88,
+    "OffsetY": 98,
+    "Realm": 2,
+    "RegionID": 240
+  },
+  {
+    "ZoneID": 104,
+    "ZoneName": "Muspelheim",
+    "OffsetX": 100,
+    "OffsetY": 78,
+    "Realm": 2,
+    "RegionID": 240
+  },
+  {
+    "ZoneID": 105,
+    "ZoneName": "Myrkwood Forest",
+    "OffsetX": 92,
+    "OffsetY": 106,
+    "Realm": 2,
+    "RegionID": 240
+  },
+  {
+    "ZoneID": 106,
+    "ZoneName": "Skona Ravine",
+    "OffsetX": 84,
+    "OffsetY": 110,
+    "Realm": 2,
+    "RegionID": 240
+  },
+  {
+    "ZoneID": 107,
+    "ZoneName": "Vanern Swamp",
+    "OffsetX": 76,
+    "OffsetY": 106,
+    "Realm": 2,
+    "RegionID": 240
+  },
+  {
+    "ZoneID": 108,
+    "ZoneName": "Raumarik",
+    "OffsetX": 72,
+    "OffsetY": 90,
+    "Realm": 2,
+    "RegionID": 240
+  },
+  {
+    "ZoneID": 129,
+    "ZoneName": "Nisse's Lair",
+    "OffsetX": 72,
+    "OffsetY": 90,
+    "Realm": 2,
+    "RegionID": 129,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 128,
+    "ZoneName": "Cursed Tomb",
+    "OffsetX": 72,
+    "OffsetY": 90,
+    "Realm": 2,
+    "RegionID": 128,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 126,
+    "ZoneName": "Vendo Caverns",
+    "OffsetX": 72,
+    "OffsetY": 90,
+    "Realm": 2,
+    "RegionID": 126,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 127,
+    "ZoneName": "Varulvhamn",
+    "OffsetX": 72,
+    "OffsetY": 90,
+    "Realm": 2,
+    "RegionID": 127,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 125,
+    "ZoneName": "Spindelhalla",
+    "OffsetX": 72,
+    "OffsetY": 90,
+    "Realm": 2,
+    "RegionID": 125,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 111,
+    "IsFrontiers": true,
+    "ZoneName": "Uppland",
+    "OffsetX": 88,
+    "OffsetY": 74,
+    "Realm": 0,
+    "RegionID": 240,
+    "ZoneType": "frontiers"
+  },
+  {
+    "ZoneID": 112,
+    "IsFrontiers": true,
+    "ZoneName": "Yggdra Forest",
+    "OffsetX": 80,
+    "OffsetY": 82,
+    "Realm": 0,
+    "RegionID": 240,
+    "ZoneType": "frontiers"
+  },
+  {
+    "ZoneID": 113,
+    "IsFrontiers": true,
+    "ZoneName": "Jamtland Mountains",
+    "OffsetX": 80,
+    "OffsetY": 74,
+    "Realm": 0,
+    "RegionID": 240,
+    "ZoneType": "frontiers"
+  },
+  {
+    "ZoneID": 115,
+    "IsFrontiers": true,
+    "ZoneName": "Odin's Gate",
+    "OffsetX": 72,
+    "OffsetY": 70,
+    "Realm": 0,
+    "RegionID": 240,
+    "ZoneType": "frontiers"
+  },
+  {
+    "ZoneID": 116,
+    "ZoneName": "Malmohus",
+    "OffsetX": 84,
+    "OffsetY": 118,
+    "Realm": 2,
+    "RegionID": 240
+  },
+  {
+    "ZoneID": 114,
+    "ZoneName": "Erikstaad",
+    "OffsetX": 0,
+    "OffsetY": 8,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 117,
+    "ZoneName": "Arothi",
+    "OffsetX": 0,
+    "OffsetY": 0,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 118,
+    "ZoneName": "Carlingford",
+    "OffsetX": 8,
+    "OffsetY": 8,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 119,
+    "ZoneName": "Wyndham",
+    "OffsetX": 0,
+    "OffsetY": 16,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 121,
+    "ZoneName": "Frisia",
+    "OffsetX": 8,
+    "OffsetY": 16,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 122,
+    "ZoneName": "Kaupang",
+    "OffsetX": 8,
+    "OffsetY": 0,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 266,
+    "ZoneName": "Holmestrand",
+    "OffsetX": 16,
+    "OffsetY": 8,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 267,
+    "ZoneName": "Nittedal",
+    "OffsetX": 16,
+    "OffsetY": 16,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 268,
+    "ZoneName": "Stavgaard",
+    "OffsetX": 16,
+    "OffsetY": 0,
+    "Realm": 2,
+    "RegionID": 102,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 209,
+    "ZoneName": "Tir na Nog",
+    "OffsetX": 39,
+    "OffsetY": 59,
+    "Realm": 3,
+    "RegionID": 201,
+    "MapFixStartX": 10100,
+    "MapFixStartY": 15900,
+    "MapFixWidth": 17160
+  },
+  {
+    "ZoneID": 200,
+    "ZoneName": "Lough Derg",
+    "OffsetX": 39,
+    "OffsetY": 59,
+    "Realm": 3,
+    "RegionID": 241
+  },
+  {
+    "ZoneID": 201,
+    "ZoneName": "Silvermine Mts.",
+    "OffsetX": 39,
+    "OffsetY": 67,
+    "Realm": 3,
+    "RegionID": 241
+  },
+  {
+    "ZoneID": 207,
+    "ZoneName": "Connacht",
+    "OffsetX": 35,
+    "OffsetY": 51,
+    "Realm": 3,
+    "RegionID": 241
+  },
+  {
+    "ZoneID": 202,
+    "ZoneName": "Shannon Estuary",
+    "OffsetX": 35,
+    "OffsetY": 75,
+    "Realm": 3,
+    "RegionID": 241
+  },
+  {
+    "ZoneID": 203,
+    "ZoneName": "Cliffs of Moher",
+    "OffsetX": 27,
+    "OffsetY": 51,
+    "Realm": 3,
+    "RegionID": 241
+  },
+  {
+    "ZoneID": 204,
+    "ZoneName": "Lough Gur",
+    "OffsetX": 35,
+    "OffsetY": 83,
+    "Realm": 3,
+    "RegionID": 241
+  },
+  {
+    "ZoneID": 205,
+    "ZoneName": "Bog of Cullen",
+    "OffsetX": 43,
+    "OffsetY": 87,
+    "Realm": 3,
+    "RegionID": 241
+  },
+  {
+    "ZoneID": 206,
+    "ZoneName": "Valley of Bri Leith",
+    "OffsetX": 47,
+    "OffsetY": 59,
+    "Realm": 3,
+    "RegionID": 241
+  },
+  {
+    "ZoneID": 208,
+    "ZoneName": "Cursed Forest",
+    "OffsetX": 55,
+    "OffsetY": 59,
+    "Realm": 3,
+    "RegionID": 241
+  },
+  {
+    "ZoneID": 210,
+    "IsFrontiers": true,
+    "ZoneName": "Mount Collory",
+    "OffsetX": 47,
+    "OffsetY": 51,
+    "Realm": 0,
+    "RegionID": 241,
+    "ZoneType": "frontiers"
+  },
+  {
+    "ZoneID": 211,
+    "IsFrontiers": true,
+    "ZoneName": "Cruachan Gorge",
+    "OffsetX": 39,
+    "OffsetY": 43,
+    "Realm": 0,
+    "RegionID": 241,
+    "ZoneType": "frontiers"
+  },
+  {
+    "ZoneID": 212,
+    "IsFrontiers": true,
+    "ZoneName": "Breifine",
+    "OffsetX": 47,
+    "OffsetY": 43,
+    "Realm": 0,
+    "RegionID": 241,
+    "ZoneType": "frontiers"
+  },
+  {
+    "ZoneID": 214,
+    "IsFrontiers": true,
+    "ZoneName": "Emain Macha",
+    "OffsetX": 51,
+    "OffsetY": 35,
+    "Realm": 0,
+    "RegionID": 241,
+    "ZoneType": "frontiers"
+  },
+  {
+    "ZoneID": 216,
+    "ZoneName": "Sheeroe Hills",
+    "OffsetX": 43,
+    "OffsetY": 79,
+    "Realm": 3,
+    "RegionID": 241
+  },
+  {
+    "ZoneID": 213,
+    "ZoneName": "Meath",
+    "OffsetX": 8,
+    "OffsetY": 0,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 215,
+    "ZoneName": "Dunshire",
+    "OffsetX": 0,
+    "OffsetY": 0,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 217,
+    "ZoneName": "Torrylin",
+    "OffsetX": 8,
+    "OffsetY": 8,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 218,
+    "ZoneName": "Kilcullen",
+    "OffsetX": 16,
+    "OffsetY": 0,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 219,
+    "ZoneName": "Saeranthal",
+    "OffsetX": 0,
+    "OffsetY": 8,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 225,
+    "ZoneName": "Aberillan",
+    "OffsetX": 16,
+    "OffsetY": 8,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 272,
+    "ZoneName": "Tullamore",
+    "OffsetX": 8,
+    "OffsetY": 16,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 273,
+    "ZoneName": "Moycullen",
+    "OffsetX": 0,
+    "OffsetY": 16,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 274,
+    "ZoneName": "Broughshane",
+    "OffsetX": 16,
+    "OffsetY": 16,
+    "Realm": 3,
+    "RegionID": 202,
+    "ZoneType": "housing"
+  },
+  {
+    "ZoneID": 221,
+    "ZoneName": "Muire Tomb",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 3,
+    "RegionID": 221,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 222,
+    "ZoneName": "Spraggon Den",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 3,
+    "RegionID": 222,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 223,
+    "ZoneName": "Koalinth Caverns",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 3,
+    "RegionID": 223,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 224,
+    "ZoneName": "Treibh Caillte",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 3,
+    "RegionID": 224,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 220,
+    "ZoneName": "Coruscating Mine",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 3,
+    "RegionID": 220,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 249,
+    "ZoneName": "Darkness Falls",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 0,
+    "RegionID": 249,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 248,
+    "ZoneName": "Summoner's Hall",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 0,
+    "RegionID": 248,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 246,
+    "ZoneName": "Dodens Gruva",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 0,
+    "RegionID": 246,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 276,
+    "ZoneName": "Marfach Caverns",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 0,
+    "RegionID": 276,
+    "ZoneType": "dungeon"
+  },
+  {
+    "ZoneID": 277,
+    "ZoneName": "Hall of the Corrupt",
+    "OffsetX": 35,
+    "OffsetY": 77,
+    "Realm": 0,
+    "RegionID": 277,
+    "ZoneType": "dungeon"
+  }
+]
