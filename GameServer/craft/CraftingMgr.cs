@@ -543,7 +543,8 @@ namespace DOL.GS
 			}
 
 			int totalAverageSecondsForLevel = TypicalLevelingSecondsByLevel[playerLevel];
-			return (long)Math.Floor((decimal)levelExperience * craftingTimeSeconds / totalAverageSecondsForLevel);
+			long experience = (long)Math.Floor((decimal)levelExperience * craftingTimeSeconds / totalAverageSecondsForLevel);
+			return Math.Max(1, experience);
 		}
 
 		public static int GetXPMobLevelForRecipeCon(int playerLevel, ConColor recipeCon)

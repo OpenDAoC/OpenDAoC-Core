@@ -48,6 +48,18 @@ public sealed class CraftingXpConTests
         Assert.Equal(1_000_000, reward);
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void CalculateCraftingExperience_LevelOneShortCraftAwardsAtLeastOneXp()
+    {
+        long reward = CraftingMgr.CalculateCraftingExperience(
+            playerLevel: 1,
+            craftingTimeSeconds: 5,
+            levelExperience: 50);
+
+        Assert.Equal(1, reward);
+    }
+
     [Theory]
     [InlineData(0, 10, 1_000_000)]
     [InlineData(50, 10, 1_000_000)]
