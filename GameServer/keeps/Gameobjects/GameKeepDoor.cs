@@ -460,8 +460,7 @@ namespace DOL.GS.Keeps
             if (!IsAttackableDoor || m_healthRegenerationTimer.IsAlive || Health >= MaxHealth)
                 return;
 
-            // [BT] Not using REPAIR_INTERVAL.
-            m_healthRegenerationTimer.Start(Properties.SUPPLY_AUTO_REPAIR_INTERVAL * 1000); // Convert seconds to milliseconds);
+            m_healthRegenerationTimer.Start(REPAIR_INTERVAL);
         }
 
         #endregion
@@ -637,23 +636,17 @@ namespace DOL.GS.Keeps
             }
         }
 
+        protected const int REPAIR_INTERVAL = 30 * 60 * 1000;
+
         protected override int HealthRegenerationTimerCallback(ECSGameTimer timer)
         {
             if (Component?.Keep == null || HealthPercent >= 100)
                 return 0;
 
-            // [BT] Custom repair amount.
             if (!Component.Keep.InCombat)
-            {
-                int repairSupplyCost = Properties.SUPPLY_AUTO_REPAIR_COST;
-                int repairPercent = Properties.SUPPLY_AUTO_REPAIR_AMOUNT;
-                int repairAmount = MaxHealth / 100 * repairPercent;
+                Repair(MaxHealth / 100 * 5);
 
-                if (KeepSupplyStorage.RemoveSupplies(Component.Keep, repairSupplyCost))
-                    Repair(repairAmount);
-            }
-
-            return Properties.SUPPLY_AUTO_REPAIR_INTERVAL * 1000; // Convert seconds to milliseconds
+            return REPAIR_INTERVAL;
         }
 
         /// <summary>

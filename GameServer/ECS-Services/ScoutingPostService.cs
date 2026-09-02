@@ -11,9 +11,6 @@ using DOL.Logging;
 
 namespace DOL.GS
 {
-	/// <summary>
-	/// Service managing all scouting posts in the game world
-	/// </summary>
 	public sealed class ScoutingPostService : GameServiceBase
 	{
 		private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
@@ -25,6 +22,9 @@ namespace DOL.GS
 			Instance = new ScoutingPostService();
 		}
 
+		private const double FRIENDLY_POST_RESPAWN_MULTIPLIER = 0.5;
+		private const double HOSTILE_POST_RESPAWN_MULTIPLIER = 2.0;
+
 		private readonly Dictionary<int, GameScoutingPost> _posts = new();
 		private readonly Dictionary<ushort, List<GameScoutingPost>> _postsByRegion = new();
 		private readonly Lock _lock = new();
@@ -33,7 +33,6 @@ namespace DOL.GS
 		{
 		}
 
-		// Loads all posts from database and adds to world
 		public bool Load()
 		{
 			lock (_lock)
@@ -64,7 +63,6 @@ namespace DOL.GS
 			}
 		}
 
-		// Registers post in service (thread-safe)
 		public void RegisterPost(GameScoutingPost post)
 		{
 			lock (_lock)
@@ -78,7 +76,6 @@ namespace DOL.GS
 			}
 		}
 
-		// Unregisters post from service (thread-safe)
 		public void UnregisterPost(GameScoutingPost post)
 		{
 			lock (_lock)
@@ -92,7 +89,6 @@ namespace DOL.GS
 			}
 		}
 
-		// Gets post by ID
 		public GameScoutingPost GetPost(int postID)
 		{
 			lock (_lock)
@@ -102,7 +98,6 @@ namespace DOL.GS
 			}
 		}
 
-		// Gets all posts in a region
 		public List<GameScoutingPost> GetPostsByRegion(ushort region)
 		{
 			lock (_lock)
@@ -114,7 +109,6 @@ namespace DOL.GS
 			}
 		}
 
-		// Gets all posts
 		public List<GameScoutingPost> GetAllPosts()
 		{
 			lock (_lock)
@@ -123,7 +117,40 @@ namespace DOL.GS
 			}
 		}
 
-		// Gets friendly posts for a player's realm in their region
+		public List<GameScoutingPost> GetPostsLinkedToKeep(int keepID)
+		{
+			lock (_lock)
+			{
+				return _posts.Values.Where(p => p.LinkedKeepID == keepID).ToList();
+			}
+		}
+
+		public double GetGuardRespawnMultiplier(AbstractGameKeep keep)
+		{
+			if (keep == null)
+				return 1.0;
+
+			List<GameScoutingPost> posts = GetPostsLinkedToKeep(keep.KeepID);
+
+			if (posts.Count == 0)
+				return 1.0;
+
+			double multiplier = 1.0;
+
+			foreach (GameScoutingPost post in posts)
+			{
+				if (post.Realm == eRealm.None)
+					continue;
+
+				if (post.Realm == keep.Realm)
+					multiplier *= Math.Pow(FRIENDLY_POST_RESPAWN_MULTIPLIER, 1.0 / posts.Count);
+				else
+					multiplier *= Math.Pow(HOSTILE_POST_RESPAWN_MULTIPLIER, 1.0 / posts.Count);
+			}
+
+			return multiplier;
+		}
+
 		public List<GameScoutingPost> GetFriendlyPostsInRegion(GamePlayer player)
 		{
 			return GetPostsByRegion(player.CurrentRegionID)
@@ -131,25 +158,21 @@ namespace DOL.GS
 				.ToList();
 		}
 
-		// Event: Post captured by realm
 		public void OnPostCaptured(GameScoutingPost post, eRealm oldRealm, eRealm newRealm, GamePlayer capturer)
 		{
 			log.Info($"[SCOUTING POST] {post.PostName} (ID: {post.PostID}) captured by {capturer?.Name ?? "Unknown"}: {oldRealm} -> {newRealm}");
 
 			BroadcastToRegion(post, $"{post.PostName} has been captured by {GlobalConstants.RealmToName(newRealm)}!", eChatType.CT_Important);
 
-			// Award frontier participation
 			if (capturer is BTPlayer btPlayer)
 				FrontierParticipationService.PlayerCapturesScoutingPost(btPlayer);
 		}
 
-		// Event: Post decayed to neutral
 		public void OnPostDecayed(GameScoutingPost post, eRealm oldRealm)
 		{
 			log.Info($"[SCOUTING POST] {post.PostName} (ID: {post.PostID}) decayed to neutral from {oldRealm}");
 		}
 
-		// Broadcasts message to all players in post's region
 		private void BroadcastToRegion(GameScoutingPost post, string message, eChatType chatType, eRealm? realmFilter = null)
 		{
 			var region = WorldMgr.GetRegion(post.CurrentRegionID);
@@ -171,16 +194,13 @@ namespace DOL.GS
 		// Service tick - checks for proximity-based refreshes
 		public override void Tick()
 		{
-			// Check all owned posts for friendly players in refresh radius
 			List<GameScoutingPost> allPosts = GetAllPosts();
 
 			foreach (var post in allPosts)
 			{
-				// Skip neutral posts
 				if (post.Realm == eRealm.None)
 					continue;
 
-				// Check for friendly players within refresh radius
 				var friendlyPlayers = post.GetPlayersInRadius((ushort)post.RefreshRadius)
 					.Where(p => p.Realm == post.Realm && p.IsAlive && p.ObjectState == GameObject.eObjectState.Active)
 					.ToList();
@@ -188,8 +208,6 @@ namespace DOL.GS
 				if (friendlyPlayers.Count == 0)
 					continue;
 
-				// Check if the post can be refreshed
-				// Use the first friendly player found to trigger the refresh
 				GamePlayer refresher = friendlyPlayers.FirstOrDefault();
 				if (refresher != null && post.CanRefresh(refresher, out _))
 				{
@@ -201,7 +219,7 @@ namespace DOL.GS
 		#region Intel System
 
 		/// <summary>
-		/// Displays the scouting report to a player (used by /scoutreport command and post interaction)
+		/// Displays the scouting report to a player (used by /scout report command and post interaction)
 		/// </summary>
 		public void DisplayScoutReport(GamePlayer player)
 		{
@@ -217,7 +235,6 @@ namespace DOL.GS
 				? btPlayer.GetScoutingEffectiveGroupSize()
 				: (player.Group?.MemberCount ?? 1);
 
-			// Collect all sightings with their post names into a flat list
 			var allSightings = reports
 				.SelectMany(r => r.Sightings.Select(s => new { Sighting = s, PostName = r.PostName }))
 				.OrderBy(x => x.Sighting.DistanceUnits)
@@ -226,7 +243,6 @@ namespace DOL.GS
 			player.Out.SendMessage("=== Scouting Report ===", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 			player.Out.SendMessage($"Detecting enemy groups of {observerGroupSize} or more players", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-			// Show player's location relative to nearest friendly post
 			var nearestPost = reports
 				.Select(r => new { Report = r, Post = GetFriendlyPostsInRegion(player).FirstOrDefault(p => p.PostName == r.PostName) })
 				.Where(x => x.Post != null)
@@ -295,7 +311,6 @@ namespace DOL.GS
 					allEnemiesSet.Add(enemy);
 			}
 
-			// Group all unique enemies by their actual group
 			var groupedEnemies = new Dictionary<Group, List<GamePlayer>>();
 			var soloEnemies = new List<GamePlayer>();
 
@@ -320,7 +335,6 @@ namespace DOL.GS
 				sightingsByPost[post] = new List<EnemySighting>();
 			}
 
-			// Process grouped enemies - assign each to the closest post
 			foreach (var group in groupedEnemies)
 			{
 				int groupSize = group.Key.MemberCount;
@@ -328,10 +342,8 @@ namespace DOL.GS
 				// Only show groups of equal size or larger than observer's group
 				if (groupSize >= observerGroupSize)
 				{
-					// Use the leader or first member as reference point
 					var reference = group.Key.Leader ?? group.Value.First();
 
-					// Find the closest friendly post to this group
 					var closestPost = friendlyPosts
 						.OrderBy(p => p.GetDistanceTo(reference))
 						.FirstOrDefault();
@@ -363,7 +375,6 @@ namespace DOL.GS
 				}
 			}
 
-			// Build the final reports
 			foreach (var post in friendlyPosts)
 			{
 				var postReport = new ScoutingIntelReport
@@ -452,7 +463,6 @@ namespace DOL.GS
 		{
 			try
 			{
-				// Check proximity to keeps
 				var nearbyKeep = GameServer.KeepManager.GetKeepsOfRegion(enemy.CurrentRegionID)
 					.Where(keep => enemy.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) < 5000)
 					.OrderBy(keep => enemy.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)))

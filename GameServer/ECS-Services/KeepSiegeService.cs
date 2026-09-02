@@ -154,6 +154,9 @@ namespace DOL.GS
         {
             var defenders = new List<GamePlayer>();
 
+            GameSupplyCamp linkedCamp = SupplyCampService.Instance.GetCampLinkedToKeep(keep.KeepID);
+            List<GameScoutingPost> linkedPosts = ScoutingPostService.Instance.GetPostsLinkedToKeep(keep.KeepID);
+
             foreach (GamePlayer player in ClientService.Instance.GetPlayers())
             {
                 if (player.Realm != keep.Realm)
@@ -166,10 +169,28 @@ namespace DOL.GS
                 if (distance <= Properties.KEEP_SIEGE_RADIUS)
                 {
                     defenders.Add(player);
+                    continue;
                 }
+
+                if (IsNearLinkedCampOrPost(player, linkedCamp, linkedPosts))
+                    defenders.Add(player);
             }
 
             return defenders;
+        }
+
+        private static bool IsNearLinkedCampOrPost(GamePlayer player, GameSupplyCamp camp, List<GameScoutingPost> posts)
+        {
+            if (camp != null && player.CurrentRegionID == camp.CurrentRegionID && player.GetDistanceTo(camp) <= Properties.CAMP_SIEGE_RADIUS)
+                return true;
+
+            foreach (GameScoutingPost post in posts)
+            {
+                if (player.CurrentRegionID == post.CurrentRegionID && player.GetDistanceTo(post) <= Properties.CAMP_SIEGE_RADIUS)
+                    return true;
+            }
+
+            return false;
         }
 
         private void ProcessInactivityDecay(KeepSiegePool pool)
@@ -218,8 +239,18 @@ namespace DOL.GS
                 Properties.KEEP_SIEGE_RADIUS
             );
 
+            // Fights near a linked camp or scouting post feed that keep's existing pool, but never start one
+            bool fromLinkedCampOrPost = false;
+
             if (nearbyKeep == null)
-                return;
+            {
+                nearbyKeep = GetKeepFromNearbyCampOrPost(victim);
+
+                if (nearbyKeep == null)
+                    return;
+
+                fromLinkedCampOrPost = true;
+            }
 
             // Get or create siege pool for this keep
             KeepSiegePool pool;
@@ -227,6 +258,9 @@ namespace DOL.GS
             {
                 if (!_keepPools.TryGetValue(nearbyKeep.KeepID, out pool))
                 {
+                    if (fromLinkedCampOrPost)
+                        return;
+
                     pool = new KeepSiegePool(nearbyKeep.KeepID, nearbyKeep.Realm);
                     _keepPools[nearbyKeep.KeepID] = pool;
                     log.Info($"[KEEP SIEGE] Started siege pool for {nearbyKeep.Name} (ID: {nearbyKeep.KeepID})");
@@ -269,6 +303,68 @@ namespace DOL.GS
                     eChatLoc.CL_SystemWindow);
 
                 log.Debug($"[KEEP SIEGE] {killer.Name} kill added {poolContribution} RP to {nearbyKeep.Name} pool (now {pool.CurrentPool}/{poolCap})");
+            }
+        }
+
+        private static AbstractGameKeep GetKeepFromNearbyCampOrPost(GamePlayer victim)
+        {
+            foreach (GameSupplyCamp camp in SupplyCampService.Instance.GetCampsByRegion(victim.CurrentRegionID))
+            {
+                if (camp.LinkedKeepID == 0)
+                    continue;
+
+                if (victim.GetDistanceTo(camp) > Properties.CAMP_SIEGE_RADIUS)
+                    continue;
+
+                if (HasActivePool(camp.LinkedKeepID))
+                    return GameServer.KeepManager.GetKeepByID(camp.LinkedKeepID);
+            }
+
+            foreach (GameScoutingPost post in ScoutingPostService.Instance.GetPostsByRegion(victim.CurrentRegionID))
+            {
+                if (post.LinkedKeepID == 0)
+                    continue;
+
+                if (victim.GetDistanceTo(post) > Properties.CAMP_SIEGE_RADIUS)
+                    continue;
+
+                if (HasActivePool(post.LinkedKeepID))
+                    return GameServer.KeepManager.GetKeepByID(post.LinkedKeepID);
+            }
+
+            return null;
+        }
+
+        private static bool HasActivePool(int keepID)
+        {
+            lock (_poolLock)
+            {
+                return _keepPools.TryGetValue(keepID, out KeepSiegePool pool) && pool.IsActive;
+            }
+        }
+
+        public static void OnLinkedCampCaptured(int linkedKeepID, GamePlayer capturer, List<GamePlayer> participants)
+        {
+            if (linkedKeepID == 0)
+                return;
+
+            lock (_poolLock)
+            {
+                if (!_keepPools.TryGetValue(linkedKeepID, out KeepSiegePool pool) || !pool.IsActive)
+                    return;
+
+                foreach (GamePlayer participant in participants)
+                {
+                    if (participant.Realm != pool.DefendingRealm)
+                    {
+                        if (!pool.AttackersByRealm.ContainsKey(participant.Realm))
+                            pool.AttackersByRealm[participant.Realm] = new HashSet<string>();
+
+                        pool.AttackersByRealm[participant.Realm].Add(participant.ObjectId);
+                    }
+                    else
+                        pool.DefenderParticipants.Add(participant.ObjectId);
+                }
             }
         }
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 
@@ -5,6 +6,25 @@ namespace DOL.GS.Scripts
 {
     public class RelicKeepTeleporter : GameNPC
     {
+        private static readonly Dictionary<int, GameLocation> KeepLocations = new()
+        {
+            [50] = new GameLocation("Caer Benowyc", 239, 652772, 345115, 4696, 31),
+            [52] = new GameLocation("Caer Erasleigh", 239, 630234, 370246, 4768, 2430),
+            [53] = new GameLocation("Caer Boldiam", 239, 622384, 408551, 4208, 2301),
+            [54] = new GameLocation("Caer Sursbrooke", 239, 581836, 365566, 4728, 3846),
+            [51] = new GameLocation("Caer Berkstead", 239, 585113, 389951, 4744, 124),
+            [75] = new GameLocation("Bledmeer Faste", 240, 648140, 582796, 7008, 3105),
+            [76] = new GameLocation("Nottmoor Faste", 240, 677607, 627153, 4712, 4015),
+            [78] = new GameLocation("Blendrake Faste", 240, 702063, 628568, 3808, 2940),
+            [77] = new GameLocation("Hlidskialf Faste", 240, 679612, 654727, 4408, 3702),
+            [79] = new GameLocation("Glenlock Faste", 240, 707549, 657959, 4304, 1198),
+            [100] = new GameLocation("Dun Crauchon", 241, 426775, 319183, 4328, 2042),
+            [101] = new GameLocation("Dun Crimthainn", 241, 436678, 367420, 3184, 64),
+            [109] = new GameLocation("Dun Bolg", 241, 403256, 367772, 3872, 542),
+            [104] = new GameLocation("Dun da Behnn", 241, 432884, 403024, 4296, 856),
+            [110] = new GameLocation("Dun na nGed", 241, 396934, 398866, 3472, 3319)
+        };
+
         public override bool Interact(GamePlayer player)
         {
             if (player == null)
@@ -24,34 +44,15 @@ namespace DOL.GS.Scripts
 
             TurnTo(player, 600);
 
-            string locationName;
-            bool portalActive;
+            AbstractGameKeep keep = ExposedKeepService.Instance.GetPortableHomeKeep(player.Realm);
 
-            switch (player.Realm)
+            if (keep == null || !KeepLocations.ContainsKey(keep.KeepID))
             {
-                case eRealm.Albion:
-                    portalActive = FrontierPortalService.AlbPrimaryActive || FrontierPortalService.AlbSecondaryActive;
-                    locationName = FrontierPortalService.AlbPrimaryActive ? "Hadrian's Wall" : "Pennine Mountains";
-                    break;
-                case eRealm.Midgard:
-                    portalActive = FrontierPortalService.MidPrimaryActive || FrontierPortalService.MidSecondaryActive;
-                    locationName = FrontierPortalService.MidPrimaryActive ? "Odin's Gate" : "Jamtland Mountains";
-                    break;
-                case eRealm.Hibernia:
-                    portalActive = FrontierPortalService.HibPrimaryActive || FrontierPortalService.HibSecondaryActive;
-                    locationName = FrontierPortalService.HibPrimaryActive ? "Emain Macha" : "Breifine";
-                    break;
-                default:
-                    return false;
-            }
-
-            if (!portalActive)
-            {
-                SayTo(player, "Our frontier portals are currently unavailable. The enemy presence is too strong.");
+                SayTo(player, "Our frontier keeps are all under attack or lost. I cannot send you to the front right now.");
                 return true;
             }
 
-            SayTo(player, $"Our forces are currently reinforcing {locationName}. Whisper [reinforce] to me and I will send you to join them.");
+            SayTo(player, $"Our forces are currently reinforcing {keep.Name}. Whisper [reinforce] to me and I will send you to join them.");
 
             if (player.Group != null && player.Group.Leader == player)
                 SayTo(player, "You lead a group. Whisper [group reinforce] to me and I will send those of your companions who stand here with you.");
@@ -112,7 +113,7 @@ namespace DOL.GS.Scripts
             GameLocation destination = GetDestination(player);
             if (destination == null)
             {
-                SayTo(player, "Our frontier portals are currently unavailable.");
+                SayTo(player, "Our frontier keeps are all under attack or lost. I cannot send you to the front right now.");
                 return true;
             }
 
@@ -122,16 +123,10 @@ namespace DOL.GS.Scripts
 
         private static GameLocation GetDestination(GamePlayer player)
         {
-            return player.Realm switch
-            {
-                eRealm.Albion when FrontierPortalService.AlbPrimaryActive => FrontierPortalService.AlbPrimaryLocation,
-                eRealm.Albion when FrontierPortalService.AlbSecondaryActive => FrontierPortalService.AlbSecondaryLocation,
-                eRealm.Midgard when FrontierPortalService.MidPrimaryActive => FrontierPortalService.MidPrimaryLocation,
-                eRealm.Midgard when FrontierPortalService.MidSecondaryActive => FrontierPortalService.MidSecondaryLocation,
-                eRealm.Hibernia when FrontierPortalService.HibPrimaryActive => FrontierPortalService.HibPrimaryLocation,
-                eRealm.Hibernia when FrontierPortalService.HibSecondaryActive => FrontierPortalService.HibSecondaryLocation,
-                _ => null
-            };
+            AbstractGameKeep keep = ExposedKeepService.Instance.GetPortableHomeKeep(player.Realm);
+            return keep != null && KeepLocations.TryGetValue(keep.KeepID, out GameLocation destination)
+                ? destination
+                : null;
         }
     }
 }

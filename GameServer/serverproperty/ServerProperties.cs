@@ -1695,12 +1695,6 @@ namespace DOL.GS.ServerProperties
 		public static bool USE_LIVE_KEEP_BONUSES;
 
 		/// <summary>
-		/// Use Supply Chain
-		/// </summary>
-		[ServerProperty("keeps", "use_supply_chain", "Set to true if you want to use the live supply chain for keep teleporting, set to false to allow teleporting to any keep that your realm controls (and towers)", false)]
-		public static bool USE_SUPPLY_CHAIN;
-
-		/// <summary>
 		/// Load Hookpoints
 		/// </summary>
 		[ServerProperty("keeps", "load_hookpoints", "Load keep hookpoints", true)]
@@ -2139,48 +2133,6 @@ namespace DOL.GS.ServerProperties
 
 		#region SUPPLY SYSTEM
 		/// <summary>
-		/// Supply camp capture time at Tier 0 (seconds)
-		/// </summary>
-		[ServerProperty("supply", "camp_capture_time_tier0", "Base capture time for supply camps (seconds)", 10)]
-		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER0;
-
-		/// <summary>
-		/// Supply camp capture time at Tier 1 (seconds)
-		/// </summary>
-		[ServerProperty("supply", "camp_capture_time_tier1", "Tier 1 capture time (seconds)", 15)]
-		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER1;
-
-		/// <summary>
-		/// Supply camp capture time at Tier 2 (seconds)
-		/// </summary>
-		[ServerProperty("supply", "camp_capture_time_tier2", "Tier 2 capture time (seconds)", 20)]
-		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER2;
-
-		/// <summary>
-		/// Supply camp capture time at Tier 3 (seconds)
-		/// </summary>
-		[ServerProperty("supply", "camp_capture_time_tier3", "Tier 3 capture time (seconds)", 30)]
-		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER3;
-
-		/// <summary>
-		/// Supply camp generation interval (minutes)
-		/// </summary>
-		[ServerProperty("supply", "camp_generation_interval", "How often camps generate supplies (minutes)", 5)]
-		public static int SUPPLY_CAMP_GENERATION_INTERVAL;
-
-		/// <summary>
-		/// Supplies generated per tick
-		/// </summary>
-		[ServerProperty("supply", "camp_supplies_per_tick", "Supplies generated per tick interval", 10)]
-		public static int SUPPLY_CAMP_SUPPLIES_PER_TICK;
-
-		/// <summary>
-		/// Supply camp default capacity
-		/// </summary>
-		[ServerProperty("supply", "camp_capacity", "Default camp supply capacity", 150)]
-		public static int SUPPLY_CAMP_CAPACITY;
-
-		/// <summary>
 		/// Scouting post capture time (seconds)
 		/// </summary>
 		[ServerProperty("supply", "scouting_post_capture_time", "Scouting post capture time (seconds)", 30)]
@@ -2199,12 +2151,6 @@ namespace DOL.GS.ServerProperties
 		public static int SUPPLY_CAMP_CAPTURE_PARTICIPATION;
 
 		/// <summary>
-		/// Cooldown in seconds before a supply camp can be captured again after being captured
-		/// </summary>
-		[ServerProperty("supply", "supply_camp_capture_cooldown", "Cooldown in seconds before camp can be recaptured", 300)]
-		public static int SUPPLY_CAMP_CAPTURE_COOLDOWN;
-
-		/// <summary>
 		/// Frontier participation points for capturing a scouting post
 		/// </summary>
 		[ServerProperty("supply", "scouting_post_capture_participation", "Frontier participation points for capturing a scouting post", 5)]
@@ -2215,66 +2161,6 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("supply", "scouting_post_decay_time", "Scouting post decay time - time until neutral without refresh (minutes)", 15)]
 		public static int SCOUTING_POST_DECAY_TIME;
-
-		/// <summary>
-		/// Player base supply capacity
-		/// </summary>
-		[ServerProperty("supply", "player_capacity_base", "Base player supply capacity", 10)]
-		public static int SUPPLY_PLAYER_CAPACITY_BASE;
-
-		/// <summary>
-		/// Siege mini ram supply cost (level 0)
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_ram_mini", "Mini ram supply cost", 10)]
-		public static int SUPPLY_SIEGE_COST_RAM_MINI;
-
-		/// <summary>
-		/// Siege light ram supply cost (level 1)
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_ram_light", "Light ram supply cost", 25)]
-		public static int SUPPLY_SIEGE_COST_RAM_LIGHT;
-
-		/// <summary>
-		/// Siege medium ram supply cost (level 2)
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_ram_medium", "Medium ram supply cost", 50)]
-		public static int SUPPLY_SIEGE_COST_RAM_MEDIUM;
-
-		/// <summary>
-		/// Siege heavy ram supply cost (level 3)
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_ram_heavy", "Heavy ram supply cost", 75)]
-		public static int SUPPLY_SIEGE_COST_RAM_HEAVY;
-
-		/// <summary>
-		/// Siege ballista supply cost
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_ballista", "Ballista supply cost", 25)]
-		public static int SUPPLY_SIEGE_COST_BALLISTA;
-
-		/// <summary>
-		/// Siege catapult supply cost
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_catapult", "Catapult supply cost", 30)]
-		public static int SUPPLY_SIEGE_COST_CATAPULT;
-
-		/// <summary>
-		/// Siege trebuchet supply cost
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_trebuchet", "Trebuchet supply cost", 50)]
-		public static int SUPPLY_SIEGE_COST_TREBUCHET;
-
-		/// <summary>
-		/// Siege oil cauldron supply cost
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_oil", "Oil cauldron supply cost", 100)]
-		public static int SUPPLY_SIEGE_COST_OIL;
-
-		/// <summary>
-		/// BP cost multiplier for siege blueprints (BP cost = supply cost * multiplier)
-		/// </summary>
-		[ServerProperty("supply", "siege_blueprint_bp_multiplier", "BP cost multiplier for blueprints", 10)]
-		public static int SUPPLY_SIEGE_BLUEPRINT_BP_MULTIPLIER;
 
 		/// <summary>
 		/// Ballista base damage
@@ -2366,113 +2252,74 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("siege", "siege_health_cauldron", "Oil cauldron max health", 10000)]
 		public static int SIEGE_HEALTH_CAULDRON;
 
+		#endregion
+
+		#region CAMP
 		/// <summary>
-		/// Camp upgrade Tier 1 cost
+		/// Siege merchant health per enemy player near the camp
 		/// </summary>
-		[ServerProperty("supply", "camp_upgrade_tier1_cost", "Tier 1 upgrade cost", 100)]
-		public static int SUPPLY_CAMP_UPGRADE_TIER1_COST;
+		[ServerProperty("camp", "camp_merchant_health", "Siege merchant health granted per enemy player near the camp. The merchant's max health is this value multiplied by the number of enemy players within 2500 units", 10000)]
+		public static int CAMP_MERCHANT_HEALTH;
 
 		/// <summary>
-		/// Camp upgrade Tier 2 cost
+		/// Seconds after a capture during which the camp's siege merchant cannot be attacked
 		/// </summary>
-		[ServerProperty("supply", "camp_upgrade_tier2_cost", "Tier 2 upgrade cost", 150)]
-		public static int SUPPLY_CAMP_UPGRADE_TIER2_COST;
+		[ServerProperty("camp", "camp_capture_immunity", "Seconds after a capture during which the camp's siege merchant cannot be attacked", 900)]
+		public static int CAMP_CAPTURE_IMMUNITY;
 
 		/// <summary>
-		/// Camp upgrade Tier 3 cost
+		/// Seconds before a slain camp guard respawns
 		/// </summary>
-		[ServerProperty("supply", "camp_upgrade_tier3_cost", "Tier 3 upgrade cost", 200)]
-		public static int SUPPLY_CAMP_UPGRADE_TIER3_COST;
+		[ServerProperty("camp", "camp_guard_respawn_time", "Seconds before a slain camp guard respawns", 300)]
+		public static int CAMP_GUARD_RESPAWN_TIME;
 
 		/// <summary>
-		/// Keep base supply capacity
+		/// Radius around a supply camp or scouting post used for siege pool kill credit, defender tick rewards, and capture participation credit
 		/// </summary>
-		[ServerProperty("supply", "keep_capacity_base", "Keep base supply capacity", 300)]
-		public static int SUPPLY_KEEP_CAPACITY_BASE;
+		[ServerProperty("camp", "camp_siege_radius", "Radius around a supply camp or scouting post used for siege pool kill credit, defender tick rewards, and capture participation credit", 2500)]
+		public static int CAMP_SIEGE_RADIUS;
 
 		/// <summary>
-		/// Keep supply capacity per level
+		/// Mini ram blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("supply", "keep_capacity_per_level", "Supply capacity per keep level", 50)]
-		public static int SUPPLY_KEEP_CAPACITY_PER_LEVEL;
+		[ServerProperty("camp", "camp_siege_price_ram_mini", "Mini ram blueprint price at the camp siege merchant, in copper", 250000)]
+		public static int CAMP_SIEGE_PRICE_RAM_MINI;
 
 		/// <summary>
-		/// HP per supply for repairs
+		/// Light ram blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("supply", "repair_hp_per_supply", "HP repaired per supply", 100)]
-		public static int SUPPLY_REPAIR_HP_PER_SUPPLY;
+		[ServerProperty("camp", "camp_siege_price_ram_light", "Light ram blueprint price at the camp siege merchant, in copper", 500000)]
+		public static int CAMP_SIEGE_PRICE_RAM_LIGHT;
 
 		/// <summary>
-		/// Keep upgrade supply cost per level
+		/// Medium ram blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("supply", "keep_upgrade_cost_per_level", "Keep upgrade supply cost multiplier", 100)]
-		public static int SUPPLY_KEEP_UPGRADE_COST_PER_LEVEL;
+		[ServerProperty("camp", "camp_siege_price_ram_medium", "Medium ram blueprint price at the camp siege merchant, in copper", 1000000)]
+		public static int CAMP_SIEGE_PRICE_RAM_MEDIUM;
 
 		/// <summary>
-		/// Keep guard respawn supply cost
+		/// Heavy ram blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("supply", "guard_respawn_cost", "Supply cost to respawn a keep guard", 10)]
-		public static int SUPPLY_GUARD_RESPAWN_COST;
+		[ServerProperty("camp", "camp_siege_price_ram_heavy", "Heavy ram blueprint price at the camp siege merchant, in copper", 2000000)]
+		public static int CAMP_SIEGE_PRICE_RAM_HEAVY;
 
 		/// <summary>
-		/// Keep guard respawn check interval when waiting for supplies (in seconds)
+		/// Ballista blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("supply", "guard_respawn_check_interval", "Interval in seconds to check for supplies when guard respawn is pending", 60)]
-		public static int SUPPLY_GUARD_RESPAWN_CHECK_INTERVAL;
+		[ServerProperty("camp", "camp_siege_price_ballista", "Ballista blueprint price at the camp siege merchant, in copper", 500000)]
+		public static int CAMP_SIEGE_PRICE_BALLISTA;
 
 		/// <summary>
-		/// Manual repair: Keep door supply cost
+		/// Catapult blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("supply", "repair_cost_door", "Supply cost to manually repair keep doors", 10)]
-		public static int SUPPLY_REPAIR_COST_DOOR;
+		[ServerProperty("camp", "camp_siege_price_catapult", "Catapult blueprint price at the camp siege merchant, in copper", 1000000)]
+		public static int CAMP_SIEGE_PRICE_CATAPULT;
 
 		/// <summary>
-		/// Manual repair: Keep component/wall supply cost
+		/// Trebuchet blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("supply", "repair_cost_component", "Supply cost to manually repair keep components/walls", 10)]
-		public static int SUPPLY_REPAIR_COST_COMPONENT;
-
-		/// <summary>
-		/// Manual repair: Siege weapon supply cost
-		/// </summary>
-		[ServerProperty("supply", "repair_cost_siege", "Supply cost to manually repair siege weapons", 5)]
-		public static int SUPPLY_REPAIR_COST_SIEGE;
-
-		/// <summary>
-		/// Manual repair: Keep door repair amount (percentage)
-		/// </summary>
-		[ServerProperty("supply", "repair_amount_door", "Percentage of max HP repaired for keep doors (5 = 5%)", 5)]
-		public static int SUPPLY_REPAIR_AMOUNT_DOOR;
-
-		/// <summary>
-		/// Manual repair: Keep component/wall repair amount (percentage)
-		/// </summary>
-		[ServerProperty("supply", "repair_amount_component", "Percentage of max HP repaired for keep components/walls (5 = 5%)", 5)]
-		public static int SUPPLY_REPAIR_AMOUNT_COMPONENT;
-
-		/// <summary>
-		/// Manual repair: Siege weapon repair amount (percentage)
-		/// </summary>
-		[ServerProperty("supply", "repair_amount_siege", "Percentage of max HP repaired for siege weapons (15 = 15%)", 15)]
-		public static int SUPPLY_REPAIR_AMOUNT_SIEGE;
-
-		/// <summary>
-		/// Auto-repair: Keep door auto-repair interval (seconds)
-		/// </summary>
-		[ServerProperty("supply", "auto_repair_interval", "Auto-repair interval for keep doors (seconds)", 300)]
-		public static int SUPPLY_AUTO_REPAIR_INTERVAL;
-
-		/// <summary>
-		/// Auto-repair: Keep door supply cost per tick
-		/// </summary>
-		[ServerProperty("supply", "auto_repair_cost", "Supply cost per auto-repair tick for keep doors", 10)]
-		public static int SUPPLY_AUTO_REPAIR_COST;
-
-		/// <summary>
-		/// Auto-repair: Keep door repair amount (percentage)
-		/// </summary>
-		[ServerProperty("supply", "auto_repair_amount", "Percentage of max HP repaired per auto-repair tick (5 = 5%)", 5)]
-		public static int SUPPLY_AUTO_REPAIR_AMOUNT;
+		[ServerProperty("camp", "camp_siege_price_trebuchet", "Trebuchet blueprint price at the camp siege merchant, in copper", 2000000)]
+		public static int CAMP_SIEGE_PRICE_TREBUCHET;
 
 		#endregion
 

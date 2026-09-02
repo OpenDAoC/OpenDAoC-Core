@@ -4,8 +4,7 @@ using DOL.Database.Attributes;
 namespace DOL.Database
 {
 	/// <summary>
-	/// Database table for supply camps - capturable objectives that generate supply currency
-	/// Part of the Supply System (Phase 1)
+	/// Database table for supply camps - capturable frontier objectives
 	/// </summary>
 	[DataTable(TableName = "SupplyCamp")]
 	public class DbSupplyCamp : DataObject
@@ -19,25 +18,14 @@ namespace DOL.Database
 		private ushort m_heading;
 		private byte m_realm;
 		private byte m_originalRealm;
-		private string m_guardSlots;
-		private string m_barricadeSlots;
-		private int m_totalGuardsUnlocked;
-		private int m_totalBarricadesUnlocked;
-		private int m_supplyCapacity;
-		private int m_supplyGenerationRate;
-		private int m_currentSupplies;
 		private int m_captureRadius;
 		private DateTime m_lastCaptureTime;
 		private ushort m_model;
+		private int m_linkedKeepID;
 
 		public DbSupplyCamp()
 		{
 			m_name = string.Empty;
-			m_guardSlots = "0,0,0";
-			m_barricadeSlots = "0,0,0";
-			m_supplyCapacity = 500;
-			m_supplyGenerationRate = 10;
-			m_currentSupplies = 0;
 			m_captureRadius = 500;
 			m_model = 665;
 		}
@@ -133,77 +121,7 @@ namespace DOL.Database
 		}
 
 		/// <summary>
-		/// Guard slots status (0=empty,1=unlocked) as comma-separated: "0,1,0"
-		/// </summary>
-		[DataElement(AllowDbNull = false, Varchar = 20)]
-		public string GuardSlots
-		{
-			get { return m_guardSlots; }
-			set { Dirty = true; m_guardSlots = value; }
-		}
-
-		/// <summary>
-		/// Barricade slots status (0=empty,1+=upgrade level) as comma-separated: "0,2,1"
-		/// </summary>
-		[DataElement(AllowDbNull = false, Varchar = 20)]
-		public string BarricadeSlots
-		{
-			get { return m_barricadeSlots; }
-			set { Dirty = true; m_barricadeSlots = value; }
-		}
-
-		/// <summary>
-		/// Total number of guards ever unlocked (for cost/capture time calculation)
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public int TotalGuardsUnlocked
-		{
-			get { return m_totalGuardsUnlocked; }
-			set { Dirty = true; m_totalGuardsUnlocked = value; }
-		}
-
-		/// <summary>
-		/// Total number of barricades ever unlocked (for cost calculation)
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public int TotalBarricadesUnlocked
-		{
-			get { return m_totalBarricadesUnlocked; }
-			set { Dirty = true; m_totalBarricadesUnlocked = value; }
-		}
-
-		/// <summary>
-		/// Maximum supplies the camp can store
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public int SupplyCapacity
-		{
-			get { return m_supplyCapacity; }
-			set { Dirty = true; m_supplyCapacity = value; }
-		}
-
-		/// <summary>
-		/// Supplies generated per tick, before keep bonuses. Falls back to the server property when zero.
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public int SupplyGenerationRate
-		{
-			get { return m_supplyGenerationRate; }
-			set { Dirty = true; m_supplyGenerationRate = value; }
-		}
-
-		/// <summary>
-		/// Current supplies available at the camp
-		/// </summary>
-		[DataElement(AllowDbNull = false)]
-		public int CurrentSupplies
-		{
-			get { return m_currentSupplies; }
-			set { Dirty = true; m_currentSupplies = value; }
-		}
-
-		/// <summary>
-		/// Radius in which players can capture the camp
+		/// Radius used for camp proximity messaging and GM tooling
 		/// </summary>
 		[DataElement(AllowDbNull = false)]
 		public int CaptureRadius
@@ -230,6 +148,16 @@ namespace DOL.Database
 		{
 			get { return m_model; }
 			set { Dirty = true; m_model = value; }
+		}
+
+		/// <summary>
+		/// KeepID this camp is linked to, or 0 when unlinked
+		/// </summary>
+		[DataElement(AllowDbNull = true, Index = true)]
+		public int LinkedKeepID
+		{
+			get { return m_linkedKeepID; }
+			set { Dirty = true; m_linkedKeepID = value; }
 		}
 	}
 }

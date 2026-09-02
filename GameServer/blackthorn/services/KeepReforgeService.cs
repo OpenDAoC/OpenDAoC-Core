@@ -117,6 +117,7 @@ namespace DOL.GS
         private const string KeepReforgeBreadcrumb = "Keep Reforged";
         private const string KeepReforgeCreatorPrefix = "Reforged at ";
         private const string KeepReforgeDescriptionPrefix = "Reforged in ";
+        private const string NotExposedError = "This keep is not Exposed. You can only retrieve items here.";
 
         public static bool IsEnabled => Properties.ENABLE_KEEP_REFORGE;
 
@@ -580,7 +581,6 @@ namespace DOL.GS
             int turnedIn = TakeCarriedResources(player, GetCampResourceStorage(camp), out int albion, out int midgard, out int hibernia);
             if (turnedIn > 0)
             {
-                camp.GenerateSupplies(turnedIn);
                 AwardResourceContribution(player, turnedIn);
                 AwardResourceTaskCompletions(player, turnedIn, StorageTypeCamp, camp.CampID);
                 AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesTurnedIn, new
@@ -706,7 +706,7 @@ namespace DOL.GS
 
             DbFrontierResourceStorage storage = GetCampResourceStorage(camp);
             return "Frontier Resource Task: gather 5 frontier resources from nodes, then return here. "
-                + "A full delivery earns task rewards and adds raw resources plus supplies to this camp.\n"
+                + "A full delivery earns task rewards and adds raw resources to this camp.\n"
                 + $"Stored raw resources: {storage.AlbionResources} Highland Lumber, {storage.MidgardResources} Runic Ore, {storage.HiberniaResources} Verdant Fiber.";
         }
 
@@ -892,6 +892,12 @@ namespace DOL.GS
                 return null;
             }
 
+            if (!ExposedKeepService.Instance.IsExposed(keep, player.Realm))
+            {
+                error = NotExposedError;
+                return null;
+            }
+
             DbInventoryItem item = FindBackpackItem(player, itemObjectId);
             if (item == null)
             {
@@ -1031,7 +1037,7 @@ namespace DOL.GS
             }
 
             DbKeepReforgeOrder order = GetOrder(orderId);
-            if (!CanUseOrderAtCurrentKeep(player, order, out error))
+            if (!CanUseOrderAtCurrentKeep(player, order, true, out error))
                 return false;
 
             if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials
@@ -1178,7 +1184,7 @@ namespace DOL.GS
             }
 
             DbKeepReforgeOrder order = GetOrder(orderId);
-            if (!CanUseOrderAtCurrentKeep(player, order, out error))
+            if (!CanUseOrderAtCurrentKeep(player, order, true, out error))
                 return false;
 
             if (order.Status != (int)KeepReforgeOrderStatus.ReadyForCrafter)
@@ -1246,7 +1252,7 @@ namespace DOL.GS
                 return false;
             }
 
-            if (!CanUseOrderAtCurrentKeep(player, order, out error))
+            if (!CanUseOrderAtCurrentKeep(player, order, false, out error))
                 return false;
 
             DbInventoryItem item = GetStoredItem(order);
@@ -2941,7 +2947,7 @@ namespace DOL.GS
             return 0;
         }
 
-        private static bool CanUseOrderAtCurrentKeep(BTPlayer player, DbKeepReforgeOrder order, out string error)
+        private static bool CanUseOrderAtCurrentKeep(BTPlayer player, DbKeepReforgeOrder order, bool requireExposed, out string error)
         {
             error = null;
             if (order == null)
@@ -2954,6 +2960,12 @@ namespace DOL.GS
             if (keep == null || keep.KeepID != order.KeepId)
             {
                 error = $"You must be at {order.KeepName} to work on this reforge";
+                return false;
+            }
+
+            if (requireExposed && !ExposedKeepService.Instance.IsExposed(keep, player.Realm))
+            {
+                error = NotExposedError;
                 return false;
             }
 

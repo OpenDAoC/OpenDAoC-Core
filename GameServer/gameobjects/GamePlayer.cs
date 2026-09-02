@@ -5167,6 +5167,13 @@ namespace DOL.GS
                     relicXpPercent = relicBonus * 0.01;
                 }
 
+                int xpPointsBonus = GetModified(eProperty.XpPoints);
+                if (xpPointsBonus > 0)
+                {
+                    expTotal += expTotal * xpPointsBonus / 100;
+                    appliedXpChargeBonus += appliedXpChargeBonus * xpPointsBonus / 100;
+                }
+
                 if (!CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0)
                 {
                     long expBeforeRestedBonus = expTotal;
@@ -7525,7 +7532,14 @@ namespace DOL.GS
         public virtual void AddMoney(EMoneySource source, object sourceData, long money, string messageFormat, eChatType ct, eChatLoc cl)
         {
             if (money > 0 && ShouldApplyRelicGoldBonus(source))
+            {
                 money = (long)(money * RelicMgr.GetRealmRewardMultiplier(Realm));
+
+                int goldBonus = GetModified(eProperty.MythicalCoin);
+
+                if (goldBonus > 0)
+                    money += money * goldBonus / 100;
+            }
 
             // Gold event tracking is temporarily disabled. Do not retain transaction
             // history (or the arbitrary object graph referenced by sourceData).
@@ -13490,6 +13504,10 @@ namespace DOL.GS
                     // Predator system: Add stealth detection bonus if observer/target are in a hunting pair
                     // This prevents stealthers from avoiding combat indefinitely
                     range += PredatorService.GetStealthDetectionBonus(this, enemyPlayer);
+
+                    // Stealth Lore only helps players who cannot stealth themselves.
+                    if (!HasSpecialization(Specs.Stealth) && effectListComponent.ContainsEffectForEffectType(eEffect.StealthLore))
+                        range = Math.Max(range, StealthLoreECSEffect.GetDetectionRange(this));
 
                     // Hard cap.
                     if (range > 1900)

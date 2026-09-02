@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace DOL.GS
 {
 	public class StealthPreventionECSEffect : ECSGameAbilityEffect
@@ -11,6 +13,16 @@ namespace DOL.GS
 		public override ushort Icon => 3209;
 		public override string Name => "Revealed";
 		public override bool HasPositiveEffect => false;
+
+		public override List<string> DelveInfo()
+		{
+			return new List<string>
+			{
+				"Your position has been revealed and you cannot hide while this effect lasts.",
+				" ",
+				"Applied to stealthers who capture a scouting post."
+			};
+		}
 
 		public override void OnStartEffect()
 		{

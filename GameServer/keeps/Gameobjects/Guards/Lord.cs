@@ -359,6 +359,12 @@ namespace DOL.GS.Keeps
             string message = "";
             bool hasOptions = false;
 
+            if (ExposedKeepService.Instance.IsExposed(Component.Keep, player.Realm))
+            {
+                message += "This keep is Exposed.\n";
+                hasOptions = true;
+            }
+
             if (GameServer.ServerRules.IsAllowedToClaim(player, CurrentRegion))
             {
                 message += "Would you like to [Claim Keep] now? Or maybe [Release Keep]?";

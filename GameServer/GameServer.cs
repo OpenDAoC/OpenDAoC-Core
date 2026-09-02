@@ -485,6 +485,11 @@ namespace DOL.GS
 				if (!InitComponent(ScoutingPostService.Instance.Load(), "Scouting Post Service"))
 					return false;
 
+                //---------------------------------------------------------------
+                //Compute the initial exposed keeps
+                if (!InitComponent(() => ExposedKeepService.Instance.Recompute(), "Exposed Keep Service"))
+                    return false;
+
                 if (!InitComponent(PvPKillLogService.Init(), "PvP Kill Log Service"))
                     return false;
 

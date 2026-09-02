@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Blackthorn.GS;
@@ -17,16 +18,15 @@ namespace DOL.GS
 
 		private const int REFRESH_RADIUS = 1000;
 
-		/// <summary>
-		/// How far from the post a realm mate counts as having helped take it. Wider than
-		/// <see cref="CaptureRadius"/> so players fighting off the defenders still earn the capture.
-		/// </summary>
-		private const ushort CAPTURE_CREDIT_RADIUS = 2000;
-
 		private const int MIN_REFRESH_INTERVAL = 5 * 60 * 1000;
 		internal const int SCOUT_REPORT_COOLDOWN_MS = 60 * 1000;
 		internal const string SCOUT_REPORT_COOLDOWN = "ScoutReportCooldown";
 		internal const int STEALTH_PREVENTION_DURATION_MS = 10 * 1000;
+		internal const int CAPTURE_BUFF_DURATION_MS = 10 * 60 * 1000;
+
+		private const int CAPTURE_SPEED_SPELL_ID = 900200;
+
+		private static Spell _captureSpeedSpell;
 
 		public int PostID { get; set; }
 		public string PostName { get; set; }
@@ -40,6 +40,7 @@ namespace DOL.GS
 		public int RefreshRadius { get; set; }
 		public DateTime LastCaptureTime { get; set; }
 		public DateTime LastRefreshTime { get; set; }
+		public int LinkedKeepID { get; set; }
 		public bool IsCaptureInProgress { get; set; }
 		public GamePlayer CapturingPlayer { get; set; }
 		private DecayCheckTimer _decayTimer;
@@ -68,6 +69,7 @@ namespace DOL.GS
 			CaptureRadius = dbPost.CaptureRadius;
 			LastCaptureTime = dbPost.LastCaptureTime;
 			LastRefreshTime = dbPost.LastRefreshTime;
+			LinkedKeepID = dbPost.LinkedKeepID;
 		}
 
 		public void SaveToDatabase()
@@ -91,6 +93,7 @@ namespace DOL.GS
 			m_dbPost.CaptureRadius = CaptureRadius;
 			m_dbPost.LastCaptureTime = LastCaptureTime;
 			m_dbPost.LastRefreshTime = LastRefreshTime;
+			m_dbPost.LinkedKeepID = LinkedKeepID;
 
 			GameServer.Database.SaveObject(m_dbPost);
 		}
@@ -128,7 +131,7 @@ namespace DOL.GS
 			if (_decayTimer == null && Realm != eRealm.None)
 			{
 				_decayTimer = new DecayCheckTimer(this);
-				_decayTimer.Start(60000); // Check every 60 seconds
+				_decayTimer.Start(60000);
 			}
 		}
 
@@ -215,7 +218,6 @@ namespace DOL.GS
 			if (!base.Interact(player))
 				return false;
 
-			// Scouting posts don't have supplies to withdraw - just show info
 			ShowPostInfo(player);
 			return true;
 		}
@@ -245,6 +247,53 @@ namespace DOL.GS
 				static (in ECSGameEffectInitParams i) => new StealthPreventionECSEffect(i));
 		}
 
+		/// <summary>
+		/// The hastener speed buff, rebuilt in memory so the capture reward can run at its own
+		/// value and duration while still going through the real SpeedOfTheRealm mechanism.
+		/// </summary>
+		private static Spell CaptureSpeedSpell
+		{
+			get
+			{
+				if (_captureSpeedSpell == null)
+				{
+					Spell hastenerSpell = SkillBase.GetSpellByID(GameHastener.SPEEDOFTHEREALMID);
+
+					if (hastenerSpell == null)
+						return null;
+
+					DbSpell dbSpell = new();
+					dbSpell.AllowAdd = false;
+					dbSpell.CastTime = 0;
+					dbSpell.Uninterruptible = true;
+					dbSpell.ClientEffect = hastenerSpell.ClientEffect;
+					dbSpell.Icon = hastenerSpell.Icon;
+					dbSpell.Description = "Increases the target's movement speed.";
+					dbSpell.Name = "Speed of the Realm";
+					dbSpell.Range = 0;
+					dbSpell.Value = 175;
+					dbSpell.Duration = CAPTURE_BUFF_DURATION_MS / 1000;
+					dbSpell.SpellID = CAPTURE_SPEED_SPELL_ID;
+					dbSpell.Target = eSpellTarget.SELF.ToString();
+					dbSpell.Type = eSpellType.SpeedOfTheRealm.ToString();
+					_captureSpeedSpell = new Spell(dbSpell, 50);
+				}
+
+				return _captureSpeedSpell;
+			}
+		}
+
+		private static void ApplyCaptureSpeed(GamePlayer player)
+		{
+			Spell speedSpell = CaptureSpeedSpell;
+			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Realm_Spells);
+
+			if (speedSpell == null || spellLine == null)
+				return;
+
+			ScriptMgr.CreateSpellHandler(player, speedSpell, spellLine)?.StartSpell(player);
+		}
+
 		public bool IsEnemyOf(GamePlayer player)
 		{
 			return player.Realm != Realm;
@@ -257,7 +306,6 @@ namespace DOL.GS
 
 		public int GetCaptureTime()
 		{
-			// Fixed capture time for scouting posts (simpler than supply camps)
 			return Properties.SCOUTING_POST_CAPTURE_TIME * 1000;
 		}
 
@@ -316,7 +364,7 @@ namespace DOL.GS
 
 			UpdateBannerRealm();
 			LastCaptureTime = DateTime.Now;
-			LastRefreshTime = DateTime.Now; // Initialize refresh time on capture
+			LastRefreshTime = DateTime.Now;
 			IsCaptureInProgress = false;
 			CapturingPlayer = null;
 
@@ -335,11 +383,14 @@ namespace DOL.GS
 
 			NotifyCaptureQuestGoals(capturer, oldRealm);
 
+			ApplyCaptureBuffs(capturer);
+
+			KeepSiegeService.OnLinkedCampCaptured(LinkedKeepID, capturer, GetCaptureParticipants(capturer));
+
 			ScoutingPostService.Instance.DisplayScoutReport(capturer);
 			capturer.TempProperties.SetProperty(SCOUT_REPORT_COOLDOWN, DateTime.Now);
 			ApplyStealthPrevention(capturer);
 
-			// Start the decay timer if not already running
 			StartDecayTimer();
 
 			SaveToDatabase();
@@ -352,20 +403,46 @@ namespace DOL.GS
 		private void NotifyCaptureQuestGoals(GamePlayer capturer, eRealm previousRealm)
 		{
 			ScoutCampCapturedEventArgs captureArgs = new(this, previousRealm, Realm);
-			bool capturerCredited = false;
 
-			foreach (GamePlayer player in GetPlayersInRadius(CAPTURE_CREDIT_RADIUS))
+			foreach (GamePlayer player in GetCaptureParticipants(capturer))
 			{
-				if (player is not BTPlayer nearbyPlayer || nearbyPlayer.Realm != Realm)
+				if (player is BTPlayer participant)
+					participant.OnDoAction(EPlayerAction.CaptureScoutCamp, captureArgs);
+			}
+		}
+
+		private void ApplyCaptureBuffs(GamePlayer capturer)
+		{
+			foreach (GamePlayer player in GetCaptureParticipants(capturer))
+			{
+				ApplyCaptureSpeed(player);
+
+				ECSGameEffectFactory.Create(
+					new(player, CAPTURE_BUFF_DURATION_MS, 1),
+					static (in ECSGameEffectInitParams i) => new StealthLoreECSEffect(i));
+			}
+		}
+
+		/// <summary>
+		/// Every player of the capturing realm holding the post, plus the capturer even if they
+		/// are standing at the edge of the credit radius.
+		/// </summary>
+		private List<GamePlayer> GetCaptureParticipants(GamePlayer capturer)
+		{
+			List<GamePlayer> participants = new();
+
+			foreach (GamePlayer player in GetPlayersInRadius((ushort)Properties.CAMP_SIEGE_RADIUS))
+			{
+				if (player.Realm != Realm)
 					continue;
 
-				nearbyPlayer.OnDoAction(EPlayerAction.CaptureScoutCamp, captureArgs);
-				capturerCredited |= nearbyPlayer == capturer;
+				participants.Add(player);
 			}
 
-			// The capturer always earns the capture, even standing at the edge of the credit radius.
-			if (!capturerCredited && capturer is BTPlayer capturingPlayer)
-				capturingPlayer.OnDoAction(EPlayerAction.CaptureScoutCamp, captureArgs);
+			if (!participants.Contains(capturer))
+				participants.Add(capturer);
+
+			return participants;
 		}
 
 		public void CancelCapture(string reason)
@@ -385,7 +462,7 @@ namespace DOL.GS
 		public void DecayToNeutral()
 		{
 			if (Realm == eRealm.None)
-				return; // Already neutral
+				return;
 
 			eRealm oldRealm = Realm;
 			Realm = eRealm.None;
@@ -394,7 +471,6 @@ namespace DOL.GS
 			LastCaptureTime = DateTime.Now;
 			LastRefreshTime = DateTime.MinValue;
 
-			// Broadcast to region
 			foreach (GamePlayer player in GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
 			{
 				player.Out.SendMessage($"{PostName} is no longer controlled by any realm!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
@@ -403,28 +479,25 @@ namespace DOL.GS
 			ScoutingPostService.Instance.OnPostDecayed(this, oldRealm);
 
 			SaveToDatabase();
-			StopDecayTimer(); // Stop the timer since we're now neutral
+			StopDecayTimer();
 		}
 
 		public bool CanRefresh(GamePlayer player, out string reason)
 		{
 			reason = string.Empty;
 
-			// Must be friendly
 			if (IsEnemyOf(player))
 			{
 				reason = "This post belongs to an enemy realm.";
 				return false;
 			}
 
-			// Must be owned by a realm (not neutral)
 			if (Realm == eRealm.None)
 			{
 				reason = "This post is not controlled by any realm.";
 				return false;
 			}
 
-			// Must be in refresh radius
 			if (!this.IsWithinRadius(player, RefreshRadius))
 			{
 				reason = "You are too far from the post to refresh it.";
@@ -434,7 +507,6 @@ namespace DOL.GS
 			DateTime now = DateTime.Now;
 			DateTime lastActivity = LastRefreshTime > LastCaptureTime ? LastRefreshTime : LastCaptureTime;
 
-			// Must be at least 5 minutes since last refresh/capture
 			if (lastActivity != DateTime.MinValue && (now - lastActivity).TotalMilliseconds < MIN_REFRESH_INTERVAL)
 			{
 				int remainingSeconds = (int)((MIN_REFRESH_INTERVAL - (now - lastActivity).TotalMilliseconds) / 1000);
@@ -450,20 +522,16 @@ namespace DOL.GS
 			DateTime now = DateTime.Now;
 			DateTime lastActivity = LastRefreshTime > LastCaptureTime ? LastRefreshTime : LastCaptureTime;
 
-			// Calculate scaling based on time remaining
-			double maxOwnershipDuration = Properties.SCOUTING_POST_DECAY_TIME * 60 * 1000; // Convert minutes to milliseconds
+			double maxOwnershipDuration = Properties.SCOUTING_POST_DECAY_TIME * 60 * 1000;
 			double elapsedMilliseconds = (now - lastActivity).TotalMilliseconds;
 			double remainingMilliseconds = maxOwnershipDuration - elapsedMilliseconds;
 			double scalingFactor = Math.Max(0, remainingMilliseconds / maxOwnershipDuration);
 
-			// Update refresh time
 			LastRefreshTime = now;
 
-			// Send messages
 			refresher.Out.SendMessage($"You have refreshed {PostName}!", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
 			refresher.Out.SendMessage($"Ownership extended for {GlobalConstants.RealmToName(Realm)}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-			// Award participation with scaling
 			if (refresher is BTPlayer btPlayer)
 			{
 				FrontierParticipationService.PlayerRefreshesScoutingPost(btPlayer, scalingFactor);
@@ -545,25 +613,22 @@ namespace DOL.GS
 				if (_post == null || _post.ObjectState != GameObject.eObjectState.Active)
 					return 0;
 
-				// Don't decay neutral posts
 				if (_post.Realm == eRealm.None)
-					return 60000; // Check again in 60 seconds
+					return 60000;
 
 				DateTime now = DateTime.Now;
 				DateTime lastActivity = _post.LastRefreshTime > _post.LastCaptureTime
 					? _post.LastRefreshTime
 					: _post.LastCaptureTime;
 
-				// Check if decay time has passed since last capture/refresh
-				double maxOwnershipDuration = ServerProperties.Properties.SCOUTING_POST_DECAY_TIME * 60 * 1000; // Convert minutes to milliseconds
+				double maxOwnershipDuration = ServerProperties.Properties.SCOUTING_POST_DECAY_TIME * 60 * 1000;
 				if (lastActivity != DateTime.MinValue && (now - lastActivity).TotalMilliseconds >= maxOwnershipDuration)
 				{
-					// Decay to neutral
 					_post.DecayToNeutral();
 					return 0; // Stop the timer
 				}
 
-				return 60000; // Check again in 60 seconds
+				return 60000;
 			}
 		}
 	}
