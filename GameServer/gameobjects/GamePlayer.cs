@@ -421,21 +421,172 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Gets or sets the anonymous flag for this player
-        /// (delegate to property in PlayerCharacter)
+        /// Gets or sets how far this player's anonymity reaches.
+        /// Keeps <see cref="IsAnonymous"/> in sync on the character row.
         /// </summary>
-        public bool IsAnonymous
+        public eAnonymousMode AnonymousMode
         {
-            get { return DBCharacter != null ? DBCharacter.IsAnonymous && (ServerProperties.Properties.ANON_MODIFIER != -1) : false; }
+            get
+            {
+                DbCoreCharacter character = DBCharacter;
+
+                if (character == null || ServerProperties.Properties.ANON_MODIFIER == -1)
+                    return eAnonymousMode.Off;
+
+                byte raw = character.AnonymousMode;
+
+                if (raw != (byte) eAnonymousMode.Off)
+                    return (eAnonymousMode) raw;
+
+                // Characters anonymous from before the mode column existed default to full.
+                return character.IsAnonymous ? eAnonymousMode.Full : eAnonymousMode.Off;
+            }
             set
             {
-                var old = IsAnonymous;
-                if (DBCharacter != null)
-                    DBCharacter.IsAnonymous = value;
+                bool old = IsAnonymous;
+                DbCoreCharacter character = DBCharacter;
+
+                if (character != null)
+                {
+                    // The getter reads both fields, so order the writes to never expose a
+                    // combination that resolves to the wrong mode. Clearing writes the legacy
+                    // flag first; setting writes the mode first.
+                    if (value == eAnonymousMode.Off)
+                    {
+                        character.IsAnonymous = false;
+                        character.AnonymousMode = (byte) eAnonymousMode.Off;
+                    }
+                    else
+                    {
+                        character.AnonymousMode = (byte) value;
+                        character.IsAnonymous = true;
+                    }
+                }
 
                 if (old != IsAnonymous)
                     GameEventMgr.Notify(GamePlayerEvent.ChangeAnonymous, this);
             }
+        }
+
+        /// <summary>
+        /// Gets or sets the anonymous flag for this player.
+        /// Reports whether the player is hidden from players in general; use
+        /// <see cref="IsAnonymousTo"/> when a specific observer may be exempt, and
+        /// <see cref="HidesLocationFrom"/> for the weaker mode that withholds the zone alone.
+        /// </summary>
+        public bool IsAnonymous
+        {
+            get { return IsAnonymityActive(AnonymousMode); }
+            set { AnonymousMode = value ? eAnonymousMode.Full : eAnonymousMode.Off; }
+        }
+
+        /// <summary>
+        /// Whether <paramref name="mode"/> hides the player from players in general,
+        /// before any per-observer exemption is applied.
+        /// </summary>
+        private static bool IsAnonymityActive(eAnonymousMode mode)
+        {
+            switch (mode)
+            {
+                case eAnonymousMode.Off:
+                // Location mode still lists the player; only the zone is withheld.
+                case eAnonymousMode.Location:
+                    return false;
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>
+        /// Whether this player should be hidden from <paramref name="observer"/> entirely.
+        /// Friends mode stays hidden from everyone else but lets that audience through.
+        /// </summary>
+        public bool IsAnonymousTo(GamePlayer observer)
+        {
+            // Read the mode once; it can be changed from another thread mid-check.
+            eAnonymousMode mode = AnonymousMode;
+
+            if (!IsAnonymityActive(mode))
+                return false;
+
+            if (observer == this)
+                return false;
+
+            // No observer means no one to grant an exemption to, so stay hidden.
+            if (observer == null)
+                return true;
+
+            if (mode == eAnonymousMode.Friends)
+                return !IsFriendOf(observer);
+
+            return true;
+        }
+
+        /// <summary>
+        /// Whether this player has <paramref name="observer"/> on their own friends list.
+        /// Deliberately one-way so nobody can see through friend anonymity just by adding you.
+        /// </summary>
+        private bool IsFriendOf(GamePlayer observer)
+        {
+            // The manager hands back an immutable snapshot, so this is safe to walk while
+            // the owner edits their list, and avoids re-parsing the serialized column.
+            string[] friends = GameServer.Instance.PlayerManager.Friends[this];
+
+            if (friends == null)
+                return false;
+
+            string observerName = observer.Name;
+
+            for (int i = 0; i < friends.Length; i++)
+            {
+                if (string.Equals(friends[i], observerName, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Whether the zone should be withheld from <paramref name="observer"/> in player searches.
+        /// Applies when the player opted in with '/anon loc', and unconditionally while they
+        /// are standing in an RvR zone so searches can't be used to scout the frontiers.
+        /// Callers are responsible for exempting staff.
+        /// </summary>
+        public bool HidesLocationFrom(GamePlayer observer)
+        {
+            // A null observer is treated as untrusted rather than exempt.
+            if (observer == this)
+                return false;
+
+            return HidesLocationFromOthers;
+        }
+
+        /// <summary>
+        /// The observer-independent half of <see cref="HidesLocationFrom"/>, for shared
+        /// views that are built once and shown to many players.
+        /// </summary>
+        public bool HidesLocationFromOthers
+        {
+            get
+            {
+                if (AnonymousMode == eAnonymousMode.Location)
+                    return true;
+
+                Zone zone = CurrentZone;
+                return zone != null && zone.IsRvR;
+            }
+        }
+
+        /// <summary>
+        /// Zone name to show <paramref name="observer"/> in rosters, or an empty string
+        /// when the location is withheld.
+        /// </summary>
+        public string GetVisibleZoneName(GamePlayer observer)
+        {
+            if (HidesLocationFrom(observer))
+                return string.Empty;
+
+            return CurrentZone?.Description ?? string.Empty;
         }
 
         /// <summary>

@@ -41,7 +41,7 @@ PLCommands.AFK.Msg.Off:				Your AFK flag is now off.
 PLCommands.AFK.Msg.On:					Your AFK flag is now on.
 
 ## /anonymous
-PLCommands.Anonymous.Syntax.Anon:                   '/anonymous' or '/anon' - Enables/disables anonymous mode, which hides you from player searches (e.g., '/who').
+PLCommands.Anonymous.Syntax.Anon:                   '/anonymous' or '/anon' - Enables/disables anonymous mode, which hides you from player searches (e.g., '/who'). Add loc to stay listed but hide your location, or friends to stay visible only to your friends list.
 PLCommands.Anonymous.Err.Disabled:			Anonymous mode is currently disabled.
 PLCommands.Anonymous.Msg.Off:				You are no longer anonymous.
 PLCommands.Anonymous.Msg.On:				You are now anonymous.

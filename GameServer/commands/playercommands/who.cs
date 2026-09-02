@@ -45,7 +45,9 @@ namespace DOL.GS.Commands
 
 			foreach (GamePlayer otherPlayer in ClientService.Instance.GetPlayers())
 			{
-				if (otherPlayer.Client.Account.PrivLevel > (uint) ePrivLevel.Player && otherPlayer.IsAnonymous == false)
+				bool hidden = otherPlayer.IsAnonymousTo(client.Player);
+
+				if (otherPlayer.Client.Account.PrivLevel > (uint) ePrivLevel.Player && !hidden)
 				{
 					clientsList.Add(otherPlayer.Client);
 					continue;
@@ -53,7 +55,7 @@ namespace DOL.GS.Commands
 
 				if (otherPlayer.Client != client
 					&& client.Account.PrivLevel == (uint) ePrivLevel.Player
-					&& (otherPlayer.IsAnonymous || !GameServer.ServerRules.IsSameRealm(otherPlayer, client.Player, true)))
+					&& (hidden || !GameServer.ServerRules.IsSameRealm(otherPlayer, client.Player, true)))
 				{
 					continue;
 				}
@@ -134,7 +136,7 @@ namespace DOL.GS.Commands
 				case "frontiers":
 				{
 					filters = new ArrayList();
-					filters.Add(new OldFrontiersFilter());
+					filters.Add(new OldFrontiersFilter(client));
 					break;
 				}
 				case "adv": // Filter for '/advisor' system
@@ -146,7 +148,7 @@ namespace DOL.GS.Commands
 				default:
 				{
 					filters = new ArrayList();
-					AddFilters(filters, args, 1);
+					AddFilters(filters, args, 1, client);
 					break;
 				}
 			}
@@ -232,30 +234,22 @@ namespace DOL.GS.Commands
 				}
 			}
 
-			if (!targetIsStaff && player.CurrentZone != null && GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvP)
+			bool hideZone = source.Account.PrivLevel == (uint)ePrivLevel.Player && player.HidesLocationFrom(source.Player);
+			// Read once; the target can zone or log out while the list is being built.
+			Zone playerZone = player.CurrentZone;
+
+			if (!targetIsStaff && !hideZone && playerZone != null && GameServer.Instance.Configuration.ServerType != EGameServerType.GST_PvP)
 			{
 				// If '/who' source is a Player and target is plvl 3, do not return zone description (only return for Admins if Admin is source)
 				if (source.Account.PrivLevel == (uint)ePrivLevel.Player && player.Client.Account.PrivLevel == (uint)ePrivLevel.Player || source.Account.PrivLevel == (uint)ePrivLevel.Admin)
 				{
 					result.Append(" in ");
-                    result.Append(player.CurrentZone.Description);
-                    
-                    /*
-					// Counter-espionage behavior: Change zone description to "Frontiers" if source is a Player and target(s) located in OF (RVR-enabled zone in classic Alb/Hib/Mid region)
-					if (source.Account.PrivLevel == (uint)ePrivLevel.Player && player.CurrentZone.IsRvR && player.CurrentRegion.ID is 1 or 100 or 200)
-					{
-						result.Append("the Frontiers");
-					}
-					// If target player(s) are not in RvR-enabled zones in classic region, return zone name/description
-					else
-					{*/
-							
-					//}
+					result.Append(playerZone.Description);
 				}
 			}
 			else
 			{
-				if (!targetIsStaff && log.IsErrorEnabled && player.Client.Account.PrivLevel != (uint)ePrivLevel.Admin)
+				if (!targetIsStaff && !hideZone && log.IsErrorEnabled && player.Client.Account.PrivLevel != (uint)ePrivLevel.Admin)
 					log.Error("no currentzone in who commandhandler for player " + player.Name);
 			}
 			ChatGroup mychatgroup = player.TempProperties.GetProperty<ChatGroup>(ChatGroup.CHATGROUP_PROPERTY);
@@ -309,12 +303,12 @@ namespace DOL.GS.Commands
 			return LiveGroupFinderService.Instance.GetActiveFlaggedCharacterIds();
 		}
 
-		private void AddFilters(ArrayList filters, string[] args, int skip)
+		private void AddFilters(ArrayList filters, string[] args, int skip, GameClient source)
 		{
 			for (int i = skip; i < args.Length; i++)
 			{
 				if (GameServer.Instance.Configuration.ServerType == EGameServerType.GST_PvP)
-					filters.Add(new StringFilter(args[i]));
+					filters.Add(new StringFilter(args[i], source));
 				else
 				{
 					try
@@ -341,7 +335,7 @@ namespace DOL.GS.Commands
 					}
 					catch
 					{
-						filters.Add(new StringFilter(args[i]));
+						filters.Add(new StringFilter(args[i], source));
 					}
 				}
 			}
@@ -373,11 +367,13 @@ namespace DOL.GS.Commands
 
 		private class StringFilter : IWhoFilter
 		{
-			private string m_filterString;
+			private readonly string m_filterString;
+			private readonly GameClient m_source;
 
-			public StringFilter(string str)
+			public StringFilter(string str, GameClient source)
 			{
 				m_filterString = str.ToLower().Trim();
+				m_source = source;
 			}
 
 			public bool ApplyFilter(GamePlayer player)
@@ -402,7 +398,14 @@ namespace DOL.GS.Commands
 					if (!string.IsNullOrEmpty(craftTitle) && craftTitle.ToLower().Contains(m_filterString))
 						return true;
 				}
-				if (player.CurrentZone != null && player.CurrentZone.Description.ToLower().Contains(m_filterString))
+				// Matching on zone name would hand back the location the line formatter withholds.
+				bool zoneHidden = m_source != null
+					&& m_source.Account.PrivLevel == (uint) ePrivLevel.Player
+					&& player.HidesLocationFrom(m_source.Player);
+
+				Zone zone = player.CurrentZone;
+
+				if (zone != null && !zoneHidden && zone.Description.IndexOf(m_filterString, StringComparison.OrdinalIgnoreCase) >= 0)
 					return true;
 				return false;
 			}
@@ -503,11 +506,28 @@ namespace DOL.GS.Commands
 
 		private class OldFrontiersFilter : IWhoFilter
 		{
+			private readonly GameClient m_source;
+
+			public OldFrontiersFilter(GameClient source)
+			{
+				m_source = source;
+			}
+
 			public bool ApplyFilter(GamePlayer player)
 			{
-				if (player.Client.Account.PrivLevel == (uint)ePrivLevel.Admin && player.CurrentZone.IsRvR)
+				Zone zone = player.CurrentZone;
+
+				if (zone == null)
 					return false;
-				if (player.Client.Account.PrivLevel < (uint)ePrivLevel.Admin && player.CurrentZone.IsRvR && player.CurrentRegion.ID is 1 or 100 or 200)
+
+				// Listing someone here reveals they are in the frontiers, which is the
+				// location a hidden player is withholding.
+				if (m_source != null && m_source.Account.PrivLevel == (uint)ePrivLevel.Player && player.HidesLocationFrom(m_source.Player))
+					return false;
+
+				if (player.Client.Account.PrivLevel == (uint)ePrivLevel.Admin && zone.IsRvR)
+					return false;
+				if (player.Client.Account.PrivLevel < (uint)ePrivLevel.Admin && zone.IsRvR && player.CurrentRegion.ID is 1 or 100 or 200)
                 {
                     // Only show players in RvR who can actually access RvR (no active realm timer)
                     if (Properties.REALM_SWITCHING_ENABLED && !RealmSwitchingTimer.CanAccessRvR(player))
