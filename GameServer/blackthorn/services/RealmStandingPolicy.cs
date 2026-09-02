@@ -316,8 +316,6 @@ namespace DOL.GS
         {
             return source switch
             {
-                EStandingSource.DailyPlay => 1,
-                EStandingSource.DailyGroup => 1,
                 EStandingSource.NewContact => 1,
                 EStandingSource.EnhanceForOther => 1,
                 EStandingSource.CraftedItemAssessed => 1,
@@ -336,6 +334,8 @@ namespace DOL.GS
                 EStandingSource.ScoutCampCapture => 1,
                 EStandingSource.KeepDefense => 1,
                 EStandingSource.KeepCapture => 2,
+                EStandingSource.RelicCapture => 5,
+                EStandingSource.RelicRestored => 3,
                 _ => 0
             };
         }
@@ -362,6 +362,8 @@ namespace DOL.GS
                 EStandingSource.ScoutCampCapture => 5,
                 EStandingSource.KeepDefense => 10,
                 EStandingSource.KeepCapture => 10,
+                EStandingSource.RelicCapture => 4,
+                EStandingSource.RelicRestored => 2,
                 _ => 0
             };
         }
@@ -384,6 +386,8 @@ namespace DOL.GS
                 EStandingSource.ScoutCampCapture => 10,
                 EStandingSource.KeepDefense => 11,
                 EStandingSource.KeepCapture => 12,
+                EStandingSource.RelicCapture => 13,
+                EStandingSource.RelicRestored => 14,
                 _ => -1
             };
         }
@@ -444,8 +448,6 @@ namespace DOL.GS
         {
             return source switch
             {
-                EStandingSource.DailyPlay => "playing today",
-                EStandingSource.DailyGroup => "grouping with your realm",
                 EStandingSource.NewContact => "meeting someone new",
                 EStandingSource.Admin => "a staff grant",
                 EStandingSource.EnhanceForOther => "enhancing an item for another player",
@@ -465,6 +467,8 @@ namespace DOL.GS
                 EStandingSource.ScoutCampCapture => "capturing a scouting post",
                 EStandingSource.KeepDefense => "helping hold a keep against a siege",
                 EStandingSource.KeepCapture => "capturing a keep for the realm",
+                EStandingSource.RelicCapture => "capturing an enemy relic",
+                EStandingSource.RelicRestored => "returning your realm's relic",
                 _ => "your deeds"
             };
         }

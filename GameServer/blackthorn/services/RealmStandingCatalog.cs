@@ -93,8 +93,10 @@ namespace DOL.GS
     public enum EStandingSource
     {
         None = 0,
-        DailyPlay = 1,
-        DailyGroup = 2,
+
+        // 1 and 2 are retired. They were a point for playing at all and a point for grouping, both
+        // dropped as sources. Free for reuse.
+
         NewContact = 3,
 
         /// <summary>Staff grant. Never deduplicated, never masked.</summary>
@@ -149,7 +151,13 @@ namespace DOL.GS
         KeepDefense = 20,
 
         /// <summary>Shared in the capture of a keep for the realm.</summary>
-        KeepCapture = 21
+        KeepCapture = 21,
+
+        /// <summary>Shared in mounting an enemy realm's relic.</summary>
+        RelicCapture = 22,
+
+        /// <summary>Shared in winning back a relic of the realm's own that an enemy had taken.</summary>
+        RelicRestored = 23
     }
 
     /// <summary>

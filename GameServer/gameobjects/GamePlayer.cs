@@ -9187,7 +9187,6 @@ namespace DOL.GS
             LastPlayerActivityTime = GameLoop.GameLoopTime;
             PeriodicQuestService.OnPlayerJoin(this);
             ClientService.Instance.OnPlayerJoin(this);
-            RealmStandingService.RecordDailyPlay(this);
 
             // Load predator progression from database (safe if no progression exists)
             PredatorService.LoadProgression(this);

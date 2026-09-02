@@ -287,10 +287,20 @@ namespace DOL.GS
                 if (ServerProperties.Properties.DISCORD_ACTIVE && !string.IsNullOrEmpty(ServerProperties.Properties.DISCORD_RVR_WEBHOOK_ID))
                     BroadcastDiscordRelic(message, relic.CurrentCarrier.Realm, relic.Name);
 
+                // Winning back a relic of our own is a different deed from taking an enemy's, and the
+                // two are worth different standing. This branch is never reached by the automatic
+                // return: that path mounts with returning set, and skips this block entirely.
+                EStandingSource relicSource = relic.CurrentCarrier.Realm != relic.OriginalRealm
+                    ? EStandingSource.RelicCapture
+                    : EStandingSource.RelicRestored;
+
                 foreach (GamePlayer player in relic.CurrentCarrier.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE * 5))
                 {
-                    if (player.Realm == relic.CurrentCarrier.Realm)
-                        player.CapturedRelics++;
+                    if (player.Realm != relic.CurrentCarrier.Realm)
+                        continue;
+
+                    player.CapturedRelics++;
+                    RealmStandingService.AwardSource(player, relicSource);
                 }
 
                 relic.LastCaptureDate = DateTime.Now;

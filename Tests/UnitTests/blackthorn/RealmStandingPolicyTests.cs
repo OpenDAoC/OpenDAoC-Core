@@ -970,6 +970,17 @@ public sealed class RealmStandingPolicyTests
         Assert.Equal(10, RealmStandingPolicy.GetDailyLimit(EStandingSource.KeepCapture));
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TakingAnEnemyRelicOutpaysWinningOurOwnBack()
+    {
+        Assert.Equal(5, RealmStandingPolicy.GetSourcePoints(EStandingSource.RelicCapture));
+        Assert.Equal(4, RealmStandingPolicy.GetDailyLimit(EStandingSource.RelicCapture));
+
+        Assert.Equal(3, RealmStandingPolicy.GetSourcePoints(EStandingSource.RelicRestored));
+        Assert.Equal(2, RealmStandingPolicy.GetDailyLimit(EStandingSource.RelicRestored));
+    }
+
     [Theory]
     [Trait("Category", "Unit")]
     [InlineData("1e7798d7-0ecb-4543-a852-f2b49479d05b", EStandingSource.GovannonKill)]
@@ -1016,8 +1027,8 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AnUncountedSourceHasNoSlotAndNoLimit()
     {
-        Assert.Equal(-1, RealmStandingPolicy.GetCountedSourceSlot(EStandingSource.DailyPlay));
-        Assert.Equal(0, RealmStandingPolicy.GetDailyLimit(EStandingSource.DailyPlay));
+        Assert.Equal(-1, RealmStandingPolicy.GetCountedSourceSlot(EStandingSource.NewContact));
+        Assert.Equal(0, RealmStandingPolicy.GetDailyLimit(EStandingSource.NewContact));
         Assert.Equal(0, RealmStandingPolicy.GetSourceCount(long.MaxValue, -1));
     }
 

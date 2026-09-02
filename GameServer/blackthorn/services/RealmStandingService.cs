@@ -276,12 +276,12 @@ namespace DOL.GS
         public static readonly TimeSpan MinimumSocialContactDuration = TimeSpan.FromMinutes(15);
 
         /// <summary>Bit reserved for a once per day source, or 0 for a source that is never deduplicated.</summary>
+        // Values 1 and 2, and mask bits 1 << 1 and 1 << 2, were the retired daily play and daily
+        // group sources. Both are free for a future once-per-day source to reuse.
         private static int GetSourceMask(EStandingSource source)
         {
             return source switch
             {
-                EStandingSource.DailyPlay => 1 << 1,
-                EStandingSource.DailyGroup => 1 << 2,
                 EStandingSource.NewContact => 1 << 3,
                 _ => 0
             };
@@ -523,15 +523,6 @@ namespace DOL.GS
             return row;
         }
 
-        /// <summary>Awards the once a day play point. Called when a player enters the world.</summary>
-        public static void RecordDailyPlay(GamePlayer player)
-        {
-            if (!IsEnabled || player?.Client?.Account == null || player.Realm == eRealm.None)
-                return;
-
-            AwardPoints(player.Client.Account.Name, player.Realm, EStandingSource.DailyPlay, notify: player);
-        }
-
         /// <summary>Runs the device conflict check for a player who just entered the world.</summary>
         public static void RecordWorldEntry(GamePlayer player)
         {
@@ -559,9 +550,9 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Awards the grouping and new contact sources. Called whenever a group changes, so it stays
-        /// off the database: contacts are held in the cached account state and only a genuinely new
-        /// pair writes a row.
+        /// Awards the new contact source. Called whenever a group changes, so it stays off the
+        /// database: contacts are held in the cached account state and only a genuinely new pair
+        /// writes a row.
         /// </summary>
         public static void TrackSocialContacts(IEnumerable<GamePlayer> members, IReadOnlyDictionary<string, DateTime> joinedAtByAccount = null)
         {
@@ -605,8 +596,6 @@ namespace DOL.GS
                 if (state == null)
                     continue;
 
-                int qualifyingRealmMates = 0;
-
                 for (int otherIndex = 0; otherIndex < group.Count; otherIndex++)
                 {
                     if (otherIndex == index)
@@ -617,12 +606,8 @@ namespace DOL.GS
                     if (other.Realm != member.Realm || !HasEnoughSharedGroupTime(member, other, now))
                         continue;
 
-                    qualifyingRealmMates++;
                     TryRecordContact(state, member, other, now);
                 }
-
-                if (qualifyingRealmMates >= 2)
-                    AwardPoints(member.AccountName, (eRealm)member.Realm, EStandingSource.DailyGroup, notify: member.Player);
             }
         }
 
