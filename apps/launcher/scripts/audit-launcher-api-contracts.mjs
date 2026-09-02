@@ -5,7 +5,7 @@ import process from "node:process";
 const launcherRoot = process.cwd();
 const coreRoot = path.resolve(
   process.env.BLACKTHORN_CORE_PATH ??
-    path.join(launcherRoot, "..", "blackthorn-core"),
+    path.join(launcherRoot, "..", ".."),
 );
 
 async function filesUnder(root, extensions) {

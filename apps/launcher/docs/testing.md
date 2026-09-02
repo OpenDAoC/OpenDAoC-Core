@@ -24,8 +24,8 @@ Playwright failure traces, screenshots, and videos are written beneath
 
 ## Core test host
 
-`test:e2e:core` expects blackthorn-core next to this repository. Override its
-location with `BLACKTHORN_CORE_PATH`. The runner starts
+`test:e2e:core` uses the monorepo root two directories above the launcher.
+Override its location with `BLACKTHORN_CORE_PATH`. The runner starts
 `Tests/LauncherTestHost/Blackthorn.Launcher.TestHost.csproj` on loopback. Its
 `/__test` controls exist only in that test executable and are not mapped by the
 production GameServer.
@@ -48,7 +48,7 @@ gap from either side should also remove its baseline entry from
 ## Nightly schedule
 
 The nightly workflow runs at 01:17 UTC and evaluates the previous calendar day
-in `Europe/London`. The expensive jobs run only when `main` received a commit in
-that window; manual dispatch always runs them. Linux web/core integration,
+in `Europe/London`. The expensive jobs run only when `master` received a commit
+in that window; manual dispatch always runs them. Linux web/core integration,
 Windows Electron, and Windows native CTest execute separately and retain failure
 artifacts for 14 days.

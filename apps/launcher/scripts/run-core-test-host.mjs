@@ -4,7 +4,7 @@ import process from "node:process";
 
 const coreRoot = path.resolve(
   process.env.BLACKTHORN_CORE_PATH ??
-    path.join(process.cwd(), "..", "blackthorn-core"),
+    path.join(process.cwd(), "..", ".."),
 );
 const project = path.join(
   coreRoot,

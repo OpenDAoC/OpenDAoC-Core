@@ -10,12 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: nightly-launcher-main
+  group: nightly-launcher-master
   cancel-in-progress: true
 
 jobs:
   activity:
-    name: Check previous UK day for main commits
+    name: Check previous UK day for master commits
     runs-on: blacksmith-4vcpu-ubuntu-2404
     outputs:
       should_run: ${{ steps.activity.outputs.should_run }}
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: master
           fetch-depth: 0
 
       - id: activity
@@ -31,7 +31,7 @@ jobs:
         run: |
           start=$(TZ=Europe/London date -d 'yesterday 00:00' --iso-8601=seconds)
           end=$(TZ=Europe/London date -d 'today 00:00' --iso-8601=seconds)
-          count=$(git rev-list --count --since="$start" --until="$end" origin/main)
+          count=$(git rev-list --count --since="$start" --until="$end" origin/master)
           echo "commit_count=$count" >> "$GITHUB_OUTPUT"
           if [ "$count" -gt 0 ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "should_run=true" >> "$GITHUB_OUTPUT"
@@ -45,18 +45,16 @@ jobs:
     if: needs.activity.outputs.should_run == 'true'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/launcher
     steps:
       - uses: actions/checkout@v4
-      - name: Check out blackthorn-core test host
-        uses: actions/checkout@v4
-        with:
-          repository: joshlit/blackthorn
-          ref: main
-          path: blackthorn-core
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: npm
+          cache-dependency-path: apps/launcher/package-lock.json
       - run: npm ci
       - run: npm run build
       - run: npm run build-storybook
@@ -67,11 +65,11 @@ jobs:
       - run: npm run test:e2e:mocked
       - name: Audit launcher/core HTTP contracts
         env:
-          BLACKTHORN_CORE_PATH: ${{ github.workspace }}/blackthorn-core
+          BLACKTHORN_CORE_PATH: ${{ github.workspace }}
         run: npm run test:contracts
       - name: Run launcher against real core routes and SignalR
         env:
-          BLACKTHORN_CORE_PATH: ${{ github.workspace }}/blackthorn-core
+          BLACKTHORN_CORE_PATH: ${{ github.workspace }}
         run: npm run test:e2e:core
       - name: Upload browser and coverage artifacts
         if: always()
@@ -79,8 +77,8 @@ jobs:
         with:
           name: launcher-web-results
           path: |
-            artifacts/coverage/frontend
-            artifacts/playwright
+            apps/launcher/artifacts/coverage/frontend
+            apps/launcher/artifacts/playwright
           if-no-files-found: ignore
           retention-days: 14
 
@@ -90,12 +88,16 @@ jobs:
     if: needs.activity.outputs.should_run == 'true'
     runs-on: blacksmith-4vcpu-windows-2025
     timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/launcher
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: npm
+          cache-dependency-path: apps/launcher/package-lock.json
       - run: npm ci
       - run: npx playwright install chromium
       - run: npm run test:electron
@@ -104,7 +106,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: launcher-electron-failures
-          path: artifacts
+          path: apps/launcher/artifacts
           if-no-files-found: ignore
           retention-days: 14
 
@@ -114,6 +116,9 @@ jobs:
     if: needs.activity.outputs.should_run == 'true'
     runs-on: blacksmith-4vcpu-windows-2025
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/launcher
     steps:
       - uses: actions/checkout@v4
       - name: Configure portable native tests

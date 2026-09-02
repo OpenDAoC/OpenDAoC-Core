@@ -18,6 +18,9 @@ jobs:
   build:
     runs-on: blacksmith-4vcpu-windows-2025
     timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/launcher
     env:
       CEF_VERSION: 150.0.11+gb887805+chromium-150.0.7871.115
       WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
@@ -83,6 +86,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: btui-cef-windows-x86-${{ inputs.version }}
-          path: dist/btui-cef/*
+          path: apps/launcher/dist/btui-cef/*
           if-no-files-found: error
           retention-days: 14

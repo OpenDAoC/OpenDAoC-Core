@@ -17,9 +17,9 @@ function parseArgs(argv) {
     if (value === "--help" || value === "-h") {
       console.log(`Usage: npm run deploy:launcher -- [--level patch|minor|major] [--remote origin] [--dry-run]
 
-Bumps package.json/package-lock.json, commits the release, and pushes a v-prefixed
-tag. The Electron Launcher Release workflow builds the Windows and Linux update
-artifacts automatically from that tag.`);
+Bumps package.json/package-lock.json, commits the release, and pushes a
+launcher-v-prefixed tag. The Electron Launcher Release workflow builds the
+Windows and Linux update artifacts automatically from that tag.`);
       process.exit(0);
     }
     if (value === "--dry-run") {
@@ -51,7 +51,9 @@ function git(args, capture = false) {
 }
 
 function parseVersion(value) {
-  const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(value).trim());
+  const match = /^(?:launcher-)?v?(\d+)\.(\d+)\.(\d+)$/.exec(
+    String(value).trim(),
+  );
   return match ? match.slice(1).map(Number) : null;
 }
 
@@ -76,7 +78,7 @@ const manifest = JSON.parse(readFileSync(packageFile, "utf8"));
 const current = parseVersion(manifest.version);
 if (!current)
   throw new Error(`Unsupported package version '${manifest.version}'`);
-const tags = git(["tag", "--list", "v*"], true)
+const tags = git(["tag", "--list", "v*", "launcher-v*"], true)
   .split(/\r?\n/)
   .map(parseVersion)
   .filter(Boolean);
@@ -86,7 +88,7 @@ const highest = tags.reduce(
   current,
 );
 const next = bump(highest, options.level).join(".");
-const tag = `v${next}`;
+const tag = `launcher-v${next}`;
 if (git(["tag", "--list", tag], true) === tag)
   throw new Error(`Tag '${tag}' already exists.`);
 

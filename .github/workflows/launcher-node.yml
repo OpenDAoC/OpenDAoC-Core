@@ -3,14 +3,11 @@ name: "Node CI"
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - "**/*.png"
-      - "**/*.jpg"
-      - "**/*.jpeg"
-      - "**/*.gif"
-      - "**/*.webp"
+    paths:
+      - "apps/launcher/**"
+      - "GameServer/**"
+      - "Tests/LauncherTestHost/**"
+      - ".github/workflows/launcher-node.yml"
   workflow_dispatch:
 
 permissions:
@@ -24,6 +21,9 @@ jobs:
   build-and-format:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/launcher
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -33,6 +33,7 @@ jobs:
         with:
           node-version: "24"
           cache: "npm"
+          cache-dependency-path: apps/launcher/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -63,7 +64,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-pr-failures
-          path: artifacts/playwright
+          path: apps/launcher/artifacts/playwright
           if-no-files-found: ignore
 
       - name: verify migration is Rust-free

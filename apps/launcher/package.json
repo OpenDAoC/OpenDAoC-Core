@@ -39,7 +39,7 @@
     "preview": "vite preview",
     "deploy:launcher": "node ./scripts/deploy-launcher-from-tag.mjs",
     "publish:launcher": "node ./scripts/publish-launcher-to-prod.mjs",
-    "prepare": "husky",
+    "prepare": "cd ../.. && node apps/launcher/node_modules/husky/bin.js",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },

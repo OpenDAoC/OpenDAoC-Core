@@ -1,0 +1,1 @@
+npm --prefix apps/launcher exec lint-staged

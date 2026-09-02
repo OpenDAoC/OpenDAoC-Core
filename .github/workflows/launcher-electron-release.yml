@@ -3,7 +3,7 @@ name: Electron Launcher Release
 on:
   push:
     tags:
-      - "v*"
+      - "launcher-v*"
   workflow_dispatch:
 
 permissions:
@@ -17,13 +17,16 @@ jobs:
       matrix:
         include:
           - platform: windows
-              runner: blacksmith-4vcpu-windows-2025
+            runner: blacksmith-4vcpu-windows-2025
             command: npm run electron:dist:windows
           - platform: linux
-              runner: blacksmith-4vcpu-ubuntu-2404
+            runner: blacksmith-4vcpu-ubuntu-2404
             command: npm run electron:dist:linux
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/launcher
     steps:
       - uses: actions/checkout@v4
 
@@ -31,6 +34,7 @@ jobs:
         with:
           node-version: "24"
           cache: npm
+          cache-dependency-path: apps/launcher/package-lock.json
 
       - name: Install Linux packaging tools
         if: matrix.platform == 'linux'
@@ -56,5 +60,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: blackthorn-launcher-${{ matrix.platform }}-${{ github.ref_name }}
-          path: artifacts/electron/**/*
+          path: apps/launcher/artifacts/electron/**/*
           if-no-files-found: error

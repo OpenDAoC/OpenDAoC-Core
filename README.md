@@ -1,6 +1,13 @@
 # OpenDAoC
 [![Build and Release](https://github.com/OpenDAoC/OpenDAoC-Core/actions/workflows/build-and-release.yml/badge.svg)](https://github.com/OpenDAoC/OpenDAoC-Core/actions/workflows/build-and-release.yml)
 
+> **Blackthorn monorepo:** The OpenDAoC-derived server retains its upstream
+> layout at the repository root. Independently deployable Blackthorn
+> applications live under [`apps/`](apps/), beginning with the
+> [`launcher`](apps/launcher/). See
+> [`docs/monorepo.md`](docs/monorepo.md) for development, release, and upstream
+> merge conventions.
+
 ## About
 
 OpenDAoC is an emulator for Dark Age of Camelot (DAoC) servers, originally a fork of the [DOLSharp](https://github.com/Dawn-of-Light/DOLSharp) project.
