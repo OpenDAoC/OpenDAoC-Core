@@ -53,8 +53,8 @@ export const EFFECTS_WINDOW_LABEL: Record<StatusEffectsPolarity, string> = {
 };
 
 /** A bar across the top of the screen: sixteen icons wide, three rows deep.
- *  The native side stacks the two windows on these same numbers, so a change
- *  here belongs with `EFFECTS_WINDOW_*` in commands.rs. */
+ *  The host sizes the two surfaces for this layout, so a change here belongs
+ *  with the status-effect dimensions in `electron/compat-commands.ts`. */
 export const DEFAULT_EFFECTS_MAX_COLUMNS = 16;
 export const DEFAULT_EFFECTS_MAX_ROWS = 3;
 export const MIN_EFFECTS_EXTENT = 1;
