@@ -51,7 +51,7 @@ function git(args, capture = false) {
 }
 
 function parseVersion(value) {
-  const match = /^(?:launcher-)?v?(\d+)\.(\d+)\.(\d+)$/.exec(
+  const match = /^(?:launcher-v)?(\d+)\.(\d+)\.(\d+)$/.exec(
     String(value).trim(),
   );
   return match ? match.slice(1).map(Number) : null;
@@ -78,7 +78,10 @@ const manifest = JSON.parse(readFileSync(packageFile, "utf8"));
 const current = parseVersion(manifest.version);
 if (!current)
   throw new Error(`Unsupported package version '${manifest.version}'`);
-const tags = git(["tag", "--list", "v*", "launcher-v*"], true)
+// Server and upstream OpenDAoC tags share this repository. Only launcher tags
+// participate in launcher version selection; the package version seeds the
+// first monorepo release after the legacy v-prefixed tag series.
+const tags = git(["tag", "--list", "launcher-v*"], true)
   .split(/\r?\n/)
   .map(parseVersion)
   .filter(Boolean);
