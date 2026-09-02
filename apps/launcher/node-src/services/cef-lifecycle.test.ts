@@ -19,7 +19,10 @@ import {
   isValidCefRuntime,
   prepareCefRegistry,
 } from "./cef-lifecycle.ts";
-import { REQUIRED_CEF_RUNTIME_FILES } from "./cef-coordinator.ts";
+import {
+  createCefSessionPaths,
+  REQUIRED_CEF_RUNTIME_FILES,
+} from "./cef-coordinator.ts";
 import type { ProcessAdapter, ProcessRecord } from "./types.ts";
 
 const runtimeManifest = {
@@ -548,7 +551,7 @@ test("CEF runtime installer does not trust a runtime with an incompatible receip
   await assert.rejects(installer.ensure(), /temporary outage/);
 });
 
-test("CEF lifecycle replaces incompatible host and detects the self-loaded bridge", async () => {
+test("CEF lifecycle replaces incompatible host and detects the self-loaded bridge", async (t) => {
   const cache = await mkdtemp(path.join(os.tmpdir(), "bt-cef-life-"));
   const installer = new CefRuntimeInstaller(
     cache,
@@ -664,6 +667,7 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
         logEntries.push({ level: "error", message, details }),
     },
   });
+  t.after(async () => lifecycle.shutdown());
   const started = await lifecycle.start("token");
   // Legacy runtime-root registries are no longer session registries and are
   // left untouched; the bridge no longer discovers them implicitly.
@@ -711,13 +715,17 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
   const sessionRegistryArg = spawnedArgs.find((arg) =>
     arg.startsWith("--registry="),
   );
+  const expectedSession = createCefSessionPaths({
+    platform: process.platform,
+    runtime,
+    sessionId: runningGameSession,
+  });
   assert.equal(
     sessionRegistryArg,
-    `--registry=${path.join(runtime, "sessions", runningGameSession, "btui-mvp.registry")}`,
+    `--registry=${expectedSession.nativeRegistry}`,
   );
   await lifecycle.control("map", "show");
   assert.ok(calls.some((call) => call.includes("show")));
-  await lifecycle.shutdown();
 });
 
 /**
