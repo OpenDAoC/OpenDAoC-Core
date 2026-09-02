@@ -32,6 +32,10 @@ namespace DOL.GS.Commands
                     if (!plr.Name.Equals(args[1], System.StringComparison.CurrentCultureIgnoreCase))
                         continue;
 
+                    // Enemy realm players must be indistinguishable from absent ones, so let this fall through to "MemberNotFound".
+                    if (GameServer.Instance.Configuration.ServerType == EGameServerType.GST_Normal && plr.Realm != client.Player.Realm)
+                        continue;
+
                     assistPlayer = plr;
                     break;
                 }

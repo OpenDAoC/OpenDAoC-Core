@@ -10,6 +10,8 @@ namespace DOL.GS
         private readonly GameLiving _owner;
         private readonly AttackerCheckTimer _attackerCheckTimer;
         private readonly Lock _lock = new();
+        private int _playerCount;
+        private int _petCount;
 
         private readonly Dictionary<GameLiving, AttackerInfo> _attackers = new();
         private int _meleeAttackerCount;
@@ -30,6 +32,10 @@ namespace DOL.GS
         }
 
         public int MeleeCount => Volatile.Read(ref _meleeAttackerCount);
+
+        public int PlayerCount => Volatile.Read(ref _playerCount);
+
+        public int PetCount => Volatile.Read(ref _petCount);
 
         public ICollection<GameLiving> Attackers
         {
@@ -87,6 +93,11 @@ namespace DOL.GS
 
                     if (isMelee)
                         _meleeAttackerCount++;
+
+                    if (attacker is GamePlayer)
+                        _playerCount++;
+                    else if (attacker is GameSummonedPet)
+                        _petCount++;
                 }
             }
         }
@@ -107,7 +118,6 @@ namespace DOL.GS
 
             lock (_lock)
             {
-                // Don't update the interrupt expire time if it's earlier than the current one.
                 if (_interruptExpireTime >= expireTime)
                     return;
 
@@ -153,7 +163,6 @@ namespace DOL.GS
 
         public long GetInterruptRemainingDuration()
         {
-            // If HARD_INTERRUPT_ON_ATTACKED is true, there is no distinction between _selfInterruptTime and _interruptTime.
             long interruptTime = Properties.HARD_INTERRUPT_ON_ATTACKED ?
                 Math.Max(Volatile.Read(ref _selfInterruptExpireTime), Volatile.Read(ref _interruptExpireTime)) :
                 Volatile.Read(ref _selfInterruptExpireTime);
@@ -166,6 +175,8 @@ namespace DOL.GS
             {
                 _attackers.Clear();
                 _meleeAttackerCount = 0;
+                _playerCount = 0;
+                _petCount = 0;
                 _lastInterrupter = null;
                 _interruptExpireTime = 0;
                 _selfInterruptExpireTime = 0;
@@ -204,49 +215,6 @@ namespace DOL.GS
             }
         }
 
-        private class EpicNpcAttackerCheckTimer : AttackerCheckTimer
-        {
-            private IGameEpicNpc _epicNpc;
-
-            public EpicNpcAttackerCheckTimer(AttackerTracker attackerTracker) : base(attackerTracker)
-            {
-                _epicNpc = attackerTracker._owner as IGameEpicNpc;
-            }
-
-            protected override int OnTick(ECSGameTimer timer)
-            {
-                // Update `ArmorFactorScalingFactor`.
-                double armorFactorScalingFactor = _epicNpc.DefaultArmorFactorScalingFactor;
-                int petCount = 0;
-
-                lock (_attackerTracker._lock)
-                {
-                    foreach (var pair in _attackerTracker._attackers)
-                    {
-                        if (TryRemoveAttacker(pair))
-                            continue;
-
-                        if (pair.Key is GamePlayer)
-                            armorFactorScalingFactor -= 0.04;
-                        else if (pair.Key is GameSummonedPet && petCount < _epicNpc.ArmorFactorScalingFactorPetCap)
-                        {
-                            armorFactorScalingFactor -= 0.01;
-                            petCount++;
-                        }
-
-                        if (armorFactorScalingFactor < 0.4)
-                        {
-                            armorFactorScalingFactor = 0.4;
-                            break;
-                        }
-                    }
-
-                    _epicNpc.ArmorFactorScalingFactor = armorFactorScalingFactor;
-                    return base.OnTick(timer);
-                }
-            }
-        }
-
         private abstract class AttackerCheckTimer : ECSGameTimerWrapperBase
         {
             private const int CHECK_ATTACKERS_INTERVAL = 1000;
@@ -263,10 +231,7 @@ namespace DOL.GS
 
             public static AttackerCheckTimer Create(AttackerTracker attackerTracker)
             {
-                if (attackerTracker._owner is IGameEpicNpc)
-                    return new EpicNpcAttackerCheckTimer(attackerTracker);
-                else
-                    return new StandardAttackerCheckTimer(attackerTracker);
+                return new StandardAttackerCheckTimer(attackerTracker);
             }
 
             public void WakeUp()
@@ -290,6 +255,11 @@ namespace DOL.GS
                 {
                     if (attackerInfo.IsMelee)
                         _attackerTracker._meleeAttackerCount--;
+
+                    if (pair.Key is GamePlayer)
+                        _attackerTracker._playerCount--;
+                    else if (pair.Key is GameSummonedPet)
+                        _attackerTracker._petCount--;
 
                     return true;
                 }

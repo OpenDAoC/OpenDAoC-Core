@@ -70,7 +70,18 @@ namespace DOL.GS.Commands
             if (!Train(client, spec, level))
                 return;
 
-            OnTrained(client);
+            var newAbilities = client.Player.RefreshSpecDependantSkills(true);
+            SendUpdates(client);
+
+            // [BT]
+            if (client.Player is BTPlayer btPlayer)
+            {
+                if (btPlayer.Bolstered)
+                    btPlayer.RefreshBolsterEffect(false);
+
+                client.Player.UpdateDisabledSkills(newAbilities); // send disabled skills update for training RAs that are disabled from previous use or other spec
+                btPlayer.castingComponent.UpdateSequences();
+            }
         }
 
         public static bool Train(GameClient client, Specialization spec, int level)
@@ -159,9 +170,8 @@ namespace DOL.GS.Commands
             player.CharacterClass.OnSkillTrained(player, specialization);
         }
 
-        public static void OnTrained(GameClient client)
+        public static void SendUpdates(GameClient client)
         {
-            var newAbilities = client.Player.RefreshSpecDependantSkills(true);
             client.Out.SendUpdatePoints();
             client.Out.SendUpdatePlayer();
             client.Out.SendCharResistsUpdate();
@@ -170,15 +180,6 @@ namespace DOL.GS.Commands
             client.Out.SendTrainerWindow();
             client.Out.SendMessage("Training complete!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
-            // [BT]
-            if (client.Player is BTPlayer btPlayer)
-            {
-                if (btPlayer.Bolstered)
-                    btPlayer.RefreshBolsterEffect(false);
-
-                client.Player.UpdateDisabledSkills(newAbilities); // send disabled skills update for training RAs that are disabled from previous use or other spec
-                btPlayer.castingComponent.UpdateSequences();
-            }
         }
     }
 }

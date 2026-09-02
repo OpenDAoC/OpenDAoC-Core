@@ -1417,6 +1417,7 @@ namespace DOL.GS
             }
             else
             {
+                RaidEncounter.OnPlayerQuit(this);
                 Notify(GamePlayerEvent.Quit, this);
                 OnGamePlayerQuit();
                 AuditMgr.AddAuditEntry(Client, AuditType.Character, AuditSubtype.CharacterLogout, "", Name);
@@ -4155,7 +4156,8 @@ namespace DOL.GS
             if (m_guild != null && Client.Account.PrivLevel == 1)
             {
                 m_guild.RealmPoints     += finalAmount;
-                m_guild.CurrentWeekRps  += finalAmount;
+                if (Level >= global::Blackthorn.GS.AchievementGuardService.MinimumTrackedLevel)
+                    m_guild.CurrentWeekRps  += finalAmount;
             }
 
             if (sendMessage && amount > 0)
@@ -6114,32 +6116,36 @@ namespace DOL.GS
                     armorAbsorb += itemAbsorb * hitChancePercent * 0.01;
                 }
 
-                int bestLevel = -1;
-                bestLevel = Math.Max(bestLevel, GetAbilityLevel(Abilities.AlbArmor));
-                bestLevel = Math.Max(bestLevel, GetAbilityLevel(Abilities.HibArmor));
-                bestLevel = Math.Max(bestLevel, GetAbilityLevel(Abilities.MidArmor));
-
-                int abs = bestLevel switch
-                {
-                    ArmorLevel.Leather => GetArmorTypeAbsorbPercent(eObjectType.Leather),
-                    ArmorLevel.Studded => GetArmorTypeAbsorbPercent(eObjectType.Studded),
-                    ArmorLevel.Chain => GetArmorTypeAbsorbPercent(eObjectType.Chain),
-                    ArmorLevel.Plate => GetArmorTypeAbsorbPercent(eObjectType.Plate),
-                    _ => 0
-                };
-
                 double eaf = 10 * armorLevel * (1 + armorAbsorb);
-                int eafCap = (int) (10 * LevelToUse * (1 + abs * 0.01));
-
-                eaf += BaseBuffBonusCategory[eProperty.ArmorFactor]; // Base buff before cap.
-                eaf += BlackthornCategory[eProperty.ArmorFactor];
-                eaf = Math.Min(eaf, eafCap);
-                eaf += Math.Min(LevelToUse * 1.875, SpecBuffBonusCategory[eProperty.ArmorFactor]) -
-                    DebuffCategory[eProperty.ArmorFactor] +
-                    OtherBonus[eProperty.ArmorFactor] +
-                    Math.Min(LevelToUse, ItemBonus[eProperty.ArmorFactor]);
-                eaf *= BuffBonusMultCategory1.Get((int) eProperty.ArmorFactor);
+                // Base buff before cap. Shouldn't this be applied on a per armor piece basis?
+                eaf += BaseBuffBonusCategory[eProperty.ArmorFactor];
+                eaf = Math.Min(eaf, GetDisplayedArmorFactorCap(this));
+                eaf += GetModified(eProperty.ArmorFactor);
                 return (int) eaf;
+
+                static int GetDisplayedArmorFactorCap(GamePlayer player)
+                {
+                    int bestLevel = -1;
+                    bestLevel = Math.Max(bestLevel, player.GetAbilityLevel(Abilities.AlbArmor));
+                    bestLevel = Math.Max(bestLevel, player.GetAbilityLevel(Abilities.HibArmor));
+                    bestLevel = Math.Max(bestLevel, player.GetAbilityLevel(Abilities.MidArmor));
+
+                    int abs = bestLevel switch
+                    {
+                        ArmorLevel.Leather => GetArmorTypeAbsorbPercent(eObjectType.Leather),
+                        ArmorLevel.Studded => GetArmorTypeAbsorbPercent(eObjectType.Studded),
+                        ArmorLevel.Chain => GetArmorTypeAbsorbPercent(eObjectType.Chain),
+                        ArmorLevel.Plate => GetArmorTypeAbsorbPercent(eObjectType.Plate),
+                        _ => 0
+                    };
+
+                    int playerLevel = player.LevelToUse;
+
+                    if (player.RealmLevel > 39)
+                        playerLevel++;
+
+                    return (int) (10 * playerLevel * (1 + abs * 0.01));
+                }
 
                 static int GetArmorTypeAbsorbPercent(eObjectType armorType)
                 {
@@ -7941,11 +7947,28 @@ namespace DOL.GS
 
             useItem.Charges--;
 
+            // Reported before the item is taken away, so the last charge still gets a line.
+            SendChargesRemaining(useItem, useItem.Charges, useItem.MaxCharges);
+
             if (useItem.Charges < 1)
             {
                 Inventory.RemoveCountFromStack(useItem, 1);
                 InventoryLogging.LogInventoryAction(this, "(potion)", eInventoryActionType.Other, useItem.Template);
             }
+        }
+
+        /// <summary>
+        /// Tells the player what a charge use left behind. Spending the charge is the only point
+        /// that knows the new count, so both consumers report from there rather than each caller
+        /// working it out again.
+        /// </summary>
+        private void SendChargesRemaining(DbInventoryItem item, int remaining, int maxCharges)
+        {
+            // Items that never had charges (artifacts, non-charge magical items) shouldn't report any.
+            if (item == null || maxCharges < 1)
+                return;
+
+            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.ChargesRemaining", item.GetName(0, true), remaining, maxCharges), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
         }
 
         // Check if the spell timer allows for a potion to be drank
@@ -8234,6 +8257,7 @@ namespace DOL.GS
                             if (useItem.MaxCharges > 0)
                             {
                                 useItem.Charges--;
+                                SendChargesRemaining(useItem, useItem.Charges, useItem.MaxCharges);
                             }
                         }
                         else
@@ -8241,6 +8265,7 @@ namespace DOL.GS
                             if (useItem.MaxCharges1 > 0)
                             {
                                 useItem.Charges1--;
+                                SendChargesRemaining(useItem, useItem.Charges1, useItem.MaxCharges1);
                             }
                         }
 
@@ -9300,7 +9325,7 @@ namespace DOL.GS
             if (petBrain.WalkState == eWalkState.Stay)
                 return true;
 
-            pet.MoveInRegion(CurrentRegionID, point.X, point.Y, Z + 10, (ushort) ((Heading + 2048) % 4096), false);
+            pet.MoveInRegion(CurrentRegionID, point.X, point.Y, Z + 10, (ushort) ((Heading + 2048) % 4096));
             return true;
         }
 

@@ -53,6 +53,10 @@ namespace DOL.GS.Scripts
             }
 
             SayTo(player, $"Our forces are currently reinforcing {keep.Name}. Whisper [reinforce] to me and I will send you to join them.");
+
+            if (player.Group != null && player.Group.Leader == player)
+                SayTo(player, "You lead a group. Whisper [group reinforce] to me and I will send those of your companions who stand here with you.");
+
             return true;
         }
 
@@ -70,12 +74,44 @@ namespace DOL.GS.Scripts
             if (player.Realm != Realm && player.Client.Account.PrivLevel == 1)
                 return false;
 
+            if (text.ToLower() == "group reinforce")
+            {
+                if (player.Group == null || player.Group.Leader != player)
+                {
+                    SayTo(player, "Only a group leader may send their companions to the front.");
+                    return true;
+                }
+
+                foreach (GamePlayer member in player.Group.GetPlayersInTheGroup())
+                {
+                    if (member == null)
+                        continue;
+
+                    if (GameRelic.IsPlayerCarryingRelic(member))
+                        continue;
+
+                    if (member.Realm != Realm && member.Client.Account.PrivLevel == 1)
+                        continue;
+
+                    if (!IsWithinRadius(member, RelicMgr.RelicTempleLordLinkRadius))
+                        continue;
+
+                    GameLocation memberDestination = GetDestination(member);
+
+                    if (memberDestination == null)
+                        continue;
+
+                    member.MoveTo(memberDestination);
+                }
+
+                return true;
+            }
+
             if (text.ToLower() != "reinforce")
                 return false;
 
-            AbstractGameKeep keep = ExposedKeepService.Instance.GetPortableHomeKeep(player.Realm);
-
-            if (keep == null || !KeepLocations.TryGetValue(keep.KeepID, out GameLocation destination))
+            GameLocation destination = GetDestination(player);
+            if (destination == null)
             {
                 SayTo(player, "Our frontier keeps are all under attack or lost. I cannot send you to the front right now.");
                 return true;
@@ -83,6 +119,14 @@ namespace DOL.GS.Scripts
 
             player.MoveTo(destination);
             return true;
+        }
+
+        private static GameLocation GetDestination(GamePlayer player)
+        {
+            AbstractGameKeep keep = ExposedKeepService.Instance.GetPortableHomeKeep(player.Realm);
+            return keep != null && KeepLocations.TryGetValue(keep.KeepID, out GameLocation destination)
+                ? destination
+                : null;
         }
     }
 }

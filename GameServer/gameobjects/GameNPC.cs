@@ -2441,12 +2441,9 @@ namespace DOL.GS
 			return true;
 		}
 
-		public virtual bool MoveInRegion(ushort regionID, int x, int y, int z, ushort heading, bool forceMove)
+		public virtual bool MoveInRegion(ushort regionID, int x, int y, int z, ushort heading)
 		{
 			if (m_ObjectState is not eObjectState.Active || regionID != CurrentRegionID)
-				return false;
-
-			if (!forceMove && InCombat)
 				return false;
 
 			Region region = WorldMgr.GetRegion(regionID);
@@ -2481,7 +2478,7 @@ namespace DOL.GS
 				if (controlledBrain != null && controlledBrain.Body != null)
 				{
 					GameNPC subPet = controlledBrain.Body;
-					subPet.MoveInRegion(CurrentRegionID, m_x, m_y, m_z, Heading, true);
+					subPet.MoveInRegion(CurrentRegionID, m_x, m_y, m_z, Heading);
 				}
 			}
 
@@ -5820,7 +5817,8 @@ namespace DOL.GS
 
 		public virtual bool CanAwardKillCredit => false;
 		public virtual double CampBonus { get; set; } = 1;
-		public override double MaxHealthScalingFactor => IsNamed ? 2 : base.MaxHealthScalingFactor;
+		public override double MaxHealthScalingFactor => (IsNamed ? 2 : base.MaxHealthScalingFactor) * RaidEncounterHealthScalingFactor;
+		protected double RaidEncounterHealthScalingFactor => Brain is StandardMobBrain brain && brain.RaidEncounter is { Active: true } raidEncounter && (raidEncounter.Owner == brain || brain.RaidEncounterScalesHealth) ? raidEncounter.HpMultiplier : 1.0;
 		public double DamageFactor { get; set; } = 1;
 
 		public override byte GetDisplayLevel(GamePlayer player)
@@ -6009,5 +6007,4 @@ namespace DOL.GS
         public bool RemoveQuestTemplateTarget(RewardQuestTemplate questTemplate) =>
             questTemplate != null && _questTemplatesTargetingNpc.TryRemove(questTemplate, out _);
     }
-
 }

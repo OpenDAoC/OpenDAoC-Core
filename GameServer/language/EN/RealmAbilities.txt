@@ -94,6 +94,7 @@ PurgeAbility.AddEffectsInfo.Info2:			Target: Self
 PurgeAbility.AddEffectsInfo.Info3:			Casting time: instant
 PurgeAbility.OnTick.PurgeActivate:			Purge activates in {0} seconds!
 PurgeAbility.RemoveNegativeEffects.FallFromYou:		All negative effects fall from you.
+PurgeAbility.RemoveNegativeEffects.FallFromTarget:	All negative effects fall from {0}.
 
 ## RA Property Enhancer
 RAPropertyEnhancer.DelveInfo.Info1:		Level {0}: Amount: {1}{2}
