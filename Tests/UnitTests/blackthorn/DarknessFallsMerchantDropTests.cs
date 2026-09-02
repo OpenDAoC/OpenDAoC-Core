@@ -91,13 +91,14 @@ public sealed class DarknessFallsMerchantDropTests
     }
 
     [Fact]
-    public void SelectDrop_GivesMagicalJewelryHalfTheWeightOfOtherItems()
+    public void SelectDrop_ExcludesJewelryAndSelectsOnlyArmorOrWeapons()
     {
         DbItemTemplate weapon = ChainSword();
+        DbItemTemplate armor = new() { Id_nb = "chain-armor", Object_Type = (int)eObjectType.Chain };
         DbItemTemplate jewelry = new() { Id_nb = "jewelry", Object_Type = (int)eObjectType.Magical };
         Dictionary<string, List<DbItemTemplate>> catalog = new()
         {
-            ["EmeraldSeal"] = [weapon, jewelry]
+            ["EmeraldSeal"] = [jewelry, weapon, armor]
         };
         List<int> requestedMaximums = new();
 
@@ -105,13 +106,9 @@ public sealed class DarknessFallsMerchantDropTests
             ["EmeraldSeal"], catalog, _ => true, max => { requestedMaximums.Add(max); return 0; });
         DbItemTemplate second = DarknessFallsMerchantDropService.SelectDrop(
             ["EmeraldSeal"], catalog, _ => true, max => { requestedMaximums.Add(max); return 1; });
-        DbItemTemplate third = DarknessFallsMerchantDropService.SelectDrop(
-            ["EmeraldSeal"], catalog, _ => true, max => { requestedMaximums.Add(max); return 2; });
-
         Assert.Same(weapon, first);
-        Assert.Same(weapon, second);
-        Assert.Same(jewelry, third);
-        Assert.Equal([2, 2, 2], requestedMaximums);
+        Assert.Same(armor, second);
+        Assert.Equal([1, 1], requestedMaximums);
     }
 
     [Theory]
