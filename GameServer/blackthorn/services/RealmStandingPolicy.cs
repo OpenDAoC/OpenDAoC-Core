@@ -334,6 +334,8 @@ namespace DOL.GS
                 EStandingSource.CuuldurachKill => 3,
                 EStandingSource.SupplyCampCapture => 1,
                 EStandingSource.ScoutCampCapture => 1,
+                EStandingSource.KeepDefense => 1,
+                EStandingSource.KeepCapture => 2,
                 _ => 0
             };
         }
@@ -358,6 +360,8 @@ namespace DOL.GS
                 EStandingSource.CuuldurachKill => 3,
                 EStandingSource.SupplyCampCapture => 5,
                 EStandingSource.ScoutCampCapture => 5,
+                EStandingSource.KeepDefense => 10,
+                EStandingSource.KeepCapture => 10,
                 _ => 0
             };
         }
@@ -378,6 +382,8 @@ namespace DOL.GS
                 EStandingSource.CuuldurachKill => 8,
                 EStandingSource.SupplyCampCapture => 9,
                 EStandingSource.ScoutCampCapture => 10,
+                EStandingSource.KeepDefense => 11,
+                EStandingSource.KeepCapture => 12,
                 _ => -1
             };
         }
@@ -457,6 +463,8 @@ namespace DOL.GS
                 EStandingSource.CuuldurachKill => "the death of Cuuldurach",
                 EStandingSource.SupplyCampCapture => "capturing a supply camp",
                 EStandingSource.ScoutCampCapture => "capturing a scouting post",
+                EStandingSource.KeepDefense => "helping hold a keep against a siege",
+                EStandingSource.KeepCapture => "capturing a keep for the realm",
                 _ => "your deeds"
             };
         }

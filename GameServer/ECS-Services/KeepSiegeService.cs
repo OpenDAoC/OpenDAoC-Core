@@ -30,7 +30,8 @@ namespace DOL.GS
 
             // Subscribe to keep capture events
             GameEventMgr.AddHandler(KeepEvent.KeepTaken, new DOLEventHandler(Instance.OnKeepCaptured));
-            log.Info("[KEEP SIEGE] Service initialized and subscribed to keep capture events");
+            GameEventMgr.AddHandler(KeepEvent.KeepDefended, new DOLEventHandler(Instance.OnKeepDefended));
+            log.Info("[KEEP SIEGE] Service initialized and subscribed to keep capture and defence events");
         }
 
         public override void Tick()
@@ -432,6 +433,49 @@ namespace DOL.GS
             log.Info($"[KEEP SIEGE] Keep {keep.Name} captured by {killer.Realm}, pool: {pool.CurrentPool} RP, duration: {siegeDuration.TotalMinutes:F1} min, multiplier: {durationMultiplier:F2}x");
         }
 
+        /// <summary>
+        /// A siege broke off with the keep still held. Everyone who contributed to the defence earns
+        /// realm standing for it; the standing service enforces its own daily limit, so this only has
+        /// to answer whether the player helped at all.
+        /// </summary>
+        private void OnKeepDefended(DOLEvent e, object sender, EventArgs args)
+        {
+            if (args is not KeepEventArgs keepArgs)
+                return;
+
+            AbstractGameKeep keep = keepArgs.Keep;
+
+            // Towers change hands too often to be worth standing, and battlegrounds sit outside the
+            // realm war the standing measures.
+            if (keep is not GameKeep || IsBattlegroundKeep(keep))
+                return;
+
+            string[] contributors;
+            eRealm defendingRealm;
+
+            lock (_poolLock)
+            {
+                if (!_keepPools.TryGetValue(keep.KeepID, out KeepSiegePool pool))
+                    return;
+
+                contributors = pool.TakeDefenderContributors();
+                defendingRealm = pool.DefendingRealm;
+            }
+
+            if (contributors.Length == 0)
+                return;
+
+            int awarded = 0;
+
+            foreach (string accountName in contributors)
+            {
+                if (RealmStandingService.AwardSource(accountName, defendingRealm, EStandingSource.KeepDefense))
+                    awarded++;
+            }
+
+            log.Info($"[KEEP SIEGE] {keep.Name} held against its siege: {awarded} of {contributors.Length} defending accounts earned realm standing");
+        }
+
         private double CalculateDurationMultiplier(double siegeMinutes)
         {
             if (siegeMinutes <= 10)
@@ -605,7 +649,7 @@ namespace DOL.GS
                 {
                     if (IsDefendingAt(killer, pool))
                     {
-                        var activity = GetOrCreateDefenderActivity(pool, killer.ObjectId);
+                        var activity = GetOrCreateContributorActivity(pool, killer);
                         activity.Kills++;
                     }
                 }
@@ -623,7 +667,7 @@ namespace DOL.GS
                 {
                     if (IsDefendingAt(assister, pool))
                     {
-                        var activity = GetOrCreateDefenderActivity(pool, assister.ObjectId);
+                        var activity = GetOrCreateContributorActivity(pool, assister);
                         activity.Assists++;
                     }
                 }
@@ -644,7 +688,7 @@ namespace DOL.GS
                 {
                     if (IsDefendingAt(attacker, pool))
                     {
-                        var activity = GetOrCreateDefenderActivity(pool, attacker.ObjectId);
+                        var activity = GetOrCreateContributorActivity(pool, attacker);
                         activity.TotalDamage += damage;
                     }
                 }
@@ -665,7 +709,7 @@ namespace DOL.GS
                 {
                     if (IsDefendingAt(healer, pool))
                     {
-                        var activity = GetOrCreateDefenderActivity(pool, healer.ObjectId);
+                        var activity = GetOrCreateContributorActivity(pool, healer);
                         activity.TotalHealing += healing;
                     }
                 }
@@ -701,11 +745,22 @@ namespace DOL.GS
                 {
                     if (IsDefendingAt(player, pool))
                     {
-                        var activity = GetOrCreateDefenderActivity(pool, player.ObjectId);
+                        var activity = GetOrCreateContributorActivity(pool, player);
                         activity.SiegeDamage += damage;
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// The activity of a defender who has just done something that counts as contribution, which
+        /// also enrols them in the pool's contributor roll. Dying does not go through here: the roll
+        /// decides who is paid realm standing for holding the keep, and a death is not a contribution.
+        /// </summary>
+        private static DefenderActivity GetOrCreateContributorActivity(KeepSiegePool pool, GamePlayer player)
+        {
+            pool.RecordContributor(player.Client?.Account?.Name);
+            return GetOrCreateDefenderActivity(pool, player.ObjectId);
         }
 
         private static DefenderActivity GetOrCreateDefenderActivity(KeepSiegePool pool, string objectId)
@@ -803,7 +858,7 @@ namespace DOL.GS
             }
         }
 
-        private static bool IsBattlegroundKeep(AbstractGameKeep keep)
+        public static bool IsBattlegroundKeep(AbstractGameKeep keep)
         {
             return keep != null && GameServer.KeepManager.GetBattleground(keep.Region) != null;
         }
@@ -829,6 +884,13 @@ namespace DOL.GS
         public HashSet<string> DefenderParticipants { get; set; }
 
         public Dictionary<string, DefenderActivity> DefenderActivityThisTick { get; set; }
+
+        /// <summary>
+        /// Every account that has contributed to the defence at any point in this siege, kept by
+        /// account name because the per tick activity is wiped every reward tick and a player may
+        /// well have swapped characters before the siege resolves.
+        /// </summary>
+        public HashSet<string> DefenderContributors { get; set; }
         public List<DateTime> RecentKillTimestamps { get; set; }  // Rolling window for kill activity tracking
         public Dictionary<string, long> CountedVictimDeaths { get; set; }
 
@@ -847,10 +909,32 @@ namespace DOL.GS
             AttackersByRealm = new Dictionary<eRealm, HashSet<string>>();
             DefenderParticipants = new HashSet<string>();
             DefenderActivityThisTick = new Dictionary<string, DefenderActivity>();
+            DefenderContributors = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             RecentKillTimestamps = new List<DateTime>();
             CountedVictimDeaths = new Dictionary<string, long>();
             IsActive = true;
             CapturingRealm = null;
+        }
+
+        public void RecordContributor(string accountName)
+        {
+            if (!string.IsNullOrEmpty(accountName))
+                DefenderContributors.Add(accountName);
+        }
+
+        /// <summary>
+        /// The contributor roll, emptied as it is read so a siege that flares up again cannot pay
+        /// the same defence out twice.
+        /// </summary>
+        public string[] TakeDefenderContributors()
+        {
+            if (DefenderContributors.Count == 0)
+                return Array.Empty<string>();
+
+            string[] contributors = new string[DefenderContributors.Count];
+            DefenderContributors.CopyTo(contributors);
+            DefenderContributors.Clear();
+            return contributors;
         }
 
         public int GetTotalParticipants()

@@ -165,6 +165,11 @@ namespace DOL.GS.Keeps
 			BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
 			SendWarmapUpdateToPlayers();
 			_mapMarkerCombatClearTimer = null;
+
+			// Combat lapsed with the keep still ours. Reset stops this timer before a capture can
+			// reach here, so this is only ever a siege that was turned away.
+			GameEventMgr.Notify(KeepEvent.KeepDefended, new KeepEventArgs(this));
+
 			return 0;
 		}
 

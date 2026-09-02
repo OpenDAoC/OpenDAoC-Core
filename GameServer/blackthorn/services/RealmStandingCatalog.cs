@@ -143,7 +143,13 @@ namespace DOL.GS
         SupplyCampCapture = 18,
 
         /// <summary>Took a scouting post for the realm.</summary>
-        ScoutCampCapture = 19
+        ScoutCampCapture = 19,
+
+        /// <summary>Helped hold a keep whose siege broke off without it changing hands.</summary>
+        KeepDefense = 20,
+
+        /// <summary>Shared in the capture of a keep for the realm.</summary>
+        KeepCapture = 21
     }
 
     /// <summary>

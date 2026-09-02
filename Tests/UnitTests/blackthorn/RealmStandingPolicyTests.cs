@@ -954,6 +954,22 @@ public sealed class RealmStandingPolicyTests
         Assert.Equal(5, RealmStandingPolicy.GetDailyLimit(source));
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void HoldingAKeepIsWorthAPointUnderATenADayCap()
+    {
+        Assert.Equal(1, RealmStandingPolicy.GetSourcePoints(EStandingSource.KeepDefense));
+        Assert.Equal(10, RealmStandingPolicy.GetDailyLimit(EStandingSource.KeepDefense));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TakingAKeepIsWorthTwoPointsUnderATenADayCap()
+    {
+        Assert.Equal(2, RealmStandingPolicy.GetSourcePoints(EStandingSource.KeepCapture));
+        Assert.Equal(10, RealmStandingPolicy.GetDailyLimit(EStandingSource.KeepCapture));
+    }
+
     [Theory]
     [Trait("Category", "Unit")]
     [InlineData("1e7798d7-0ecb-4543-a852-f2b49479d05b", EStandingSource.GovannonKill)]
