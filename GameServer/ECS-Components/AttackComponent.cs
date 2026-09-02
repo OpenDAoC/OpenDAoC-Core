@@ -305,10 +305,7 @@ namespace DOL.GS
                 {
                     if (Properties.ALLOW_OLD_ARCHERY)
                     {
-                        speed *= quicknessMultiplier;
-                        double percent;
-                        percent = speed * 0.01 * player.GetModified(eProperty.ArcherySpeed);
-                        speed -= percent;
+                        speed *= quicknessMultiplier * player.GetModified(eProperty.ArcherySpeed) * 0.001;
 
                         if (owner.rangeAttackComponent.RangedAttackType is eRangedAttackType.Critical)
                             speed = speed * 2 - (player.GetAbilityLevel(Abilities.Critical_Shot) - 1) * speed / 10;
@@ -322,7 +319,7 @@ namespace DOL.GS
                         speed *= quicknessMultiplier;
                 }
                 else
-                    speed *= quicknessMultiplier * 0.01 * player.GetModified(eProperty.MeleeSpeed);
+                    speed *= quicknessMultiplier * player.GetModified(eProperty.MeleeSpeed) * 0.001;
 
                 return (int) Math.Max(minimum, speed * 100);
             }
@@ -360,7 +357,7 @@ namespace DOL.GS
                             }
                         }
 
-                        speed *= owner.GetModified(eProperty.MeleeSpeed) * 0.01 * modifier;
+                        speed *= owner.GetModified(eProperty.MeleeSpeed) * 0.001 * modifier;
                     }
                 }
                 else
@@ -369,12 +366,12 @@ namespace DOL.GS
                     {
                         // Old archery uses archery speed, but new archery uses casting speed.
                         if (Properties.ALLOW_OLD_ARCHERY)
-                            speed *= 1.0 - owner.GetModified(eProperty.ArcherySpeed) * 0.01;
+                            speed *= owner.GetModified(eProperty.ArcherySpeed) * 0.001;
                         else
-                            speed *= 1.0 - owner.GetModified(eProperty.CastingSpeed) * 0.01;
+                            speed *= owner.GetModified(eProperty.CastingSpeed) * 0.001;
                     }
                     else
-                        speed *= owner.GetModified(eProperty.MeleeSpeed) * 0.01;
+                        speed *= owner.GetModified(eProperty.MeleeSpeed) * 0.001;
                 }
 
                 return (int) Math.Max(minimum, speed);
