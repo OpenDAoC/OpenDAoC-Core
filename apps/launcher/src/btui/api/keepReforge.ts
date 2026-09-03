@@ -7,6 +7,20 @@ export interface KeepReforgeStatLine {
   locked?: boolean;
 }
 
+export enum KeepReforgeOrderStatus {
+  AwaitingMaterials = 1,
+  ReadyForCrafter = 2,
+  InProgress = 3,
+  Complete = 4,
+  Captured = 5,
+  Ransomed = 6,
+  Spoiled = 7,
+  Cancelled = 8,
+  Failed = 9,
+  Claimed = 10,
+  Initiating = 11,
+}
+
 export interface KeepReforgeOrder {
   orderId: string;
   keepId: number;
@@ -33,7 +47,7 @@ export interface KeepReforgeOrder {
   feedBlocksCompleted: number;
   feedBlockSeconds: number;
   nextFeedSeconds: number;
-  status: number;
+  status: KeepReforgeOrderStatus;
   statusName: string;
   crafterName?: string;
   crafterSignature?: string;
@@ -67,6 +81,7 @@ export interface KeepReforgeState {
     keepId: number;
     name: string;
     realm: number;
+    isExposed?: boolean;
     reforgeIntel?: KeepReforgeIntel;
   };
   maxLines: number;
