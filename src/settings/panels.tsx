@@ -1181,15 +1181,101 @@ interface NewCharacterPanelDefaultStatus {
   canRestore: boolean;
 }
 
+interface PanelSnapshotEntry {
+  name: string;
+  displayName: string;
+  sourceCharacter: string;
+  createdAtMs: number;
+  sizeBytes: number;
+  sections: string[];
+  width?: number;
+  height?: number;
+}
+
+const RELOG_REQUIRED_SECTIONS = new Set(["Chat", "NameOptions"]);
+
+interface SectionPickerProps {
+  sections: string[];
+  selected: string[];
+  onChange: (next: string[]) => void;
+  showRelogHint?: boolean;
+}
+
+function SectionPicker({ sections, selected, onChange, showRelogHint }: SectionPickerProps) {
+  const toggle = (section: string) => {
+    onChange(
+      selected.includes(section)
+        ? selected.filter((s) => s !== section)
+        : [...selected, section],
+    );
+  };
+  const sorted = [
+    ...sections.filter((s) => !RELOG_REQUIRED_SECTIONS.has(s)),
+    ...sections.filter((s) => RELOG_REQUIRED_SECTIONS.has(s)),
+  ];
+  return (
+    <div className="flex flex-wrap gap-2 py-1">
+      {sorted.map((section) => (
+        <label
+          key={section}
+          className="flex items-center gap-1 cursor-pointer text-sm text-neutral-200 select-none"
+        >
+          <input
+            type="checkbox"
+            checked={selected.includes(section)}
+            onChange={() => toggle(section)}
+            className="accent-current"
+          />
+          {section}
+          {showRelogHint && RELOG_REQUIRED_SECTIONS.has(section) ? " (on logout)" : ""}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+type PickerMode =
+  | { kind: "create" }
+  | { kind: "apply"; snapshotName: string; target: "current" | "all" };
+
 function IniSettingsPanel() {
   const { playerInfo } = usePlayerInfo();
   const characterName =
     playerInfo?.isValid && playerInfo.name ? playerInfo.name.trim() : "";
+
+  // Snapshot list
+  const [snapshots, setSnapshots] = useState<PanelSnapshotEntry[]>([]);
+  const [snapshotsLoaded, setSnapshotsLoaded] = useState(false);
+
+  // Section picker state
+  const [pickerMode, setPickerMode] = useState<PickerMode | null>(null);
+  const [pickerSections, setPickerSections] = useState<string[]>([]);
+  const [pickerSelected, setPickerSelected] = useState<string[]>([]);
+  const [pendingDelete, setPendingDelete] = useState<PanelSnapshotEntry | null>(null);
+  const [pendingRestoreDefault, setPendingRestoreDefault] = useState(false);
+  const [pendingApplyAll, setPendingApplyAll] = useState<PanelSnapshotEntry | null>(null);
+
+  // Status
   const [status, setStatus] = useState("");
   const [isError, setIsError] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  // Panel defaults
   const [defaultStatus, setDefaultStatus] =
     useState<NewCharacterPanelDefaultStatus | null>(null);
+
+  const refreshSnapshots = useCallback(async () => {
+    if (!isTauri && !isCefInGame) return;
+    try {
+      const list = await invoke<PanelSnapshotEntry[]>("list_panel_snapshots");
+      setSnapshots(list);
+      setSnapshotsLoaded(true);
+    } catch (err) {
+      console.error("[INI panels] failed to list snapshots", err);
+      setSnapshotsLoaded(true);
+    }
+  }, []);
+
   const refreshDefault = useCallback(async () => {
     if (!characterName) {
       setDefaultStatus(null);
@@ -1204,14 +1290,151 @@ function IniSettingsPanel() {
     } catch (error) {
       console.error("[INI panels] failed to read new-character default", error);
       setDefaultStatus(null);
-      setIsError(true);
-      setStatus(String(error));
     }
   }, [characterName]);
 
   useEffect(() => {
+    void refreshSnapshots();
     void refreshDefault();
-  }, [refreshDefault]);
+  }, [refreshSnapshots, refreshDefault]);
+
+  // --- Create snapshot flow ---
+
+  const openCreatePicker = async () => {
+    setStatus("");
+    setIsError(false);
+    let sections: string[] = [];
+    if (characterName) {
+      try {
+        sections = await invoke<string[]>("list_character_ini_sections", {
+          characterName,
+        });
+      } catch {
+        // list_character_ini_sections may be unavailable in CEF; use known DAoC sections
+        // (extractNamedSection skips any that don't exist for this character)
+        sections = [
+          "Panels",
+          "Chat",
+          "Quickbar",
+          "Quickbar2",
+          "Quickbar3",
+          "Macros",
+          "QuickBinds",
+          "NameOptions",
+          "Camera",
+          "ToolTips",
+          "HouseHelp",
+        ];
+      }
+    }
+    if (sections.length === 0) sections = ["Panels"];
+    setPickerSections(sections);
+    setPickerSelected([...sections]);
+    setPickerMode({ kind: "create" });
+  };
+
+  const confirmCreate = async () => {
+    if (!characterName) return;
+    setBusy(true);
+    setStatus("");
+    setIsError(false);
+    const sections = pickerSelected.length > 0 ? pickerSelected : ["Panels"];
+    setPickerMode(null);
+    try {
+      await invoke("snapshot_character_panels", { characterName, sections });
+      setStatus("Snapshot saved.");
+      await refreshSnapshots();
+    } catch (err) {
+      setIsError(true);
+      setStatus(String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // --- Apply snapshot flow ---
+
+  const openApplyPicker = (
+    entry: PanelSnapshotEntry,
+    target: "current" | "all",
+  ) => {
+    setStatus("");
+    setIsError(false);
+    const sections =
+      entry.sections.length > 0 ? entry.sections : ["Panels"];
+    setPickerSections(sections);
+    setPickerSelected([...sections]);
+    setPickerMode({ kind: "apply", snapshotName: entry.name, target });
+  };
+
+  const confirmApply = async () => {
+    if (pickerMode?.kind !== "apply") return;
+    const { snapshotName, target } = pickerMode;
+    setBusy(true);
+    setStatus("");
+    setIsError(false);
+    const sections = pickerSelected.length > 0 ? pickerSelected : undefined;
+    setPickerMode(null);
+    try {
+      if (target === "all") {
+        const { deferredFor } = await invoke<{ deferredFor: string[] }>("apply_panel_snapshot_to_all", { snapshotName, sections });
+        setStatus(
+          deferredFor.length > 0
+            ? sections?.includes("Panels")
+              ? "Snapshot applied to all characters. Log out without editing the UI to also apply chat window settings to the current character."
+              : "Snapshot applied to all characters. Some settings will apply only after you log out."
+            : "Snapshot applied to all characters. Relog each character to see changes.",
+        );
+      } else {
+        const { deferred } = await invoke<{ deferred: string[] }>("apply_panel_snapshot", {
+          characterName,
+          snapshotName,
+          sections,
+        });
+        setStatus(
+          deferred.includes("Panels")
+            ? "Snapshot applied. Panel positions are live. Log out now before editing the UI to also apply chat window settings."
+            : deferred.length > 0
+              ? "Snapshot applied. Some settings will apply only after you log out."
+              : "Snapshot applied. Relog your character to see changes. Do not use 'Save as default' until after relogging.",
+        );
+      }
+    } catch (err) {
+      setIsError(true);
+      setStatus(String(err));
+      // File may have been deleted externally — refresh so the stale entry disappears.
+      if (String(err).includes("ENOENT")) await refreshSnapshots();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const cancelPicker = () => setPickerMode(null);
+
+  // --- Delete snapshot ---
+
+  const onDelete = (entry: PanelSnapshotEntry) => setPendingDelete(entry);
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    const entry = pendingDelete;
+    setPendingDelete(null);
+    setBusy(true);
+    setStatus("");
+    setIsError(false);
+    try {
+      await invoke("delete_panel_snapshot", { snapshotName: entry.name });
+      setStatus("Snapshot deleted.");
+      await refreshSnapshots();
+    } catch (err) {
+      setIsError(true);
+      setStatus(String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // --- Panel defaults ---
 
   const saveAsDefault = async () => {
     if (!characterName || !defaultStatus) return;
@@ -1274,9 +1497,195 @@ function IniSettingsPanel() {
     }
   };
 
+  if (!isTauri && !isCefInGame) {
+    return (
+      <SettingsEmptyState>
+        Panel snapshots are only available in the Blackthorn launcher app.
+      </SettingsEmptyState>
+    );
+  }
+
+  const isPickerOpen = pickerMode !== null;
+  const isPendingDeleteOpen = pendingDelete !== null;
+  const isPendingApplyAllOpen = pendingApplyAll !== null;
+
+  const doRestoreDefault = async () => {
+    setPendingRestoreDefault(false);
+    setBusy(true);
+    setIsError(false);
+    setStatus("");
+    try {
+      const next = await invoke<NewCharacterPanelDefaultStatus>(
+        "restore_new_character_panel_default",
+      );
+      setDefaultStatus(next);
+      setStatus(
+        `Restored the game panel default for ${next.width}×${next.height}.`,
+      );
+    } catch (error) {
+      setIsError(true);
+      setStatus(String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <>
+      <SettingsSectionLabel>Panel snapshots</SettingsSectionLabel>
+      <SettingsText tone="muted">
+        Save a character's panel layout as a named snapshot, then apply it to
+        any character — or all characters at once.
+      </SettingsText>
+
+      {/* Action bar */}
+      <div style={{ display: "flex", gap: 6, marginBottom: 4 }}>
+        <SettingsButton
+          disabled={busy || !characterName || isPickerOpen || isPendingDeleteOpen || isPendingApplyAllOpen}
+          onClick={() => void openCreatePicker()}
+        >
+          Create new snapshot
+        </SettingsButton>
+      </div>
+
+      {/* Inline section picker */}
+      {isPickerOpen && (
+        <div
+          className="border border-current rounded p-3 mb-2"
+          style={{ opacity: 0.9 }}
+        >
+          <SettingsText bold>
+            {pickerMode?.kind === "create"
+              ? "Choose sections to save:"
+              : "Choose sections to apply:"}
+          </SettingsText>
+          <SectionPicker
+            sections={pickerSections}
+            selected={pickerSelected}
+            onChange={setPickerSelected}
+            showRelogHint={pickerMode?.kind !== "create"}
+          />
+          <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+            <SettingsButton
+              disabled={busy || pickerSelected.length === 0}
+              onClick={() =>
+                void (pickerMode?.kind === "create"
+                  ? confirmCreate()
+                  : confirmApply())
+              }
+            >
+              {pickerMode?.kind === "create" ? "Save snapshot" : "Apply"}
+            </SettingsButton>
+            <SettingsButton disabled={busy} onClick={cancelPicker}>
+              Cancel
+            </SettingsButton>
+          </div>
+        </div>
+      )}
+
+      {/* "Apply to all" confirmation */}
+      {isPendingApplyAllOpen && (
+        <div
+          className="border border-current rounded p-3 mb-2"
+          style={{ opacity: 0.9 }}
+        >
+          <SettingsText bold>
+            This will overwrite those sections on all your existing chars. Confirm?
+          </SettingsText>
+          <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+            <SettingsButton
+              disabled={busy}
+              onClick={() => {
+                openApplyPicker(pendingApplyAll!, "all");
+                setPendingApplyAll(null);
+              }}
+            >
+              Confirm
+            </SettingsButton>
+            <SettingsButton disabled={busy} onClick={() => setPendingApplyAll(null)}>
+              Cancel
+            </SettingsButton>
+          </div>
+        </div>
+      )}
+
+      {/* Inline delete confirmation */}
+      {isPendingDeleteOpen && (
+        <div
+          className="border border-current rounded p-3 mb-2"
+          style={{ opacity: 0.9 }}
+        >
+          <SettingsText bold>
+            Delete &quot;{pendingDelete?.displayName}&quot;?
+          </SettingsText>
+          <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+            <SettingsButton disabled={busy} onClick={() => void confirmDelete()}>
+              Delete
+            </SettingsButton>
+            <SettingsButton disabled={busy} onClick={() => setPendingDelete(null)}>
+              Cancel
+            </SettingsButton>
+          </div>
+        </div>
+      )}
+
+      {status && (
+        <SettingsText tone={isError ? "danger" : "success"}>
+          {status}
+        </SettingsText>
+      )}
+
+      {/* Snapshot list */}
+      {snapshotsLoaded && snapshots.length === 0 && (
+        <SettingsEmptyState>No snapshots yet.</SettingsEmptyState>
+      )}
+      {snapshots.map((entry) => {
+        const date = new Date(entry.createdAtMs).toLocaleString();
+        const res =
+          entry.width && entry.height
+            ? `${entry.width}×${entry.height}`
+            : null;
+        const sectionList =
+          entry.sections.length > 0 ? entry.sections.join(", ") : "Panels";
+        const description = [date, res, sectionList]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <SettingRow
+            key={entry.name}
+            title={entry.displayName}
+            description={description}
+            control={
+              <div style={{ display: "flex", gap: 4 }}>
+                <SettingsButton
+                  disabled={busy || !characterName || isPickerOpen || isPendingDeleteOpen || isPendingApplyAllOpen}
+                  onClick={() => openApplyPicker(entry, "current")}
+                >
+                  Apply
+                </SettingsButton>
+                <SettingsButton
+                  disabled={busy || isPickerOpen || isPendingDeleteOpen || isPendingApplyAllOpen}
+                  onClick={() => setPendingApplyAll(entry)}
+                >
+                  All chars
+                </SettingsButton>
+                <SettingsButton
+                  disabled={busy || isPickerOpen || isPendingDeleteOpen || isPendingApplyAllOpen}
+                  onClick={() => onDelete(entry)}
+                >
+                  Delete
+                </SettingsButton>
+              </div>
+            }
+          />
+        );
+      })}
+
+      {/* Panel defaults */}
       <SettingsSectionLabel>Panel defaults</SettingsSectionLabel>
+      <SettingsText tone="muted">
+        After applying a snapshot, relog before saving or restoring panel defaults.
+      </SettingsText>
       {characterName && defaultStatus ? (
         <SettingsText>
           Use <strong>{characterName}</strong>'s current panel layout for new
@@ -1297,6 +1706,25 @@ function IniSettingsPanel() {
           cannot be restored automatically.
         </SettingsText>
       )}
+      {pendingRestoreDefault && (
+        <div
+          className="border border-current rounded p-3 mb-2"
+          style={{ opacity: 0.9 }}
+        >
+          <SettingsText bold>
+            Restore the game default for {defaultStatus?.width}×
+            {defaultStatus?.height}?
+          </SettingsText>
+          <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+            <SettingsButton disabled={busy} onClick={() => void doRestoreDefault()}>
+              Restore
+            </SettingsButton>
+            <SettingsButton disabled={busy} onClick={() => setPendingRestoreDefault(false)}>
+              Cancel
+            </SettingsButton>
+          </div>
+        </div>
+      )}
       <div style={{ display: "flex", gap: 6 }}>
         <SettingsButton
           disabled={busy || !characterName || !defaultStatus}
@@ -1304,13 +1732,13 @@ function IniSettingsPanel() {
         >
           {busy
             ? "Working…"
-            : `Save ${characterName ?? "current character"}'s panels as default`}
+            : `Save ${characterName || "current character"}'s panels as default`}
         </SettingsButton>
         <SettingsButton
           disabled={
             busy || !defaultStatus?.canRestore || !defaultStatus.customized
           }
-          onClick={() => void restoreDefault()}
+          onClick={isCefInGame ? () => setPendingRestoreDefault(true) : () => void restoreDefault()}
         >
           Restore game default
         </SettingsButton>
