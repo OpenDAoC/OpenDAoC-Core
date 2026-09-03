@@ -28,7 +28,8 @@ namespace DOL.GS
         /// <summary>Percentage points added to the proc chance of the player's armor.</summary>
         ArmorProcChance = 5,
         SkinExtraction = 6,         // not implemented
-        RestedIncrease = 7,         // not implemented
+        /// <summary>Doubles the size of the rested buffer the player can hold.</summary>
+        RestedIncrease = 7,
         AccountVault = 8,           // not implemented
 
         // Rank 6
@@ -626,6 +627,7 @@ namespace DOL.GS
                 or EStandingBonus.ReforgeDuration
                 or EStandingBonus.TinderboxDuration
                 or EStandingBonus.UnlockSpecSwap
+                or EStandingBonus.RestedIncrease
                 or EStandingBonus.BountyPointGain
                 or EStandingBonus.CraftingSpeed
                 or EStandingBonus.GroupExperienceGain;
@@ -784,6 +786,7 @@ namespace DOL.GS
             {
                 EStandingBonus.StandingChannel => "Unlocks the realm standing chat channel, /loyalist, and the matching group on the forums.",
                 EStandingBonus.UnlockSpecSwap => "Unlocks /spec, which swaps between your saved specs.",
+                EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
                 _ => $"Unlocks {GetBonusName(bonus)}."
             };
         }
