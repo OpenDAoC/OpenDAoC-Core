@@ -1,4 +1,7 @@
+using System.Collections.Generic;
+using System.Threading;
 using DOL.Database;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
@@ -10,22 +13,84 @@ namespace DOL.GS
     /// </summary>
     public class GameSiegeMerchant : GameMerchant
     {
-        public override bool Interact(GamePlayer player)
+        private readonly Lock _discountLock = new();
+
+        private MerchantTradeItems _discountedItems;
+        private double _discountedMultiplier;
+
+        /// <summary>
+        /// The merchant window carries one price per item and no notion of who is looking, so a
+        /// discounted player is sent a discounted copy of the list rather than the real one. Only
+        /// the copy's prices differ; the sale still resolves against <see cref="GameMerchant.TradeItems"/>.
+        /// </summary>
+        public override void SendMerchantWindow(GamePlayer player)
         {
-            if (!base.Interact(player))
-                return false;
+            if (TradeItems == null || !SiegeDiscountPolicy.TryGetDiscount(player, out double multiplier))
+            {
+                base.SendMerchantWindow(player);
+                return;
+            }
 
-            // The merchant window can only show the template price, so the discount is announced
-            // rather than displayed. Without this the lower charge looks like a bug.
-            if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.SiegeDiscount, value: out double multiplier))
-                SayTo(player, $"Your standing with the realm earns you {(1.0 - multiplier) * 100.0:0.#}% off everything I sell.");
-
-            return true;
+            player.Out.SendMerchantWindow(GetDiscountedTradeItems(multiplier), eMerchantWindowType.Normal);
         }
 
         protected override long GetPurchasePrice(GamePlayer player, DbItemTemplate template, int number)
         {
-            return SiegeDiscountPolicy.ApplyDiscount(player, base.GetPurchasePrice(player, template, number));
+            // Discounted per item rather than on the total, so the sale charges exactly what the
+            // window quoted times the number bought.
+            return number * SiegeDiscountPolicy.ApplyDiscount(player, template.Price);
+        }
+
+        /// <summary>
+        /// The discounted view of this merchant's stock. The rate is the same for everyone who holds
+        /// the bonus, so one copy is built on first use and handed to every discounted player; a rate
+        /// that ever differs simply rebuilds it.
+        /// </summary>
+        private MerchantTradeItems GetDiscountedTradeItems(double multiplier)
+        {
+            lock (_discountLock)
+            {
+                if (_discountedItems == null || _discountedMultiplier != multiplier)
+                {
+                    _discountedItems = new DiscountedMerchantTradeItems(TradeItems, multiplier);
+                    _discountedMultiplier = multiplier;
+                }
+
+                return _discountedItems;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A display only copy of a merchant's stock with every price reduced. The templates are clones,
+    /// because the originals are shared out of the item cache and are what the rest of the server
+    /// prices from. Nothing buys through this list: it exists to be written into a merchant window
+    /// packet, which has no way to say what a particular player pays.
+    /// </summary>
+    public class DiscountedMerchantTradeItems : MerchantTradeItems
+    {
+        // The base constructor loads from the database whenever it is given a list id, and this copy
+        // is built from a list that is already in memory, so it is deliberately handed none.
+        public DiscountedMerchantTradeItems(MerchantTradeItems source, double multiplier) : base(null)
+        {
+            m_itemsListID = source.ItemsListID;
+
+            List<MerchantRow> rows = source.GetAllMerchantData();
+            List<MerchantRow> discounted = new(rows.Count);
+
+            for (int i = 0; i < rows.Count; i++)
+            {
+                MerchantRow row = rows[i];
+                DbItemTemplate template = row.DbItemTemplate.Clone() as DbItemTemplate;
+
+                if (template == null)
+                    continue;
+
+                template.Price = SiegeDiscountPolicy.ApplyDiscount(row.DbItemTemplate.Price, multiplier);
+                discounted.Add(new MerchantRow { DbMerchantItem = row.DbMerchantItem, DbItemTemplate = template });
+            }
+
+            MerchantItems = discounted;
         }
     }
 }

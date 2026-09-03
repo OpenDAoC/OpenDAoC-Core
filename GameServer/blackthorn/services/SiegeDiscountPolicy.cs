@@ -13,16 +13,29 @@ namespace DOL.GS
     /// </summary>
     public static class SiegeDiscountPolicy
     {
+        /// <summary>The multiplier this player buys siege goods at, when they hold the bonus at all.</summary>
+        public static bool TryGetDiscount(GamePlayer player, out double multiplier)
+        {
+            return RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.SiegeDiscount, value: out multiplier);
+        }
+
         /// <summary>
         /// The price after the discount, or the price unchanged when the player does not hold the
-        /// bonus. A sale never falls below a single copper, so a discount cannot make an item free.
+        /// bonus.
         /// </summary>
         public static long ApplyDiscount(GamePlayer player, long price)
         {
-            if (price <= 0)
-                return price;
+            return TryGetDiscount(player, out double multiplier) ? ApplyDiscount(price, multiplier) : price;
+        }
 
-            if (!RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.SiegeDiscount, value: out double multiplier))
+        /// <summary>
+        /// The rounding every discounted price goes through, taken on its own so a merchant window
+        /// can price a row without a player in hand and still land on the figure the sale charges.
+        /// A sale never falls below a single copper, so a discount cannot make an item free.
+        /// </summary>
+        public static long ApplyDiscount(long price, double multiplier)
+        {
+            if (price <= 0)
                 return price;
 
             long discounted = (long) Math.Round(price * multiplier, MidpointRounding.AwayFromZero);

@@ -203,9 +203,9 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AStubIsNotGivenAnInventedEffect()
     {
-        StandingBonusGrant grant = Choice(4, EStandingBonus.BossCheck);
+        StandingBonusGrant grant = Choice(4, EStandingBonus.AutoTrinket);
 
-        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.BossCheck));
+        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.AutoTrinket));
         Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
     }
 

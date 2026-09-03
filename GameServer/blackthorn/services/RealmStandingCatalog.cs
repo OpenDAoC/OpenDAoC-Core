@@ -50,7 +50,8 @@ namespace DOL.GS
         /// <summary>Multiplier on realm points earned from player kills only.</summary>
         PlayerKillRealmPoints = 17,
         AutoTrinket = 18,           // not implemented
-        BossCheck = 19,             // not implemented
+        /// <summary>Step unlock: each step opens another set of world bosses to /bosscheck.</summary>
+        BossCheck = 19,
         /// <summary>Step unlock: each step raises the largest house the player may place by one size.</summary>
         HouseSize = 20,
 
@@ -396,7 +397,8 @@ namespace DOL.GS
                 {
                     StandingBonusGrant.Flat(EStandingBonus.PlayerKillRealmPoints, 1.03),
                     StandingBonusGrant.Switch(EStandingBonus.AutoTrinket),
-                    StandingBonusGrant.Switch(EStandingBonus.BossCheck)
+                    // The dragons at the rank it is taken, Darkness Falls at 6, Summoner's Hall at 8.
+                    StandingBonusGrant.Tiered(EStandingBonus.BossCheck, 4, 6, 8)
                 }),
 
             new StandingRankDefinition(5, "V", 1150,
@@ -617,6 +619,7 @@ namespace DOL.GS
         {
             return bonus is EStandingBonus.HouseSize
                 or EStandingBonus.EnemyExamine
+                or EStandingBonus.BossCheck
                 or EStandingBonus.WeaponProcChance
                 or EStandingBonus.ArmorProcChance
                 or EStandingBonus.MasterpieceChance
@@ -731,6 +734,18 @@ namespace DOL.GS
                 return tier >= 2
                     ? "Examining an enemy player also tells you their class and how many of their group are with them."
                     : "Examining an enemy player also tells you how many of their group are with them. At rank 8 it names their class as well.";
+            }
+
+            if (bonus is EStandingBonus.BossCheck)
+            {
+                string bosses = tier switch
+                {
+                    >= 3 => "your realm's dragon, Darkness Falls and Summoner's Hall",
+                    2 => "your realm's dragon and Darkness Falls, and Summoner's Hall at rank 8",
+                    _ => "your realm's dragon, Darkness Falls at rank 6, and Summoner's Hall at rank 8"
+                };
+
+                return $"Lets /bosscheck tell you whether the world bosses of {bosses} are alive.";
             }
 
             if (bonus is EStandingBonus.HouseSize)
@@ -869,7 +884,6 @@ namespace DOL.GS
                 or EStandingBonus.OtherDropChance
                 or EStandingBonus.TomeMerchant
                 or EStandingBonus.AutoTrinket
-                or EStandingBonus.BossCheck
                 or EStandingBonus.UnlockSpecSwap
                 or EStandingBonus.UnlockBuff;
         }
