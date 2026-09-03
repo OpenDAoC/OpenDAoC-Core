@@ -51,6 +51,9 @@ namespace DOL.GS
 
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
+        private bool _lowPowerRvrEpisodeActive;
+        private bool _lowEnduranceRvrEpisodeActive;
+
         private const int SECONDS_TO_QUIT_ON_LINKDEATH = 30; 
         public ePlayerSimType PlayerSimType
         {
@@ -64,6 +67,20 @@ namespace DOL.GS
             { 
                 return PlayerSimType != ePlayerSimType.NONE;
             }
+        }
+
+        internal void ObserveRvrPowerLevel(int current, int maximum)
+        {
+            bool isRvR = CurrentRegion?.IsRvR == true;
+            if (RvrResourceDepletionTracker.ShouldRecord(ref _lowPowerRvrEpisodeActive, current, maximum, isRvR))
+                RvrResourceDepletionTracker.RecordMana(this, current, maximum);
+        }
+
+        internal void ObserveRvrEnduranceLevel(int current, int maximum)
+        {
+            bool isRvR = CurrentRegion?.IsRvR == true;
+            if (RvrResourceDepletionTracker.ShouldRecord(ref _lowEnduranceRvrEpisodeActive, current, maximum, isRvR))
+                RvrResourceDepletionTracker.RecordEndurance(this, current, maximum);
         }
 
         public bool HasMeleeStyles()
@@ -7757,7 +7774,7 @@ namespace DOL.GS
                             }
                         }
 
-                        break;
+                        return;
                     }
                     case Slot.RIGHTHAND:
                     case Slot.LEFTHAND:
@@ -7780,6 +7797,9 @@ namespace DOL.GS
                     }
                     case Slot.RANGED:
                     {
+                        if (type != 0)
+                           break;
+
                         bool newAttack = false;
                         ECSGameEffect volley = EffectListService.GetEffectOnTarget(this, eEffect.Volley);
 
@@ -7837,16 +7857,16 @@ namespace DOL.GS
                             }
                         }
 
-                        break;
+                        return;
                     }
                     case Slot.FIRSTQUIVER: SwitchQuiver(eActiveQuiverSlot.First, false);
-                        break;
+                        return;
                     case Slot.SECONDQUIVER: SwitchQuiver(eActiveQuiverSlot.Second, false);
-                        break;
+                        return;
                     case Slot.THIRDQUIVER: SwitchQuiver(eActiveQuiverSlot.Third, false);
-                        break;
+                        return;
                     case Slot.FOURTHQUIVER: SwitchQuiver(eActiveQuiverSlot.Fourth, false);
-                        break;
+                        return;
                 }
 
                 if (useItem.SpellID != 0 || useItem.SpellID1 != 0 || useItem.PoisonSpellID != 0)

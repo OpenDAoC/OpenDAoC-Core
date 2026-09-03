@@ -1037,7 +1037,8 @@ namespace DOL.GS
             }
 
             DbKeepReforgeOrder order = GetOrder(orderId);
-            if (!CanUseOrderAtCurrentKeep(player, order, true, out error))
+            bool requireExposed = order?.Status == (int)KeepReforgeOrderStatus.InProgress;
+            if (!CanUseOrderAtCurrentKeep(player, order, requireExposed, out error))
                 return false;
 
             if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials
@@ -1119,6 +1120,14 @@ namespace DOL.GS
             }
 
             return true;
+        }
+
+        internal static bool CanDepositResources(KeepReforgeOrderStatus status, bool needsStartResources, bool atExposedKeep)
+        {
+            return status == KeepReforgeOrderStatus.InProgress
+                ? atExposedKeep
+                : status is KeepReforgeOrderStatus.AwaitingMaterials or KeepReforgeOrderStatus.ReadyForCrafter
+                    && needsStartResources;
         }
 
         public static bool UpdateStats(BTPlayer player, string orderId, IEnumerable<KeepReforgeStatLine> stats, out string error)
