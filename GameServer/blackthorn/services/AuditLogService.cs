@@ -37,6 +37,8 @@ namespace DOL.GS.Services
 		public const string KilledNamed = "KilledNamed";
 		public const string QuestExperienceRewarded = "QuestExperienceRewarded";
 		public const string PlayerProgression = "player_progression";
+		public const string RvrLowResourceMana = "rvr_low_resource_mana";
+		public const string RvrLowResourceEndurance = "rvr_low_resource_endurance";
 
 		public const double HighUtilityThreshold = 50;
 

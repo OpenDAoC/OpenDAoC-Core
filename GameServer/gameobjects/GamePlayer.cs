@@ -51,6 +51,9 @@ namespace DOL.GS
 
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
+        private bool _lowPowerRvrEpisodeActive;
+        private bool _lowEnduranceRvrEpisodeActive;
+
         private const int SECONDS_TO_QUIT_ON_LINKDEATH = 30; 
         public ePlayerSimType PlayerSimType
         {
@@ -64,6 +67,20 @@ namespace DOL.GS
             { 
                 return PlayerSimType != ePlayerSimType.NONE;
             }
+        }
+
+        internal void ObserveRvrPowerLevel(int current, int maximum)
+        {
+            bool isRvR = CurrentRegion?.IsRvR == true;
+            if (RvrResourceDepletionTracker.ShouldRecord(ref _lowPowerRvrEpisodeActive, current, maximum, isRvR))
+                RvrResourceDepletionTracker.RecordMana(this, current, maximum);
+        }
+
+        internal void ObserveRvrEnduranceLevel(int current, int maximum)
+        {
+            bool isRvR = CurrentRegion?.IsRvR == true;
+            if (RvrResourceDepletionTracker.ShouldRecord(ref _lowEnduranceRvrEpisodeActive, current, maximum, isRvR))
+                RvrResourceDepletionTracker.RecordEndurance(this, current, maximum);
         }
 
         public bool HasMeleeStyles()

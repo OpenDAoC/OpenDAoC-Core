@@ -2873,6 +2873,7 @@ namespace DOL.GS
 		protected virtual int PowerRegenerationTimerCallback(ECSGameTimer selfRegenerationTimer)
 		{
 			int maxMana = MaxMana;
+			(this as GamePlayer)?.ObserveRvrPowerLevel(Mana, maxMana);
 
 			if (IsVampiirOrMauler(this))
 			{
@@ -2927,6 +2928,7 @@ namespace DOL.GS
 		protected virtual int EnduranceRegenerationTimerCallback(ECSGameTimer selfRegenerationTimer)
 		{
 			int maxEndurance = MaxEndurance;
+			(this as GamePlayer)?.ObserveRvrEnduranceLevel(Endurance, maxEndurance);
 
 			if (Endurance >= maxEndurance)
 			{
