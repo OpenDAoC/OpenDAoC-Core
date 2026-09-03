@@ -1097,7 +1097,7 @@ namespace DOL.GS
 						player.EffectList.GetOfType<CombatAwarenessEffect>() != null ||
 						player.EffectList.GetOfType<RuneOfUtterAgilityEffect>() != null)
 					{
-						evadeChance = Math.Max(GetModified(eProperty.EvadeChance), 0);
+						evadeChance = GetModified(eProperty.EvadeChance);
 					}
 				}
 			}
@@ -1107,10 +1107,6 @@ namespace DOL.GS
 			if (evadeChance > 0)
 			{
 				evadeChance *= 0.001;
-
-				// Kelgor's Claw 15% evade.
-				if (lastAD != null && lastAD.Style != null && lastAD.Style.ID == 380)
-					evadeChance += 15 * 0.01;
 
 				// Evade chance is reduced by the number of attackers.
 				// The reduction amount is believed to be relatively small compared to parry.
@@ -1209,10 +1205,6 @@ namespace DOL.GS
 					// The penalty was reduced in 1.87.
 					if (attackerCount > 0)
 						parryChance /= attackerCount;
-
-					// Tribal Wrath 25% evade.
-					if (lastAD != null && lastAD.Style != null && lastAD.Style.ID == 381)
-						parryChance += 25 * 0.01;
 
 					// Reduce chance by attacker's defense penetration.
 					parryChance *= 1 - ad.DefensePenetration;
