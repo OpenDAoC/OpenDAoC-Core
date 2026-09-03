@@ -140,7 +140,10 @@ function scheduleDeferredApply(job: {
   sections: string[];
   iniDirectory: string;
   snapshotDirectory: string;
-  logger?: { info: (message: string, details?: unknown) => void; error: (message: string, details?: unknown) => void };
+  logger?: {
+    info: (message: string, details?: unknown) => void;
+    error: (message: string, details?: unknown) => void;
+  };
 }): void {
   _deferredWatchers.get(job.characterName)?.();
   const iniPath = path.join(job.iniDirectory, `${job.characterName}-5.ini`);
@@ -159,7 +162,9 @@ function scheduleDeferredApply(job: {
         sections: job.sections,
       })
         .then(() =>
-          job.logger?.info("[INI panels] deferred apply done", { characterName: job.characterName }),
+          job.logger?.info("[INI panels] deferred apply done", {
+            characterName: job.characterName,
+          }),
         )
         .catch((err: unknown) =>
           job.logger?.error("[INI panels] deferred apply failed", {
@@ -463,9 +468,7 @@ export function createLauncherServiceHandlers(
           // game not running or flush failed — read from disk as-is
         }
       }
-      return listIniSections(
-        path.join(iniDirectory, `${characterName}-5.ini`),
-      );
+      return listIniSections(path.join(iniDirectory, `${characterName}-5.ini`));
     },
     listCharactersInIniDirectory: async () => {
       const config = await context.config.load();
@@ -609,7 +612,14 @@ export function createLauncherServiceHandlers(
         sections,
       });
       if (deferred.length > 0) {
-        scheduleDeferredApply({ characterName, snapshotName, sections: deferred, iniDirectory, snapshotDirectory, logger: options.logger });
+        scheduleDeferredApply({
+          characterName,
+          snapshotName,
+          sections: deferred,
+          iniDirectory,
+          snapshotDirectory,
+          logger: options.logger,
+        });
       }
       options.logger?.info("[INI panels] requesting live profile reload", {
         characterName,
@@ -673,10 +683,10 @@ export function createLauncherServiceHandlers(
           deferredFor.push(characterName);
         }
       }
-      options.logger?.info(
-        "[INI panels] apply-to-all completed",
-        { snapshotName, characters },
-      );
+      options.logger?.info("[INI panels] apply-to-all completed", {
+        snapshotName,
+        characters,
+      });
       return { deferredFor };
     },
     watchChatLogForItem: (file: string, signal?: AbortSignal) =>

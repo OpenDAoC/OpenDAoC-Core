@@ -1201,7 +1201,12 @@ interface SectionPickerProps {
   showRelogHint?: boolean;
 }
 
-function SectionPicker({ sections, selected, onChange, showRelogHint }: SectionPickerProps) {
+function SectionPicker({
+  sections,
+  selected,
+  onChange,
+  showRelogHint,
+}: SectionPickerProps) {
   const toggle = (section: string) => {
     onChange(
       selected.includes(section)
@@ -1227,7 +1232,9 @@ function SectionPicker({ sections, selected, onChange, showRelogHint }: SectionP
             className="accent-current"
           />
           {section}
-          {showRelogHint && RELOG_REQUIRED_SECTIONS.has(section) ? " (on logout)" : ""}
+          {showRelogHint && RELOG_REQUIRED_SECTIONS.has(section)
+            ? " (on logout)"
+            : ""}
         </label>
       ))}
     </div>
@@ -1251,9 +1258,12 @@ function IniSettingsPanel() {
   const [pickerMode, setPickerMode] = useState<PickerMode | null>(null);
   const [pickerSections, setPickerSections] = useState<string[]>([]);
   const [pickerSelected, setPickerSelected] = useState<string[]>([]);
-  const [pendingDelete, setPendingDelete] = useState<PanelSnapshotEntry | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<PanelSnapshotEntry | null>(
+    null,
+  );
   const [pendingRestoreDefault, setPendingRestoreDefault] = useState(false);
-  const [pendingApplyAll, setPendingApplyAll] = useState<PanelSnapshotEntry | null>(null);
+  const [pendingApplyAll, setPendingApplyAll] =
+    useState<PanelSnapshotEntry | null>(null);
 
   // Status
   const [status, setStatus] = useState("");
@@ -1360,8 +1370,7 @@ function IniSettingsPanel() {
   ) => {
     setStatus("");
     setIsError(false);
-    const sections =
-      entry.sections.length > 0 ? entry.sections : ["Panels"];
+    const sections = entry.sections.length > 0 ? entry.sections : ["Panels"];
     setPickerSections(sections);
     setPickerSelected([...sections]);
     setPickerMode({ kind: "apply", snapshotName: entry.name, target });
@@ -1377,7 +1386,10 @@ function IniSettingsPanel() {
     setPickerMode(null);
     try {
       if (target === "all") {
-        const { deferredFor } = await invoke<{ deferredFor: string[] }>("apply_panel_snapshot_to_all", { snapshotName, sections });
+        const { deferredFor } = await invoke<{ deferredFor: string[] }>(
+          "apply_panel_snapshot_to_all",
+          { snapshotName, sections },
+        );
         setStatus(
           deferredFor.length > 0
             ? sections?.includes("Panels")
@@ -1386,11 +1398,14 @@ function IniSettingsPanel() {
             : "Snapshot applied to all characters. Relog each character to see changes.",
         );
       } else {
-        const { deferred } = await invoke<{ deferred: string[] }>("apply_panel_snapshot", {
-          characterName,
-          snapshotName,
-          sections,
-        });
+        const { deferred } = await invoke<{ deferred: string[] }>(
+          "apply_panel_snapshot",
+          {
+            characterName,
+            snapshotName,
+            sections,
+          },
+        );
         setStatus(
           deferred.includes("Panels")
             ? "Snapshot applied. Panel positions are live. Log out now before editing the UI to also apply chat window settings."
@@ -1541,7 +1556,13 @@ function IniSettingsPanel() {
       {/* Action bar */}
       <div style={{ display: "flex", gap: 6, marginBottom: 4 }}>
         <SettingsButton
-          disabled={busy || !characterName || isPickerOpen || isPendingDeleteOpen || isPendingApplyAllOpen}
+          disabled={
+            busy ||
+            !characterName ||
+            isPickerOpen ||
+            isPendingDeleteOpen ||
+            isPendingApplyAllOpen
+          }
           onClick={() => void openCreatePicker()}
         >
           Create new snapshot
@@ -1590,7 +1611,8 @@ function IniSettingsPanel() {
           style={{ opacity: 0.9 }}
         >
           <SettingsText bold>
-            This will overwrite those sections on all your existing chars. Confirm?
+            This will overwrite those sections on all your existing chars.
+            Confirm?
           </SettingsText>
           <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
             <SettingsButton
@@ -1602,7 +1624,10 @@ function IniSettingsPanel() {
             >
               Confirm
             </SettingsButton>
-            <SettingsButton disabled={busy} onClick={() => setPendingApplyAll(null)}>
+            <SettingsButton
+              disabled={busy}
+              onClick={() => setPendingApplyAll(null)}
+            >
               Cancel
             </SettingsButton>
           </div>
@@ -1619,10 +1644,16 @@ function IniSettingsPanel() {
             Delete &quot;{pendingDelete?.displayName}&quot;?
           </SettingsText>
           <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-            <SettingsButton disabled={busy} onClick={() => void confirmDelete()}>
+            <SettingsButton
+              disabled={busy}
+              onClick={() => void confirmDelete()}
+            >
               Delete
             </SettingsButton>
-            <SettingsButton disabled={busy} onClick={() => setPendingDelete(null)}>
+            <SettingsButton
+              disabled={busy}
+              onClick={() => setPendingDelete(null)}
+            >
               Cancel
             </SettingsButton>
           </div>
@@ -1642,9 +1673,7 @@ function IniSettingsPanel() {
       {snapshots.map((entry) => {
         const date = new Date(entry.createdAtMs).toLocaleString();
         const res =
-          entry.width && entry.height
-            ? `${entry.width}×${entry.height}`
-            : null;
+          entry.width && entry.height ? `${entry.width}×${entry.height}` : null;
         const sectionList =
           entry.sections.length > 0 ? entry.sections.join(", ") : "Panels";
         const description = [date, res, sectionList]
@@ -1658,19 +1687,35 @@ function IniSettingsPanel() {
             control={
               <div style={{ display: "flex", gap: 4 }}>
                 <SettingsButton
-                  disabled={busy || !characterName || isPickerOpen || isPendingDeleteOpen || isPendingApplyAllOpen}
+                  disabled={
+                    busy ||
+                    !characterName ||
+                    isPickerOpen ||
+                    isPendingDeleteOpen ||
+                    isPendingApplyAllOpen
+                  }
                   onClick={() => openApplyPicker(entry, "current")}
                 >
                   Apply
                 </SettingsButton>
                 <SettingsButton
-                  disabled={busy || isPickerOpen || isPendingDeleteOpen || isPendingApplyAllOpen}
+                  disabled={
+                    busy ||
+                    isPickerOpen ||
+                    isPendingDeleteOpen ||
+                    isPendingApplyAllOpen
+                  }
                   onClick={() => setPendingApplyAll(entry)}
                 >
                   All chars
                 </SettingsButton>
                 <SettingsButton
-                  disabled={busy || isPickerOpen || isPendingDeleteOpen || isPendingApplyAllOpen}
+                  disabled={
+                    busy ||
+                    isPickerOpen ||
+                    isPendingDeleteOpen ||
+                    isPendingApplyAllOpen
+                  }
                   onClick={() => onDelete(entry)}
                 >
                   Delete
@@ -1684,7 +1729,8 @@ function IniSettingsPanel() {
       {/* Panel defaults */}
       <SettingsSectionLabel>Panel defaults</SettingsSectionLabel>
       <SettingsText tone="muted">
-        After applying a snapshot, relog before saving or restoring panel defaults.
+        After applying a snapshot, relog before saving or restoring panel
+        defaults.
       </SettingsText>
       {characterName && defaultStatus ? (
         <SettingsText>
@@ -1716,10 +1762,16 @@ function IniSettingsPanel() {
             {defaultStatus?.height}?
           </SettingsText>
           <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
-            <SettingsButton disabled={busy} onClick={() => void doRestoreDefault()}>
+            <SettingsButton
+              disabled={busy}
+              onClick={() => void doRestoreDefault()}
+            >
               Restore
             </SettingsButton>
-            <SettingsButton disabled={busy} onClick={() => setPendingRestoreDefault(false)}>
+            <SettingsButton
+              disabled={busy}
+              onClick={() => setPendingRestoreDefault(false)}
+            >
               Cancel
             </SettingsButton>
           </div>
@@ -1738,7 +1790,11 @@ function IniSettingsPanel() {
           disabled={
             busy || !defaultStatus?.canRestore || !defaultStatus.customized
           }
-          onClick={isCefInGame ? () => setPendingRestoreDefault(true) : () => void restoreDefault()}
+          onClick={
+            isCefInGame
+              ? () => setPendingRestoreDefault(true)
+              : () => void restoreDefault()
+          }
         >
           Restore game default
         </SettingsButton>

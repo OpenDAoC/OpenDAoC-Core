@@ -291,7 +291,12 @@ async function readSnapshotMetadata(
   snapshotDirectory: string,
   snapshotName: string,
   fallbackDisplayName: string,
-): Promise<{ displayName: string; sections: string[]; width?: number; height?: number }> {
+): Promise<{
+  displayName: string;
+  sections: string[];
+  width?: number;
+  height?: number;
+}> {
   try {
     const parsed = JSON.parse(
       await readFile(metadataPath(snapshotDirectory, snapshotName), "utf8"),
