@@ -458,5 +458,8 @@ namespace DOL.GS
         HybridRapidFire,
         HybridShoot,
         HybridThrow,
+
+        // Cure nearsight with a cast time that is not modified by Dexterity or casting speed.
+        CureNearsightFixed,
     }
 }
