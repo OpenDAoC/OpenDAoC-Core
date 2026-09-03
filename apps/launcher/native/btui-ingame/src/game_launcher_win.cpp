@@ -9,6 +9,7 @@
 #include <iostream>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -29,6 +30,20 @@ constexpr std::uintptr_t kNameplateCallTarget = 0x004742ab;
 constexpr std::uintptr_t kNameplateReturn = 0x00488ec0;
 constexpr float kNameplatePlayerRange = 1200.0f;
 constexpr std::size_t kVehicleCaveSize = 64;
+constexpr std::uintptr_t kRealmWarRegionSelectorHook = 0x00406a82;
+constexpr std::uintptr_t kRealmWarRegionSelectorContinuation = 0x00406a87;
+constexpr std::uintptr_t kRealmWarRegionLookup = 0x00457ba5;
+constexpr std::size_t kRealmWarRegionSelectorCaveSize = 64;
+constexpr std::uint32_t kNewFrontiersMapRegion = 0x00a3;
+constexpr std::uint32_t kOldFrontiersRegionFirst = 239;
+constexpr std::uint32_t kOldFrontiersRegionLast = 241;
+// 1.127 client: RealmWar marker rendering calls this mapper with EAX equal to
+// the RealmWar page/profile (0 Hibernia, 1 Midgard, 2 Albion, 3 Agramon) and
+// ECX equal to the selected map-data entry. The stock function only maps New
+// Frontiers entries. The custom map data adds four Old Frontiers entries per
+// realm page, so the runtime hook below extends the same mapping table.
+constexpr std::uintptr_t kRealmWarMapIndexMapperHook = 0x00535afd;
+constexpr std::size_t kRealmWarMapIndexMapperCaveSize = 0x300;
 
 std::wstring quote(const std::wstring& value) {
     if (value.find_first_of(L" \t\"") == std::wstring::npos) return value;
@@ -186,13 +201,19 @@ void write_i32(std::vector<std::uint8_t>& bytes, std::size_t offset,
     write_u32(bytes, offset, static_cast<std::uint32_t>(value));
 }
 
-std::optional<std::int32_t> relative_jump(std::uintptr_t from,
-                                          std::uintptr_t target) {
+std::optional<std::int32_t> relative_displacement(
+    std::uintptr_t from, std::uintptr_t target, std::uintptr_t instruction_size) {
     const auto delta = static_cast<std::int64_t>(target) -
-        (static_cast<std::int64_t>(from) + 5);
+        (static_cast<std::int64_t>(from) +
+         static_cast<std::int64_t>(instruction_size));
     if (delta < -0x80000000LL || delta > 0x7fffffffLL)
         return std::nullopt;
     return static_cast<std::int32_t>(delta);
+}
+
+std::optional<std::int32_t> relative_jump(std::uintptr_t from,
+                                          std::uintptr_t target) {
+    return relative_displacement(from, target, 5);
 }
 
 bool append_jump(std::vector<std::uint8_t>& bytes, std::uint8_t opcode,
@@ -252,6 +273,121 @@ bool patch_offset_list(HANDLE process, const std::wstring& encoded,
             return false;
     }
     return true;
+}
+
+using RealmWarMapEntry = std::pair<std::uint32_t, std::uint32_t>;
+
+std::optional<std::vector<std::uint8_t>> build_realmwar_region_selector_cave(
+    std::uintptr_t cave_address) {
+    std::vector<std::uint8_t> bytes;
+    bytes.reserve(kRealmWarRegionSelectorCaveSize);
+
+    // Replay the GetCurrentRegion call overwritten by the trampoline.
+    if (!append_jump(bytes, 0xe8, cave_address + bytes.size(),
+                     kRealmWarRegionLookup))
+        return std::nullopt;
+
+    bytes.push_back(0x3d); // cmp eax, 239
+    append_u32(bytes, kOldFrontiersRegionFirst);
+    const auto below_range_jump = bytes.size();
+    bytes.insert(bytes.end(), {0x72, 0x00}); // jb continue_without_alias
+
+    bytes.push_back(0x3d); // cmp eax, 241
+    append_u32(bytes, kOldFrontiersRegionLast);
+    const auto above_range_jump = bytes.size();
+    bytes.insert(bytes.end(), {0x77, 0x00}); // ja continue_without_alias
+
+    bytes.push_back(0xb8); // mov eax, 163
+    append_u32(bytes, kNewFrontiersMapRegion);
+
+    const auto continue_without_alias = bytes.size();
+    if (!append_jump(bytes, 0xe9, cave_address + bytes.size(),
+                     kRealmWarRegionSelectorContinuation))
+        return std::nullopt;
+
+    const auto patch_short_jump = [&](std::size_t jump) -> bool {
+        const auto displacement = static_cast<std::int64_t>(
+                                      continue_without_alias) -
+            static_cast<std::int64_t>(jump + 2);
+        if (displacement < -128 || displacement > 127) return false;
+        bytes[jump + 1] = static_cast<std::uint8_t>(displacement);
+        return true;
+    };
+    if (!patch_short_jump(below_range_jump) ||
+        !patch_short_jump(above_range_jump))
+        return std::nullopt;
+    return bytes;
+}
+
+constexpr std::array<RealmWarMapEntry, 8> kRealmWarHiberniaEntries = {{
+    {210, 3}, {211, 0}, {212, 2}, {214, 1},
+    {171, 1}, {172, 2}, {173, 0}, {174, 3},
+}};
+constexpr std::array<RealmWarMapEntry, 8> kRealmWarMidgardEntries = {{
+    {111, 1}, {112, 3}, {113, 2}, {115, 0},
+    {167, 0}, {168, 2}, {169, 3}, {170, 1},
+}};
+constexpr std::array<RealmWarMapEntry, 8> kRealmWarAlbionEntries = {{
+    {14, 0}, {15, 1}, {11, 2}, {12, 3},
+    {175, 3}, {176, 2}, {177, 0}, {178, 1},
+}};
+constexpr std::array<RealmWarMapEntry, 1> kRealmWarAgramonEntries = {{
+    {163, 0},
+}};
+
+std::optional<std::vector<std::uint8_t>> build_realmwar_map_index_cave(
+    std::uintptr_t cave_address) {
+    std::vector<std::uint8_t> bytes;
+    bytes.reserve(kRealmWarMapIndexMapperCaveSize);
+
+    const auto append_profile_dispatch = [&](std::uint8_t profile) {
+        bytes.insert(bytes.end(), {0x83, 0xf8, profile, 0x0f, 0x84});
+        const auto branch_offset = bytes.size();
+        append_u32(bytes, 0);
+        return branch_offset;
+    };
+
+    const std::array<std::size_t, 4> dispatch_branches = {
+        append_profile_dispatch(0), append_profile_dispatch(1),
+        append_profile_dispatch(2), append_profile_dispatch(3)};
+
+    // Unknown profiles return the stock failure value.
+    bytes.push_back(0xb8);
+    append_u32(bytes, 0xffffffffU);
+    bytes.push_back(0xc3);
+
+    const auto append_profile_block = [&](const auto& entries) {
+        const auto block_offset = bytes.size();
+        for (const auto& [index, control] : entries) {
+            bytes.insert(bytes.end(), {0x81, 0xf9}); // cmp ecx, index
+            append_u32(bytes, index);
+            bytes.insert(bytes.end(), {0x75, 0x06, 0xb8});
+            append_u32(bytes, control);
+            bytes.push_back(0xc3);
+        }
+        bytes.push_back(0xb8);
+        append_u32(bytes, 0xffffffffU);
+        bytes.push_back(0xc3);
+        return block_offset;
+    };
+
+    const std::array<std::size_t, 4> profile_offsets = {
+        append_profile_block(kRealmWarHiberniaEntries),
+        append_profile_block(kRealmWarMidgardEntries),
+        append_profile_block(kRealmWarAlbionEntries),
+        append_profile_block(kRealmWarAgramonEntries)};
+
+    for (std::size_t profile = 0; profile < dispatch_branches.size();
+         ++profile) {
+        const auto displacement = relative_displacement(
+            cave_address + dispatch_branches[profile] - 2,
+            cave_address + profile_offsets[profile], 6);
+        if (!displacement) return std::nullopt;
+        write_i32(bytes, dispatch_branches[profile], *displacement);
+    }
+
+    if (bytes.size() > kRealmWarMapIndexMapperCaveSize) return std::nullopt;
+    return bytes;
 }
 
 std::optional<std::uint32_t> configured_nameplate_range() {
@@ -526,6 +662,66 @@ bool patch_nameplate_table(HANDLE process) {
     return true;
 }
 
+bool patch_realmwar_relic_map(HANDLE process) {
+    std::vector<std::uint8_t> selector_current(5);
+    if (!read_process(process, kRealmWarRegionSelectorHook,
+                      selector_current.data(), selector_current.size()) ||
+        !same_bytes(selector_current, {0xe8, 0x1e, 0x11, 0x05, 0x00}))
+        return false;
+
+    std::vector<std::uint8_t> mapper_current(5);
+    if (!read_process(process, kRealmWarMapIndexMapperHook,
+                      mapper_current.data(), mapper_current.size()) ||
+        !same_bytes(mapper_current, {0x83, 0xe8, 0x00, 0x74, 0x3f}))
+        return false;
+
+    auto* selector_allocation = VirtualAllocEx(
+        process, nullptr, kRealmWarRegionSelectorCaveSize,
+        MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (selector_allocation == nullptr) return false;
+    const auto selector_cave_address =
+        reinterpret_cast<std::uintptr_t>(selector_allocation);
+    const auto selector_cave =
+        build_realmwar_region_selector_cave(selector_cave_address);
+    if (!selector_cave ||
+        !write_process(process, selector_cave_address, selector_cave->data(),
+                       selector_cave->size())) {
+        VirtualFreeEx(process, selector_allocation, 0, MEM_RELEASE);
+        return false;
+    }
+
+    std::vector<std::uint8_t> selector_hook;
+    if (!append_jump(selector_hook, 0xe9, kRealmWarRegionSelectorHook,
+                     selector_cave_address) ||
+        !write_process(process, kRealmWarRegionSelectorHook,
+                       selector_hook.data(), selector_hook.size())) {
+        VirtualFreeEx(process, selector_allocation, 0, MEM_RELEASE);
+        return false;
+    }
+
+    auto* mapper_allocation = VirtualAllocEx(
+        process, nullptr, kRealmWarMapIndexMapperCaveSize,
+        MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (mapper_allocation == nullptr) return false;
+    const auto mapper_cave_address =
+        reinterpret_cast<std::uintptr_t>(mapper_allocation);
+    const auto mapper_cave = build_realmwar_map_index_cave(mapper_cave_address);
+    if (!mapper_cave ||
+        !write_process(process, mapper_cave_address, mapper_cave->data(),
+                       mapper_cave->size())) {
+        VirtualFreeEx(process, mapper_allocation, 0, MEM_RELEASE);
+        return false;
+    }
+
+    std::vector<std::uint8_t> mapper_hook;
+    if (!append_jump(mapper_hook, 0xe9, kRealmWarMapIndexMapperHook,
+                     mapper_cave_address) ||
+        !write_process(process, kRealmWarMapIndexMapperHook,
+                       mapper_hook.data(), mapper_hook.size()))
+        return false;
+    return true;
+}
+
 bool patch_runtime(HANDLE process) {
     if (!apply_checked_patch(process, kCameraDistanceDefault,
                              {0x00, 0x00, 0xfa, 0x43},
@@ -537,6 +733,7 @@ bool patch_runtime(HANDLE process) {
                              {0x00, 0x00, 0xfa, 0x43},
                              {0x00, 0x00, 0x16, 0x44}))
         return false;
+    if (!patch_realmwar_relic_map(process)) return false;
     if (!apply_checked_patch(
             process, 0x005dfb05,
             {0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc,

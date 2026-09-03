@@ -30,6 +30,7 @@ import {
 } from "../design-system";
 import {
   KeepReforgeOrder,
+  KeepReforgeOrderStatus,
   KeepReforgeStatLine,
   KeepReforgeState,
   cancelKeepReforge,
@@ -505,6 +506,8 @@ export default function KeepReforgePanel() {
     !!state?.keep &&
     !!selectedOrder &&
     state.keep.keepId === selectedOrder.keepId;
+  const isSelectedOrderInProgress =
+    selectedOrder?.status === KeepReforgeOrderStatus.InProgress;
   const addResourcesDisabledReason = !selectedOrder
     ? "Select a forge order."
     : busy
@@ -515,9 +518,20 @@ export default function KeepReforgePanel() {
           ? `Stand near the lord at ${selectedOrder.keepName} to add resources.`
           : !selectedOrderAtCurrentKeep
             ? `Travel to ${selectedOrder.keepName} to add resources.`
-            : !isAwaitingResources
-              ? "This order already has its frontier resources."
-              : "This order is not accepting resources.";
+            : state.keep.isExposed === false && isSelectedOrderInProgress
+              ? "Only an Exposed keep accepts resources after reforging has started."
+              : !isAwaitingResources
+                ? "This order already has its frontier resources."
+                : "This order is not accepting resources.";
+  const startDisabledReason = !selectedOrder
+    ? "Select a forge order."
+    : busy
+      ? "The forge is already working."
+      : !selectedOrderAtCurrentKeep
+        ? `Travel to ${selectedOrder.keepName} to start this reforge.`
+        : state?.keep?.isExposed === false
+          ? "This reforge can only be started while the keep is Exposed."
+          : "Start crafting the reforge once all resources are in.";
   const utilityBudget = canEditStats
     ? (selectedOrder?.originalUtility ?? Number(selectedItem?.utility || 0))
     : 0;
@@ -1211,7 +1225,7 @@ export default function KeepReforgePanel() {
           <BTTextButton
             fullWidth
             disabled={busy || !selectedOrder?.canStart}
-            tooltip="Start crafting the reforge once all resources are in."
+            tooltip={startDisabledReason}
             onClick={() => selectedOrder && startSelectedOrder(selectedOrder)}
           >
             Start

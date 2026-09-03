@@ -3059,13 +3059,9 @@ namespace DOL.GS
 				if (player is BTPlayer pp)
 				{
 					var args = new InteractWithEventArgs(this, player);
-					if (player.Client.Account.PrivLevel > (uint)ePrivLevel.GM)
+					if (player.Client.Account.PrivLevel > (uint)ePrivLevel.GM && RewardQuestTemplates.Count > 0)
 					{
 						string txt = $"[GM DEBUG] Here are my quests:\n";
-						if (RewardQuestTemplates.Count == 0)
-						{
-							txt = $"I have no quests to offer :(";
-						}
 						foreach (var quest in RewardQuestTemplates)
 						{
 							txt += $"{quest.Name} - ({quest.Level}-{quest.MaxLevel}) {quest.GetType().FullName}\n";
