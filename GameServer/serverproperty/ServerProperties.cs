@@ -3651,6 +3651,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "realm_standing_device_conflict_grace_minutes", "Minutes a machine may play a realm it is not sworn to before the conflicting oaths are forsaken.", 15)]
         public static int REALM_STANDING_DEVICE_CONFLICT_GRACE_MINUTES;
 
+        [ServerProperty("blackthorn", "grant_spec_swap", "Let everyone use /spec without holding the Spec Swap Unlock standing bonus. For testing.", true)]
+        public static bool GRANT_SPEC_SWAP;
+
         // BTChat uses launcher/game realtime relay paths that still need targeted load and latency testing.
         // Keep this disabled by default until performance has been validated under realistic player concurrency.
         [ServerProperty("blackthorn", "enable_btchat", "Enable BTChat launcher relay features after performance testing.", false)]

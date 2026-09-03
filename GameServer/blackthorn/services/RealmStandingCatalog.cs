@@ -50,7 +50,8 @@ namespace DOL.GS
         PlayerKillRealmPoints = 17,
         AutoTrinket = 18,           // not implemented
         BossCheck = 19,             // not implemented
-        HouseSize = 20,             // not implemented
+        /// <summary>Step unlock: each step raises the largest house the player may place by one size.</summary>
+        HouseSize = 20,
 
         // Rank 3
         /// <summary>Step unlock: examining an enemy player reports their group size, then their class.</summary>
@@ -68,7 +69,8 @@ namespace DOL.GS
         ReforgeDuration = 26,
         /// <summary>Extra minutes a placed campfire burns for.</summary>
         TinderboxDuration = 27,
-        UnlockSpecSwap = 28,        // not implemented
+        /// <summary>Unlocks the /spec command, which swaps between saved specs.</summary>
+        UnlockSpecSwap = 28,
 
         // Rank 1
         /// <summary>Multiplier on bounty points earned.</summary>
@@ -386,7 +388,8 @@ namespace DOL.GS
                 }),
 
             new StandingRankDefinition(4, "IV", 750,
-                new[] { StandingBonusGrant.Switch(EStandingBonus.HouseSize) },
+                // A house at the rank it is granted, a villa at 6, a mansion at 8.
+                new[] { StandingBonusGrant.Tiered(EStandingBonus.HouseSize, 4, 6, 8) },
                 new[]
                 {
                     StandingBonusGrant.Flat(EStandingBonus.PlayerKillRealmPoints, 1.03),
@@ -610,7 +613,8 @@ namespace DOL.GS
         /// </summary>
         public static bool IsImplemented(EStandingBonus bonus)
         {
-            return bonus is EStandingBonus.EnemyExamine
+            return bonus is EStandingBonus.HouseSize
+                or EStandingBonus.EnemyExamine
                 or EStandingBonus.WeaponProcChance
                 or EStandingBonus.ArmorProcChance
                 or EStandingBonus.MasterpieceChance
@@ -621,6 +625,7 @@ namespace DOL.GS
                 or EStandingBonus.HorseRouteSpeed
                 or EStandingBonus.ReforgeDuration
                 or EStandingBonus.TinderboxDuration
+                or EStandingBonus.UnlockSpecSwap
                 or EStandingBonus.BountyPointGain
                 or EStandingBonus.CraftingSpeed
                 or EStandingBonus.GroupExperienceGain;
@@ -717,12 +722,26 @@ namespace DOL.GS
         /// </summary>
         private static string GetTierSentence(EStandingBonus bonus, int tier)
         {
-            if (bonus is not EStandingBonus.EnemyExamine)
-                return null;
+            if (bonus is EStandingBonus.EnemyExamine)
+            {
+                return tier >= 2
+                    ? "Examining an enemy player also tells you their class and how many of their group are with them."
+                    : "Examining an enemy player also tells you how many of their group are with them. At rank 8 it names their class as well.";
+            }
 
-            return tier >= 2
-                ? "Examining an enemy player also tells you their class and how many of their group are with them."
-                : "Examining an enemy player also tells you how many of their group are with them. At rank 8 it names their class as well.";
+            if (bonus is EStandingBonus.HouseSize)
+            {
+                string sizes = tier switch
+                {
+                    >= 3 => "a mansion, the largest there is",
+                    2 => "a villa, and a mansion at rank 8",
+                    _ => "a house, a villa at rank 6, and a mansion at rank 8"
+                };
+
+                return $"Lets you raise {sizes} on your lot instead of a cottage. Should you ever give this bonus up, the rent on a house that large triples.";
+            }
+
+            return null;
         }
 
         /// <summary>The core effect, with a single placeholder for the magnitude.</summary>
@@ -764,6 +783,7 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.StandingChannel => "Unlocks the realm standing chat channel, /loyalist, and the matching group on the forums.",
+                EStandingBonus.UnlockSpecSwap => "Unlocks /spec, which swaps between your saved specs.",
                 _ => $"Unlocks {GetBonusName(bonus)}."
             };
         }
@@ -844,7 +864,6 @@ namespace DOL.GS
                 or EStandingBonus.TomeMerchant
                 or EStandingBonus.AutoTrinket
                 or EStandingBonus.BossCheck
-                or EStandingBonus.HouseSize
                 or EStandingBonus.SiegeDiscount
                 or EStandingBonus.UnlockSpecSwap
                 or EStandingBonus.UnlockBuff;

@@ -623,6 +623,15 @@ namespace DOL.GS
 					});
 				}
 
+				// A house deed too large for the buyer's realm standing is still sold to them, but they
+				// are told before they walk off with it, while selling it back still returns every coin.
+				string standingWarning = HouseSizePolicy.GetPurchaseWarning(player, template.Id_nb);
+
+				if (standingWarning != null)
+				{
+					player.Out.SendMessage(standingWarning, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+				}
+
 				BTPlayer btPlayer = player as BTPlayer;
                 btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item));
                 InventoryLogging.LogInventoryAction(player, "(TRADEITEMS;" + TradeItems.ItemsListID + ")", eInventoryActionType.Merchant, totalValue);
@@ -655,7 +664,7 @@ namespace DOL.GS
 			long itemValue = 0;
 
 			// Determine item value for housing indoor items (Incantation Merchant, Houses, etc.)
-			if (item.PackageID == "PlayerHousing")
+			if (item.PackageID == "PlayerHousing" || HouseSizePolicy.IsHouseDeed(item.Id_nb))
 			{
                 itemValue = item.Template.Price;
             }

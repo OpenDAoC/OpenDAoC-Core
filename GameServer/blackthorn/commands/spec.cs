@@ -27,6 +27,12 @@ namespace DOL.GS.Commands
                 return;
             }
 
+            if (SpecSwapService.TryGetSpecSwapLockedMessage(player, out var lockedMessage))
+            {
+                DisplayMessage(player, lockedMessage);
+                return;
+            }
+
             // Ensure the player has at least one spec
             if (player.Specs == null)
             {

@@ -74,6 +74,35 @@ namespace DOL.GS
             };
         }
 
+        /// <summary>
+        /// Whether the player may swap specs at all. It is the <see cref="EStandingBonus.UnlockSpecSwap"/>
+        /// standing bonus that opens it, but GRANT_SPEC_SWAP hands it to everyone while the system is
+        /// still being tested.
+        /// </summary>
+        public static bool HasSpecSwapUnlock(GamePlayer player)
+        {
+            if (ServerProperties.Properties.GRANT_SPEC_SWAP || !RealmStandingService.IsEnabled)
+                return true;
+
+            return RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.UnlockSpecSwap, value: out _);
+        }
+
+        /// <summary>
+        /// True when the player may not swap specs, with the reason phrased for them. False leaves
+        /// <paramref name="message"/> null.
+        /// </summary>
+        public static bool TryGetSpecSwapLockedMessage(GamePlayer player, out string message)
+        {
+            if (HasSpecSwapUnlock(player))
+            {
+                message = null;
+                return false;
+            }
+
+            message = "You have not unlocked spec swapping. It needs the Spec Swap Unlock realm standing bonus, granted at realm standing rank 2.";
+            return true;
+        }
+
         public static bool TryValidateSwap(BTPlayer player, int targetSpecId, out string message)
         {
             message = null;
@@ -83,6 +112,9 @@ namespace DOL.GS
                 message = "You do not have a character loaded.";
                 return false;
             }
+
+            if (TryGetSpecSwapLockedMessage(player, out message))
+                return false;
 
             SpecSwapState state = GetState(player);
             if (targetSpecId < 1 || targetSpecId > SpecSwapPolicy.MaximumSpecSlots)
