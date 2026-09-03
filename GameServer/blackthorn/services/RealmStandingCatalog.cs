@@ -65,7 +65,8 @@ namespace DOL.GS
         HorseRouteSpeed = 24,
 
         // Rank 2
-        SiegeDiscount = 25,         // not implemented
+        /// <summary>Multiplier on what siege merchants charge; below 1.0 is cheaper.</summary>
+        SiegeDiscount = 25,
         /// <summary>Multiplier on how long a keep reforge takes; below 1.0 is faster.</summary>
         ReforgeDuration = 26,
         /// <summary>Extra minutes a placed campfire burns for.</summary>
@@ -372,7 +373,7 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Switch(EStandingBonus.UnlockSpecSwap) },
                 new[]
                 {
-                    StandingBonusGrant.Switch(EStandingBonus.SiegeDiscount),
+                    StandingBonusGrant.Flat(EStandingBonus.SiegeDiscount, 0.75),
                     StandingBonusGrant.Flat(EStandingBonus.ReforgeDuration, 0.75),
                     StandingBonusGrant.Amount(EStandingBonus.TinderboxDuration, 5, perRankStep: 1)
                 }),
@@ -624,6 +625,7 @@ namespace DOL.GS
                 or EStandingBonus.ResourceCarryCap
                 or EStandingBonus.FirstKillBonus
                 or EStandingBonus.HorseRouteSpeed
+                or EStandingBonus.SiegeDiscount
                 or EStandingBonus.ReforgeDuration
                 or EStandingBonus.TinderboxDuration
                 or EStandingBonus.UnlockSpecSwap
@@ -759,6 +761,7 @@ namespace DOL.GS
                 EStandingBonus.FirstKillBonus => "Increases the First Kill experience bonus by {0}x",
                 EStandingBonus.HorseRouteSpeed => "Increases the speed of a horse route you have paid for by {0}",
                 EStandingBonus.ReforgeDuration => "Reduces the time a keep reforge takes by {0}",
+                EStandingBonus.SiegeDiscount => "Reduces what siege merchants charge you by {0}",
                 EStandingBonus.TinderboxDuration => "Makes your campfires burn {0} minutes longer",
                 EStandingBonus.BountyPointGain => "Increases the bounty points you earn by {0}",
                 EStandingBonus.CraftingSpeed => "Increases your crafting speed by {0}",
@@ -867,7 +870,6 @@ namespace DOL.GS
                 or EStandingBonus.TomeMerchant
                 or EStandingBonus.AutoTrinket
                 or EStandingBonus.BossCheck
-                or EStandingBonus.SiegeDiscount
                 or EStandingBonus.UnlockSpecSwap
                 or EStandingBonus.UnlockBuff;
         }

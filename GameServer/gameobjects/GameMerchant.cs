@@ -413,6 +413,16 @@ namespace DOL.GS
 		*/
 
 		/// <summary>
+		/// What this merchant charges a player for a purchase, before any check that the player can
+		/// afford it. The default is the template price times the number of stacks bought; a merchant
+		/// that discounts for some players overrides this rather than reworking the buy paths.
+		/// </summary>
+		protected virtual long GetPurchasePrice(GamePlayer player, DbItemTemplate template, int number)
+		{
+			return number * template.Price;
+		}
+
+		/// <summary>
 		/// Called when a player buys an item
 		/// </summary>
 		/// <param name="player">The player making the purchase</param>
@@ -439,7 +449,7 @@ namespace DOL.GS
 			if (amountToBuy <= 0) return;
 
 			//Calculate the value of items
-			long totalValue = number * template.Price;
+			long totalValue = GetPurchasePrice(player, template, number);
 
 			lock (player.Inventory.Lock)
 			{
@@ -500,7 +510,7 @@ namespace DOL.GS
 			if (amountToBuy <= 0) return false;
 
             //Calculate the value of items
-            long totalValue = number * template.Price;
+            long totalValue = GetPurchasePrice(player, template, number);
 
 			lock (player.Inventory.Lock)
 			{
