@@ -189,51 +189,7 @@ namespace DOL.GS.Commands
             {
                 var portals = FrontierPortalService.NextTick - GameLoop.GameLoopTime;
                 realmInfo.Add($"\nNext frontier check in {TimeSpan.FromMilliseconds(portals).Minutes}m {TimeSpan.FromMilliseconds(portals).Seconds}s");
-                
-                realmInfo.Add("\nTaskmaster Status:");
-                if (TaskmasterService.IsTaskmasterActive && TaskmasterService.ActiveTaskmasterBt != null)
-                {
-                    string location = "";
-                    switch (TaskmasterService.ActiveTaskmasterBt.Realm)
-                    {
-                        case eRealm.Albion:
-                            location = "Hadrian's Wall";
-                            break;
-                        case eRealm.Midgard:
-                            location = "Odin's Gate";
-                            break;
-                        case eRealm.Hibernia:
-                            location = "Emain Macha";
-                            break;
-                    }
-    
-                    realmInfo.Add($"The Taskmaster is currently in {GlobalConstants.RealmToName(TaskmasterService.ActiveTaskmasterBt.Realm)} seeking adventurers in {location}.");
-                    realmInfo.Add("Speak with the Taskmaster to receive a task for bonus rewards!");
-                }
-                else
-                {
-                    if (!FrontierPortalService.AlbPrimaryActive || !FrontierPortalService.MidPrimaryActive || !FrontierPortalService.HibPrimaryActive)
-                    {
-                        realmInfo.Add("The Taskmaster will not appear while secondary frontier zones are open.");
-                    }
-                    else if (TaskmasterService.AllPrimariesActiveTimestamp > 0)
-                    {
-                        var timeRemaining = TaskmasterService.RespawnDelayMs - (GameLoop.GameLoopTime - TaskmasterService.AllPrimariesActiveTimestamp);
-                        if (timeRemaining > 0)
-                        {
-                            realmInfo.Add($"The Taskmaster will arrive in approximately {TimeSpan.FromMilliseconds(timeRemaining).Minutes}m {TimeSpan.FromMilliseconds(timeRemaining).Seconds}s.");
-                        }
-                        else
-                        {
-                            realmInfo.Add("The Taskmaster will arrive soon to serve the realm that controls the most keeps.");
-                        }
-                    }
-                    else
-                    {
-                        realmInfo.Add("The Taskmaster is not currently active.");
-                    }
-                }
-                
+
                 realmInfo.Add("\nCurrent active zones:");
                 realmInfo.Add(ActiveCommandHandler.GetRealmStatusLine(eRealm.Albion));
                 realmInfo.Add(ActiveCommandHandler.GetRealmStatusLine(eRealm.Midgard));
