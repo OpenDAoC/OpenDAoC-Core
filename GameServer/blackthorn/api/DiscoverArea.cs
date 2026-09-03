@@ -76,72 +76,77 @@ namespace DOL.GS
             var body = await reader.ReadToEndAsync();
             var dto = JsonConvert.DeserializeObject<DiscoverAreaDto>(body);
 
-            if (player.IsRiding || player.IsOnHorse) {
-
-                await c.Response.WriteAsJsonAsync(new { success = false, error = "on horse" });
-                return;
-            }
             if (string.IsNullOrEmpty(dto?.npcId))
             {
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "missing npcId" });
                 return;
             }
 
-            if (TryGetDungeonZoneId(dto.npcId, out ushort dungeonZoneId))
+            TaskCompletionSource<object> discoverTask = new();
+            GameLoopService.Instance.Post(static state =>
+            {
+                var (player, npcId, task) = state;
+                task.SetResult(ExecuteDiscover(player, npcId));
+            }, (player, dto.npcId, discoverTask));
+
+            object result = await discoverTask.Task;
+            await c.Response.WriteAsJsonAsync(result);
+        }
+
+        private static object ExecuteDiscover(BTPlayer player, string npcId)
+        {
+            if (player.IsRiding || player.IsOnHorse)
+            {
+                return new { success = false, error = "on horse" };
+            }
+
+            if (TryGetDungeonZoneId(npcId, out ushort dungeonZoneId))
             {
                 Zone currentZone = player?.CurrentZone;
                 if (currentZone == null || currentZone.ID != dungeonZoneId || !currentZone.IsDungeon)
                 {
-                    await c.Response.WriteAsJsonAsync(new { success = false, error = "area too far away" });
-                    return;
+                    return new { success = false, error = "area too far away" };
                 }
 
                 string dungeonZoneKey = GetDungeonZoneExploreKey(dungeonZoneId);
                 if (player.ExploreList?.Contains(dungeonZoneKey) != true && (player.IsRiding || player.IsOnHorse))
                 {
-                    await c.Response.WriteAsJsonAsync(new { success = false, error = "dismount required" });
-                    return;
+                    return new { success = false, error = "dismount required" };
                 }
 
                 if (!TryDiscoverDungeonZone(player, currentZone, out bool alreadyDungeonDiscovered))
                 {
-                    await c.Response.WriteAsJsonAsync(new { success = false, error = "area not found" });
-                    return;
+                    return new { success = false, error = "area not found" };
                 }
 
-                await c.Response.WriteAsJsonAsync(new { success = true, alreadyDiscovered = alreadyDungeonDiscovered });
-                return;
+                return new { success = true, alreadyDiscovered = alreadyDungeonDiscovered };
             }
 
             var npc = ExplorationAreaControllerNPC.Areas
-                .FirstOrDefault(a => a.InternalID == dto.npcId);
+                .FirstOrDefault(a => a.InternalID == npcId);
 
             if (npc == null)
             {
-                await c.Response.WriteAsJsonAsync(new { success = false, error = "area not found" });
-                return;
+                return new { success = false, error = "area not found" };
             }
-            if (npc.GetDistanceTo(Player) > 50000)
+            if (npc.GetDistanceTo(player) > 50000)
             {
-                await c.Response.WriteAsJsonAsync(new { success = false, error = "area too far away" });
-                return;
+                return new { success = false, error = "area too far away" };
             }
 
             // Already discovered — nothing to do
             if (player.ExploreList?.Contains(npc.InternalID) == true)
             {
-                await c.Response.WriteAsJsonAsync(new { success = true, alreadyDiscovered = true });
-                return;
+                return new { success = true, alreadyDiscovered = true };
             }
             if (player.IsRiding || player.IsOnHorse)
             {
-                await c.Response.WriteAsJsonAsync(new { success = false, error = "dismount required" });
-                return;
+                return new { success = false, error = "dismount required" };
             }
 
             npc.OnEnterArea(player);
 
-            await c.Response.WriteAsJsonAsync(new { success = true, alreadyDiscovered = false });
+            return new { success = true, alreadyDiscovered = false };
         }
     }
 

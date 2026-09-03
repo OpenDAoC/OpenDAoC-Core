@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Reflection;
+using System.Threading;
+using DOL.Events;
 using DOL.GS.ServerProperties;
+using DOL.Logging;
 
 namespace DOL.GS.Services
 {
@@ -10,9 +14,14 @@ namespace DOL.GS.Services
         private const string CounterPrefix = "cmd_";
         private const string LeaderboardKey = "cmd_usage_counts";
         private const int RedisRetryDelaySeconds = 30;
+        private const int FlushIntervalMs = 60000;
 
+        private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly ConcurrentDictionary<string, long> _localCounts = new(StringComparer.OrdinalIgnoreCase);
         private static DateTime _redisRetryAfterUtc = DateTime.MinValue;
+
+        private static Timer _flushTimer;
+        private static int _isFlushing;
 
         public sealed class CommandUsageCount
         {
@@ -26,13 +35,29 @@ namespace DOL.GS.Services
             public long Count { get; }
         }
 
+        public static bool Init()
+        {
+            if (_flushTimer != null)
+                return true;
+
+            _flushTimer = new Timer(FlushPendingCounts, null, FlushIntervalMs, FlushIntervalMs);
+            log.Info("CommandUsageStatsService initialized");
+            return true;
+        }
+
+        public static void Shutdown()
+        {
+            Timer timer = Interlocked.Exchange(ref _flushTimer, null);
+            timer?.Change(Timeout.Infinite, Timeout.Infinite);
+            timer?.Dispose();
+
+            FlushPendingCounts();
+        }
+
         public static void IncrementCommand(string commandName)
         {
             string counterKey = GetCounterKey(commandName);
             if (string.IsNullOrEmpty(counterKey))
-                return;
-
-            if (TryIncrementRedis(counterKey))
                 return;
 
             _localCounts.AddOrUpdate(counterKey, 1, (_, existing) => existing + 1);
@@ -43,10 +68,76 @@ namespace DOL.GS.Services
             if (count <= 0)
                 return Array.Empty<CommandUsageCount>();
 
-            if (TryGetRedisTopCommands(count, out List<CommandUsageCount> redisCounts))
-                return redisCounts;
+            List<CommandUsageCount> results = TryGetRedisTopCommands(count, out List<CommandUsageCount> redisCounts)
+                ? MergeLocalCounts(redisCounts)
+                : MergeLocalCounts(null);
 
-            List<CommandUsageCount> localCounts = new List<CommandUsageCount>();
+            results.Sort(CompareCommandUsageCounts);
+            if (results.Count > count)
+                results.RemoveRange(count, results.Count - count);
+
+            return results;
+        }
+
+        private static void FlushPendingCounts(object _ = null)
+        {
+            if (_localCounts.IsEmpty || Interlocked.Exchange(ref _isFlushing, 1) == 1)
+                return;
+
+            List<KeyValuePair<string, long>> deltas = new();
+
+            try
+            {
+                if (!ShouldTryRedis())
+                    return;
+
+                foreach (string counterKey in _localCounts.Keys)
+                {
+                    if (_localCounts.TryRemove(counterKey, out long delta) && delta > 0)
+                        deltas.Add(new KeyValuePair<string, long>(counterKey, delta));
+                }
+
+                if (deltas.Count == 0)
+                    return;
+
+                if (RedisManager.TryIncrementCountersWithLeaderboard(deltas, LeaderboardKey))
+                {
+                    _redisRetryAfterUtc = DateTime.MinValue;
+                }
+                else
+                {
+                    MarkRedisUnavailable();
+                    Requeue(deltas);
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error($"Failed to flush {deltas.Count} command usage counters to Redis.", ex);
+                MarkRedisUnavailable();
+                Requeue(deltas);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _isFlushing, 0);
+            }
+        }
+
+        private static void Requeue(IEnumerable<KeyValuePair<string, long>> deltas)
+        {
+            foreach (KeyValuePair<string, long> delta in deltas)
+                _localCounts.AddOrUpdate(delta.Key, delta.Value, (_, existing) => existing + delta.Value);
+        }
+
+        private static List<CommandUsageCount> MergeLocalCounts(List<CommandUsageCount> redisCounts)
+        {
+            Dictionary<string, long> merged = new(StringComparer.OrdinalIgnoreCase);
+
+            if (redisCounts != null)
+            {
+                foreach (CommandUsageCount entry in redisCounts)
+                    merged[entry.CommandName] = entry.Count;
+            }
+
             foreach (KeyValuePair<string, long> pair in _localCounts)
             {
                 if (pair.Value <= 0)
@@ -56,29 +147,20 @@ namespace DOL.GS.Services
                 if (string.IsNullOrEmpty(commandName))
                     continue;
 
-                localCounts.Add(new CommandUsageCount(commandName, pair.Value));
+                merged.TryGetValue(commandName, out long existing);
+                merged[commandName] = existing + pair.Value;
             }
 
-            localCounts.Sort(CompareCommandUsageCounts);
-            if (localCounts.Count > count)
-                localCounts.RemoveRange(count, localCounts.Count - count);
-
-            return localCounts;
-        }
-
-        private static bool TryIncrementRedis(string counterKey)
-        {
-            if (!ShouldTryRedis())
-                return false;
-
-            if (RedisManager.TryIncrementCounterWithLeaderboard(counterKey, LeaderboardKey, out _))
+            List<CommandUsageCount> results = new(merged.Count);
+            foreach (KeyValuePair<string, long> pair in merged)
             {
-                _redisRetryAfterUtc = DateTime.MinValue;
-                return true;
+                if (pair.Value <= 0)
+                    continue;
+
+                results.Add(new CommandUsageCount(pair.Key, pair.Value));
             }
 
-            MarkRedisUnavailable();
-            return false;
+            return results;
         }
 
         private static bool TryGetRedisTopCommands(int count, out List<CommandUsageCount> commands)
@@ -158,6 +240,12 @@ namespace DOL.GS.Services
                 normalized = normalized.Substring(0, separatorIndex);
 
             return normalized.Trim().ToLowerInvariant();
+        }
+
+        [GameServerStoppedEvent]
+        public static void OnServerStopped(DOLEvent e, object sender, EventArgs args)
+        {
+            Shutdown();
         }
     }
 }

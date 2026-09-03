@@ -304,20 +304,14 @@ namespace DOL.GS
             List<DbItemTemplate> candidates = eligibleSeals
                 .Where(catalog.ContainsKey)
                 .SelectMany(seal => catalog[seal])
+                .Where(item => GlobalConstants.IsArmor(item.Object_Type) || GlobalConstants.IsWeapon(item.Object_Type))
                 .Where(isSuitable)
                 .DistinctBy(item => item.Id_nb)
                 .ToList();
             if (candidates.Count == 0)
                 return null;
 
-            // Magical objects are jewelry. Give every other eligible item two entries so
-            // each jewelry item has half the selection weight of a non-jewelry item.
-            List<DbItemTemplate> weightedCandidates = candidates
-                .SelectMany(item => item.Object_Type == (int)eObjectType.Magical
-                    ? [item]
-                    : new[] { item, item })
-                .ToList();
-            return weightedCandidates[randomIndex(weightedCandidates.Count - 1)];
+            return candidates[randomIndex(candidates.Count - 1)];
         }
 
         public static HashSet<string> GetPotentialSealIds(GameNPC mob)

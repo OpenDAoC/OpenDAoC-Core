@@ -87,6 +87,8 @@ namespace DOL.GS
     public static class KeepReforgeService
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly Dictionary<string, DbItemTemplate> _frontierResourceTemplates = new Dictionary<string, DbItemTemplate>();
+        private static readonly object _frontierResourceTemplateLock = new object();
 
         public const int MaxLines = 10;
         public const int NearbyKeepRadius = 4500;
@@ -115,6 +117,7 @@ namespace DOL.GS
         private const string KeepReforgeBreadcrumb = "Keep Reforged";
         private const string KeepReforgeCreatorPrefix = "Reforged at ";
         private const string KeepReforgeDescriptionPrefix = "Reforged in ";
+        private const string NotExposedError = "This keep is not Exposed. You can only retrieve items here.";
 
         public static bool IsEnabled => Properties.ENABLE_KEEP_REFORGE;
 
@@ -189,8 +192,25 @@ namespace DOL.GS
         public static DbItemTemplate EnsureFrontierResourceTemplate(eRealm realm)
         {
             FrontierResourceInfo info = GetFrontierResourceInfo(realm);
-            DbItemTemplate existing = StartDbCache.GetItemTemplate(info.templateId)
-                ?? GameServer.Database.FindObjectByKey<DbItemTemplate>(info.templateId);
+
+            lock (_frontierResourceTemplateLock)
+            {
+                if (_frontierResourceTemplates.TryGetValue(info.templateId, out DbItemTemplate cached))
+                    return cached;
+
+                DbItemTemplate ensured = EnsureFrontierResourceTemplate(info);
+
+                if (ensured != null)
+                    _frontierResourceTemplates[info.templateId] = ensured;
+
+                return ensured;
+            }
+        }
+
+        private static DbItemTemplate EnsureFrontierResourceTemplate(FrontierResourceInfo info)
+        {
+            List<DbItemTemplate> matches = GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsEqualTo(info.templateId));
+            DbItemTemplate existing = matches.Count > 0 ? matches[0] : null;
             if (existing != null)
             {
                 bool changed = false;
@@ -200,28 +220,40 @@ namespace DOL.GS
                     if (EqualityComparer<T>.Default.Equals(current, expected))
                         return;
 
-                    existing.AllowUpdate = true;
                     apply(expected);
                     changed = true;
                 }
 
-                UpdateIfNeeded(existing.Model, info.itemModel, value => existing.Model = value);
-                UpdateIfNeeded(existing.MaxCount, FrontierResourceCarryCap, value => existing.MaxCount = value);
-                UpdateIfNeeded(existing.PackSize, 1, value => existing.PackSize = value);
-                UpdateIfNeeded(existing.Object_Type, (int)eObjectType.GenericItem, value => existing.Object_Type = value);
-                UpdateIfNeeded(existing.Item_Type, (int)eInventorySlot.FirstBackpack, value => existing.Item_Type = value);
-                UpdateIfNeeded(existing.Realm, (int)info.realm, value => existing.Realm = value);
-                UpdateIfNeeded(existing.Description ?? string.Empty, FrontierResourceDescription, value => existing.Description = value);
+                existing.AllowUpdate = true;
+                try
+                {
+                    UpdateIfNeeded(existing.Model, info.itemModel, value => existing.Model = value);
+                    UpdateIfNeeded(existing.MaxCount, FrontierResourceCarryCap, value => existing.MaxCount = value);
+                    UpdateIfNeeded(existing.PackSize, 1, value => existing.PackSize = value);
+                    UpdateIfNeeded(existing.Object_Type, (int)eObjectType.GenericItem, value => existing.Object_Type = value);
+                    UpdateIfNeeded(existing.Item_Type, (int)eInventorySlot.FirstBackpack, value => existing.Item_Type = value);
+                    UpdateIfNeeded(existing.Realm, (int)info.realm, value => existing.Realm = value);
+                    UpdateIfNeeded(existing.Description ?? string.Empty, FrontierResourceDescription, value => existing.Description = value);
+
+                    if (changed && !GameServer.Database.SaveObject(existing))
+                    {
+                        log.Error($"Could not update the frontier resource template. (TemplateId: {info.templateId})");
+                        return null;
+                    }
+                }
+                finally
+                {
+                    existing.AllowUpdate = false;
+                }
 
                 if (changed)
-                    GameServer.Database.SaveObject(existing);
+                    GameServer.Database.UpdateInCache<DbItemTemplate>(info.templateId);
 
                 return existing;
             }
 
             DbItemTemplate item = new()
             {
-                AllowUpdate = true,
                 Id_nb = info.templateId,
                 Name = info.name,
                 Level = 1,
@@ -240,7 +272,13 @@ namespace DOL.GS
                 Description = FrontierResourceDescription,
             };
 
-            GameServer.Database.AddObject(item);
+            if (!GameServer.Database.AddObject(item) || !item.IsPersisted)
+            {
+                log.Error($"Could not create the frontier resource template. (TemplateId: {info.templateId})");
+                return null;
+            }
+
+            GameServer.Database.UpdateInCache<DbItemTemplate>(info.templateId);
             return item;
         }
 
@@ -543,7 +581,6 @@ namespace DOL.GS
             int turnedIn = TakeCarriedResources(player, GetCampResourceStorage(camp), out int albion, out int midgard, out int hibernia);
             if (turnedIn > 0)
             {
-                camp.GenerateSupplies(turnedIn);
                 AwardResourceContribution(player, turnedIn);
                 AwardResourceTaskCompletions(player, turnedIn, StorageTypeCamp, camp.CampID);
                 AuditLogService.Record(player, AuditLogService.KeepReforgeResourcesTurnedIn, new
@@ -669,7 +706,7 @@ namespace DOL.GS
 
             DbFrontierResourceStorage storage = GetCampResourceStorage(camp);
             return "Frontier Resource Task: gather 5 frontier resources from nodes, then return here. "
-                + "A full delivery earns task rewards and adds raw resources plus supplies to this camp.\n"
+                + "A full delivery earns task rewards and adds raw resources to this camp.\n"
                 + $"Stored raw resources: {storage.AlbionResources} Highland Lumber, {storage.MidgardResources} Runic Ore, {storage.HiberniaResources} Verdant Fiber.";
         }
 
@@ -855,6 +892,12 @@ namespace DOL.GS
                 return null;
             }
 
+            if (!ExposedKeepService.Instance.IsExposed(keep, player.Realm))
+            {
+                error = NotExposedError;
+                return null;
+            }
+
             DbInventoryItem item = FindBackpackItem(player, itemObjectId);
             if (item == null)
             {
@@ -994,7 +1037,7 @@ namespace DOL.GS
             }
 
             DbKeepReforgeOrder order = GetOrder(orderId);
-            if (!CanUseOrderAtCurrentKeep(player, order, out error))
+            if (!CanUseOrderAtCurrentKeep(player, order, true, out error))
                 return false;
 
             if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials
@@ -1141,7 +1184,7 @@ namespace DOL.GS
             }
 
             DbKeepReforgeOrder order = GetOrder(orderId);
-            if (!CanUseOrderAtCurrentKeep(player, order, out error))
+            if (!CanUseOrderAtCurrentKeep(player, order, true, out error))
                 return false;
 
             if (order.Status != (int)KeepReforgeOrderStatus.ReadyForCrafter)
@@ -1209,7 +1252,7 @@ namespace DOL.GS
                 return false;
             }
 
-            if (!CanUseOrderAtCurrentKeep(player, order, out error))
+            if (!CanUseOrderAtCurrentKeep(player, order, false, out error))
                 return false;
 
             DbInventoryItem item = GetStoredItem(order);
@@ -1538,6 +1581,12 @@ namespace DOL.GS
 
             count = Math.Clamp(count, 1, 200);
             DbItemTemplate template = EnsureFrontierResourceTemplate(resourceRealm);
+            if (template == null)
+            {
+                error = "Could not create the resource item template.";
+                return false;
+            }
+
             GameInventoryItem item = GameInventoryItem.Create(template);
             item.Count = count;
             item.Creator = GatherResourceCreator;
@@ -2898,7 +2947,7 @@ namespace DOL.GS
             return 0;
         }
 
-        private static bool CanUseOrderAtCurrentKeep(BTPlayer player, DbKeepReforgeOrder order, out string error)
+        private static bool CanUseOrderAtCurrentKeep(BTPlayer player, DbKeepReforgeOrder order, bool requireExposed, out string error)
         {
             error = null;
             if (order == null)
@@ -2911,6 +2960,12 @@ namespace DOL.GS
             if (keep == null || keep.KeepID != order.KeepId)
             {
                 error = $"You must be at {order.KeepName} to work on this reforge";
+                return false;
+            }
+
+            if (requireExposed && !ExposedKeepService.Instance.IsExposed(keep, player.Realm))
+            {
+                error = NotExposedError;
                 return false;
             }
 

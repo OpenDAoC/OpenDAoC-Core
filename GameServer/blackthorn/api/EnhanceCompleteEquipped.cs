@@ -141,8 +141,7 @@ namespace DOL.GS
                     if (dbItem == null)
                         continue;
 
-                    if (!EnhanceGetPlayers.TryResolveEnhancementRoute(dbItem, dto.enhancementMode, out bool itemUsesDarknessFallsSeals, out _))
-                        continue;
+                    bool itemUsesDarknessFallsSeals = EnhanceGetPlayers.UsesDarknessFallsSeals(dbItem);
 
                     EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedCraftSkill, itemUsesDarknessFallsSeals);
                     bool usesDarknessFallsSeals = itemUsesDarknessFallsSeals && DarknessFallsSealEnhancementService.IsAvailable(enhancerPlayer, dbItem, selectedSkill);
@@ -186,7 +185,7 @@ namespace DOL.GS
 
             GameLoopService.Instance.Post(static state =>
             {
-                var (enhancerPlayer, targetPlayer, equippedItemIds, selectedCraftSkill, requestedMode, preparationCompletion) = state;
+                var (enhancerPlayer, targetPlayer, equippedItemIds, selectedCraftSkill, preparationCompletion) = state;
 
                 try
                 {
@@ -220,18 +219,7 @@ namespace DOL.GS
                             continue;
                         }
 
-                        if (!EnhanceGetPlayers.TryResolveEnhancementRoute(dbItem, requestedMode, out bool itemUsesDarknessFallsSeals, out string routeError))
-                        {
-                            results.Add(new BulkEnhanceItemResult
-                            {
-                                itemId = dbItem.ObjectId,
-                                itemName = dbItem.Name,
-                                slot = dbItem.SlotPosition,
-                                success = false,
-                                error = routeError
-                            });
-                            continue;
-                        }
+                        bool itemUsesDarknessFallsSeals = EnhanceGetPlayers.UsesDarknessFallsSeals(dbItem);
 
                         EnhancementChoice choice = ResolvePreferredEnhancement(enhancerPlayer, targetPlayer, dbItem, selectedCraftSkill, itemUsesDarknessFallsSeals);
                         if (choice == null)
@@ -289,7 +277,7 @@ namespace DOL.GS
                 {
                     preparationCompletion.SetException(e);
                 }
-            }, (enhancerPlayer, playerWithItemBeingEnhanced, equippedItemIds, selectedCraftSkill, dto.enhancementMode, preparationCompletion));
+            }, (enhancerPlayer, playerWithItemBeingEnhanced, equippedItemIds, selectedCraftSkill, preparationCompletion));
 
             BulkEnhancePreparationResult preparation = await preparationCompletion.Task;
             if (preparation.ImmediateResponse != null)
@@ -440,7 +428,6 @@ namespace DOL.GS
     {
         public string player { get; set; }
         public eCraftingSkill craftSkillValue { get; set; }
-        public string enhancementMode { get; set; }
     }
 
     public class BulkEnhanceItemResult

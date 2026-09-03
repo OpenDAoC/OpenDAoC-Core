@@ -2771,7 +2771,7 @@ namespace DOL.GS
 			};
 
 			string json = JsonConvert.SerializeObject(activity);
-			RedisManager.AddToList(GetFriendActivityRedisKey(normalizedAccountName), json, MaxFriendActivityItems);
+			RedisManager.AddToList(GetFriendActivityRedisKey(normalizedAccountName), json, MaxFriendActivityItems, fireAndForget: true);
 			InvalidateAccountHome(normalizedAccountName);
 		}
 

@@ -129,6 +129,9 @@ namespace DOL.GS.PacketHandler.Client.v168
                     if (client.Player.LastPositionUpdateZone != null && newZone.ZoneRegion.ID != client.Player.LastPositionUpdateZone.ZoneRegion.ID)
                         client.Player.MaxLastZ = int.MinValue;
 
+                    if (!HomelandProtection.CheckAccess(client.Player, newZone, moveToBind: false))
+                        return;
+
                     if (newZone.IsRvR && !inBorderKeepSafeArea)
                     {
                         if (!RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone, moveToBind: false))
@@ -316,6 +319,9 @@ namespace DOL.GS.PacketHandler.Client.v168
                     //If the region changes -> make sure we don't take any falling damage
                     if (client.Player.LastPositionUpdateZone != null && newZone.ZoneRegion.ID != client.Player.LastPositionUpdateZone.ZoneRegion.ID)
                         client.Player.MaxLastZ = int.MinValue;
+
+                    if (!HomelandProtection.CheckAccess(client.Player, newZone, moveToBind: false))
+                        return;
 
                     if (newZone.IsRvR && !RealmSwitchingTimer.CheckRvRZoneAccess(client.Player, newZone, moveToBind: false))
                         return;

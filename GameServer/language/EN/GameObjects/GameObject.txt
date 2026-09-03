@@ -47,6 +47,7 @@ GamePlayer.UseSlot.MustWaitBeforeUse:			You must wait {0} more second before usi
 GamePlayer.UseSlot.CantUseState:			    You can't use {0} in your state.
 GamePlayer.UseSlot.CantUseAttacking:			You can't use {0} while attacking!
 GamePlayer.UseSlot.Used:			            {0} has been used.
+GamePlayer.UseSlot.ChargesRemaining:		    {0} has {1} of {2} charges remaining.
 GamePlayer.UseSlot.CantUseCast:				You need to finish your current action for use your {0}!
 GamePlayer.UseSlot.AttemptToUse:				You attempt to use {0}.
 GamePlayer.UseSlot.CantUseFromBackpack:		You can't use this item from your backpack. Equip it before!

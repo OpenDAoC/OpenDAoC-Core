@@ -1,0 +1,70 @@
+name: Linux Launcher Build
+run-name: Linux Launcher Build (${{ github.ref_name }})
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_note:
+        description: Optional note for this manual Linux build
+        required: false
+        type: string
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-linux-launcher:
+    name: Build Linux launcher packages
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/launcher
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            rpm \
+            libarchive-tools
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/launcher/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Test launcher services
+        run: npm run test:node
+
+      - name: Verify Electron and Node types
+        run: npm run electron:check
+
+      - name: Build Linux bundles
+        run: npm run electron:dist:linux
+        env:
+          CI: true
+
+      - name: Upload Linux launcher artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: blackthorn-launcher-linux-${{ github.ref_name }}
+          path: |
+            apps/launcher/artifacts/electron/**/*.AppImage
+            apps/launcher/artifacts/electron/**/*.tar.gz
+            apps/launcher/artifacts/electron/**/*.deb
+            apps/launcher/artifacts/electron/**/*.rpm
+            apps/launcher/artifacts/electron/**/latest-linux.yml
+            apps/launcher/artifacts/electron/**/*.blockmap
+          if-no-files-found: error

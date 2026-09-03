@@ -47,6 +47,8 @@ namespace DOL.GS
     /// </summary>
     public class GamePlayer : GameLiving, IGameStaticItemOwner, IPooledList<GamePlayer>
     {
+        public const string SUPPRESS_NEWS_PROPERTY = "SUPPRESS_PLAYER_NEWS";
+
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
         private const int SECONDS_TO_QUIT_ON_LINKDEATH = 30; 
@@ -419,21 +421,172 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Gets or sets the anonymous flag for this player
-        /// (delegate to property in PlayerCharacter)
+        /// Gets or sets how far this player's anonymity reaches.
+        /// Keeps <see cref="IsAnonymous"/> in sync on the character row.
         /// </summary>
-        public bool IsAnonymous
+        public eAnonymousMode AnonymousMode
         {
-            get { return DBCharacter != null ? DBCharacter.IsAnonymous && (ServerProperties.Properties.ANON_MODIFIER != -1) : false; }
+            get
+            {
+                DbCoreCharacter character = DBCharacter;
+
+                if (character == null || ServerProperties.Properties.ANON_MODIFIER == -1)
+                    return eAnonymousMode.Off;
+
+                byte raw = character.AnonymousMode;
+
+                if (raw != (byte) eAnonymousMode.Off)
+                    return (eAnonymousMode) raw;
+
+                // Characters anonymous from before the mode column existed default to full.
+                return character.IsAnonymous ? eAnonymousMode.Full : eAnonymousMode.Off;
+            }
             set
             {
-                var old = IsAnonymous;
-                if (DBCharacter != null)
-                    DBCharacter.IsAnonymous = value;
+                bool old = IsAnonymous;
+                DbCoreCharacter character = DBCharacter;
+
+                if (character != null)
+                {
+                    // The getter reads both fields, so order the writes to never expose a
+                    // combination that resolves to the wrong mode. Clearing writes the legacy
+                    // flag first; setting writes the mode first.
+                    if (value == eAnonymousMode.Off)
+                    {
+                        character.IsAnonymous = false;
+                        character.AnonymousMode = (byte) eAnonymousMode.Off;
+                    }
+                    else
+                    {
+                        character.AnonymousMode = (byte) value;
+                        character.IsAnonymous = true;
+                    }
+                }
 
                 if (old != IsAnonymous)
                     GameEventMgr.Notify(GamePlayerEvent.ChangeAnonymous, this);
             }
+        }
+
+        /// <summary>
+        /// Gets or sets the anonymous flag for this player.
+        /// Reports whether the player is hidden from players in general; use
+        /// <see cref="IsAnonymousTo"/> when a specific observer may be exempt, and
+        /// <see cref="HidesLocationFrom"/> for the weaker mode that withholds the zone alone.
+        /// </summary>
+        public bool IsAnonymous
+        {
+            get { return IsAnonymityActive(AnonymousMode); }
+            set { AnonymousMode = value ? eAnonymousMode.Full : eAnonymousMode.Off; }
+        }
+
+        /// <summary>
+        /// Whether <paramref name="mode"/> hides the player from players in general,
+        /// before any per-observer exemption is applied.
+        /// </summary>
+        private static bool IsAnonymityActive(eAnonymousMode mode)
+        {
+            switch (mode)
+            {
+                case eAnonymousMode.Off:
+                // Location mode still lists the player; only the zone is withheld.
+                case eAnonymousMode.Location:
+                    return false;
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>
+        /// Whether this player should be hidden from <paramref name="observer"/> entirely.
+        /// Friends mode stays hidden from everyone else but lets that audience through.
+        /// </summary>
+        public bool IsAnonymousTo(GamePlayer observer)
+        {
+            // Read the mode once; it can be changed from another thread mid-check.
+            eAnonymousMode mode = AnonymousMode;
+
+            if (!IsAnonymityActive(mode))
+                return false;
+
+            if (observer == this)
+                return false;
+
+            // No observer means no one to grant an exemption to, so stay hidden.
+            if (observer == null)
+                return true;
+
+            if (mode == eAnonymousMode.Friends)
+                return !IsFriendOf(observer);
+
+            return true;
+        }
+
+        /// <summary>
+        /// Whether this player has <paramref name="observer"/> on their own friends list.
+        /// Deliberately one-way so nobody can see through friend anonymity just by adding you.
+        /// </summary>
+        private bool IsFriendOf(GamePlayer observer)
+        {
+            // The manager hands back an immutable snapshot, so this is safe to walk while
+            // the owner edits their list, and avoids re-parsing the serialized column.
+            string[] friends = GameServer.Instance.PlayerManager.Friends[this];
+
+            if (friends == null)
+                return false;
+
+            string observerName = observer.Name;
+
+            for (int i = 0; i < friends.Length; i++)
+            {
+                if (string.Equals(friends[i], observerName, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Whether the zone should be withheld from <paramref name="observer"/> in player searches.
+        /// Applies when the player opted in with '/anon loc', and unconditionally while they
+        /// are standing in an RvR zone so searches can't be used to scout the frontiers.
+        /// Callers are responsible for exempting staff.
+        /// </summary>
+        public bool HidesLocationFrom(GamePlayer observer)
+        {
+            // A null observer is treated as untrusted rather than exempt.
+            if (observer == this)
+                return false;
+
+            return HidesLocationFromOthers;
+        }
+
+        /// <summary>
+        /// The observer-independent half of <see cref="HidesLocationFrom"/>, for shared
+        /// views that are built once and shown to many players.
+        /// </summary>
+        public bool HidesLocationFromOthers
+        {
+            get
+            {
+                if (AnonymousMode == eAnonymousMode.Location)
+                    return true;
+
+                Zone zone = CurrentZone;
+                return zone != null && zone.IsRvR;
+            }
+        }
+
+        /// <summary>
+        /// Zone name to show <paramref name="observer"/> in rosters, or an empty string
+        /// when the location is withheld.
+        /// </summary>
+        public string GetVisibleZoneName(GamePlayer observer)
+        {
+            if (HidesLocationFrom(observer))
+                return string.Empty;
+
+            return CurrentZone?.Description ?? string.Empty;
         }
 
         /// <summary>
@@ -655,7 +808,20 @@ namespace DOL.GS
                 return false;
 
             CharacterModes &= ~CharacterMode.RaceTo50;
+            ClearRaceTo50Title();
             return true;
+        }
+
+        private void ClearRaceTo50Title()
+        {
+            IPlayerTitle racerTitle = PlayerTitleMgr.GetTitleByTypeName(typeof(RacerTitle).FullName);
+            string racerTitleType = racerTitle?.GetType().FullName ?? typeof(RacerTitle).FullName;
+
+            if (CurrentTitle == racerTitle || string.Equals(DBCharacter?.CurrentTitleType, racerTitleType, StringComparison.Ordinal))
+                CurrentTitle = PlayerTitleMgr.ClearTitle;
+
+            if (racerTitle != null)
+                RemoveTitle(racerTitle);
         }
 
         public bool HasPermanentDeathMode
@@ -1402,6 +1568,7 @@ namespace DOL.GS
             }
             else
             {
+                RaidEncounter.OnPlayerQuit(this);
                 Notify(GamePlayerEvent.Quit, this);
                 OnGamePlayerQuit();
                 AuditMgr.AddAuditEntry(Client, AuditType.Character, AuditSubtype.CharacterLogout, "", Name);
@@ -3887,6 +4054,9 @@ namespace DOL.GS
                 }
             }
 
+            // Grants the hybrid Longshot/Volley spells once the matching realm ability is owned; hidden otherwise.
+            DOL.GS.Spells.HybridArcherySpellLineSync.Sync(this);
+
             return newAbilities;
         }
 
@@ -4137,7 +4307,8 @@ namespace DOL.GS
             if (m_guild != null && Client.Account.PrivLevel == 1)
             {
                 m_guild.RealmPoints     += finalAmount;
-                m_guild.CurrentWeekRps  += finalAmount;
+                if (Level >= global::Blackthorn.GS.AchievementGuardService.MinimumTrackedLevel)
+                    m_guild.CurrentWeekRps  += finalAmount;
             }
 
             if (sendMessage && amount > 0)
@@ -4934,6 +5105,7 @@ namespace DOL.GS
         public override void GainExperience(GainedExperienceEventArgs arguments, bool notify = true)
         {
             long expTotal = arguments.ExpTotal;
+            long appliedXpChargeBonus = arguments.ExpXpChargeBonus;
             long bonusXP = 0;
             double restedXpPercent = 0;
             double zoneXpPercent = 0;
@@ -4952,6 +5124,7 @@ namespace DOL.GS
                     if (player.LevelToUse > this.LevelToUse + 5)
                     {
                         expTotal = 0;
+                        appliedXpChargeBonus = 0;
                         higherPlayer = player;
                     }
                 }
@@ -4964,6 +5137,7 @@ namespace DOL.GS
             if (BolsterType == EBolsterType.OldFrontiers && arguments.XPSource == eXPSource.NPC)
             {
                 expTotal = (long)(expTotal * 0.10); // Keep only 10% of exp (90% reduction)
+                appliedXpChargeBonus = (long)(appliedXpChargeBonus * 0.10);
             }
 
             long baseXp = arguments.ExpBase;
@@ -4989,11 +5163,20 @@ namespace DOL.GS
                 {
                     long relicXP = expTotal * relicBonus / 100;
                     expTotal += relicXP;
+                    appliedXpChargeBonus += appliedXpChargeBonus * relicBonus / 100;
                     relicXpPercent = relicBonus * 0.01;
+                }
+
+                int xpPointsBonus = GetModified(eProperty.XpPoints);
+                if (xpPointsBonus > 0)
+                {
+                    expTotal += expTotal * xpPointsBonus / 100;
+                    appliedXpChargeBonus += appliedXpChargeBonus * xpPointsBonus / 100;
                 }
 
                 if (!CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0)
                 {
+                    long expBeforeRestedBonus = expTotal;
                     bonusXP = expTotal / 2; // 50% bonus
                     long drain = 0;
 
@@ -5021,6 +5204,9 @@ namespace DOL.GS
                     }
 
                     restedXpPercent = (double)bonusXP / baseXp;
+
+                    if (appliedXpChargeBonus > 0 && expBeforeRestedBonus > 0 && bonusXP > 0)
+                        appliedXpChargeBonus += bonusXP * appliedXpChargeBonus / expBeforeRestedBonus;
                 }
             }
 
@@ -5037,6 +5223,7 @@ namespace DOL.GS
             }
 
             var finalXp = expTotal + bonusXP + zoneBonus;
+            arguments.AppliedXpChargeBonus = Math.Clamp(appliedXpChargeBonus, 0, Math.Max(0, finalXp));
             if (arguments.SendMessage && (expTotal > 0 || bonusXP > 0))
             {
                 System.Globalization.NumberFormatInfo format = System.Globalization.NumberFormatInfo.InvariantInfo;
@@ -5050,6 +5237,7 @@ namespace DOL.GS
                 string expZoneBonusStr = string.Empty;
                 string expRelicBonusStr = string.Empty;
                 string expDownlevelPenaltyStr = string.Empty;
+                string expXpChargeBonusStr = string.Empty;
                 string expBaseStr = $"{arguments.ExpBase.ToString("N0", format)} base XP";
 
                 if (bonusXP > 0)
@@ -5078,6 +5266,8 @@ namespace DOL.GS
                     expOutpostBonusStr = $" + {arguments.OutputBonusPercent:P0} outpost bonus";
                 if (arguments.DownlevelXpPenaltyPercent > 0)
                     expDownlevelPenaltyStr = $" - {arguments.DownlevelXpPenaltyPercent}% downlevel camp penalty";
+                if (arguments.AppliedXpChargeBonus > 0)
+                    expXpChargeBonusStr = $" + {arguments.AppliedXpChargeBonus.ToString("N0", format)} XP charge bonus";
                 if (zoneXpPercent > 0)
                     expZoneBonusStr = $" + {zoneXpPercent:P0} zone bonus";
                 if (relicXpPercent > 0)
@@ -5085,7 +5275,7 @@ namespace DOL.GS
                 //expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
 
                 //string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr + expRestedBonusStr;
-                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr} )";
+                string message = $"You get {totalExpStr} XP ( {expBaseStr}{expCampBonusStr}{expGroupBonusStr}{expGuildBonusStr}{expBafBonusStr}{expOutpostBonusStr}{expXpChargeBonusStr}{expDownlevelPenaltyStr}{expRestedBonusStr}{expZoneBonusStr}{expRelicBonusStr} )";
 
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
             }
@@ -5265,7 +5455,7 @@ namespace DOL.GS
                     Out.SendMessage("Congratulations on reaching level 50 in Hardcore mode!", eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
                 }
 
-                if (GameServer.ServerRules.CanGenerateNews(this))
+                if (!TempProperties.GetProperty<bool>(SUPPRESS_NEWS_PROPERTY) && GameServer.ServerRules.CanGenerateNews(this))
                 {
                     string newsmessage = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.OnLevelUp.Reached", Name, Level, LastPositionUpdateZone.Description);
                     NewsMgr.CreateNews(newsmessage, Realm, eNewsType.PvE, true);
@@ -5638,7 +5828,13 @@ namespace DOL.GS
 
             if (CurrentSpellHandler != null)
             {
-                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.SwitchWeapon.SpellCancelled"), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                // [BT] Hybrid ranged shots use a cast bar the same way a spell does, but they're the player's
+                // draw, not a spell in the traditional sense - "your shot is cancelled" matches what switching
+                // weapons mid-draw says in the traditional system, instead of the generic spell-cancel message.
+                string cancelMessageKey = CurrentSpellHandler is HybridRangedShotSpellHandler
+                    ? "GamePlayer.SwitchWeapon.ShotCancelled"
+                    : "GamePlayer.SwitchWeapon.SpellCancelled";
+                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, cancelMessageKey), eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                 StopCurrentSpellcast();
             }
 
@@ -6071,32 +6267,36 @@ namespace DOL.GS
                     armorAbsorb += itemAbsorb * hitChancePercent * 0.01;
                 }
 
-                int bestLevel = -1;
-                bestLevel = Math.Max(bestLevel, GetAbilityLevel(Abilities.AlbArmor));
-                bestLevel = Math.Max(bestLevel, GetAbilityLevel(Abilities.HibArmor));
-                bestLevel = Math.Max(bestLevel, GetAbilityLevel(Abilities.MidArmor));
-
-                int abs = bestLevel switch
-                {
-                    ArmorLevel.Leather => GetArmorTypeAbsorbPercent(eObjectType.Leather),
-                    ArmorLevel.Studded => GetArmorTypeAbsorbPercent(eObjectType.Studded),
-                    ArmorLevel.Chain => GetArmorTypeAbsorbPercent(eObjectType.Chain),
-                    ArmorLevel.Plate => GetArmorTypeAbsorbPercent(eObjectType.Plate),
-                    _ => 0
-                };
-
                 double eaf = 10 * armorLevel * (1 + armorAbsorb);
-                int eafCap = (int) (10 * LevelToUse * (1 + abs * 0.01));
-
-                eaf += BaseBuffBonusCategory[eProperty.ArmorFactor]; // Base buff before cap.
-                eaf += BlackthornCategory[eProperty.ArmorFactor];
-                eaf = Math.Min(eaf, eafCap);
-                eaf += Math.Min(LevelToUse * 1.875, SpecBuffBonusCategory[eProperty.ArmorFactor]) -
-                    DebuffCategory[eProperty.ArmorFactor] +
-                    OtherBonus[eProperty.ArmorFactor] +
-                    Math.Min(LevelToUse, ItemBonus[eProperty.ArmorFactor]);
-                eaf *= BuffBonusMultCategory1.Get((int) eProperty.ArmorFactor);
+                // Base buff before cap. Shouldn't this be applied on a per armor piece basis?
+                eaf += BaseBuffBonusCategory[eProperty.ArmorFactor];
+                eaf = Math.Min(eaf, GetDisplayedArmorFactorCap(this));
+                eaf += GetModified(eProperty.ArmorFactor);
                 return (int) eaf;
+
+                static int GetDisplayedArmorFactorCap(GamePlayer player)
+                {
+                    int bestLevel = -1;
+                    bestLevel = Math.Max(bestLevel, player.GetAbilityLevel(Abilities.AlbArmor));
+                    bestLevel = Math.Max(bestLevel, player.GetAbilityLevel(Abilities.HibArmor));
+                    bestLevel = Math.Max(bestLevel, player.GetAbilityLevel(Abilities.MidArmor));
+
+                    int abs = bestLevel switch
+                    {
+                        ArmorLevel.Leather => GetArmorTypeAbsorbPercent(eObjectType.Leather),
+                        ArmorLevel.Studded => GetArmorTypeAbsorbPercent(eObjectType.Studded),
+                        ArmorLevel.Chain => GetArmorTypeAbsorbPercent(eObjectType.Chain),
+                        ArmorLevel.Plate => GetArmorTypeAbsorbPercent(eObjectType.Plate),
+                        _ => 0
+                    };
+
+                    int playerLevel = player.LevelToUse;
+
+                    if (player.RealmLevel > 39)
+                        playerLevel++;
+
+                    return (int) (10 * playerLevel * (1 + abs * 0.01));
+                }
 
                 static int GetArmorTypeAbsorbPercent(eObjectType armorType)
                 {
@@ -6863,6 +7063,11 @@ namespace DOL.GS
             //effectListComponent.CancelAll();
 
             IsSwimming = false;
+
+            lock (CombatSessionLock)
+            {
+                m_combatSessionParticipants.Clear();
+            }
         }
 
         public override void EnemyKilled(GameLiving enemy, PerformanceMeasurer measure = null)
@@ -7327,7 +7532,14 @@ namespace DOL.GS
         public virtual void AddMoney(EMoneySource source, object sourceData, long money, string messageFormat, eChatType ct, eChatLoc cl)
         {
             if (money > 0 && ShouldApplyRelicGoldBonus(source))
+            {
                 money = (long)(money * RelicMgr.GetRealmRewardMultiplier(Realm));
+
+                int goldBonus = GetModified(eProperty.MythicalCoin);
+
+                if (goldBonus > 0)
+                    money += money * goldBonus / 100;
+            }
 
             // Gold event tracking is temporarily disabled. Do not retain transaction
             // history (or the arbitrary object graph referenced by sourceData).
@@ -7886,11 +8098,28 @@ namespace DOL.GS
 
             useItem.Charges--;
 
+            // Reported before the item is taken away, so the last charge still gets a line.
+            SendChargesRemaining(useItem, useItem.Charges, useItem.MaxCharges);
+
             if (useItem.Charges < 1)
             {
                 Inventory.RemoveCountFromStack(useItem, 1);
                 InventoryLogging.LogInventoryAction(this, "(potion)", eInventoryActionType.Other, useItem.Template);
             }
+        }
+
+        /// <summary>
+        /// Tells the player what a charge use left behind. Spending the charge is the only point
+        /// that knows the new count, so both consumers report from there rather than each caller
+        /// working it out again.
+        /// </summary>
+        private void SendChargesRemaining(DbInventoryItem item, int remaining, int maxCharges)
+        {
+            // Items that never had charges (artifacts, non-charge magical items) shouldn't report any.
+            if (item == null || maxCharges < 1)
+                return;
+
+            Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.UseSlot.ChargesRemaining", item.GetName(0, true), remaining, maxCharges), eChatType.CT_Items, eChatLoc.CL_SystemWindow);
         }
 
         // Check if the spell timer allows for a potion to be drank
@@ -8125,7 +8354,7 @@ namespace DOL.GS
         /// <param name="type">1 == use1, 2 == use2</param>
         protected virtual void UseItemCharge(DbInventoryItem useItem, int type)
         {
-            if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, useItem))
+            if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, useItem) || GameInventoryItem.ExceedsBolsteredItemLevel(this, useItem))
             {
                 Out.SendMessage("This item is too powerful for you to use its magical properties!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
@@ -8179,6 +8408,7 @@ namespace DOL.GS
                             if (useItem.MaxCharges > 0)
                             {
                                 useItem.Charges--;
+                                SendChargesRemaining(useItem, useItem.Charges, useItem.MaxCharges);
                             }
                         }
                         else
@@ -8186,6 +8416,7 @@ namespace DOL.GS
                             if (useItem.MaxCharges1 > 0)
                             {
                                 useItem.Charges1--;
+                                SendChargesRemaining(useItem, useItem.Charges1, useItem.MaxCharges1);
                             }
                         }
 
@@ -8266,7 +8497,7 @@ namespace DOL.GS
 
                 if (spell != null)
                 {
-                    if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, item))
+                    if (!GameInventoryItem.CanPlayerUseMagicalProperties(this, item) || GameInventoryItem.ExceedsBolsteredItemLevel(this, item))
                     {
                         Out.SendMessage("This item is too powerful for you to use its magical properties!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                         return false;
@@ -9178,6 +9409,9 @@ namespace DOL.GS
             if (targetZone == null)
                 return false;
 
+            if (!HomelandProtection.CheckAccess(this, targetZone, moveToBind: false))
+                return false;
+
             if (targetZone.IsRvR && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(this))
             {
                 RealmSwitchingTimer.SendBtClientVersionDeniedMessage(this);
@@ -9245,7 +9479,7 @@ namespace DOL.GS
             if (petBrain.WalkState == eWalkState.Stay)
                 return true;
 
-            pet.MoveInRegion(CurrentRegionID, point.X, point.Y, Z + 10, (ushort) ((Heading + 2048) % 4096), false);
+            pet.MoveInRegion(CurrentRegionID, point.X, point.Y, Z + 10, (ushort) ((Heading + 2048) % 4096));
             return true;
         }
 
@@ -11139,7 +11373,10 @@ namespace DOL.GS
                     && (privLevel1 > 1 || privLevel2 > 1)
                     && (privLevel1 == 1 || privLevel2 == 1))
                 {
-                    GameServer.Instance.LogGMAction("   Item: " + source.Name + "(" + sourcePlayer.Client.Account.Name + ") -> " + Name + "(" + Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")");
+                    string gmAccountName = sourcePlayer.Client.Account.PrivLevel > 1
+                        ? sourcePlayer.Client.Account.Name
+                        : Client.Account.Name;
+                    GameServer.Instance.LogGMAction("   Item: " + source.Name + "(" + sourcePlayer.Client.Account.Name + ") -> " + Name + "(" + Client.Account.Name + ") : " + item.Name + "(" + item.Id_nb + ")", gmAccountName);
                 }
             }
             return true;
@@ -11819,6 +12056,14 @@ namespace DOL.GS
                 return;
 
             m_dbCharacter = dbCoreCharacter;
+            if (CharacterModeRules.IsRaceTo50(this))
+            {
+                CharacterModes &= ~CharacterMode.RaceTo50;
+                ClearRaceTo50Title();
+                GameServer.Database.SaveObject(DBCharacter);
+                log.Info($"Race to 50 disabled on login for {Name} (account {Client?.Account?.Name}, character id {InternalID}).");
+            }
+
             m_previousLoginDate = DBCharacter.LastPlayed;
             DBCharacter.LastPlayed = DateTime.Now; // Has to be updated on load to ensure time offline isn't added to character /played.
             IsMuted = Client.Account.IsMuted; // Account mutes are persistent.
@@ -13263,6 +13508,10 @@ namespace DOL.GS
                     // This prevents stealthers from avoiding combat indefinitely
                     range += PredatorService.GetStealthDetectionBonus(this, enemyPlayer);
 
+                    // Stealth Lore only helps players who cannot stealth themselves.
+                    if (!HasSpecialization(Specs.Stealth) && effectListComponent.ContainsEffectForEffectType(eEffect.StealthLore))
+                        range = Math.Max(range, StealthLoreECSEffect.GetDetectionRange(this));
+
                     // Hard cap.
                     if (range > 1900)
                         range = 1900;
@@ -13422,7 +13671,7 @@ namespace DOL.GS
         {
             try
             {
-                RedisManager.AddToListUniqueFront(GetFirstTimeMobKillsRedisKey(), name);
+                RedisManager.AddToListUniqueFront(GetFirstTimeMobKillsRedisKey(), name, fireAndForget: true);
             }
             catch (Exception ex)
             {
@@ -14561,7 +14810,7 @@ namespace DOL.GS
                     {
                         GameEventMgr.Notify(GamePlayerEvent.NextCraftingTierReached, this,new NextCraftingTierReachedEventArgs(skill,currentSkillLevel) );
                     }
-                    if (GameServer.ServerRules.CanGenerateNews(this) && currentSkillLevel >= 1000 && currentSkillLevel - count < 1000)
+                    if (!TempProperties.GetProperty<bool>(SUPPRESS_NEWS_PROPERTY) && GameServer.ServerRules.CanGenerateNews(this) && currentSkillLevel >= 1000 && currentSkillLevel - count < 1000)
                     {
                         string message = string.Format(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainCraftingSkill.ReachedSkill", Name, craftingSkill.Name));
                         NewsMgr.CreateNews(message, Realm, eNewsType.PvE, true);

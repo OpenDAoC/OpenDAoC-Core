@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.Keeps;
@@ -144,12 +145,17 @@ namespace DOL.GS
             // Reset activity tracking for next tick
             pool.DefenderActivityThisTick.Clear();
 
+            pool.CurrentPool = Math.Max(0, pool.CurrentPool - pool.CurrentPool * Properties.KEEP_SIEGE_TICK_POOL_DRAIN_PERCENT / 100);
+
             log.Debug($"[KEEP SIEGE] Defender tick for keep {pool.KeepID}: {defenders.Count} defenders, {baseReward} base RP, pool: {pool.CurrentPool}, kills: {killsLast5Min}, multiplier: {killMultiplier:F2}x");
         }
 
         private List<GamePlayer> GetDefendersInRange(AbstractGameKeep keep)
         {
             var defenders = new List<GamePlayer>();
+
+            GameSupplyCamp linkedCamp = SupplyCampService.Instance.GetCampLinkedToKeep(keep.KeepID);
+            List<GameScoutingPost> linkedPosts = ScoutingPostService.Instance.GetPostsLinkedToKeep(keep.KeepID);
 
             foreach (GamePlayer player in ClientService.Instance.GetPlayers())
             {
@@ -163,10 +169,28 @@ namespace DOL.GS
                 if (distance <= Properties.KEEP_SIEGE_RADIUS)
                 {
                     defenders.Add(player);
+                    continue;
                 }
+
+                if (IsNearLinkedCampOrPost(player, linkedCamp, linkedPosts))
+                    defenders.Add(player);
             }
 
             return defenders;
+        }
+
+        private static bool IsNearLinkedCampOrPost(GamePlayer player, GameSupplyCamp camp, List<GameScoutingPost> posts)
+        {
+            if (camp != null && player.CurrentRegionID == camp.CurrentRegionID && player.GetDistanceTo(camp) <= Properties.CAMP_SIEGE_RADIUS)
+                return true;
+
+            foreach (GameScoutingPost post in posts)
+            {
+                if (player.CurrentRegionID == post.CurrentRegionID && player.GetDistanceTo(post) <= Properties.CAMP_SIEGE_RADIUS)
+                    return true;
+            }
+
+            return false;
         }
 
         private void ProcessInactivityDecay(KeepSiegePool pool)
@@ -215,8 +239,18 @@ namespace DOL.GS
                 Properties.KEEP_SIEGE_RADIUS
             );
 
+            // Fights near a linked camp or scouting post feed that keep's existing pool, but never start one
+            bool fromLinkedCampOrPost = false;
+
             if (nearbyKeep == null)
-                return;
+            {
+                nearbyKeep = GetKeepFromNearbyCampOrPost(victim);
+
+                if (nearbyKeep == null)
+                    return;
+
+                fromLinkedCampOrPost = true;
+            }
 
             // Get or create siege pool for this keep
             KeepSiegePool pool;
@@ -224,6 +258,9 @@ namespace DOL.GS
             {
                 if (!_keepPools.TryGetValue(nearbyKeep.KeepID, out pool))
                 {
+                    if (fromLinkedCampOrPost)
+                        return;
+
                     pool = new KeepSiegePool(nearbyKeep.KeepID, nearbyKeep.Realm);
                     _keepPools[nearbyKeep.KeepID] = pool;
                     log.Info($"[KEEP SIEGE] Started siege pool for {nearbyKeep.Name} (ID: {nearbyKeep.KeepID})");
@@ -234,7 +271,11 @@ namespace DOL.GS
             TrackParticipant(pool, killer, victim, nearbyKeep.Realm);
 
             // Track kill timestamp for activity modulation
-            pool.RecentKillTimestamps.Add(DateTime.UtcNow);
+            if (!pool.CountedVictimDeaths.TryGetValue(victim.ObjectId, out long countedDeathTime) || countedDeathTime != victim.DeathTime)
+            {
+                pool.CountedVictimDeaths[victim.ObjectId] = victim.DeathTime;
+                pool.RecentKillTimestamps.Add(DateTime.UtcNow);
+            }
 
             // Calculate pool contribution (25% of base RP)
             int poolContribution = (baseRP * Properties.KEEP_SIEGE_POOL_CONTRIBUTION_PERCENT) / 100;
@@ -262,6 +303,68 @@ namespace DOL.GS
                     eChatLoc.CL_SystemWindow);
 
                 log.Debug($"[KEEP SIEGE] {killer.Name} kill added {poolContribution} RP to {nearbyKeep.Name} pool (now {pool.CurrentPool}/{poolCap})");
+            }
+        }
+
+        private static AbstractGameKeep GetKeepFromNearbyCampOrPost(GamePlayer victim)
+        {
+            foreach (GameSupplyCamp camp in SupplyCampService.Instance.GetCampsByRegion(victim.CurrentRegionID))
+            {
+                if (camp.LinkedKeepID == 0)
+                    continue;
+
+                if (victim.GetDistanceTo(camp) > Properties.CAMP_SIEGE_RADIUS)
+                    continue;
+
+                if (HasActivePool(camp.LinkedKeepID))
+                    return GameServer.KeepManager.GetKeepByID(camp.LinkedKeepID);
+            }
+
+            foreach (GameScoutingPost post in ScoutingPostService.Instance.GetPostsByRegion(victim.CurrentRegionID))
+            {
+                if (post.LinkedKeepID == 0)
+                    continue;
+
+                if (victim.GetDistanceTo(post) > Properties.CAMP_SIEGE_RADIUS)
+                    continue;
+
+                if (HasActivePool(post.LinkedKeepID))
+                    return GameServer.KeepManager.GetKeepByID(post.LinkedKeepID);
+            }
+
+            return null;
+        }
+
+        private static bool HasActivePool(int keepID)
+        {
+            lock (_poolLock)
+            {
+                return _keepPools.TryGetValue(keepID, out KeepSiegePool pool) && pool.IsActive;
+            }
+        }
+
+        public static void OnLinkedCampCaptured(int linkedKeepID, GamePlayer capturer, List<GamePlayer> participants)
+        {
+            if (linkedKeepID == 0)
+                return;
+
+            lock (_poolLock)
+            {
+                if (!_keepPools.TryGetValue(linkedKeepID, out KeepSiegePool pool) || !pool.IsActive)
+                    return;
+
+                foreach (GamePlayer participant in participants)
+                {
+                    if (participant.Realm != pool.DefendingRealm)
+                    {
+                        if (!pool.AttackersByRealm.ContainsKey(participant.Realm))
+                            pool.AttackersByRealm[participant.Realm] = new HashSet<string>();
+
+                        pool.AttackersByRealm[participant.Realm].Add(participant.ObjectId);
+                    }
+                    else
+                        pool.DefenderParticipants.Add(participant.ObjectId);
+                }
             }
         }
 
@@ -460,6 +563,36 @@ namespace DOL.GS
 
         // Activity tracking hooks - called from various game events
 
+        private static bool IsDefendingAt(GamePlayer player, KeepSiegePool pool)
+        {
+            if (player == null || pool == null)
+                return false;
+
+            if (player.Realm != pool.DefendingRealm)
+                return false;
+
+            AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(pool.KeepID);
+
+            if (keep == null)
+                return false;
+
+            if (player.CurrentRegionID != keep.Region)
+                return false;
+
+            return player.GetDistanceTo(new Point3D(keep.X, keep.Y, keep.Z)) <= Properties.KEEP_SIEGE_RADIUS;
+        }
+
+        private static bool IsSiegeRelevantTarget(GameObject target)
+        {
+            if (target is GamePlayer)
+                return true;
+
+            if (target is GameKeepGuard)
+                return true;
+
+            return target is GameNPC npc && npc.Brain is IControlledBrain controlledBrain && controlledBrain.GetPlayerOwner() != null;
+        }
+
         public static void TrackPlayerKill(GamePlayer killer, GamePlayer victim)
         {
             if (killer == null || victim == null)
@@ -470,7 +603,7 @@ namespace DOL.GS
             {
                 foreach (var pool in _keepPools.Values)
                 {
-                    if (killer.Realm == pool.DefendingRealm)
+                    if (IsDefendingAt(killer, pool))
                     {
                         var activity = GetOrCreateDefenderActivity(pool, killer.ObjectId);
                         activity.Kills++;
@@ -488,7 +621,7 @@ namespace DOL.GS
             {
                 foreach (var pool in _keepPools.Values)
                 {
-                    if (assister.Realm == pool.DefendingRealm)
+                    if (IsDefendingAt(assister, pool))
                     {
                         var activity = GetOrCreateDefenderActivity(pool, assister.ObjectId);
                         activity.Assists++;
@@ -502,11 +635,14 @@ namespace DOL.GS
             if (attacker == null || damage <= 0)
                 return;
 
+            if (!IsSiegeRelevantTarget(target))
+                return;
+
             lock (_poolLock)
             {
                 foreach (var pool in _keepPools.Values)
                 {
-                    if (attacker.Realm == pool.DefendingRealm)
+                    if (IsDefendingAt(attacker, pool))
                     {
                         var activity = GetOrCreateDefenderActivity(pool, attacker.ObjectId);
                         activity.TotalDamage += damage;
@@ -520,11 +656,14 @@ namespace DOL.GS
             if (healer == null || healing <= 0)
                 return;
 
+            if (!IsSiegeRelevantTarget(target))
+                return;
+
             lock (_poolLock)
             {
                 foreach (var pool in _keepPools.Values)
                 {
-                    if (healer.Realm == pool.DefendingRealm)
+                    if (IsDefendingAt(healer, pool))
                     {
                         var activity = GetOrCreateDefenderActivity(pool, healer.ObjectId);
                         activity.TotalHealing += healing;
@@ -542,7 +681,7 @@ namespace DOL.GS
             {
                 foreach (var pool in _keepPools.Values)
                 {
-                    if (deadPlayer.Realm == pool.DefendingRealm)
+                    if (IsDefendingAt(deadPlayer, pool))
                     {
                         var activity = GetOrCreateDefenderActivity(pool, deadPlayer.ObjectId);
                         activity.Deaths++;
@@ -560,7 +699,7 @@ namespace DOL.GS
             {
                 foreach (var pool in _keepPools.Values)
                 {
-                    if (player.Realm == pool.DefendingRealm)
+                    if (IsDefendingAt(player, pool))
                     {
                         var activity = GetOrCreateDefenderActivity(pool, player.ObjectId);
                         activity.SiegeDamage += damage;
@@ -691,6 +830,7 @@ namespace DOL.GS
 
         public Dictionary<string, DefenderActivity> DefenderActivityThisTick { get; set; }
         public List<DateTime> RecentKillTimestamps { get; set; }  // Rolling window for kill activity tracking
+        public Dictionary<string, long> CountedVictimDeaths { get; set; }
 
         public bool IsActive { get; set; }
         public eRealm? CapturingRealm { get; set; }
@@ -708,6 +848,7 @@ namespace DOL.GS
             DefenderParticipants = new HashSet<string>();
             DefenderActivityThisTick = new Dictionary<string, DefenderActivity>();
             RecentKillTimestamps = new List<DateTime>();
+            CountedVictimDeaths = new Dictionary<string, long>();
             IsActive = true;
             CapturingRealm = null;
         }

@@ -104,6 +104,9 @@ namespace DOL.AI.Brain
 
         public override bool Stop()
         {
+            if (RaidEncounter?.Owner == this)
+                RaidEncounter.Clear();
+
             // tolakram - when the brain stops, due to either death or no players in the vicinity, clear the aggro list
             if (!base.Stop())
                 return false;
@@ -601,6 +604,49 @@ namespace DOL.AI.Brain
         }
 
         #endregion
+
+        private bool _hasLeashReset;
+
+        /// <summary>
+        /// Scaling and roster state of the raid encounter this body is part of. Null unless the body opts in.
+        /// Linked adds share the encounter of the body that owns it, and only the owner drives its lifecycle.
+        /// </summary>
+        public RaidEncounter RaidEncounter { get; set; }
+
+        /// <summary>
+        /// Opts a linked add's MaxHealth into the encounter's HpMultiplier, for thematically fixed-count adds. Count-scaled
+        /// adds must leave this off. Default false.
+        /// </summary>
+        public bool RaidEncounterScalesHealth { get; set; }
+
+        /// <summary>
+        /// Sends the body back to its spawn point at full health and without aggro if it was dragged out of its tether range.
+        /// Fires once per pull, and is re-armed once we have aggro and a target again.
+        /// </summary>
+        /// <returns>True if the body was reset.</returns>
+        public bool TryLeashReset()
+        {
+            if (!_hasLeashReset && Body.IsAlive && HasAggro && Body.IsOutOfTetherRange)
+            {
+                Body.MoveInRegion(Body.CurrentRegionID, Body.SpawnPoint.X, Body.SpawnPoint.Y, Body.SpawnPoint.Z, Body.SpawnHeading);
+                Body.Health = Body.MaxHealth;
+
+                foreach (ECSGameEffect effect in Body.effectListComponent.GetEffects())
+                {
+                    if (effect.SpellHandler?.Spell.IsHarmful == true)
+                        effect.End();
+                }
+
+                FSM.SetCurrentState(eFSMStateType.IDLE);
+                _hasLeashReset = true;
+                return true;
+            }
+
+            if (HasAggro && Body.TargetObject != null)
+                _hasLeashReset = false;
+
+            return false;
+        }
 
         #region Aggro
 
@@ -1847,11 +1893,31 @@ namespace DOL.AI.Brain
                 return false;
             }
 
-            // True if the target has the effect, or the immunity effect for this effect.
+            // True if the target has the effect and our spell wouldn't improve it, or the immunity effect for this effect.
             // Treat NPC immunity effects as full immunity effects.
-            return EffectListService.GetEffectOnTarget(target, spellEffect) != null ||
+            return HasSameOrStrongerEffect(target, spellEffect, spell) ||
                 HasImmunityEffect(target, EffectHelper.GetImmunityEffectFromSpell(spell)) ||
                 HasImmunityEffect(target, EffectHelper.GetNpcImmunityEffectFromSpell(spell));
+
+            static bool HasSameOrStrongerEffect(GameLiving target, eEffect spellEffect, Spell spell)
+            {
+                foreach (ECSGameSpellEffect effect in target.effectListComponent.GetSpellEffects(spellEffect))
+                {
+                    Spell existingSpell = effect.SpellHandler.Spell;
+
+                    if (existingSpell.ID == spell.ID || (spell.EffectGroup > 0 && existingSpell.EffectGroup == spell.EffectGroup))
+                        return true;
+
+                    bool isBetter = spell.Value > 0 && existingSpell.Value > 0 ?
+                        spell.Value > existingSpell.Value * effect.Effectiveness :
+                        spell.Damage > existingSpell.Damage * effect.Effectiveness;
+
+                    if (!isBetter)
+                        return true;
+                }
+
+                return false;
+            }
 
             static bool HasImmunityEffect(GameLiving target, eEffect immunityEffect)
             {

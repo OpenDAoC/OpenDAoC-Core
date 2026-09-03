@@ -986,7 +986,14 @@ namespace DOL.GS
 
                         if (player.SpellQueue)
                         {
-                            player.Out.SendMessage($"{ALREADY_CASTING_MESSAGE} You prepare this spell as a follow up!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                            // [BT] Archery/Throw spell follow-up messages; every other spell keeps the generic text.
+                            string followUpMessage = newSpellHandler switch
+                            {
+                                HybridThrowSpellHandler => "You prepare a follow up throw!",
+                                HybridRangedShotSpellHandler => "You are already preparing a shot! You prepare this shot as a follow up!",
+                                _ => $"{ALREADY_CASTING_MESSAGE} You prepare this spell as a follow up!"
+                            };
+                            player.Out.SendMessage(followUpMessage, eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
                             CastingComponent.QueuedSpellHandler = newSpellHandler;
                         }
                         else if (currentSpellHandler.IsInCastingPhase && currentSpellHandler.IsCastEndingSoon(NO_QUEUE_INPUT_BUFFER))
@@ -1001,6 +1008,29 @@ namespace DOL.GS
                         newSpellHandler.Tick();
                     else
                     {
+                        if (newSpellHandler is HybridRangedShotSpellHandler && CastingComponent.Owner is GamePlayer hybridOwner)
+                        {
+                            // [BT] Hybrid ranged shots are meant to be usable straight off the hotbar without
+                            // first manually switching to the ranged weapon slot (unlike the traditional
+                            // ranged-attack button, which requires it already active) — auto-equip it here,
+                            // before this cast is registered as CurrentSpellHandler, since
+                            // GamePlayer.SwitchWeapon cancels whatever spell is currently casting and we don't
+                            // want it cancelling the very cast we're about to start.
+                            if (hybridOwner.ActiveWeaponSlot is not eActiveWeaponSlot.Distance && hybridOwner.Inventory.GetItem(eInventorySlot.DistanceWeapon) != null)
+                                hybridOwner.SwitchWeapon(eActiveWeaponSlot.Distance);
+
+                            // Nothing is currently casting, so this would normally start a brand new cast bar
+                            // right away — but if this player already has an unresolved hybrid archery hold
+                            // pending (an earlier hybrid shot's own cast bar already finished and it's just
+                            // waiting on a valid target), a fresh press here is a stray re-press, not a real new
+                            // shot. See HybridRangedShotSpellHandler.RetryPendingHold.
+                            if (hybridOwner.attackComponent.AttackState)
+                            {
+                                HybridRangedShotSpellHandler.RetryPendingHold(hybridOwner);
+                                return;
+                            }
+                        }
+
                         CastingComponent.SpellHandler = newSpellHandler;
                         newSpellHandler.Tick();
                     }

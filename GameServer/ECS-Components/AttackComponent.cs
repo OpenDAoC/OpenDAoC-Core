@@ -11,6 +11,7 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.RealmAbilities;
 using DOL.GS.ServerProperties;
+using DOL.GS.ServerRules;
 using DOL.GS.SkillHandler;
 using DOL.GS.Styles;
 using DOL.Language;
@@ -69,6 +70,14 @@ namespace DOL.GS
         {
             long expireTime = GameLoop.GameLoopTime + (attackData.Interval > 0 ? attackData.Interval : Properties.SPELL_INTERRUPT_DURATION);
             AttackerTracker.AddOrUpdate(attackData.Attacker, attackData.IsMeleeAttack, expireTime);
+
+            if (Properties.RAID_SCALING_ENABLED &&
+                RaidEncounter.HasActiveEncounters &&
+                ((owner as GameNPC)?.Brain as StandardMobBrain)?.RaidEncounter is { Active: true } raidEncounter &&
+                AbstractServerRules.TryGetPlayerOwner(attackData.Attacker, out GamePlayer raidAttacker))
+            {
+                raidEncounter.RecordActivity(raidAttacker);
+            }
         }
 
         /// <summary>
@@ -76,15 +85,11 @@ namespace DOL.GS
         /// </summary>
         public int CalculateCriticalChance(WeaponAction action)
         {
-            switch (owner.ActiveWeaponSlot)
+            return action?.ActiveWeaponSlot switch
             {
-                default:
-                case eActiveWeaponSlot.Standard:
-                case eActiveWeaponSlot.TwoHanded:
-                    return owner.GetModified(eProperty.CriticalMeleeHitChance);
-                case eActiveWeaponSlot.Distance:
-                    return action?.RangedAttackType is eRangedAttackType.Critical ? 0 : owner.GetModified(eProperty.CriticalArcheryHitChance);
-            }
+                eActiveWeaponSlot.Distance => action.RangedAttackType is eRangedAttackType.Critical ? 0 : owner.GetModified(eProperty.CriticalArcheryHitChance),
+                _ => owner.GetModified(eProperty.CriticalMeleeHitChance),
+            };
         }
 
         public DbInventoryItem GetAttackAmmo(WeaponAction action)
@@ -296,10 +301,7 @@ namespace DOL.GS
                 {
                     if (Properties.ALLOW_OLD_ARCHERY)
                     {
-                        speed *= quicknessMultiplier;
-                        double percent;
-                        percent = speed * 0.01 * player.GetModified(eProperty.ArcherySpeed);
-                        speed -= percent;
+                        speed *= quicknessMultiplier * player.GetModified(eProperty.ArcherySpeed) * 0.001;
 
                         if (owner.rangeAttackComponent.RangedAttackType is eRangedAttackType.Critical)
                             speed = speed * 2 - (player.GetAbilityLevel(Abilities.Critical_Shot) - 1) * speed / 10;
@@ -313,7 +315,7 @@ namespace DOL.GS
                         speed *= quicknessMultiplier;
                 }
                 else
-                    speed *= quicknessMultiplier * 0.01 * player.GetModified(eProperty.MeleeSpeed);
+                    speed *= quicknessMultiplier * player.GetModified(eProperty.MeleeSpeed) * 0.001;
 
                 return (int) Math.Max(minimum, speed * 100);
             }
@@ -351,7 +353,7 @@ namespace DOL.GS
                             }
                         }
 
-                        speed *= owner.GetModified(eProperty.MeleeSpeed) * 0.01 * modifier;
+                        speed *= owner.GetModified(eProperty.MeleeSpeed) * 0.001 * modifier;
                     }
                 }
                 else
@@ -360,12 +362,12 @@ namespace DOL.GS
                     {
                         // Old archery uses archery speed, but new archery uses casting speed.
                         if (Properties.ALLOW_OLD_ARCHERY)
-                            speed *= 1.0 - owner.GetModified(eProperty.ArcherySpeed) * 0.01;
+                            speed *= owner.GetModified(eProperty.ArcherySpeed) * 0.001;
                         else
-                            speed *= 1.0 - owner.GetModified(eProperty.CastingSpeed) * 0.01;
+                            speed *= owner.GetModified(eProperty.CastingSpeed) * 0.001;
                     }
                     else
-                        speed *= owner.GetModified(eProperty.MeleeSpeed) * 0.01;
+                        speed *= owner.GetModified(eProperty.MeleeSpeed) * 0.001;
                 }
 
                 return (int) Math.Max(minimum, speed);
@@ -772,7 +774,9 @@ namespace DOL.GS
                     // Only cancel the animation if the ranged ammo isn't released already and we aren't preparing another shot.
                     // If `weaponAction` is null, no attack was performed yet.
                     // If `weaponAction.ActiveWeaponSlot` isn't `eActiveWeaponSlot.Distance`, the instance is outdated.
-                    if (weaponAction == null || weaponAction.ActiveWeaponSlot is not eActiveWeaponSlot.Distance || weaponAction.HasAmmoReachedTarget)
+                    bool willSendInterrupt = weaponAction == null || weaponAction.ActiveWeaponSlot is not eActiveWeaponSlot.Distance || weaponAction.HasAmmoReachedTarget;
+
+                    if (willSendInterrupt)
                     {
                         foreach (GamePlayer player in owner.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
                             player.Out.SendInterruptAnimation(owner);
@@ -2470,10 +2474,12 @@ namespace DOL.GS
 
         public class BlockRoundHandler
         {
-            private GameObject _owner;
-            private int _usedBlockRoundCount;
+            private readonly GameLiving _owner;
+            private readonly Dictionary<GameLiving, BlockRoundReservation> _reservationsByAttacker = new();
+            private readonly Stack<BlockRoundReservation> _reservationPool = new();
+            private readonly Lock _lock = new();
 
-            public BlockRoundHandler(GameObject owner)
+            public BlockRoundHandler(GameLiving owner)
             {
                 _owner = owner;
             }
@@ -2497,37 +2503,72 @@ namespace DOL.GS
                     return true;
                 }
 
-                // Many threads can enter this block simultaneously, so we increment the count first, then decrement if we've overshot the shield size.
-                usedBlockRoundCount = Interlocked.Increment(ref _usedBlockRoundCount);
+                GameLiving attacker = attackData.Attacker;
 
-                if (usedBlockRoundCount > shieldSize)
+                lock (_lock)
                 {
-                    Relinquish();
-                    return false;
+                    if (_reservationsByAttacker.TryGetValue(attacker, out BlockRoundReservation reservation))
+                    {
+                        // This attacker already holds a round. If they're swinging faster than their
+                        // expected interval (can happen with an archer whose target is closing the distance),
+                        // extend their existing reservation instead of attempting to take another slot.
+                        reservation.Start(attackData.Interval);
+                        usedBlockRoundCount = _reservationsByAttacker.Count;
+                        action?.HasConsumedBlockRound = true;
+                        return true;
+                    }
+
+                    if (_reservationsByAttacker.Count >= shieldSize)
+                    {
+                        usedBlockRoundCount = _reservationsByAttacker.Count;
+                        return false;
+                    }
+
+                    reservation = _reservationPool.Count > 0 ? _reservationPool.Pop() : new(_owner, this);
+                    reservation.Begin(attacker, attackData.Interval);
+                    _reservationsByAttacker.Add(attacker, reservation);
+                    usedBlockRoundCount = _reservationsByAttacker.Count;
                 }
 
                 action?.HasConsumedBlockRound = true;
-                new BlockRoundCountDecrementTimer(_owner, Relinquish).Start(attackData.Interval);
                 return true;
             }
 
-            private void Relinquish()
+            private void Relinquish(BlockRoundReservation reservation)
             {
-                Interlocked.Decrement(ref _usedBlockRoundCount);
+                lock (_lock)
+                {
+                    _reservationsByAttacker.Remove(reservation.Attacker);
+                    reservation.Reset();
+                    _reservationPool.Push(reservation);
+                }
             }
 
-            class BlockRoundCountDecrementTimer : ECSGameTimerWrapperBase
+            private class BlockRoundReservation : ECSGameTimerWrapperBase
             {
-                private Action _decrementBlockRoundCount;
+                private readonly BlockRoundHandler _handler;
 
-                public BlockRoundCountDecrementTimer(GameObject owner, Action decrementBlockRoundCount) : base(owner)
+                public GameLiving Attacker { get; private set; }
+
+                public BlockRoundReservation(GameObject owner, BlockRoundHandler handler) : base(owner)
                 {
-                    _decrementBlockRoundCount = decrementBlockRoundCount;
+                    _handler = handler;
+                }
+
+                public void Begin(GameLiving attacker, int interval)
+                {
+                    Attacker = attacker;
+                    Start(interval);
+                }
+
+                public void Reset()
+                {
+                    Attacker = null;
                 }
 
                 protected override int OnTick(ECSGameTimer timer)
                 {
-                    _decrementBlockRoundCount();
+                    _handler.Relinquish(this);
                     return 0;
                 }
             }

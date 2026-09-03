@@ -1,4 +1,5 @@
 ﻿using Blackthorn.GS;
+using Blackthorn.GS.Experience;
 using Blackthorn.GS.Tasks;
 using DOL.AI.Brain;
 using DOL.Events;
@@ -29,6 +30,7 @@ namespace DOL.GS.ServerRules
         private readonly double _npcTotalDamage;
         private readonly Dictionary<Group, EntityCountTotalDamagePair> _groupStats;
         private readonly bool _isGrouped;
+        private readonly bool _xpChargeReserved;
 
         // Null unless the `log_group_xp_audit` server property is enabled and the player is grouped.
         private readonly GroupXpAuditEntry _audit;
@@ -41,6 +43,7 @@ namespace DOL.GS.ServerRules
         private long _guildBonus;
         private long _bafBonus;
         private long _outpostBonus;
+        private long _xpChargeBonus;
         private long _totalReward;
         private bool _modifiedByDamage;
         private int _downlevelXpPenaltyPercent;
@@ -55,7 +58,8 @@ namespace DOL.GS.ServerRules
             double npcTotalDamage,
             Dictionary<Group, EntityCountTotalDamagePair> groupStats,
             bool isGrouped,
-            GroupXpAuditEntry audit = null)
+            GroupXpAuditEntry audit = null,
+            bool xpChargeReserved = false)
         {
             _player = player;
             _npc = npc;
@@ -63,6 +67,7 @@ namespace DOL.GS.ServerRules
             _npcTotalDamage = npcTotalDamage;
             _groupStats = groupStats;
             _isGrouped = isGrouped;
+            _xpChargeReserved = xpChargeReserved;
             _audit = audit;
 
             _damagePercent = 0;
@@ -73,6 +78,7 @@ namespace DOL.GS.ServerRules
             _guildBonus = 0;
             _bafBonus = 0;
             _outpostBonus = 0;
+            _xpChargeBonus = 0;
             _totalReward = 0;
             _modifiedByDamage = false;
             _downlevelXpPenaltyPercent = 0;
@@ -148,11 +154,6 @@ namespace DOL.GS.ServerRules
                 _audit.DownlevelXpPenaltyPercent = _downlevelXpPenaltyPercent;
             }
 
-            // No clue if this is actually used
-            long xpBonus = _player.GetModified(eProperty.XpPoints);
-            if (xpBonus != 0)
-                _baseXpReward += _baseXpReward * xpBonus / 100;
-
             // RVR vs PVE overall XP rate. SHOULD NOT BE USED ANYWHERE ELSE
             if (_player.Level > 4)
             {
@@ -167,7 +168,9 @@ namespace DOL.GS.ServerRules
             _guildBonus = CalculateGuildBonus(out double guildBonusPercent);
             _bafBonus = CalculateBafBonus(out double bafBonusPercent);
             _outpostBonus = AbstractServerRules.CalculateOutpostExperienceBonus(_player, _baseXpReward, out double outpostBonusPercent);
-            GainedExperienceEventArgs arguments = new(_npc, _baseXpReward, _campBonus, _groupBonus, _guildBonus, _bafBonus, _outpostBonus, true, true, eXPSource.NPC, campBonusPercent, groupBonusPercent, guildBonusPercent, bafBonusPercent, outpostBonusPercent, _downlevelXpPenaltyPercent);
+            _xpChargeBonus = CalculateXpChargeBonus();
+
+            GainedExperienceEventArgs arguments = new(_npc, _baseXpReward, _campBonus, _groupBonus, _guildBonus, _bafBonus, _outpostBonus, true, true, eXPSource.NPC, campBonusPercent, groupBonusPercent, guildBonusPercent, bafBonusPercent, outpostBonusPercent, _downlevelXpPenaltyPercent, _xpChargeBonus);
             _totalReward = arguments.ExpTotal;
 
             ShowXpStatsToPlayer();
@@ -179,6 +182,7 @@ namespace DOL.GS.ServerRules
                 _audit.GuildBonus = _guildBonus;
                 _audit.BafBonus = _bafBonus;
                 _audit.OutpostBonus = _outpostBonus;
+                _audit.XpChargeBonus = _xpChargeBonus;
                 _audit.TotalReward = _totalReward;
 
                 // Captured around the call because a level up here changes the state that later members of the
@@ -441,6 +445,29 @@ namespace DOL.GS.ServerRules
             return GroupExperienceScaling.Scale(_npc.GetExperienceValueForLevel(level), memberCount, Properties.GROUP_XP_SCALING);
         }
 
+        private long CalculateXpChargeBonus()
+        {
+            if (!_xpChargeReserved)
+                return 0;
+
+            int recipientCount = Math.Max(1, _entityStats.Count);
+            long yellowExperience = GameServer.ServerRules.GetExperienceForLiving(_player.LevelToUse);
+            double xpRate = 1.0;
+
+            if (_player.Level > 4)
+                xpRate = _player.CurrentRegion.IsRvR || _player.CurrentZone.IsRvR ? Properties.RvR_XP_RATE : Properties.XP_RATE;
+
+            return XpChargeRewardCalculator.Calculate(
+                yellowExperience,
+                recipientCount,
+                _damagePercent,
+                _xpCap,
+                _downlevelXpPenaltyPercent,
+                0,
+                xpRate,
+                Properties.GROUP_XP_SCALING);
+        }
+
         private long CalculateXpCap()
         {
             /*
@@ -573,6 +600,9 @@ namespace DOL.GS.ServerRules
 
                 if (_campBonus > 0)
                     _player.Out.SendMessage($"Camp: {_campBonus.ToString("N0", format)} | {campPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                if (_xpChargeBonus > 0)
+                    _player.Out.SendMessage($"XP charge: {_xpChargeBonus.ToString("N0", format)} bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                 if (_groupBonus > 0)
                     _player.Out.SendMessage($"Group: {_groupBonus.ToString("N0", format)} | {groupPercent:0.##}% bonus", eChatType.CT_System, eChatLoc.CL_SystemWindow);

@@ -136,7 +136,7 @@ namespace DOL.GS
                 long xp = 0;
                 if (player.CraftingPrimarySkill == recipe.RequiredCraftingSkill)
                 {
-                    xp = CraftingMgr.GetXPGainForRecipe(player, recipe, skill);
+                    xp = CraftingMgr.GetXPGainForRecipe(player, recipe, skill, _craftTime / 1000);
                 }
 
                 if (xp > 0)

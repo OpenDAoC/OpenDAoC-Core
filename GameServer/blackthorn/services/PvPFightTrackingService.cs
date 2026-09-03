@@ -21,11 +21,17 @@ namespace DOL.GS.Services
 		private class FightData
 		{
 			public long FightStartTime { get; set; }
-			public List<(string AbilityName, long RelativeTimestampMs)> RealmAbilitiesUsed { get; set; } = new List<(string, long)>();
 			public long LastCombatActivity { get; set; }
 		}
 
-		private static readonly ConcurrentDictionary<string, FightData> _activeFights = new ConcurrentDictionary<string, FightData>();
+		private class RealmAbilityLog
+		{
+			public readonly List<(string AbilityName, long Timestamp)> Entries = new();
+			public readonly object Lock = new();
+		}
+
+		private static readonly ConcurrentDictionary<(string, string), FightData> _activeFights = new();
+		private static readonly ConcurrentDictionary<string, RealmAbilityLog> _realmAbilityUsage = new();
 
 		#endregion
 
@@ -131,12 +137,38 @@ namespace DOL.GS.Services
 
 				if (currentTime - _lastCleanupTick >= CLEANUP_INTERVAL_MS)
 				{
+					var earliestActiveStart = new Dictionary<string, long>();
+
 					foreach (var kvp in _activeFights)
 					{
 						if (currentTime - kvp.Value.LastCombatActivity > FIGHT_TIMEOUT_MS)
 						{
 							_activeFights.TryRemove(kvp.Key, out _);
+							continue;
 						}
+
+						TrackEarliestStart(earliestActiveStart, kvp.Key.Item1, kvp.Value.FightStartTime);
+						TrackEarliestStart(earliestActiveStart, kvp.Key.Item2, kvp.Value.FightStartTime);
+					}
+
+					long defaultCutoff = currentTime - FIGHT_TIMEOUT_MS;
+
+					foreach (var kvp in _realmAbilityUsage)
+					{
+						long cutoff = earliestActiveStart.TryGetValue(kvp.Key, out long activeStart)
+							? Math.Min(activeStart, defaultCutoff)
+							: defaultCutoff;
+
+						bool isEmpty;
+
+						lock (kvp.Value.Lock)
+						{
+							kvp.Value.Entries.RemoveAll(entry => entry.Timestamp < cutoff);
+							isEmpty = kvp.Value.Entries.Count == 0;
+						}
+
+						if (isEmpty)
+							_realmAbilityUsage.TryRemove(kvp.Key, out _);
 					}
 
 					if (_isGroupTrackingInitialized)
@@ -161,22 +193,22 @@ namespace DOL.GS.Services
 
 		#region 1v1 Public API
 
-		public static void OnPlayerEnterPvPCombat(GamePlayer player)
+		public static void OnPlayerEnterPvPCombat(GamePlayer player, GamePlayer opponent)
 		{
-			if (!_isInitialized || player == null)
+			if (!_isInitialized || player == null || opponent == null)
 				return;
 
-			string playerKey = player.Name;
+			long currentTime = GameLoop.GameLoopTime;
 
-			_activeFights.AddOrUpdate(playerKey,
+			_activeFights.AddOrUpdate(GetPairKey(player.Name, opponent.Name),
 				key => new FightData
 				{
-					FightStartTime = GameLoop.GameLoopTime,
-					LastCombatActivity = GameLoop.GameLoopTime
+					FightStartTime = currentTime,
+					LastCombatActivity = currentTime
 				},
 				(key, existing) =>
 				{
-					existing.LastCombatActivity = GameLoop.GameLoopTime;
+					existing.LastCombatActivity = currentTime;
 					return existing;
 				});
 		}
@@ -189,11 +221,17 @@ namespace DOL.GS.Services
 			string playerKey = player.Name;
 			long currentTime = GameLoop.GameLoopTime;
 
-			if (_activeFights.TryGetValue(playerKey, out var fightData))
+			var abilityLog = _realmAbilityUsage.GetOrAdd(playerKey, key => new RealmAbilityLog());
+
+			lock (abilityLog.Lock)
 			{
-				long relativeTime = currentTime - fightData.FightStartTime;
-				fightData.RealmAbilitiesUsed.Add((abilityKeyName, relativeTime));
-				fightData.LastCombatActivity = currentTime;
+				abilityLog.Entries.Add((abilityKeyName, currentTime));
+			}
+
+			foreach (var kvp in _activeFights)
+			{
+				if (kvp.Key.Item1 == playerKey || kvp.Key.Item2 == playerKey)
+					kvp.Value.LastCombatActivity = currentTime;
 			}
 
 			if (_isGroupTrackingInitialized
@@ -221,13 +259,14 @@ namespace DOL.GS.Services
 			{
 				string winnerKey = winner.Name;
 				string loserKey = loser.Name;
+				var pairKey = GetPairKey(winnerKey, loserKey);
 
-				_activeFights.TryGetValue(winnerKey, out var winnerFight);
-				_activeFights.TryGetValue(loserKey, out var loserFight);
+				_activeFights.TryGetValue(pairKey, out var pairFight);
 
-				long fightStartTime = DetermineFightStartTime(winner, loser, winnerFight, loserFight);
+				long fightStartTime = DetermineFightStartTime(loser, pairFight);
 				long fightEndTime = GameLoop.GameLoopTime;
 				int durationMs = (int)(fightEndTime - fightStartTime);
+				long fightEndTimestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
 				EloFightResult eloResult = null;
 				if (Properties.ENABLE_ELO_RATING_SYSTEM)
@@ -249,7 +288,7 @@ namespace DOL.GS.Services
 					WinnerPowerRemaining = winner.Mana,
 					WinnerMaxPower = winner.MaxMana,
 					WinnerDamageDealt = winnerDamage,
-					WinnerRealmAbilities = GetRealmAbilitiesString(winnerFight),
+					WinnerRealmAbilities = GetRealmAbilitiesString(winnerKey, fightStartTime, fightEndTime),
 
 					LoserName = loser.Name,
 					LoserClass = loser.CharacterClass.ID,
@@ -261,10 +300,10 @@ namespace DOL.GS.Services
 					LoserMaxHealth = loser.MaxHealth,
 					LoserMaxPower = loser.MaxMana,
 					LoserDamageDealt = loserDamage,
-					LoserRealmAbilities = GetRealmAbilitiesString(loserFight),
+					LoserRealmAbilities = GetRealmAbilitiesString(loserKey, fightStartTime, fightEndTime),
 
-					FightStartTimestamp = DateTimeOffset.FromUnixTimeMilliseconds(fightStartTime).ToUnixTimeSeconds(),
-					FightEndTimestamp = DateTimeOffset.FromUnixTimeMilliseconds(fightEndTime).ToUnixTimeSeconds(),
+					FightStartTimestamp = fightEndTimestamp - durationMs / 1000,
+					FightEndTimestamp = fightEndTimestamp,
 					FightDurationMs = durationMs,
 
 					ZoneID = winner.CurrentZone?.ID ?? 0,
@@ -278,7 +317,7 @@ namespace DOL.GS.Services
 					LoserEloPostFight = eloResult?.LoserEloPostFight ?? 0,
 					LoserEloChange = eloResult?.LoserEloChange ?? 0,
 					ExpectedWinProbability = eloResult?.ExpectedWinProbability ?? 0.0,
-					MatchupDifficultyMultiplier = eloResult?.MatchupDifficultyMultiplier ?? 1.0,
+					MatchupDifficultyMultiplier = 1.0,
 
 					WinnerTemplateScore = TemplateScoreCalculator.CalculateTemplateScore(winner),
 					LoserTemplateScore = TemplateScoreCalculator.CalculateTemplateScore(loser)
@@ -297,8 +336,8 @@ namespace DOL.GS.Services
 					}
 				});
 
-				_activeFights.TryRemove(winnerKey, out _);
-				_activeFights.TryRemove(loserKey, out _);
+				_activeFights.TryRemove(pairKey, out _);
+				_realmAbilityUsage.TryRemove(loserKey, out _);
 			}
 			catch (Exception ex)
 			{
@@ -702,6 +741,7 @@ namespace DOL.GS.Services
 			{
 				long fightEndTime = GameLoop.GameLoopTime;
 				int durationMs = (int)(fightEndTime - context.FightStartTime);
+				long fightEndTimestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
 				var realms = context.SidesByRealm.Keys.ToList();
 				int side1Realm = realms.Count > 0 ? (int)realms[0] : 0;
@@ -731,8 +771,8 @@ namespace DOL.GS.Services
 					// Keep the legacy column name for existing GroupFight tables. Its
 					// value now marks an Against the Odds qualifying victory.
 					IsFairFight = isAgainstOddsVictory,
-					FightStartTimestamp = DateTimeOffset.FromUnixTimeMilliseconds(context.FightStartTime).ToUnixTimeSeconds(),
-					FightEndTimestamp = DateTimeOffset.FromUnixTimeMilliseconds(fightEndTime).ToUnixTimeSeconds(),
+					FightStartTimestamp = fightEndTimestamp - durationMs / 1000,
+					FightEndTimestamp = fightEndTimestamp,
 					FightDurationMs = durationMs,
 					ZoneID = context.ZoneID,
 					RegionID = context.RegionID,
@@ -834,32 +874,46 @@ namespace DOL.GS.Services
 
 		#region Shared Utilities
 
-		private static long DetermineFightStartTime(GamePlayer winner, GamePlayer loser, FightData winnerFight, FightData loserFight)
+		private static (string, string) GetPairKey(string firstName, string secondName)
 		{
-			long earliest = GameLoop.GameLoopTime;
-
-			if (winnerFight != null && winnerFight.FightStartTime > 0)
-				earliest = Math.Min(earliest, winnerFight.FightStartTime);
-
-			if (loserFight != null && loserFight.FightStartTime > 0)
-				earliest = Math.Min(earliest, loserFight.FightStartTime);
-
-			if (earliest == GameLoop.GameLoopTime)
-			{
-				long loserLastCombat = loser.LastCombatTickPvP;
-				if (loserLastCombat > 0)
-					earliest = loserLastCombat - 10000;
-			}
-
-			return earliest;
+			return string.CompareOrdinal(firstName, secondName) <= 0 ? (firstName, secondName) : (secondName, firstName);
 		}
 
-		private static string GetRealmAbilitiesString(FightData fight)
+		private static void TrackEarliestStart(Dictionary<string, long> earliestStarts, string playerName, long startTime)
 		{
-			if (fight == null || fight.RealmAbilitiesUsed.Count == 0)
+			if (!earliestStarts.TryGetValue(playerName, out long existing) || startTime < existing)
+				earliestStarts[playerName] = startTime;
+		}
+
+		private static long DetermineFightStartTime(GamePlayer loser, FightData pairFight)
+		{
+			if (pairFight != null && pairFight.FightStartTime > 0)
+				return pairFight.FightStartTime;
+
+			long loserLastCombat = loser.LastCombatTickPvP;
+
+			if (loserLastCombat > 0)
+				return loserLastCombat - 10000;
+
+			return GameLoop.GameLoopTime;
+		}
+
+		private static string GetRealmAbilitiesString(string playerName, long windowStart, long windowEnd)
+		{
+			if (!_realmAbilityUsage.TryGetValue(playerName, out var abilityLog))
 				return string.Empty;
 
-			return GetRealmAbilitiesString(fight.RealmAbilitiesUsed);
+			List<(string AbilityName, long RelativeTimestampMs)> abilities;
+
+			lock (abilityLog.Lock)
+			{
+				abilities = abilityLog.Entries
+					.Where(x => x.Timestamp >= windowStart && x.Timestamp <= windowEnd)
+					.Select(x => (AbilityName: x.AbilityName, RelativeTimestampMs: x.Timestamp - windowStart))
+					.ToList();
+			}
+
+			return GetRealmAbilitiesString(abilities);
 		}
 
 		private static string GetRealmAbilitiesString(List<(string AbilityName, long RelativeTimestampMs)> abilities)

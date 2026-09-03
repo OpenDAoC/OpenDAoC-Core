@@ -637,23 +637,26 @@ namespace DOL.GS.Housing
             }
 
             // send house xfer prompt to player
-            player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Housing.TransferToGuild", player.Guild.Name), MakeGuildLot);
+            player.Out.SendCustomDialog(LanguageMgr.GetTranslation(player.Client.Account.Language, "Scripts.Player.Housing.TransferToGuild", player.Guild.Name), (p, response) => MakeGuildLot(p, response, house));
 
             return true;
         }
 
-        private static void MakeGuildLot(GamePlayer player, byte response)
+        private static void MakeGuildLot(GamePlayer player, byte response, House playerHouse)
         {
             // user responded no/decline
             if (response != 0x01)
                 return;
 
-            var playerHouse = GetHouse(GetHouseNumberByPlayer(player));
             var playerGuild = player.Guild;
 
-            // double check and make sure this guild isn't null
-            if (playerGuild == null)
+            // double check and make sure this house and guild aren't null
+            if (playerHouse == null || playerGuild == null)
                 return;
+
+            string oldOwnerId = playerHouse.DatabaseItem.OwnerID;
+
+            ReKeyHouseStorage(oldOwnerId, playerGuild.GuildID, false);
 
             // adjust the house to be under guild control
             playerHouse.DatabaseItem.OwnerID = playerGuild.GuildID;
@@ -675,6 +678,55 @@ namespace DOL.GS.Housing
             // save the house and broadcast updates
             playerHouse.SaveIntoDatabase();
             playerHouse.SendUpdate();
+        }
+
+        public static void ReKeyHouseStorage(string oldOwnerId, string newOwnerId, bool includeConsignment)
+        {
+            if (string.IsNullOrEmpty(oldOwnerId) || string.IsNullOrEmpty(newOwnerId) || oldOwnerId == newOwnerId)
+                return;
+
+            WhereClause filterByVaultSlot = DB.Column("SlotPosition").IsGreaterOrEqualTo((int) eInventorySlot.HouseVault_First)
+                .And(DB.Column("SlotPosition").IsLessOrEqualTo((int) eInventorySlot.HouseVault_Last));
+            var vaultItems = DOLDB<DbInventoryItem>.SelectObjects(DB.Column("OwnerID").IsEqualTo(oldOwnerId).And(filterByVaultSlot));
+
+            if (vaultItems.Count > 0)
+            {
+                foreach (var vaultItem in vaultItems)
+                    vaultItem.OwnerID = newOwnerId;
+
+                GameServer.Database.SaveObject(vaultItems);
+            }
+
+            if (includeConsignment)
+            {
+                WhereClause filterByConsignmentSlot = DB.Column("SlotPosition").IsGreaterOrEqualTo((int) eInventorySlot.Consignment_First)
+                    .And(DB.Column("SlotPosition").IsLessOrEqualTo((int) eInventorySlot.Consignment_Last));
+                var consignmentItems = DOLDB<DbInventoryItem>.SelectObjects(DB.Column("OwnerID").IsEqualTo(oldOwnerId).And(filterByConsignmentSlot));
+
+                if (consignmentItems.Count > 0)
+                {
+                    foreach (var consignmentItem in consignmentItems)
+                    {
+                        consignmentItem.OwnerID = newOwnerId;
+                        consignmentItem.OwnerLot = 0;
+                    }
+
+                    GameServer.Database.SaveObject(consignmentItems);
+                }
+
+                var consignmentMerchants = DOLDB<DbHouseConsignmentMerchant>.SelectObjects(DB.Column("OwnerID").IsEqualTo(oldOwnerId));
+
+                if (consignmentMerchants.Count > 0)
+                {
+                    foreach (var consignmentMerchant in consignmentMerchants)
+                        consignmentMerchant.OwnerID = newOwnerId;
+
+                    GameServer.Database.SaveObject(consignmentMerchants);
+                }
+            }
+
+            VaultItemCacheManager.InvalidateOwner(oldOwnerId);
+            VaultItemCacheManager.InvalidateOwner(newOwnerId);
         }
 
         public static long GetRentByModel(int model)

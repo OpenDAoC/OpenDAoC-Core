@@ -443,6 +443,11 @@ namespace DOL.GS
             return itemConLevel < ConColor.Purple || player.LevelToUse >= 36;
         }
 
+        public static bool ExceedsBolsteredItemLevel(GamePlayer player, DbInventoryItem item)
+        {
+            return player != null && item != null && !IsPotion(item) && player.Bolstered && item.Level >= player.LevelToUse + 10;
+        }
+
         public static string GetMagicalPropertiesRequirementMessage(GamePlayer player, DbInventoryItem item)
         {
             if (player == null || item == null || CanPlayerUseMagicalProperties(player, item))

@@ -1,0 +1,715 @@
+import type { ChildProcess } from "node:child_process";
+import { watch } from "node:fs";
+import path from "node:path";
+import {
+  cefWindowCommandForRoute,
+  ConfigStore,
+  createSystemProcessAdapter,
+  findDaocProcess,
+  GameLauncher,
+  getLinuxRuntimeStatus,
+  checkLinuxWineSetup,
+  isCamelotRunning,
+  resolveLauncherConfigPath,
+  RuntimeState,
+  type CefWindowManifest,
+  type DaocLaunchRequest,
+  type Environment,
+  type LauncherConfig,
+  type Logger,
+  type HardwareInventory,
+  type HwidHashes,
+  type Platform,
+  type ProcessAdapter,
+  type ProcessRecord,
+  ChatLogWatcher,
+  ClientBootstrapInstaller,
+  ClientOperations,
+  LinuxGamePatcher,
+  getClientVersion,
+  PowerShellFileVersionAdapter,
+  type ClientOperationProgress,
+  type ClientUpdateMode,
+  type LiveClientVerificationProgress,
+  type CefLifecycle,
+  deriveHwid,
+  handleSpecSwapIni,
+  applyPanelSnapshot,
+  deletePanelSnapshot,
+  listPanelSnapshots,
+  listIniSections,
+  listCharactersInIniDirectory,
+  getNewCharacterPanelDefaultStatus,
+  renamePanelSnapshot,
+  resolvePanelSnapshotDirectory,
+  resolveSpecSwapDirectory,
+  snapshotCharacterPanels,
+  restoreNewCharacterPanelDefault,
+  saveNewCharacterPanelDefault,
+  buildNameplatePatchPlan,
+  shouldApplyNameplateForClientState,
+  ZoneBoundsCache,
+} from "./services/index.ts";
+
+export interface LauncherServiceContext {
+  readonly config: ConfigStore;
+  readonly state: RuntimeState;
+  readonly processes: ProcessAdapter;
+  readonly gameLauncher: GameLauncher;
+  readonly linuxGamePatcher?: LinuxGamePatcher;
+  readonly platform: Platform;
+  readonly environment: Environment;
+  readonly zones: ZoneBoundsCache;
+  readonly chatLog: ChatLogWatcher;
+  readonly clientBootstrap?: ClientBootstrapInstaller;
+  readonly clientOperations?: ClientOperations;
+}
+
+export async function createLauncherServiceContext(options: {
+  executableDirectory: string;
+  platform?: Platform;
+  environment?: Environment;
+  processes?: ProcessAdapter;
+  logger?: Logger;
+  resourcesRoot?: string;
+  patchBaseUrl?: string;
+  fetch?: typeof globalThis.fetch;
+}): Promise<LauncherServiceContext> {
+  const platform = options.platform ?? process.platform;
+  const environment = options.environment ?? process.env;
+  const processes =
+    options.processes ?? createSystemProcessAdapter(platform, environment);
+  const configFile = await resolveLauncherConfigPath({
+    executableDirectory: options.executableDirectory,
+    platform,
+    environment,
+  });
+  const config = new ConfigStore(configFile);
+  const linuxGamePatcher =
+    platform === "linux"
+      ? new LinuxGamePatcher({ logger: options.logger })
+      : undefined;
+  const clientBootstrap = options.resourcesRoot
+    ? new ClientBootstrapInstaller(options.resourcesRoot)
+    : undefined;
+  return {
+    config,
+    state: new RuntimeState(),
+    processes,
+    gameLauncher: new GameLauncher(processes, {
+      platform,
+      environment,
+      logger: options.logger,
+      linuxGamePatcher,
+    }),
+    linuxGamePatcher,
+    platform,
+    environment,
+    zones: new ZoneBoundsCache(),
+    chatLog: new ChatLogWatcher(),
+    clientBootstrap,
+    clientOperations: clientBootstrap
+      ? new ClientOperations({
+          config,
+          bootstrap: clientBootstrap,
+          processes,
+          patchBaseUrl: options.patchBaseUrl,
+          fetch: options.fetch,
+          platform,
+          environment,
+        })
+      : undefined,
+  };
+}
+
+export interface CefHandlerOptions {
+  runtime: string;
+  manifest: CefWindowManifest;
+}
+
+/**
+ * Shell-neutral handler surface. Electron owns IPC registration, sender
+ * validation and process lifetime; this object owns launcher behavior only.
+ */
+const DEFERRED_SECTIONS = new Set(["Panels", "Chat", "NameOptions"]);
+const _deferredWatchers = new Map<string, () => void>();
+
+function scheduleDeferredApply(job: {
+  characterName: string;
+  snapshotName: string;
+  sections: string[];
+  iniDirectory: string;
+  snapshotDirectory: string;
+  logger?: {
+    info: (message: string, details?: unknown) => void;
+    error: (message: string, details?: unknown) => void;
+  };
+}): void {
+  _deferredWatchers.get(job.characterName)?.();
+  const iniPath = path.join(job.iniDirectory, `${job.characterName}-5.ini`);
+  let cancelled = false;
+  let debounce: ReturnType<typeof setTimeout> | null = null;
+  const watcher = watch(iniPath, { persistent: false }, () => {
+    if (cancelled) return;
+    if (debounce) clearTimeout(debounce);
+    debounce = setTimeout(() => {
+      if (cancelled) return;
+      void applyPanelSnapshot({
+        iniDirectory: job.iniDirectory,
+        snapshotDirectory: job.snapshotDirectory,
+        characterName: job.characterName,
+        snapshotName: job.snapshotName,
+        sections: job.sections,
+      })
+        .then(() =>
+          job.logger?.info("[INI panels] deferred apply done", {
+            characterName: job.characterName,
+          }),
+        )
+        .catch((err: unknown) =>
+          job.logger?.error("[INI panels] deferred apply failed", {
+            characterName: job.characterName,
+            err: String(err),
+          }),
+        );
+    }, 800);
+  });
+  _deferredWatchers.set(job.characterName, () => {
+    cancelled = true;
+    if (debounce) clearTimeout(debounce);
+    watcher.close();
+  });
+}
+
+export function createLauncherServiceHandlers(
+  context: LauncherServiceContext,
+  options: {
+    cef?: CefHandlerOptions;
+    cefLifecycle?: CefLifecycle;
+    logger?: Logger;
+    hwid?: { hashes: HwidHashes; inventory: () => Promise<HardwareInventory> };
+  } = {},
+) {
+  const activeDaocProcessId = async (): Promise<number> => {
+    if (context.state.daocPid) return context.state.daocPid;
+    const process = findDaocProcess(await context.processes.list());
+    if (!process) throw new Error("DAoC process is not running.");
+    context.state.daocPid = process.pid;
+    context.state.daocActive = true;
+    return process.pid;
+  };
+
+  return {
+    getLinuxRuntimeStatus: async () => {
+      const config = await context.config.load();
+      return getLinuxRuntimeStatus(
+        context.processes,
+        context.platform,
+        context.environment,
+        config.uiOptions.linuxWineExecutable,
+      );
+    },
+    checkLinuxWineSetup: async (overrides?: {
+      wineExecutable?: string | null;
+      winePrefix?: string | null;
+      gamePath?: string | null;
+      runWindowsRuntime?: boolean;
+    }) => {
+      const config = await context.config.load();
+      return checkLinuxWineSetup({
+        processes: context.processes,
+        platform: context.platform,
+        environment: context.environment,
+        wineExecutable:
+          overrides?.wineExecutable ?? config.uiOptions.linuxWineExecutable,
+        winePrefix: overrides?.winePrefix ?? config.uiOptions.linuxWinePrefix,
+        gamePath: overrides?.gamePath ?? config.gamePath,
+        runWindowsRuntime: overrides?.runWindowsRuntime,
+      });
+    },
+    getLauncherConfigPath: () => context.config.file,
+    getConfig: () => context.config.load(),
+    setConfig: (value: LauncherConfig) => context.config.save(value),
+    setIconVersion: async (version: "old" | "new") => {
+      const config = await context.config.load();
+      config.uiOptions.iconVersion = version;
+      await context.config.save(config);
+    },
+    saveFloatingUiPosition: async (x: number, y: number) => {
+      if (!Number.isFinite(x) || !Number.isFinite(y))
+        throw new Error("Floating UI position must be finite.");
+      const config = await context.config.load();
+      config.uiOptions.floatingUiPosition = { x, y };
+      await context.config.save(config);
+      return { x, y };
+    },
+    resetFloatingUiPosition: async () => {
+      const config = await context.config.load();
+      config.uiOptions.floatingUiPosition = null;
+      await context.config.save(config);
+    },
+    getToken: () => context.state.token,
+    setToken: (value: string) => {
+      context.state.token = value;
+    },
+    getDaocActive: () => context.state.daocActive,
+    setDaocActive: (value: boolean) => {
+      context.state.daocActive = value;
+    },
+    getBtuiActive: () => context.state.btuiActive,
+    setBtuiActive: (value: boolean) => {
+      context.state.btuiActive = value;
+    },
+    getDaocPid: () => context.state.daocPid,
+    getActiveWindows: () => [...context.state.activeWindows],
+    setActiveWindows: (value: string[]) => {
+      context.state.activeWindows = [...new Set(value)];
+    },
+    isCamelotExeRunning: async () => {
+      const processes = await context.processes.list();
+      return Boolean(findDaocProcess(processes)) || isCamelotRunning(processes);
+    },
+    ensureClientBootstrap: async (targetPath: string, signal?: AbortSignal) => {
+      if (!context.clientBootstrap)
+        throw new Error("Launcher resources path is not configured.");
+      const config = await context.config.load();
+      return context.clientBootstrap.ensure(targetPath, signal, {
+        disableMapPatching: config.uiOptions.disableMapPatching,
+      });
+    },
+    getCamelotBootstrapCommand: (targetPath: string) => {
+      if (!context.clientBootstrap)
+        throw new Error("Launcher resources path is not configured.");
+      return context.clientBootstrap.camelotLaunchCommand(targetPath);
+    },
+    getClientVersion: (gamePath: string) =>
+      getClientVersion(gamePath, {
+        platform: context.platform,
+        windows: new PowerShellFileVersionAdapter(context.processes),
+      }),
+    installGame: (
+      onProgress?: (progress: ClientOperationProgress) => void,
+      signal?: AbortSignal,
+    ) => {
+      if (!context.clientOperations)
+        throw new Error("Client operations are not configured.");
+      return context.clientOperations.installGame({ onProgress, signal });
+    },
+    patchClient: (
+      onProgress?: (progress: ClientOperationProgress) => void,
+      signal?: AbortSignal,
+    ) => {
+      if (!context.clientOperations)
+        throw new Error("Client operations are not configured.");
+      return context.clientOperations.patchClient({ onProgress, signal });
+    },
+    clientUpdate: (
+      onProgress?: (progress: ClientOperationProgress) => void,
+      signal?: AbortSignal,
+      mode?: ClientUpdateMode,
+    ) => {
+      if (!context.clientOperations)
+        throw new Error("Client operations are not configured.");
+      return context.clientOperations.clientUpdate({
+        onProgress,
+        signal,
+        mode,
+      });
+    },
+    checkLiveClient: (
+      signal?: AbortSignal,
+      onProgress?: (progress: LiveClientVerificationProgress) => void,
+    ) => {
+      if (!context.clientOperations)
+        throw new Error("Client operations are not configured.");
+      return context.clientOperations.checkLiveClient({
+        signal,
+        onProgress,
+      });
+    },
+    launchDaoc: async (
+      request: DaocLaunchRequest,
+    ): Promise<{ runner: ChildProcess; game: Promise<ProcessRecord> }> => {
+      const result = await context.gameLauncher.launch(request);
+      result.game.then(
+        (game) => {
+          context.state.daocPid = game.pid;
+          context.state.daocActive = true;
+        },
+        () => {
+          context.state.daocPid = 0;
+        },
+      );
+      result.runner.once("exit", () => {
+        context.state.daocActive = false;
+        context.state.daocPid = 0;
+      });
+      return { runner: result.runner, game: result.game };
+    },
+    patchLinuxGame: async (
+      pid: number,
+      patches: {
+        charPatch?: readonly string[];
+        buttonPatch?: readonly string[];
+        monsterRange?: number;
+      } = {},
+    ) => {
+      if (context.platform !== "linux" || !context.linuxGamePatcher)
+        throw new Error("Linux runtime patching is only supported on Linux.");
+      await context.linuxGamePatcher.patchGame(pid, patches);
+      return { pid };
+    },
+    requestCefWindow: (routePath: string, forceShow: boolean) => {
+      if (!options.cef) throw new Error("CEF runtime is not configured.");
+      return cefWindowCommandForRoute({
+        runtime: options.cef.runtime,
+        manifest: options.cef.manifest,
+        routePath,
+        forceShow,
+      });
+    },
+    startCefLifecycle: (token: string) => {
+      if (!options.cefLifecycle)
+        throw new Error("CEF lifecycle is not configured.");
+      return options.cefLifecycle.start(token);
+    },
+    prepareCefRuntime: () => {
+      if (!options.cefLifecycle)
+        throw new Error("CEF lifecycle is not configured.");
+      return options.cefLifecycle.prepareRuntime();
+    },
+    getCefLifecycleStatus: () => {
+      if (!options.cefLifecycle)
+        throw new Error("CEF lifecycle is not configured.");
+      return options.cefLifecycle.status();
+    },
+    controlCefWindow: (
+      windowKey: string,
+      action: "show" | "hide" | "toggle",
+    ) => {
+      if (!options.cefLifecycle)
+        throw new Error("CEF lifecycle is not configured.");
+      return options.cefLifecycle.control(windowKey, action);
+    },
+    hideAllCefWindows: () => {
+      if (!options.cefLifecycle)
+        throw new Error("CEF lifecycle is not configured.");
+      return options.cefLifecycle.hideAllWindows();
+    },
+    shutdownCefLifecycle: () => options.cefLifecycle?.shutdown(),
+    loadZoneBoundsFile: (file: string) => context.zones.loadFile(file),
+    getZoneBounds: (zoneId: number) => context.zones.get(zoneId),
+    getAllZoneBounds: () => context.zones.all(),
+    handleSpecSwapIni: (
+      characterName: string,
+      previousSpecSwapId: number,
+      newSpecSwapId: number,
+      directory?: string,
+    ) => {
+      const processId = context.state.daocPid;
+      if (!processId) throw new Error("DAoC process is not running.");
+      if (!options.cefLifecycle)
+        throw new Error("CEF game bridge is not configured.");
+      const liveOptions = {
+        processId,
+        saveActiveIni: (name: string) =>
+          options.cefLifecycle!.requestProfileIni("save", name),
+        reloadActiveIni: (name: string) =>
+          options.cefLifecycle!.requestProfileIni("reload", name),
+      };
+      if (directory)
+        return handleSpecSwapIni({
+          directory,
+          characterName,
+          previousSpecSwapId,
+          newSpecSwapId,
+          ...liveOptions,
+        });
+
+      return context.config.load().then((config) => {
+        const root = resolveSpecSwapDirectory({
+          platform: context.platform,
+          environment: context.environment,
+          winePrefix: config.uiOptions.linuxWinePrefix,
+        });
+        return handleSpecSwapIni({
+          directory: root,
+          characterName,
+          previousSpecSwapId,
+          newSpecSwapId,
+          ...liveOptions,
+        });
+      });
+    },
+    listPanelSnapshots: () =>
+      listPanelSnapshots(resolvePanelSnapshotDirectory(context.config.file)),
+    renamePanelSnapshot: (snapshotName: string, displayName: string) =>
+      renamePanelSnapshot({
+        snapshotDirectory: resolvePanelSnapshotDirectory(context.config.file),
+        snapshotName,
+        displayName,
+      }),
+    deletePanelSnapshot: (snapshotName: string) =>
+      deletePanelSnapshot({
+        snapshotDirectory: resolvePanelSnapshotDirectory(context.config.file),
+        snapshotName,
+      }),
+    listCharacterIniSections: async (characterName: string) => {
+      const config = await context.config.load();
+      const iniDirectory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      if (options.cefLifecycle) {
+        try {
+          await options.cefLifecycle.requestProfileIni("save", characterName);
+        } catch {
+          // game not running or flush failed — read from disk as-is
+        }
+      }
+      return listIniSections(path.join(iniDirectory, `${characterName}-5.ini`));
+    },
+    listCharactersInIniDirectory: async () => {
+      const config = await context.config.load();
+      const iniDirectory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      return listCharactersInIniDirectory(iniDirectory);
+    },
+    snapshotCharacterPanels: async (
+      characterName: string,
+      sections?: string[],
+    ) => {
+      const pid = await activeDaocProcessId();
+      if (!options.cefLifecycle)
+        throw new Error("CEF game bridge is not configured.");
+      const config = await context.config.load();
+      const iniDirectory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      const snapshotDirectory = resolvePanelSnapshotDirectory(
+        context.config.file,
+      );
+      options.logger?.info("[INI panels] saving active character profile", {
+        characterName,
+        pid,
+        iniDirectory,
+      });
+      await options.cefLifecycle.requestProfileIni("save", characterName);
+      let width: number | undefined;
+      let height: number | undefined;
+      try {
+        const viewport = await options.cefLifecycle.getGameViewport();
+        width = viewport.width;
+        height = viewport.height;
+      } catch {
+        // viewport not critical — omit silently
+      }
+      options.logger?.info("[INI panels] writing panel snapshot", {
+        characterName,
+        snapshotDirectory,
+        sections,
+        width,
+        height,
+      });
+      const entry = await snapshotCharacterPanels({
+        iniDirectory,
+        snapshotDirectory,
+        characterName,
+        sections,
+        width,
+        height,
+      });
+      options.logger?.info("[INI panels] panel snapshot written", entry);
+      return entry;
+    },
+    getNewCharacterPanelDefaultStatus: async () => {
+      await activeDaocProcessId();
+      if (!options.cefLifecycle)
+        throw new Error("CEF game bridge is not configured.");
+      const config = await context.config.load();
+      const viewport = await options.cefLifecycle.getGameViewport();
+      return getNewCharacterPanelDefaultStatus({
+        gameDirectory: config.gamePath,
+        ...viewport,
+      });
+    },
+    saveNewCharacterPanelDefault: async (characterName: string) => {
+      await activeDaocProcessId();
+      if (!options.cefLifecycle)
+        throw new Error("CEF game bridge is not configured.");
+      const config = await context.config.load();
+      const iniDirectory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      await options.cefLifecycle.requestProfileIni("save", characterName);
+      const viewport = await options.cefLifecycle.getGameViewport();
+      return saveNewCharacterPanelDefault({
+        gameDirectory: config.gamePath,
+        iniDirectory,
+        characterName,
+        ...viewport,
+      });
+    },
+    restoreNewCharacterPanelDefault: async () => {
+      await activeDaocProcessId();
+      if (!options.cefLifecycle)
+        throw new Error("CEF game bridge is not configured.");
+      const config = await context.config.load();
+      const viewport = await options.cefLifecycle.getGameViewport();
+      return restoreNewCharacterPanelDefault({
+        gameDirectory: config.gamePath,
+        ...viewport,
+      });
+    },
+    applyPanelSnapshot: async (
+      characterName: string,
+      snapshotName: string,
+      sections?: string[],
+    ) => {
+      const pid = await activeDaocProcessId();
+      if (!options.cefLifecycle)
+        throw new Error("CEF game bridge is not configured.");
+      const config = await context.config.load();
+      const iniDirectory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      const snapshotDirectory = resolvePanelSnapshotDirectory(
+        context.config.file,
+      );
+      options.logger?.info("[INI panels] load started", {
+        characterName,
+        snapshotName,
+        pid,
+        iniDirectory,
+        snapshotDirectory,
+      });
+      options.logger?.info("[INI panels] saving target character profile", {
+        characterName,
+      });
+      await options.cefLifecycle.requestProfileIni("save", characterName);
+      options.logger?.info("[INI panels] replacing target INI sections", {
+        characterName,
+        snapshotName,
+        sections,
+      });
+      const deferred = sections?.filter((s) => DEFERRED_SECTIONS.has(s)) ?? [];
+      await options.cefLifecycle.requestProfileIni("reload", characterName);
+      await applyPanelSnapshot({
+        iniDirectory,
+        snapshotDirectory,
+        characterName,
+        snapshotName,
+        sections,
+      });
+      if (deferred.length > 0) {
+        scheduleDeferredApply({
+          characterName,
+          snapshotName,
+          sections: deferred,
+          iniDirectory,
+          snapshotDirectory,
+          logger: options.logger,
+        });
+      }
+      options.logger?.info("[INI panels] requesting live profile reload", {
+        characterName,
+      });
+      await options.cefLifecycle.requestProfileIni("reload", characterName);
+      options.logger?.info("[INI panels] load completed", {
+        characterName,
+        snapshotName,
+      });
+      return { deferred };
+    },
+    applyPanelSnapshotToAllCharacters: async (
+      snapshotName: string,
+      sections?: string[],
+    ) => {
+      await activeDaocProcessId();
+      if (!options.cefLifecycle)
+        throw new Error("CEF game bridge is not configured.");
+      const config = await context.config.load();
+      const iniDirectory = resolveSpecSwapDirectory({
+        platform: context.platform,
+        environment: context.environment,
+        winePrefix: config.uiOptions.linuxWinePrefix,
+      });
+      const snapshotDirectory = resolvePanelSnapshotDirectory(
+        context.config.file,
+      );
+      const characters = await listCharactersInIniDirectory(iniDirectory);
+      options.logger?.info("[INI panels] applying snapshot to all characters", {
+        snapshotName,
+        sections,
+        characters,
+      });
+      const activeWindows = context.state.activeWindows ?? [];
+      const deferredFor: string[] = [];
+      for (const characterName of characters) {
+        const isActive = activeWindows.includes(characterName);
+        const deferredSections = isActive
+          ? (sections?.filter((s) => DEFERRED_SECTIONS.has(s)) ?? [])
+          : [];
+        await options.cefLifecycle.requestProfileIni("save", characterName);
+        if (isActive) {
+          await options.cefLifecycle.requestProfileIni("reload", characterName);
+        }
+        await applyPanelSnapshot({
+          iniDirectory,
+          snapshotDirectory,
+          characterName,
+          snapshotName,
+          sections,
+        });
+        if (deferredSections.length > 0) {
+          scheduleDeferredApply({
+            characterName,
+            snapshotName,
+            sections: deferredSections,
+            iniDirectory,
+            snapshotDirectory,
+            logger: options.logger,
+          });
+          deferredFor.push(characterName);
+        }
+      }
+      options.logger?.info("[INI panels] apply-to-all completed", {
+        snapshotName,
+        characters,
+      });
+      return { deferredFor };
+    },
+    watchChatLogForItem: (file: string, signal?: AbortSignal) =>
+      context.chatLog.watch(file, { signal }),
+    cancelChatLogWatch: () => context.chatLog.cancel(),
+    getHwid: async (key: string) => {
+      if (!options.hwid)
+        throw new Error("HWID inventory and hash adapters are not configured.");
+      if (context.platform !== "win32" && context.platform !== "linux")
+        throw new Error(`HWID is not supported on '${context.platform}'.`);
+      return deriveHwid(
+        key,
+        await options.hwid.inventory(),
+        options.hwid.hashes,
+        context.platform,
+      );
+    },
+    getNameplatePatchPlan: (monsterRange?: number) =>
+      buildNameplatePatchPlan(monsterRange),
+    shouldApplyNameplateForClientState,
+  };
+}
+
+export type LauncherServiceHandlers = ReturnType<
+  typeof createLauncherServiceHandlers
+>;

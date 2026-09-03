@@ -91,13 +91,14 @@ public sealed class DarknessFallsMerchantDropTests
     }
 
     [Fact]
-    public void SelectDrop_GivesMagicalJewelryHalfTheWeightOfOtherItems()
+    public void SelectDrop_ExcludesJewelryAndSelectsOnlyArmorOrWeapons()
     {
         DbItemTemplate weapon = ChainSword();
+        DbItemTemplate armor = new() { Id_nb = "chain-armor", Object_Type = (int)eObjectType.Chain };
         DbItemTemplate jewelry = new() { Id_nb = "jewelry", Object_Type = (int)eObjectType.Magical };
         Dictionary<string, List<DbItemTemplate>> catalog = new()
         {
-            ["EmeraldSeal"] = [weapon, jewelry]
+            ["EmeraldSeal"] = [jewelry, weapon, armor]
         };
         List<int> requestedMaximums = new();
 
@@ -105,13 +106,9 @@ public sealed class DarknessFallsMerchantDropTests
             ["EmeraldSeal"], catalog, _ => true, max => { requestedMaximums.Add(max); return 0; });
         DbItemTemplate second = DarknessFallsMerchantDropService.SelectDrop(
             ["EmeraldSeal"], catalog, _ => true, max => { requestedMaximums.Add(max); return 1; });
-        DbItemTemplate third = DarknessFallsMerchantDropService.SelectDrop(
-            ["EmeraldSeal"], catalog, _ => true, max => { requestedMaximums.Add(max); return 2; });
-
         Assert.Same(weapon, first);
-        Assert.Same(weapon, second);
-        Assert.Same(jewelry, third);
-        Assert.Equal([2, 2, 2], requestedMaximums);
+        Assert.Same(armor, second);
+        Assert.Equal([1, 1], requestedMaximums);
     }
 
     [Theory]
@@ -145,36 +142,39 @@ public sealed class DarknessFallsMerchantDropTests
         Assert.Contains("no seal tier", error);
     }
 
-    [Fact]
-    public void EnhancementRoute_RejectsMaterialsForRecoveredItem()
-    {
-        DbInventoryItem item = DormantDrop(20, 37);
-
-        Assert.False(EnhanceGetPlayers.TryResolveEnhancementRoute(
-            item, "materials", out _, out string error));
-        Assert.Contains("only be enhanced", error);
-    }
-
-    [Fact]
-    public void EnhancementRoute_RejectsSealsForOrdinaryItem()
-    {
-        DbInventoryItem item = new();
-
-        Assert.False(EnhanceGetPlayers.TryResolveEnhancementRoute(
-            item, "seals", out _, out string error));
-        Assert.Contains("Only Recovered", error);
-    }
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void EnhancementRoute_IsDerivedFromItemWhenModeIsOmitted(bool recovered)
+    public void EnhancementRoute_IsAlwaysDerivedFromItem(bool recovered)
     {
         DbInventoryItem item = recovered ? DormantDrop(20, 37) : new DbInventoryItem();
 
-        Assert.True(EnhanceGetPlayers.TryResolveEnhancementRoute(
-            item, null, out bool useSeals, out _));
-        Assert.Equal(recovered, useSeals);
+        Assert.Equal(recovered, EnhanceGetPlayers.UsesDarknessFallsSeals(item));
+    }
+
+    [Fact]
+    public void SealRewards_RejectOrdinaryEnhancedItem()
+    {
+        DbInventoryItem item = new()
+        {
+            ItemData = new DbItemData
+            {
+                BaseEnhancementType = (int)eCraftingSkill.Fletching,
+                QualityAssessmentCompleted = false
+            }
+        };
+
+        Assert.False(DarknessFallsSealEnhancementService.CanApplySealRewards(item));
+    }
+
+    [Fact]
+    public void SealRewards_AcceptRecoveredEnhancedItemDuringQualityAssessment()
+    {
+        DbInventoryItem item = DormantDrop(20, 37);
+        item.ItemData.BaseEnhancementType = (int)eCraftingSkill.Fletching;
+        item.ItemData.QualityAssessmentCompleted = false;
+
+        Assert.True(DarknessFallsSealEnhancementService.CanApplySealRewards(item));
     }
 
     [Theory]

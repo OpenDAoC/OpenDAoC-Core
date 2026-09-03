@@ -1,0 +1,463 @@
+import { RealmHonorSkill } from "../../hooks/useGetRealmHonorSkills";
+import { httpGet, httpPost } from "../../http/http";
+import { eCraftingSkill } from "../../util";
+import { InventoryItem } from "../auctionhouse";
+
+export interface EntityInfluence {
+  entityName: string;
+  value: number;
+  tier: string;
+  tierValue: number;
+}
+
+export interface PlayerBaseStats {
+  strength: number;
+  constitution: number;
+  dexterity: number;
+  quickness: number;
+  intelligence: number;
+  piety: number;
+  empathy: number;
+  charisma: number;
+}
+
+export interface PlayerSpecialisation {
+  name: string;
+  level: number;
+  effectiveLevel: number;
+}
+
+export interface PlayerSpecSwapInfo {
+  activeSpecSwapId: number;
+  unlockedSlots: number;
+  maximumSlots: number;
+  freeSwapSlots?: number;
+  feeWaivedSlots?: number;
+  paidSlotsMadeFree?: number;
+  thirdSlotUnlocked: boolean;
+  thirdSlotRequiresRealmLoyalty: boolean;
+  investedStoneCount: number;
+  maximumPermanentStoneUnlocks: number;
+  isRealmLoyalToCurrentRealm: boolean;
+  paidSpecSwapCost?: number;
+  paidSpecSwapCostText?: string;
+  secondSlotFeeWaived?: boolean;
+  thirdSlotFeeWaived?: boolean;
+  requiredStoneCountForSecondSlotFreeSwap?: number;
+  requiredStoneCountForThirdSlotFreeSwap?: number;
+  requiredStoneCountForSecondSlot: number;
+  requiredStoneCountForThirdSlot: number;
+}
+
+export class PlayerInfo {
+  name?: string;
+  guildId?: string;
+  guildName?: string;
+  level!: number;
+  realm!: number;
+  realmLevel?: number;
+  realmPoints?: number;
+  classId!: number;
+  className!: string;
+  craftSkill!: string;
+  craftSkills!: any;
+  error?: string;
+  isValid?: boolean;
+  isVeteran?: boolean;
+  isTipsEnabled?: boolean;
+  isBtuiMenuEnabled?: boolean;
+  isHidingClientEffects?: boolean;
+  playerMoney?: number;
+  inventoryWeight?: number;
+  inventoryWeightMax?: number;
+  privLevel?: number;
+  isGm?: boolean;
+  craftSkillValue: number = 0;
+  // Zone 0 is Camelot Hills, so "no zone" has to be a value no zone uses.
+  zoneId: number = -1;
+  inKeepArea?: boolean;
+  thidParticipationEffort: number = 0;
+  thidParticipationNextTick: number = 0;
+  inRvr: boolean = false;
+  currentGameLoopTime: number = 0;
+  regionName?: string;
+  zoneName?: string;
+  frontierMonsterSlayingPoints?: number;
+  heatmap?: {
+    x: number;
+    y: number;
+    color: number;
+  }[];
+  exploreZones?: {
+    [zoneId: string]: {
+      current: number;
+      max: number;
+    };
+  };
+  allCharactersInfo: {
+    id: string;
+    name: string;
+    level: number;
+    classId: number;
+    realm: number;
+  }[] = [];
+  // The weapon set the player has drawn (eActiveWeaponSlot). Seeds the client;
+  // ActiveWeaponSlotUpdated keeps it live from there.
+  activeWeaponSlot?: number;
+  currentStats?: PlayerBaseStats;
+  baseStats?: PlayerBaseStats;
+  startingStats?: PlayerBaseStats;
+  specialisations?: PlayerSpecialisation[];
+  activeSpecSwapId?: number;
+  specSwap?: PlayerSpecSwapInfo;
+}
+
+export interface PublicPlayerInfo {
+  name: string;
+  level?: number;
+  zoneName?: string;
+  anonymous?: boolean;
+  isAnonymous?: boolean;
+  error?: string;
+}
+
+export const getPublicPlayerInfo = async (
+  name: string,
+): Promise<PublicPlayerInfo> => {
+  return await httpPost(`player-info/lookup`, { name });
+};
+
+export class ZoneEchoMob {
+  mobName!: string;
+  coords: {
+    x: number;
+    y: number;
+  }[] = [];
+}
+export class LootRecommendation {
+  mobName!: string;
+  item!: InventoryItem;
+  coords: {
+    x: number;
+    y: number;
+  }[] = [];
+}
+export const getPlayerInfo = async (): Promise<PlayerInfo> => {
+  //console.debug(`[API Plyr]: Fetching Player info`);
+
+  let data = await httpGet(`player-info`);
+  //console.debug(`[API Plyr]: ${JSON.stringify(data)}`);
+  return data;
+};
+export const updatePlayerBaseStats = async (baseStats: PlayerBaseStats) => {
+  return await httpPost(`player/base-stats`, baseStats);
+};
+export const changeCraftSkill = async (skill: eCraftingSkill) => {
+  return await httpPost(`choose-craft-skill`, {
+    craftSkill: skill,
+  });
+};
+export const requestDynamicMapUpdate = async (includeMapObjects = false) => {
+  return await httpPost(`map/request-dynamic`, {
+    includeMapObjects,
+  });
+};
+export const teleportToGuildKeep = async (): Promise<{
+  success: boolean;
+  error?: string;
+  keepId?: number;
+  keepName?: string;
+}> => {
+  return await httpPost(`map/teleport-guild-keep`, {});
+};
+export const getQuests = async () => {
+  let data = await httpGet(`quests/get`);
+  return data;
+};
+export const getQuestCatalog = async () => {
+  return await httpGet(`quests/catalog`);
+};
+export const completeQuest = async (
+  questId: number,
+  selectedOptionalRewards?: string[],
+) => {
+  let data = await httpPost(`quests/finish`, {
+    questId,
+    selectedOptionalRewards,
+    newSystem: true,
+  });
+  console.debug("[API Plyr] completeQuest response", data);
+  return data;
+};
+export const abandonQuest = async (questId: number) => {
+  let data = await httpPost(`quests/abandon`, {
+    questId,
+  });
+  return data;
+};
+
+export interface ShareQuestsResponse {
+  success: boolean;
+  error?: string;
+  sharedCount?: number;
+  questCount?: number;
+  alreadyHasCount?: number;
+  ineligibleCount?: number;
+  message?: string;
+}
+
+export const shareQuests = async (
+  target: { questId: number } | { shareAll: true },
+): Promise<ShareQuestsResponse> => {
+  return await httpPost(`quests/share`, target);
+};
+export const getAllRealmHonorSkills = async () => {
+  let data = await httpGet(`realmhonor/all-skills`);
+  return data;
+};
+export const getPlayerRealmHonorSkills = async () => {
+  let data = await httpGet(`realmhonor/player-skills`);
+  return data;
+};
+export const buyRealmHonorSkill = async (skill: RealmHonorSkill) => {
+  let data = await httpPost(`realmhonor/purchase-skill`, {
+    type: skill.type,
+  });
+  return data;
+};
+
+export interface RealmLoyaltyPerk {
+  tier: number;
+  tierName: string;
+  name: string;
+  description?: string;
+  command?: string;
+  isUnlocked: boolean;
+}
+
+export interface RealmLoyaltyState {
+  accountName: string;
+  characterRealm: number;
+  characterLevel: number;
+  hasDevice: boolean;
+  isActive: boolean;
+  realm: number;
+  status: string;
+  declaredAt?: string;
+  canRedeclareSameRealmAt?: string;
+  canDeclareOtherRealmAt?: string;
+  warningExpiresAt?: string;
+  conflictStatus?: string;
+  conflictSummary?: string;
+  canDeclare: boolean;
+  declareBlockedReason?: string;
+  loyaltyPoints?: number;
+  todayPlayedPoint?: boolean;
+  todayGroupedPoint?: boolean;
+  todayNewContactPoint?: boolean;
+  uniqueSocialContacts?: number;
+  tier?: number;
+  tierName?: string;
+  pointsRequired?: number;
+  socialContactsRequired?: number;
+  nextTier?: number;
+  nextTierName?: string;
+  nextTierPointsRequired?: number;
+  nextTierSocialContactsRequired?: number;
+  pointsToNextTier?: number;
+  socialContactsToNextTier?: number;
+  perks?: RealmLoyaltyPerk[];
+}
+
+export const getRealmLoyalty = async (): Promise<{
+  success: boolean;
+  loyalty?: RealmLoyaltyState;
+  error?: string;
+}> => {
+  return await httpGet(`realm/loyalty`);
+};
+
+export const getEntityInfluences = async () => {
+  let data = await httpGet(`player/influence`);
+  return data;
+};
+
+export const getEchoesOfZone = async (zoneId: number) => {
+  let data = await httpPost(`player/echo-mobs-in-zone`, {
+    zoneId,
+  });
+  return data;
+};
+
+export const getLootRecommendations = async (zoneId: number) => {
+  let data = await httpPost(`player/loot-recommendations`, {
+    zoneId,
+  });
+  return data;
+};
+
+export const takeLootChestItem = async (chestId: string, itemId: string) => {
+  return await httpPost(`loot-chest/take`, {
+    chestId,
+    itemId,
+  });
+};
+
+export const chooseLootRoll = async (
+  rollId: string,
+  choice: "Roll" | "Pass" | "Need" | "Greed",
+) => {
+  return await httpPost(`loot-roll/choice`, {
+    rollId,
+    choice,
+  });
+};
+
+export const getActiveLootRolls = async () => {
+  return await httpGet(`loot-roll/active`);
+};
+
+export type LootRollSettingsMode = "raid" | "needgreed" | "treasurer";
+
+export interface LootRollSettings {
+  mode?: string;
+  timer?: number;
+  maxRolls?: number;
+  // The mob level chosen for the current mode, or null when it's using the
+  // mode default. The per-mode defaults are supplied alongside so the UI can
+  // display and reset to the right value for whichever mode is selected.
+  levelOverride?: number | null;
+  raidDefaultLevel?: number;
+  needGreedDefaultLevel?: number;
+  // The minimum item utility a raid drop needs to start a roll (Raid mode
+  // only). minUtility is the effective value; minUtilityDefault is the server
+  // constant used when nothing has been set.
+  minUtility?: number;
+  minUtilityDefault?: number;
+  // Raid mode only: whether the leader has paused new loot rolls, and how many
+  // items are queued waiting to roll while paused.
+  isPaused?: boolean;
+  pausedCount?: number;
+}
+
+// Partial-update payload for the loot-roll settings window. Any null/undefined
+// field is left unchanged; an empty mode is likewise ignored. A negative level
+// resets it to the mode default. Leadership is enforced entirely server-side.
+export interface LootRollSettingsDto {
+  mode?: string | null;
+  timer?: number | null;
+  maxRolls?: number | null;
+  level?: number | null;
+  minUtility?: number | null;
+}
+
+export interface LootRollSettingsResponse {
+  success: boolean;
+  errors?: string[];
+  settings?: LootRollSettings;
+}
+
+export const updateLootRollSettings = async (
+  settings: LootRollSettingsDto,
+): Promise<LootRollSettingsResponse> => {
+  return await httpPost(`loot-roll/settings`, settings);
+};
+
+export const setLootRollPaused = async (
+  paused: boolean,
+): Promise<LootRollSettingsResponse> => {
+  return await httpPost(`loot-roll/pause`, { paused });
+};
+export const getQuestMapMarkers = async (questId: number) => {
+  let data = await httpPost(`map/map-markers`, {
+    questId,
+    type: "quest",
+  });
+  return data;
+};
+export interface MobSlayingGroup {
+  bodyType: string;
+  minLevel: number;
+  maxLevel: number;
+  conColors: string[];
+}
+export interface MobSlayingResponse {
+  groups: MobSlayingGroup[];
+}
+export const getMobSlayingGroups = async (): Promise<MobSlayingResponse> => {
+  let data = await httpPost(`map/map-markers`, {
+    type: "mobslaying",
+  });
+  return data;
+};
+
+export interface ExplorationPolygon {
+  npcId: string;
+  name: string;
+  discovered: boolean;
+  aggroRange: number;
+  cx: number;
+  cy: number;
+  tooltip: {
+    quests: {
+      inRangeCount: number;
+      areaQuestCount?: number;
+      areaQuestDiscoveredCount?: number;
+    };
+    monsters: {
+      greyCount: number;
+      greenCount: number;
+      blueCount: number;
+      yellowCount: number;
+      orangeCount: number;
+      redCount: number;
+      purpleCount: number;
+      namedCount?: number;
+      namedDiscoveredCount?: number;
+    };
+  };
+  progress?: {
+    current: number;
+    max: number;
+    percent: number;
+    missing?: {
+      type: string;
+      name: string;
+    }[];
+  };
+  points: { x: number; y: number }[];
+}
+
+export interface TomeRedeemerInfo {
+  objectId: string;
+  name: string;
+  zoneId: number;
+  zoneName: string;
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface NamedTomeStatus {
+  status: "unavailable" | "incomplete" | "ready" | "redeemed";
+  tomeName: string;
+  current: number;
+  max: number;
+  redeemer?: TomeRedeemerInfo | null;
+}
+
+export const getExplorationPolygons = async (
+  zoneId: number,
+): Promise<{
+  success: boolean;
+  polygons: ExplorationPolygon[];
+  tome?: NamedTomeStatus;
+}> => {
+  return await httpPost(`map/exploration-polygons`, { zoneId });
+};
+
+export const discoverArea = async (
+  npcId: string,
+): Promise<{ success: boolean; alreadyDiscovered?: boolean }> => {
+  return await httpPost(`map/discover-area`, { npcId });
+};

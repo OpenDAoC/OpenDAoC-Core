@@ -485,10 +485,18 @@ namespace DOL.GS
 				if (!InitComponent(ScoutingPostService.Instance.Load(), "Scouting Post Service"))
 					return false;
 
+                //---------------------------------------------------------------
+                //Compute the initial exposed keeps
+                if (!InitComponent(() => ExposedKeepService.Instance.Recompute(), "Exposed Keep Service"))
+                    return false;
+
                 if (!InitComponent(PvPKillLogService.Init(), "PvP Kill Log Service"))
                     return false;
 
                 if (!InitComponent(AuditLogService.Init(), "Audit Log Service"))
+                    return false;
+
+                if (!InitComponent(CommandUsageStatsService.Init(), "Command Usage Stats Service"))
                     return false;
 
                 if (!InitComponent(ActionTimingPersistenceService.Init(), "Action Timing Persistence Service"))
@@ -1496,9 +1504,34 @@ namespace DOL.GS
 		/// Writes a line to the gm log file
 		/// </summary>
 		/// <param name="text">the text to log</param>
-		public void LogGMAction(string text)
+		public void LogGMAction(string text, string author = "")
 		{
 			m_gmLog.Info(text);
+
+			if (string.IsNullOrEmpty(author))
+			{
+				int accountStart = text.IndexOf('(');
+				int accountEnd = accountStart < 0 ? -1 : text.IndexOf(')', accountStart + 1);
+				if (accountStart >= 0 && accountEnd > accountStart + 1)
+					author = text.Substring(accountStart + 1, accountEnd - accountStart - 1);
+			}
+
+			try
+			{
+				if (!m_database.AddObject(new DbGMAction
+				{
+					CreatedAt = DateTime.UtcNow,
+					Author = author,
+					Action = text
+				}))
+				{
+					log.Error("Could not persist GM action to the database.");
+				}
+			}
+			catch (Exception exception)
+			{
+				log.Error("Could not persist GM action to the database.", exception);
+			}
 		}
 
 		/// <summary>

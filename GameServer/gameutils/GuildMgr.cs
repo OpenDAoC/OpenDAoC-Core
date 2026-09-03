@@ -55,7 +55,7 @@ namespace DOL.GS
                     player.CharacterClass.ID.ToString(),
                     player.GuildRank.RankLevel.ToString(),
                     player.Group != null ? player.Group.MemberCount.ToString() : "1",
-                    player.CurrentZone.Description,
+                    GuildMemberView.GetSharedZoneLabel(player),
                     player.GuildNote,
                     player.GuildName,
                     player.RealmLevel.ToString());
@@ -176,12 +176,39 @@ namespace DOL.GS
                     return false;
 
                 IList<DbGuild> dbGuilds = DOLDB<DbGuild>.SelectObjects(DB.Column("GuildID").IsEqualTo(guild.GuildID));
+                List<DbCoreCharacter> members = new();
 
                 foreach (DbGuild dbGuild in dbGuilds)
                 {
                     foreach (DbCoreCharacter character in DOLDB<DbCoreCharacter>.SelectObjects(DB.Column("GuildID").IsEqualTo(dbGuild.GuildID)))
+                    {
+                        members.Add(character);
                         character.GuildID = string.Empty;
+                        GameServer.Database.SaveObject(character);
+                    }
                 }
+
+                House guildHouse = guild.GuildHouseNumber > 0 ? HouseMgr.GetHouse(guild.GuildHouseNumber) : null;
+
+                if (guildHouse == null)
+                {
+                    foreach (House house in HouseMgr.GetHouses())
+                    {
+                        if (house.DatabaseItem.OwnerID == guild.GuildID)
+                        {
+                            guildHouse = house;
+                            break;
+                        }
+                    }
+                }
+
+                if (guildHouse != null)
+                    HouseMgr.RemoveHouse(guildHouse);
+
+                DbCoreCharacter successor = members.OrderBy(x => x.GuildRank).ThenByDescending(x => x.LastPlayed).FirstOrDefault();
+
+                if (successor != null)
+                    HouseMgr.ReKeyHouseStorage(guild.GuildID, successor.ObjectId, true);
 
                 GameServer.Database.DeleteObject(dbGuilds);
                 IList<DbGuildRank> ranks = DOLDB<DbGuildRank>.SelectObjects(DB.Column("GuildID").IsEqualTo(guild.GuildID));
@@ -643,13 +670,26 @@ namespace DOL.GS
                 return $"E,{position},{guildPop},{Name},{Level},{ClassID},{Rank},{GroupSize},\"{ZoneOrOnline}\",\"{Note}\"";
             }
 
+            /// <summary>
+            /// Zone label for the guild roster. This view is cached once and shown to every
+            /// guild member, so it uses the observer-independent anonymity rule and withholds
+            /// the zone from the whole guild rather than picking a viewer.
+            /// </summary>
+            public static string GetSharedZoneLabel(GamePlayer player)
+            {
+                if (player.HidesLocationFromOthers)
+                    return "Unknown";
+
+                return player.CurrentZone?.Description ?? "Unknown";
+            }
+
             public void UpdateMember(GamePlayer player)
             {
                 Level = player.Level.ToString();
                 ClassID = player.CharacterClass.ID.ToString();
                 Rank = player.GuildRank.RankLevel.ToString();
                 GroupSize = player.Group == null ? "1" : "2";
-                ZoneOrOnline = player.CurrentZone.Description;
+                ZoneOrOnline = GetSharedZoneLabel(player);
                 Note = player.GuildNote;
                 RealmLevel = player.RealmLevel.ToString();
             }

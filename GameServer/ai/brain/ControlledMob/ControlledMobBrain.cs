@@ -5,12 +5,10 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using DOL.GS;
-using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.GS.RealmAbilities;
 using DOL.GS.ServerProperties;
 using DOL.GS.SkillHandler;
-using DOL.GS.Spells;
 
 namespace DOL.AI.Brain
 {
@@ -607,39 +605,9 @@ namespace DOL.AI.Brain
 			}
 
 			GameLiving target = CalculateNextAttackTarget();
+			Body.TargetObject = target;
 
-			if (target == null)
-				return;
-
-			if (!Body.IsAttacking || target != Body.TargetObject)
-			{
-				Body.TargetObject = target;
-
-				List<GameSpellEffect> effects = new List<GameSpellEffect>();
-
-				lock (Body.EffectList.Lock)
-				{
-					foreach (IGameEffect effect in Body.EffectList)
-					{
-						if (effect is GameSpellEffect gameSpellEffect && gameSpellEffect.SpellHandler is SpeedEnhancementSpellHandler)
-							effects.Add(gameSpellEffect);
-					}
-				}
-
-				lock (Owner.EffectList.Lock)
-				{
-					foreach (IGameEffect effect in Owner.EffectList)
-					{
-						if (effect is GameSpellEffect gameSpellEffect && gameSpellEffect.SpellHandler is SpeedEnhancementSpellHandler)
-							effects.Add(gameSpellEffect);
-					}
-				}
-
-				foreach (GameSpellEffect effect in effects)
-					effect.Cancel(false);
-			}
-
-			if (CheckSpells(eCheckSpellType.Offensive))
+			if (target == null || CheckSpells(eCheckSpellType.Offensive))
 				Body.StopAttack();
 			else
 				Body.StartAttack(target);
@@ -654,11 +622,21 @@ namespace DOL.AI.Brain
 		public void ResumeWalkState()
 		{
 			if (WalkState is eWalkState.Follow)
-				FollowOwner();
-			else if (_tempPosition.HasValue)
 			{
-				Body.StopMoving();
-				Body.PathTo(_tempPosition.Value, Body.MaxSpeed);
+				FollowOwner();
+				return;
+			}
+
+			if (_tempPosition.HasValue)
+			{
+				if (Body.IsWithinRadius(_tempPosition.Value, 0))
+				{
+					_tempPosition = null;
+					return;
+				}
+
+				if (!Body.IsCasting && Body.rangeAttackComponent.RangedAttackState is eRangedAttackState.None)
+					Body.PathTo(_tempPosition.Value, Body.MaxSpeed);
 			}
 		}
 

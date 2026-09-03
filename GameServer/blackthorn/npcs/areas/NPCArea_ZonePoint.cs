@@ -60,8 +60,11 @@ namespace Blackthorn.GS
             }
             if (jumpToNPC != null)
             {
-                // Check the client patch gate before allowing entry to an RvR zone.
                 Zone targetZone = jumpToNPC.CurrentZone ?? WorldMgr.GetRegion(jumpToNPC.CurrentRegionID)?.GetZone(jumpToNPC.X, jumpToNPC.Y);
+                if (!HomelandProtection.CheckAccess(player, targetZone, moveToBind: false))
+                    return;
+
+                // Check the client patch gate before allowing entry to an RvR zone.
                 if (targetZone != null && targetZone.IsRvR && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(player))
                 {
                     RealmSwitchingTimer.SendBtClientVersionDeniedMessage(player);

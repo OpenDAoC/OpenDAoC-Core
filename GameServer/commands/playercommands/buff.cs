@@ -26,7 +26,6 @@ namespace DOL.GS.Commands
 
         static BuffCommandHandler()
         {
-            // Doesn't handle Necromancer buffs.
             _buffLookupTable = new Dictionary<string, eSpellType>(StringComparer.OrdinalIgnoreCase)
             {
                 {"str",      eSpellType.StrengthBuff},
@@ -75,6 +74,11 @@ namespace DOL.GS.Commands
                 .ToArray();
 
         }
+
+        private static Spell ResolvePetBuffSpell(Spell spell) =>
+            spell.SpellType == eSpellType.PetSpell && spell.SubSpellID > 0
+                ? SkillBase.GetSpellByID(spell.SubSpellID) ?? spell
+                : spell;
 
         public void OnCommand(GameClient client, string[] args)
         {
@@ -349,11 +353,6 @@ namespace DOL.GS.Commands
                         (effectiveSpell.Value == currentEffectiveSpell.Value && effectiveSpell.Damage > currentEffectiveSpell.Damage))
                         dict[effectiveSpell.SpellType] = (spell, line);
                 }
-
-                static Spell ResolvePetBuffSpell(Spell spell) =>
-                    spell.SpellType == eSpellType.PetSpell && spell.SubSpellID > 0
-                        ? SkillBase.GetSpellByID(spell.SubSpellID) ?? spell
-                        : spell;
             }
             else
             {
@@ -409,13 +408,15 @@ namespace DOL.GS.Commands
                     // Sort descending by value then damage so index 0 = strongest, 1 = 2nd strongest
                     validSpells.Sort(static (a, b) =>
                     {
-                        int cmp = b.spell.Value.CompareTo(a.spell.Value);
-                        return cmp != 0 ? cmp : b.spell.Damage.CompareTo(a.spell.Damage);
+                        Spell resolvedA = ResolvePetBuffSpell(a.spell);
+                        Spell resolvedB = ResolvePetBuffSpell(b.spell);
+                        int cmp = resolvedB.Value.CompareTo(resolvedA.Value);
+                        return cmp != 0 ? cmp : resolvedB.Damage.CompareTo(resolvedA.Damage);
                     });
 
                     int spellIndex = isLow && validSpells.Count > 1 ? 1 : 0;
 
-                    if (addedTypes.Add(validSpells[spellIndex].spell.SpellType))
+                    if (addedTypes.Add(ResolvePetBuffSpell(validSpells[spellIndex].spell).SpellType))
                         buffsToCast.Add(validSpells[spellIndex]);
                 }
             }
@@ -456,7 +457,7 @@ namespace DOL.GS.Commands
                     if (CheckBorderKeep())
                         return true;
 
-                    foreach (AbstractArea area in client.Player.CurrentAreas.OfType<AbstractArea>())
+                    foreach (AbstractArea area in client.Player.CurrentRegion.GetAreasOfSpot(client.Player).OfType<AbstractArea>())
                     {
                         switch (area.Description)
                         {
@@ -482,7 +483,7 @@ namespace DOL.GS.Commands
                 // Darkness Falls
                 if (client.Player.CurrentRegion.ID == 249)
                 {
-                    foreach (AbstractArea area in client.Player.CurrentAreas.OfType<AbstractArea>())
+                    foreach (AbstractArea area in client.Player.CurrentRegion.GetAreasOfSpot(client.Player).OfType<AbstractArea>())
                     {
                         switch (area.Description)
                         {
@@ -514,13 +515,16 @@ namespace DOL.GS.Commands
             {
                 // Ignore pulsing spells, spells with a cooldown, non-concentration spells with a short duration (5 minutes).
                 if (spell == null ||
-                    spell.SpellType != buffType ||
+                    ResolvePetBuffSpell(spell).SpellType != buffType ||
                     spell.IsPulsing ||
                     spell.RecastDelay > 0 ||
                     (!spell.IsConcentration && spell.Duration <= 300000))
                 {
                     return false;
                 }
+
+                if (spell.SpellType == eSpellType.PetSpell && client.Player.ControlledBrain?.Body == null)
+                    return false;
 
                 switch (spell.Target)
                 {
@@ -687,7 +691,7 @@ namespace DOL.GS.Commands
 
                         clonedPetSpell.Level = spellToApply.Level;
                         clonedPetSpell.CastTime = 0;
-                        spellCaster = resolvedTarget;
+                        spellCaster = Caster.ControlledBrain?.Body ?? resolvedTarget;
 
                         if (ScriptMgr.CreateSpellHandler(spellCaster, clonedPetSpell, spellLine) is not SpellHandler petSpellHandler)
                             continue;

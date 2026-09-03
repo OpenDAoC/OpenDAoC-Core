@@ -127,5 +127,15 @@ namespace OpenDAoC.Pathing
             Span<ulong> outputPolyRefs,
             out int outputPolyCount,
             int maxPolyCount);
+
+        [LibraryImport(LIBRARY_NAME)]
+        [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        public static partial EDtStatus GetPolyVertices(
+            IntPtr meshPtr,
+            ulong polyRef,
+            Span<float> vertices,
+            out int vertexCount,
+            int maxVertices,
+            out EDtPolyFlags flags);
     }
 }

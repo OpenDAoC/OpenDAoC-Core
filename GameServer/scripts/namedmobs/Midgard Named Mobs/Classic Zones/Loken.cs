@@ -19,35 +19,6 @@ namespace DOL.GS
 				default: return 20;// dmg reduction for rest resists
 			}
 		}
-		public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
-		{
-			if (source is GamePlayer || source is GameSummonedPet)
-			{
-				Point3D spawn = new Point3D(SpawnPoint.X, SpawnPoint.Y, SpawnPoint.Z);
-				if (!source.IsWithinRadius(spawn, TetherRange))//dont take any dmg 
-				{
-					if (damageType == eDamageType.Body || damageType == eDamageType.Cold || damageType == eDamageType.Energy || damageType == eDamageType.Heat
-						|| damageType == eDamageType.Matter || damageType == eDamageType.Spirit || damageType == eDamageType.Crush || damageType == eDamageType.Thrust
-						|| damageType == eDamageType.Slash)
-					{
-						GamePlayer truc;
-						if (source is GamePlayer)
-							truc = (source as GamePlayer);
-						else
-							truc = ((source as GameSummonedPet).Owner as GamePlayer);
-						if (truc != null)
-							truc.Out.SendMessage(Name + " is immune to damage form this distance!", eChatType.CT_System, eChatLoc.CL_ChatWindow);
-						base.TakeDamage(source, damageType, 0, 0);
-						return;
-					}
-				}
-				else//take dmg
-				{
-					base.TakeDamage(source, damageType, damageAmount, criticalAmount);
-				}
-			}
-		}
-
 		public override int MeleeAttackRange => 350;
 		public override bool HasAbility(string keyName)
 		{
@@ -135,12 +106,34 @@ namespace DOL.AI.Brain
 				if (!Body.Spells.Contains(LokenBolt))
 					Body.Spells.Add(LokenBolt);
 			}
+			if (Body.IsImmuneWalkingBack)
+			{
+				if (Body.IsAtSpawn)
+					Body.IsImmuneWalkingBack = false;
+				else
+				{
+					base.Think();
+					return;
+				}
+			}
+			if (Body.IsAlive && Body.IsOutOfTetherRange && HasAggro)
+			{
+				Body.Health = Body.MaxHealth;
+				Body.IsImmuneWalkingBack = true;
+				foreach (ECSGameEffect effect in Body.effectListComponent.GetEffects())
+				{
+					if (effect.SpellHandler?.Spell?.IsHarmful == true)
+						effect.End();
+				}
+				Disengage();
+				FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
+				base.Think();
+				return;
+			}
 			if(!CheckProximityAggro())
             {
 				FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
 				Body.Health = Body.MaxHealth;
-				INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(60163372);
-				Body.MaxSpeedBase = npcTemplate.MaxSpeed;
 				if (!SpawnWolf && AliveWolfCount() < 2)
                 {
 					SpawnWolfs();
@@ -161,21 +154,6 @@ namespace DOL.AI.Brain
 				}
 				if(Util.Chance(100) && !Body.IsCasting)
 					Body.CastSpell(LokenDD2, SkillBase.GetSpellLine(GlobalSpellsLines.Mob_Spells));
-			}
-			if (Body.IsOutOfTetherRange && Body.TargetObject != null)
-			{
-				Point3D spawn = new Point3D(Body.SpawnPoint.X, Body.SpawnPoint.Y, Body.SpawnPoint.Z);
-				GameLiving target = Body.TargetObject as GameLiving;
-				INpcTemplate npcTemplate = NpcTemplateMgr.GetTemplate(60163372);
-				if (target != null)
-				{
-					if (!target.IsWithinRadius(spawn, Body.TetherRange))
-					{
-						Body.MaxSpeedBase = 0;
-					}
-					else
-						Body.MaxSpeedBase = npcTemplate.MaxSpeed;
-				}
 			}
 			base.Think();
 		}

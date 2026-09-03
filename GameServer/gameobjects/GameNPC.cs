@@ -2441,12 +2441,9 @@ namespace DOL.GS
 			return true;
 		}
 
-		public virtual bool MoveInRegion(ushort regionID, int x, int y, int z, ushort heading, bool forceMove)
+		public virtual bool MoveInRegion(ushort regionID, int x, int y, int z, ushort heading)
 		{
 			if (m_ObjectState is not eObjectState.Active || regionID != CurrentRegionID)
-				return false;
-
-			if (!forceMove && InCombat)
 				return false;
 
 			Region region = WorldMgr.GetRegion(regionID);
@@ -2481,7 +2478,7 @@ namespace DOL.GS
 				if (controlledBrain != null && controlledBrain.Body != null)
 				{
 					GameNPC subPet = controlledBrain.Body;
-					subPet.MoveInRegion(CurrentRegionID, m_x, m_y, m_z, Heading, true);
+					subPet.MoveInRegion(CurrentRegionID, m_x, m_y, m_z, Heading);
 				}
 			}
 
@@ -2889,6 +2886,7 @@ namespace DOL.GS
 
 			if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
 			{
+				list.Add(XpChargeService.Instance.GetExamineDiagnostic(this));
 				list.Add($"Mob loot list: {this.LootListID}");
 				if (this.Brain is StandardMobBrain brain)
 				{
@@ -4480,6 +4478,8 @@ namespace DOL.GS
 			if (EchoCamp != null)
 				EchoService.Instance.NotifyCampMobDying(this, killer);
 
+			XpChargeService.Instance.NotifyMobDying(this);
+
 			lock (XpGainersLock)
 			{	
 				XPGainers.Clear();
@@ -4874,6 +4874,7 @@ namespace DOL.GS
 				Flags |= eFlags.STEALTH;
 
 			AddToWorld();
+			XpChargeService.Instance.NotifyMobRespawned(this);
 
 			// Restore echo camp reference and re-apply all visual effects if the camp is still active.
 			// LoadTemplate (called above) resets Size, Flags, and GuildName from the NPC template,
@@ -5812,7 +5813,8 @@ namespace DOL.GS
 
 		public virtual bool CanAwardKillCredit => false;
 		public virtual double CampBonus { get; set; } = 1;
-		public override double MaxHealthScalingFactor => IsNamed ? 2 : base.MaxHealthScalingFactor;
+		public override double MaxHealthScalingFactor => (IsNamed ? 2 : base.MaxHealthScalingFactor) * RaidEncounterHealthScalingFactor;
+		protected double RaidEncounterHealthScalingFactor => Brain is StandardMobBrain brain && brain.RaidEncounter is { Active: true } raidEncounter && (raidEncounter.Owner == brain || brain.RaidEncounterScalesHealth) ? raidEncounter.HpMultiplier : 1.0;
 		public double DamageFactor { get; set; } = 1;
 
 		public override byte GetDisplayLevel(GamePlayer player)
@@ -6001,5 +6003,4 @@ namespace DOL.GS
         public bool RemoveQuestTemplateTarget(RewardQuestTemplate questTemplate) =>
             questTemplate != null && _questTemplatesTargetingNpc.TryRemove(questTemplate, out _);
     }
-
 }

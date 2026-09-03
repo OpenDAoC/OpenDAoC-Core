@@ -317,7 +317,7 @@ namespace DOL.AI.Brain
             base.Think();
 
             if (Body.CurrentRegionID == _njessi.CurrentRegionID)
-                Body.MoveInRegion(_njessi.CurrentRegionID, _njessi.X, _njessi.Y, _njessi.Z, _njessi.Heading, true);
+                Body.MoveInRegion(_njessi.CurrentRegionID, _njessi.X, _njessi.Y, _njessi.Z, _njessi.Heading);
 
         }
 

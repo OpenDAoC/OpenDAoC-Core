@@ -174,11 +174,13 @@ namespace DOL.GS
 
             CancelActiveGather(player);
 
+            int gatherSeconds = player.effectListComponent.ContainsEffectForEffectType(eEffect.SupplyLines) ? 1 : GatherSeconds;
+
             player.Out.SendMessage($"You begin gathering from {GetName(0, false)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-            player.Out.SendTimerWindow($"Gathering {Name}", GatherSeconds);
+            player.Out.SendTimerWindow($"Gathering {Name}", gatherSeconds);
             player.Emote(eEmote.PlayerPickup);
 
-            ECSGameTimer timer = new(player, GatherTimerCallback, GatherSeconds * 1000);
+            ECSGameTimer timer = new(player, GatherTimerCallback, gatherSeconds * 1000);
             timer.Properties.SetProperty("node", this);
             timer.Properties.SetProperty("startX", player.X);
             timer.Properties.SetProperty("startY", player.Y);

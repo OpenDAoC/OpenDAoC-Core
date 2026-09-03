@@ -115,15 +115,25 @@ namespace DOL.GS.Keeps
             }
         }
 
+        /// <summary>
+        /// Gets or sets whether this guard is one of the roaming relic guards.
+        /// </summary>
+        public bool IsRoamingRelicGuard { get; set; }
+
+        public override bool IsVisibleToPlayers => IsRoamingRelicGuard || base.IsVisibleToPlayers;
+
         public override int RespawnInterval
         {
             get
             {
-                if (Component != null && Component.Keep.Guild != null)
-                {
-                    return base.RespawnInterval * 3;
-                }
-                return base.RespawnInterval * 6;
+                int interval = Component != null && Component.Keep.Guild != null
+                    ? base.RespawnInterval * 3
+                    : base.RespawnInterval * 6;
+
+                if (Component?.Keep != null)
+                    interval = (int)(interval * ScoutingPostService.Instance.GetGuardRespawnMultiplier(Component.Keep));
+
+                return interval;
             }
             set { base.RespawnInterval = value; }
         }
@@ -617,7 +627,11 @@ namespace DOL.GS.Keeps
         public override void Die(GameObject killer)
         {
             if (killer != this)
+            {
                 GuardSpam(this);
+                Component?.Keep?.OnGuardKilled();
+            }
+
             base.Die(killer);
             if (RespawnInterval == -1)
                 Delete();
@@ -734,66 +748,16 @@ namespace DOL.GS.Keeps
         }
 
         /// <summary>
-        /// Whether this guard is waiting for supplies to respawn
-        /// </summary>
-        private bool m_awaitingSuppliesForRespawn = false;
-
-        /// <summary>
-        /// When guards respawn we check for supplies first.
-        /// If supplies are available, consume them and respawn.
-        /// If not, start a periodic check timer.
+        /// When guards respawn we refresh them, if a patrol guard respawns we
+        /// call a special function to update leadership
         /// </summary>
         /// <param name="respawnTimer"></param>
         /// <returns></returns>
         public override int RespawnTimerCallback(ECSGameTimer respawnTimer)
         {
-            // Skip supply check for guards without a component/keep
-            if (Component?.Keep == null)
-            {
-                int temp = base.RespawnTimerCallback(respawnTimer);
-                RefreshTemplate();
-                return temp;
-            }
-
-            // Keep lords always respawn regardless of supply status
-            if (this is GuardLord)
-            {
-                int temp = base.RespawnTimerCallback(respawnTimer);
-                RefreshTemplate();
-                log.Debug($"[GUARD RESPAWN] {Name} (Lord) respawned at {Component.Keep.Name} (no supply cost)");
-                return temp;
-            }
-
-            int supplyCost = Properties.SUPPLY_GUARD_RESPAWN_COST;
-
-            // Try to consume supplies from keep storage
-            if (KeepSupplyStorage.RemoveSupplies(Component.Keep, supplyCost))
-            {
-                // Supplies consumed - proceed with normal respawn
-                m_awaitingSuppliesForRespawn = false;
-                int temp = base.RespawnTimerCallback(respawnTimer);
-                RefreshTemplate();
-
-                log.Debug($"[GUARD RESPAWN] {Name} respawned at {Component.Keep.Name} (cost: {supplyCost} supplies)");
-                return temp;
-            }
-
-            // Not enough supplies - set flag and schedule periodic check
-            if (!m_awaitingSuppliesForRespawn)
-            {
-                m_awaitingSuppliesForRespawn = true;
-                log.Info($"[GUARD RESPAWN] {Name} at {Component.Keep.Name} waiting for supplies (need: {supplyCost}, have: {KeepSupplyStorage.GetSupplies(Component.Keep)})");
-
-                // Notify guild if keep is claimed
-                if (Component.Keep.Guild != null)
-                {
-                    string message = $"{Name} cannot respawn - {Component.Keep.Name} needs {supplyCost} supplies!";
-                    KeepGuildMgr.SendMessageToGuild(message, Component.Keep.Guild);
-                }
-            }
-
-            // Return check interval in milliseconds
-            return Properties.SUPPLY_GUARD_RESPAWN_CHECK_INTERVAL * 1000;
+            int temp = base.RespawnTimerCallback(respawnTimer);
+            RefreshTemplate();
+            return temp;
         }
 
         /// <summary>

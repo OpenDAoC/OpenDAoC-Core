@@ -606,9 +606,9 @@ namespace DOL.GS.ServerProperties
 		public static int BATTLEGROUP_MAX_MEMBER;
 
 		/// <summary>
-		/// Enable the BG leader icon shown on the minimap for all BG members.
+		/// Enable the BG leader icon shown on the map for all BG members.
 		/// </summary>
-		[ServerProperty("server", "battlegroup_leader_icon_enabled", "Enable BG leader icon on the minimap.", false)]
+		[ServerProperty("server", "battlegroup_leader_icon_enabled", "Enable BG leader icon on the map.", false)]
 		public static bool BATTLEGROUP_LEADER_ICON_ENABLED;
 
 		/// <summary>
@@ -794,6 +794,60 @@ namespace DOL.GS.ServerProperties
         /// </summary>
         [ServerProperty("world", "set_difficulty_on_epic_encounters", "Tune encounters taggued <Epic Encounter>. 0 means auto adaptative, others values are % of the initial difficulty (100%=initial difficulty)", 100)]
 		public static int SET_DIFFICULTY_ON_EPIC_ENCOUNTERS;
+
+		/// <summary>
+		/// Master toggle for the raid encounter auto-scaling system
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_enabled", "Toggles the raid encounter auto-scaling system (roster snapshot, HP/AF scaling, roster lockout, bonus loot, participation rewards). When false, encounters never activate and epic NPCs use the legacy per-attacker armor scaling. Flipping it off mid-fight does not clear already-active encounters - they end normally, it only prevents new snapshots.", true)]
+		public static bool RAID_SCALING_ENABLED;
+
+		/// <summary>
+		/// Raid size a raid encounter is balanced around, and below which it isn't scaled up
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_baseline_size", "Raid encounter scaling: roster size the encounter is balanced around. Smaller rosters fight the unscaled encounter.", 8)]
+		public static int RAID_SCALING_BASELINE_SIZE;
+
+		/// <summary>
+		/// Raid size above which a raid encounter isn't scaled up anymore
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_max_size", "Raid encounter scaling: roster size cap. Larger raids fight the capped version of the encounter.", 80)]
+		public static int RAID_SCALING_MAX_SIZE;
+
+		/// <summary>
+		/// Health added per roster member above the baseline, as a fraction of the baseline health pool
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_hp_per_extra_player", "Raid encounter scaling: health added per roster member above the baseline, as a fraction of the baseline health pool.", 0.10)]
+		public static double RAID_SCALING_HP_PER_EXTRA_PLAYER;
+
+		/// <summary>
+		/// Fraction of the roster expected to be registered as active at any given time
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_active_fraction", "Raid encounter scaling: fraction of the roster expected to be active at any given time. Attacking, healing, buffing and debuffing the encounter all register, so support roles count too.", 0.75)]
+		public static double RAID_SCALING_ACTIVE_FRACTION;
+
+		/// <summary>
+		/// Armor factor increase applied when none of the expected attackers is attacking
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_af_idle_weight", "Raid encounter scaling: armor factor increase applied when none of the expected attackers is attacking.", 0.75)]
+		public static double RAID_SCALING_AF_IDLE_WEIGHT;
+
+		/// <summary>
+		/// Sliding window during which a roster member who landed an attack still counts as active for armor scaling
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_activity_window_seconds", "Raid encounter scaling: sliding window, in seconds, during which a roster member who landed an attack still counts as active for armor scaling.", 30)]
+		public static int RAID_SCALING_ACTIVITY_WINDOW_SECONDS;
+
+		/// <summary>
+		/// Roster members above the baseline needed for one bonus loot roll
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_item_share_size", "Raid encounter scaling: roster members above the baseline needed for one bonus loot roll.", 5)]
+		public static int RAID_SCALING_ITEM_SHARE_SIZE;
+
+		/// <summary>
+		/// Minutes a participant who logged out stays eligible for encounter rewards
+		/// </summary>
+		[ServerProperty("world", "raid_scaling_quit_grace_minutes", "Raid encounter scaling: minutes a participant who logged out stays eligible for the encounter's personal rewards. Rewards earned while logged out are handed over on the next login.", 20)]
+		public static int RAID_SCALING_QUIT_GRACE_MINUTES;
 
 		/// <summary>
 		/// A serialised list of disabled RegionIDs
@@ -1641,12 +1695,6 @@ namespace DOL.GS.ServerProperties
 		public static bool USE_LIVE_KEEP_BONUSES;
 
 		/// <summary>
-		/// Use Supply Chain
-		/// </summary>
-		[ServerProperty("keeps", "use_supply_chain", "Set to true if you want to use the live supply chain for keep teleporting, set to false to allow teleporting to any keep that your realm controls (and towers)", false)]
-		public static bool USE_SUPPLY_CHAIN;
-
-		/// <summary>
 		/// Load Hookpoints
 		/// </summary>
 		[ServerProperty("keeps", "load_hookpoints", "Load keep hookpoints", true)]
@@ -1789,6 +1837,9 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("keeps", "keep_rp_base", "Base RP value of a keep", 0)] // Previously 4500.
 		public static int KEEP_RP_BASE;
+
+		[ServerProperty("keeps", "keep_min_rp_value", "Minimum RP value of a keep or tower when captured", 100)]
+		public static int KEEP_MIN_RP_VALUE;
 
 		/// <summary>
 		/// Base RP value of a tower
@@ -2082,48 +2133,6 @@ namespace DOL.GS.ServerProperties
 
 		#region SUPPLY SYSTEM
 		/// <summary>
-		/// Supply camp capture time at Tier 0 (seconds)
-		/// </summary>
-		[ServerProperty("supply", "camp_capture_time_tier0", "Base capture time for supply camps (seconds)", 10)]
-		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER0;
-
-		/// <summary>
-		/// Supply camp capture time at Tier 1 (seconds)
-		/// </summary>
-		[ServerProperty("supply", "camp_capture_time_tier1", "Tier 1 capture time (seconds)", 15)]
-		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER1;
-
-		/// <summary>
-		/// Supply camp capture time at Tier 2 (seconds)
-		/// </summary>
-		[ServerProperty("supply", "camp_capture_time_tier2", "Tier 2 capture time (seconds)", 20)]
-		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER2;
-
-		/// <summary>
-		/// Supply camp capture time at Tier 3 (seconds)
-		/// </summary>
-		[ServerProperty("supply", "camp_capture_time_tier3", "Tier 3 capture time (seconds)", 30)]
-		public static int SUPPLY_CAMP_CAPTURE_TIME_TIER3;
-
-		/// <summary>
-		/// Supply camp generation interval (minutes)
-		/// </summary>
-		[ServerProperty("supply", "camp_generation_interval", "How often camps generate supplies (minutes)", 5)]
-		public static int SUPPLY_CAMP_GENERATION_INTERVAL;
-
-		/// <summary>
-		/// Supplies generated per tick
-		/// </summary>
-		[ServerProperty("supply", "camp_supplies_per_tick", "Supplies generated per tick interval", 10)]
-		public static int SUPPLY_CAMP_SUPPLIES_PER_TICK;
-
-		/// <summary>
-		/// Supply camp default capacity
-		/// </summary>
-		[ServerProperty("supply", "camp_capacity", "Default camp supply capacity", 150)]
-		public static int SUPPLY_CAMP_CAPACITY;
-
-		/// <summary>
 		/// Scouting post capture time (seconds)
 		/// </summary>
 		[ServerProperty("supply", "scouting_post_capture_time", "Scouting post capture time (seconds)", 30)]
@@ -2142,12 +2151,6 @@ namespace DOL.GS.ServerProperties
 		public static int SUPPLY_CAMP_CAPTURE_PARTICIPATION;
 
 		/// <summary>
-		/// Cooldown in seconds before a supply camp can be captured again after being captured
-		/// </summary>
-		[ServerProperty("supply", "supply_camp_capture_cooldown", "Cooldown in seconds before camp can be recaptured", 300)]
-		public static int SUPPLY_CAMP_CAPTURE_COOLDOWN;
-
-		/// <summary>
 		/// Frontier participation points for capturing a scouting post
 		/// </summary>
 		[ServerProperty("supply", "scouting_post_capture_participation", "Frontier participation points for capturing a scouting post", 5)]
@@ -2158,66 +2161,6 @@ namespace DOL.GS.ServerProperties
 		/// </summary>
 		[ServerProperty("supply", "scouting_post_decay_time", "Scouting post decay time - time until neutral without refresh (minutes)", 15)]
 		public static int SCOUTING_POST_DECAY_TIME;
-
-		/// <summary>
-		/// Player base supply capacity
-		/// </summary>
-		[ServerProperty("supply", "player_capacity_base", "Base player supply capacity", 10)]
-		public static int SUPPLY_PLAYER_CAPACITY_BASE;
-
-		/// <summary>
-		/// Siege mini ram supply cost (level 0)
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_ram_mini", "Mini ram supply cost", 10)]
-		public static int SUPPLY_SIEGE_COST_RAM_MINI;
-
-		/// <summary>
-		/// Siege light ram supply cost (level 1)
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_ram_light", "Light ram supply cost", 25)]
-		public static int SUPPLY_SIEGE_COST_RAM_LIGHT;
-
-		/// <summary>
-		/// Siege medium ram supply cost (level 2)
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_ram_medium", "Medium ram supply cost", 50)]
-		public static int SUPPLY_SIEGE_COST_RAM_MEDIUM;
-
-		/// <summary>
-		/// Siege heavy ram supply cost (level 3)
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_ram_heavy", "Heavy ram supply cost", 75)]
-		public static int SUPPLY_SIEGE_COST_RAM_HEAVY;
-
-		/// <summary>
-		/// Siege ballista supply cost
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_ballista", "Ballista supply cost", 25)]
-		public static int SUPPLY_SIEGE_COST_BALLISTA;
-
-		/// <summary>
-		/// Siege catapult supply cost
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_catapult", "Catapult supply cost", 30)]
-		public static int SUPPLY_SIEGE_COST_CATAPULT;
-
-		/// <summary>
-		/// Siege trebuchet supply cost
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_trebuchet", "Trebuchet supply cost", 50)]
-		public static int SUPPLY_SIEGE_COST_TREBUCHET;
-
-		/// <summary>
-		/// Siege oil cauldron supply cost
-		/// </summary>
-		[ServerProperty("supply", "siege_cost_oil", "Oil cauldron supply cost", 100)]
-		public static int SUPPLY_SIEGE_COST_OIL;
-
-		/// <summary>
-		/// BP cost multiplier for siege blueprints (BP cost = supply cost * multiplier)
-		/// </summary>
-		[ServerProperty("supply", "siege_blueprint_bp_multiplier", "BP cost multiplier for blueprints", 10)]
-		public static int SUPPLY_SIEGE_BLUEPRINT_BP_MULTIPLIER;
 
 		/// <summary>
 		/// Ballista base damage
@@ -2309,113 +2252,74 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("siege", "siege_health_cauldron", "Oil cauldron max health", 10000)]
 		public static int SIEGE_HEALTH_CAULDRON;
 
+		#endregion
+
+		#region CAMP
 		/// <summary>
-		/// Camp upgrade Tier 1 cost
+		/// Siege merchant health per enemy player near the camp
 		/// </summary>
-		[ServerProperty("supply", "camp_upgrade_tier1_cost", "Tier 1 upgrade cost", 100)]
-		public static int SUPPLY_CAMP_UPGRADE_TIER1_COST;
+		[ServerProperty("camp", "camp_merchant_health", "Siege merchant health granted per enemy player near the camp. The merchant's max health is this value multiplied by the number of enemy players within 2500 units", 10000)]
+		public static int CAMP_MERCHANT_HEALTH;
 
 		/// <summary>
-		/// Camp upgrade Tier 2 cost
+		/// Seconds after a capture during which the camp's siege merchant cannot be attacked
 		/// </summary>
-		[ServerProperty("supply", "camp_upgrade_tier2_cost", "Tier 2 upgrade cost", 150)]
-		public static int SUPPLY_CAMP_UPGRADE_TIER2_COST;
+		[ServerProperty("camp", "camp_capture_immunity", "Seconds after a capture during which the camp's siege merchant cannot be attacked", 900)]
+		public static int CAMP_CAPTURE_IMMUNITY;
 
 		/// <summary>
-		/// Camp upgrade Tier 3 cost
+		/// Seconds before a slain camp guard respawns
 		/// </summary>
-		[ServerProperty("supply", "camp_upgrade_tier3_cost", "Tier 3 upgrade cost", 200)]
-		public static int SUPPLY_CAMP_UPGRADE_TIER3_COST;
+		[ServerProperty("camp", "camp_guard_respawn_time", "Seconds before a slain camp guard respawns", 300)]
+		public static int CAMP_GUARD_RESPAWN_TIME;
 
 		/// <summary>
-		/// Keep base supply capacity
+		/// Radius around a supply camp or scouting post used for siege pool kill credit, defender tick rewards, and capture participation credit
 		/// </summary>
-		[ServerProperty("supply", "keep_capacity_base", "Keep base supply capacity", 300)]
-		public static int SUPPLY_KEEP_CAPACITY_BASE;
+		[ServerProperty("camp", "camp_siege_radius", "Radius around a supply camp or scouting post used for siege pool kill credit, defender tick rewards, and capture participation credit", 2500)]
+		public static int CAMP_SIEGE_RADIUS;
 
 		/// <summary>
-		/// Keep supply capacity per level
+		/// Mini ram blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("supply", "keep_capacity_per_level", "Supply capacity per keep level", 50)]
-		public static int SUPPLY_KEEP_CAPACITY_PER_LEVEL;
+		[ServerProperty("camp", "camp_siege_price_ram_mini", "Mini ram blueprint price at the camp siege merchant, in copper", 250000)]
+		public static int CAMP_SIEGE_PRICE_RAM_MINI;
 
 		/// <summary>
-		/// HP per supply for repairs
+		/// Light ram blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("supply", "repair_hp_per_supply", "HP repaired per supply", 100)]
-		public static int SUPPLY_REPAIR_HP_PER_SUPPLY;
+		[ServerProperty("camp", "camp_siege_price_ram_light", "Light ram blueprint price at the camp siege merchant, in copper", 500000)]
+		public static int CAMP_SIEGE_PRICE_RAM_LIGHT;
 
 		/// <summary>
-		/// Keep upgrade supply cost per level
+		/// Medium ram blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("supply", "keep_upgrade_cost_per_level", "Keep upgrade supply cost multiplier", 100)]
-		public static int SUPPLY_KEEP_UPGRADE_COST_PER_LEVEL;
+		[ServerProperty("camp", "camp_siege_price_ram_medium", "Medium ram blueprint price at the camp siege merchant, in copper", 1000000)]
+		public static int CAMP_SIEGE_PRICE_RAM_MEDIUM;
 
 		/// <summary>
-		/// Keep guard respawn supply cost
+		/// Heavy ram blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("supply", "guard_respawn_cost", "Supply cost to respawn a keep guard", 10)]
-		public static int SUPPLY_GUARD_RESPAWN_COST;
+		[ServerProperty("camp", "camp_siege_price_ram_heavy", "Heavy ram blueprint price at the camp siege merchant, in copper", 2000000)]
+		public static int CAMP_SIEGE_PRICE_RAM_HEAVY;
 
 		/// <summary>
-		/// Keep guard respawn check interval when waiting for supplies (in seconds)
+		/// Ballista blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("supply", "guard_respawn_check_interval", "Interval in seconds to check for supplies when guard respawn is pending", 60)]
-		public static int SUPPLY_GUARD_RESPAWN_CHECK_INTERVAL;
+		[ServerProperty("camp", "camp_siege_price_ballista", "Ballista blueprint price at the camp siege merchant, in copper", 500000)]
+		public static int CAMP_SIEGE_PRICE_BALLISTA;
 
 		/// <summary>
-		/// Manual repair: Keep door supply cost
+		/// Catapult blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("supply", "repair_cost_door", "Supply cost to manually repair keep doors", 10)]
-		public static int SUPPLY_REPAIR_COST_DOOR;
+		[ServerProperty("camp", "camp_siege_price_catapult", "Catapult blueprint price at the camp siege merchant, in copper", 1000000)]
+		public static int CAMP_SIEGE_PRICE_CATAPULT;
 
 		/// <summary>
-		/// Manual repair: Keep component/wall supply cost
+		/// Trebuchet blueprint price at the camp siege merchant, in copper
 		/// </summary>
-		[ServerProperty("supply", "repair_cost_component", "Supply cost to manually repair keep components/walls", 10)]
-		public static int SUPPLY_REPAIR_COST_COMPONENT;
-
-		/// <summary>
-		/// Manual repair: Siege weapon supply cost
-		/// </summary>
-		[ServerProperty("supply", "repair_cost_siege", "Supply cost to manually repair siege weapons", 5)]
-		public static int SUPPLY_REPAIR_COST_SIEGE;
-
-		/// <summary>
-		/// Manual repair: Keep door repair amount (percentage)
-		/// </summary>
-		[ServerProperty("supply", "repair_amount_door", "Percentage of max HP repaired for keep doors (5 = 5%)", 5)]
-		public static int SUPPLY_REPAIR_AMOUNT_DOOR;
-
-		/// <summary>
-		/// Manual repair: Keep component/wall repair amount (percentage)
-		/// </summary>
-		[ServerProperty("supply", "repair_amount_component", "Percentage of max HP repaired for keep components/walls (5 = 5%)", 5)]
-		public static int SUPPLY_REPAIR_AMOUNT_COMPONENT;
-
-		/// <summary>
-		/// Manual repair: Siege weapon repair amount (percentage)
-		/// </summary>
-		[ServerProperty("supply", "repair_amount_siege", "Percentage of max HP repaired for siege weapons (15 = 15%)", 15)]
-		public static int SUPPLY_REPAIR_AMOUNT_SIEGE;
-
-		/// <summary>
-		/// Auto-repair: Keep door auto-repair interval (seconds)
-		/// </summary>
-		[ServerProperty("supply", "auto_repair_interval", "Auto-repair interval for keep doors (seconds)", 300)]
-		public static int SUPPLY_AUTO_REPAIR_INTERVAL;
-
-		/// <summary>
-		/// Auto-repair: Keep door supply cost per tick
-		/// </summary>
-		[ServerProperty("supply", "auto_repair_cost", "Supply cost per auto-repair tick for keep doors", 10)]
-		public static int SUPPLY_AUTO_REPAIR_COST;
-
-		/// <summary>
-		/// Auto-repair: Keep door repair amount (percentage)
-		/// </summary>
-		[ServerProperty("supply", "auto_repair_amount", "Percentage of max HP repaired per auto-repair tick (5 = 5%)", 5)]
-		public static int SUPPLY_AUTO_REPAIR_AMOUNT;
+		[ServerProperty("camp", "camp_siege_price_trebuchet", "Trebuchet blueprint price at the camp siege merchant, in copper", 2000000)]
+		public static int CAMP_SIEGE_PRICE_TREBUCHET;
 
 		#endregion
 
@@ -2856,6 +2760,14 @@ namespace DOL.GS.ServerProperties
 
 		[ServerProperty("classes", "volley_roof_check", "Enables roof obstruction checks for Volley", false)]
 		public static bool VOLLEY_ROOF_CHECK;
+
+		/// <summary>
+		/// [BT] Master switch for the hybrid (spell-cast-bar) archery abilities: Standard Shot, Critical Shot,
+		/// Long Shot, Volley, Rapid Fire. Disabling this leaves the normal ranged-attack button and the
+		/// classic ability versions (Critical Shot toggle, Longshot/Volley RAs, Rapid Fire) untouched.
+		/// </summary>
+		[ServerProperty("classes", "enable_hybrid_archery", "Should the hybrid (spell based) archery abilities (Standard Shot, Critical Shot, Long Shot, Volley, Rapid Fire) be usable?", false)]
+		public static bool ENABLE_HYBRID_ARCHERY;
 
 		[ServerProperty("classes", "ground_target_snap_max_distance", "Max snap distance for ground-targets onto a walkable surface. Failed checks invalidate the ground target. (0 = disabled)", 16f)]
 		public static float GROUND_TARGET_SNAP_MAX_DISTANCE;
@@ -3334,6 +3246,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "realm_task_quest_enabled", "realm_task_enabled", false)]
         public static bool REALM_TASK_ENABLED;
 
+        [ServerProperty("blackthorn", "director_enabled", "Enable the NPC, Spell, and Quest Director systems.", false)]
+        public static bool DIRECTOR_ENABLED;
+
         [ServerProperty("blackthorn", "realm_task_reward_yellows_worth", "realm_task_reward_yellows_worth", 10)]
         public static int REALM_TASK_REWARD_YELLOWS_WORTH;
 
@@ -3492,6 +3407,33 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "downlevel_camp_xp_penalty_max", "Maximum XP penalty percent applied to downleveled killers on a fully depleted camp. 0 disables the penalty.", 50)]
         public static int DOWNLEVEL_CAMP_XP_PENALTY_MAX;
 
+        [ServerProperty("blackthorn", "xp_charges_enabled", "Enable shared XP charges for healthy static monster camps.", true)]
+        public static bool XP_CHARGES_ENABLED;
+
+        [ServerProperty("blackthorn", "xp_charges_maximum", "Maximum XP charges held by each XP camp.", 5)]
+        public static int XP_CHARGES_MAXIMUM;
+
+        [ServerProperty("blackthorn", "xp_charges_camp_radius", "Maximum three-dimensional distance between any two spawns in an XP camp.", 1500)]
+        public static int XP_CHARGES_CAMP_RADIUS;
+
+        [ServerProperty("blackthorn", "xp_charges_level_tolerance", "Maximum level difference between any two spawns in an XP camp.", 3)]
+        public static int XP_CHARGES_LEVEL_TOLERANCE;
+
+        [ServerProperty("blackthorn", "xp_charges_min_camp_size", "Minimum eligible static spawns required to form an XP camp.", 3)]
+        public static int XP_CHARGES_MIN_CAMP_SIZE;
+
+        [ServerProperty("blackthorn", "xp_charges_regen_above_80_seconds", "Seconds needed to regenerate one XP charge while more than 80% of a camp is alive.", 30)]
+        public static int XP_CHARGES_REGEN_ABOVE_80_SECONDS;
+
+        [ServerProperty("blackthorn", "xp_charges_regen_above_60_seconds", "Seconds needed to regenerate one XP charge while more than 60% and at most 80% of a camp is alive.", 60)]
+        public static int XP_CHARGES_REGEN_ABOVE_60_SECONDS;
+
+        [ServerProperty("blackthorn", "xp_charges_regen_above_40_seconds", "Seconds needed to regenerate one XP charge while more than 40% and at most 60% of a camp is alive.", 120)]
+        public static int XP_CHARGES_REGEN_ABOVE_40_SECONDS;
+
+        [ServerProperty("blackthorn", "xp_charges_regen_above_0_seconds", "Seconds needed to regenerate one XP charge while more than 0% and at most 40% of a camp remains alive.", 300)]
+        public static int XP_CHARGES_REGEN_ABOVE_0_SECONDS;
+
         /// <summary>
         /// How many minutes a player's recent group size is remembered after leaving a group.
         /// Cleared immediately on zone change, logout, or death+release.
@@ -3537,6 +3479,9 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("keep_siege", "keep_siege_pool_cap_per_participant", "Pool cap per unique participant (attackers + defenders)", 1000)]
         public static int KEEP_SIEGE_POOL_CAP_PER_PARTICIPANT;
+
+        [ServerProperty("keep_siege", "keep_siege_tick_pool_drain_percent", "Percentage of the current pool removed after each defender reward tick", 20)]
+        public static int KEEP_SIEGE_TICK_POOL_DRAIN_PERCENT;
 
         [ServerProperty("keep_siege", "keep_siege_radius", "Radius in units from keep center where kills contribute to pool", 5000)]
         public static int KEEP_SIEGE_RADIUS;

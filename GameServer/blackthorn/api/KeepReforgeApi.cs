@@ -99,11 +99,12 @@ namespace DOL.GS
             bool needsStartResources = order.AlbionResourcesStored < order.AlbionResourcesRequired
                 || order.MidgardResourcesStored < order.MidgardResourcesRequired
                 || order.HiberniaResourcesStored < order.HiberniaResourcesRequired;
-            canDeposit = atOrderKeep
+            bool atExposedKeep = ExposedKeepService.Instance.IsExposed(currentKeep, player.Realm);
+            canDeposit = atOrderKeep && atExposedKeep
                 && (order.Status == (int)KeepReforgeOrderStatus.InProgress
                     || (order.Status is (int)KeepReforgeOrderStatus.AwaitingMaterials or (int)KeepReforgeOrderStatus.ReadyForCrafter
                         && needsStartResources));
-            canStart = currentKeep?.KeepID == order.KeepId && order.Realm == (int)player.Realm
+            canStart = currentKeep?.KeepID == order.KeepId && order.Realm == (int)player.Realm && atExposedKeep
                 && order.Status == (int)KeepReforgeOrderStatus.ReadyForCrafter;
             canClaim = isMine && order.Status == (int)KeepReforgeOrderStatus.Complete;
             canCancel = isMine && order.Status is (int)KeepReforgeOrderStatus.AwaitingMaterials or (int)KeepReforgeOrderStatus.ReadyForCrafter;

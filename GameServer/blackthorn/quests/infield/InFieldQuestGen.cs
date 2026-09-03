@@ -692,6 +692,10 @@ namespace Blackthorn.GS
 
             GameNPC merchant = merchants.OrderBy(m => m.GetDistanceTo(npc)).First();
             DbItemTemplate itemToBuy = BTUtils.CreateQuestItem(10, "Special Supplies");
+            if (itemToBuy == null)
+            {
+                return null;
+            }
 
             var steps = new List<StepDraft>
             {

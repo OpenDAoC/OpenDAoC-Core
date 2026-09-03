@@ -177,7 +177,6 @@ namespace DOL.GS
             AddStep(ZoneService.Instance, ZoneService.Instance.Tick);
 
             // [BT] Blackthorn services start.
-            AddStep(SupplyCampService.Instance, SupplyCampService.Instance.Tick);
             AddStep(ThidrankiParticipationService.Instance, ThidrankiParticipationService.Instance.Tick);
             AddStep(FrontierParticipationService.Instance, FrontierParticipationService.Instance.Tick);
             AddStep(RvrQueueService.Instance, RvrQueueService.Instance.Tick);
@@ -192,6 +191,7 @@ namespace DOL.GS
             AddStep(BountyService.Instance, BountyService.Instance.Tick);
             AddStep(BattleGuardianService.Instance, BattleGuardianService.Instance.Tick);
             AddStep(MobDeathTrackingService.Instance, MobDeathTrackingService.Instance.Tick);
+            AddStep(XpChargeService.Instance, XpChargeService.Instance.Tick);
             AddStep(PvPFightTrackingService.Instance, PvPFightTrackingService.Instance.Tick);
             AddStep(EloRatingService.Instance, EloRatingService.Instance.Tick);
             AddStep(EchoService.Instance, EchoService.Instance.Tick);

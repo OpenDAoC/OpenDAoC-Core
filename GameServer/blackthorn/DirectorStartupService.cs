@@ -4,6 +4,7 @@ using Blackthorn.GS.QuestDirector;
 using Blackthorn.GS.SpellDirector;
 using DOL.Events;
 using DOL.Logging;
+using DOL.GS.ServerProperties;
 
 namespace DOL.GS;
 
@@ -15,6 +16,12 @@ public static class DirectorStartupService
     [GameServerStartedEvent]
     public static void OnServerStarted(DOLEvent e, object sender, EventArgs args)
     {
+        if (!Properties.DIRECTOR_ENABLED)
+        {
+            Log.Info("NPC, Spell, and Quest Directors are disabled by server property 'blackthorn:director_enabled'.");
+            return;
+        }
+
         string npcDirectory = System.IO.Path.Combine(AppContext.BaseDirectory, "npc-director");
         string questDirectory = System.IO.Path.Combine(AppContext.BaseDirectory, "quest-director");
         string spellDirectory = System.IO.Path.Combine(AppContext.BaseDirectory, "spell-director");

@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Dynamic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.WebSockets;
 using System.Threading;
 using System.Threading.Tasks;
@@ -303,10 +304,51 @@ namespace DOL.GS.API.Routes
 
         internal static string GetIpAddress(HttpContext context)
         {
-            return context.Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',').FirstOrDefault()?.Trim()
-                ?? context.Request.Headers["X-Real-IP"].FirstOrDefault()
-                ?? context.Connection.RemoteIpAddress?.ToString()
-                ?? "unknown";
+            string ipAddress = null;
+
+            // Only trust website-supplied client IP headers when the request
+            // carries the server-only API key. Direct clients must use their
+            // actual TCP peer address and cannot spoof LastLoginIP.
+            if (HasValidApiKey(context))
+            {
+                ipAddress = GetFirstValidIp(context.Request.Headers["X-Blackthorn-Client-IP"].ToString())
+                    ?? GetFirstValidIp(context.Request.Headers["X-Forwarded-For"].ToString())
+                    ?? GetFirstValidIp(context.Request.Headers["X-Real-IP"].ToString());
+            }
+
+            ipAddress ??= context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+            if (string.Equals(Environment.GetEnvironmentVariable("BLACKTHORN_DEBUG_CLIENT_IP"), "true", StringComparison.OrdinalIgnoreCase))
+            {
+                log.Info($"[client-ip] gameserver request: resolved='{ipAddress}', remote='{context.Connection.RemoteIpAddress}', x-blackthorn-client-ip='{context.Request.Headers["X-Blackthorn-Client-IP"].FirstOrDefault()}', x-forwarded-for='{context.Request.Headers["X-Forwarded-For"].FirstOrDefault()}', x-real-ip='{context.Request.Headers["X-Real-IP"].FirstOrDefault()}'");
+            }
+
+            return ipAddress;
+        }
+
+        private static bool HasValidApiKey(HttpContext context)
+        {
+            return context.Request.Headers.TryGetValue("BTAPI_KEY", out var btApiKey)
+                && !string.IsNullOrEmpty(btApiKey)
+                && string.Equals(btApiKey.ToString(), Properties.BTAPI_KEY, StringComparison.Ordinal);
+        }
+
+        private static string GetFirstValidIp(string headerValue)
+        {
+            if (string.IsNullOrWhiteSpace(headerValue))
+            {
+                return null;
+            }
+
+            foreach (string value in headerValue.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (IPAddress.TryParse(value, out IPAddress address))
+                {
+                    return address.ToString();
+                }
+            }
+
+            return null;
         }
 
         private static async Task<bool> TryHandleAccessTokenLoginAsync(HttpContext context, string accessToken, string version, Random rand)

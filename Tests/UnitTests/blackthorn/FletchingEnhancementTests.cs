@@ -70,6 +70,27 @@ public sealed class FletchingEnhancementTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    public void CanEnhanceItem_AllowsSpellcraftAfterFletchingEnhancement()
+    {
+        SpellCrafting spellCrafting = new();
+        TestCraftingPlayer player = CreateTestPlayer();
+        DbInventoryItem item = CreateTestBow(new DbItemData
+        {
+            BaseEnhancementType = (int)eCraftingSkill.Fletching,
+            ItemLevelPreEnhancement = 40
+        });
+
+        EnhancementError? error = spellCrafting.CanEnhanceItem(
+            player,
+            item,
+            eCraftingSkill.SpellCrafting,
+            true);
+
+        Assert.Null(error);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
     public void CanEnhanceItem_AllowsFletchingAfterCompletedAlchemyEnhancement()
     {
         Fletching fletching = new();

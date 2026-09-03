@@ -5,6 +5,7 @@ using System.Dynamic;
 using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Security.Cryptography;
@@ -28,6 +29,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -113,6 +115,37 @@ namespace DOL.GS.API
                         .WithSecurity(MessagePack.MessagePackSecurity.UntrustedData);
                 });
 
+            // The public HTTPS endpoint is terminated by an ingress before
+            // Kestrel. Only accept X-Forwarded-For from explicitly configured
+            // ingress peers; trusting this header from arbitrary clients would
+            // let them spoof the rate-limit and LastLoginIP identity.
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
+                    | ForwardedHeaders.XForwardedProto;
+                options.ForwardLimit = 1;
+                options.KnownNetworks.Clear();
+                options.KnownProxies.Clear();
+
+                string configuredProxyIps = Environment.GetEnvironmentVariable("BLACKTHORN_TRUSTED_PROXY_IPS");
+                if (string.IsNullOrWhiteSpace(configuredProxyIps))
+                {
+                    return;
+                }
+
+                foreach (string value in configuredProxyIps.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    if (IPAddress.TryParse(value, out IPAddress proxyIp))
+                    {
+                        options.KnownProxies.Add(proxyIp);
+                    }
+                    else
+                    {
+                        log.Warn($"Ignoring invalid BLACKTHORN_TRUSTED_PROXY_IPS entry '{value}'.");
+                    }
+                }
+            });
+
             //builder.WebHost.ConfigureKestrel(options => options.ListenLocalhost(9874));
             builder.WebHost.UseUrls("http://0.0.0.0:5000/");
             
@@ -165,6 +198,9 @@ namespace DOL.GS.API
             var _passwordVerification = new PasswordVerification();
             #endregion
 
+            // This must run before the rate limiter so launcher requests use
+            // the original address restored by the trusted ingress.
+            api.UseForwardedHeaders();
             api.UseCors("AllowAll");
             
             // Collect bounded, route-template based endpoint cost metrics.

@@ -27,4 +27,13 @@ public sealed class RespecWindowPolicyTests
 
         Assert.Equal(expected, actual);
     }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void IsEligibleForFreeRespec_AllowsI50OutsideNormalWindow()
+    {
+        bool actual = RespecWindowPolicy.IsEligibleForFreeRespec(true, 100 * 60 * 60, false);
+
+        Assert.True(actual);
+    }
 }

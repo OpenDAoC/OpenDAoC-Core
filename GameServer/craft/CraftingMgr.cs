@@ -504,6 +504,11 @@ namespace DOL.GS
 
 
 		public static long GetXPGainForRecipe(BTPlayer player, Recipe recipe, AbstractCraftingSkill skill)
+		{
+			return GetXPGainForRecipe(player, recipe, skill, skill.GetCraftingTime(player, recipe));
+		}
+
+		public static long GetXPGainForRecipe(BTPlayer player, Recipe recipe, AbstractCraftingSkill skill, int craftingTimeSeconds)
         {
             var recipeLevel = recipe.Level;
 			var playerLevel = player.Level;
@@ -513,45 +518,33 @@ namespace DOL.GS
 				return 0;
 			}
 
-			// Crafting XP should follow the recipe's actual con relative to the crafter,
-			// just as combat XP follows the con of the creature being killed. This keeps
-			// high-level green recipes from awarding XP as if they were yellow/orange
-			// encounters simply because their absolute recipe level is high.
-			int pl = GetXPMobLevelForRecipeCon(playerLevel, con);
-			pl = Math.Clamp(pl, 1, playerLevel);
+			long levelExperience = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
+			return CalculateCraftingExperience(playerLevel, craftingTimeSeconds, levelExperience);
+		}
 
-			long xp = GameServer.ServerRules.GetExperienceForLiving(pl) * 2;
+		// Median seconds for a character to progress from the indexed level to the next.
+		// Derived from production TimeXLevel rows recorded at or after 2026-07-24 18:00 UTC.
+		private static readonly int[] TypicalLevelingSecondsByLevel =
+		{
+			0,
+			397, 250, 427, 521, 945, 581, 652, 718, 814, 1109,
+			926, 940, 940, 986, 1044, 1045, 1097, 1152, 1214, 1321,
+			1367, 1328, 1404, 1526, 1616, 1624, 1769, 1870, 1882, 1948,
+			1940, 2087, 2276, 2295, 2332, 2137, 2543, 2959, 3314, 3700,
+			4298, 4797, 5238, 5778, 6863, 7572, 9214, 10936, 14011
+		};
 
-			// Apply modification based on base crafting time
-			// We use the base crafting time, which is before any reductions from con, speed bonuses, etc.
-			// Then we divide it by the base multiplier, because each tier (100, 200, etc) adds 1 second to the time.
-			// By dividing it by the base multiplier, we can compare it to a single number and determine "this is fast" / "this is slow"
-            double craftingTime = skill.GetBaseCraftingTime(player, recipe, out var baseMultiplier);
-            if (baseMultiplier > 0)
-                craftingTime /= baseMultiplier;
+		public static long CalculateCraftingExperience(int playerLevel, int craftingTimeSeconds, long levelExperience)
+		{
+			if (playerLevel <= 0 || playerLevel >= TypicalLevelingSecondsByLevel.Length ||
+				craftingTimeSeconds <= 0 || levelExperience <= 0)
+			{
+				return 0;
+			}
 
-            craftingTime /= Properties.BASE_CRAFTING_TIME_FOR_XP_CALCULATION_SECS;
-
-            // Examples:
-            // Recipe 115 weapon (dagger) = 5 seconds (pre any bonuses etc)
-            // Base multiplier = 2;
-            // 5 / 2 = 2.5 seconds after factoring out increase from rank
-            // 2.4 / 3 (base time) = .83% of xp
-
-            // 315 weapon = 11s / base (4) = 2.75
-            // 2.75 / 3 = 91%
-
-            // 240 bow = 21s
-            // Base multiplier = 3
-            // 21 / 3 = 7
-            // 7 / 3 = 2.33x
-
-            // clamp the crafting speed multiplier between the min and max (0.5 and 3) to prevent too low or crazy high values we didn't anticipate.
-            craftingTime = Math.Clamp(craftingTime, Properties.MIN_CRAFTING_XP_MULTIPLIER, Properties.MAX_CRAFTING_XP_MULTIPLIER);
-
-            xp = (long)(xp * craftingTime);
-
-            return xp;
+			int totalAverageSecondsForLevel = TypicalLevelingSecondsByLevel[playerLevel];
+			long experience = (long)Math.Floor((decimal)levelExperience * craftingTimeSeconds / totalAverageSecondsForLevel);
+			return Math.Max(1, experience);
 		}
 
 		public static int GetXPMobLevelForRecipeCon(int playerLevel, ConColor recipeCon)

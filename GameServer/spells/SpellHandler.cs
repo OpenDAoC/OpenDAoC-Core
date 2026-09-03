@@ -8,6 +8,7 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.RealmAbilities;
 using DOL.GS.ServerProperties;
+using DOL.GS.ServerRules;
 using DOL.GS.SkillHandler;
 using DOL.GS.Styles;
 using DOL.Language;
@@ -419,7 +420,7 @@ namespace DOL.GS.Spells
 			}
 			else if (Caster is GamePlayer playerCaster)
 			{
-				playerCaster.LastInterruptMessage = $"{attacker.GetName(0, true)} attacks you and your spell is interrupted!";
+				playerCaster.LastInterruptMessage = GetSpellInterruptedMessage(attacker);
 				MessageToLiving(playerCaster, playerCaster.LastInterruptMessage, eChatType.CT_SpellResisted);
 			}
 
@@ -430,6 +431,15 @@ namespace DOL.GS.Spells
 				(necromancerPet.Brain as NecromancerPetBrain).CheckAttackSpellQueue();
 
 			return true;
+		}
+
+		/// <summary>
+		/// The message shown to a GamePlayer caster when their cast is interrupted by an attacker.
+		/// Overridable so non-generic casts (e.g. the hybrid archery spells) can use different wording.
+		/// </summary>
+		protected virtual string GetSpellInterruptedMessage(GameLiving attacker)
+		{
+			return $"{attacker.GetName(0, true)} attacks you and your spell is interrupted!";
 		}
 
 		/// <summary>
@@ -662,7 +672,12 @@ namespace DOL.GS.Spells
 			}
 
 			// Stop our melee attack. NPC brains will resume it automatically.
-			if (!Spell.IsInstantCast && m_caster.attackComponent.AttackState && !m_caster.CanCastWhileAttacking())
+			// [BT] Hybrid ranged shots use AttackComponent.AttackState themselves (see
+			// HybridRangedShotSpellHandler.HandOffToRealAttack) to track a *previous* hybrid shot's own
+			// still-resolving hand-off, not a genuine melee/ranged attack — stopping it here would silently
+			// cancel a queued follow-up shot's predecessor before it ever gets to fire. A new hand-off already
+			// supersedes whatever the previous one was doing once this cast's own draw completes.
+			if (!Spell.IsInstantCast && m_caster.attackComponent.AttackState && !m_caster.CanCastWhileAttacking() && this is not HybridRangedShotSpellHandler)
 				m_caster.attackComponent.StopAttack();
 
 			// Check interrupt timer.
@@ -1077,7 +1092,7 @@ namespace DOL.GS.Spells
 						{
 							GamePlayer petOwner = petBrain.GetPlayerOwner();
 
-							if (petOwner == null || (petOwner.CharacterClass.ID != (int)eCharacterClass.Hunter && !petOwner.CanDetect(stealthedTarget)))
+							if (petOwner == null || ((petOwner.CharacterClass.ID != (int)eCharacterClass.Hunter || petCaster is not GameSummonedPet) && !petOwner.CanDetect(stealthedTarget)))
 							{
 								(petCaster.Brain as StandardMobBrain)?.RemoveFromAggroList(stealthedTarget);
 								return false;
@@ -2383,6 +2398,20 @@ namespace DOL.GS.Spells
 
 		public virtual void ApplyEffectOnTarget(GameLiving target)
 		{
+			if ((HasPositiveEffect || Spell.IsHelpful) && target != Caster && !GameServer.ServerRules.IsAllowedToHelp(Caster, target, Spell.Pulse != 0))
+				return;
+
+			if (RaidEncounter.HasActiveEncounters && AbstractServerRules.TryGetPlayerOwner(Caster, out GamePlayer raidCaster))
+			{
+				if (HasPositiveEffect || Spell.IsHelpful)
+				{
+					if (AbstractServerRules.TryGetPlayerOwner(target, out GamePlayer raidTarget))
+						RaidEncounter.RecordHelpActivity(raidCaster, raidTarget);
+				}
+				else
+					RaidEncounter.RecordHostileSupportActivity(raidCaster, target as GameNPC);
+			}
+
 			// Potion and item effects aren't character abilities and so shouldn't be affected by effectiveness.
 			if (m_spellLine.KeyName is GlobalSpellsLines.Potions_Effects or GlobalSpellsLines.Item_Effects)
 				CasterEffectiveness = 1.0;

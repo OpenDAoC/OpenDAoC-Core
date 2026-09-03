@@ -299,7 +299,17 @@ namespace DOL.GS.Keeps
             {
                 GameServer.ServerRules.ResetKeep(this, killer);
             }
-            GameEventMgr.Notify(KeepEvent.KeepTaken, killer as GamePlayer, new KeepEventArgs(Component.Keep));
+            GamePlayer killerPlayer = killer as GamePlayer;
+
+            if (killerPlayer == null)
+            {
+                if (killer is GameNPC npcKiller && npcKiller.Brain is IControlledBrain controlledBrain)
+                    killerPlayer = controlledBrain.GetPlayerOwner();
+                else if (killer is GameSiegeWeapon siegeKiller)
+                    killerPlayer = siegeKiller.Owner;
+            }
+
+            GameEventMgr.Notify(KeepEvent.KeepTaken, killerPlayer, new KeepEventArgs(Component.Keep));
 
             NotifyCaptureQuestGoals(killer, previousKeepRealm, alliedPlayersInRange);
         }
@@ -348,6 +358,12 @@ namespace DOL.GS.Keeps
 
             string message = "";
             bool hasOptions = false;
+
+            if (ExposedKeepService.Instance.IsExposed(Component.Keep, player.Realm))
+            {
+                message += "This keep is Exposed.\n";
+                hasOptions = true;
+            }
 
             if (GameServer.ServerRules.IsAllowedToClaim(player, CurrentRegion))
             {

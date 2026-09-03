@@ -19,7 +19,6 @@ namespace Blackthorn.GS
         private static readonly Logger Log = LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         // RealmLevel is zero based within a rank: realm level 40 is realm rank 5, level 0.
-        private const int I50RealmLevel = 40;
         private const int I50CraftingSkill = 1300;
         private static readonly long I50Money = Money.GetMoney(0, 100, 0, 0, 0);
 
@@ -129,8 +128,8 @@ namespace Blackthorn.GS
             return base.AddToWorld();
         }
 
-        // This trainer doesn't offer normal spec training; it only handles i50 onboarding.
-        public override bool CanTrain(GamePlayer player) => false;
+        public override bool CanTrain(GamePlayer player) =>
+            player != null && CharacterModeRules.CanUseI50MasterTrainer(player.Level);
 
         private static List<ClassChoice> GetAvailablePromotions(GamePlayer player)
         {
@@ -169,7 +168,10 @@ namespace Blackthorn.GS
                     return true;
                 }
 
-                SayTo(player, "You have already embraced i50. There is nothing more for me to offer you.");
+                player.Out.SendMessage(
+                    "Your i50 respecs are free. Keep me targeted and use /respec ALL, /respec REALM, or /respec <specialization name>. Use /respec by itself to see this help again.",
+                    eChatType.CT_Advise,
+                    eChatLoc.CL_PopupWindow);
                 return true;
             }
 
@@ -179,9 +181,16 @@ namespace Blackthorn.GS
                 return true;
             }
 
-            player.Out.SendCustomDialog(
-                "Activate i50 mode? You will become level 50, be raised to at least realm rank 5, and gain access to all i50 services. This cannot be undone.",
-                OnI50Response);
+            string confirmation = "Activate i50 mode? You will become level 50, be raised to at least realm rank 5, and gain access to all i50 services.\n\n";
+            if (CharacterModeRules.ShouldShowI50RewardWarning(player.Level, player.CreationDate))
+            {
+                confirmation += "By choosing i50, this character will receive:\n"
+                    + "- No name reservation\n"
+                    + "- No RR6 unlock\n"
+                    + "- No Trailblazer unlock\n\n";
+            }
+
+            player.Out.SendCustomDialog(confirmation + "This cannot be undone.", OnI50Response);
             return true;
         }
 
@@ -229,8 +238,12 @@ namespace Blackthorn.GS
             player.SetCharacterMode(CharacterMode.I50, true);
             // Grant these once at activation so completing or recovering class selection
             // cannot duplicate the money award.
-            GrantI50Resources(player);
-            player.Level = 5;
+            RunWithoutPlayerNews(player, () =>
+            {
+                GrantI50Resources(player);
+                if (player.Level < 5)
+                    player.Level = 5;
+            });
 
             if (IsAwaitingAdvancedClass(player))
             {
@@ -291,17 +304,40 @@ namespace Blackthorn.GS
 
         private static void PrepareI50Player(GamePlayer player)
         {
-            player.Level = 50;
-            GrantRealmRank5(player);
+            RunWithoutPlayerNews(player, () => player.Level = 50);
+            GrantI50RealmPoints(player);
             player.RefreshSpecDependantSkills(false);
             player.Health = player.MaxHealth;
             player.Mana = player.MaxMana;
+        }
+
+        private static void RunWithoutPlayerNews(GamePlayer player, Action action)
+        {
+            bool wasSuppressed = player.TempProperties.GetProperty<bool>(GamePlayer.SUPPRESS_NEWS_PROPERTY);
+            player.TempProperties.SetProperty(GamePlayer.SUPPRESS_NEWS_PROPERTY, true);
+
+            try
+            {
+                action();
+            }
+            finally
+            {
+                if (wasSuppressed)
+                    player.TempProperties.SetProperty(GamePlayer.SUPPRESS_NEWS_PROPERTY, true);
+                else
+                    player.TempProperties.RemoveProperty(GamePlayer.SUPPRESS_NEWS_PROPERTY);
+            }
         }
 
         private static void CompleteI50Onboarding(GamePlayer player)
         {
             PrepareI50Player(player);
             GrantCraftedEquipment(player);
+
+            if (I50StatRepair.TryRepair(player, out int adjustedStatPoints))
+            {
+                Log.Warn($"Repaired {adjustedStatPoints} i50 stat points during onboarding for {player.Name} ({player.ObjectId}).");
+            }
 
             SendI50UpdatesAndSave(player);
 
@@ -337,13 +373,25 @@ namespace Blackthorn.GS
             }
         }
 
-        private static void GrantRealmRank5(GamePlayer player)
+        private static void GrantI50RealmPoints(GamePlayer player)
         {
-            if (player.RealmLevel >= I50RealmLevel)
-                return;
+            string mockMode = player.TempProperties.GetProperty<string>(CharacterModeRules.I50RewardMockPropertyKey, null);
+            bool isRaceWinner;
+            bool isTrailblazer;
+            if (mockMode != null)
+            {
+                isRaceWinner = mockMode.Equals("racewinner", StringComparison.OrdinalIgnoreCase);
+                isTrailblazer = mockMode.Equals("trailblazer", StringComparison.OrdinalIgnoreCase);
+            }
+            else
+            {
+                DbAccountXCustomParam[] customParams = player.Client?.Account?.CustomParams ?? [];
+                isRaceWinner = CharacterModeRules.HasAccountCustomParam(customParams, CharacterModeRules.I50RaceWinnerParamKey);
+                isTrailblazer = CharacterModeRules.HasAccountCustomParam(customParams, CharacterModeRules.I50TrailblazerParamKey);
+            }
 
-            player.RealmPoints = Math.Max(player.RealmPoints, GamePlayer.REALMPOINTS_FOR_LEVEL[I50RealmLevel]);
-            player.RealmLevel = I50RealmLevel;
+            long rewardRealmPoints = CharacterModeRules.GetI50RealmPointReward(isRaceWinner, isTrailblazer);
+            player.GainRealmPoints(rewardRealmPoints, false);
         }
 
         private static void GrantCraftedEquipment(GamePlayer player)

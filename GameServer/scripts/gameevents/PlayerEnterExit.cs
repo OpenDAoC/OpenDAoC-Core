@@ -44,6 +44,8 @@ namespace DOL.GS.GameEvents
 			if (player == null)
 				return;
 
+			RaidEncounter.OnPlayerEnterWorld(player);
+
 			if (player is BTPlayer btPlayer)
 			{
              bool isFirstLogin = btPlayer.DBCharacter != null && btPlayer.DBCharacter.PlayedTime <= 0;

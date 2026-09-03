@@ -37,6 +37,12 @@ namespace DOL.GS.Commands
 		/// <returns></returns>
 		public void OnCommand(GameClient client, string[] args)
 		{
+			if (client.Player.CurrentHouse == null)
+			{
+				DisplayMessage(client, "You must be inside a house to use this command.");
+				return;
+			}
+
 			DOL.GS.Housing.HouseMgr.RemoveHouse(client.Player.CurrentHouse);
 		}
 	}

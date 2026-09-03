@@ -1,10 +1,10 @@
+using DOL.GS.PacketHandler;
+
 namespace DOL.GS
 {
     public static class HomelandProtection
     {
-        public const int EnemyDamage = 10_000;
-
-        public static bool ShouldDamagePlayer(eRealm playerRealm, ushort regionId, bool isRvRZone, uint privilegeLevel = (uint)ePrivLevel.Player)
+        public static bool ShouldDenyEntry(eRealm playerRealm, ushort regionId, bool isRvRZone, uint privilegeLevel = (uint)ePrivLevel.Player)
         {
             if (privilegeLevel >= (uint)ePrivLevel.GM || isRvRZone || playerRealm is < eRealm.Albion or > eRealm.Hibernia)
                 return false;
@@ -20,13 +20,29 @@ namespace DOL.GS
             return homelandRealm != eRealm.None && homelandRealm != playerRealm;
         }
 
-        public static void ApplyTo(GamePlayer player, Zone zone)
+        public static bool CheckAccess(GamePlayer player, Zone targetZone, bool moveToBind = true)
         {
-            if (player == null || zone == null || !player.IsAlive)
-                return;
+            if (player == null)
+                return false;
 
-            if (ShouldDamagePlayer(player.Realm, zone.ZoneRegion.ID, zone.IsRvR, player.Client.Account.PrivLevel))
-                player.TakeDamage(null, eDamageType.Natural, EnemyDamage, 0);
+            if (targetZone == null)
+                return true;
+
+            uint privilegeLevel = player.Client?.Account?.PrivLevel ?? (uint)ePrivLevel.Player;
+            if (!ShouldDenyEntry(player.Realm, targetZone.ZoneRegion.ID, targetZone.IsRvR, privilegeLevel))
+                return true;
+
+            player.Out?.SendMessage(
+                "You cannot enter another realm's homeland.",
+                eChatType.CT_System,
+                eChatLoc.CL_SystemWindow);
+
+            if (moveToBind)
+                player.MoveToBind();
+            else
+                player.Out?.SendPlayerJump(false);
+
+            return false;
         }
     }
 }

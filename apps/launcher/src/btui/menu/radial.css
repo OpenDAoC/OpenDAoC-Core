@@ -1,0 +1,7 @@
+.radial {
+  --__reactRadialMenu__menu-bgColor: rgb(0, 0, 0, 0.5);
+  --__reactRadialMenu__separator-color: rgb(255, 255, 255, 0.2);
+  --__reactRadialMenu__item-color: white;
+  --__reactRadialMenu__activeItem-bgColor: rgb(35, 35, 35, 1);
+  color: red;
+}

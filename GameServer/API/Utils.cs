@@ -45,10 +45,10 @@ public class Utils
 
     private class RealmDistribution
     {
-        // Values are integer percentages of the three-realm population, matching &online.
-        public int Albion { get; set; }
-        public int Midgard { get; set; }
-        public int Hibernia { get; set; }
+        // Values are formatted integer percentages of the three-realm population, matching &online.
+        public string Albion { get; set; }
+        public string Midgard { get; set; }
+        public string Hibernia { get; set; }
         public string Timestamp { get; set; }
         [JsonPropertyName("accessState")]
         public string AccessState { get; set; }
@@ -111,12 +111,15 @@ public class Utils
             var hibPlayers = ClientService.Instance.GetPlayersOfRealm(eRealm.Hibernia).Count;
             var realmTotal = albPlayers + midPlayers + hibPlayers;
             var now = DateTime.Now;
+            var albPercentage = realmTotal > 0 ? albPlayers * 100 / realmTotal : 0;
+            var midPercentage = realmTotal > 0 ? midPlayers * 100 / realmTotal : 0;
+            var hibPercentage = realmTotal > 0 ? hibPlayers * 100 / realmTotal : 0;
 
             realmDistribution = new RealmDistribution
             {
-                Albion = realmTotal > 0 ? albPlayers * 100 / realmTotal : 0,
-                Midgard = realmTotal > 0 ? midPlayers * 100 / realmTotal : 0,
-                Hibernia = realmTotal > 0 ? hibPlayers * 100 / realmTotal : 0,
+                Albion = $"{albPercentage}%",
+                Midgard = $"{midPercentage}%",
+                Hibernia = $"{hibPercentage}%",
                 Timestamp = now.ToString("dd-MM-yyyy hh:mm tt")
             };
 
