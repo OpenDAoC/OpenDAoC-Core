@@ -1,4 +1,5 @@
 using System;
+using Blackthorn.GS;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.Language;
@@ -22,7 +23,12 @@ namespace DOL.GS
             GameGravestone gravestone = GravestoneService.PruneExcessGravestonesAndGetReusable(player);
 
             if (gravestone != null)
+            {
+                if (player is BTPlayer btPlayer)
+                    PvEPlayerCorpse.SpawnCorpse(gravestone, btPlayer);
+
                 gravestone.Delete();
+            }
             else
                 gravestone = new();
 
