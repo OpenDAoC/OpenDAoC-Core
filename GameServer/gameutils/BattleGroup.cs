@@ -151,7 +151,7 @@ namespace DOL.GS
 
                 player.isInBG = true; //Xarik: Player is in BG
 
-                // Show the current leader icon on the minimap for the newly joined member.
+                // Show the current leader icon on the map for the newly joined member.
                 if (ServerProperties.Properties.BATTLEGROUP_LEADER_ICON_ENABLED && m_battlegroupLeader != null)
                     SendLeaderIconToPlayer(player);
 
@@ -263,7 +263,7 @@ namespace DOL.GS
             return m_battlegroupLeader;
         }
 
-        // Icon IDs used for the BG leader on the minimap.
+        // Icon IDs used for the BG leader on the map.
         // 9 = Midgard, 19 = Hibernia, 29 = Albion correspond to realm-themed minotaur icons the client recognises.
         private static byte GetLeaderIconId(eRealm realm) => realm switch
         {
@@ -316,10 +316,13 @@ namespace DOL.GS
         }
 
         // Called directly from PlayerInitRequestHandler when a BG member enters a new region.
-        // Re-sends all active beams to that player (their client re-initialised),
+        // Re-sends the leader icon and all active beams to that player (their client re-initialised),
         // and if they carry a beam their new OID is broadcast to all other members.
         public void OnMemberEnteredRegion(GamePlayer player)
         {
+            if (ServerProperties.Properties.BATTLEGROUP_LEADER_ICON_ENABLED)
+                SendLeaderIconToPlayer(player);
+
             if (!ServerProperties.Properties.BATTLEGROUP_BEAM_ENABLED || m_beams.Count == 0) return;
 
             // Step 1: player's client is fresh — send every active beam to them.
@@ -335,7 +338,7 @@ namespace DOL.GS
 
         private void SendLeaderIconToPlayer(GamePlayer recipient)
         {
-            if (m_battlegroupLeader == null) return;
+            if (m_battlegroupLeader == null || recipient == null) return;
             recipient.Out.SendMinotaurRelicMapUpdate(
                 GetLeaderIconId(m_battlegroupLeader.Realm),
                 m_battlegroupLeader.CurrentRegionID,
@@ -346,6 +349,9 @@ namespace DOL.GS
         {
             if (m_battlegroupLeader == null) return;
             byte iconId = GetLeaderIconId(m_battlegroupLeader.Realm);
+            _leaderIconId = iconId;
+            _leaderIconRegion = m_battlegroupLeader.CurrentRegionID;
+            _leaderIconHasBeenSent = true;
             foreach (GamePlayer member in Members.Keys)
                 member.Out.SendMinotaurRelicMapUpdate(iconId,
                     m_battlegroupLeader.CurrentRegionID,
@@ -359,21 +365,33 @@ namespace DOL.GS
 
         private void RemoveLeaderIconFromAllMembers()
         {
-            if (m_battlegroupLeader == null) return;
-            byte iconId = GetLeaderIconId(m_battlegroupLeader.Realm);
+            if (m_battlegroupLeader == null && !_leaderIconHasBeenSent) return;
+            byte iconId = _leaderIconHasBeenSent ? _leaderIconId : GetLeaderIconId(m_battlegroupLeader.Realm);
             foreach (GamePlayer member in Members.Keys)
                 member.Out.SendMinotaurRelicMapRemove(iconId);
+            _leaderIconHasBeenSent = false;
         }
 
         // Throttled: sends the leader's current position to all members (max once per second).
         private long _leaderIconLastUpdateTick = 0;
+        private ushort _leaderIconRegion;
+        private byte _leaderIconId;
+        private bool _leaderIconHasBeenSent;
 
         public void BroadcastLeaderIcon()
         {
-            if (!ServerProperties.Properties.BATTLEGROUP_LEADER_ICON_ENABLED) return;
+            if (!ServerProperties.Properties.BATTLEGROUP_LEADER_ICON_ENABLED || m_battlegroupLeader == null) return;
             long now = GameLoop.GameLoopTime;
             if (now - _leaderIconLastUpdateTick < 1000) return;
             _leaderIconLastUpdateTick = now;
+
+            byte iconId = GetLeaderIconId(m_battlegroupLeader.Realm);
+            if (_leaderIconHasBeenSent && (_leaderIconRegion != m_battlegroupLeader.CurrentRegionID || _leaderIconId != iconId))
+            {
+                foreach (GamePlayer member in Members.Keys)
+                    member.Out.SendMinotaurRelicMapRemove(_leaderIconId);
+            }
+
             SendLeaderIconToAllMembers();
         }
 

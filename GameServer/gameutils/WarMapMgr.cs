@@ -21,7 +21,9 @@ namespace DOL.GS
         static List<List<byte>> w_fights = new List<List<byte>>();
         static List<List<byte>> w_groups = new List<List<byte>>();
 
-        public static long NFTime { get { return WorldMgr.GetRegion(163).Time; } }
+        // Kept under the legacy name because the warmap code still references it.
+        // This is only the cache clock; it must not depend on the New Frontiers region.
+        public static long NFTime { get { return GameLoop.GameLoopTime; } }
 
         // Old Frontiers zone IDs -> classic warmap zone codes the client expects (167-178 / 0xA7-0xB2).
         static readonly Dictionary<byte, byte> OldFrontiersWarMapCodes = new Dictionary<byte, byte>
@@ -44,6 +46,11 @@ namespace DOL.GS
         static byte WarMapZoneCode(byte zoneid)
         {
             return OldFrontiersWarMapCodes.TryGetValue(zoneid, out byte code) ? code : zoneid;
+        }
+
+        public static bool IsSupportedWarMapZone(byte zoneid)
+        {
+            return OldFrontiersWarMapCodes.ContainsKey(zoneid);
         }
 
         public class Fight
@@ -73,7 +80,7 @@ namespace DOL.GS
                 return false;
 
             Zone zone = WorldMgr.GetZone(zoneid);
-            if (zone == null) return false;
+            if (zone == null || !IsSupportedWarMapZone(zoneid)) return false;
             long time = NFTime;
             Fight fight = new Fight();
             fight.Zone = WarMapZoneCode(zoneid);

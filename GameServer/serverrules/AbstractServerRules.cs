@@ -1908,8 +1908,9 @@ namespace DOL.GS.ServerRules
 
         public virtual void OnPlayerKilled(GamePlayer killedPlayer, GameObject killer)
         {
-            if (Properties.ENABLE_WARMAPMGR && killer is GamePlayer && killer.CurrentRegion.ID == 163)
-                WarMapMgr.AddFight((byte) killer.CurrentZone.ID, killer.X, killer.Y, (byte) killer.Realm, (byte) killedPlayer.Realm);
+            if (Properties.ENABLE_WARMAPMGR && killer is GamePlayer warmapKiller &&
+                warmapKiller.CurrentZone != null && WarMapMgr.IsSupportedWarMapZone((byte)warmapKiller.CurrentZone.ID))
+                WarMapMgr.AddFight((byte)warmapKiller.CurrentZone.ID, warmapKiller.X, warmapKiller.Y, (byte)warmapKiller.Realm, (byte)killedPlayer.Realm);
 
             killedPlayer.Statistics.AddToDeaths();
             killedPlayer.LastDeathRealmPoints = 0; // Reset first in case this is a PvE death for example.

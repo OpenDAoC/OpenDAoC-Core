@@ -606,9 +606,9 @@ namespace DOL.GS.ServerProperties
 		public static int BATTLEGROUP_MAX_MEMBER;
 
 		/// <summary>
-		/// Enable the BG leader icon shown on the minimap for all BG members.
+		/// Enable the BG leader icon shown on the map for all BG members.
 		/// </summary>
-		[ServerProperty("server", "battlegroup_leader_icon_enabled", "Enable BG leader icon on the minimap.", false)]
+		[ServerProperty("server", "battlegroup_leader_icon_enabled", "Enable BG leader icon on the map.", false)]
 		public static bool BATTLEGROUP_LEADER_ICON_ENABLED;
 
 		/// <summary>
