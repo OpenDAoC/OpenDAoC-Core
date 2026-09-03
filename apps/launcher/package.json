@@ -1,7 +1,7 @@
 {
   "name": "bt-launcher",
   "private": true,
-  "version": "0.30.14",
+  "version": "0.30.15",
   "description": "Blackthorn Launcher",
   "author": "Blackthorn",
   "main": "dist-electron/main.cjs",
