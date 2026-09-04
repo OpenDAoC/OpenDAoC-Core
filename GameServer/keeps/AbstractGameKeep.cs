@@ -126,7 +126,14 @@ namespace DOL.GS.Keeps
 			if (wasInCombat != isInCombat)
 			{
 				BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
+				SendWarmapUpdateToPlayers();
 			}
+		}
+
+		private static void SendWarmapUpdateToPlayers()
+		{
+			foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+				player.Out.SendWarmapUpdate(GameServer.KeepManager.GetKeepsByRealmMap(player.WarMapPage));
 		}
 
 		private void ScheduleMapMarkerCombatClearUpdate()
@@ -156,6 +163,7 @@ namespace DOL.GS.Keeps
 			}
 
 			BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
+			SendWarmapUpdateToPlayers();
 			_mapMarkerCombatClearTimer = null;
 			return 0;
 		}
@@ -1324,7 +1332,10 @@ namespace DOL.GS.Keeps
 			SaveIntoDatabase();
 
 			if (wasInCombat || previousRealm != realm)
+			{
 				BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
+				SendWarmapUpdateToPlayers();
+			}
 
 			RelicGateMgr.CheckKeep(this);
 			ExposedKeepService.Instance.Recompute();
