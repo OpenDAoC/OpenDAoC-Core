@@ -2967,6 +2967,11 @@ namespace DOL.GS
             await base.LoadFromDatabaseAsync(obj);
 
             RealmStandingService.LoadForPlayer(this);
+
+            // Titles were built by the base call above, before standing was known, so a title the
+            // account has since lost the rank for is still worn at this point.
+            RealmStandingTitles.Sync(this);
+
             SpecSwapService.LoadForPlayer(this);
 
             OnQuestsChanged();

@@ -23,7 +23,8 @@ namespace DOL.GS
         GlowExtraction = 2,         // not implemented
         /// <summary>Multiplier on the chance a monster drops equippable gear at all.</summary>
         GearDropIncrease = 3,
-        Title = 4,                  // not implemented
+        /// <summary>Opens a set of titles the player may wear, one wording per realm.</summary>
+        Title = 4,
 
         // Rank 7
         /// <summary>Percentage points added to the proc chance of the player's armor.</summary>
@@ -625,7 +626,8 @@ namespace DOL.GS
         /// </summary>
         public static bool IsImplemented(EStandingBonus bonus)
         {
-            return bonus is EStandingBonus.ChargeValue
+            return bonus is EStandingBonus.Title
+                or EStandingBonus.ChargeValue
                 or EStandingBonus.HouseSize
                 or EStandingBonus.EnemyExamine
                 or EStandingBonus.BossCheck
@@ -823,6 +825,7 @@ namespace DOL.GS
                 EStandingBonus.StandingChannel => "Unlocks the realm standing chat channel, /loyalist, and the matching group on the forums.",
                 EStandingBonus.UnlockSpecSwap => "Unlocks /spec, which swaps between your saved specs.",
                 EStandingBonus.AccountVault => "Opens the second page of your account vault, doubling what it holds. Should you ever give this bonus up, the second page keeps everything in it and hands it back, but takes nothing new until you hold the bonus again.",
+                EStandingBonus.Title => "Opens a set of titles only holders of this bonus may wear, worded for your realm. Should you ever give this bonus up, a title of it you are wearing is taken off.",
                 EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
                 _ => $"Unlocks {GetBonusName(bonus)}."
             };

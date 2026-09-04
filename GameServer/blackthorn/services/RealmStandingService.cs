@@ -859,6 +859,9 @@ namespace DOL.GS
 
                 SpecSwapService.EnsureUnlockedSpecRows(player);
 
+                // A rank lost to a forsaken oath or a staff correction takes the title with it.
+                RealmStandingTitles.Sync(player);
+
                 // The realm standing summon line is held by a specialization that reads the
                 // bonus table, so the spells appear or vanish as soon as the list is rebuilt.
                 player.Out.SendUpdatePlayerSkills(true);
