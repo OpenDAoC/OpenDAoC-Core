@@ -116,6 +116,8 @@ namespace DOL.GS.Spells
             else
                 effectiveness = 1.0;
 
+            effectiveness *= ChargeEffectiveness;
+
             if (Caster is GamePlayer spellCaster && spellCaster.UseDetailedCombatLog && effectiveness != 1)
                 spellCaster.Out.SendMessage($"heal effectiveness: {effectiveness:0.##}", eChatType.CT_ResistsChanged, eChatLoc.CL_SystemWindow);
 

@@ -30,10 +30,12 @@ namespace DOL.GS
         SkinExtraction = 6,         // not implemented
         /// <summary>Doubles the size of the rested buffer the player can hold.</summary>
         RestedIncrease = 7,
-        AccountVault = 8,           // not implemented
+        /// <summary>Opens the second page of the account vault.</summary>
+        AccountVault = 8,
 
         // Rank 6
-        ChargeValue = 9,            // not implemented
+        /// <summary>Multiplier on the value of an item charge that is neither a buff nor a debuff.</summary>
+        ChargeValue = 9,
         /// <summary>Percentage points added to the chance a craft comes out a masterpiece.</summary>
         MasterpieceChance = 10,
         ResourceDropChance = 11,    // not implemented
@@ -415,7 +417,7 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Switch(EStandingBonus.StandingChannel) },
                 new[]
                 {
-                    StandingBonusGrant.Switch(EStandingBonus.ChargeValue),
+                    StandingBonusGrant.Flat(EStandingBonus.ChargeValue, 1.15),
                     // Percentage points on top of the base masterpiece chance.
                     StandingBonusGrant.Amount(EStandingBonus.MasterpieceChance, 3),
                     StandingBonusGrant.Switch(EStandingBonus.ResourceDropChance)
@@ -618,7 +620,8 @@ namespace DOL.GS
         /// </summary>
         public static bool IsImplemented(EStandingBonus bonus)
         {
-            return bonus is EStandingBonus.HouseSize
+            return bonus is EStandingBonus.ChargeValue
+                or EStandingBonus.HouseSize
                 or EStandingBonus.EnemyExamine
                 or EStandingBonus.BossCheck
                 or EStandingBonus.WeaponProcChance
@@ -634,6 +637,7 @@ namespace DOL.GS
                 or EStandingBonus.TinderboxDuration
                 or EStandingBonus.UnlockSpecSwap
                 or EStandingBonus.RestedIncrease
+                or EStandingBonus.AccountVault
                 or EStandingBonus.BountyPointGain
                 or EStandingBonus.CraftingSpeed
                 or EStandingBonus.GroupExperienceGain;
@@ -772,6 +776,7 @@ namespace DOL.GS
                 EStandingBonus.WeaponProcChance => "Increases the base proc chance of your weapons by {0} percentage points",
                 EStandingBonus.ArmorProcChance => "Increases the proc chance of your armor by {0} percentage points",
                 EStandingBonus.MasterpieceChance => "Increases your chance to craft a masterpiece by {0} percentage points",
+                EStandingBonus.ChargeValue => "Increases an item charge's effect by {0} (no buffs/debuffs)",
                 EStandingBonus.PlayerKillRealmPoints => "Increases the realm points you earn from player kills by {0}",
                 EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time",
                 EStandingBonus.FirstKillBonus => "Increases the First Kill experience bonus by {0}x",
@@ -795,6 +800,7 @@ namespace DOL.GS
                 EStandingBonus.ResourceCarryCap => "The base limit is 5.",
                 EStandingBonus.GroupExperienceGain => "It does not apply while you are solo, and if several people in a group have it, only the strongest applies.",
                 EStandingBonus.PlayerKillRealmPoints => "Realm points from every other source are unaffected.",
+                EStandingBonus.ChargeValue => "It covers the healing, damage, power and endurance charges. Buff and debuff charges, potions and procs are unaffected.",
                 _ => null
             };
         }
@@ -805,6 +811,7 @@ namespace DOL.GS
             {
                 EStandingBonus.StandingChannel => "Unlocks the realm standing chat channel, /loyalist, and the matching group on the forums.",
                 EStandingBonus.UnlockSpecSwap => "Unlocks /spec, which swaps between your saved specs.",
+                EStandingBonus.AccountVault => "Opens the second page of your account vault, doubling what it holds. Should you ever give this bonus up, the second page keeps everything in it and hands it back, but takes nothing new until you hold the bonus again.",
                 EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
                 _ => $"Unlocks {GetBonusName(bonus)}."
             };
@@ -877,7 +884,6 @@ namespace DOL.GS
                 or EStandingBonus.SkinExtraction
                 or EStandingBonus.RestedIncrease
                 or EStandingBonus.AccountVault
-                or EStandingBonus.ChargeValue
                 or EStandingBonus.ResourceDropChance
                 or EStandingBonus.StandingChannel
                 or EStandingBonus.KeepPorting

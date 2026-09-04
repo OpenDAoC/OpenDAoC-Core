@@ -8458,6 +8458,10 @@ namespace DOL.GS
                     if (!spellHandler.CheckBeginCast(target))
                         return;
 
+                    // The only place a charge can be told apart from a potion or a proc, which cast
+                    // the same spells off the same line.
+                    ChargeValuePolicy.Apply(this, spell, spellHandler);
+
                     if (IsOnHorse && !spellHandler.HasPositiveEffect)
                         IsOnHorse = false;
 
@@ -8475,7 +8479,10 @@ namespace DOL.GS
                                 ISpellHandler subSpellHandler = ScriptMgr.CreateSpellHandler(this, subspell, chargeEffectLine);
 
                                 if (subSpellHandler != null && subSpellHandler.CheckBeginCast(target))
+                                {
+                                    ChargeValuePolicy.Apply(this, subspell, subSpellHandler);
                                     subSpellHandler.StartSpell(target, useItem);
+                                }
                             }
                         }
 

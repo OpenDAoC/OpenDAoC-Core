@@ -78,6 +78,16 @@ namespace DOL.GS.Spells
 		public bool HasLos { private get; set; } = true; // Modified by CastingComponent during LoS checks.
 		protected double DistanceFallOff { get; private set; }
 		protected double CasterEffectiveness { get; private set; } = 1.0; // Needs to default to 1 since some spell handlers override `StartSpell`, preventing it from being set.
+
+		/// <summary>
+		/// What an item charge is worth beyond its printed value, 1.0 for everything else. Set once
+		/// by <see cref="GamePlayer.UseItemCharge"/> through <see cref="ChargeValuePolicy"/> before
+		/// the cast starts, and kept on the handler rather than folded into
+		/// <see cref="CasterEffectiveness"/> because `ApplyEffectOnTarget` resets that to 1.0 for
+		/// item and potion effects before any damage is worked out. A damage over time charge keeps
+		/// its handler for the life of the effect, so every tick reads the same value.
+		/// </summary>
+		public double ChargeEffectiveness { get; set; } = 1.0;
 		protected virtual bool IsDualComponentSpell => false; // Dual component spells have a higher chance to be resisted.
 		/// <summary>When true, the Z-floor filter for keep AoE ground-target spells is bypassed.</summary>
 		protected virtual bool SkipAreaZFilter => false;
@@ -2264,7 +2274,7 @@ namespace DOL.GS.Spells
 
 		protected virtual double CalculateDamageEffectiveness()
 		{
-			return CasterEffectiveness * 1 + Caster.GetModified(eProperty.SpellDamage) * 0.01;
+			return (CasterEffectiveness * 1 + Caster.GetModified(eProperty.SpellDamage) * 0.01) * ChargeEffectiveness;
 		}
 
 		protected virtual double CalculateBuffDebuffEffectiveness()

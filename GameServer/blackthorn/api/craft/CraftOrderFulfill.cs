@@ -22,7 +22,6 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         private const int AccountVaultFirstSlot = (int)eInventorySlot.AccountVault_First; // 2500
-        private const int AccountVaultLastSlot  = 2699;
         private const int BackpackFirstSlot     = (int)eInventorySlot.FirstBackpack;      // 40
         private const int BackpackLastSlot      = (int)eInventorySlot.LastBackpack;       // 79
 
@@ -345,12 +344,14 @@ namespace DOL.GS
             offlineOrdererObjectId = null;
             deliveryLocation = null;
             string vaultOwnerId;
+            int vaultLastSlot;
             string offlineBackpackOwnerId = null; // Only populated for offline orderers.
 
             if (onlineOrderer != null)
             {
                 // Use live player data — no DB call needed.
                 vaultOwnerId = onlineOrderer.AccountVault.GetOwner(null);
+                vaultLastSlot = AccountVaultPolicy.GetLastDeliverableDbSlot(onlineOrderer.Client.Account.Name, onlineOrderer.Realm);
             }
             else
             {
@@ -364,12 +365,13 @@ namespace DOL.GS
                 }
 
                 vaultOwnerId = $"{character.AccountName}_{(eRealm)character.Realm}";
+                vaultLastSlot = AccountVaultPolicy.GetLastDeliverableDbSlot(character.AccountName, (eRealm)character.Realm);
                 offlineBackpackOwnerId = character.ObjectId;
                 offlineOrdererObjectId = character.ObjectId;
             }
 
             // ── Try account vault (slots 2500–2699) ──────────────────────────
-            int? freeVaultSlot = FindFreeSlot(vaultOwnerId, AccountVaultFirstSlot, AccountVaultLastSlot);
+            int? freeVaultSlot = FindFreeSlot(vaultOwnerId, AccountVaultFirstSlot, vaultLastSlot);
             if (freeVaultSlot.HasValue)
             {
                 if (!PlaceItemInSlot(item, vaultOwnerId, freeVaultSlot.Value))
@@ -555,11 +557,13 @@ namespace DOL.GS
             offlineOrdererObjectId = null;
             deliveryLocation = null;
             string vaultOwnerId;
+            int vaultLastSlot;
             string offlineBackpackOwnerId = null;
 
             if (onlineOrderer != null)
             {
                 vaultOwnerId = onlineOrderer.AccountVault.GetOwner(null);
+                vaultLastSlot = AccountVaultPolicy.GetLastDeliverableDbSlot(onlineOrderer.Client.Account.Name, onlineOrderer.Realm);
             }
             else
             {
@@ -573,11 +577,12 @@ namespace DOL.GS
                 }
 
                 vaultOwnerId = $"{character.AccountName}_{(eRealm)character.Realm}";
+                vaultLastSlot = AccountVaultPolicy.GetLastDeliverableDbSlot(character.AccountName, (eRealm)character.Realm);
                 offlineBackpackOwnerId = character.ObjectId;
                 offlineOrdererObjectId = character.ObjectId;
             }
 
-            List<int> freeVaultSlots = FindFreeSlots(vaultOwnerId, AccountVaultFirstSlot, AccountVaultLastSlot, items.Count);
+            List<int> freeVaultSlots = FindFreeSlots(vaultOwnerId, AccountVaultFirstSlot, vaultLastSlot, items.Count);
             int requiredBackpackSlots = items.Count - freeVaultSlots.Count;
             if (requiredBackpackSlots < 0)
                 requiredBackpackSlots = 0;
