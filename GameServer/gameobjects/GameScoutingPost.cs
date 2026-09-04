@@ -416,10 +416,6 @@ namespace DOL.GS
 			foreach (GamePlayer player in GetCaptureParticipants(capturer))
 			{
 				ApplyCaptureSpeed(player);
-
-				ECSGameEffectFactory.Create(
-					new(player, CAPTURE_BUFF_DURATION_MS, 1),
-					static (in ECSGameEffectInitParams i) => new StealthLoreECSEffect(i));
 			}
 		}
 

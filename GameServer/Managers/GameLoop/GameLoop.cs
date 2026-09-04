@@ -195,6 +195,7 @@ namespace DOL.GS
             AddStep(PvPFightTrackingService.Instance, PvPFightTrackingService.Instance.Tick);
             AddStep(EloRatingService.Instance, EloRatingService.Instance.Tick);
             AddStep(EchoService.Instance, EchoService.Instance.Tick);
+            AddStep(StealthCrowdPenaltyService.Instance, StealthCrowdPenaltyService.Instance.Tick);
             // [BT] Blackthorn services end.
 
 
