@@ -1691,19 +1691,21 @@ namespace DOL.GS
 		public override string MoneyKey { get { return "BloodSeal"; } }
 	}
 
+	// Which item ids spend as which seal tier is defined once, in DarknessFallsSeals.
+
 	public class GameDiamondSealsMerchant : GameItemCurrencyMerchant
 	{
-        public override string[] GetMoneyKeys() { return new string[] { "DiamondSeal", "FieryDiamondSeal", "MasterDaemonSeal" }; }
+        public override string[] GetMoneyKeys() { return DarknessFallsSeals.GetMoneyKeys(DarknessFallsSeals.Diamond); }
     }
 
 	public class GameSapphireSealsMerchant : GameItemCurrencyMerchant
 	{
-        public override string[] GetMoneyKeys() { return new string[] { "SapphireSeal", "FierySapphireSeal" }; }
+        public override string[] GetMoneyKeys() { return DarknessFallsSeals.GetMoneyKeys(DarknessFallsSeals.Sapphire); }
     }
 
     public class GameEmeraldSealsMerchant : GameItemCurrencyMerchant
 	{
-        public override string[] GetMoneyKeys() { return new string[] { "EmeraldSeal", "FieryEmeraldSeal" }; }
+        public override string[] GetMoneyKeys() { return DarknessFallsSeals.GetMoneyKeys(DarknessFallsSeals.Emerald); }
     }
 
 	public class GameAuruliteMerchant : GameItemCurrencyMerchant

@@ -21,7 +21,8 @@ namespace DOL.GS
         /// <summary>Percentage points added to the base proc chance of the player's weapons.</summary>
         WeaponProcChance = 1,
         GlowExtraction = 2,         // not implemented
-        TargetDropIncrease = 3,     // not implemented
+        /// <summary>Multiplier on the chance a monster drops equippable gear at all.</summary>
+        GearDropIncrease = 3,
         Title = 4,                  // not implemented
 
         // Rank 7
@@ -46,7 +47,8 @@ namespace DOL.GS
         KeepPorting = 13,           // not implemented
         /// <summary>Unlocks the summon spells for a merchant, a vault keeper and an account vault keeper.</summary>
         SummonNpc = 14,
-        OtherDropChance = 15,       // not implemented
+        /// <summary>Multiplier on the drop chance of seals, alchemy ingredients and remains trophies.</summary>
+        OtherDropChance = 15,
         TomeMerchant = 16,          // not implemented
 
         // Rank 4
@@ -410,7 +412,9 @@ namespace DOL.GS
                 {
                     StandingBonusGrant.Switch(EStandingBonus.KeepPorting),
                     StandingBonusGrant.Switch(EStandingBonus.SummonNpc),
-                    StandingBonusGrant.Switch(EStandingBonus.OtherDropChance)
+                    // A share of the chance the drop already had, so it lifts a rare drop and a
+                    // common one by the same proportion. Reaches its cap exactly at rank 8.
+                    StandingBonusGrant.Scaling(EStandingBonus.OtherDropChance, 1.05, 0.05, maxValue: 1.20)
                 }),
 
             new StandingRankDefinition(6, "VI", 1650,
@@ -438,7 +442,8 @@ namespace DOL.GS
                 {
                     StandingBonusGrant.Amount(EStandingBonus.WeaponProcChance, 1),
                     StandingBonusGrant.Switch(EStandingBonus.GlowExtraction),
-                    StandingBonusGrant.Switch(EStandingBonus.TargetDropIncrease)
+                    // Granted at the top rank, so there is nothing above it to scale into.
+                    StandingBonusGrant.Flat(EStandingBonus.GearDropIncrease, 1.20)
                 })
         };
 
@@ -580,7 +585,7 @@ namespace DOL.GS
             {
                 EStandingBonus.WeaponProcChance => "Weapon Proc Chance",
                 EStandingBonus.GlowExtraction => "Glow Extraction",
-                EStandingBonus.TargetDropIncrease => "Target Drop Increase",
+                EStandingBonus.GearDropIncrease => "Gear Drop Increase",
                 EStandingBonus.Title => "Standing Title",
                 EStandingBonus.ArmorProcChance => "Armor Proc Chance",
                 EStandingBonus.SkinExtraction => "Skin Extraction",
@@ -640,7 +645,9 @@ namespace DOL.GS
                 or EStandingBonus.AccountVault
                 or EStandingBonus.BountyPointGain
                 or EStandingBonus.CraftingSpeed
-                or EStandingBonus.GroupExperienceGain;
+                or EStandingBonus.GroupExperienceGain
+                or EStandingBonus.OtherDropChance
+                or EStandingBonus.GearDropIncrease;
         }
 
         /// <summary>
@@ -787,6 +794,8 @@ namespace DOL.GS
                 EStandingBonus.BountyPointGain => "Increases the bounty points you earn by {0}",
                 EStandingBonus.CraftingSpeed => "Increases your crafting speed by {0}",
                 EStandingBonus.GroupExperienceGain => "Increases kill experience for everyone in your group by {0}",
+                EStandingBonus.OtherDropChance => "Increases the chance a monster drops seals, alchemy ingredients or remains by {0}",
+                EStandingBonus.GearDropIncrease => "Increases the chance a monster drops armour, a weapon or jewellery by {0}",
                 _ => GetBonusName(bonus) + " {0}"
             };
         }
@@ -801,6 +810,8 @@ namespace DOL.GS
                 EStandingBonus.GroupExperienceGain => "It does not apply while you are solo, and if several people in a group have it, only the strongest applies.",
                 EStandingBonus.PlayerKillRealmPoints => "Realm points from every other source are unaffected.",
                 EStandingBonus.ChargeValue => "It covers the healing, damage, power and endurance charges. Buff and debuff charges, potions and procs are unaffected.",
+                EStandingBonus.GearDropIncrease => "It does not apply to monsters of level 5 and below, and a named monster whose drop is already certain gains nothing. If several people who share the kill have it, only the strongest applies.",
+                EStandingBonus.OtherDropChance => "It is a share of the chance the drop already had, so a rare drop gains as much proportionally as a common one, and it never carries a chance past 40%. A drop that is already likelier than that is unaffected. If several people who share the kill have it, only the strongest applies.",
                 _ => null
             };
         }
@@ -879,7 +890,6 @@ namespace DOL.GS
         public static bool IsSwitchBonus(EStandingBonus bonus)
         {
             return bonus is EStandingBonus.GlowExtraction
-                or EStandingBonus.TargetDropIncrease
                 or EStandingBonus.Title
                 or EStandingBonus.SkinExtraction
                 or EStandingBonus.RestedIncrease
@@ -888,7 +898,6 @@ namespace DOL.GS
                 or EStandingBonus.StandingChannel
                 or EStandingBonus.KeepPorting
                 or EStandingBonus.SummonNpc
-                or EStandingBonus.OtherDropChance
                 or EStandingBonus.TomeMerchant
                 or EStandingBonus.AutoTrinket
                 or EStandingBonus.UnlockSpecSwap

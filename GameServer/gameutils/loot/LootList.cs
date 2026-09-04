@@ -67,6 +67,14 @@ namespace DOL.GS
 
 		public readonly List<DbItemTemplate> m_setItems;
 
+		/// <summary>
+		/// Items that have already won a roll of their own and drop in addition to the normal
+		/// result, rather than competing for one of its slots.
+		/// </summary>
+		private readonly List<DbItemTemplate> m_bonusItemDrops;
+
+		public IReadOnlyList<DbItemTemplate> BonusItems => m_bonusItemDrops;
+
 
         public LootList() : this(1) { }
 
@@ -82,6 +90,7 @@ namespace DOL.GS
 			m_fixedItemDrops = new List<DbItemTemplate>(2);
 			m_randomItemDrops = new List<LootEntry>(15);
 			m_setItems = new List<DbItemTemplate>();
+			m_bonusItemDrops = new List<DbItemTemplate>(1);
 		}
 
 		/// <summary>
@@ -94,11 +103,23 @@ namespace DOL.GS
 				m_fixedItemDrops.Add(loot);
 		}
 
-		public void AddRandom(int chance, DbItemTemplate loot, int count = 1)
+		public void AddRandom(double chance, DbItemTemplate loot, int count = 1)
 		{
 			LootEntry entry = new LootEntry(chance, loot, count);
 			m_randomItemDrops.Add(entry);
         }
+
+		/// <summary>
+		/// Adds an item that has already won its own roll and drops on top of whatever the normal
+		/// pass produces. Used by the set generator, which has no per item chance for a bonus to
+		/// scale and so rolls separately, and which builds its own result rather than going through
+		/// <see cref="GetLoot"/>.
+		/// </summary>
+		public void AddBonus(DbItemTemplate loot)
+		{
+			if (loot != null)
+				m_bonusItemDrops.Add(loot);
+		}
 
         public void AddToSet(DbItemTemplate loot, int dropCount)
         {
@@ -125,6 +146,11 @@ namespace DOL.GS
 				m_fixedItemDrops.AddRange(list.m_fixedItemDrops);
 			}
 
+			if (list.m_bonusItemDrops != null)
+			{
+				m_bonusItemDrops.AddRange(list.m_bonusItemDrops);
+			}
+
 			if (list.DropCount > DropCount)
 				DropCount = list.DropCount;
 		}
@@ -135,8 +161,9 @@ namespace DOL.GS
         /// <returns></returns>
         public List<DbItemTemplate> GetLoot()
 		{
-			List<DbItemTemplate> loot = new List<DbItemTemplate>(m_fixedItemDrops.Count + DropCount);
+			List<DbItemTemplate> loot = new List<DbItemTemplate>(m_fixedItemDrops.Count + m_bonusItemDrops.Count + DropCount);
 			loot.AddRange(m_fixedItemDrops);
+			loot.AddRange(m_bonusItemDrops);
 
             if (DropCount > 0)
             {
@@ -169,7 +196,10 @@ namespace DOL.GS
                 var lootCandidates = new List<LootEntry>();
                 foreach (LootEntry lootEntry in m_randomItemDrops)
                 {
-                    if (lootEntry.Chance >= Util.Random(1, 100))
+                    // Rolled against a continuous draw rather than Util.Random(1, 100) so a
+                    // fractional chance is not silently rounded away. A whole numbered chance keeps
+                    // exactly the probability it had before.
+                    if (Util.RandomDouble() * 100.0 < lootEntry.Chance)
                         lootCandidates.Add(lootEntry);
                 }
                 // At this point, the candidate list is filled with items that passed
@@ -318,11 +348,17 @@ namespace DOL.GS
 	/// </summary>
 	internal class LootEntry
 	{
-		public readonly int Chance;
+		/// <summary>
+		/// Percent chance this entry drops. Fractional because a bonus that scales an existing
+		/// chance rather than adding to it lands between whole points: a realm standing holder
+		/// taking 5% more of a chance of 5 is on 5.25, which an integer would round straight back
+		/// to the unmodified value. Whole numbers roll exactly as they always did.
+		/// </summary>
+		public readonly double Chance;
 		public readonly DbItemTemplate ItemTemplate;
 		public int Count;
 
-		public LootEntry(int chance, DbItemTemplate item, int count)
+		public LootEntry(double chance, DbItemTemplate item, int count)
 		{
 			Chance = chance;
 			ItemTemplate = item;

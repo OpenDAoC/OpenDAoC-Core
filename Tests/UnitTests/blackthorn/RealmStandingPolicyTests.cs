@@ -1060,4 +1060,105 @@ public sealed class RealmStandingPolicyTests
     }
 
     #endregion Sources
+
+    #region Other drop chance
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Taken at rank 5 at 5%, growing 5% a rank, reaching its 20% cap exactly at the top rank.
+    [InlineData(5, 1.05)]
+    [InlineData(6, 1.10)]
+    [InlineData(7, 1.15)]
+    [InlineData(8, 1.20)]
+    public void OtherDropChance_GrowsFivePercentARankToTwentyAtTheTop(int currentRank, double expected)
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            rank: currentRank,
+            choiceByRank: ChoiceAt(5, EStandingBonus.OtherDropChance));
+
+        Assert.Equal(expected, table.Values[(int)EStandingBonus.OtherDropChance], 6);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // A share of the chance the drop already had, so a rare and a common drop gain alike.
+    [InlineData(5.0, 1.05, 5.25)]
+    [InlineData(5.0, 1.20, 6.0)]
+    [InlineData(15.0, 1.20, 18.0)]
+    // The cap is absolute: a chance below it may be carried up to 40 but no further.
+    [InlineData(35.0, 1.20, 40.0)]
+    [InlineData(39.0, 1.05, 40.0)]
+    // A drop already at or above the cap is left exactly as it was, never pulled down to it.
+    [InlineData(40.0, 1.20, 40.0)]
+    [InlineData(80.0, 1.20, 80.0)]
+    [InlineData(100.0, 1.20, 100.0)]
+    // Nothing to scale, or nobody holding the bonus.
+    [InlineData(0.0, 1.20, 0.0)]
+    [InlineData(5.0, 1.0, 5.0)]
+    public void OtherDropChance_ScalesTheChanceAndStopsAtTheCap(double baseChance, double multiplier, double expected)
+    {
+        Assert.Equal(expected, OtherDropChancePolicy.ApplyToChance(baseChance, multiplier), 6);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // The set generator has no per item chance, so a trophy's real chance is the set gate times its
+    // share of the drop slots, and the bonus roll is worth the share of that the multiplier adds.
+    // A sixty item set at a 20% gate taking two items: 0.2 * 2/60 * 0.20.
+    [InlineData(20.0, 2, 60, 1.20, 0.0013333333)]
+    // The same bonus on a small set is worth proportionally more, because the trophy was likelier.
+    [InlineData(30.0, 1, 5, 1.20, 0.012)]
+    // Half the multiplier is half the roll.
+    [InlineData(30.0, 1, 5, 1.10, 0.006)]
+    // More slots than items means the trophy was certain once the gate passed.
+    [InlineData(50.0, 4, 3, 1.20, 0.1)]
+    public void OtherDropChance_SetBonusRollIsTheShareTheMultiplierAdds(
+        double gateChance, int dropCount, int eligibleItems, double multiplier, double expected)
+    {
+        Assert.Equal(expected, OtherDropChancePolicy.GetSetBonusRollChance(gateChance, dropCount, eligibleItems, multiplier), 6);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(0.0, 2, 60, 1.20)]
+    [InlineData(20.0, 0, 60, 1.20)]
+    [InlineData(20.0, 2, 0, 1.20)]
+    [InlineData(20.0, 2, 60, 1.0)]
+    public void OtherDropChance_SetBonusRollIsNothingWithoutABonusOrASet(
+        double gateChance, int dropCount, int eligibleItems, double multiplier)
+    {
+        Assert.Equal(0.0, OtherDropChancePolicy.GetSetBonusRollChance(gateChance, dropCount, eligibleItems, multiplier), 6);
+    }
+
+    #endregion Other drop chance
+
+    #region Gear drop increase
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Granted at the top rank, so it has no ranks above it to grow into and stays flat.
+    public void GearDropIncrease_IsAFlatFifthMoreAtTheTopRank()
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            rank: RealmStandingCatalog.MaxRank,
+            choiceByRank: ChoiceAt(8, EStandingBonus.GearDropIncrease));
+
+        Assert.Equal(1.20, table.Values[(int)EStandingBonus.GearDropIncrease], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // It is a magnitude, not a switch, so the catalog must describe it as one.
+    public void GearDropIncrease_IsAMagnitudeRatherThanASwitch()
+    {
+        Assert.False(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.GearDropIncrease));
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.GearDropIncrease));
+
+        Assert.True(RealmStandingCatalog.TryGetChoice(8, EStandingBonus.GearDropIncrease, out StandingBonusGrant grant));
+        Assert.False(grant.IsAmount);
+        Assert.False(grant.IsTiered);
+        Assert.Equal("+20%", RealmStandingCatalog.FormatValue(grant, grant.BaseValue));
+    }
+
+    #endregion Gear drop increase
 }

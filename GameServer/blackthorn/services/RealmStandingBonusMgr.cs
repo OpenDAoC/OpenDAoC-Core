@@ -125,6 +125,52 @@ namespace DOL.GS
             return false;
         }
 
+        /// <summary>
+        /// The strongest value of a bonus held by anyone a kill rewards, or <see cref="NoBonus"/>
+        /// when nobody holds it. Reward participants are the damage contributors still active and
+        /// in experience range, which is the set the kill pays experience and loot rights to, so a
+        /// group or battlegroup member who was absent or idle cannot lend their bonus to it.
+        ///
+        /// This is how a kill reward bonus answers "only the strongest applies": several holders in
+        /// one group never compound.
+        /// </summary>
+        public static double GetHighestForKill(GameNPC mob, EStandingBonus bonus)
+        {
+            if (mob == null || !IsResolvable(bonus))
+                return NoBonus;
+
+            double highest = NoBonus;
+
+            lock (mob.XpGainersLock)
+            {
+                foreach (GameObject gainer in mob.XPGainers.Keys)
+                {
+                    GamePlayer player = ResolveRewardedPlayer(gainer);
+
+                    if (player == null
+                        || player.ObjectState is not GameObject.eObjectState.Active
+                        || !player.IsWithinRadius(mob, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                    {
+                        continue;
+                    }
+
+                    if (IsEligibleFor(player: player, bonus: bonus, value: out double held) && held > highest)
+                        highest = held;
+                }
+            }
+
+            return highest;
+        }
+
+        /// <summary>A pet earns for its owner, so the owner's bonus is the one the kill sees.</summary>
+        private static GamePlayer ResolveRewardedPlayer(GameObject gainer)
+        {
+            if (gainer is GamePlayer player)
+                return player;
+
+            return gainer is GameNPC npc && npc.Brain is AI.Brain.IControlledBrain controlled ? controlled.GetPlayerOwner() : null;
+        }
+
         private static bool IsResolvable(EStandingBonus bonus)
         {
             return bonus != EStandingBonus.None
