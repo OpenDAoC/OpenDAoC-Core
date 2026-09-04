@@ -1,4 +1,13 @@
-﻿[*.cs]
+root = true
+
+[*]
+end_of_line = crlf
+charset = utf-8
+
+[*.sh]
+end_of_line = lf
+
+[*.cs]
 
 # IDE0011: Add braces
 dotnet_diagnostic.IDE0011.severity = none
