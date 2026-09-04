@@ -1,19 +1,15 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using Blackthorn.GS;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
-using DOL.Logging;
 
 namespace DOL.GS
 {
 	public class GameScoutingPost : GameStaticItem
 	{
-		private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 		private DbScoutingPost m_dbPost;
 
 		private const int REFRESH_RADIUS = 1000;
@@ -121,6 +117,7 @@ namespace DOL.GS
 
 		public override bool RemoveFromWorld()
 		{
+			CancelCapture("Capture target became unavailable");
 			StopDecayTimer();
 			DespawnBanner();
 			return base.RemoveFromWorld();
@@ -309,6 +306,19 @@ namespace DOL.GS
 			return Properties.SCOUTING_POST_CAPTURE_TIME * 1000;
 		}
 
+		private void OpenCaptureTimer(GamePlayer player)
+		{
+			if (player?.Out == null)
+				return;
+
+			player.Out.SendTimerWindow($"Capturing {PostName}", GetCaptureTime() / 1000);
+		}
+
+		private static void CloseCaptureTimer(GamePlayer player)
+		{
+			player?.Out?.SendCloseTimerWindow();
+		}
+
 		public bool CanCapture(GamePlayer player, out string reason)
 		{
 			reason = string.Empty;
@@ -350,7 +360,7 @@ namespace DOL.GS
 		{
 			IsCaptureInProgress = true;
 			CapturingPlayer = player;
-
+			OpenCaptureTimer(player);
 			player.Out.SendMessage($"You begin capturing {PostName}...", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
 			var captureTimer = new CaptureTimer(this, player);
@@ -359,6 +369,8 @@ namespace DOL.GS
 
 		public void OnCaptured(GamePlayer capturer)
 		{
+			CloseCaptureTimer(capturer);
+
 			eRealm oldRealm = Realm;
 			Realm = capturer.Realm;
 
@@ -381,11 +393,12 @@ namespace DOL.GS
 
 			ScoutingPostService.Instance.OnPostCaptured(this, oldRealm, Realm, capturer);
 
-			NotifyCaptureQuestGoals(capturer, oldRealm);
+			List<GamePlayer> captureParticipants = GetCaptureParticipants(capturer);
+			NotifyCaptureQuestGoals(captureParticipants, oldRealm);
 
-			ApplyCaptureBuffs(capturer);
+			ApplyCaptureBuffs(captureParticipants);
 
-			KeepSiegeService.OnLinkedCampCaptured(LinkedKeepID, capturer, GetCaptureParticipants(capturer));
+			KeepSiegeService.OnLinkedCampCaptured(LinkedKeepID, capturer, captureParticipants);
 
 			ScoutingPostService.Instance.DisplayScoutReport(capturer);
 			capturer.TempProperties.SetProperty(SCOUT_REPORT_COOLDOWN, DateTime.Now);
@@ -400,20 +413,20 @@ namespace DOL.GS
 		/// Credits the capture to every player of the capturing realm holding the post, regardless of
 		/// which group they are in, so a camp taken by several groups advances all of their quests.
 		/// </summary>
-		private void NotifyCaptureQuestGoals(GamePlayer capturer, eRealm previousRealm)
+		private void NotifyCaptureQuestGoals(List<GamePlayer> participants, eRealm previousRealm)
 		{
 			ScoutCampCapturedEventArgs captureArgs = new(this, previousRealm, Realm);
 
-			foreach (GamePlayer player in GetCaptureParticipants(capturer))
+			foreach (GamePlayer player in participants)
 			{
 				if (player is BTPlayer participant)
 					participant.OnDoAction(EPlayerAction.CaptureScoutCamp, captureArgs);
 			}
 		}
 
-		private void ApplyCaptureBuffs(GamePlayer capturer)
+		private void ApplyCaptureBuffs(List<GamePlayer> participants)
 		{
-			foreach (GamePlayer player in GetCaptureParticipants(capturer))
+			foreach (GamePlayer player in participants)
 			{
 				ApplyCaptureSpeed(player);
 			}
@@ -425,7 +438,8 @@ namespace DOL.GS
 		/// </summary>
 		private List<GamePlayer> GetCaptureParticipants(GamePlayer capturer)
 		{
-			List<GamePlayer> participants = new();
+			List<GamePlayer> participants = GameLoop.GetListForTick<GamePlayer>();
+			bool capturerIncluded = false;
 
 			foreach (GamePlayer player in GetPlayersInRadius((ushort)Properties.CAMP_SIEGE_RADIUS))
 			{
@@ -433,9 +447,10 @@ namespace DOL.GS
 					continue;
 
 				participants.Add(player);
+				capturerIncluded |= player == capturer;
 			}
 
-			if (!participants.Contains(capturer))
+			if (!capturerIncluded)
 				participants.Add(capturer);
 
 			return participants;
@@ -446,9 +461,13 @@ namespace DOL.GS
 			if (!IsCaptureInProgress)
 				return;
 
-			if (CapturingPlayer != null)
+			GamePlayer capturingPlayer = CapturingPlayer;
+			if (capturingPlayer != null)
 			{
-				CapturingPlayer.Out.SendMessage($"Capture interrupted: {reason}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				if (capturingPlayer.Out != null)
+					capturingPlayer.Out.SendMessage($"Capture interrupted: {reason}", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+				CloseCaptureTimer(capturingPlayer);
 			}
 
 			IsCaptureInProgress = false;
@@ -553,6 +572,12 @@ namespace DOL.GS
 
 			protected override int OnTick(ECSGameTimer timer)
 			{
+				if (_post == null || _post.ObjectState != GameObject.eObjectState.Active || !_post.IsCaptureInProgress)
+				{
+					_post?.CancelCapture("Capture target became unavailable");
+					return 0;
+				}
+
 				if (_player == null || !_player.IsAlive || _player.ObjectState != GameObject.eObjectState.Active)
 				{
 					_post.CancelCapture("Player disconnected");
@@ -571,19 +596,13 @@ namespace DOL.GS
 					return 0;
 				}
 
-                if (_player.IsStealthed)
-                {
-                    _post.CancelCapture("Entered stealth");
-                    return 0;
-                }
+				if (_player.IsStealthed)
+				{
+					_post.CancelCapture("Entered stealth");
+					return 0;
+				}
 
 				_elapsed += 1000;
-
-				if (_elapsed % 5000 == 0)
-				{
-					int remaining = (_captureTime - _elapsed) / 1000;
-					_player.Out.SendMessage($"Capturing {_post.PostName}... {remaining} seconds remaining", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				}
 
 				if (_elapsed >= _captureTime)
 				{
