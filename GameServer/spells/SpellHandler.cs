@@ -382,36 +382,35 @@ namespace DOL.GS.Spells
 			return true;
 		}
 
+		private bool IsInterruptImmune(GameLiving attacker)
+		{
+			if (Caster is NecromancerPet necromancerPet)
+			{
+				// MoC isn't given to the Necromancer pet.
+				if (necromancerPet.Owner?.effectListComponent.ContainsEffectForEffectType(eEffect.MasteryOfConcentration) == true)
+					return !CanPenetrateMasteryOfConcentration(attacker, necromancerPet.Owner as GamePlayer); // [BT]
+
+				if (necromancerPet.effectListComponent.ContainsEffectForEffectType(eEffect.FacilitatePainworking))
+					return true;
+
+				return false;
+			}
+
+			if (Caster.effectListComponent.ContainsEffectForEffectType(eEffect.MasteryOfConcentration))
+				return !CanPenetrateMasteryOfConcentration(attacker, Caster as GamePlayer); // [BT]
+			else if (IsQuickCasting)
+				return true;
+
+			return false;
+		}
+
 		protected virtual bool TryInterruptCaster(GameLiving attacker)
 		{
 			if (Spell.Uninterruptible)
 				return false;
 
-			NecromancerPet necromancerPet = Caster as NecromancerPet;
-
-			// MoC isn't given to the Necromancer pet.
-			if (necromancerPet != null)
-			{
-				if (necromancerPet.Owner?.effectListComponent.ContainsEffectForEffectType(eEffect.MasteryOfConcentration) == true)
-				{
-					if (!CanPenetrateMasteryOfConcentration(attacker, necromancerPet.Owner as GamePlayer))
-						return false;
-				}
-			}
-			if (Caster is BTPlayer btp && btp.BTPlayerType == BTPlayerType.LoadTestWizard) return false;
-
-			// Check for Mastery of Concentration
-			if (Caster.effectListComponent.ContainsEffectForEffectType(eEffect.MasteryOfConcentration))
-			{
-				// [BT]
-				if (!CanPenetrateMasteryOfConcentration(attacker, Caster as GamePlayer))
-					return false;
-			}
-			else if (Caster.effectListComponent.ContainsEffectForEffectType(eEffect.FacilitatePainworking)
-				|| IsQuickCasting)
-			{
+			if (IsInterruptImmune(attacker))
 				return false;
-			}
 
 			if (Caster is GameSummonedPet petCaster && petCaster.Owner is GamePlayer casterOwner)
 			{
@@ -427,8 +426,8 @@ namespace DOL.GS.Spells
 			InterruptCasting(false);
 
 			// In case the Necromancer pet is in passive mode, check the queue here.
-			if (necromancerPet != null)
-				(necromancerPet.Brain as NecromancerPetBrain).CheckAttackSpellQueue();
+			if (Caster is NecromancerPet necromancerPet)
+				(necromancerPet.Brain as NecromancerPetBrain)?.CheckAttackSpellQueue();
 
 			return true;
 		}
@@ -452,7 +451,7 @@ namespace DOL.GS.Spells
 		private bool CanPenetrateMasteryOfConcentration(GameLiving attacker, GamePlayer caster)
 		{
 			if (caster == null)
-				return true;
+				return false;
 
 			// Get con level from the caster's perspective using effective levels
 			int conLevel = GameObject.GetConLevel(caster.LevelToUse, attacker.LevelToUse);
@@ -680,39 +679,28 @@ namespace DOL.GS.Spells
 			if (!Spell.IsInstantCast && m_caster.attackComponent.AttackState && !m_caster.CanCastWhileAttacking() && this is not HybridRangedShotSpellHandler)
 				m_caster.attackComponent.StopAttack();
 
+			NecromancerPet necromancerPet = Caster as NecromancerPet;
+
 			// Check interrupt timer.
 			if (!m_spell.Uninterruptible && !m_spell.IsInstantCast)
 			{
 				long interruptRemainingDuration = Caster.GetInterruptRemainingDuration();
 
-				if (interruptRemainingDuration > 0)
+				if (interruptRemainingDuration > 0 && !IsInterruptImmune(null))
 				{
+					// Convert to seconds.
 					interruptRemainingDuration /= 1000;
 					interruptRemainingDuration++;
 
-					if (playerCaster != null)
+					if (!quiet)
 					{
-						if (!IsQuickCasting &&
-							!m_caster.effectListComponent.ContainsEffectForEffectType(eEffect.MasteryOfConcentration) && playerCaster.BTPlayerType != BTPlayerType.LoadTestWizard)
-						{
-							if (!quiet)
-								MessageToCaster($"You must wait {interruptRemainingDuration} seconds to cast a spell!", eChatType.CT_SpellResisted);
-
-							return false;
-						}
+						if (necromancerPet != null)
+							MessageToCaster($"Your {necromancerPet.Name} must wait {interruptRemainingDuration} seconds to cast a spell!", eChatType.CT_SpellResisted);
+						else
+							MessageToCaster($"You must wait {interruptRemainingDuration} seconds to cast a spell!", eChatType.CT_SpellResisted);
 					}
-					else if (m_caster is NecromancerPet necroPet && necroPet.Brain is NecromancerPetBrain)
-					{
-						if (!necroPet.effectListComponent.ContainsEffectForEffectType(eEffect.FacilitatePainworking))
-						{
-							if (!quiet)
-								MessageToCaster($"Your {necroPet.Name} must wait {interruptRemainingDuration} seconds to cast a spell!", eChatType.CT_SpellResisted);
 
-							return false;
-						}
-					}
-					else
-						return false;
+					return false;
 				}
 			}
 
@@ -911,9 +899,7 @@ namespace DOL.GS.Spells
 			if (UnstealthCasterOnStart)
 				Caster.Stealth(false);
 
-			if (Caster is NecromancerPet necromancerPet && necromancerPet.Brain is NecromancerPetBrain necromancerPetBrain)
-				necromancerPetBrain.OnPetBeginCast(Spell, SpellLine);
-
+			(necromancerPet?.Brain as NecromancerPetBrain)?.OnPetBeginCast(Spell, SpellLine);
 			return true;
 		}
 
@@ -1545,10 +1531,8 @@ namespace DOL.GS.Spells
 					Caster.effectListComponent.CancelIncompatiblePulseEffects(this);
 			}
 
-			if (playerWeapon != null)
-				StartSpell(target, playerWeapon);
-			else
-				StartSpell(target);
+			if (!StartSpell(target, playerWeapon))
+				return;
 
 			/*
 			//Dinberg: This is where I moved the warlock part (previously found in gameplayer) to prevent
@@ -2105,15 +2089,17 @@ namespace DOL.GS.Spells
 		private bool IsTargetAffectedBySpellType(GameLiving target)
 		{
 			// [BT] More allowed spell types.
-			if ((target is GameKeepDoor or GameKeepComponent)
-				&& (Spell.SpellType is not eSpellType.SiegeDirectDamage
-					&& Spell.SpellType is not eSpellType.SiegeArrow
-					&& Spell.SpellType is not eSpellType.DirectDamage
-					&& Spell.SpellType is not eSpellType.DirectDamageWithDebuff
-					&& Spell.SpellType is not eSpellType.DamageSpeedDecrease
-					&& Spell.SpellType is not eSpellType.Bolt
-					&& Spell.SpellType is not eSpellType.Lifedrain)
-				&& !IsSummoningSpell)
+			if ((target is GameKeepDoor or GameKeepComponent &&
+				Spell.SpellType
+				is not eSpellType.SiegeDirectDamage
+				and not eSpellType.SiegeArrow
+				and not eSpellType.DirectDamage
+				and not eSpellType.DirectDamageWithDebuff
+				and not eSpellType.DamageSpeedDecrease
+				and not eSpellType.Bolt
+				and not eSpellType.Lifedrain &&
+				!IsSummoningSpell) ||
+				(target is GameSiegeWeapon && !Spell.IsHarmful))
 			{
 				MessageToCaster($"Your spell has no effect on the {target.Name}.", eChatType.CT_SpellResisted);
 				return false;
@@ -2232,29 +2218,6 @@ namespace DOL.GS.Spells
 
 			CasterEffectiveness = Caster.Effectiveness;
 
-			/// [Atlas - Takii] No effectiveness drop in OF MOC.
-// 			if (Caster.EffectList.GetOfType<MasteryofConcentrationEffect>() != null)
-// 			{
-// 				AtlasOF_MasteryofConcentration ra = Caster.GetAbility<AtlasOF_MasteryofConcentration>();
-// 				if (ra != null && ra.Level > 0)
-// 				{
-// 					_casterEffectiveness *= System.Math.Round((double)ra.GetAmountForLevel(ra.Level) / 100, 2);
-// 				}
-// 			}
-
-			//[StephenxPimentel] Reduce Damage if necro is using MoC
-// 			if (Caster is NecromancerPet)
-// 			{
-// 				if ((Caster as NecromancerPet).Owner.EffectList.GetOfType<MasteryofConcentrationEffect>() != null)
-// 				{
-// 					AtlasOF_MasteryofConcentration necroRA = (Caster as NecromancerPet).Owner.GetAbility<AtlasOF_MasteryofConcentration>();
-// 					if (necroRA != null && necroRA.Level > 0)
-// 					{
-// 						_casterEffectiveness *= System.Math.Round((double)necroRA.GetAmountForLevel(necroRA.Level) / 100, 2);
-// 					}
-// 				}
-// 			}
-
 			if (Caster is GamePlayer && (Caster as GamePlayer).CharacterClass.ID == (int)eCharacterClass.Warlock && m_spell.IsSecondary)
 			{
 				Spell uninterruptibleSpell = Caster.TempProperties.GetProperty<Spell>(UninterruptableSpellHandler.WARLOCK_UNINTERRUPTABLE_SPELL);
@@ -2266,7 +2229,12 @@ namespace DOL.GS.Spells
 				}
 			}
 
-			for (int i = 0; i < targets.Count; i++)
+			int targetCount = targets.Count;
+
+			if (targetCount == 0)
+				return false;
+
+			for (int i = 0; i < targetCount; i++)
 			{
 				GameLiving targetInList = targets[i];
 
