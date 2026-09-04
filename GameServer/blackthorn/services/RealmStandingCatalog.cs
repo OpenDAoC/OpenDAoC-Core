@@ -55,7 +55,8 @@ namespace DOL.GS
         // Rank 4
         /// <summary>Multiplier on realm points earned from player kills only.</summary>
         PlayerKillRealmPoints = 17,
-        AutoTrinket = 18,           // not implemented
+        /// <summary>Unlocks /autotrinket, which turns salvaged materials into trinkets automatically.</summary>
+        AutoTrinket = 18,
         /// <summary>Step unlock: each step opens another set of world bosses to /bosscheck.</summary>
         BossCheck = 19,
         /// <summary>Step unlock: each step raises the largest house the player may place by one size.</summary>
@@ -649,7 +650,8 @@ namespace DOL.GS
                 or EStandingBonus.CraftingSpeed
                 or EStandingBonus.GroupExperienceGain
                 or EStandingBonus.OtherDropChance
-                or EStandingBonus.GearDropIncrease;
+                or EStandingBonus.GearDropIncrease
+                or EStandingBonus.AutoTrinket;
         }
 
         /// <summary>
@@ -827,6 +829,7 @@ namespace DOL.GS
                 EStandingBonus.AccountVault => "Opens the second page of your account vault, doubling what it holds. Should you ever give this bonus up, the second page keeps everything in it and hands it back, but takes nothing new until you hold the bonus again.",
                 EStandingBonus.Title => "Opens a set of titles only holders of this bonus may wear, worded for your realm. Should you ever give this bonus up, a title of it you are wearing is taken off.",
                 EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
+                EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach. Should you ever give this bonus up, your settings are kept but nothing is made until you hold it again.",
                 _ => $"Unlocks {GetBonusName(bonus)}."
             };
         }

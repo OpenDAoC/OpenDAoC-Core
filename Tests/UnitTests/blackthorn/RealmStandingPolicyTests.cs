@@ -203,9 +203,9 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AStubIsNotGivenAnInventedEffect()
     {
-        StandingBonusGrant grant = Choice(4, EStandingBonus.AutoTrinket);
+        StandingBonusGrant grant = Choice(8, EStandingBonus.GlowExtraction);
 
-        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.AutoTrinket));
+        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.GlowExtraction));
         Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
     }
 
@@ -1161,4 +1161,50 @@ public sealed class RealmStandingPolicyTests
     }
 
     #endregion Gear drop increase
+
+    #region Auto trinket
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // /autotrinket is gated on it, so it has to be a held-or-not switch the rank 4 choice can grant.
+    public void AutoTrinket_IsAnImplementedSwitchOfferedAtRankFour()
+    {
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.AutoTrinket));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.AutoTrinket));
+
+        Assert.True(RealmStandingCatalog.TryGetChoice(4, EStandingBonus.AutoTrinket, out StandingBonusGrant grant));
+        Assert.False(grant.IsAmount);
+        Assert.False(grant.IsTiered);
+        Assert.False(grant.IsScaling);
+        Assert.Equal(1.0, grant.BaseValue);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AutoTrinket_SaysWhatItUnlocksAndWhatGivingItUpCosts()
+    {
+        string text = RealmStandingCatalog.DescribeGrant(Choice(4, EStandingBonus.AutoTrinket));
+
+        Assert.Contains("/autotrinket", text);
+        Assert.DoesNotContain("not active yet", text);
+        Assert.Contains("give this bonus up", text);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // /autotrinket reads the table on every salvage, so taking the choice has to light it up and
+    // leaving it untaken has to leave it dark.
+    public void AutoTrinket_IsHeldOnlyWhenTheRankFourChoiceWasTaken()
+    {
+        StandingBonusTable taken = RealmStandingBonusMgr.BuildBonusTable(
+            rank: 4, choiceByRank: ChoiceAt(4, EStandingBonus.AutoTrinket));
+
+        StandingBonusTable notTaken = RealmStandingBonusMgr.BuildBonusTable(
+            rank: 8, choiceByRank: ChoiceAt(4, EStandingBonus.BossCheck));
+
+        Assert.Equal(1.0, taken.Values[(int)EStandingBonus.AutoTrinket]);
+        Assert.Equal(0.0, notTaken.Values[(int)EStandingBonus.AutoTrinket]);
+    }
+
+    #endregion Auto trinket
 }

@@ -15238,7 +15238,8 @@ namespace DOL.GS
         {
             if (Salvage.IsSalvaging(this))
             {
-                Salvage.StopWork(this);
+                // Restarting rather than finishing, so leave auto-trinket for when this new salvage ends.
+                Salvage.StopWork(this, runAutoTrinket: false);
             }
 
             Salvage.BeginWork(this, item);

@@ -206,6 +206,9 @@ namespace DOL.Database
         public bool OFBolsterEnabled { get; set; }
 
         [DataElement(AllowDbNull = false)]
+        public int AutoTrinketFlags { get; set; }
+
+        [DataElement(AllowDbNull = false)]
         public DateTime LastFSMReset
         {
             get;
