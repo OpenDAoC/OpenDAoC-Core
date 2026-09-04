@@ -2952,6 +2952,7 @@ namespace DOL.GS
         public List<DBMacro> Macros = new List<DBMacro>();
         public List<Spell> SpellMacros = new List<Spell>();
         public MacroSpecialization MacroSpecialization = new("Sequence", "Sequence", 1);
+        public StandingSummonSpecialization StandingSummonSpecialization = new();
         public List<DBCharacterXRealmHonorSkill> RealmHonorSkills = new List<DBCharacterXRealmHonorSkill>();
 
         public bool IsRecording { get; private set; }
@@ -3328,6 +3329,8 @@ namespace DOL.GS
             var basebase = base.GetSpecList();
             if (MacroSpecialization != null)
                 basebase.Add(MacroSpecialization);
+            if (StandingSummonSpecialization != null)
+                basebase.Add(StandingSummonSpecialization);
             return basebase;
         }
         public virtual void OnChangeRegion(ushort newRegionId)

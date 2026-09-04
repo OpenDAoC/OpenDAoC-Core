@@ -42,7 +42,8 @@ namespace DOL.GS
 
         // Rank 5
         KeepPorting = 13,           // not implemented
-        SummonNpc = 14,             // not implemented
+        /// <summary>Unlocks the summon spells for a merchant, a vault keeper and an account vault keeper.</summary>
+        SummonNpc = 14,
         OtherDropChance = 15,       // not implemented
         TomeMerchant = 16,          // not implemented
 

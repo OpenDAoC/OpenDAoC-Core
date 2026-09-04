@@ -461,5 +461,10 @@ namespace DOL.GS
 
         // Cure nearsight with a cast time that is not modified by Dexterity or casting speed.
         CureNearsightFixed,
+
+        // [BT] Realm standing "Summon NPC" bonus: temporary services called into the field.
+        SummonStandingMerchant,
+        SummonStandingVaultKeeper,
+        SummonStandingAccountVaultKeeper,
     }
 }

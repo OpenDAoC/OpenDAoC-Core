@@ -858,6 +858,10 @@ namespace DOL.GS
                     continue;
 
                 SpecSwapService.EnsureUnlockedSpecRows(player);
+
+                // The realm standing summon line is held by a specialization that reads the
+                // bonus table, so the spells appear or vanish as soon as the list is rebuilt.
+                player.Out.SendUpdatePlayerSkills(true);
             }
         }
         #endregion Decisions
