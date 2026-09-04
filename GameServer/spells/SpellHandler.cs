@@ -450,7 +450,7 @@ namespace DOL.GS.Spells
 		/// <returns>True if interrupt should proceed (MoC penetrated or doesn't apply), false if MoC blocks</returns>
 		private bool CanPenetrateMasteryOfConcentration(GameLiving attacker, GamePlayer caster)
 		{
-			if (caster == null)
+			if (attacker == null || caster == null)
 				return false;
 
 			// Get con level from the caster's perspective using effective levels
