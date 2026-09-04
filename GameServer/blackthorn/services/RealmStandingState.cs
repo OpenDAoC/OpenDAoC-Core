@@ -33,6 +33,12 @@ namespace DOL.GS
         /// <summary>Guards every mutation. Hot path readers take the published array reference instead.</summary>
         internal object SyncRoot { get; }
 
+        /// <summary>
+        /// When this account was last handed out by the cache. The idle sweep reads it under the
+        /// state lock so a state a caller is about to mutate is never dropped out from under it.
+        /// </summary>
+        internal DateTime LastTouchedUtc { get; set; }
+
         public string AccountName { get; }
 
         internal DBRealmStandingAccount Account { get; set; }

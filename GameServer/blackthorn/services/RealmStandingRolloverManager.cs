@@ -65,10 +65,25 @@ namespace DOL.GS
             if (rows == null || rows.Count == 0)
                 return 0;
 
-            foreach (KeyValuePair<string, List<DBRealmStandingDaily>> account in GroupByAccount(rows))
-                ApplyAccountDays(account.Key, account.Value, forced: false);
+            int applied = 0;
+            int deferred = 0;
 
-            return rows.Count;
+            foreach (KeyValuePair<string, List<DBRealmStandingDaily>> account in GroupByAccount(rows))
+            {
+                int processed = ApplyAccountDays(account.Key, account.Value, forced: false);
+                applied += processed;
+
+                if (processed == 0)
+                    deferred += account.Value.Count;
+            }
+
+            // Rows whose account would not load stay unprocessed on purpose, so their points are not
+            // silently thrown away. Counting them apart keeps the tick from reporting work it never
+            // did and re-running the prune every minute on the strength of it.
+            if (deferred > 0)
+                log.Warn($"[REALM_STANDING] Left {deferred} earning day row(s) unapplied because their account could not be loaded. They stay queued and will be retried.");
+
+            return applied;
         }
 
         /// <summary>
@@ -141,12 +156,12 @@ namespace DOL.GS
         /// the same day twice. The staff command deletes what it applies and records nothing, so the
         /// day still in progress can be granted into and rolled again as often as testing needs.
         /// </summary>
-        private static void ApplyAccountDays(string accountName, List<DBRealmStandingDaily> days, bool forced)
+        private static int ApplyAccountDays(string accountName, List<DBRealmStandingDaily> days, bool forced)
         {
             RealmStandingState state = RealmStandingService.GetState(accountName);
 
             if (state == null || state.Account == null)
-                return;
+                return 0;
 
             days.Sort(static (left, right) => left.EarnDay.CompareTo(right.EarnDay));
             StandingRolloverSettings settings = RealmStandingService.Settings;
@@ -181,6 +196,8 @@ namespace DOL.GS
                 state.RebuildAllBonuses();
                 RealmStandingService.SaveState(state);
             }
+
+            return days.Count;
         }
 
         private static void ApplyDay(RealmStandingState state, DBRealmStandingDaily day, in StandingRolloverSettings settings, bool forced)

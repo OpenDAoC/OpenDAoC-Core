@@ -61,6 +61,76 @@ public sealed class RealmStandingPolicyTests
 
     #endregion Rollover replay guard
 
+    #region Earn streak guard
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TodaysEarningRealmWinsOverTheOverflowFallback()
+    {
+        // What a state with today's rows loaded reports. Before the daily rows were loaded on
+        // demand, a relog produced realmEarnedToday 0 and this fell through to the fallback below.
+        int active = RealmStandingPolicy.GetActiveEarnRealm(
+            realmEarnedToday: Albion,
+            overflowRealm: Hibernia,
+            earnDayStreak: 2,
+            pendingPoints: 5,
+            overflowPoints: 0);
+
+        Assert.Equal(Albion, active);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void OnTheFirstEarningDayLosingTodaysRowsSilencesTheGuard()
+    {
+        // The exact regression: an account with no streak, no bank and no overflow has nothing but
+        // today's rows to say which realm it is running. Reading them as empty makes the guard
+        // report that a foreign realm is safe to earn for, which is what breaks the run.
+        int withRows = RealmStandingPolicy.GetActiveEarnRealm(
+            realmEarnedToday: Albion,
+            overflowRealm: 0,
+            earnDayStreak: 0,
+            pendingPoints: 0,
+            overflowPoints: 0);
+
+        int withoutRows = RealmStandingPolicy.GetActiveEarnRealm(
+            realmEarnedToday: 0,
+            overflowRealm: 0,
+            earnDayStreak: 0,
+            pendingPoints: 0,
+            overflowPoints: 0);
+
+        Assert.True(RealmStandingPolicy.WouldBreakEarnStreak(earningRealm: Hibernia, activeEarnRealm: withRows));
+        Assert.False(RealmStandingPolicy.WouldBreakEarnStreak(earningRealm: Hibernia, activeEarnRealm: withoutRows));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void MidRunTheOverflowFallbackStillAnswersCorrectly()
+    {
+        // Why the regression was narrow: once a run is going, overflow carries the realm even with
+        // today's rows missing.
+        int active = RealmStandingPolicy.GetActiveEarnRealm(
+            realmEarnedToday: 0,
+            overflowRealm: Albion,
+            earnDayStreak: 2,
+            pendingPoints: 3,
+            overflowPoints: 0);
+
+        Assert.Equal(Albion, active);
+        Assert.True(RealmStandingPolicy.WouldBreakEarnStreak(earningRealm: Hibernia, activeEarnRealm: active));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AnAccountWithNothingRunningBreaksNothing()
+    {
+        Assert.False(RealmStandingPolicy.WouldBreakEarnStreak(earningRealm: Albion, activeEarnRealm: 0));
+        Assert.False(RealmStandingPolicy.WouldBreakEarnStreak(earningRealm: Albion, activeEarnRealm: Albion));
+    }
+
+    #endregion Earn streak guard
+
     #region Decision cost
 
     [Theory]

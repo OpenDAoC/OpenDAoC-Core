@@ -79,9 +79,22 @@ namespace DOL.GS
             if (normalized.Length == 0)
                 return null;
 
-            return States.GetOrAdd(
+            Lazy<RealmStandingState> lazyState = States.GetOrAdd(
                 normalized,
-                static key => new Lazy<RealmStandingState>(() => LoadState(key), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+                static key => new Lazy<RealmStandingState>(() => LoadState(key), LazyThreadSafetyMode.ExecutionAndPublication));
+
+            RealmStandingState state = lazyState.Value;
+
+            // A load that threw leaves no account row behind. Lazy would serve that broken state for
+            // the life of the process, so drop it and let the next caller try the database again.
+            if (state?.Account == null)
+            {
+                States.TryRemove(new KeyValuePair<string, Lazy<RealmStandingState>>(normalized, lazyState));
+                return null;
+            }
+
+            state.LastTouchedUtc = UtcNow();
+            return state;
         }
 
         public static RealmStandingState GetState(GameClient client)
@@ -112,6 +125,65 @@ namespace DOL.GS
             States.TryRemove(normalized, out _);
         }
 
+
+        /// <summary>
+        /// How long a cached account must go untouched before the sweep will drop it. Anything a
+        /// caller is still working with is touched by <see cref="GetState(string)"/>, so the window
+        /// only has to outlast a single request.
+        /// </summary>
+        private static readonly TimeSpan IdleEvictionAfter = TimeSpan.FromMinutes(10);
+
+        /// <summary>
+        /// Drops cached accounts nobody is playing. Quit is the only other eviction, and plenty of
+        /// paths load a state for an account that is offline and will therefore never quit: the
+        /// nightly rollover, the forum single sign on, house size and account vault lookups. Without
+        /// this sweep the cache grows to every account that has ever earned a point and stays there.
+        /// </summary>
+        public static void EvictIdle()
+        {
+            if (States.IsEmpty)
+                return;
+
+            HashSet<string> online = new(StringComparer.OrdinalIgnoreCase);
+
+            foreach (GameClient client in ClientService.Instance.GetClients())
+            {
+                string accountName = NormalizeAccountName(client?.Account?.Name);
+
+                if (accountName.Length > 0)
+                    online.Add(accountName);
+            }
+
+            DateTime cutoff = UtcNow() - IdleEvictionAfter;
+
+            foreach (KeyValuePair<string, Lazy<RealmStandingState>> entry in States)
+            {
+                if (online.Contains(entry.Key))
+                    continue;
+
+                if (!entry.Value.IsValueCreated)
+                    continue;
+
+                RealmStandingState state = entry.Value.Value;
+
+                if (state == null)
+                {
+                    States.TryRemove(entry);
+                    continue;
+                }
+
+                // Taking the lock orders this against a concurrent award, which marks the account
+                // dirty before releasing it. Re-reading the touch time inside the lock means a state
+                // handed out while this sweep was iterating is kept rather than pulled away.
+                lock (state.SyncRoot)
+                {
+                    if (state.LastTouchedUtc > cutoff || DirtyAccounts.ContainsKey(entry.Key))
+                        continue;
+
+                    States.TryRemove(entry);
+                }
+            }
+        }
         private static void MarkDirty(string normalizedAccountName)
         {
             DirtyAccounts[normalizedAccountName] = 0;
@@ -161,6 +233,18 @@ namespace DOL.GS
                 }
 
                 state.SetMilestones(milestones);
+
+                // The rows for the day in progress, so a relog does not read today's earnings as
+                // zero and mislead both the status window and the earn streak guard.
+                int dayKey = GetCurrentDayKey();
+
+                foreach (DBRealmStandingDaily daily in DOLDB<DBRealmStandingDaily>.SelectObjects(
+                    DB.Column(nameof(DBRealmStandingDaily.AccountName)).IsEqualTo(normalizedAccountName)
+                        .And(DB.Column(nameof(DBRealmStandingDaily.EarnDay)).IsEqualTo(dayKey))))
+                {
+                    if (RealmStandingState.IsPlayableRealm(daily.Realm))
+                        state.SetTodayRow(daily.Realm, daily);
+                }
             }
             catch (Exception e)
             {
@@ -340,9 +424,12 @@ namespace DOL.GS
 
                 row.Points += points;
                 row.UpdatedAt = UtcNow();
+
+                // Marked inside the lock so the idle sweep cannot drop this state between the
+                // mutation and the flag that says it needs saving.
+                MarkDirty(state.AccountName);
             }
 
-            MarkDirty(state.AccountName);
             Announce(state.AccountName, realm, source, points, notify);
             return true;
         }

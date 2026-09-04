@@ -35,6 +35,7 @@ namespace Blackthorn.GS
             {
                 RealmStandingService.Flush();
                 RealmStandingRolloverManager.EnsureCurrent();
+                RealmStandingService.EvictIdle();
             }
             catch (Exception ex)
             {

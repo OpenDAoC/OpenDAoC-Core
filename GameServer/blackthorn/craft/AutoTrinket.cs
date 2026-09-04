@@ -39,6 +39,8 @@ namespace DOL.GS
 			public int Realm;
 		}
 
+		private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
 		private static readonly Lock _cacheLock = new();
 		private static Dictionary<string, List<TrinketRecipe>> _recipesByMaterial;
 
@@ -168,6 +170,17 @@ namespace DOL.GS
 				Volatile.Write(ref _recipesByMaterial, cache);
 				return cache;
 			}
+		}
+
+		/// <summary>
+		/// Builds the cache ahead of time. The lazy build reads every crafted item ingredient row, which
+		/// is not work to land on a game loop tick the first time someone finishes a salvage, so startup
+		/// calls this once the crafted item cache is up. The lazy path stays as the fallback in case that
+		/// ordering ever changes.
+		/// </summary>
+		public static void WarmCache()
+		{
+			GetRecipesByMaterial();
 		}
 
 		public static void ClearCache()
@@ -326,48 +339,73 @@ namespace DOL.GS
 			string materialName = null;
 			int crafted = 0;
 
-			for (int i = 0; i < recipes.Count && available > 0; i++)
+			// One lock for the whole material. The room check, the removal and the grant all read and
+			// write the same stacks, and once a material is removed nothing here can put it back.
+			lock (player.Inventory.Lock)
 			{
-				TrinketRecipe recipe = recipes[i];
-
-				// Red or lower only.
-				if (recipe.Level - skillValue > MAX_CON_DIFFERENCE)
-					continue;
-
-				if (recipe.MaterialCount > available)
-					continue;
-
-				TrinketRecipe chosen = PreferRealmVariant(recipes, i, player.Realm);
-				int packSize = chosen.Product.PackSize < 1 ? 1 : chosen.Product.PackSize;
-				int crafts = available / chosen.MaterialCount;
-				int room = GetRoomFor(player, chosen.Product);
-
-				if (room / packSize < crafts)
-					crafts = room / packSize;
-
-				if (crafts < 1)
-					continue;
-
-				int used = crafts * chosen.MaterialCount;
-				materialName ??= GetMaterialName(player, materialId_nb);
-
-				player.Inventory.BeginChanges();
-
-				try
+				for (int i = 0; i < recipes.Count && available > 0; i++)
 				{
-					if (!RemoveMaterial(player, materialId_nb, used))
-						return;
+					TrinketRecipe recipe = recipes[i];
 
-					AddProduct(player, chosen.Product, crafts * packSize);
-				}
-				finally
-				{
-					player.Inventory.CommitChanges();
-				}
+					// Red or lower only.
+					if (recipe.Level - skillValue > MAX_CON_DIFFERENCE)
+						continue;
 
-				available -= used;
-				crafted += crafts * packSize;
-				player.Out.SendMessage($"Auto-trinket: you make {crafts * packSize} {chosen.Product.Name} from {used} {materialName}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+					if (recipe.MaterialCount > available)
+						continue;
+
+					TrinketRecipe chosen = PreferRealmVariant(recipes, i, player.Realm);
+					int packSize = chosen.Product.PackSize < 1 ? 1 : chosen.Product.PackSize;
+					int crafts = available / chosen.MaterialCount;
+					int room = GetRoomFor(player, chosen.Product);
+
+					if (room / packSize < crafts)
+						crafts = room / packSize;
+
+					if (crafts < 1)
+						continue;
+
+					int used = crafts * chosen.MaterialCount;
+					materialName ??= GetMaterialName(player, materialId_nb);
+					int removed;
+
+					player.Inventory.BeginChanges();
+
+					try
+					{
+						removed = RemoveMaterial(player, materialId_nb, used);
+
+						// The inventory refused a removal of stacks it had just reported as present,
+						// which is an owner mismatch rather than anything the player can do. Make
+						// trinkets out of what it did take so the materials are not simply gone, and
+						// leave a record, because otherwise this loses them silently.
+						if (removed != used)
+						{
+							log.Error($"Auto-trinket took {removed} of {used} '{materialId_nb}' from {player.Name}; crafting only what was taken.");
+							crafts = removed / chosen.MaterialCount;
+						}
+
+						if (crafts > 0)
+							AddProduct(player, chosen.Product, crafts * packSize);
+					}
+					finally
+					{
+						player.Inventory.CommitChanges();
+					}
+
+					available -= removed;
+
+					// A short removal leaves the inventory in a state this cannot reason about, so
+					// stop rather than start another recipe on top of it.
+					if (crafts < 1)
+						break;
+
+					crafted += crafts * packSize;
+					player.Out.SendMessage($"Auto-trinket: you make {crafts * packSize} {chosen.Product.Name} from {crafts * chosen.MaterialCount} {materialName}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+					if (removed != used)
+						break;
+				}
 			}
 
 			if (crafted > 0 && available > 0)
@@ -442,19 +480,27 @@ namespace DOL.GS
 			return room;
 		}
 
-		private static bool RemoveMaterial(GamePlayer player, string materialId_nb, int count)
+		/// <summary>
+		/// Takes up to <paramref name="count"/> of the material out of unlocked backpack stacks and returns
+		/// how much it actually took. A short return means the inventory refused a removal from a stack it
+		/// had just reported as present, and the caller has to account for it: nothing here can put a
+		/// material back once it is gone.
+		/// </summary>
+		private static int RemoveMaterial(GamePlayer player, string materialId_nb, int count)
 		{
+			int removed = 0;
+
 			lock (player.Inventory.Lock)
 			{
 				foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
 				{
-					if (count < 1)
+					if (removed >= count)
 						break;
 
 					if (item == null || item.IsLocked || !item.Id_nb.Equals(materialId_nb, StringComparison.OrdinalIgnoreCase))
 						continue;
 
-					int toRemove = Math.Min(count, item.Count);
+					int toRemove = Math.Min(count - removed, item.Count);
 					DbItemTemplate template = item.Template;
 
 					if (toRemove >= item.Count)
@@ -466,11 +512,11 @@ namespace DOL.GS
 						continue;
 
 					InventoryLogging.LogInventoryAction(player, "(autotrinket)", eInventoryActionType.Craft, template, toRemove);
-					count -= toRemove;
+					removed += toRemove;
 				}
 			}
 
-			return count < 1;
+			return removed;
 		}
 
 		private static void AddProduct(GamePlayer player, DbItemTemplate product, int count)
