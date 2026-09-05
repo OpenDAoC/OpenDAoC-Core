@@ -220,7 +220,7 @@ namespace DOL.GS
 			{
 				// Skip but never remove: a player mid region change is briefly inactive, and GameEntered
 				// won't fire again to re-register them. Quit handles removal.
-				if (candidate.ObjectState is not GameObject.eObjectState.Active || candidate.CurrentRegion == null)
+				if (candidate.ObjectState is not GameObject.eObjectState.Active || !IsInRvR(candidate))
 					continue;
 
 				if (!speccedByRegion.TryGetValue(candidate.CurrentRegion, out Dictionary<eRealm, List<GamePlayer>> byRealm))
@@ -245,7 +245,7 @@ namespace DOL.GS
 
 			Region region = player.CurrentRegion;
 
-			if (region == null || !region.IsRvR || speccedByRegion.ContainsKey(region))
+			if (region == null || !IsInRvR(player) || speccedByRegion.ContainsKey(region))
 				return;
 
 			speccedByRegion[region] = new Dictionary<eRealm, List<GamePlayer>>();
@@ -262,7 +262,7 @@ namespace DOL.GS
 				int nearby = 0;
 				int target = 0;
 
-				if (speccedByRealm != null && perStealther > 0 && player.IsStealthed && !IsNearKeep(player, keepPositions))
+				if (speccedByRealm != null && perStealther > 0 && player.IsStealthed && IsInRvR(player) && !IsNearKeep(player, keepPositions))
 				{
 					if (speccedByRealm.TryGetValue(player.Realm, out List<GamePlayer> realmPlayers))
 					{
@@ -305,6 +305,11 @@ namespace DOL.GS
 				effect.CurrentPenalty = penalty;
 				effect.NearbyStealtherCount = nearby;
 			}
+		}
+
+		private static bool IsInRvR(GamePlayer player)
+		{
+			return player.CurrentZone?.IsRvR == true || player.CurrentRegion?.IsRvR == true;
 		}
 
 		private bool IsNearKeep(GamePlayer player, List<Point3D> keepPositions)
