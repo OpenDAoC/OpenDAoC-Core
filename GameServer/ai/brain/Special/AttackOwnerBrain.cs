@@ -10,9 +10,12 @@ namespace DOL.AI.Brain
 	public class AttackOwnerBrain : StandardMobBrain
 	{
 		public GameLiving m_owner;
-		private ABrain m_original_brain;
+		private readonly ABrain m_original_brain;
 		public GameLiving m_sttCaster;
-		public AttackOwnerBrain(GameLiving owner, ABrain originalBrain, GameLiving sttCaster = null)
+
+		public ABrain OriginalBrain => m_original_brain;
+
+        public AttackOwnerBrain(GameLiving owner, ABrain originalBrain, GameLiving sttCaster = null)
 			: base()
 		{
 			m_owner = owner;
