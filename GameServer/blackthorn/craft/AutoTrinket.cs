@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using DOL.Database;
 using DOL.GS.PacketHandler;
+using DOL.GS.Scripts;
 
 namespace DOL.GS
 {
@@ -338,9 +339,11 @@ namespace DOL.GS
 
 			string materialName = null;
 			int crafted = 0;
+			List<string> messages = null;
 
 			// One lock for the whole material. The room check, the removal and the grant all read and
-			// write the same stacks, and once a material is removed nothing here can put it back.
+			// write the same stacks. Nothing but inventory work belongs in here, so the lines the player
+			// sees are collected and sent once the lock is released.
 			lock (player.Inventory.Lock)
 			{
 				for (int i = 0; i < recipes.Count && available > 0; i++)
@@ -368,32 +371,48 @@ namespace DOL.GS
 					int used = crafts * chosen.MaterialCount;
 					materialName ??= GetMaterialName(player, materialId_nb);
 					int removed;
+					int consumed;
 
 					player.Inventory.BeginChanges();
 
 					try
 					{
 						removed = RemoveMaterial(player, materialId_nb, used);
+						consumed = removed;
 
-						// The inventory refused a removal of stacks it had just reported as present,
+						// The inventory refused a removal from stacks it had just reported as present,
 						// which is an owner mismatch rather than anything the player can do. Make
-						// trinkets out of what it did take so the materials are not simply gone, and
-						// leave a record, because otherwise this loses them silently.
+						// trinkets out of what it did take, and leave a record, because otherwise this
+						// loses material silently.
 						if (removed != used)
 						{
 							log.Error($"Auto-trinket took {removed} of {used} '{materialId_nb}' from {player.Name}; crafting only what was taken.");
 							crafts = removed / chosen.MaterialCount;
+
+							// What is left below one whole craft would just be destroyed, so put it
+							// back. There is room by construction: the removal freed at least as much.
+							int stranded = removed - (crafts * chosen.MaterialCount);
+
+							if (stranded > 0)
+							{
+								DbItemTemplate material = StartDbCache.GetItemTemplate(materialId_nb);
+								int returned = material == null ? 0 : AddToBackpack(player, material, stranded);
+								consumed -= returned;
+
+								if (returned < stranded)
+									log.Error($"Auto-trinket could not return {stranded - returned} '{materialId_nb}' to {player.Name}.");
+							}
 						}
 
 						if (crafts > 0)
-							AddProduct(player, chosen.Product, crafts * packSize);
+							AddToBackpack(player, chosen.Product, crafts * packSize);
 					}
 					finally
 					{
 						player.Inventory.CommitChanges();
 					}
 
-					available -= removed;
+					available -= consumed;
 
 					// A short removal leaves the inventory in a state this cannot reason about, so
 					// stop rather than start another recipe on top of it.
@@ -401,11 +420,17 @@ namespace DOL.GS
 						break;
 
 					crafted += crafts * packSize;
-					player.Out.SendMessage($"Auto-trinket: you make {crafts * packSize} {chosen.Product.Name} from {crafts * chosen.MaterialCount} {materialName}.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+					(messages ??= new List<string>(4)).Add($"Auto-trinket: you make {crafts * packSize} {chosen.Product.Name} from {crafts * chosen.MaterialCount} {materialName}.");
 
 					if (removed != used)
 						break;
 				}
+			}
+
+			if (messages != null)
+			{
+				for (int i = 0; i < messages.Count; i++)
+					player.Out.SendMessage(messages[i], eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 			}
 
 			if (crafted > 0 && available > 0)
@@ -519,45 +544,54 @@ namespace DOL.GS
 			return removed;
 		}
 
-		private static void AddProduct(GamePlayer player, DbItemTemplate product, int count)
+		/// <summary>
+		/// Puts <paramref name="count"/> of a template into the backpack, filling partial stacks before
+		/// taking empty slots, and returns how many it placed. Used both for the trinkets that were made
+		/// and for handing back material a short removal stranded.
+		/// </summary>
+		private static int AddToBackpack(GamePlayer player, DbItemTemplate template, int count)
 		{
+			int added = 0;
+
 			lock (player.Inventory.Lock)
 			{
 				foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
 				{
-					if (count < 1)
+					if (added >= count)
 						break;
 
 					if (item == null || !item.IsStackable || item.Count >= item.MaxCount)
 						continue;
 
-					if (!item.Id_nb.Equals(product.Id_nb, StringComparison.OrdinalIgnoreCase))
+					if (!item.Id_nb.Equals(template.Id_nb, StringComparison.OrdinalIgnoreCase))
 						continue;
 
-					int toAdd = Math.Min(count, item.MaxCount - item.Count);
+					int toAdd = Math.Min(count - added, item.MaxCount - item.Count);
 
 					if (!player.Inventory.AddCountToStack(item, toAdd))
 						continue;
 
 					InventoryLogging.LogInventoryAction("(autotrinket)", player, eInventoryActionType.Craft, item.Template, toAdd);
-					count -= toAdd;
+					added += toAdd;
 				}
 
-				int maxCount = product.MaxCount < 1 ? 1 : product.MaxCount;
+				int maxCount = template.MaxCount < 1 ? 1 : template.MaxCount;
 
-				while (count > 0)
+				while (added < count)
 				{
-					int toAdd = Math.Min(count, maxCount);
-					GameInventoryItem newItem = GameInventoryItem.Create(product);
+					int toAdd = Math.Min(count - added, maxCount);
+					GameInventoryItem newItem = GameInventoryItem.Create(template);
 					newItem.Count = toAdd;
 
 					if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newItem))
 						break;
 
 					InventoryLogging.LogInventoryAction("(autotrinket)", player, eInventoryActionType.Craft, newItem.Template, toAdd);
-					count -= toAdd;
+					added += toAdd;
 				}
 			}
+
+			return added;
 		}
 
 		#endregion

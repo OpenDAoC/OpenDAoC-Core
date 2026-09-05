@@ -1332,6 +1332,10 @@ namespace DOL.GS
 
             LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
             _linkDeathTimer.Stop();
+
+            // Same reasoning as releasing: the MoveTo below ends the salvage run, and coming back from
+            // a link death is not a moment to hand the player a pile of trinkets they did not ask for.
+            Salvage.StopWork(this, runAutoTrinket: false);
             MoveTo(_linkDeathTimer.LocationAtLinkDeath);
             _linkDeathTimer = null;
             return false;
@@ -1932,6 +1936,11 @@ namespace DOL.GS
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.NotDead"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
+
+            // Releasing moves the player, and MoveTo ends a salvage run. Drop it here instead so the
+            // auto-trinket pass does not fire off the back of a death, which is not travel the player
+            // chose and not a moment they are thinking about salvaging.
+            Salvage.StopWork(this, runAutoTrinket: false);
 
             if (releaseCommand is eReleaseType.House)
             {

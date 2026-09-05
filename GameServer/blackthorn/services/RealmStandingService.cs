@@ -40,7 +40,12 @@ namespace DOL.GS
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
         private static readonly ConcurrentDictionary<string, Lazy<RealmStandingState>> States = new(StringComparer.OrdinalIgnoreCase);
-        private static readonly ConcurrentDictionary<string, byte> DirtyAccounts = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>
+        /// Accounts with unsaved changes, holding the state itself rather than just its name. The
+        /// flush saves from this reference and never consults the cache, so an account the idle
+        /// sweep has already dropped still gets written instead of being silently discarded.
+        /// </summary>
+        private static readonly ConcurrentDictionary<string, RealmStandingState> DirtyAccounts = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Overridable so the rollover and its tests can drive the clock.</summary>
         public static Func<DateTime> UtcNow = () => DateTime.UtcNow;
@@ -172,9 +177,11 @@ namespace DOL.GS
                     continue;
                 }
 
-                // Taking the lock orders this against a concurrent award, which marks the account
-                // dirty before releasing it. Re-reading the touch time inside the lock means a state
-                // handed out while this sweep was iterating is kept rather than pulled away.
+                // Neither check can be airtight: GetState hands the reference out before this sweep
+                // can object, so an eviction may always land just after a caller has taken one. That
+                // is safe rather than lossy because the dirty set holds the state itself, so an
+                // orphaned copy still flushes; these two checks only keep the cache from churning
+                // accounts that are plainly in use.
                 lock (state.SyncRoot)
                 {
                     if (state.LastTouchedUtc > cutoff || DirtyAccounts.ContainsKey(entry.Key))
@@ -184,9 +191,9 @@ namespace DOL.GS
                 }
             }
         }
-        private static void MarkDirty(string normalizedAccountName)
+        private static void MarkDirty(RealmStandingState state)
         {
-            DirtyAccounts[normalizedAccountName] = 0;
+            DirtyAccounts[state.AccountName] = state;
         }
 
         #endregion Cache
@@ -255,6 +262,11 @@ namespace DOL.GS
             return state;
         }
 
+        /// <summary>
+        /// Creates the account row, or returns null when the insert did not take. Returning the
+        /// unpersisted object instead would leave the caller with a state that looks loaded but
+        /// whose every later save writes nothing.
+        /// </summary>
         private static DBRealmStandingAccount CreateAccountRow(string normalizedAccountName)
         {
             DateTime now = UtcNow();
@@ -265,8 +277,11 @@ namespace DOL.GS
                 UpdatedAt = now
             };
 
-            GameServer.Database.AddObject(account);
-            return account;
+            if (GameServer.Database.AddObject(account))
+                return account;
+
+            log.Error($"[REALM_STANDING] Could not create the standing account row for {normalizedAccountName}.");
+            return null;
         }
 
         private static DBRealmStanding GetOrCreateRow(RealmStandingState state, int realm)
@@ -307,13 +322,11 @@ namespace DOL.GS
 
         private static void FlushAccount(string normalizedAccountName)
         {
-            if (!DirtyAccounts.TryRemove(normalizedAccountName, out _))
+            // The state comes out of the dirty set, not out of the cache. Looking it up in the cache
+            // would drop the save whenever the idle sweep had already evicted the account, and the
+            // dirty flag is consumed either way, so the loss would be silent.
+            if (!DirtyAccounts.TryRemove(normalizedAccountName, out RealmStandingState state) || state == null)
                 return;
-
-            if (!States.TryGetValue(normalizedAccountName, out Lazy<RealmStandingState> lazyState) || !lazyState.IsValueCreated)
-                return;
-
-            RealmStandingState state = lazyState.Value;
 
             try
             {
@@ -427,7 +440,7 @@ namespace DOL.GS
 
                 // Marked inside the lock so the idle sweep cannot drop this state between the
                 // mutation and the flag that says it needs saving.
-                MarkDirty(state.AccountName);
+                MarkDirty(state);
             }
 
             Announce(state.AccountName, realm, source, points, notify);
