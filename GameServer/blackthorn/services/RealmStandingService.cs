@@ -40,12 +40,6 @@ namespace DOL.GS
         private static readonly ILog log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
         private static readonly ConcurrentDictionary<string, Lazy<RealmStandingState>> States = new(StringComparer.OrdinalIgnoreCase);
-        /// <summary>
-        /// Accounts with unsaved changes, holding the state itself rather than just its name. The
-        /// flush saves from this reference and never consults the cache, so an account the idle
-        /// sweep has already dropped still gets written instead of being silently discarded.
-        /// </summary>
-        private static readonly ConcurrentDictionary<string, RealmStandingState> DirtyAccounts = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Overridable so the rollover and its tests can drive the clock.</summary>
         public static Func<DateTime> UtcNow = () => DateTime.UtcNow;
@@ -126,7 +120,6 @@ namespace DOL.GS
             if (normalized.Length == 0)
                 return;
 
-            FlushAccount(normalized);
             States.TryRemove(normalized, out _);
         }
 
@@ -177,23 +170,19 @@ namespace DOL.GS
                     continue;
                 }
 
-                // Neither check can be airtight: GetState hands the reference out before this sweep
-                // can object, so an eviction may always land just after a caller has taken one. That
-                // is safe rather than lossy because the dirty set holds the state itself, so an
-                // orphaned copy still flushes; these two checks only keep the cache from churning
-                // accounts that are plainly in use.
+                // GetState hands the reference out before this sweep can object, so an eviction can
+                // always land just after a caller has taken one. That is harmless: every mutation in
+                // this class writes to the database inside this same lock, so an orphaned copy holds
+                // nothing unsaved and a later reload reads the same values back. The touch check
+                // only keeps the cache from churning accounts that are plainly in use.
                 lock (state.SyncRoot)
                 {
-                    if (state.LastTouchedUtc > cutoff || DirtyAccounts.ContainsKey(entry.Key))
+                    if (state.LastTouchedUtc > cutoff)
                         continue;
 
                     States.TryRemove(entry);
                 }
             }
-        }
-        private static void MarkDirty(RealmStandingState state)
-        {
-            DirtyAccounts[state.AccountName] = state;
         }
 
         #endregion Cache
@@ -310,37 +299,6 @@ namespace DOL.GS
             return GetOrCreateRow(state, realm);
         }
 
-        /// <summary>Writes every pending change. Called on the standing timer and when a player quits.</summary>
-        public static void Flush()
-        {
-            if (DirtyAccounts.IsEmpty)
-                return;
-
-            foreach (string accountName in DirtyAccounts.Keys)
-                FlushAccount(accountName);
-        }
-
-        private static void FlushAccount(string normalizedAccountName)
-        {
-            // The state comes out of the dirty set, not out of the cache. Looking it up in the cache
-            // would drop the save whenever the idle sweep had already evicted the account, and the
-            // dirty flag is consumed either way, so the loss would be silent.
-            if (!DirtyAccounts.TryRemove(normalizedAccountName, out RealmStandingState state) || state == null)
-                return;
-
-            try
-            {
-                lock (state.SyncRoot)
-                {
-                    SaveState(state);
-                }
-            }
-            catch (Exception e)
-            {
-                log.Error($"[REALM_STANDING] Failed to save standing for {normalizedAccountName}.", e);
-            }
-        }
-
         /// <summary>Saves the rows this state owns. The caller must already hold the state lock.</summary>
         internal static void SaveState(RealmStandingState state)
         {
@@ -438,9 +396,10 @@ namespace DOL.GS
                 row.Points += points;
                 row.UpdatedAt = UtcNow();
 
-                // Marked inside the lock so the idle sweep cannot drop this state between the
-                // mutation and the flag that says it needs saving.
-                MarkDirty(state);
+                // Saved inside the lock rather than deferred. Nothing else in this class leaves a
+                // mutation sitting in memory, so a state the idle sweep drops can never be holding
+                // unwritten points, and a later reload cannot overwrite them.
+                SaveState(state);
             }
 
             Announce(state.AccountName, realm, source, points, notify);
@@ -1172,7 +1131,6 @@ namespace DOL.GS
             if (!AwardPoints(accountName, realm, EStandingSource.Admin, points))
                 return RealmStandingResult.Fail("Could not grant standing points. Check the account name and realm.");
 
-            FlushAccount(NormalizeAccountName(accountName));
             return RealmStandingResult.Ok($"Granted {points} standing point(s) toward {GlobalConstants.RealmToName(realm)} for today.");
         }
 
@@ -1376,7 +1334,6 @@ namespace DOL.GS
                 OnStandingChanged(state.AccountName);
             }
 
-            DirtyAccounts.TryRemove(normalized, out _);
             States.TryRemove(normalized, out _);
             return RealmStandingResult.Ok($"Realm standing reset for {normalized}.");
         }

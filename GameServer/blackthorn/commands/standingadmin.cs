@@ -109,7 +109,6 @@ namespace DOL.GS.Commands
 
             if (args[2].Equals("all", StringComparison.OrdinalIgnoreCase))
             {
-                RealmStandingService.Flush();
                 int applied = RealmStandingRolloverManager.EnsureCurrent();
                 int currentDay = RealmStandingService.GetCurrentDayKey();
 

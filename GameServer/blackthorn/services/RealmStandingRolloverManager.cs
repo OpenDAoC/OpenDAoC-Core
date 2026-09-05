@@ -98,10 +98,6 @@ namespace DOL.GS
 
             if (normalized.Length == 0)
                 return RealmStandingResult.Fail("Give an account name.");
-
-            // The account may hold unsaved earnings from this session.
-            RealmStandingService.Flush();
-
             IList<DBRealmStandingDaily> rows = DOLDB<DBRealmStandingDaily>.SelectObjects(
                 DB.Column(nameof(DBRealmStandingDaily.Processed)).IsEqualTo(false)
                     .And(DB.Column(nameof(DBRealmStandingDaily.AccountName)).IsEqualTo(normalized)));

@@ -372,6 +372,7 @@ namespace DOL.GS
 					materialName ??= GetMaterialName(player, materialId_nb);
 					int removed;
 					int consumed;
+					int placed = 0;
 
 					player.Inventory.BeginChanges();
 
@@ -405,7 +406,17 @@ namespace DOL.GS
 						}
 
 						if (crafts > 0)
-							AddToBackpack(player, chosen.Product, crafts * packSize);
+						{
+							int wanted = crafts * packSize;
+							placed = AddToBackpack(player, chosen.Product, wanted);
+
+							// The room check ran before the removal, which only frees slots, so this
+							// should always fit. If the inventory refuses anyway the material is
+							// already spent and cannot be uncrafted, so report what actually landed
+							// rather than what was asked for.
+							if (placed < wanted)
+								log.Error($"Auto-trinket placed {placed} of {wanted} '{chosen.Product.Id_nb}' for {player.Name}; the material for the rest is already spent.");
+						}
 					}
 					finally
 					{
@@ -414,15 +425,17 @@ namespace DOL.GS
 
 					available -= consumed;
 
-					// A short removal leaves the inventory in a state this cannot reason about, so
-					// stop rather than start another recipe on top of it.
 					if (crafts < 1)
 						break;
 
-					crafted += crafts * packSize;
-					(messages ??= new List<string>(4)).Add($"Auto-trinket: you make {crafts * packSize} {chosen.Product.Name} from {crafts * chosen.MaterialCount} {materialName}.");
+					crafted += placed;
 
-					if (removed != used)
+					if (placed > 0)
+						(messages ??= new List<string>(4)).Add($"Auto-trinket: you make {placed} {chosen.Product.Name} from {crafts * chosen.MaterialCount} {materialName}.");
+
+					// A short removal or a short grant leaves the inventory in a state this cannot
+					// reason about, so stop rather than start another recipe on top of it.
+					if (removed != used || placed < crafts * packSize)
 						break;
 				}
 			}
