@@ -330,18 +330,6 @@ namespace DOL.GS
         /// <summary>Minimum time two accounts must share a group before it counts as a social contact.</summary>
         public static readonly TimeSpan MinimumSocialContactDuration = TimeSpan.FromMinutes(15);
 
-        /// <summary>Bit reserved for a once per day source, or 0 for a source that is never deduplicated.</summary>
-        // Values 1 and 2, and mask bits 1 << 1 and 1 << 2, were the retired daily play and daily
-        // group sources. Both are free for a future once-per-day source to reuse.
-        private static int GetSourceMask(EStandingSource source)
-        {
-            return source switch
-            {
-                EStandingSource.NewContact => 1 << 3,
-                _ => 0
-            };
-        }
-
         /// <summary>
         /// Records points toward the current standing day. Memory only: the nightly rollover is what
         /// decides how many of them reach the standing score.
@@ -371,11 +359,6 @@ namespace DOL.GS
                     state.SetTodayRow(realmId, row);
                 }
 
-                int mask = GetSourceMask(source);
-
-                if (mask != 0 && (row.SourceMask & mask) != 0)
-                    return false;
-
                 int slot = RealmStandingPolicy.GetCountedSourceSlot(source);
                 int limit = RealmStandingPolicy.GetDailyLimit(source);
                 int used = 0;
@@ -389,9 +372,6 @@ namespace DOL.GS
 
                     row.SourceCounts = RealmStandingPolicy.SetSourceCount(row.SourceCounts, slot, used + 1);
                 }
-
-                if (mask != 0)
-                    row.SourceMask |= mask;
 
                 row.Points += points;
                 row.UpdatedAt = UtcNow();
@@ -691,6 +671,19 @@ namespace DOL.GS
                     return;
             }
 
+            // A pair is only spent once it has actually paid. Anything that refuses the points hands
+            // the contact back, because a recorded pair never pays again and the player would have
+            // lost it without ever being told.
+            if (!AwardPoints(member.AccountName, (eRealm)member.Realm, EStandingSource.NewContact, notify: member.Player))
+            {
+                lock (state.SyncRoot)
+                {
+                    state.Contacts.Remove(contactKey);
+                }
+
+                return;
+            }
+
             GameServer.Database.AddObject(new DBRealmStandingContact
             {
                 AccountName = member.AccountName,
@@ -700,8 +693,6 @@ namespace DOL.GS
                 LastGroupedAt = now,
                 GroupCount = 1
             });
-
-            AwardPoints(member.AccountName, (eRealm)member.Realm, EStandingSource.NewContact, notify: member.Player);
         }
 
         private static bool HasEnoughSharedGroupTime(in StandingGroupMember member, in StandingGroupMember other, DateTime now)

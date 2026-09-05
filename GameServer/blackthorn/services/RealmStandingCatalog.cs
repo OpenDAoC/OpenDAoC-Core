@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace DOL.GS
@@ -89,18 +89,18 @@ namespace DOL.GS
         CraftingSpeed = 30,
         /// <summary>Multiplier on kill experience for every member of the player's group.</summary>
         GroupExperienceGain = 31,
-        UnlockBuff = 32,            // not implemented
+
+        // 32 is retired. It was a /buff unlock, dropped as a bonus. Never reuse the value.
 
         /// <summary>Sentinel used to size the per realm bonus lookup arrays. Keep last.</summary>
         Count
     }
 
     /// <summary>
-    /// What a player did to earn standing points. The once per day sources each occupy one bit of
-    /// <c>DBRealmStandingDaily.SourceMask</c>, so they cannot be claimed twice in the same day. The
-    /// repeatable sources instead hold a counter in <c>DBRealmStandingDaily.SourceCounts</c>, and the
-    /// milestone sources are claimed once for the life of the account and recorded in
-    /// <c>realm_standing_milestone</c>.
+    /// What a player did to earn standing points. A source limited to so many payouts a day holds a
+    /// counter in <c>DBRealmStandingDaily.SourceCounts</c>, and the milestone sources are claimed
+    /// once for the life of the account and recorded in <c>realm_standing_milestone</c>. A source
+    /// with neither pays every time it fires, bounded only by whatever the source itself is.
     /// </summary>
     public enum EStandingSource
     {
@@ -109,6 +109,11 @@ namespace DOL.GS
         // 1 and 2 are retired. They were a point for playing at all and a point for grouping, both
         // dropped as sources. Free for reuse.
 
+        /// <summary>
+        /// Grouped with an account this one has never grouped with before. Deduplicated for the life
+        /// of the account by <c>realm_standing_contact</c> rather than by any daily limit, so a day
+        /// spent meeting ten new people pays ten points.
+        /// </summary>
         NewContact = 3,
 
         /// <summary>Staff grant. Never deduplicated, never masked.</summary>
@@ -363,13 +368,15 @@ namespace DOL.GS
         private static readonly StandingBonusGrant[] NoGrants = Array.Empty<StandingBonusGrant>();
 
         // Index equals rank. Entry 0 is the unranked placeholder so a rank can index this directly.
+        // The thresholds are paced against the daily cap of 10 points, so a player who earns the cap
+        // every day reaches rank 1 in 5 days, rank 4 in 34, and rank 8 in 90.
         private static readonly StandingRankDefinition[] Ranks =
         {
             new StandingRankDefinition(0, "Unproven", 0, NoGrants, NoGrants),
 
             // The three rank 1 choices grow by a step a rank and reach their caps exactly at rank 8.
-            new StandingRankDefinition(1, "I", 100,
-                new[] { StandingBonusGrant.Switch(EStandingBonus.UnlockBuff) },
+            new StandingRankDefinition(1, "I", 50,
+                NoGrants,
                 new[]
                 {
                     StandingBonusGrant.Scaling(EStandingBonus.BountyPointGain, 1.06, 0.02, maxValue: 1.20),
@@ -377,7 +384,7 @@ namespace DOL.GS
                     StandingBonusGrant.Scaling(EStandingBonus.GroupExperienceGain, 1.08, 0.01, maxValue: 1.15)
                 }),
 
-            new StandingRankDefinition(2, "II", 250,
+            new StandingRankDefinition(2, "II", 130,
                 new[] { StandingBonusGrant.Switch(EStandingBonus.UnlockSpecSwap) },
                 new[]
                 {
@@ -386,7 +393,7 @@ namespace DOL.GS
                     StandingBonusGrant.Amount(EStandingBonus.TinderboxDuration, 5, perRankStep: 1)
                 }),
 
-            new StandingRankDefinition(3, "III", 450,
+            new StandingRankDefinition(3, "III", 230,
                 new[] { StandingBonusGrant.Flat(EStandingBonus.HorseRouteSpeed, 1.25) },
                 new[]
                 {
@@ -397,7 +404,7 @@ namespace DOL.GS
                     StandingBonusGrant.Amount(EStandingBonus.FirstKillBonus, 2)
                 }),
 
-            new StandingRankDefinition(4, "IV", 750,
+            new StandingRankDefinition(4, "IV", 340,
                 // A house at the rank it is granted, a villa at 6, a mansion at 8.
                 new[] { StandingBonusGrant.Tiered(EStandingBonus.HouseSize, 4, 6, 8) },
                 new[]
@@ -408,7 +415,7 @@ namespace DOL.GS
                     StandingBonusGrant.Tiered(EStandingBonus.BossCheck, 4, 6, 8)
                 }),
 
-            new StandingRankDefinition(5, "V", 1150,
+            new StandingRankDefinition(5, "V", 460,
                 new[] { StandingBonusGrant.Switch(EStandingBonus.TomeMerchant) },
                 new[]
                 {
@@ -419,7 +426,7 @@ namespace DOL.GS
                     StandingBonusGrant.Scaling(EStandingBonus.OtherDropChance, 1.05, 0.05, maxValue: 1.20)
                 }),
 
-            new StandingRankDefinition(6, "VI", 1650,
+            new StandingRankDefinition(6, "VI", 590,
                 new[] { StandingBonusGrant.Switch(EStandingBonus.StandingChannel) },
                 new[]
                 {
@@ -429,7 +436,7 @@ namespace DOL.GS
                     StandingBonusGrant.Switch(EStandingBonus.ResourceDropChance)
                 }),
 
-            new StandingRankDefinition(7, "VII", 2300,
+            new StandingRankDefinition(7, "VII", 740,
                 new[] { StandingBonusGrant.Switch(EStandingBonus.AccountVault) },
                 new[]
                 {
@@ -438,7 +445,7 @@ namespace DOL.GS
                     StandingBonusGrant.Switch(EStandingBonus.RestedIncrease)
                 }),
 
-            new StandingRankDefinition(8, "VIII", 3100,
+            new StandingRankDefinition(8, "VIII", 900,
                 new[] { StandingBonusGrant.Switch(EStandingBonus.Title) },
                 new[]
                 {
@@ -616,7 +623,6 @@ namespace DOL.GS
                 EStandingBonus.BountyPointGain => "Bounty Points",
                 EStandingBonus.CraftingSpeed => "Crafting Speed",
                 EStandingBonus.GroupExperienceGain => "Group XP Gain",
-                EStandingBonus.UnlockBuff => "/Buff Unlock",
                 _ => bonus.ToString()
             };
         }
@@ -651,6 +657,7 @@ namespace DOL.GS
                 or EStandingBonus.GroupExperienceGain
                 or EStandingBonus.OtherDropChance
                 or EStandingBonus.GearDropIncrease
+                or EStandingBonus.SummonNpc
                 or EStandingBonus.AutoTrinket;
         }
 
@@ -829,6 +836,7 @@ namespace DOL.GS
                 EStandingBonus.AccountVault => "Opens the second page of your account vault, doubling what it holds. Should you ever give this bonus up, the second page keeps everything in it and hands it back, but takes nothing new until you hold the bonus again.",
                 EStandingBonus.Title => "Opens a set of titles only holders of this bonus may wear, worded for your realm. Should you ever give this bonus up, a title of it you are wearing is taken off.",
                 EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
+                EStandingBonus.SummonNpc => "Unlocks a Realm Standing spell line carrying three summons: a merchant, a vault keeper and an account vault keeper. Each one answers for five minutes, none of them can be called while you are in combat, and all three share a one hour timer.",
                 EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach. Should you ever give this bonus up, your settings are kept but nothing is made until you hold it again.",
                 _ => $"Unlocks {GetBonusName(bonus)}."
             };
@@ -906,8 +914,7 @@ namespace DOL.GS
                 or EStandingBonus.SummonNpc
                 or EStandingBonus.TomeMerchant
                 or EStandingBonus.AutoTrinket
-                or EStandingBonus.UnlockSpecSwap
-                or EStandingBonus.UnlockBuff;
+                or EStandingBonus.UnlockSpecSwap;
         }
     }
 }

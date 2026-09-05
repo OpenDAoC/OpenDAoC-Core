@@ -136,10 +136,10 @@ public sealed class RealmStandingPolicyTests
     [Theory]
     [Trait("Category", "Unit")]
     // A decision is earned by reaching the next rank's threshold, so it costs that rank up.
-    [InlineData(1, 150)]   // 250 - 100
-    [InlineData(2, 200)]   // 450 - 250
-    [InlineData(3, 300)]   // 750 - 450
-    [InlineData(7, 800)]   // 3100 - 2300
+    [InlineData(1, 80)]    // 130 - 50
+    [InlineData(2, 100)]   // 230 - 130
+    [InlineData(3, 110)]   // 340 - 230
+    [InlineData(7, 160)]   // 900 - 740
     public void ADecisionCostsTheRankUpItWasEarnedBy(int rank, int expected)
     {
         Assert.Equal(expected, RealmStandingCatalog.GetDecisionCost(rank));
@@ -493,10 +493,10 @@ public sealed class RealmStandingPolicyTests
     public void ApplyStanding_APendingDecisionFreezesTheRealmAndBanksThePoints()
     {
         StandingAccountSnapshot account = NewAccount();
-        StandingRealmSnapshot realm = new() { Rank = 3, StandingPoints = 500, PendingDecision = true };
+        StandingRealmSnapshot realm = new() { Rank = 3, StandingPoints = 250, PendingDecision = true };
 
         Assert.Equal(0, RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, 10, Settings));
-        Assert.Equal(500, realm.StandingPoints);
+        Assert.Equal(250, realm.StandingPoints);
         Assert.Equal(10, account.OverflowPoints);
     }
 
@@ -557,10 +557,10 @@ public sealed class RealmStandingPolicyTests
     [Theory]
     [Trait("Category", "Unit")]
     // What /standingadmin uprank grants: exactly the gap to the next threshold.
-    [InlineData(0, 0, 100)]
-    [InlineData(1, 100, 150)]
-    [InlineData(2, 300, 150)]
-    [InlineData(3, 450, 300)]
+    [InlineData(0, 0, 50)]
+    [InlineData(1, 50, 80)]
+    [InlineData(2, 150, 80)]
+    [InlineData(3, 200, 140)]
     public void UprankGrantsExactlyTheGapToTheNextThreshold(int rank, int points, int expectedGrant)
     {
         int target = RealmStandingCatalog.GetThreshold(rank + 1);
@@ -573,7 +573,7 @@ public sealed class RealmStandingPolicyTests
     public void UprankLandsExactlyOnTheThresholdAndOwesADecision()
     {
         StandingAccountSnapshot account = NewAccount();
-        StandingRealmSnapshot realm = new() { Rank = 2, StandingPoints = 300 };
+        StandingRealmSnapshot realm = new() { Rank = 2, StandingPoints = 150 };
         int target = RealmStandingCatalog.GetThreshold(3);
 
         RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, target - realm.StandingPoints, Settings);
@@ -617,9 +617,9 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     // What /standingadmin downrank leaves behind: the threshold of the rank below.
     [InlineData(1, 0)]
-    [InlineData(2, 100)]
-    [InlineData(5, 750)]
-    [InlineData(8, 2300)]
+    [InlineData(2, 50)]
+    [InlineData(5, 340)]
+    [InlineData(8, 740)]
     public void DownrankFallsBackToTheThresholdOfTheRankBelow(int rank, int expectedPoints)
     {
         Assert.Equal(expectedPoints, RealmStandingCatalog.GetThreshold(rank - 1));
@@ -633,8 +633,8 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void GetForsakenPoints_ClampsToTheUnswornCeiling()
     {
-        Assert.Equal(RealmStandingCatalog.GetThreshold(4), RealmStandingPolicy.GetForsakenPoints(3100, Settings));
-        Assert.Equal(300, RealmStandingPolicy.GetForsakenPoints(300, Settings));
+        Assert.Equal(RealmStandingCatalog.GetThreshold(4), RealmStandingPolicy.GetForsakenPoints(900, Settings));
+        Assert.Equal(150, RealmStandingPolicy.GetForsakenPoints(150, Settings));
     }
 
     [Theory]
@@ -1097,6 +1097,8 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AnUncountedSourceHasNoSlotAndNoLimit()
     {
+        // NewContact is deduplicated for the life of the account by the contact table, so it must
+        // carry no daily limit of its own: a day spent meeting ten new people pays ten points.
         Assert.Equal(-1, RealmStandingPolicy.GetCountedSourceSlot(EStandingSource.NewContact));
         Assert.Equal(0, RealmStandingPolicy.GetDailyLimit(EStandingSource.NewContact));
         Assert.Equal(0, RealmStandingPolicy.GetSourceCount(long.MaxValue, -1));

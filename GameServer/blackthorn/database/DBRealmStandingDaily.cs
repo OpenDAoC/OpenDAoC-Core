@@ -53,6 +53,10 @@ namespace DOL.Database
             set { m_points = value; Dirty = true; }
         }
 
+        /// <summary>
+        /// One bit per source that may only be claimed once a day. No source uses it at present; the
+        /// column is kept so a future once per day source needs no migration.
+        /// </summary>
         [DataElement(AllowDbNull = false)]
         public int SourceMask
         {
