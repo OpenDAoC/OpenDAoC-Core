@@ -46,8 +46,8 @@ namespace DOL.GS
 		}
 
 		// Both represent what percentage of this entity's target's defenses should be used, not how much is removed.
-		public virtual double DualWieldDefensePenetrationFactor => 0.5;
-		public virtual double TwoHandedDefensePenetrationFactor => 0.5;
+		public virtual double DualWieldDefensePenetrationFactor => 1.0;
+		public virtual double TwoHandedDefensePenetrationFactor => 1.0;
 
 		public virtual bool BenefitsFromRelics => false;
 
@@ -1120,22 +1120,23 @@ namespace DOL.GS
 				// Reduce chance by attacker's defense penetration.
 				evadeChance *= 1 - ad.DefensePenetration;
 
-				if (ad.AttackType == eAttackType.Ranged)
+				if (player != null && ad.AttackType is eAttackType.Ranged)
 					evadeChance /= 5.0;
 
 				if (ad.AttackType is eAttackType.MeleeDualWield)
 					evadeChance *= ad.Attacker.DualWieldDefensePenetrationFactor;
 
 				// Infiltrator RR5.
-				if (player != null)
+				// Outdated.
+				/*if (player != null)
 				{
 					OverwhelmEffect Overwhelm = player.EffectList.GetOfType<OverwhelmEffect>();
 
 					if (Overwhelm != null)
 						evadeChance = Math.Max(evadeChance - OverwhelmAbility.BONUS, 0);
-				}
+				}*/
 
-				if (evadeChance > Properties.EVADE_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+				if (evadeChance > Properties.EVADE_CAP && player != null && ad.Target is GamePlayer)
 					evadeChance = Properties.EVADE_CAP;
 			}
 
@@ -1167,17 +1168,15 @@ namespace DOL.GS
 
 			if (ad.IsMeleeAttack)
 			{
-				BladeBarrierEffect BladeBarrier = null;
-
 				if (player != null)
 				{
 					// BladeBarrier overwrites all parrying, 90% chance to parry any attack, does not consider other bonuses to parry.
-					// They still need an active weapon to parry with BladeBarrier
-					BladeBarrier = player.EffectList.GetOfType<BladeBarrierEffect>();
+					// They still need an active weapon to parry with BladeBarrier.
+					// Outdated.
+					/*if (player.EffectList.GetOfType<BladeBarrierEffect>() != null && ActiveWeapon != null)
+						return 0.90;*/
 
-					if (BladeBarrier != null && ActiveWeapon != null)
-						parryChance = 0.90;
-					else if (player.HasSpecialization(Specs.Parry) || player.effectListComponent.ContainsEffectForEffectType(eEffect.ParryBuff))
+					if (player.HasSpecialization(Specs.Parry) || player.effectListComponent.ContainsEffectForEffectType(eEffect.ParryBuff))
 					{
 						if (IsObjectInFront(ad.Attacker, 120) &&
 							ActiveWeapon != null &&
@@ -1193,9 +1192,6 @@ namespace DOL.GS
 				}
 				else if (this is GameNPC && IsObjectInFront(ad.Attacker, 120))
 					parryChance = GetModified(eProperty.ParryChance);
-
-				if (BladeBarrier != null)
-					return parryChance;
 
 				if (parryChance > 0)
 				{
@@ -1213,15 +1209,16 @@ namespace DOL.GS
 						parryChance *= ad.Attacker.TwoHandedDefensePenetrationFactor;
 
 					// Infiltrator RR5.
-					if (player != null)
+					// Outdated.
+					/*if (player != null)
 					{
 						OverwhelmEffect Overwhelm = player.EffectList.GetOfType<OverwhelmEffect>();
 
 						if (Overwhelm != null)
 							parryChance = Math.Max(parryChance - OverwhelmAbility.BONUS, 0);
-					}
+					}*/
 
-					if (parryChance > Properties.PARRY_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+					if (parryChance > Properties.PARRY_CAP && player != null && ad.Target is GamePlayer)
 						parryChance = Properties.PARRY_CAP;
 				}
 			}
@@ -1293,27 +1290,13 @@ namespace DOL.GS
 			DbInventoryItem shield = ActiveLeftWeapon;
 			GamePlayer player = this as GamePlayer;
 
-			// NPCs too require a shield (left hand weapon) to block.
-			if (shield == null)
-				return 0;
-
 			if (player != null)
 			{
-				if ((eObjectType) shield.Object_Type is not eObjectType.Shield)
+				if (shield == null || (eObjectType) shield.Object_Type is not eObjectType.Shield)
 					return 0;
 
 				// Only players require a shield size. NPCs don't use block rounds.
 				shieldSize = Math.Max(shield.Type_Damage, 1);
-			}
-			else if (this is GameNPC npc)
-			{
-				// This is a bit of a hack.
-				// NPC items don't use `Object_Type`, so we typically use `SlotPosition` instead.
-				// But `SlotPosition` is the same between a shield and a left hand weapon.
-				// So to prevent dual wielding NPCs from blocking, we have no choice but rely on this property.
-				// This assumes that a NPC cannot have a positive `LeftHandSwingChance` and a positive `BlockChance` at the same time.
-				if (npc.LeftHandSwingChance > 0)
-					return 0;
 			}
 
 			if (player != null)
@@ -1326,28 +1309,19 @@ namespace DOL.GS
 				if (!hasValidWeaponSetup)
 					return 0;
 
-				blockChance = GetModified(eProperty.BlockChance);
+				blockChance = GetModified(eProperty.BlockChance) * 0.001;
 				blockChance *= shield.Quality * 0.01 * shield.ConditionPercent * 0.01;
+
+				// Increase block chance by 25% if the attack is ranged, which simulates a base of 30%.
+				if (ad.AttackType is eAttackType.Ranged)
+					blockChance += 0.25;
 			}
 			else
-			{
-				blockChance = GetModified(eProperty.BlockChance);
-
-				// Ensure NPCs with no base block chance set don't receive any bonus.
-				// This is probably a NPC with an offhand weapon but no offhand swing chance set either.
-				if (blockChance == 0)
-					return 0;
-			}
-
-			blockChance *= 0.001;
+				blockChance = GetModified(eProperty.BlockChance) * 0.001;
 
 			// 5% additional chance to guard with each Guard level.
 			if (isGuard)
 				blockChance += GetAbilityLevel(Abilities.Guard) * 0.05;
-
-			// Increase block chance by 25% if the attack is ranged, which simulates a base of 30%.
-			if (ad.AttackType is eAttackType.Ranged)
-				blockChance += 0.25;
 
 			// Engage mechanics are not fully known.
 			// Traditionally, people would sometimes put only a few points in Shield to get it, hinting that it provided a good block chance even at low spec.
@@ -1398,7 +1372,7 @@ namespace DOL.GS
 			}*/
 
 			// RvR cap. Engage shouldn't be affected by it: https://darkageofcamelot.com/article/friday-grab-bag-11032017
-			if (!IsEngaging && blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+			if (!IsEngaging && blockChance > Properties.BLOCK_CAP && player != null && ad.Target is GamePlayer)
 				blockChance = Properties.BLOCK_CAP;
 
 			return blockChance;
