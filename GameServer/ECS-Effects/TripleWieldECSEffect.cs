@@ -41,7 +41,8 @@ namespace DOL.GS
                 return;
 
             // Calculate damage with variance like damage adds
-            double baseDamage = attackData.Attacker.WeaponDamage(attackData.Weapon) * attackData.Interval * 0.0005; // 50% of weapon DPS
+            int weaponAttackSpeed = attackData.GetWeaponAttackSpeed();
+            double baseDamage = attackData.Attacker.WeaponDamage(attackData.Weapon) * weaponAttackSpeed * 0.0005; // 50% of weapon DPS
 
             // Apply variance (same as damage adds: 0.8 to 1.33)
             double minVariance = 0.8;
@@ -58,9 +59,8 @@ namespace DOL.GS
                 Damage = (int) (damage + damageResisted),
                 Modifier = (int) damageResisted,
                 DamageType = eDamageType.Energy,
-                AttackType = AttackData.eAttackType.MeleeOneHand,
-                AttackResult = eAttackResult.HitUnstyled,
-                Interval = attackData.Interval
+                AttackType = AttackData.eAttackType.Spell,
+                AttackResult = eAttackResult.HitUnstyled
             };
 
             if (attacker is GamePlayer playerAttacker)
