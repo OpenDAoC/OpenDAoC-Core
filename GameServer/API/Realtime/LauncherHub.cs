@@ -54,7 +54,7 @@ namespace DOL.GS.API.Realtime
 
             if (exception != null)
             {
-                log.Error($"SignalR launcher disconnected with error: connection='{Context.ConnectionId}', snapshot={snapshot}, totalConnections={LauncherHubConnectionStore.CountConnections()}", exception);
+                log.Warn($"SignalR launcher disconnected with error: connection='{Context.ConnectionId}', snapshot={snapshot}, totalConnections={LauncherHubConnectionStore.CountConnections()}", exception);
             }
             else
             {
