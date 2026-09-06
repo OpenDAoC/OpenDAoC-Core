@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Threading;
 
 namespace DOL.GS
 {
@@ -12,6 +13,17 @@ namespace DOL.GS
         #region Random
 
         private static Random _random = System.Random.Shared;
+
+        /// <summary>
+        /// Replaces the random source for a scoped deterministic run. The caller must
+        /// ensure the scope does not overlap other gameplay execution.
+        /// </summary>
+        public static IDisposable UseRandomSource(Random random)
+        {
+            ArgumentNullException.ThrowIfNull(random);
+            Random previous = Interlocked.Exchange(ref _random, random);
+            return new RandomSourceScope(previous);
+        }
 
         /// <summary>
         /// Generates a random number between 0..max, inclusive 0 AND max
@@ -53,6 +65,18 @@ namespace DOL.GS
         public static bool Chance(double chancePercent)
         {
             return chancePercent > _random.NextDouble();
+        }
+
+        private sealed class RandomSourceScope(Random previous) : IDisposable
+        {
+            private Random _previous = previous;
+
+            public void Dispose()
+            {
+                Random value = Interlocked.Exchange(ref _previous, null);
+                if (value is not null)
+                    Interlocked.Exchange(ref _random, value);
+            }
         }
 
         #endregion

@@ -26,6 +26,7 @@
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <ProjectReference Include="..\..\..\GameServer\GameServer.csproj" Name="GameServer" />
+        <ProjectReference Include="..\..\..\Tests\GameLab\Blackthorn.GameLab.csproj" Name="Blackthorn.GameLab" />
     </ItemGroup>
     <ItemGroup>
         <Using Include="Xunit" />

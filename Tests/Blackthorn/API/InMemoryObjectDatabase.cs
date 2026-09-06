@@ -3,10 +3,11 @@ using System.Data;
 using System.Globalization;
 using System.Reflection;
 using DOL.Database;
+using DOL.Database.Attributes;
 
 namespace DOL.GS.Blackthorn.API
 {
-    internal sealed class InMemoryObjectDatabase : IObjectDatabase
+    public sealed class InMemoryObjectDatabase : IObjectDatabase
     {
         private readonly ConcurrentDictionary<Type, ConcurrentDictionary<object, DataObject>> _objects = new();
 
@@ -252,11 +253,13 @@ namespace DOL.GS.Blackthorn.API
 
         private static object GetPrimaryKey(DataObject dataObject)
         {
-            return dataObject switch
-            {
-                DbAccount account => account.Name,
-                _ => dataObject.ObjectId
-            };
+            PropertyInfo primaryKey = dataObject.GetType()
+                .GetProperties(BindingFlags.Instance | BindingFlags.Public)
+                .FirstOrDefault(property => property.GetCustomAttribute<PrimaryKey>() is not null);
+
+            return primaryKey?.GetValue(dataObject)
+                ?? dataObject.ObjectId
+                ?? throw new InvalidOperationException($"{dataObject.GetType().Name} has no primary key value.");
         }
     }
 }
