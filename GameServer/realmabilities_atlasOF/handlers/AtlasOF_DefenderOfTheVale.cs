@@ -8,7 +8,7 @@ namespace DOL.GS.RealmAbilities
     {
         public AtlasOF_DefenderOfTheVale(DbAbility dba, int level) : base(dba, level) { }
 
-        public const int duration = 60000; // 60 seconds
+        public const int duration = 900000; // 900 seconds
         public override int MaxLevel { get { return 1; } }
         public override int GetReUseDelay(int level) { return 900; } // 15 mins
         
@@ -20,7 +20,7 @@ namespace DOL.GS.RealmAbilities
         public override void AddEffectsInfo(IList<string> list)
         {
             list.Add("Target: Self");
-            list.Add("Duration: 60 sec");
+            list.Add("Duration: 15 min");
             list.Add("Casting time: instant");
         }
         
@@ -41,7 +41,7 @@ namespace DOL.GS.RealmAbilities
             m_dbspell.Target = eSpellTarget.GROUP.ToString();
             m_dbspell.Radius = 1500;
             m_dbspell.Type = eSpellType.AblativeArmor.ToString();
-            m_dbspell.Value = 500;
+            m_dbspell.Value = 1000;
             m_dbspell.Duration = 60;
             m_dbspell.Pulse = 0;
             m_dbspell.PulsePower = 0;
