@@ -41,6 +41,7 @@ namespace DOL.GS.Quests
         private const string FinishCommandHintTempKeyPrefix = "QUEST_FINISH_HINT_SENT_";
         private const int InFieldQuestMaxBubblePercent = 30;
         private const string QuestStepOwnerType = "quest_step";
+        private readonly object m_questProgressLock = new();
 
         private sealed class RewardQuestStepTriggerRecord
         {
@@ -2236,6 +2237,14 @@ namespace DOL.GS.Quests
         /// </summary>		
         public virtual bool AdvanceQuestStep(GameObject obj = null)
         {
+            lock (m_questProgressLock)
+            {
+                return AdvanceQuestStepLocked(obj);
+            }
+        }
+
+        private bool AdvanceQuestStepLocked(GameObject obj)
+        {
             try
             {
                 bool advance = false;
@@ -2305,6 +2314,14 @@ namespace DOL.GS.Quests
         }
 
         public virtual bool AdvanceQuestStepById(int questStepId, GameObject obj = null)
+        {
+            lock (m_questProgressLock)
+            {
+                return AdvanceQuestStepByIdLocked(questStepId, obj);
+            }
+        }
+
+        private bool AdvanceQuestStepByIdLocked(int questStepId, GameObject obj)
         {
             try
             {

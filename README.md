@@ -23,6 +23,8 @@ The easiest way to get started with OpenDAoC is to use Docker. Check out the `do
 
 For detailed instructions and additional setup options, refer to the full [OpenDAoC Documentation](https://www.opendaoc.com/docs/).
 
+Blackthorn-specific development notes are available in [`GameServer/blackthorn/readme.txt`](GameServer/blackthorn/readme.txt).
+
 ## Releases
 
 Releases for OpenDAoC are available at [OpenDAoC Releases](https://github.com/OpenDAoC/OpenDAoC-Core/releases).
