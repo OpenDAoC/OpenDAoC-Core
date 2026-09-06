@@ -21,12 +21,10 @@ namespace DOL.GS
             }
         }
 
-        protected bool OnHardCCStart()
+        protected void OnHardCCStart()
         {
-            // [BT]
-            if (Owner.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
-                return false;
-
+            // [BT] Track group fight CC for PvP fights.
+            TryTrackGroupFightCrowdControl();
             Owner.StopCurrentSpellcast();
             Owner.DisableTurning(true);
 
@@ -34,7 +32,6 @@ namespace DOL.GS
                 npc.StopMoving();
 
             OwnerPlayer?.Client.Out.SendUpdateMaxSpeed();
-            return true;
         }
 
         protected void OnHardCCStop()
@@ -86,10 +83,8 @@ namespace DOL.GS
 
         public override void OnStartEffect()
         {
-            bool success = OnHardCCStart();
-            if(!success) return;
             Owner.IsStunned = true;
-            TryTrackGroupFightCrowdControl();
+            OnHardCCStart();
 
             // if (TriggersImmunity && Owner is GameNPC npc && npc is not NecromancerPet && !npc.effectListComponent.ContainsEffectForEffectType(eEffect.NPCStunImmunity))
 
@@ -137,10 +132,8 @@ namespace DOL.GS
 
         public override void OnStartEffect()
         {
-            bool success = OnHardCCStart();
-            if(!success) return;
             Owner.IsMezzed = true;
-            TryTrackGroupFightCrowdControl();
+            OnHardCCStart();
 
             // Immediately start the immunity effect for NPCs. This is used for diminishing returns.
             if (AppliedImmunityType is ImmunityType.Npc && !Owner.effectListComponent.ContainsEffectForEffectType(eEffect.NPCMezImmunity))
