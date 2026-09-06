@@ -1,6 +1,7 @@
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.Scripts;
 using System.Linq;
 
 namespace DOL.GS
@@ -26,23 +27,28 @@ namespace DOL.GS
 		public static GameSiegeBlueprint Create(eObjectType siegeType, byte level = 3)
 		{
 			string siegeName = GetSiegeName(siegeType, level);
+			string blueprintId = GetBlueprintId(siegeType, level);
+			DbItemTemplate template = StartDbCache.GetItemTemplate(blueprintId);
 
-			var template = new DbItemTemplate
+			if (template == null)
 			{
-				Id_nb = GetBlueprintId(siegeType, level),
-				Name = $"{siegeName} Blueprint",
-				Level = 1,
-				Object_Type = (int)eObjectType.Magical,
-				Item_Type = (int)eInventorySlot.FirstBackpack,
-				Model = 485,
-				IsDropable = true,
-				IsPickable = true,
-				MaxCount = 1,
-				PackSize = 1,
-				Quality = 100,
-				ClassType = "DOL.GS.GameSiegeBlueprint",
-				CanUseEvery = 0
-			};
+				template = new DbItemTemplate
+				{
+					Id_nb = blueprintId,
+					Name = $"{siegeName} Blueprint",
+					Level = 1,
+					Object_Type = (int)eObjectType.Magical,
+					Item_Type = (int)eInventorySlot.FirstBackpack,
+					Model = 485,
+					IsDropable = true,
+					IsPickable = true,
+					MaxCount = 1,
+					PackSize = 1,
+					Quality = 100,
+					ClassType = "DOL.GS.GameSiegeBlueprint",
+					CanUseEvery = 0
+				};
+			}
 
 			var item = GameInventoryItem.Create(template) as GameSiegeBlueprint;
 			if (item != null)

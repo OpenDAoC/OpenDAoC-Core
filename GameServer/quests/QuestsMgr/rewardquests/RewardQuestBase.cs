@@ -35,6 +35,8 @@ namespace DOL.GS.Quests
 
     public abstract class RewardQuestBase : AbstractQuest
     {
+        private const int IntroductionToCraftingQuestId = 22640;
+
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private const string FinishCommandHintTempKeyPrefix = "QUEST_FINISH_HINT_SENT_";
         private const int InFieldQuestMaxBubblePercent = 30;
@@ -1818,7 +1820,7 @@ namespace DOL.GS.Quests
                 return false;
             }
 
-            if (this.m_goals.Count == 0 && !(this is BlackthornQuest))
+            if (this.m_goals.Count == 0 && !(this is BlackthornQuest) && m_questID != IntroductionToCraftingQuestId)
             {
                 log.Error($"Quest {m_questID} has no steps, player can not qualify");
                 return false;
