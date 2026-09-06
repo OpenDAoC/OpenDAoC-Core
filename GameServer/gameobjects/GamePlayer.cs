@@ -4343,21 +4343,6 @@ namespace DOL.GS
 
             while (RealmPoints >= CalculateRPsFromRealmLevel(RealmLevel + 1) && RealmLevel < (REALMPOINTS_FOR_LEVEL.Length - 1))
             {
-                if (RealmLevel >= 41)
-                {
-                    var param = GameServer.Database.SelectObject<DbAccountXCustomParam>(DB.Column("KeyName").IsEqualTo("AlphaTester").And(DB.Column("Name").IsEqualTo(Client.Account.Name)));
-                    if (param == null)
-                    {
-                        DbAccountXCustomParam newParam = new DbAccountXCustomParam
-                        {
-                            Name = Client.Account.Name,
-                            KeyName = "AlphaTester",
-                            Value = "1"
-                        };
-                        GameServer.Database.AddObject(newParam);
-                    }
-                }
-                
                 RealmLevel++;
                 Out.SendUpdatePlayer();
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.GainedLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
