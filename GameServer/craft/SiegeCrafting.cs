@@ -1,87 +1,52 @@
-/*
- * DAWN OF LIGHT - The first free open source DAoC server emulator
- * 
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- * 
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
- *
- */
-using DOL.Database;
-using DOL.Language;
 using DOL.GS.PacketHandler;
-using System;
-using System.Collections.Generic;
+using DOL.Language;
 
 namespace DOL.GS
 {
-	public class SiegeCrafting : AbstractProfession
-	{
-		public SiegeCrafting()
-			: base()
-		{
-			Icon = 0x03;
-			Name = LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "Crafting.Name.Siegecraft");
-			eSkill = eCraftingSkill.SiegeCrafting;
-		}
-		public override string CRAFTER_TITLE_PREFIX
-		{
-			get
-			{
-				return "Siegecrafter";
-			}
-		}
-
-        protected override String Profession
+    public class SiegeCrafting : AbstractProfession
+    {
+        public SiegeCrafting() : base()
         {
-            get
+            Icon = 0x03;
+            Name = LanguageMgr.GetTranslation(ServerProperties.Properties.SERV_LANGUAGE, "Crafting.Name.Siegecraft");
+            eSkill = eCraftingSkill.SiegeCrafting;
+        }
+
+        protected override string Profession => "CraftersProfession.Siegecrafter";
+
+        public override void GainCraftingSkillPoints(GamePlayer player, Recipe recipe)
+        {
+            if (Util.Chance(CalculateChanceToGainPoint(player, recipe.Level)))
             {
-                return "CraftersProfession.Siegecrafter";
+                player.GainCraftingSkill(eCraftingSkill.SiegeCrafting, 1);
+                
+                // Check for extra craft points spell and grant bonus
+                CheckForExtraCraftPointsSpell(player, eCraftingSkill.SiegeCrafting);
+                
+                player.Out.SendUpdateCraftingSkills();
             }
         }
 
-		public override void GainCraftingSkillPoints(GamePlayer player, Recipe recipe)
-		{
-			if (Util.Chance(CalculateChanceToGainPoint(player, recipe.Level)))
-			{
-				player.GainCraftingSkill(eCraftingSkill.SiegeCrafting, 1);
-				
-				// Check for extra craft points spell and grant bonus
-				CheckForExtraCraftPointsSpell(player, eCraftingSkill.SiegeCrafting);
-				
-				player.Out.SendUpdateCraftingSkills();
-			}
-		}
+        public override void BuildCraftedItem(GamePlayer player, Recipe recipe)
+        {
+            var product = recipe.Product;
+            var objectType = (eObjectType)product.Object_Type;
 
-		public override void BuildCraftedItem(GamePlayer player, Recipe recipe)
-		{
-			var product = recipe.Product;
-			var objectType = (eObjectType)product.Object_Type;
+            if (objectType < eObjectType.SiegeBalista || objectType > eObjectType.SiegeTrebuchet)
+            {
+                base.BuildCraftedItem(player, recipe);
+                return;
+            }
 
-			if (objectType < eObjectType.SiegeBalista || objectType > eObjectType.SiegeTrebuchet)
-			{
-				base.BuildCraftedItem(player, recipe);
-				return;
-			}
+            var blueprintItem = GameSiegeBlueprint.Create(objectType);
 
-			var blueprintItem = GameSiegeBlueprint.Create(objectType);
+            if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprintItem))
+            {
+                player.Out.SendMessage("Your inventory is full!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
 
-			if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, blueprintItem))
-			{
-				player.Out.SendMessage("Your inventory is full!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return;
-			}
-
-			player.Out.SendMessage($"You crafted a {blueprintItem.Name}. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-		}
-	}
+            player.Out.SendMessage($"You crafted a {blueprintItem.Name}. Use it to place a build site.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+        }
+    }
 }
