@@ -16,7 +16,7 @@ namespace DOL.GS.RealmAbilities
 
         public override int CostForUpgrade(int level) { return 14; }
 
-        public override int GetReUseDelay(int level) { return 1800; } // 30 mins
+        public override int GetReUseDelay(int level) { return 900; } // 30 mins
         public override bool CheckRequirement(GamePlayer player) { return player.Level >= 40; }
 
         public override ushort Icon => 4261;
