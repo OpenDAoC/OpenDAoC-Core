@@ -28,6 +28,11 @@ namespace OpenDAoC.Pathing
         [LibraryImport(LIBRARY_NAME)]
         [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
         [return: MarshalAs(UnmanagedType.Bool)]
+        public static partial bool CloneNavMeshWithTiles(IntPtr mesh, ReadOnlySpan<byte> records, int length, out IntPtr result);
+
+        [LibraryImport(LIBRARY_NAME)]
+        [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        [return: MarshalAs(UnmanagedType.Bool)]
         public static partial bool CreateNavMeshQuery(IntPtr meshPtr, ref IntPtr queryPtr);
 
         [LibraryImport(LIBRARY_NAME)]

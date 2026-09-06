@@ -25,6 +25,9 @@ enum dtPolyFlags : unsigned short
 
 DLLEXPORT bool LoadNavMesh(char const* file, dtNavMesh** const mesh);
 DLLEXPORT bool FreeNavMesh(dtNavMesh* meshPtr);
+// Build a replacement without mutating the active mesh. Records are little-endian
+// x,y,layer,size followed by a serialized Detour tile (size 0 removes that tile).
+DLLEXPORT bool CloneNavMeshWithTiles(const dtNavMesh* mesh, const unsigned char* records, int length, dtNavMesh** result);
 
 DLLEXPORT bool CreateNavMeshQuery(dtNavMesh* mesh, dtNavMeshQuery** const query);
 DLLEXPORT bool FreeNavMeshQuery(dtNavMeshQuery* query);
