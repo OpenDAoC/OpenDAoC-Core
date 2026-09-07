@@ -236,7 +236,7 @@ namespace DOL.GS.RealmAbilities
 			if (!CheckRequirement(player))
             {
                 player.Out.SendMessage($"You do not meet the requirements to use this realm ability!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-				return false;
+				return true;
 
             }
 
