@@ -20,6 +20,7 @@ public static class QuestDirectorPersistenceService
     {
         if (_initialized) return;
         _initialized = true;
+        GameEventMgr.AddHandler(AreaEvent.PlayerEnter, QuestDirectorNpcBehaviorService.OnAreaEvent);
         GameEventMgr.AddHandler(GamePlayerEvent.GameEntered, OnGameEntered);
         GameEventMgr.AddHandler(GamePlayerEvent.Quit, OnPlayerLeaving);
         GameEventMgr.AddHandler(GamePlayerEvent.Linkdeath, OnPlayerLeaving);
@@ -28,34 +29,54 @@ public static class QuestDirectorPersistenceService
     public static void Save(GamePlayer player, QuestDirectorRuntimeState runtime)
     {
         if (player?.DBCharacter == null || runtime == null) return;
-        Dictionary<string, DbCharacterXQuestDirector> rows = GetRows(player);
-        QuestDirectorRuntimeSnapshot snapshot = runtime.CreateSnapshot();
-        bool created = !rows.TryGetValue(runtime.QuestId, out DbCharacterXQuestDirector row);
-        if (created)
+        using var ownership = DirectorExecutionGate.For(player).Enter();
+        SaveSnapshot(GetRows(player), runtime.CreateSnapshot(), player.DBCharacter.ObjectId,
+            static (row, created) => created ? GameServer.Database.AddObject(row) : GameServer.Database.SaveObject(row));
+    }
+
+    // Caller owns the player gate; detached snapshot tests use private row dictionaries.
+    internal static void SaveSnapshot(Dictionary<string, DbCharacterXQuestDirector> rows, QuestDirectorRuntimeSnapshot snapshot,
+        string characterId, Func<DbCharacterXQuestDirector, bool, bool> write)
+    {
+        bool created = !rows.TryGetValue(snapshot.QuestId, out DbCharacterXQuestDirector row);
+        row ??= new() { CharacterId = characterId, QuestId = snapshot.QuestId };
+        var previous = (row.DefinitionVersion, row.CurrentStepId, row.RuntimeStatus, row.CompletionCount,
+            row.VariablesJson, row.ProgressJson, row.SelectedRewardItemId, row.TerminalReason, row.ScheduledActionsJson,
+            row.Dirty, row.LastTimeRowUpdated);
+        try
         {
-            row = new() { CharacterId = player.DBCharacter.ObjectId, QuestId = runtime.QuestId };
-            rows[runtime.QuestId] = row;
+            row.DefinitionVersion = snapshot.DefinitionVersion;
+            row.CurrentStepId = snapshot.CurrentStepId;
+            if (snapshot.Status == QuestDirectorRuntimeStatus.Completed &&
+                (created || (QuestDirectorRuntimeStatus)row.RuntimeStatus != QuestDirectorRuntimeStatus.Completed))
+                row.CompletionCount++;
+            row.RuntimeStatus = (int)snapshot.Status;
+            row.VariablesJson = JsonSerializer.Serialize(snapshot.Variables);
+            row.ProgressJson = JsonSerializer.Serialize(snapshot.ObjectiveProgress);
+            row.SelectedRewardItemId = snapshot.SelectedRewardItemId;
+            row.TerminalReason = snapshot.TerminalReason;
+            row.ScheduledActionsJson = JsonSerializer.Serialize(snapshot.ScheduledActions ?? Array.Empty<QuestDirectorScheduledAction>());
+            if (!write(row, created)) throw new InvalidOperationException($"Could not persist Quest Director '{snapshot.QuestId}'.");
+            if (created) rows[snapshot.QuestId] = row;
         }
-        row.DefinitionVersion = snapshot.DefinitionVersion;
-        row.CurrentStepId = snapshot.CurrentStepId;
-        if (snapshot.Status == QuestDirectorRuntimeStatus.Completed &&
-            (created || (QuestDirectorRuntimeStatus)row.RuntimeStatus != QuestDirectorRuntimeStatus.Completed))
-            row.CompletionCount++;
-        row.RuntimeStatus = (int)snapshot.Status;
-        row.VariablesJson = JsonSerializer.Serialize(snapshot.Variables);
-        row.ProgressJson = JsonSerializer.Serialize(snapshot.ObjectiveProgress);
-        row.SelectedRewardItemId = snapshot.SelectedRewardItemId;
-        row.TerminalReason = snapshot.TerminalReason;
-        row.ScheduledActionsJson = JsonSerializer.Serialize(snapshot.ScheduledActions ?? Array.Empty<QuestDirectorScheduledAction>());
-        if (created) GameServer.Database.AddObject(row);
-        else GameServer.Database.SaveObject(row);
+        catch
+        {
+            // Cached eligibility/completion state must describe the last successful save.
+            (row.DefinitionVersion, row.CurrentStepId, row.RuntimeStatus, row.CompletionCount,
+                row.VariablesJson, row.ProgressJson, row.SelectedRewardItemId, row.TerminalReason, row.ScheduledActionsJson,
+                row.Dirty, row.LastTimeRowUpdated) = previous;
+            throw;
+        }
     }
 
     public static int Restore(GamePlayer player)
     {
         if (player?.DBCharacter == null) return 0;
+        using var ownership = DirectorExecutionGate.For(player).Enter();
         int restored = 0;
-        foreach (DbCharacterXQuestDirector row in GetRows(player).Values)
+        Dictionary<string, DbCharacterXQuestDirector> rows = GetRows(player);
+        List<DbCharacterXQuestDirector> persisted = new(rows.Values);
+        foreach (DbCharacterXQuestDirector row in persisted)
         {
             QuestDirectorRuntimeStatus persistedStatus = (QuestDirectorRuntimeStatus)row.RuntimeStatus;
             IReadOnlyList<QuestDirectorScheduledAction> scheduledActions = DeserializeList<QuestDirectorScheduledAction>(row.ScheduledActionsJson);
@@ -96,6 +117,8 @@ public static class QuestDirectorPersistenceService
 
     public static void SaveAll(GamePlayer player)
     {
+        if (player == null) return;
+        using var ownership = DirectorExecutionGate.For(player).Enter();
         foreach (QuestDirectorRuntimeState runtime in QuestDirectorNpcBehaviorService.GetRuntimes(player)) Save(player, runtime);
     }
 
@@ -103,7 +126,9 @@ public static class QuestDirectorPersistenceService
     {
         error = null;
         if (player?.DBCharacter == null || definition == null) return true;
-        if (!GetRows(player).TryGetValue(definition.Id, out DbCharacterXQuestDirector row)) return true;
+        using var ownership = DirectorExecutionGate.For(player).Enter();
+        Dictionary<string, DbCharacterXQuestDirector> rows = GetRows(player);
+        if (!rows.TryGetValue(definition.Id, out DbCharacterXQuestDirector row)) return true;
         QuestDirectorRuntimeStatus status = (QuestDirectorRuntimeStatus)row.RuntimeStatus;
         if (status == QuestDirectorRuntimeStatus.Active || status == QuestDirectorRuntimeStatus.AwaitingRewardChoice || status == QuestDirectorRuntimeStatus.RewardsPending)
         {
@@ -120,9 +145,10 @@ public static class QuestDirectorPersistenceService
 
     internal static bool HasCompleted(GamePlayer player, string questId)
     {
-        return player?.DBCharacter != null &&
-            GetRows(player).TryGetValue(questId, out DbCharacterXQuestDirector row) &&
-            row.CompletionCount > 0;
+        if (player?.DBCharacter == null) return false;
+        using var ownership = DirectorExecutionGate.For(player).Enter();
+        Dictionary<string, DbCharacterXQuestDirector> rows = GetRows(player);
+        return rows.TryGetValue(questId, out DbCharacterXQuestDirector row) && row.CompletionCount > 0;
     }
 
     private static Dictionary<string, DbCharacterXQuestDirector> GetRows(GamePlayer player)
@@ -154,11 +180,24 @@ public static class QuestDirectorPersistenceService
 
     private static void OnGameEntered(DOLEvent gameEvent, object sender, EventArgs args)
     {
-        if (sender is GamePlayer player) Restore(player);
+        if (sender is GamePlayer player)
+        {
+            QuestDirectorNpcBehaviorService.Resume(player);
+            Restore(player);
+        }
     }
 
     private static void OnPlayerLeaving(DOLEvent gameEvent, object sender, EventArgs args)
     {
-        if (sender is GamePlayer player) SaveAll(player);
+        if (sender is GamePlayer player)
+        {
+            try { QuestDirectorNpcBehaviorService.FlushEvents(player); }
+            finally
+            {
+                // A failed pending action must not leave callbacks running after logout.
+                QuestDirectorNpcBehaviorService.Suspend(player);
+                SaveAll(player);
+            }
+        }
     }
 }

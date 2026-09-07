@@ -5,6 +5,39 @@ namespace OpenDAoC.Pathing
     {
         private IntPtr _mesh;
         private bool _disposed;
+        public object SyncRoot { get; } = new();
+        internal ReaderWriterLockSlim Synchronization { get; } = new(LockRecursionPolicy.SupportsRecursion);
+        internal long Generation { get; private set; }
+
+        private readonly struct WriteLease : IDisposable
+        {
+            private readonly ReaderWriterLockSlim _gate;
+            public WriteLease(ReaderWriterLockSlim gate) { _gate = gate; gate.EnterWriteLock(); }
+            public void Dispose() => _gate.ExitWriteLock();
+        }
+
+        public void ReplaceTiles(ReadOnlySpan<byte> records, Action? refreshClaims = null)
+        {
+            lock (SyncRoot)
+            {
+                using var write = new WriteLease(Synchronization);
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                if (!DetourNative.CloneNavMeshWithTiles(_mesh, records, records.Length, out IntPtr replacement))
+                    throw new InvalidDataException("Could not apply keep-wall tile state; active mesh was not changed.");
+                IntPtr previous = _mesh;
+                _mesh = replacement;
+                Generation++;
+                try { refreshClaims?.Invoke(); }
+                catch
+                {
+                    _mesh = previous;
+                    Generation++;
+                    DetourNative.FreeNavMesh(replacement);
+                    throw;
+                }
+                DetourNative.FreeNavMesh(previous);
+            }
+        }
 
         private DetourNavMesh(IntPtr mesh)
         {
@@ -65,29 +98,40 @@ namespace OpenDAoC.Pathing
 
         public DetourNavMeshQuery CreateQuery()
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            return DetourNavMeshQuery.Create(this);
+            lock (SyncRoot)
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                return DetourNavMeshQuery.Create(this);
+            }
         }
 
         public EDtStatus UpdateFlags(ReadOnlySpan<ulong> polyRefs, EDtPolyFlags flagsToRemove, EDtPolyFlags flagsToAdd)
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            return polyRefs.IsEmpty ? EDtStatus.DT_SUCCESS : DetourNative.UpdateFlags(_mesh, polyRefs, polyRefs.Length, flagsToRemove, flagsToAdd);
+            lock (SyncRoot)
+            {
+                using var write = new WriteLease(Synchronization);
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                return polyRefs.IsEmpty ? EDtStatus.DT_SUCCESS : DetourNative.UpdateFlags(_mesh, polyRefs, polyRefs.Length, flagsToRemove, flagsToAdd);
+            }
         }
 
         public void Dispose()
         {
-            if (_disposed)
-                return;
-
-            if (_mesh != IntPtr.Zero)
+            lock (SyncRoot)
             {
-                DetourNative.FreeNavMesh(_mesh);
-                _mesh = IntPtr.Zero;
-            }
+                using var write = new WriteLease(Synchronization);
+                if (_disposed)
+                    return;
 
-            _disposed = true;
-            GC.SuppressFinalize(this);
+                if (_mesh != IntPtr.Zero)
+                {
+                    DetourNative.FreeNavMesh(_mesh);
+                    _mesh = IntPtr.Zero;
+                }
+
+                _disposed = true;
+                GC.SuppressFinalize(this);
+            }
         }
     }
 }

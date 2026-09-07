@@ -1,0 +1,49 @@
+{
+  "name": "Relic Keeper awards a relic",
+  "seed": 12345,
+  "given": {
+    "player": {
+      "name": "Tester",
+      "realm": "Albion",
+      "level": 10
+    },
+    "npc": {
+      "type": "ItemRewardNpc",
+      "name": "Relic Keeper",
+      "rewardItemId": "cool_relic"
+    },
+    "items": [
+      {
+        "id": "cool_relic",
+        "name": "Ancient Relic"
+      }
+    ]
+  },
+  "when": [
+    {
+      "interact": {
+        "actor": "Tester",
+        "target": "Relic Keeper",
+        "driver": "Direct"
+      }
+    }
+  ],
+  "then": [
+    {
+      "inventoryContains": {
+        "player": "Tester",
+        "itemId": "cool_relic",
+        "count": 1
+      }
+    },
+    {
+      "messageContains": {
+        "player": "Tester",
+        "text": "Ancient Relic"
+      }
+    },
+    {
+      "noServerErrors": {}
+    }
+  ]
+}

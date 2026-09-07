@@ -4,13 +4,17 @@ namespace DOL.GS
 {
 	public class StealthCrowdPenaltyECSEffect : ECSGameAbilityEffect
 	{
+		public const ushort IconId = 3209;
+		public const ushort TooltipIdValue = 64810;
+
 		public StealthCrowdPenaltyECSEffect(in ECSGameEffectInitParams initParams)
 			: base(initParams)
 		{
 			EffectType = eEffect.StealthCrowdPenalty;
 		}
 
-		public override ushort Icon => 3209;
+		public override ushort Icon => IconId;
+		public override ushort TooltipId => TooltipIdValue;
 		public override string Name => "Conspicuous";
 		public override bool HasPositiveEffect => false;
 

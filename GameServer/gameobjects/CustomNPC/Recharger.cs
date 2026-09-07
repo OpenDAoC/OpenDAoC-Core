@@ -68,7 +68,7 @@ public class Recharger : GameNPC
             foreach (var quest in RewardQuestTemplates)
                 quest.Notify(GameObjectEvent.ReceiveItem, this, new ReceiveItemEventArgs(source, this, item));
 
-        if (item.Count != 1)
+        if (item.IsStackable)
         {
             player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language,
                     "Scripts.Recharger.ReceiveItem.StackedObjects",

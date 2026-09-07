@@ -4343,21 +4343,6 @@ namespace DOL.GS
 
             while (RealmPoints >= CalculateRPsFromRealmLevel(RealmLevel + 1) && RealmLevel < (REALMPOINTS_FOR_LEVEL.Length - 1))
             {
-                if (RealmLevel >= 41)
-                {
-                    var param = GameServer.Database.SelectObject<DbAccountXCustomParam>(DB.Column("KeyName").IsEqualTo("AlphaTester").And(DB.Column("Name").IsEqualTo(Client.Account.Name)));
-                    if (param == null)
-                    {
-                        DbAccountXCustomParam newParam = new DbAccountXCustomParam
-                        {
-                            Name = Client.Account.Name,
-                            KeyName = "AlphaTester",
-                            Value = "1"
-                        };
-                        GameServer.Database.AddObject(newParam);
-                    }
-                }
-                
                 RealmLevel++;
                 Out.SendUpdatePlayer();
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.GainedLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -14572,8 +14557,8 @@ namespace DOL.GS
         /// </summary>
         public eCraftingSkill CraftingPrimarySkill
         {
-            get { return m_craftingPrimarySkill; }
-            private set { m_craftingPrimarySkill = value; }
+            get => m_craftingPrimarySkill;
+            private set => m_craftingPrimarySkill = value;
         }
 
         private eCraftingSkill GetInitialPrimaryCraftingSkill()
@@ -15014,6 +14999,16 @@ namespace DOL.GS
             }
             return false;
         }
+
+        // [BT] Unused.
+        /*public virtual void ChangeCraftingPrimarySkill(eCraftingSkill craftingSkill)
+        {
+            lock (_craftingLock)
+            {
+                CraftingPrimarySkill = craftingSkill;
+                CraftingProgressMgr.TrackChange(this, m_craftingSkills);
+            }
+        }*/
 
         /// <summary>
         /// This is the timer used to count time when a player craft

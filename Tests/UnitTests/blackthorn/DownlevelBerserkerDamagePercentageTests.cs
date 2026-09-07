@@ -186,7 +186,6 @@ public sealed class DownlevelBerserkerDamagePercentageTests
             weapon,
             style,
             effectiveness: 1.0,
-            interval,
             ignoreLos: true);
 
         attacker.attackComponent.attackAction.LastAttackData = attack;

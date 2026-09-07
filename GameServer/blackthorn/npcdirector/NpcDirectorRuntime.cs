@@ -7,16 +7,20 @@ using DOL.GS.Movement;
 
 namespace Blackthorn.GS.NpcDirector;
 
-public sealed class NpcDirectorRuntime
+public sealed class NpcDirectorRuntime : IDisposable
 {
+    internal DirectorExecutionGate Gate { get; }
     private NpcDirectorDefinition _definition;
     private readonly GameNPC _body;
     private readonly StandardMobBrain _brain;
     private readonly Dictionary<string, string> _state = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, GameLiving> _entities = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, long> _timers = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, long> _nextCueTicks = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _completedCombatCues = new(StringComparer.OrdinalIgnoreCase);
+    private long[] _nextCueTicks;
+    private bool[] _completedCombatCues;
+    private long _nextScheduledTick = long.MaxValue;
+    private bool _disposed;
+    public long NextScheduledTick => _nextScheduledTick;
     private readonly List<ScheduledAction> _scheduled = new();
     private readonly List<GameNPC> _summons = new();
     private bool _spawned;
@@ -25,6 +29,9 @@ public sealed class NpcDirectorRuntime
     public NpcDirectorRuntime(NpcDirectorDefinition definition, GameNPC body, StandardMobBrain brain)
     {
         _definition = definition;
+        Gate = body == null ? new DirectorExecutionGate() : DirectorExecutionGate.For(body);
+        _nextCueTicks = new long[definition.Cues.Count];
+        _completedCombatCues = new bool[definition.Cues.Count];
         _body = body;
         _brain = brain;
         foreach (KeyValuePair<string, string> entry in definition.InitialState)
@@ -33,13 +40,19 @@ public sealed class NpcDirectorRuntime
 
     public void Reload(NpcDirectorDefinition definition)
     {
+        using var ownership = Gate.Enter();
         DespawnSummons();
+        ResetCombatState();
         _definition = definition;
+        _nextCueTicks = new long[definition.Cues.Count];
+        _completedCombatCues = new bool[definition.Cues.Count];
         Dispatch(NpcDirectorEventType.Reload, null);
     }
 
     public void Tick()
     {
+        using var ownership = Gate.Enter();
+        if (_disposed) return;
         long now = GameLoop.GameLoopTime;
         if (!_spawned)
         {
@@ -62,40 +75,38 @@ public sealed class NpcDirectorRuntime
         for (int i = 0; i < cues.Count; i++)
         {
             NpcDirectorCueDefinition cue = cues[i];
-            if (cue.OncePerCombat && _completedCombatCues.Contains(cue.Id))
+            if (cue.OncePerCombat && _completedCombatCues[i])
                 continue;
-            if (_nextCueTicks.TryGetValue(cue.Id, out long next) && now < next)
+            if (now < _nextCueTicks[i])
                 continue;
             if (!EvaluateAll(cue.Conditions, null))
                 continue;
 
             Execute(cue.Actions, null);
             if (cue.OncePerCombat)
-                _completedCombatCues.Add(cue.Id);
+                _completedCombatCues[i] = true;
             if (cue.MaximumIntervalMs > 0)
-                _nextCueTicks[cue.Id] = now + Util.Random(cue.MinimumIntervalMs, cue.MaximumIntervalMs);
+                _nextCueTicks[i] = now + Util.Random(cue.MinimumIntervalMs, cue.MaximumIntervalMs);
             else
-                _nextCueTicks[cue.Id] = now + _definition.ThinkInterval;
+                _nextCueTicks[i] = now + _definition.ThinkInterval;
         }
     }
 
-    public void OnInteract(GamePlayer player) => Dispatch(NpcDirectorEventType.Interact, player);
+    public void OnInteract(GamePlayer player)
+    {
+        using var ownership = Gate.Enter();
+        Dispatch(NpcDirectorEventType.Interact, player);
+    }
 
     public void OnWhisper(GamePlayer player, string phrase)
     {
-        IReadOnlyList<NpcDirectorEventDefinition> events = _definition.Events;
-        for (int i = 0; i < events.Count; i++)
-        {
-            NpcDirectorEventDefinition evt = events[i];
-            if (evt.Type != NpcDirectorEventType.Whisper || !string.Equals(evt.Phrase, phrase, StringComparison.OrdinalIgnoreCase))
-                continue;
-            if (EvaluateAll(evt.Conditions, player))
-                Execute(evt.Actions, player);
-        }
+        using var ownership = Gate.Enter();
+        Dispatch(NpcDirectorEventType.Whisper, player, phrase);
     }
 
     public void OnReset()
     {
+        using var ownership = Gate.Enter();
         Dispatch(NpcDirectorEventType.Reset, null);
         DespawnSummons();
         ResetCombatState();
@@ -103,36 +114,30 @@ public sealed class NpcDirectorRuntime
 
     public void OnDeath()
     {
+        using var ownership = Gate.Enter();
         Dispatch(NpcDirectorEventType.Death, null);
         DespawnSummons();
     }
 
     public bool OnReceiveItem(GamePlayer player, string itemId)
     {
-        bool handled = false;
-        IReadOnlyList<NpcDirectorEventDefinition> events = _definition.Events;
-        for (int i = 0; i < events.Count; i++)
-        {
-            NpcDirectorEventDefinition evt = events[i];
-            if (evt.Type != NpcDirectorEventType.ReceiveItem || !string.Equals(evt.ItemId, itemId, StringComparison.OrdinalIgnoreCase))
-                continue;
-            if (!EvaluateAll(evt.Conditions, player))
-                continue;
-            handled = true;
-            Execute(evt.Actions, player);
-        }
-        return handled;
+        using var ownership = Gate.Enter();
+        return Dispatch(NpcDirectorEventType.ReceiveItem, player, itemId);
     }
 
-    private void Dispatch(NpcDirectorEventType type, GamePlayer eventPlayer)
+    private bool Dispatch(NpcDirectorEventType type, GamePlayer eventPlayer, string key = null)
     {
-        IReadOnlyList<NpcDirectorEventDefinition> events = _definition.Events;
+        if (_disposed) return false;
+        bool handled = false;
+        IReadOnlyList<NpcDirectorEventDefinition> events = _definition.EventIndex.Get(type, key);
         for (int i = 0; i < events.Count; i++)
         {
             NpcDirectorEventDefinition evt = events[i];
-            if (evt.Type == type && EvaluateAll(evt.Conditions, eventPlayer))
-                Execute(evt.Actions, eventPlayer);
+            if (!EvaluateAll(evt.Conditions, eventPlayer)) continue;
+            handled = true;
+            Execute(evt.Actions, eventPlayer);
         }
+        return handled;
     }
 
     private bool EvaluateAll(IReadOnlyList<NpcDirectorConditionDefinition> conditions, GamePlayer eventPlayer)
@@ -150,7 +155,7 @@ public sealed class NpcDirectorRuntime
                 NpcDirectorConditionType.StateIs => _state.TryGetValue(condition.Name, out string stateValue) && string.Equals(stateValue, condition.Value, StringComparison.OrdinalIgnoreCase),
                 NpcDirectorConditionType.ChallengerIsEventPlayer => eventPlayer != null && ResolveEntity("challenger", eventPlayer) == eventPlayer,
                 NpcDirectorConditionType.EventPlayerWithin => eventPlayer != null && eventPlayer.IsWithinRadius(_body, condition.Number),
-                NpcDirectorConditionType.DbPathExists => MovementMgr.LoadPath(condition.Value) != null,
+                NpcDirectorConditionType.DbPathExists => MovementMgr.HasUsablePath(condition.Value),
                 NpcDirectorConditionType.TimerRunning => _timers.TryGetValue(condition.Name, out long timerEnd) && timerEnd > GameLoop.GameLoopTime,
                 NpcDirectorConditionType.TimerElapsed => _timers.TryGetValue(condition.Name, out long elapsedEnd) && elapsedEnd <= GameLoop.GameLoopTime,
                 _ => false
@@ -168,20 +173,29 @@ public sealed class NpcDirectorRuntime
             NpcDirectorActionDefinition action = actions[i];
             if (action.DelayMs > 0)
             {
-                _scheduled.Add(new ScheduledAction(GameLoop.GameLoopTime + action.DelayMs, action, eventPlayer));
+                long due = GameLoop.GameLoopTime + action.DelayMs;
+                _scheduled.Add(new ScheduledAction(due, action, eventPlayer));
+                _nextScheduledTick = Math.Min(_nextScheduledTick, due);
                 continue;
             }
             ExecuteNow(action, eventPlayer);
         }
     }
 
-    private void ExecuteScheduled(long now)
+    public void ExecuteScheduled(long now)
     {
+        using var ownership = Gate.Enter();
+        if (_disposed || now < _nextScheduledTick) return;
+        _nextScheduledTick = long.MaxValue;
         for (int i = _scheduled.Count - 1; i >= 0; i--)
         {
+            if (i >= _scheduled.Count) continue; // An action can reset the encounter.
             ScheduledAction scheduled = _scheduled[i];
             if (scheduled.DueTick > now)
+            {
+                _nextScheduledTick = Math.Min(_nextScheduledTick, scheduled.DueTick);
                 continue;
+            }
             _scheduled.RemoveAt(i);
             ExecuteNow(scheduled.Action, scheduled.EventPlayer);
         }
@@ -382,10 +396,22 @@ public sealed class NpcDirectorRuntime
 
     private void ResetCombatState()
     {
-        _completedCombatCues.Clear();
-        _nextCueTicks.Clear();
+        Array.Clear(_completedCombatCues);
+        Array.Clear(_nextCueTicks);
         _scheduled.Clear();
+        _nextScheduledTick = long.MaxValue;
         _timers.Clear();
+    }
+
+    public void Dispose()
+    {
+        using var ownership = Gate.Enter();
+        if (_disposed) return;
+        _disposed = true;
+        ResetCombatState();
+        DespawnSummons();
+        _entities.Clear();
+        _state.Clear();
     }
 
     private readonly record struct ScheduledAction(long DueTick, NpcDirectorActionDefinition Action, GamePlayer EventPlayer);

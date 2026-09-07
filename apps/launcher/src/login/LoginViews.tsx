@@ -205,6 +205,7 @@ function ProgressAction({ label, percent }: ProgressActionProps) {
 interface LoginFormProps {
   details: { username: string; password: string };
   autoLoginStatus: "checking" | "failed" | "succeeded";
+  loginProgress?: string;
   onSetUsername: (username: string) => void;
   onSetPassword: (password: string) => void;
   onLogin: () => Promise<boolean | "network_error">;
@@ -223,6 +224,8 @@ interface LoginFormProps {
   onMinimize: () => void;
   onClose: () => void;
   error: string;
+  clientVerificationError?: string;
+  onRetryClientVerification?: () => void;
   onClearError: () => void;
   onRequestPasswordReset: (
     identifier: string,
@@ -237,6 +240,7 @@ interface LoginFormProps {
 export function LoginForm({
   details,
   autoLoginStatus,
+  loginProgress = "Checking credentials…",
   onSetUsername,
   onSetPassword,
   onLogin,
@@ -247,6 +251,8 @@ export function LoginForm({
   onMinimize,
   onClose,
   error,
+  clientVerificationError,
+  onRetryClientVerification,
   onClearError,
   onRequestPasswordReset,
   onConfirmPasswordReset,
@@ -265,6 +271,17 @@ export function LoginForm({
   >("info");
   const [resetBusy, setResetBusy] = React.useState(false);
   const [resetCooldown, setResetCooldown] = React.useState(0);
+  const verificationFailure = clientVerificationError ? (
+    <div role="alert" className="login-error">
+      <p>Game file verification failed.</p>
+      <p>{clientVerificationError}</p>
+      {onRetryClientVerification && (
+        <button className="login-btn mt-3" onClick={onRetryClientVerification}>
+          Retry File Check
+        </button>
+      )}
+    </div>
+  ) : null;
 
   React.useEffect(() => {
     if (resetCooldown <= 0) {
@@ -324,7 +341,7 @@ export function LoginForm({
 
       {/* ── Centered card ── */}
       <div className="login-body">
-        {autoLoginStatus === "checking" ? (
+        {autoLoginStatus === "checking" && !error ? (
           <div className="login-card">
             <div className="login-card-line" />
             <img
@@ -333,9 +350,12 @@ export function LoginForm({
               alt="Blackthorn"
               draggable={false}
             />
-            <p className="login-checking-credentials mt-5 text-[13px]">
-              Checking credentials&hellip;
-            </p>
+            {verificationFailure}
+            {!clientVerificationError && (
+              <p className="login-checking-credentials mt-5 text-[13px]">
+                {loginProgress}
+              </p>
+            )}
           </div>
         ) : (
           <div
@@ -350,6 +370,7 @@ export function LoginForm({
             />
             {!showReset ? (
               <>
+                {verificationFailure}
                 <input
                   value={details.username}
                   onChange={(e) => {

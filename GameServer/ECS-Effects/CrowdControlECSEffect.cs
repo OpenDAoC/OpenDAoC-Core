@@ -21,26 +21,22 @@ namespace DOL.GS
             }
         }
 
-        protected bool OnHardCCStart()
+        protected void OnHardCCStart()
         {
-            // [BT]
-            if (Owner.effectListComponent.ContainsEffectForEffectType(eEffect.SpeedOfSound))
-                return false;
-
+            // [BT] Track group fight CC for PvP fights.
+            TryTrackGroupFightCrowdControl();
             Owner.StopCurrentSpellcast();
             Owner.DisableTurning(true);
 
             if (Owner is GameNPC npc)
                 npc.StopMoving();
 
-            UpdatePlayerStatus();
-            return true;
+            OwnerPlayer?.Client.Out.SendUpdateMaxSpeed();
         }
 
         protected void OnHardCCStop()
         {
             Owner.DisableTurning(false);
-            UpdatePlayerStatus();
 
             // Re-schedule the next think so that the NPC can resume its attack immediately for example.
             if (Owner is GameNPC npc && npc.Brain is ABrain brain)
@@ -50,16 +46,8 @@ namespace DOL.GS
                 Owner.LastAttackedByEnemyTickPvE = GameLoop.GameLoopTime;
             else
                 Owner.LastAttackedByEnemyTickPvP = GameLoop.GameLoopTime;
-        }
 
-        protected void UpdatePlayerStatus()
-        {
-            if (OwnerPlayer != null)
-            {
-                OwnerPlayer.Client.Out.SendUpdateMaxSpeed();
-                if (OwnerPlayer.Group != null)
-                    OwnerPlayer.Group.UpdateMember(OwnerPlayer, false);
-            }
+            OwnerPlayer?.Client.Out.SendUpdateMaxSpeed();
         }
 
         protected void SendMessages()
@@ -95,11 +83,8 @@ namespace DOL.GS
 
         public override void OnStartEffect()
         {
-            bool success = OnHardCCStart();
-            if(!success) return;
             Owner.IsStunned = true;
-            UpdatePlayerStatus();
-            TryTrackGroupFightCrowdControl();
+            OnHardCCStart();
 
             // if (TriggersImmunity && Owner is GameNPC npc && npc is not NecromancerPet && !npc.effectListComponent.ContainsEffectForEffectType(eEffect.NPCStunImmunity))
 
@@ -117,7 +102,6 @@ namespace DOL.GS
         {
             Owner.IsStunned = Owner.effectListComponent.ContainsEffectForEffectType(eEffect.Stun);
             OnHardCCStop();
-            UpdatePlayerStatus();
 
             // "You recover from the stun.."
             // "{0} recovers from the stun."
@@ -148,11 +132,8 @@ namespace DOL.GS
 
         public override void OnStartEffect()
         {
-            bool success = OnHardCCStart();
-            if(!success) return;
             Owner.IsMezzed = true;
-            UpdatePlayerStatus();
-            TryTrackGroupFightCrowdControl();
+            OnHardCCStart();
 
             // Immediately start the immunity effect for NPCs. This is used for diminishing returns.
             if (AppliedImmunityType is ImmunityType.Npc && !Owner.effectListComponent.ContainsEffectForEffectType(eEffect.NPCMezImmunity))
@@ -167,7 +148,6 @@ namespace DOL.GS
         {
             Owner.IsMezzed = Owner.effectListComponent.ContainsEffectForEffectType(eEffect.Mez);
             OnHardCCStop();
-            UpdatePlayerStatus();
 
             // "You are no longer entranced."
             // "You recover from the mesmerize."

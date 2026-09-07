@@ -18,51 +18,48 @@ public static class QuestDirectorJournalService
 
     public static void Attach(GamePlayer player, QuestDirectorRuntimeState runtime)
     {
-        if (player == null || runtime == null || !IsVisible(runtime.Status)) return;
+        if (player == null || runtime == null) return;
+        using var ownership = DirectorExecutionGate.For(player).Enter();
+        if (!IsVisible(runtime.Status)) return;
         Dictionary<string, QuestDirectorJournalQuest> entries = Entries.GetOrCreateValue(player);
-        lock (entries)
+        if (entries.TryGetValue(runtime.QuestId, out QuestDirectorJournalQuest existing))
         {
-            if (entries.TryGetValue(runtime.QuestId, out QuestDirectorJournalQuest existing))
-            {
-                existing.Bind(runtime);
-                player.Out.SendQuestUpdate(existing);
-                return;
-            }
-            QuestDirectorJournalQuest entry = new(player, runtime);
-            if (player.AddQuest(entry)) entries[runtime.QuestId] = entry;
-            else
-                player.Out.SendMessage(
-                    $"{runtime.BoundDefinition.Name} is active, but your quest journal is full. Use /directorquest {runtime.QuestId} to view it.",
-                    eChatType.CT_Important,
-                    eChatLoc.CL_SystemWindow);
+            existing.Bind(runtime);
+            player.Out.SendQuestUpdate(existing);
+            return;
         }
+        QuestDirectorJournalQuest entry = new(player, runtime);
+        if (player.AddQuest(entry)) entries[runtime.QuestId] = entry;
+        else
+            player.Out.SendMessage(
+                $"{runtime.BoundDefinition.Name} is active, but your quest journal is full. Use /directorquest {runtime.QuestId} to view it.",
+                eChatType.CT_Important,
+                eChatLoc.CL_SystemWindow);
     }
 
     public static void Refresh(GamePlayer player, QuestDirectorRuntimeState runtime)
     {
         if (player == null || runtime == null) return;
+        using var ownership = DirectorExecutionGate.For(player).Enter();
         if (!IsVisible(runtime.Status))
         {
             Detach(player, runtime.QuestId);
             return;
         }
         Dictionary<string, QuestDirectorJournalQuest> entries = Entries.GetOrCreateValue(player);
-        lock (entries)
+        if (!entries.TryGetValue(runtime.QuestId, out QuestDirectorJournalQuest entry))
         {
-            if (!entries.TryGetValue(runtime.QuestId, out QuestDirectorJournalQuest entry))
-            {
-                Attach(player, runtime);
-                return;
-            }
-            entry.Bind(runtime);
-            player.Out.SendQuestUpdate(entry);
+            Attach(player, runtime);
+            return;
         }
+        entry.Bind(runtime);
+        player.Out.SendQuestUpdate(entry);
     }
 
     public static void Detach(GamePlayer player, string questId)
     {
         if (player == null || string.IsNullOrWhiteSpace(questId) || !Entries.TryGetValue(player, out Dictionary<string, QuestDirectorJournalQuest> entries)) return;
-        lock (entries)
+        using (DirectorExecutionGate.For(player).Enter())
             if (entries.Remove(questId, out QuestDirectorJournalQuest entry)) player.RemoveQuest(entry, notifyPlayer: true);
     }
 
@@ -71,6 +68,7 @@ public static class QuestDirectorJournalService
 
     public static string BuildDescription(QuestDirectorRuntimeState runtime)
     {
+        using var ownership = runtime.Gate.Enter();
         if (runtime.Status == QuestDirectorRuntimeStatus.AwaitingRewardChoice)
             return $"Choose one completion reward with /questreward {runtime.QuestId} <item id>.";
         if (runtime.Status == QuestDirectorRuntimeStatus.RewardsPending)
@@ -121,9 +119,6 @@ public sealed class QuestDirectorJournalQuest : AbstractQuest, IQuestInstanceIde
 
     private int IndexOfCurrentStep()
     {
-        IReadOnlyList<QuestDirectorStep> steps = _runtime.BoundDefinition.Steps;
-        for (int i = 0; i < steps.Count; i++)
-            if (string.Equals(steps[i].Id, _runtime.CurrentStepId, StringComparison.OrdinalIgnoreCase)) return i;
-        return 0;
+        return Math.Max(0, _runtime.CurrentStepIndex);
     }
 }

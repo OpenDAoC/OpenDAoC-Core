@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -19,20 +18,21 @@ namespace DOL.GS.AntiCheat
     /// </summary>
     public static class ActionTimingPersistenceService
     {
-        public const int ModelVersion = 1;
+        public const int ModelVersion = 2;
         private const int FlushIntervalMs = 5_000;
         private const int MaxBatchSize = 5_000;
         private const int RawRetentionDays = 30;
         private static readonly Logger Log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-        private static readonly ConcurrentQueue<PendingObservation> Pending = new();
-        private static readonly ConcurrentQueue<DbActionTimingActionBucket> PendingActionBuckets = new();
-        private static readonly ConcurrentQueue<DbActionTimingPairBucket> PendingPairBuckets = new();
-        private static readonly ConcurrentQueue<DbActionTimingChainBucket> PendingChainBuckets = new();
-        private static readonly ConcurrentQueue<DbActionTimingCapture> PendingCaptures = new();
-        private static readonly ConcurrentQueue<DbActionTimingCaptureEvent> PendingCaptureEvents = new();
+        private static readonly ActionTimingQueue<PendingObservation> Pending = new();
+        private static readonly ActionTimingQueue<DbActionTimingActionBucket> PendingActionBuckets = new();
+        private static readonly ActionTimingQueue<DbActionTimingPairBucket> PendingPairBuckets = new();
+        private static readonly ActionTimingQueue<DbActionTimingChainBucket> PendingChainBuckets = new();
+        private static readonly ActionTimingQueue<DbActionTimingCapture> PendingCaptures = new();
+        private static readonly ActionTimingQueue<DbActionTimingCaptureEvent> PendingCaptureEvents = new();
         private static Timer _flushTimer;
         private static int _isFlushing;
         private static int _flushCount;
+        private static long _reportedDrops;
 
         public static bool Init()
         {
@@ -52,7 +52,7 @@ namespace DOL.GS.AntiCheat
 
         public static void Record(GameClient client, DateTime observedAtUtc, ActionTimingFeature feature)
         {
-            if (!Properties.ACTION_TIMING_DETECTION_ENABLED || !feature.Sample.ClientTimestampMs.HasValue)
+            if (!Properties.ACTION_TIMING_DETECTION_ENABLED)
                 return;
 
             GamePlayer player = client?.Player;
@@ -82,7 +82,7 @@ namespace DOL.GS.AntiCheat
                 return null;
 
             string captureId = Guid.NewGuid().ToString("N");
-            PendingCaptures.Enqueue(new DbActionTimingCapture
+            bool queued = PendingCaptures.Enqueue(new DbActionTimingCapture
             {
                 ID = captureId,
                 AccountName = client.Account?.Name ?? string.Empty,
@@ -95,7 +95,7 @@ namespace DOL.GS.AntiCheat
                 PopulationSample = populationSample,
                 ModelVersion = ModelVersion
             });
-            return captureId;
+            return queued ? captureId : null;
         }
 
         public static void RecordCaptureEvent(
@@ -105,8 +105,7 @@ namespace DOL.GS.AntiCheat
             ActionTimingFeature feature)
         {
             if (!Properties.ACTION_TIMING_DETECTION_ENABLED
-                || string.IsNullOrWhiteSpace(captureId)
-                || !feature.Sample.ClientTimestampMs.HasValue)
+                || string.IsNullOrWhiteSpace(captureId))
                 return;
 
             ActionTimingPair? pair = feature.Pair;
@@ -119,6 +118,8 @@ namespace DOL.GS.AntiCheat
                 ClientTimestampMs = feature.Sample.ClientTimestampMs.HasValue ? feature.Sample.ClientTimestampMs.Value : DbActionTimingCaptureEvent.NoClientTimestamp,
                 PacketSequence = feature.Sample.PacketSequence,
                 ActionKey = feature.Sample.Action.ToString(),
+                ActionName = feature.Sample.Action.Name ?? string.Empty,
+                PacketKey = feature.Sample.Action.PacketKey,
                 Outcome = feature.Sample.Outcome.ToString(),
                 GapMs = pair.HasValue ? pair.Value.GapMs : DbActionTimingCaptureEvent.NoGap,
                 UsedClientClock = pair?.UsedClientClock ?? feature.Sample.ClientTimestampMs.HasValue,
@@ -128,6 +129,7 @@ namespace DOL.GS.AntiCheat
 
         public static void Shutdown()
         {
+            ActionTimingMonitor.FinishAll();
             Timer timer = Interlocked.Exchange(ref _flushTimer, null);
             timer?.Change(Timeout.Infinite, Timeout.Infinite);
             timer?.Dispose();
@@ -160,6 +162,13 @@ namespace DOL.GS.AntiCheat
             var captureEvents = new List<DbActionTimingCaptureEvent>();
             try
             {
+                long drops = Pending.Dropped + PendingActionBuckets.Dropped + PendingPairBuckets.Dropped
+                    + PendingChainBuckets.Dropped + PendingCaptures.Dropped + PendingCaptureEvents.Dropped;
+                if (drops != _reportedDrops)
+                {
+                    Log.Warn($"Action-timing queue capacity reached: {drops - _reportedDrops} records dropped since last flush; {drops} total. Evidence during this outage is incomplete.");
+                    _reportedDrops = drops;
+                }
                 while (drained.Count < MaxBatchSize && Pending.TryDequeue(out PendingObservation observation))
                     drained.Add(observation);
                 while (actionBuckets.Count < MaxBatchSize && PendingActionBuckets.TryDequeue(out DbActionTimingActionBucket actionBucket))
@@ -200,6 +209,14 @@ namespace DOL.GS.AntiCheat
             }
         }
 
+        internal static void RecordCompletedChain(string account, string characterId, string characterName,
+            DateTime observedAtUtc, ActionTimingSample last, ActionTimingChain chain)
+        {
+            if (chain == null || !Properties.ACTION_TIMING_DETECTION_ENABLED) return;
+            Pending.Enqueue(new PendingObservation(FloorToFiveMinutes(observedAtUtc), account, characterId,
+                characterName, new ActionTimingFeature(last, null, chain), false));
+        }
+
         private static void BuildBuckets(
             IEnumerable<PendingObservation> observations,
             out List<DbActionTimingActionBucket> actions,
@@ -213,24 +230,27 @@ namespace DOL.GS.AntiCheat
             foreach (PendingObservation observation in observations)
             {
                 ActionTimingFeature feature = observation.Feature;
-                var actionKey = new ActionBucketKey(
-                    observation.BucketStart,
-                    observation.AccountName,
-                    observation.CharacterID,
-                    observation.CharacterName,
-                    feature.Sample.SessionId ?? string.Empty,
-                    feature.Sample.Action.ToString(),
-                    feature.Sample.Action.Name ?? string.Empty);
-                if (!actionGroups.TryGetValue(actionKey, out ActionBucketTotals actionTotals))
+                if (observation.CountSample)
                 {
-                    actionTotals = new ActionBucketTotals();
-                    actionGroups[actionKey] = actionTotals;
+                    var actionKey = new ActionBucketKey(
+                        observation.BucketStart,
+                        observation.AccountName,
+                        observation.CharacterID,
+                        observation.CharacterName,
+                        feature.Sample.SessionId ?? string.Empty,
+                        feature.Sample.Action.ToString(),
+                        feature.Sample.Action.Name ?? string.Empty);
+                    if (!actionGroups.TryGetValue(actionKey, out ActionBucketTotals actionTotals))
+                    {
+                        actionTotals = new ActionBucketTotals();
+                        actionGroups[actionKey] = actionTotals;
+                    }
+                    actionTotals.Attempts++;
+                    if (feature.Sample.Outcome == ActionTimingOutcome.Accepted)
+                        actionTotals.Accepted++;
+                    else if (feature.Sample.Outcome == ActionTimingOutcome.Rejected)
+                        actionTotals.Rejected++;
                 }
-                actionTotals.Attempts++;
-                if (feature.Sample.Outcome == ActionTimingOutcome.Accepted)
-                    actionTotals.Accepted++;
-                else if (feature.Sample.Outcome == ActionTimingOutcome.Rejected)
-                    actionTotals.Rejected++;
 
                 if (feature.Pair is { } pair)
                 {
@@ -352,7 +372,7 @@ namespace DOL.GS.AntiCheat
 
         private static void AddBatch<T>(
             ICollection<T> records,
-            ConcurrentQueue<T> retryQueue,
+            ActionTimingQueue<T> retryQueue,
             string description)
             where T : DataObject
         {
@@ -496,7 +516,8 @@ namespace DOL.GS.AntiCheat
             string AccountName,
             string CharacterID,
             string CharacterName,
-            ActionTimingFeature Feature);
+            ActionTimingFeature Feature,
+            bool CountSample = true);
         private readonly record struct ActionBucketKey(
             DateTime BucketStart,
             string AccountName,

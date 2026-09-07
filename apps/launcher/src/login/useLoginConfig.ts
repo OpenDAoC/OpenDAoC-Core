@@ -95,6 +95,7 @@ export function useLoginConfig() {
   // config.json of their own, so a save carries this window's changes over the
   // file as it stands rather than writing its startup copy back wholesale.
   const savedConfigRef = useRef<Config>({ ...DEFAULT_CONFIG });
+  const clientVersionRequest = useRef(0);
 
   useEffect(() => {
     console.debug("Updated State", JSON.stringify(config));
@@ -170,6 +171,7 @@ export function useLoginConfig() {
   });
 
   const getClientVersion = async (selectedPath: string) => {
+    const request = ++clientVersionRequest.current;
     console.debug(`[Login] Getting client version at "${selectedPath}"`);
     setCVersion("0");
     if (selectedPath) {
@@ -177,7 +179,8 @@ export function useLoginConfig() {
         gamePath: await path.join(selectedPath),
       });
       console.log("clientVersion", clientVersion);
-      setCVersion(clientVersion.toString());
+      if (request === clientVersionRequest.current)
+        setCVersion(clientVersion.toString());
     } else {
       setCVersion("0");
     }
@@ -318,15 +321,14 @@ export function useLoginConfig() {
         ),
       },
     };
-    // Parallelize client version and HWID lookup. HWID is required for the
-    // launcher session; if WMI/PowerShell cannot provide it, initialization
-    // must fail visibly instead of allowing an unbound login.
-    const [, hwid] = await Promise.all([
-      getClientVersion(conf.gamePath),
-      invoke<string>("get_hwid", {
-        key: "FJgulCunBZyIKCQ6IdzoZXH2yZjhcBMJ",
-      }),
-    ]);
+    // The version is display-only and may need a slow PowerShell/file read.
+    // Keep hardware identity mandatory, but do not gate login on that label.
+    void getClientVersion(conf.gamePath).catch((error) => {
+      console.warn("[Login] Could not read the game version", error);
+    });
+    const hwid = await invoke<string>("get_hwid", {
+      key: "FJgulCunBZyIKCQ6IdzoZXH2yZjhcBMJ",
+    });
 
     console.debug("[Login] HWID: ", hwid);
 
@@ -354,11 +356,6 @@ export function useLoginConfig() {
         },
         clipboardPasteEnabled: true,
       };
-      await saveConfig(conf);
-    }
-
-    if (migratedGamePath || migrateLinuxLaunchMode) {
-      await saveConfig(conf);
     }
 
     setLauncherBtuiPresentation(resolveBtuiPresentationMode(conf.uiOptions));
