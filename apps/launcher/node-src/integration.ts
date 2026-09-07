@@ -190,6 +190,10 @@ export function createLauncherServiceHandlers(
     hwid?: { hashes: HwidHashes; inventory: () => Promise<HardwareInventory> };
   } = {},
 ) {
+  // Companion windows share these handlers. Derive once per launcher session
+  // rather than launching the hardware inventory processes for every window.
+  // A failed attempt is evicted so a subsequent request can recover.
+  let hwidRequest: { key: string; result: Promise<string> } | undefined;
   const activeDaocProcessId = async (): Promise<number> => {
     if (context.state.daocPid) return context.state.daocPid;
     const process = findDaocProcess(await context.processes.list());
@@ -697,12 +701,22 @@ export function createLauncherServiceHandlers(
         throw new Error("HWID inventory and hash adapters are not configured.");
       if (context.platform !== "win32" && context.platform !== "linux")
         throw new Error(`HWID is not supported on '${context.platform}'.`);
-      return deriveHwid(
+      if (hwidRequest?.key === key) return hwidRequest.result;
+      const adapter = options.hwid;
+      const platform = context.platform;
+      const request = {
         key,
-        await options.hwid.inventory(),
-        options.hwid.hashes,
-        context.platform,
-      );
+        result: Promise.resolve().then(async () =>
+          deriveHwid(key, await adapter.inventory(), adapter.hashes, platform),
+        ),
+      };
+      hwidRequest = request;
+      try {
+        return await request.result;
+      } catch (error) {
+        if (hwidRequest === request) hwidRequest = undefined;
+        throw error;
+      }
     },
     getNameplatePatchPlan: (monsterRange?: number) =>
       buildNameplatePatchPlan(monsterRange),
