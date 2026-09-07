@@ -89,6 +89,23 @@ export function formatClientUpdateError(error: unknown): string {
   const normalized = message.trim();
   const lower = normalized.toLowerCase();
 
+  if (
+    /err_content_length_mismatch|size mismatch|exceeded expected size/.test(
+      lower,
+    )
+  ) {
+    return "The game file download was incomplete or had an unexpected size. Retry the file check to download it again.";
+  }
+  if (/\benospc\b/.test(lower)) {
+    return "There is not enough free disk space to update the game files. Free space on the game drive, then try again.";
+  }
+  if (/\beperm\b|\beacces\b|access denied|permission denied/.test(lower)) {
+    return "The launcher could not write to the game folder. Close the game and check that your account can write to the selected folder, then try again.";
+  }
+  if (/\benoent\b/.test(lower)) {
+    return "A file or folder needed to update the game could not be found. Check the selected game folder in Launcher Settings, then retry the file check.";
+  }
+
   if (/err_name_not_resolved|enotfound|eai_again|dns/.test(lower)) {
     return CLIENT_DNS_ERROR_MESSAGE;
   }

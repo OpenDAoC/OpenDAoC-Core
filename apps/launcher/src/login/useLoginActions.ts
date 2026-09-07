@@ -18,6 +18,7 @@ import { websocketService } from "../services/websocketService";
 import * as path from "../runtime/path";
 import { isLinuxLauncher } from "../platform";
 import { getBTToken } from "../auth/token";
+import { loginStep } from "./loginStep";
 import {
   stripLauncherDevSuffix,
   validateLauncherUsername,
@@ -392,6 +393,8 @@ export function useLoginActions({
   const [autoLoginStatus, setAutoLoginStatus] = useState<
     "checking" | "failed" | "succeeded"
   >("checking");
+  const [loginProgress, setLoginProgress] = useState("Preparing launcher…");
+  const loginAttemptRef = useRef(0);
 
   const [pendingLaunch, setPendingLaunch] = useState<null | {
     username: string;
@@ -542,28 +545,36 @@ export function useLoginActions({
     };
   }, []);
 
-  const recordLauncherDevice = useCallback(async (launcherVersion: string) => {
-    const currentHwid = hwidRef.current;
-    if (!currentHwid) throw new Error("Hardware identity is unavailable.");
+  const recordLauncherDevice = useCallback(
+    async (launcherVersion: string, signal?: AbortSignal) => {
+      const currentHwid = hwidRef.current;
+      if (!currentHwid) throw new Error("Hardware identity is unavailable.");
 
-    const response = await httpPost("session/device", {
-      hwid: currentHwid,
-      version: launcherVersion,
-      os: isLinuxLauncher() ? "Linux" : "Windows",
-    });
-    if (response?.success === false || response?.error) {
-      throw new Error(
-        response.error || "The server rejected the hardware identity.",
+      const response = await httpPost(
+        "session/device",
+        {
+          hwid: currentHwid,
+          version: launcherVersion,
+          os: isLinuxLauncher() ? "Linux" : "Windows",
+        },
+        { signal },
       );
-    }
-  }, []);
+      if (response?.success === false || response?.error) {
+        throw new Error(
+          response.error || "The server rejected the hardware identity.",
+        );
+      }
+    },
+    [],
+  );
 
   const login = async (opts?: {
     accessToken?: string;
     signal?: AbortSignal;
   }): Promise<true | false | "network_error"> => {
     const accessTokenParam = opts?.accessToken;
-    const signal = opts?.signal;
+    const controller = new AbortController();
+    const signal = opts?.signal ?? controller.signal;
     setError("");
     setAccountPrivilege(undefined);
     if (isTauri && !hwidRef.current) {
@@ -610,12 +621,28 @@ export function useLoginActions({
     }
 
     let lastMsg = "";
+    const attempt = ++loginAttemptRef.current;
+    const timeoutId = setTimeout(() => controller.abort(), 15_000);
+    const step = async <T>(label: string, operation: () => Promise<T>) => {
+      lastMsg = label;
+      setLoginProgress(`${label}…`);
+      const startedAt = performance.now();
+      try {
+        return await loginStep(signal, operation);
+      } finally {
+        console.info("[Login] stage completed", {
+          stage: label,
+          durationMs: Math.round(performance.now() - startedAt),
+          aborted: signal.aborted,
+        });
+      }
+    };
     try {
       lastMsg = "Logging into server";
 
       let ver = versionRef.current || version;
       if (!ver && isTauri) {
-        ver = await getVersion();
+        ver = await step("Reading launcher version", () => getVersion());
         versionRef.current = ver;
       }
 
@@ -639,7 +666,9 @@ export function useLoginActions({
         accessTokenLength: accessTokenParam?.length ?? 0,
         deviceMetadataDeferred: Boolean(hwidRef.current),
       });
-      const response = await httpPost(`login`, requestBody, { signal });
+      const response = await step("Checking credentials", () =>
+        httpPost(`login`, requestBody, { signal }),
+      );
       const data = response;
 
       if (data.error) {
@@ -678,11 +707,14 @@ export function useLoginActions({
       }
 
       lastMsg = "Setting token";
-      await setAuthToken(token);
+      await step("Preparing session", () => setAuthToken(token));
       if (isTauri) {
         try {
-          await recordLauncherDevice(ver);
+          await step("Registering this computer", () =>
+            recordLauncherDevice(ver, signal),
+          );
         } catch (deviceError) {
+          if (signal.aborted) throw deviceError;
           const message =
             deviceError instanceof Error
               ? deviceError.message
@@ -698,18 +730,18 @@ export function useLoginActions({
           return false;
         }
       }
-      await refetch();
-      // /login carries an account snapshot, but the server's friend data can
-      // be cached or changed by another client. Fetch the authoritative home
-      // after authentication so the launcher starts with current social data.
-      await refreshAccountHome(true);
+      // The login response already supplies the account snapshot. Refresh
+      // social data after login instead of adding another HTTP round trip
+      // to the time before the player can see their account.
 
       lastMsg = "Connecting to websocket";
       try {
         linuxLogInfo("connecting websocket", {
           tokenLength: typeof token === "string" ? token.length : 0,
         });
-        await websocketService.connect(token);
+        await step("Connecting to live updates", () =>
+          websocketService.connect(token),
+        );
         linuxLogInfo("websocket connected");
       } catch (connectError) {
         console.error("Failed to connect to websocket:", connectError);
@@ -719,25 +751,11 @@ export function useLoginActions({
               ? connectError.message
               : String(connectError),
         });
-        setError(
-          "Failed to connect to game server. Run the launcher as administrator.",
-        );
-        return false;
+        throw connectError;
       }
 
-      try {
-        linuxLogInfo("connecting SignalR");
-        await signalRService.connect(token);
-        linuxLogInfo("SignalR connected");
-      } catch (connectError) {
-        console.warn("Failed to connect to SignalR:", connectError);
-        linuxLogWarn("SignalR connection failed", {
-          error:
-            connectError instanceof Error
-              ? connectError.message
-              : String(connectError),
-        });
-      }
+      // websocketService.connect already connects SignalR.
+      signal.throwIfAborted();
 
       setState("logged in");
 
@@ -768,10 +786,16 @@ export function useLoginActions({
         createdCharacter: data.createdCharacter || "",
         createdCharacterRealm: data.createdCharacterRealm ?? null,
       });
+      void refetch();
+      void refreshAccountHome(true);
       return true;
     } catch (e: any) {
-      if (!accessTokenParam) {
-        setError("The gameserver is currently closed for connections ");
+      if (attempt === loginAttemptRef.current) {
+        setError(
+          signal.aborted
+            ? `Login timed out while ${lastMsg.toLowerCase()}. Please try signing in again.`
+            : `Login failed while ${lastMsg.toLowerCase()}. Check your connection and try again.`,
+        );
       }
       console.error("login network error at: " + lastMsg, e);
       linuxLogError("login request failed", {
@@ -781,6 +805,8 @@ export function useLoginActions({
         name: e?.name,
       });
       return "network_error";
+    } finally {
+      clearTimeout(timeoutId);
     }
   };
 
@@ -1172,6 +1198,8 @@ export function useLoginActions({
         accessToken: storedAccessToken,
         signal: controller.signal,
       });
+      // Manual sign-in may have superseded this attempt while it was waiting.
+      if (autoLoginAbortRef.current !== controller) return;
       if (result === true) {
         linuxLogInfo("auto-login succeeded");
         setAutoLoginStatus("succeeded");
@@ -1305,8 +1333,10 @@ export function useLoginActions({
   };
 
   const refreshAccountHome = useCallback(async (fresh = false) => {
+    const attempt = loginAttemptRef.current;
     try {
       const response = await httpGet(`account/home${fresh ? "?fresh=1" : ""}`);
+      if (attempt !== loginAttemptRef.current) return { success: false };
       if (response?.success && response.accountHome) {
         setAccountHome(response.accountHome as LauncherAccountHome);
         const privilege = readPrivilegeInfo(response);
@@ -1631,6 +1661,7 @@ export function useLoginActions({
     error,
     setError,
     autoLoginStatus,
+    loginProgress,
     setAutoLoginStatus,
     pendingLaunch,
     hwid,
