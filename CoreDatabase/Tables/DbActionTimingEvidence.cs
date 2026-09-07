@@ -103,6 +103,8 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)] public long ClientTimestampMs { get; set; } = NoClientTimestamp;
         [DataElement(AllowDbNull = false)] public int PacketSequence { get; set; }
         [DataElement(AllowDbNull = false, Varchar = 96)] public string ActionKey { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 255)] public string ActionName { get; set; } = string.Empty;
+        [DataElement(AllowDbNull = false, Varchar = 96)] public string PacketKey { get; set; } = string.Empty;
         [DataElement(AllowDbNull = false, Varchar = 16)] public string Outcome { get; set; } = string.Empty;
         [DataElement(AllowDbNull = false)] public int GapMs { get; set; } = NoGap;
         [DataElement(AllowDbNull = false)] public bool UsedClientClock { get; set; }
@@ -149,7 +151,7 @@ namespace DOL.Database
     [DataTable(TableName = "actiontimingcase")]
     public sealed class DbActionTimingCase : DataObject
     {
-        public static readonly DateTime NotClosed = DateTime.MinValue;
+        public static readonly DateTime NotClosed = new(2000, 1, 1);
 
         [PrimaryKey(AutoIncrement = true)] [DataElement(IndexColumns = "AccountName,OpenedAt")] public long ID { get; set; }
         [DataElement(AllowDbNull = false, Index = true, Varchar = 255)] public string AccountName { get; set; } = string.Empty;

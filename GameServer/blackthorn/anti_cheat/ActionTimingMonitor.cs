@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
+using DOL.Events;
 
 namespace DOL.GS.AntiCheat
 {
@@ -18,6 +19,26 @@ namespace DOL.GS.AntiCheat
         private static string _controlledAccountsSetting = string.Empty;
         private static HashSet<string> _controlledAccounts = new(StringComparer.OrdinalIgnoreCase);
 
+        static ActionTimingMonitor()
+        {
+            GameEventMgr.AddHandler(GamePlayerEvent.Quit, OnLeaving);
+            GameEventMgr.AddHandler(GameClientEvent.Disconnected, OnLeaving);
+        }
+
+        private static void OnLeaving(DOLEvent e, object sender, EventArgs args)
+        {
+            GameClient client = sender is GamePlayer player ? player.Client : sender as GameClient;
+            if (client == null || !States.TryGetValue(client, out ClientState state)) return;
+            lock (state.SyncRoot) state.Finish();
+            States.Remove(client);
+        }
+
+        public static void FinishAll()
+        {
+            foreach (var entry in States)
+                lock (entry.Value.SyncRoot) entry.Value.Finish();
+        }
+
         public static void Record(
             GameClient client,
             GSPacketIn packet,
@@ -26,7 +47,8 @@ namespace DOL.GS.AntiCheat
             byte secondary,
             string name = null,
             int minimumBasePayloadSize = ActionTimingPacketTelemetry.SkillAndSpellBasePayloadSize,
-            ActionTimingOutcome outcome = ActionTimingOutcome.Unknown)
+            ActionTimingOutcome outcome = ActionTimingOutcome.Unknown,
+            Skill resolvedSkill = null)
         {
             if (!Properties.ACTION_TIMING_DETECTION_ENABLED || client?.Player == null)
                 return;
@@ -37,24 +59,17 @@ namespace DOL.GS.AntiCheat
                 minimumBasePayloadSize)
                 ? timestamp
                 : null;
-            if (!clientTimestamp.HasValue)
-                return;
-
             long serverTimestamp = MonotonicMilliseconds();
             DateTime observedAtUtc = DateTime.UtcNow;
-            var action = new ActionTimingKey(kind, primary, secondary, name);
+            var action = new ActionTimingKey(kind, primary, secondary, name,
+                kind == ActionTimingKind.Command ? $"C:{name ?? "<unknown>"}" : ActionTimingIdentity.Resolve(resolvedSkill) ?? $"U:{kind}:{primary:X2}:{secondary:X2}");
             ClientState state = States.GetValue(client, static _ => new ClientState());
-            var sample = new ActionTimingSample(
-                serverTimestamp,
-                clientTimestamp,
-                packet.Sequence,
-                state.SessionId,
-                action,
-                outcome);
             ActionTimingFeature feature;
 
             lock (state.SyncRoot)
             {
+                state.EnsureCharacter(client);
+                var sample = new ActionTimingSample(serverTimestamp, clientTimestamp, packet.Sequence, state.SessionId, action, outcome);
                 feature = state.Analyzer.Record(sample);
                 state.Remember(observedAtUtc, feature);
                 ActionTimingPersistenceService.Record(client, observedAtUtc, feature);
@@ -128,13 +143,39 @@ namespace DOL.GS.AntiCheat
             }
 
             public object SyncRoot { get; } = new();
-            public string SessionId { get; }
+            public string SessionId { get; private set; }
             public bool PopulationSample { get; }
             public ActionTimingAnalyzer Analyzer { get; } = new();
             public string CaptureId { get; private set; }
+            private string _characterId;
+            private string _accountName;
+            private string _characterName;
+            private ActionTimingSample _lastSample;
+            private DateTime _lastObserved;
+
+            public void Finish() => ActionTimingPersistenceService.RecordCompletedChain(
+                _accountName, _characterId, _characterName, _lastObserved, _lastSample, Analyzer.Finish());
+
+            public void EnsureCharacter(GameClient client)
+            {
+                string characterId = client.Player.DBCharacter?.ObjectId ?? client.Player.InternalID ?? string.Empty;
+                if (_characterId == characterId) return;
+                // A capture is always owned by one character, even when a client connection is reused.
+                Finish();
+                _recent.Clear();
+                _pairCounts.Clear();
+                CaptureId = null;
+                _captureOrdinal = 0;
+                if (_characterId != null) SessionId = Guid.NewGuid().ToString("N");
+                _characterId = characterId;
+                _accountName = client.Account?.Name ?? string.Empty;
+                _characterName = client.Player.Name ?? string.Empty;
+            }
 
             public void Remember(DateTime observedAtUtc, ActionTimingFeature feature)
             {
+                _lastSample = feature.Sample;
+                _lastObserved = observedAtUtc;
                 if (_recent.Count == RecentFeatureLimit)
                     _recent.Dequeue();
                 _recent.Enqueue(new RecentFeature(observedAtUtc, feature));
@@ -143,6 +184,8 @@ namespace DOL.GS.AntiCheat
             public int CountPair(ActionTimingPair pair)
             {
                 var key = new PairKey(pair.Initiator, pair.Follower);
+                if (_pairCounts.Count >= 4096 && !_pairCounts.ContainsKey(key))
+                    _pairCounts.Clear();
                 _pairCounts.TryGetValue(key, out int count);
                 count++;
                 _pairCounts[key] = count;
