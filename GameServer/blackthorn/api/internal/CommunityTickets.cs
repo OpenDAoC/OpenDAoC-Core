@@ -36,6 +36,7 @@ namespace DOL.GS
             var request = await ReadJson(c);
             int type = ToTicketType(GetValue(request, "type"));
             string account = (GetValue(request, "account") as string)?.Trim().ToLowerInvariant();
+            string ticketId = (GetValue(request, "ticketId") as string)?.Trim();
 
             if (!CommunityTicketTypes.IsValid(type))
             {
@@ -43,15 +44,57 @@ namespace DOL.GS
                 return;
             }
 
-            var tickets = OrderTickets(
-                    GameServer.Database.SelectObjects<DBTicket>(DB.Column("Type").IsEqualTo(type)),
-                    type)
-                .Take(200)
-                .ToList();
+            var ticketQuery = DB.Column("Type").IsEqualTo(type);
+            if (!string.IsNullOrWhiteSpace(ticketId))
+                ticketQuery = ticketQuery.And(DB.Column("ID").IsEqualTo(ticketId));
+
+            int page = ToPositiveInt(GetValue(request, "page"), 1);
+            int limit = Math.Min(ToPositiveInt(GetValue(request, "limit"), 25), 25);
+            int total;
+            List<DBTicket> tickets;
+
+            if (!string.IsNullOrWhiteSpace(ticketId))
+            {
+                // Detail requests are still resolved by the indexed ID query and
+                // must not be affected by list pagination.
+                tickets = GameServer.Database.SelectObjects<DBTicket>(ticketQuery);
+                total = tickets.Count;
+                page = 1;
+                limit = Math.Max(tickets.Count, 1);
+            }
+            else
+            {
+                total = GameServer.Database.GetObjectCount<DBTicket>($"Type = {type}");
+                int totalPages = total > 0 ? (int)Math.Ceiling(total / (double)limit) : 0;
+                if (totalPages > 0 && page > totalPages)
+                    page = totalPages;
+
+                int offset = totalPages == 0 ? 0 : (page - 1) * limit;
+                string orderBy = type == CommunityTicketTypes.Feature
+                    ? "Votes DESC, CreatedAt DESC, ID DESC"
+                    : "CreatedAt DESC, ID DESC";
+
+                // type is validated above and page/limit are positive integers,
+                // so this bounded SQL fragment is safe and lets the database do
+                // the sorting and pagination before ticket details are loaded.
+                tickets = GameServer.Database.SelectObjectsRaw<DBTicket>(
+                    $"Type = {type} ORDER BY {orderBy} LIMIT {offset}, {limit}");
+            }
+
+            int pageCount = total > 0 ? (int)Math.Ceiling(total / (double)limit) : 0;
+            var pagination = new
+            {
+                page,
+                limit,
+                total,
+                totalPages = pageCount,
+                hasPrevious = page > 1,
+                hasNext = pageCount > 0 && page < pageCount,
+            };
 
             if (tickets.Count == 0)
             {
-                await c.Response.WriteAsJsonAsync(new { success = true, tickets = new List<object>() });
+                await c.Response.WriteAsJsonAsync(new { success = true, tickets = new List<object>(), pagination });
                 return;
             }
 
@@ -82,7 +125,8 @@ namespace DOL.GS
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
-                tickets = tickets.Select(ticket => ToResponse(ticket, voteTotals, userVotes, commentsByTicket, displayNames, account))
+                tickets = tickets.Select(ticket => ToResponse(ticket, voteTotals, userVotes, commentsByTicket, displayNames, account)),
+                pagination,
             });
         }
 
@@ -124,6 +168,14 @@ namespace DOL.GS
             return int.TryParse(raw, out int parsed) ? parsed : CommunityTicketTypes.Bug;
         }
 
+        internal static int ToPositiveInt(object value, int fallback)
+        {
+            if (!int.TryParse(value?.ToString(), out int parsed) || parsed < 1)
+                return fallback;
+
+            return parsed;
+        }
+
         internal static object GetValue(dynamic request, string key)
         {
             if (request is IDictionary<string, object> values && values.TryGetValue(key, out object value))
@@ -135,10 +187,10 @@ namespace DOL.GS
         internal static Dictionary<string, string> LoadAccountDisplayNames(IEnumerable<DBTicket> tickets, IEnumerable<DBTicketComment> comments)
         {
             var accountNames = tickets
-                .Where(ticket => string.Equals(ticket.OwnerType, "website", StringComparison.OrdinalIgnoreCase))
+                .Where(ticket => IsAccountBackedOwner(ticket.OwnerType))
                 .Select(ticket => ticket.OwnerID)
                 .Concat(comments
-                    .Where(comment => string.Equals(comment.OwnerType, "website", StringComparison.OrdinalIgnoreCase))
+                    .Where(comment => IsAccountBackedOwner(comment.OwnerType))
                     .Select(comment => comment.OwnerID))
                 .Where(ownerId => !string.IsNullOrWhiteSpace(ownerId))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -163,9 +215,13 @@ namespace DOL.GS
         private static string GetSafeAccountDisplayName(DbAccount account)
             => string.IsNullOrWhiteSpace(account?.DisplayName) ? "Adventurer" : account.DisplayName.Trim();
 
+        private static bool IsAccountBackedOwner(string ownerType)
+            => string.Equals(ownerType, "game", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(ownerType, "website", StringComparison.OrdinalIgnoreCase);
+
         private static string ResolveOwnerDisplayName(string ownerId, string ownerName, string ownerType, Dictionary<string, string> displayNames)
         {
-            if (string.Equals(ownerType, "website", StringComparison.OrdinalIgnoreCase))
+            if (IsAccountBackedOwner(ownerType))
             {
                 if (!string.IsNullOrWhiteSpace(ownerId) && displayNames.TryGetValue(ownerId, out string displayName))
                     return displayName;
@@ -187,7 +243,7 @@ namespace DOL.GS
         {
             DateTimeOffset createdAt = new(ticket.CreatedAt);
             DBTicketMetadata metadata = DBTicketMetadata.FromJson(ticket.Metadata);
-            int voteScore = voteTotals.TryGetValue(ticket.ID, out int score) ? score : ticket.Votes;
+            int voteScore = voteTotals.TryGetValue(ticket.ID, out int score) ? score : 0;
             int userVote = userVotes.TryGetValue(ticket.ID, out int value) ? value : 0;
             var comments = commentsByTicket.TryGetValue(ticket.ID, out var ticketComments)
                 ? ticketComments
@@ -201,6 +257,9 @@ namespace DOL.GS
                 type = ticket.Type,
                 category = ticket.Category,
                 status = ticket.Status,
+                ownerId = ticket.OwnerID,
+                ownerAccountId = ticket.OwnerID,
+                ownerDisplayName = ResolveOwnerDisplayName(ticket.OwnerID, ticket.OwnerName, ticket.OwnerType, displayNames),
                 ownerName = ResolveOwnerDisplayName(ticket.OwnerID, ticket.OwnerName, ticket.OwnerType, displayNames),
                 ownerType = ticket.OwnerType,
                 canEdit = string.Equals(ticket.OwnerType, "website", StringComparison.OrdinalIgnoreCase)
@@ -223,6 +282,13 @@ namespace DOL.GS
             {
                 id = comment.ObjectId,
                 ticketId = comment.TicketID,
+                ownerId = comment.OwnerID,
+                ownerAccountId = comment.OwnerID,
+                ownerDisplayName = ResolveOwnerDisplayName(
+                    comment.OwnerID,
+                    comment.OwnerName,
+                    comment.OwnerType,
+                    displayNames ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)),
                 ownerName = ResolveOwnerDisplayName(
                     comment.OwnerID,
                     comment.OwnerName,
@@ -469,9 +535,10 @@ namespace DOL.GS
             }
             else
             {
-                existingVote.Value = value;
-                existingVote.Dirty = true;
-                GameServer.Database.SaveObject(existingVote);
+                // An opposite arrow removes the current vote first. This
+                // keeps +1 -> 0 and -1 -> 0 predictable; another click can
+                // then cast the opposite vote and move the score below zero.
+                GameServer.Database.DeleteObject(existingVote);
             }
 
             var votes = GameServer.Database.SelectObjects<DBTicketVote>(DB.Column("TicketID").IsEqualTo(ticketId));

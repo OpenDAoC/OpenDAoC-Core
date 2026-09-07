@@ -80,7 +80,9 @@ namespace DOL.Database
 
         private DateTime m_creationDate;
 
-        [DataElement(AllowDbNull = false)]
+        // Community ticket list queries filter by Type and order by CreatedAt.
+        // Keep that hot path indexed in the database.
+        [DataElement(AllowDbNull = false, IndexColumns = "Type")]
         public DateTime CreatedAt
         {
             get { return m_creationDate; }
