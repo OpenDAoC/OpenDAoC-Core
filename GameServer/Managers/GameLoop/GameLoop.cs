@@ -61,10 +61,11 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Runs the production tick sequence under caller-controlled time. Intended
-        /// for serialized headless gameplay execution; it cannot overlap the live loop.
+        /// Runs the production tick sequence under caller-controlled time. Headless
+        /// tests default to one worker and may opt into the production parallel scheduler;
+        /// manual execution cannot overlap the live loop.
         /// </summary>
-        public static IDisposable BeginManualMode(long initialTime = 0)
+        public static IDisposable BeginManualMode(long initialTime = 0, int degreeOfParallelism = 1)
         {
             if (Volatile.Read(ref _running))
                 throw new InvalidOperationException("Manual game-loop mode cannot run while the live game loop is active.");
@@ -72,6 +73,8 @@ namespace DOL.GS
                 throw new InvalidOperationException("Manual game-loop mode is already active.");
             if (initialTime < 0)
                 throw new ArgumentOutOfRangeException(nameof(initialTime));
+            if (degreeOfParallelism < 1)
+                throw new ArgumentOutOfRangeException(nameof(degreeOfParallelism));
 
             long previousTime = GameLoopTime;
             Thread previousThread = _gameLoopThread;
@@ -84,7 +87,9 @@ namespace DOL.GS
 
             try
             {
-                _threadPool = new GameLoopThreadPoolSingleThreaded();
+                _threadPool = degreeOfParallelism == 1
+                    ? new GameLoopThreadPoolSingleThreaded()
+                    : new GameLoopThreadPoolMultiThreaded(degreeOfParallelism);
                 _threadPool.Init();
                 _tickSequence ??= BuildTickSequence();
                 return new ManualModeScope(previousTime, previousThread, previousTickDuration);
@@ -235,6 +240,7 @@ namespace DOL.GS
             AddStep(EffectListService.Instance, EffectListService.Instance.BeginTick);
             AddStep(EffectListService.Instance, EffectListService.Instance.EndTick);
             AddStep(MovementService.Instance, MovementService.Instance.Tick);
+            AddStep(QuestDirectorEventService.Instance, QuestDirectorEventService.Instance.Tick);
             AddStep(CraftingService.Instance, CraftingService.Instance.Tick);
             AddStep(CampfireExpiryService.Instance, CampfireExpiryService.Instance.Tick);
             AddStep(ReaperService.Instance, ReaperService.Instance.Tick);

@@ -41,6 +41,7 @@ public static class NpcDirectorRegistry
                     {
                         NpcDirectorDefinition definition = NpcDirectorXmlLoader.LoadFile(path);
                         ValidateDatabaseReferences(definition, path);
+                        _ = definition.EventIndex;
                         if (!loadedById.TryAdd(definition.Id, definition))
                             throw new InvalidOperationException($"More than one NPC Director definition has id '{definition.Id}'.");
                     }
@@ -265,7 +266,7 @@ public static class NpcDirectorRegistry
         for (int i = 0; i < conditions.Count; i++)
         {
             NpcDirectorConditionDefinition condition = conditions[i];
-            if (condition.Type == NpcDirectorConditionType.DbPathExists && MovementMgr.LoadPath(condition.Value) == null)
+            if (condition.Type == NpcDirectorConditionType.DbPathExists && !MovementMgr.HasUsablePath(condition.Value))
                 throw new InvalidOperationException($"{path}: database path '{condition.Value}' does not exist.");
         }
     }
@@ -275,7 +276,7 @@ public static class NpcDirectorRegistry
         for (int i = 0; i < actions.Count; i++)
         {
             NpcDirectorActionDefinition action = actions[i];
-            if (action.Type == NpcDirectorActionType.FollowDbPath && MovementMgr.LoadPath(action.Value) == null)
+            if (action.Type == NpcDirectorActionType.FollowDbPath && !MovementMgr.HasUsablePath(action.Value))
                 throw new InvalidOperationException($"{path}: database path '{action.Value}' does not exist.");
             if (action.Type == NpcDirectorActionType.Cast)
             {

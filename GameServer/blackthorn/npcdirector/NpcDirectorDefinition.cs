@@ -22,6 +22,9 @@ public sealed class NpcDirectorDefinition
     public IReadOnlyDictionary<string, string> InitialState { get; init; } = new Dictionary<string, string>();
     public IReadOnlyList<NpcDirectorEventDefinition> Events { get; init; } = Array.Empty<NpcDirectorEventDefinition>();
     public IReadOnlyList<NpcDirectorCueDefinition> Cues { get; init; } = Array.Empty<NpcDirectorCueDefinition>();
+    private volatile NpcDirectorEventIndex _eventIndex;
+    internal NpcDirectorEventIndex EventIndex => _eventIndex ?? InitializeEventIndex();
+    private NpcDirectorEventIndex InitializeEventIndex() => System.Threading.LazyInitializer.EnsureInitialized(ref _eventIndex, () => new(Events));
     public IReadOnlyList<SpellDirectorDefinition> Spells { get; init; } = SpellDirectorDefinitionExtensions.Empty;
 }
 
@@ -131,4 +134,38 @@ public enum NpcDirectorActionType
     SpawnNpcTemplate,
     DespawnSummons,
     ResetEncounter
+}
+
+/// <summary>Compiled once per shared definition, preserving authored order within each event key.</summary>
+internal sealed class NpcDirectorEventIndex
+{
+    private readonly Dictionary<NpcDirectorEventType, List<NpcDirectorEventDefinition>> _byType = new();
+    private readonly Dictionary<string, List<NpcDirectorEventDefinition>> _whispers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<NpcDirectorEventDefinition>> _items = new(StringComparer.OrdinalIgnoreCase);
+
+    internal NpcDirectorEventIndex(IReadOnlyList<NpcDirectorEventDefinition> events)
+    {
+        for (int i = 0; i < events.Count; i++)
+        {
+            NpcDirectorEventDefinition entry = events[i];
+            if (entry.Type == NpcDirectorEventType.Whisper) Add(_whispers, entry.Phrase ?? string.Empty, entry);
+            else if (entry.Type == NpcDirectorEventType.ReceiveItem) Add(_items, entry.ItemId ?? string.Empty, entry);
+            else Add(_byType, entry.Type, entry);
+        }
+    }
+
+    private static void Add<T>(Dictionary<T, List<NpcDirectorEventDefinition>> index, T key, NpcDirectorEventDefinition entry)
+    {
+        if (!index.TryGetValue(key, out List<NpcDirectorEventDefinition> entries)) index[key] = entries = new();
+        entries.Add(entry);
+    }
+
+    internal IReadOnlyList<NpcDirectorEventDefinition> Get(NpcDirectorEventType type, string key = null)
+    {
+        List<NpcDirectorEventDefinition> entries;
+        bool found = type == NpcDirectorEventType.Whisper ? _whispers.TryGetValue(key ?? string.Empty, out entries)
+            : type == NpcDirectorEventType.ReceiveItem ? _items.TryGetValue(key ?? string.Empty, out entries)
+            : _byType.TryGetValue(type, out entries);
+        return found ? entries : Array.Empty<NpcDirectorEventDefinition>();
+    }
 }

@@ -69,6 +69,8 @@ Every action stores before/after observations and a semantic delta in `game.Repo
 
 For chance-based combat tests, pass a controlled `Random` with `WithRandomSource(...)`, wound a player with `SetHealthPercent(...)`, and assert against the actual before/after vitals. GameLab loads default server properties and gives spawned players a real character class, so damage modifiers and production timers behave like the server rather than falling back to zero-valued test globals.
 
+Manual scenarios use one game-loop worker by default for deterministic assertions. Performance and concurrency scenarios can call `WithGameLoopWorkers(count)` to exercise the production service barriers and parallel worker scheduler without starting the live timed loop.
+
 ## JSON scenario rules
 
 The schema is strict: unknown fields, unknown actors/targets, missing item references, unsupported actions, and entries containing more than one action or expectation fail validation. The committed example is the canonical starting point.

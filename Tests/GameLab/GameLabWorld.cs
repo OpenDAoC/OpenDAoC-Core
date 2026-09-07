@@ -29,7 +29,7 @@ public sealed class GameLabWorld : IDisposable, IAsyncDisposable
     private readonly IDisposable _languageScope;
     private bool _disposed;
 
-    private GameLabWorld(int seed, Random? randomSource = null)
+    private GameLabWorld(int seed, Random? randomSource = null, int gameLoopWorkers = 1)
     {
         Monitor.Enter(ScenarioLock);
         if (_scenarioActive)
@@ -54,7 +54,7 @@ public sealed class GameLabWorld : IDisposable, IAsyncDisposable
             _database = new InMemoryObjectDatabase();
             GameLabServer.UseDatabase(_database);
             DOL.GS.ServerProperties.Properties.InitProperties();
-            runtimeScope = GameLoop.BeginManualMode();
+            runtimeScope = GameLoop.BeginManualMode(degreeOfParallelism: gameLoopWorkers);
             _runtimeScope = runtimeScope;
             randomScope = Util.UseRandomSource(randomSource ?? new Random(seed));
             _randomScope = randomScope;
@@ -84,7 +84,7 @@ public sealed class GameLabWorld : IDisposable, IAsyncDisposable
         ArgumentNullException.ThrowIfNull(options);
         if (options.DataProfile is not GameLabDataProfile.Fast)
             throw new NotSupportedException($"The '{options.DataProfile}' GameLab data profile is not implemented.");
-        return new GameLabWorld(options.Seed, options.RandomSource);
+        return new GameLabWorld(options.Seed, options.RandomSource, options.GameLoopWorkers);
     }
 
     public DbItemTemplate CreateItemTemplate(string templateId, string name)
@@ -945,6 +945,7 @@ public sealed class GameLabOptions
     public int Seed { get; private set; } = 12345;
     public GameLabDataProfile DataProfile { get; private set; } = GameLabDataProfile.Fast;
     internal Random? RandomSource { get; private set; }
+    internal int GameLoopWorkers { get; private set; } = 1;
 
     public GameLabOptions WithSeed(int seed)
     {
@@ -955,6 +956,13 @@ public sealed class GameLabOptions
     public GameLabOptions WithRandomSource(Random random)
     {
         RandomSource = random ?? throw new ArgumentNullException(nameof(random));
+        return this;
+    }
+
+    public GameLabOptions WithGameLoopWorkers(int workers)
+    {
+        if (workers < 1) throw new ArgumentOutOfRangeException(nameof(workers));
+        GameLoopWorkers = workers;
         return this;
     }
 

@@ -58,7 +58,7 @@ public sealed record QuestDirectorObjectiveSignal(
     string Phrase = "",
     int Amount = 1);
 
-public sealed record QuestDirectorProgressResult(
+public readonly record struct QuestDirectorProgressResult(
     bool Matched,
     bool ObjectiveCompleted,
     bool StepCompleted,
@@ -67,10 +67,11 @@ public sealed record QuestDirectorProgressResult(
     string CurrentStepId,
     int Progress,
     int Required,
-    IReadOnlyList<QuestDirectorAction> Actions)
+    IReadOnlyList<QuestDirectorAction> Actions,
+    bool Changed = true)
 {
     public static QuestDirectorProgressResult NoMatch(string stepId) =>
-        new(false, false, false, false, stepId, stepId, 0, 0, Array.Empty<QuestDirectorAction>());
+        new(false, false, false, false, stepId, stepId, 0, 0, Array.Empty<QuestDirectorAction>(), Changed: false);
 }
 
 public sealed record QuestDirectorRuntimeSnapshot(
@@ -87,7 +88,10 @@ public sealed record QuestDirectorRuntimeSnapshot(
 /// <summary>Serializable, per-player state. Definition data never lives here.</summary>
 public sealed class QuestDirectorRuntimeState
 {
+    internal DirectorExecutionGate Gate { get; }
     private readonly Func<QuestDirectorCondition, bool> _conditionEvaluator;
+    private QuestDirectorCompiledDefinition _compiled;
+    public int CurrentStepIndex => IndexOfStep(CurrentStepId);
     public string QuestId { get; }
     public int BoundVersion { get; private set; }
     public string CurrentStepId { get; private set; }
@@ -98,17 +102,20 @@ public sealed class QuestDirectorRuntimeState
     public string SelectedRewardItemId { get; private set; } = string.Empty;
     public string TerminalReason { get; private set; } = string.Empty;
     public List<QuestDirectorScheduledAction> ScheduledActions { get; } = new();
-    public bool HasScheduledActions { get { lock (this) return ScheduledActions.Count > 0; } }
+    public bool HasScheduledActions { get { using (Gate.Enter()) return ScheduledActions.Count > 0; } }
     public QuestDirectorStep CurrentStep => FindCurrentStep();
 
     public QuestDirectorRuntimeState(
         QuestDirectorDefinition definition,
         string currentStepId = null,
-        Func<QuestDirectorCondition, bool> conditionEvaluator = null)
+        Func<QuestDirectorCondition, bool> conditionEvaluator = null,
+        DOL.GS.GamePlayer owner = null)
     {
+        Gate = owner == null ? new DirectorExecutionGate() : DirectorExecutionGate.For(owner);
         QuestId = definition.Id;
         BoundVersion = definition.Version;
         BoundDefinition = definition;
+        _compiled = QuestDirectorCompiledDefinition.For(definition);
         _conditionEvaluator = conditionEvaluator;
         foreach (KeyValuePair<string, string> pair in definition.InitialState) Variables[pair.Key] = pair.Value;
         ApplyInternalActions(definition.OnAccept);
@@ -126,15 +133,18 @@ public sealed class QuestDirectorRuntimeState
     public QuestDirectorRuntimeState(
         QuestDirectorDefinition definition,
         QuestDirectorRuntimeSnapshot snapshot,
-        Func<QuestDirectorCondition, bool> conditionEvaluator = null)
+        Func<QuestDirectorCondition, bool> conditionEvaluator = null,
+        DOL.GS.GamePlayer owner = null)
     {
         if (definition == null) throw new ArgumentNullException(nameof(definition));
         if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
         if (!string.Equals(definition.Id, snapshot.QuestId, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException($"Persisted quest '{snapshot.QuestId}' cannot bind to definition '{definition.Id}'.");
+        Gate = owner == null ? new DirectorExecutionGate() : DirectorExecutionGate.For(owner);
         QuestId = definition.Id;
         BoundVersion = definition.Version;
         BoundDefinition = definition;
+        _compiled = QuestDirectorCompiledDefinition.For(definition);
         _conditionEvaluator = conditionEvaluator;
         CurrentStepId = snapshot.CurrentStepId;
         if (FindCurrentStep() == null)
@@ -151,7 +161,7 @@ public sealed class QuestDirectorRuntimeState
 
     public QuestDirectorRuntimeSnapshot CreateSnapshot()
     {
-        lock (this)
+        using (Gate.Enter())
             return new(
                 QuestId,
                 BoundVersion,
@@ -167,7 +177,7 @@ public sealed class QuestDirectorRuntimeState
     public QuestDirectorScheduledAction ScheduleAction(QuestDirectorAction action, long executeAtUnixMilliseconds)
     {
         if (action == null) throw new ArgumentNullException(nameof(action));
-        lock (this)
+        using (Gate.Enter())
         {
             QuestDirectorScheduledAction scheduled = new(Guid.NewGuid().ToString("N"), executeAtUnixMilliseconds, action with { DelayMs = 0 });
             ScheduledActions.Add(scheduled);
@@ -175,9 +185,19 @@ public sealed class QuestDirectorRuntimeState
         }
     }
 
+    internal void RestoreScheduledAction(QuestDirectorScheduledAction scheduled)
+    {
+        using (Gate.Enter())
+        {
+            for (int i = 0; i < ScheduledActions.Count; i++)
+                if (ScheduledActions[i].Id == scheduled.Id) return;
+            ScheduledActions.Add(scheduled);
+        }
+    }
+
     public bool TryTakeScheduledAction(string id, out QuestDirectorAction action)
     {
-        lock (this)
+        using (Gate.Enter())
         {
             for (int i = 0; i < ScheduledActions.Count; i++)
             {
@@ -193,27 +213,28 @@ public sealed class QuestDirectorRuntimeState
 
     public bool TryRebind(QuestDirectorDefinition definition, out string error)
     {
-        if (!string.Equals(QuestId, definition.Id, StringComparison.OrdinalIgnoreCase)) { error = "Quest identity changed."; return false; }
-        QuestDirectorStep matching = null;
-        for (int i = 0; i < definition.Steps.Count; i++)
-            if (string.Equals(definition.Steps[i].Id, CurrentStepId, StringComparison.OrdinalIgnoreCase)) { matching = definition.Steps[i]; break; }
-        if (matching == null) { error = $"Active step '{CurrentStepId}' no longer exists; runtime remains on version {BoundVersion}."; return false; }
-        BoundVersion = definition.Version;
-        BoundDefinition = definition;
-        error = null;
-        return true;
+        using (Gate.Enter())
+        {
+            if (!string.Equals(QuestId, definition.Id, StringComparison.OrdinalIgnoreCase)) { error = "Quest identity changed."; return false; }
+            QuestDirectorCompiledDefinition compiled = QuestDirectorCompiledDefinition.For(definition);
+            if (!compiled.StepIndexes.ContainsKey(CurrentStepId)) { error = $"Active step '{CurrentStepId}' no longer exists; runtime remains on version {BoundVersion}."; return false; }
+            BoundVersion = definition.Version;
+            BoundDefinition = definition;
+            _compiled = compiled;
+            error = null;
+            return true;
+        }
     }
 
     public bool TrySetCurrentStep(string stepId)
     {
-        for (int i = 0; i < BoundDefinition.Steps.Count; i++)
+        using (Gate.Enter())
         {
-            if (!string.Equals(BoundDefinition.Steps[i].Id, stepId, StringComparison.OrdinalIgnoreCase))
-                continue;
-            CurrentStepId = BoundDefinition.Steps[i].Id;
+            int index = IndexOfStep(stepId);
+            if (index < 0) return false;
+            CurrentStepId = BoundDefinition.Steps[index].Id;
             return true;
         }
-        return false;
     }
 
     public IReadOnlyList<QuestDirectorAction> GetCurrentStepStartActions()
@@ -230,24 +251,28 @@ public sealed class QuestDirectorRuntimeState
     public QuestDirectorProgressResult ApplyObjectiveSignal(QuestDirectorObjectiveSignal signal)
     {
         if (signal == null) throw new ArgumentNullException(nameof(signal));
-        lock (this)
+        using (Gate.Enter())
         {
             QuestDirectorStep step = FindCurrentStep();
             if (Status != QuestDirectorRuntimeStatus.Active || step == null)
                 return QuestDirectorProgressResult.NoMatch(CurrentStepId);
 
-            for (int index = 0; index < step.Objectives.Count; index++)
+            QuestDirectorCompiledDefinition.Step compiledStep = _compiled.Steps[CurrentStepIndex];
+            if (signal.Type == null || !compiledStep.ObjectivesByType.TryGetValue(signal.Type, out int[] candidates))
+                return QuestDirectorProgressResult.NoMatch(step.Id);
+            for (int candidateIndex = 0; candidateIndex < candidates.Length; candidateIndex++)
             {
+                int index = candidates[candidateIndex];
                 QuestDirectorObjective objective = step.Objectives[index];
                 if (!Matches(objective, signal)) continue;
 
-                string progressKey = $"{step.Id}:{index}";
-                int required = objective.Type.Equals("timer", StringComparison.OrdinalIgnoreCase)
-                    ? Math.Max(1, objective.DurationMs)
-                    : Math.Max(1, objective.Count);
+                string progressKey = compiledStep.ProgressKeys[index];
+                int required = compiledStep.Required[index];
                 int amount = Math.Max(1, signal.Amount);
                 int current = ObjectiveProgress.TryGetValue(progressKey, out int existing) ? existing : 0;
-                current = Math.Min(required, current + amount);
+                if (current >= required)
+                    return new(true, false, false, false, step.Id, step.Id, current, required, Array.Empty<QuestDirectorAction>(), Changed: false);
+                current += Math.Min(amount, required - current);
                 ObjectiveProgress[progressKey] = current;
                 if (current < required)
                     return new(true, false, false, false, step.Id, step.Id, current, required, Array.Empty<QuestDirectorAction>());
@@ -255,11 +280,8 @@ public sealed class QuestDirectorRuntimeState
                 bool allObjectivesComplete = true;
                 for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
                 {
-                    QuestDirectorObjective candidate = step.Objectives[objectiveIndex];
-                    int candidateRequired = candidate.Type.Equals("timer", StringComparison.OrdinalIgnoreCase)
-                        ? Math.Max(1, candidate.DurationMs)
-                        : Math.Max(1, candidate.Count);
-                    if (!ObjectiveProgress.TryGetValue($"{step.Id}:{objectiveIndex}", out int candidateProgress) || candidateProgress < candidateRequired)
+                    int candidateRequired = compiledStep.Required[objectiveIndex];
+                    if (!ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[objectiveIndex], out int candidateProgress) || candidateProgress < candidateRequired)
                     {
                         allObjectivesComplete = false;
                         break;
@@ -300,7 +322,7 @@ public sealed class QuestDirectorRuntimeState
 
     public bool Fail(string reason = null)
     {
-        lock (this)
+        using (Gate.Enter())
         {
             if (Status != QuestDirectorRuntimeStatus.Active) return false;
             TerminalReason = reason?.Trim() ?? string.Empty;
@@ -311,7 +333,7 @@ public sealed class QuestDirectorRuntimeState
 
     public bool Abandon(string reason = null)
     {
-        lock (this)
+        using (Gate.Enter())
         {
             if (Status != QuestDirectorRuntimeStatus.Active) return false;
             ApplyAbandonCleanup();
@@ -323,7 +345,7 @@ public sealed class QuestDirectorRuntimeState
 
     public void ApplyAbandonCleanup()
     {
-        lock (this) ApplyInternalActions(BoundDefinition.OnAbandon);
+        using (Gate.Enter()) ApplyInternalActions(BoundDefinition.OnAbandon);
     }
 
     public IReadOnlyList<QuestDirectorRewardItem> GetRewardChoices()
@@ -336,7 +358,7 @@ public sealed class QuestDirectorRuntimeState
 
     public bool TryChooseReward(string itemId, out QuestDirectorRewardItem reward)
     {
-        lock (this)
+        using (Gate.Enter())
         {
             reward = null;
             if (Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice || string.IsNullOrWhiteSpace(itemId)) return false;
@@ -366,7 +388,7 @@ public sealed class QuestDirectorRuntimeState
 
     public string GetPlayerStatusText()
     {
-        lock (this)
+        using (Gate.Enter())
         {
             if (Status == QuestDirectorRuntimeStatus.AwaitingRewardChoice)
                 return $"{BoundDefinition.Name}: choose one completion reward.";
@@ -385,7 +407,7 @@ public sealed class QuestDirectorRuntimeState
                 int required = objective.Type.Equals("timer", StringComparison.OrdinalIgnoreCase)
                     ? Math.Max(1, objective.DurationMs)
                     : Math.Max(1, objective.Count);
-                int progress = ObjectiveProgress.TryGetValue($"{step.Id}:{i}", out int current) ? current : 0;
+                int progress = ObjectiveProgress.TryGetValue(_compiled.Steps[CurrentStepIndex].ProgressKeys[i], out int current) ? current : 0;
                 objectives.Add(DescribeObjective(objective, progress, required));
             }
             return $"{BoundDefinition.Name} — {step.Title}\n{step.Description}\n{string.Join("\n", objectives)}";
@@ -394,7 +416,7 @@ public sealed class QuestDirectorRuntimeState
 
     public bool CompleteRewardDelivery()
     {
-        lock (this)
+        using (Gate.Enter())
         {
             if (Status != QuestDirectorRuntimeStatus.RewardsPending) return false;
             Status = QuestDirectorRuntimeStatus.Completed;
@@ -410,9 +432,7 @@ public sealed class QuestDirectorRuntimeState
 
     private int IndexOfStep(string stepId)
     {
-        for (int i = 0; i < BoundDefinition.Steps.Count; i++)
-            if (string.Equals(BoundDefinition.Steps[i].Id, stepId, StringComparison.OrdinalIgnoreCase)) return i;
-        return -1;
+        return stepId != null && _compiled.StepIndexes.TryGetValue(stepId, out int index) ? index : -1;
     }
 
     private int FindNextStepIndex(int startIndex)

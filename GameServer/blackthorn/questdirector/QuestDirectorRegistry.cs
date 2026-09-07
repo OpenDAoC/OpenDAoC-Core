@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using DOL.Logging;
 using DOL.GS;
+using DOL.GS.Scripts;
 using DOL.Database;
 using Blackthorn.GS.NpcDirector;
 using Blackthorn.GS.SpellDirector;
@@ -46,10 +47,12 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
         foreach (DbItemTemplate item in GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsIn(authored.Keys)))
             existing[item.Id_nb] = item;
 
+        List<DbItemTemplate> synchronized = new(authored.Count);
         foreach (QuestDirectorItemDefinition definition in authored.Values)
         {
             if (existing.TryGetValue(definition.Id, out DbItemTemplate item))
             {
+                synchronized.Add(item);
                 if (item.Name == definition.Name && item.Model == definition.Model) continue;
                 item.AllowUpdate = true;
                 try
@@ -67,10 +70,12 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
             else
             {
                 item = new DbItemTemplate { Id_nb = definition.Id, Name = definition.Name, Model = definition.Model };
+                synchronized.Add(item);
                 if (!GameServer.Database.AddObject(item)) throw new InvalidOperationException($"Could not create quest item template '{definition.Id}'.");
                 GameServer.Database.UpdateInCache<DbItemTemplate>(item.Id_nb);
             }
         }
+        StartDbCache.AddOrUpdateItemTemplates(synchronized);
     }
 }
 
@@ -98,13 +103,21 @@ public static class QuestDirectorRegistry
     {
         if (!LoadCandidate(validator, true, out IReadOnlyDictionary<string, QuestDirectorDefinition> candidate, out message)) return false;
         int rebound = 0, retained = 0;
-        if (rebind) lock (Sync)
+        if (rebind)
         {
-            for (int i = Live.Count - 1; i >= 0; i--)
+            List<QuestDirectorRuntimeState> runtimes = new();
+            lock (Sync)
             {
-                if (!Live[i].TryGetTarget(out QuestDirectorRuntimeState runtime)) { Live.RemoveAt(i); continue; }
-                if (candidate.TryGetValue(runtime.QuestId, out QuestDirectorDefinition definition) && runtime.TryRebind(definition, out _)) rebound++; else retained++;
+                for (int i = Live.Count - 1; i >= 0; i--)
+                {
+                    if (!Live[i].TryGetTarget(out QuestDirectorRuntimeState runtime)) { Live.RemoveAt(i); continue; }
+                    runtimes.Add(runtime);
+                }
             }
+            // Never wait for a player while holding the registry gate. Runtime gates
+            // are the owning player's gate, so rebind cannot split a quest transition.
+            foreach (QuestDirectorRuntimeState runtime in runtimes)
+                if (candidate.TryGetValue(runtime.QuestId, out QuestDirectorDefinition definition) && runtime.TryRebind(definition, out _)) rebound++; else retained++;
         }
         message += rebind ? $" Rebound {rebound} live quest(s); {retained} incompatible quest(s) retained their previous definitions." : string.Empty;
         LastDiagnostic = message; return true;
@@ -120,6 +133,7 @@ public static class QuestDirectorRegistry
                 QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
                 if (!loaded.TryAdd(definition.Id, definition)) throw new InvalidOperationException($"Duplicate quest id '{definition.Id}'.");
                 ValidateNpcDirectorReferences(definition);
+                _ = QuestDirectorCompiledDefinition.For(definition);
             }
             (validator ?? _referenceValidator).ValidateBatch(loaded);
             ValidateItemDefinitions(loaded);
@@ -182,6 +196,11 @@ public static class QuestDirectorRegistry
             error = $"Quest Director definition '{id}' was not found.";
             return false;
         }
+        if (QuestDirectorNpcBehaviorService.TryGetRuntime(player, id, out QuestDirectorRuntimeState pending) && pending.HasScheduledActions)
+        {
+            error = $"Quest '{definition.Name}' still has pending actions.";
+            return false;
+        }
         if (!QuestDirectorPersistenceService.CanStart(player, definition, out error)) return false;
         if (player.Level < definition.MinLevel || player.Level > definition.MaxLevel)
         {
@@ -196,18 +215,40 @@ public static class QuestDirectorRegistry
         error = null;
         return true;
     }
+    private static int _pruneCursor;
+    private static void Track(QuestDirectorRuntimeState runtime)
+    {
+        lock (Sync)
+        {
+            // Bounded amortized cleanup, even when staff never reload definitions.
+            for (int scanned = 0; scanned < 8 && Live.Count > 0; scanned++)
+            {
+                if (_pruneCursor >= Live.Count) _pruneCursor = 0;
+                if (Live[_pruneCursor].TryGetTarget(out _)) _pruneCursor++;
+                else
+                {
+                    Live[_pruneCursor] = Live[Live.Count - 1];
+                    Live.RemoveAt(Live.Count - 1);
+                }
+            }
+            Live.Add(new(runtime));
+        }
+    }
+
     public static QuestDirectorRuntimeState CreateRuntime(string id)
     {
         if (!TryGet(id, out QuestDirectorDefinition definition)) throw new KeyNotFoundException($"Quest Director definition '{id}' was not found.");
-        QuestDirectorRuntimeState runtime = new(definition); lock (Sync) Live.Add(new(runtime)); return runtime;
+        QuestDirectorRuntimeState runtime = new(definition); Track(runtime); return runtime;
     }
 
     public static QuestDirectorRuntimeState CreateRuntime(string id, GamePlayer player)
     {
+        using var ownership = DirectorExecutionGate.For(player).Enter();
+        QuestDirectorNpcBehaviorService.FlushEvents(player);
         if (!CanStart(id, player, out string startError)) throw new InvalidOperationException(startError);
         QuestDirectorDefinition definition = _byId[id];
-        QuestDirectorRuntimeState runtime = new(definition, conditionEvaluator: condition => QuestDirectorConditionEvaluator.Matches(player, condition));
-        lock (Sync) Live.Add(new(runtime));
+        QuestDirectorRuntimeState runtime = new(definition, conditionEvaluator: condition => QuestDirectorConditionEvaluator.Matches(player, condition), owner: player);
+        Track(runtime);
         QuestDirectorNpcBehaviorService.Attach(player, runtime);
         QuestDirectorActionExecutor.Execute(player, runtime, runtime.BoundDefinition.OnAccept, false);
         IReadOnlyList<QuestDirectorAction> startActions = runtime.GetCurrentStepStartActions();
@@ -238,8 +279,8 @@ public static class QuestDirectorRegistry
 
     internal static QuestDirectorRuntimeState RestoreRuntime(QuestDirectorDefinition definition, QuestDirectorRuntimeSnapshot snapshot, GamePlayer player)
     {
-        QuestDirectorRuntimeState runtime = new(definition, snapshot, conditionEvaluator: condition => QuestDirectorConditionEvaluator.Matches(player, condition));
-        lock (Sync) Live.Add(new(runtime));
+        QuestDirectorRuntimeState runtime = new(definition, snapshot, conditionEvaluator: condition => QuestDirectorConditionEvaluator.Matches(player, condition), owner: player);
+        Track(runtime);
         QuestDirectorNpcBehaviorService.Attach(player, runtime);
         return runtime;
     }

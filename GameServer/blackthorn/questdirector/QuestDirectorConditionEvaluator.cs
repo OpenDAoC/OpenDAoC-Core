@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using DOL.Database;
 using DOL.GS;
 
@@ -47,13 +46,25 @@ public static class QuestDirectorConditionEvaluator
             case "quest-completed":
                 return QuestDirectorPersistenceService.HasCompleted(player, condition.Value);
             case "has-item":
-                return player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack)
-                    .Where(item => string.Equals(item.Id_nb, condition.Value, StringComparison.OrdinalIgnoreCase))
-                    .Sum(item => Math.Max(1, item.Count)) >= Math.Max(1, condition.Count);
+                int required = Math.Max(1, condition.Count);
+                int count = 0;
+                lock (player.Inventory.Lock)
+                {
+                    for (int slot = (int)eInventorySlot.FirstBackpack; slot <= (int)eInventorySlot.LastBackpack; slot++)
+                    {
+                        DbInventoryItem item = player.Inventory.GetItem((eInventorySlot)slot);
+                        if (item == null || !string.Equals(item.Id_nb, condition.Value, StringComparison.OrdinalIgnoreCase)) continue;
+                        count += Math.Min(required - count, Math.Max(1, item.Count));
+                        if (count >= required) return true;
+                    }
+                }
+                return false;
             case "in-area":
-                return player.CurrentAreas.OfType<AbstractArea>().Any(area =>
-                    string.Equals(area.DatabaseObjectId, condition.Value, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(area.ID.ToString(), condition.Value, StringComparison.OrdinalIgnoreCase));
+                foreach (object currentArea in player.CurrentAreas)
+                    if (currentArea is AbstractArea area &&
+                        (string.Equals(area.DatabaseObjectId, condition.Value, StringComparison.OrdinalIgnoreCase) ||
+                         (int.TryParse(condition.Value, out int areaId) && area.ID == areaId))) return true;
+                return false;
             case "near-npc":
                 GameNPC npc = WorldMgr.GetNPCByInternalID(condition.Value);
                 return npc != null && player.IsWithinRadius(npc, Math.Max(1, condition.Radius));
