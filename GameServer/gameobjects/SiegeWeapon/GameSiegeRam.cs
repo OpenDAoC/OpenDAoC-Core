@@ -146,7 +146,6 @@ namespace DOL.GS
 			CurrentState &= ~eState.Aimed;
 			StopMoving();
 			TargetObject = targetDoor;
-			m_cachedFireTarget = null;
 			Owner.Out.SendSiegeWeaponInterface(this, 0);
 			BroadcastSiegeState();
 
