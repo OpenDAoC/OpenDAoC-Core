@@ -98,6 +98,10 @@
         <Content Include="API\docs\swagger-ui-standalone-preset.js" />
         <Content Include="API\docs\swagger-ui.css" />
         <Content Include="API\docs\swagger-ui.js" />
+        <Content Include="..\apps\launcher\src\data\icon_tables.json" Link="icon_tables.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToPublishDirectory>Always</CopyToPublishDirectory>
+        </Content>
     </ItemGroup>
     <ItemGroup>
       <Folder Include="blackthorn\areas\" />
