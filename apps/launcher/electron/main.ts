@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  dialog,
   ipcMain,
   Menu,
   protocol,
@@ -2078,7 +2079,17 @@ void app
   })
   .catch((error) => {
     console.error("Blackthorn launcher startup failed", error);
-    app.exit(1);
+    try {
+      dialog.showErrorBox(
+        "Blackthorn Launcher could not start",
+        "The launcher encountered an error during startup and must close.\n\n" +
+          `Error: ${error instanceof Error ? error.message : String(error)}\n\n` +
+          `Log file: ${getLogFilePath()}\n\n` +
+          "Please include this error and the log file when contacting Blackthorn support.",
+      );
+    } finally {
+      app.exit(1);
+    }
   });
 app.on("before-quit", (event) => {
   appQuitRequested = true;
