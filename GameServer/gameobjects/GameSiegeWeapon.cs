@@ -442,16 +442,16 @@ namespace DOL.GS
 			}
 			if (TargetObject != null)
 				SetGroundTarget(TargetObject.X, TargetObject.Y, TargetObject.Z);
-			if (FireTarget == null)
+			if (GroundTarget == null)
 				return;
 
 			//Range Checks
-			if (MinAttackRange != -1 && this.GetDistanceTo(FireTarget) < MinAttackRange)
+			if (MinAttackRange != -1 && this.GetDistanceTo(GroundTarget) < MinAttackRange)
 			{
 				Owner.Out.SendMessage("Your target is too close to this siege weapon!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 				return;
 			}
-			if (MaxAttackRange != -1 && this.GetDistanceTo(FireTarget) > MaxAttackRange)
+			if (MaxAttackRange != -1 && this.GetDistanceTo(GroundTarget) > MaxAttackRange)
 			{
 				Owner.Out.SendMessage("Your target is too far away to this siege weapon!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 				return;
@@ -876,30 +876,13 @@ namespace DOL.GS
 				default: break;
 			}
 
-			// If not armed, chain to arming action and return the delay to keep timer alive
-			if ((SiegeWeapon.CurrentState & GameSiegeWeapon.eState.Armed) != GameSiegeWeapon.eState.Armed)
-			{
-				CurrentAction = eAction.Arming;
-				int armingDelay = SiegeWeapon.GetActionDelay(eAction.Arming);
-
-				if (SiegeWeapon.Owner != null)
-				{
-					SiegeWeapon.Owner.Out.SendMessage("You prepare " + SiegeWeapon.GetName(0, false) + " for firing. (" + (armingDelay / 1000).ToString("N") + "s until armed)", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					if (SiegeWeapon is GameSiegeRam)
-						SiegeWeapon.Owner.Out.SendSiegeWeaponInterface(SiegeWeapon, (armingDelay + 2000) / 100);
-					else
-						SiegeWeapon.Owner.Out.SendSiegeWeaponInterface(SiegeWeapon, armingDelay / 100);
-				}
-
-				return armingDelay;
-			}
-
-			// Action complete, no chaining needed
 			if (SiegeWeapon.Owner != null)
 			{
-				SiegeWeapon.Owner.Out.SendSiegeWeaponInterface(SiegeWeapon, 0);
+				SiegeWeapon.Owner.Out.SendSiegeWeaponInterface(this.SiegeWeapon, 0);
 			}
-
+			if ((SiegeWeapon.CurrentState & GameSiegeWeapon.eState.Armed) != GameSiegeWeapon.eState.Armed)
+				SiegeWeapon.Arm();
+			
 			return 0;
 		}
 	}
