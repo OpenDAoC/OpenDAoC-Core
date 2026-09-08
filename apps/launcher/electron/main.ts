@@ -646,8 +646,7 @@ async function registerServiceCommands(): Promise<void> {
     logger: console,
     hwid: {
       inventory: async () => {
-        if (context.platform === "linux")
-          return getLinuxHardwareInventory(context.processes);
+        if (context.platform === "linux") return getLinuxHardwareInventory();
         if (context.platform !== "win32")
           throw new Error(
             `HWID inventory is unavailable on ${context.platform}`,

@@ -1,4 +1,5 @@
-import type { ProcessAdapter } from "./types.ts";
+import { readdir, readFile } from "node:fs/promises";
+import { cpus, networkInterfaces } from "node:os";
 
 export interface HardwareInventory {
   motherboard: string[];
@@ -16,6 +17,30 @@ export interface HwidHashes {
 export interface WindowsInventoryQuery {
   query(wql: string): Promise<Record<string, unknown>[]>;
 }
+
+export interface LinuxInventorySources {
+  cpuModels(): string[];
+  networkMacs(): string[];
+  listBlockDevices(): Promise<string[]>;
+  readText(path: string): Promise<string>;
+}
+
+const systemLinuxInventorySources: LinuxInventorySources = {
+  cpuModels: () => cpus().map((cpu) => cpu.model),
+  networkMacs: () => {
+    const macs: string[] = [];
+    for (const addresses of Object.values(networkInterfaces())) {
+      if (!addresses) continue;
+      for (const address of addresses) {
+        if (!address.internal && address.mac !== "00:00:00:00:00:00")
+          macs.push(address.mac);
+      }
+    }
+    return macs;
+  },
+  listBlockDevices: () => readdir("/sys/block"),
+  readText: (path) => readFile(path, "utf8"),
+};
 
 export async function deriveHwid(
   key: string,
@@ -48,7 +73,23 @@ export async function deriveHwid(
     inventory.network,
     systemValues,
   ].filter((values) => stableValues(values).length > 0);
-  if (cpuValues.length === 0)
+  const linuxSourceCount =
+    (cpuValues.length > 0 ? 1 : 0) +
+    (stableValues(inventory.storage).length > 0 ? 1 : 0) +
+    (stableValues(inventory.network).length > 0 ? 1 : 0) +
+    systemValues.length;
+  if (platform === "linux" && linuxSourceCount < 2) {
+    const available = [
+      cpuValues.length > 0 ? "cpu" : undefined,
+      stableValues(inventory.storage).length > 0 ? "storage" : undefined,
+      stableValues(inventory.network).length > 0 ? "network" : undefined,
+      systemValues.length > 0 ? "system" : undefined,
+    ].filter(Boolean);
+    throw new Error(
+      `Linux hardware inventory did not return enough stable identifiers (available: ${available.join(", ") || "none"}).`,
+    );
+  }
+  if (platform === "win32" && cpuValues.length === 0)
     throw new Error(
       "No usable CPU identifier was returned by hardware inventory.",
     );
@@ -92,32 +133,39 @@ export async function getWindowsHardwareInventory(
 }
 
 export async function getLinuxHardwareInventory(
-  adapter: Pick<ProcessAdapter, "run">,
+  sources: LinuxInventorySources = systemLinuxInventorySources,
 ): Promise<HardwareInventory> {
-  const [cpu, storage, network, machineId, productUuid] = await Promise.all([
-    adapter.run("cat", ["/proc/cpuinfo"]),
-    adapter.run("lsblk", ["-dno", "serial"]),
-    adapter.run("ip", ["-br", "link"]),
-    adapter.run("cat", ["/etc/machine-id"]),
-    adapter.run("cat", ["/sys/class/dmi/id/product_uuid"]),
+  const optionalText = (path: string) => sources.readText(path).catch(() => "");
+  const optionalValues = (read: () => string[]) => {
+    try {
+      return read();
+    } catch {
+      return [];
+    }
+  };
+  const blockDevices = await Promise.resolve()
+    .then(() => sources.listBlockDevices())
+    .catch(() => []);
+  const [serials, machineId, productUuid] = await Promise.all([
+    Promise.all(
+      blockDevices.map((device) =>
+        optionalText(`/sys/block/${device}/device/serial`),
+      ),
+    ),
+    optionalText("/etc/machine-id"),
+    optionalText("/sys/class/dmi/id/product_uuid"),
   ]);
-  const cpuModels = [...cpu.stdout.matchAll(/^model name\s*:\s*(.*)$/gim)].map(
-    (match) => match[1],
-  );
-  const serials = storage.stdout.split(/\r?\n/);
-  if (serials.at(-1) === "") serials.pop();
-  const macs = [
-    ...network.stdout.matchAll(/[0-9a-f]{2}(?::[0-9a-f]{2}){5}/gi),
-  ].map((match) => match[0]);
-  const system = [machineId.stdout, productUuid.stdout]
+  const system = [machineId, productUuid]
     .map((value) => value.trim())
     .filter(Boolean);
   return {
     motherboard: [],
-    cpu: cpuModels,
+    cpu: optionalValues(() => sources.cpuModels())
+      .map((value) => value.trim())
+      .filter(Boolean),
     ram: [],
-    network: macs,
-    storage: serials,
+    network: optionalValues(() => sources.networkMacs()),
+    storage: serials.map((value) => value.trim()).filter(Boolean),
     system,
   };
 }

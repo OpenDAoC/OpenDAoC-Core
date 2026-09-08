@@ -579,7 +579,7 @@ export function useLoginActions({
     setAccountPrivilege(undefined);
     if (isTauri && !hwidRef.current) {
       const message = isLinuxLauncher()
-        ? "Unable to read this computer's hardware identity. Ensure /proc/cpuinfo, lsblk, and ip are available, then retry the launcher."
+        ? "Unable to read enough stable hardware identifiers from this computer. Check the launcher log for the unavailable identifier categories, then retry."
         : "Unable to read this computer's hardware identity. Check PowerShell/WMI access and retry the launcher.";
       setError(message);
       linuxLogError("login blocked because HWID is unavailable");
