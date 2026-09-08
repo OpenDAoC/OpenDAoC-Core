@@ -55,13 +55,13 @@ namespace DOL.GS.PacketHandler.Client.v168
             if (player == null || client.Player.ObjectState is not GameObject.eObjectState.Inactive)
                 return;
 
-            if (!RealmLoyaltyService.IsCharacterAllowed(client, player.DBCharacter, out string loyaltyBlockReason))
+            if (!RealmStandingService.IsCharacterAllowed(client, player.DBCharacter, out string standingBlockReason))
             {
-                client.Out.SendMessage(loyaltyBlockReason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                client.Out.SendMessage(standingBlockReason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 client.Out.SendPlayerQuit(true);
                 return;
             }
-            trace?.Mark("check-realm-loyalty");
+            trace?.Mark("check-realm-standing");
 
             client.ClientState = GameClient.eClientState.WorldEnter;
 
@@ -145,7 +145,7 @@ namespace DOL.GS.PacketHandler.Client.v168
             }
             trace?.Mark("add-player-to-world");
 
-            RealmLoyaltyService.RecordWorldEntry(player);
+            RealmStandingService.RecordWorldEntry(player);
             trace?.Mark("record-world-entry");
 
             AccountFriendService.NotifyFriendPresenceChanged(player.Client.Account.Name, player, true);

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS;
@@ -433,6 +434,71 @@ public sealed class DarknessFallsMerchantDropTests
             seals, ["some_common_drop", "EmeraldSeal"]);
 
         Assert.Equal(["EmeraldSeal"], seals);
+    }
+
+    [Theory]
+    // The fiery seals and the Master Daemon Seal are alternate drops of a tier, not tiers of their
+    // own. The recovered item drop service used to know only the three canonical ids, so a mob that
+    // dropped one of these was read as dropping no seal at all and never produced a recovered item.
+    [InlineData("FieryEmeraldSeal", "EmeraldSeal")]
+    [InlineData("FierySapphireSeal", "SapphireSeal")]
+    [InlineData("FieryDiamondSeal", "DiamondSeal")]
+    [InlineData("MasterDaemonSeal", "DiamondSeal")]
+    // A canonical id is already what it spends as.
+    [InlineData("EmeraldSeal", "EmeraldSeal")]
+    [InlineData("SapphireSeal", "SapphireSeal")]
+    [InlineData("DiamondSeal", "DiamondSeal")]
+    public void EverySealVariantSpendsAsItsTier(string sealId, string expectedTier)
+    {
+        Assert.True(DarknessFallsSeals.IsSeal(sealId));
+        Assert.Equal(expectedTier, DarknessFallsSeals.GetCanonicalId(sealId));
+
+        // The tier's numbers follow the variant, rather than falling back to the "not a seal" answers.
+        Assert.Equal(DarknessFallsSeals.GetRank(expectedTier), DarknessFallsSeals.GetRank(sealId));
+        Assert.Equal(DarknessFallsSeals.GetMaximumLevel(expectedTier), DarknessFallsSeals.GetMaximumLevel(sealId));
+        Assert.Equal(DarknessFallsSeals.GetStartingLevelFloor(expectedTier), DarknessFallsSeals.GetStartingLevelFloor(sealId));
+        Assert.Equal(DarknessFallsSeals.GetDropChancePercent(expectedTier), DarknessFallsSeals.GetDropChancePercent(sealId));
+    }
+
+    [Fact]
+    public void PotentialSealsAreRecordedAsTheTierTheySpendAs()
+    {
+        HashSet<string> seals = new();
+
+        DarknessFallsMerchantDropService.AddPotentialSeals(
+            seals, ["FieryDiamondSeal", "MasterDaemonSeal", "chain-sword", "FieryEmeraldSeal"]);
+
+        // Both diamond variants collapse onto the one tier, and the sword is not a seal at all.
+        Assert.Equal(["DiamondSeal", "EmeraldSeal"], seals.OrderBy(id => id));
+    }
+
+    [Fact]
+    public void ANonSealIsAnsweredWithTheHarmlessDefaults()
+    {
+        Assert.False(DarknessFallsSeals.IsSeal("chain-sword"));
+        Assert.Null(DarknessFallsSeals.GetCanonicalId("chain-sword"));
+        Assert.Equal(int.MaxValue, DarknessFallsSeals.GetRank("chain-sword"));
+        Assert.Equal(0, DarknessFallsSeals.GetMaximumLevel("chain-sword"));
+        Assert.Equal(0, DarknessFallsSeals.GetStartingLevelFloor("chain-sword"));
+        Assert.Equal("seals", DarknessFallsSeals.GetDisplayName("chain-sword"));
+        // Priced in something that is not a seal, only that thing pays for it.
+        Assert.Equal(["chain-sword"], DarknessFallsSeals.GetAcceptedIds("chain-sword"));
+    }
+
+    [Theory]
+    // The currency merchants and the enhancement cost read the same list, so a seal a merchant
+    // takes is always one the enhancement will spend, and the reverse.
+    [InlineData("DOL.GS.GameEmeraldSealsMerchant", "EmeraldSeal")]
+    [InlineData("DOL.GS.GameSapphireSealsMerchant", "SapphireSeal")]
+    [InlineData("DOL.GS.GameDiamondSealsMerchant", "DiamondSeal")]
+    public void AMerchantTakesExactlyTheSealsItsTierAccepts(string merchantClassType, string expectedTier)
+    {
+        Assert.True(DarknessFallsSeals.TryGetTierForMerchantClass(merchantClassType, out DarknessFallsSealTier tier));
+        Assert.Equal(expectedTier, tier.Id);
+        Assert.Equal(tier.AcceptedIds, DarknessFallsSealEnhancementService.GetAcceptedSealIds(expectedTier));
+
+        foreach (string acceptedId in tier.AcceptedIds)
+            Assert.True(DarknessFallsSealEnhancementService.IsAcceptedSeal(expectedTier, acceptedId));
     }
 
     private static DbItemTemplate ChainSword(string id = "chain-sword") => new()

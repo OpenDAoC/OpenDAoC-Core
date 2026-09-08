@@ -1122,7 +1122,8 @@ namespace DOL.GS
         private List<string> WriteProcChances(List<string> output, GameClient client)
         {
             output.Add(" ");
-            output.Add("Base Proc Chance: " + (ProcChance > 0 ? ProcChance : 10) + "%");
+            double baseProcChance = client.Player.GetBaseProcChancePercent(this);
+            output.Add("Base Proc Chance: " + baseProcChance.ToString("0.##") + "%");
             if(Object_Type <= (int)eObjectType._LastWeapon)
                 output.Add("Actual Proc Chance: " + (client.Player.CalculateRealProcChanceForWeapon(this) * 100).ToString("0.00") + "% (calculated from weapon speed)");
 

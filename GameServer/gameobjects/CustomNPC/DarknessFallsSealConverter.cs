@@ -8,9 +8,11 @@ namespace DOL.GS
 {
     public class DarknessFallsSealConverter : GameNPC
     {
-        private const string EmeraldSeal = "EmeraldSeal";
-        private const string SapphireSeal = "SapphireSeal";
-        private const string DiamondSeal = "DiamondSeal";
+        // The converter deals in whole tiers, so it names the canonical ids rather than the fiery
+        // and daemon variants that also spend as them.
+        private const string EmeraldSeal = DarknessFallsSeals.Emerald;
+        private const string SapphireSeal = DarknessFallsSeals.Sapphire;
+        private const string DiamondSeal = DarknessFallsSeals.Diamond;
         private const string PendingConversionProperty = "DarknessFallsSealConverter.PendingConversion";
         private const string ConfirmCommand = "confirm seal conversion";
         private const string CancelCommand = "cancel seal conversion";

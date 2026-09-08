@@ -58,14 +58,6 @@ namespace DOL.GS
                 return;
             }
 
-            /*
-            int rhTier = player.GetRealmHonorSkillTier(ERealmHonorSkills.Artisan_CraftBuyIngredients);
-            if (rhTier > 0)
-            {
-                radius = 10000;
-            }*/
-
-
             var responseCompletionSource = new TaskCompletionSource<object>();
             GameLoopService.Instance.Post(static state =>
             {

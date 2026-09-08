@@ -23,10 +23,7 @@ namespace DOL.GS.Spells
 
 			bool healed = false;
 
-			if (Spell.Value < 0 && m_caster is GamePlayer player)
-				Spell.Value = (Spell.Value * -0.01) * player.MaxMana;
-
-			int spellValue = (int)Math.Round(Spell.Value);
+			int spellValue = (int)Math.Round(Spell.Value * ChargeEffectiveness);
 
 			foreach (GameLiving healTarget in targets)
 			{
@@ -38,9 +35,9 @@ namespace DOL.GS.Spells
 					|| ((GamePlayer)healTarget).CharacterClass is PlayerClass.ClassMaulerMid))
 					continue;
 
-				if (Spell.Value < 0)
+				if (Spell.Value < 0 && healTarget != null)
 					// Restore a percentage of the target's mana
-					spellValue = (int)Math.Round((Spell.Value * -0.01) * healTarget.MaxMana);
+					spellValue = (int)Math.Round(Spell.Value * -0.01 * healTarget.MaxMana * ChargeEffectiveness);
 
 				healed |= HealTarget(healTarget, spellValue);
 			}

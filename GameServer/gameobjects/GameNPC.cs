@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -896,6 +896,14 @@ namespace DOL.GS
 		public virtual bool FixedSpeed
 		{
 			set => movementComponent.FixedSpeed = value;
+		}
+
+		/// <summary>Lifts the speed limit the points of a path carry, so this NPC may run a route
+		/// faster than the route itself allows. 1.0 keeps the path's own limit.</summary>
+		public double PathSpeedMultiplier
+		{
+			get => movementComponent.PathSpeedMultiplier;
+			set => movementComponent.PathSpeedMultiplier = value;
 		}
 
 		public long MovementElapsedTicks => movementComponent.MovementElapsedTicks;
@@ -2917,40 +2925,6 @@ namespace DOL.GS
                     }
                 }
 
-            }
-
-
-            if (player is BTPlayer btp)
-            {
-                int rhTier = btp.GetRealmHonorSkillTier(ERealmHonorSkills.Huntsman_LootExamine);
-                if (rhTier > 0)
-                {
-					list.Add($"Loot X-ray:");
-
-                    var staticLoot = LootGeneratorTemplate.GetLootTemplatesForName(this.LootListID);
-
-
-                    var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(this.LootListID);
-					if (lootList != null)
-					{
-						staticLoot.AddRange(lootList.Values);
-					}
-					if (staticLoot.Count == 0)
-					{
-						list.Add($"This mob has no loot");
-					}
-					else
-					{
-						foreach (DbLootTemplate lootTemplate in staticLoot)
-						{
-							DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
-							if (drop != null) {
-								list.Add($"{GlobalConstants.ObjectTypeToName(drop.Object_Type)} {drop.Name}");
-							}
-
-						}
-					}
-                }
             }
 
             return list;

@@ -33,8 +33,11 @@ namespace DOL.GS.PlayerCommands
                 return;
             }
 
-            double percentage = (rested.RestedBuffer / (double)RestedExperienceUtil.MAX_RESTED_BUFFER) * 100;
+            double percentage = RestedExperienceUtil.GetBufferPercentage(player);
             player.Out.SendMessage($"Rested Buffer: {percentage:F1}% remaining", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+            if (RestedExperienceUtil.GetMaxRestedBuffer(player) > RestedExperienceUtil.MAX_RESTED_BUFFER)
+                player.Out.SendMessage($"Your realm standing holds your pool at {RestedExperienceUtil.RESTED_INCREASE_MULTIPLIER}x the usual size. It fills in {RestedExperienceUtil.GetHoursToFillBuffer(player) / 24:F0} days offline.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             if (rested.RestedBuffer > 0)
             {

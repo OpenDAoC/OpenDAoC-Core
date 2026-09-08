@@ -413,6 +413,16 @@ namespace DOL.GS
 		*/
 
 		/// <summary>
+		/// What this merchant charges a player for a purchase, before any check that the player can
+		/// afford it. The default is the template price times the number of stacks bought; a merchant
+		/// that discounts for some players overrides this rather than reworking the buy paths.
+		/// </summary>
+		protected virtual long GetPurchasePrice(GamePlayer player, DbItemTemplate template, int number)
+		{
+			return number * template.Price;
+		}
+
+		/// <summary>
 		/// Called when a player buys an item
 		/// </summary>
 		/// <param name="player">The player making the purchase</param>
@@ -439,7 +449,7 @@ namespace DOL.GS
 			if (amountToBuy <= 0) return;
 
 			//Calculate the value of items
-			long totalValue = number * template.Price;
+			long totalValue = GetPurchasePrice(player, template, number);
 
 			lock (player.Inventory.Lock)
 			{
@@ -500,7 +510,7 @@ namespace DOL.GS
 			if (amountToBuy <= 0) return false;
 
             //Calculate the value of items
-            long totalValue = number * template.Price;
+            long totalValue = GetPurchasePrice(player, template, number);
 
 			lock (player.Inventory.Lock)
 			{
@@ -623,6 +633,15 @@ namespace DOL.GS
 					});
 				}
 
+				// A house deed too large for the buyer's realm standing is still sold to them, but they
+				// are told before they walk off with it, while selling it back still returns every coin.
+				string standingWarning = HouseSizePolicy.GetPurchaseWarning(player, template.Id_nb);
+
+				if (standingWarning != null)
+				{
+					player.Out.SendMessage(standingWarning, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+				}
+
 				BTPlayer btPlayer = player as BTPlayer;
                 btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item));
                 InventoryLogging.LogInventoryAction(player, "(TRADEITEMS;" + TradeItems.ItemsListID + ")", eInventoryActionType.Merchant, totalValue);
@@ -655,7 +674,7 @@ namespace DOL.GS
 			long itemValue = 0;
 
 			// Determine item value for housing indoor items (Incantation Merchant, Houses, etc.)
-			if (item.PackageID == "PlayerHousing")
+			if (item.PackageID == "PlayerHousing" || HouseSizePolicy.IsHouseDeed(item.Id_nb))
 			{
                 itemValue = item.Template.Price;
             }
@@ -1672,19 +1691,21 @@ namespace DOL.GS
 		public override string MoneyKey { get { return "BloodSeal"; } }
 	}
 
+	// Which item ids spend as which seal tier is defined once, in DarknessFallsSeals.
+
 	public class GameDiamondSealsMerchant : GameItemCurrencyMerchant
 	{
-        public override string[] GetMoneyKeys() { return new string[] { "DiamondSeal", "FieryDiamondSeal", "MasterDaemonSeal" }; }
+        public override string[] GetMoneyKeys() { return DarknessFallsSeals.GetMoneyKeys(DarknessFallsSeals.Diamond); }
     }
 
 	public class GameSapphireSealsMerchant : GameItemCurrencyMerchant
 	{
-        public override string[] GetMoneyKeys() { return new string[] { "SapphireSeal", "FierySapphireSeal" }; }
+        public override string[] GetMoneyKeys() { return DarknessFallsSeals.GetMoneyKeys(DarknessFallsSeals.Sapphire); }
     }
 
     public class GameEmeraldSealsMerchant : GameItemCurrencyMerchant
 	{
-        public override string[] GetMoneyKeys() { return new string[] { "EmeraldSeal", "FieryEmeraldSeal" }; }
+        public override string[] GetMoneyKeys() { return DarknessFallsSeals.GetMoneyKeys(DarknessFallsSeals.Emerald); }
     }
 
 	public class GameAuruliteMerchant : GameItemCurrencyMerchant

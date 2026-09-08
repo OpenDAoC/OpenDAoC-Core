@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using DOL.AI.Brain;
 using DOL.Events;
@@ -66,7 +66,6 @@ namespace DOL.GS.Spells
         public const long CoveredRefreshMilliseconds = CoverageUnlockMilliseconds;
         private const long CoveredRefreshThresholdMilliseconds = 5_000;
         public const long NormalLeaveDurationMilliseconds = 5 * 60_000;
-        public const long LoyalLeaveDurationMilliseconds = 10 * 60_000;
 
         private bool _regenBonusActive;
         private bool _isCovered;
@@ -121,7 +120,7 @@ namespace DOL.GS.Spells
                 return;
 
             long now = GameLoop.GameLoopTime;
-            _leaveDurationMilliseconds = campfire.GetLeaveDurationMilliseconds();
+            _leaveDurationMilliseconds = campfire.GetLeaveDurationMilliseconds(player);
             _sourceCampfire = campfire;
 
             if (!_isCovered)

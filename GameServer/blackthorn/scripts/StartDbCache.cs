@@ -351,6 +351,7 @@ namespace DOL.GS.Scripts
             UpdateItemPrices.StartScript(Items);
             TrashlootLootGen.SyncTrashlootPrices(Items);
             ItemSpellTypeCache.Initialize();
+            AutoTrinket.WarmCache();
             ItemDatabaseSearch.Initialize(Items);
             GenStaticData.Initialize(Items);
             TestSalvaging.StartScript(Items);

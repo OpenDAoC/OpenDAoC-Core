@@ -1,42 +1,43 @@
 using System;
 using DOL.Database.Attributes;
+using DOL.Events;
+using DOL.GS;
 
 namespace DOL.Database
 {
-    [DataTable(TableName = "AccountRealmLoyaltyContact")]
-    public class DbAccountRealmLoyaltyContact : DataObject
+    /// <summary>
+    /// A unique social contact earned by grouping with another account of the same realm. The first
+    /// time a pair is recorded it awards the new contact standing source.
+    /// </summary>
+    [DataTable(TableName = "realm_standing_contact")]
+    public class DBRealmStandingContact : DataObject
     {
-        private int m_id;
         private string m_accountName;
         private string m_contactAccountName;
-        private int m_realm;
+        private byte m_realm;
         private DateTime m_firstGroupedAt;
         private DateTime m_lastGroupedAt;
         private int m_groupCount;
 
         [PrimaryKey(AutoIncrement = true)]
-        public int Id
-        {
-            get { return m_id; }
-            set { m_id = value; Dirty = true; }
-        }
+        public int Id { get; set; }
 
-        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)]
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 100)]
         public string AccountName
         {
             get { return m_accountName; }
             set { m_accountName = value; Dirty = true; }
         }
 
-        [DataElement(AllowDbNull = false, Index = true, Varchar = 255)]
+        [DataElement(AllowDbNull = false, Index = true, Varchar = 100)]
         public string ContactAccountName
         {
             get { return m_contactAccountName; }
             set { m_contactAccountName = value; Dirty = true; }
         }
 
-        [DataElement(AllowDbNull = false, Index = true)]
-        public int Realm
+        [DataElement(AllowDbNull = false)]
+        public byte Realm
         {
             get { return m_realm; }
             set { m_realm = value; Dirty = true; }
@@ -61,6 +62,12 @@ namespace DOL.Database
         {
             get { return m_groupCount; }
             set { m_groupCount = value; Dirty = true; }
+        }
+
+        [ScriptLoadedEvent]
+        public static void OnScriptCompiled(DOLEvent e, object sender, EventArgs args)
+        {
+            GameServer.Database.RegisterDataObject(typeof(DBRealmStandingContact));
         }
     }
 }
