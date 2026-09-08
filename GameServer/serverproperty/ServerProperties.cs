@@ -3621,7 +3621,7 @@ namespace DOL.GS.ServerProperties
         public static string DISCORD_COMMANDS_CHANNEL_ID;
 
 
-        [ServerProperty("blackthorn", "realm_standing_enabled", "Enable the realm standing system, its rank bonuses and its realm restrictions.", false)]
+        [ServerProperty("blackthorn", "realm_standing_enabled", "Enable the realm standing system, its rank bonuses and its realm restrictions.", true)]
         public static bool REALM_STANDING_ENABLED;
 
         [ServerProperty("blackthorn", "realm_standing_staff_only", "Restrict realm standing to accounts of priv level 8 (GM) or higher. Everyone else cannot open the window, use the commands, or earn points.", true)]
