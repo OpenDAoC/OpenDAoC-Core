@@ -307,6 +307,32 @@ namespace DOL.GS
             return null;
         }
 
+        internal static List<string> GetStringList(object value)
+        {
+            const int maxItems = 4;
+            var result = new List<string>();
+
+            if (value is string singleValue)
+            {
+                if (!string.IsNullOrWhiteSpace(singleValue))
+                    result.Add(singleValue);
+                return result;
+            }
+
+            if (value is System.Collections.IEnumerable values)
+            {
+                foreach (object item in values)
+                {
+                    if (item is string stringValue && !string.IsNullOrWhiteSpace(stringValue))
+                        result.Add(stringValue);
+                    if (result.Count >= maxItems)
+                        break;
+                }
+            }
+
+            return result;
+        }
+
         internal static string GetAccountDisplayName(string accountName)
         {
             if (string.IsNullOrWhiteSpace(accountName))
@@ -323,6 +349,118 @@ namespace DOL.GS
 
             DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(accountName);
             return account != null && account.PrivLevel >= 2;
+        }
+
+        internal static object BuildProfileStats(string accountName)
+        {
+            string account = accountName?.Trim().ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(account))
+            {
+                return new
+                {
+                    posts = 0,
+                    totalPosts = 0,
+                    mostActiveTopic = (object)null
+                };
+            }
+
+            HashSet<string> ownerIds = new(StringComparer.OrdinalIgnoreCase)
+            {
+                account,
+                "editor-" + account
+            };
+
+            string escapedAccount = GameServer.Database.Escape(account);
+            List<DbCoreCharacter> characters = GameServer.Database.SelectObjectsRaw<DbCoreCharacter>(
+                $"LOWER(AccountName) = '{escapedAccount}'");
+            foreach (DbCoreCharacter character in characters)
+            {
+                if (!string.IsNullOrWhiteSpace(character.ObjectId))
+                    ownerIds.Add(character.ObjectId);
+            }
+
+            string ownerClause = BuildSqlInClause(ownerIds);
+            List<DBTicket> userTickets = GameServer.Database.SelectObjectsRaw<DBTicket>(
+                $"Type = {CommunityTicketTypes.Bug} AND OwnerID IN ({ownerClause})");
+            List<DBTicketComment> userComments = GameServer.Database.SelectObjectsRaw<DBTicketComment>(
+                $"IsInternal = 0 AND TicketID IN (SELECT ID FROM ticket WHERE Type = {CommunityTicketTypes.Bug}) AND OwnerID IN ({ownerClause})");
+
+            int totalBugTickets = GameServer.Database.GetObjectCount<DBTicket>(
+                $"Type = {CommunityTicketTypes.Bug}");
+            int totalBugComments = GameServer.Database.GetObjectCount<DBTicketComment>(
+                $"IsInternal = 0 AND TicketID IN (SELECT ID FROM ticket WHERE Type = {CommunityTicketTypes.Bug})");
+
+            Dictionary<string, DBTicket> ticketsById = new(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, int> postCountsByTicket = new(StringComparer.OrdinalIgnoreCase);
+            foreach (DBTicket ticket in userTickets)
+            {
+                ticketsById[ticket.ID] = ticket;
+                postCountsByTicket[ticket.ID] = 1;
+            }
+
+            HashSet<string> missingTicketIds = new(StringComparer.OrdinalIgnoreCase);
+            foreach (DBTicketComment comment in userComments)
+            {
+                if (postCountsByTicket.TryGetValue(comment.TicketID, out int count))
+                    postCountsByTicket[comment.TicketID] = count + 1;
+                else
+                {
+                    postCountsByTicket[comment.TicketID] = 1;
+                    missingTicketIds.Add(comment.TicketID);
+                }
+            }
+
+            if (missingTicketIds.Count > 0)
+            {
+                List<DBTicket> commentedTickets = GameServer.Database.SelectObjectsRaw<DBTicket>(
+                    $"Type = {CommunityTicketTypes.Bug} AND ID IN ({BuildSqlInClause(missingTicketIds)})");
+                foreach (DBTicket ticket in commentedTickets)
+                    ticketsById[ticket.ID] = ticket;
+            }
+
+            DBTicket mostActiveTicket = null;
+            int mostActiveTicketPosts = 0;
+            foreach (KeyValuePair<string, int> entry in postCountsByTicket)
+            {
+                if (!ticketsById.TryGetValue(entry.Key, out DBTicket ticket))
+                    continue;
+
+                if (entry.Value > mostActiveTicketPosts
+                    || (entry.Value == mostActiveTicketPosts
+                        && (mostActiveTicket == null || ticket.CreatedAt > mostActiveTicket.CreatedAt)))
+                {
+                    mostActiveTicket = ticket;
+                    mostActiveTicketPosts = entry.Value;
+                }
+            }
+
+            object mostActiveTopic = mostActiveTicket == null
+                ? null
+                : new
+                {
+                    id = mostActiveTicket.ID,
+                    title = mostActiveTicket.Title,
+                    posts = mostActiveTicketPosts
+                };
+
+            return new
+            {
+                posts = userTickets.Count + userComments.Count,
+                totalPosts = totalBugTickets + totalBugComments,
+                mostActiveTopic
+            };
+        }
+
+        private static string BuildSqlInClause(IEnumerable<string> values)
+        {
+            List<string> escapedValues = new();
+            foreach (string value in values)
+            {
+                if (!string.IsNullOrWhiteSpace(value))
+                    escapedValues.Add("'" + GameServer.Database.Escape(value) + "'");
+            }
+
+            return string.Join(",", escapedValues);
         }
 
         internal static bool CanEditComment(DBTicketComment comment, string account)
@@ -527,6 +665,33 @@ namespace DOL.GS
         }
     }
 
+    [APIRoute(APIMethod.POST, "/internal/community/profile-stats", "Get community profile statistics")]
+    public class InternalCommunityProfileStatsRouteHandler : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            if (!InternalCommunityTicketsRouteHandler.HasInternalApiAccess(c))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "no auth" });
+                return;
+            }
+
+            var request = await InternalCommunityTicketsRouteHandler.ReadJson(c);
+            string account = (InternalCommunityTicketsRouteHandler.GetValue(request, "account") as string)?.Trim();
+            if (string.IsNullOrWhiteSpace(account))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Account is required" });
+                return;
+            }
+
+            await c.Response.WriteAsJsonAsync(new
+            {
+                success = true,
+                stats = InternalCommunityTicketsRouteHandler.BuildProfileStats(account)
+            });
+        }
+    }
+
     [APIRoute(APIMethod.POST, "/internal/community/tickets/create", "Create community ticket")]
     public class InternalCreateCommunityTicketRouteHandler : InGameRouteHandler
     {
@@ -544,6 +709,8 @@ namespace DOL.GS
             string description = (InternalCommunityTicketsRouteHandler.GetValue(request, "description") as string)?.Trim();
             int type = InternalCommunityTicketsRouteHandler.ToTicketType(InternalCommunityTicketsRouteHandler.GetValue(request, "type"));
             int category = ToInt(InternalCommunityTicketsRouteHandler.GetValue(request, "category"));
+            List<string> screenshotData = InternalCommunityTicketsRouteHandler.GetStringList(
+                InternalCommunityTicketsRouteHandler.GetValue(request, "screenshots"));
             string displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayName(account);
 
             if (string.IsNullOrWhiteSpace(account) || string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(description))
@@ -564,9 +731,24 @@ namespace DOL.GS
                 return;
             }
 
+            string ticketId = Guid.NewGuid().ToString("N");
+            var metadata = new DBTicketMetadata();
+            if (type == CommunityTicketTypes.Bug && screenshotData.Count > 0)
+            {
+                try
+                {
+                    metadata.Screenshots = await ReportBug.StoreScreenshotsAsync(screenshotData, ticketId);
+                }
+                catch
+                {
+                    // Screenshot storage must never prevent the ticket itself from being saved.
+                    metadata.Screenshots = new List<string>();
+                }
+            }
+
             var ticket = new DBTicket
             {
-                ID = Guid.NewGuid().ToString("N"),
+                ID = ticketId,
                 OwnerID = account,
                 OwnerName = displayName,
                 OwnerType = "website",
@@ -576,24 +758,23 @@ namespace DOL.GS
                 Category = category,
                 Status = "Unset",
                 CreatedAt = DateTime.UtcNow,
-                Metadata = JsonConvert.SerializeObject(new DBTicketMetadata()),
+                Metadata = JsonConvert.SerializeObject(metadata),
                 Votes = 0
             };
 
-            GameServer.Database.AddObject(ticket);
-            await TicketNotificationService.NotifyCreated(ticket);
-
-            if (type == CommunityTicketTypes.Bug)
+            bool inserted = await CommunityTicketCreationService.CreateAsync(
+                ticket,
+                createForumTopic: false,
+                playerForSearch: null);
+            if (!inserted)
             {
-                try
+                c.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                await c.Response.WriteAsJsonAsync(new
                 {
-                    await ReportBug.EnsureBugReportsCollectionExists();
-                    await TypesenseService.CreateDocument("bugreports", TypesenseService.ConvertTicketToTypesenseDocument(ticket));
-                }
-                catch
-                {
-                    // Search indexing should not block the player from submitting a community ticket.
-                }
+                    success = false,
+                    error = "Failed to save community ticket"
+                });
+                return;
             }
 
             await c.Response.WriteAsJsonAsync(new
