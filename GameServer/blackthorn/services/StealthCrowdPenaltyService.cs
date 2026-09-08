@@ -57,6 +57,10 @@ namespace DOL.GS
 				_stealthedPlayers[i] = new HashSet<GamePlayer>();
 				_effects[i] = new Dictionary<GamePlayer, StealthCrowdPenaltyECSEffect>();
 			}
+		}	
+		private static bool IsStaffmember(GamePlayer player)
+		{
+			return player?.Client?.Account != null && player.Client.Account.PrivLevel > 1;
 		}
 
 		private static void OnGameEntered(DOLEvent e, object sender, EventArgs args)
@@ -152,7 +156,7 @@ namespace DOL.GS
 
 			HashSet<GamePlayer> toProcess = new();
 			Dictionary<Region, Dictionary<eRealm, List<GamePlayer>>> speccedByRegion;
-
+			
 			lock (_lock)
 			{
 				foreach (GamePlayer player in _stealthedPlayers[bucket])
@@ -216,26 +220,26 @@ namespace DOL.GS
 			if (speccedByRegion.Count == 0)
 				return speccedByRegion;
 
-			foreach (GamePlayer candidate in _stealthCapablePlayers)
-			{
-				// Skip but never remove: a player mid region change is briefly inactive, and GameEntered
-				// won't fire again to re-register them. Quit handles removal.
-				if (candidate.ObjectState is not GameObject.eObjectState.Active || !IsInRvR(candidate))
-					continue;
+            foreach (GamePlayer candidate in _stealthCapablePlayers)
+            {
+                // Skip but never remove: a player mid region change is briefly inactive, and GameEntered
+                // won't fire again to re-register them. Quit handles removal.
+                if (candidate.ObjectState is not GameObject.eObjectState.Active || !IsInRvR(candidate) || IsStaffmember(candidate))
+                    continue;
 
-				if (!speccedByRegion.TryGetValue(candidate.CurrentRegion, out Dictionary<eRealm, List<GamePlayer>> byRealm))
-					continue;
+                if (!speccedByRegion.TryGetValue(candidate.CurrentRegion, out Dictionary<eRealm, List<GamePlayer>> byRealm))
+                    continue;
 
-				if (!byRealm.TryGetValue(candidate.Realm, out List<GamePlayer> realmPlayers))
-				{
-					realmPlayers = new List<GamePlayer>();
-					byRealm[candidate.Realm] = realmPlayers;
-				}
+                if (!byRealm.TryGetValue(candidate.Realm, out List<GamePlayer> realmPlayers))
+                {
+                    realmPlayers = new List<GamePlayer>();
+                    byRealm[candidate.Realm] = realmPlayers;
+                }
 
-				realmPlayers.Add(candidate);
-			}
+                realmPlayers.Add(candidate);
+            }
 
-			return speccedByRegion;
+            return speccedByRegion;
 		}
 
 		private static void AddRegion(Dictionary<Region, Dictionary<eRealm, List<GamePlayer>>> speccedByRegion, GamePlayer player)
@@ -251,32 +255,33 @@ namespace DOL.GS
 			speccedByRegion[region] = new Dictionary<eRealm, List<GamePlayer>>();
 		}
 
-		private void ProcessRegion(Region region, List<GamePlayer> players, Dictionary<eRealm, List<GamePlayer>> speccedByRealm)
-		{
-			List<Point3D> keepPositions = GetKeepPositions(region);
-			int perStealther = Properties.STEALTH_CROWD_PENALTY_PER_STEALTHER;
-			int step = Math.Max(1, perStealther);
+        private void ProcessRegion(Region region, List<GamePlayer> players, Dictionary<eRealm, List<GamePlayer>> speccedByRealm)
+        {
+            List<Point3D> keepPositions = GetKeepPositions(region);
+            int perStealther = Properties.STEALTH_CROWD_PENALTY_PER_STEALTHER;
+            int step = Math.Max(1, perStealther);
 
-			foreach (GamePlayer player in players)
-			{
-				int nearby = 0;
-				int target = 0;
+            foreach (GamePlayer player in players)
+            {
+                int nearby = 0;
+                int target = 0;
 
-				if (speccedByRealm != null && perStealther > 0 && player.IsStealthed && IsInRvR(player) && !IsNearKeep(player, keepPositions))
-				{
-					if (speccedByRealm.TryGetValue(player.Realm, out List<GamePlayer> realmPlayers))
-					{
-						foreach (GamePlayer other in realmPlayers)
-						{
-							if (other != player && player.IsWithinRadius(other, CROWD_RADIUS))
-								nearby++;
-						}
-					}
+                // Skip staffmember players so their target penalty remains 0 (allowing existing effects to decay/end naturally)
+                if (!IsStaffmember(player) && speccedByRealm != null && perStealther > 0 && player.IsStealthed && IsInRvR(player) && !IsNearKeep(player, keepPositions))
+                {
+                    if (speccedByRealm.TryGetValue(player.Realm, out List<GamePlayer> realmPlayers))
+                    {
+                        foreach (GamePlayer other in realmPlayers)
+                        {
+                            if (other != player && player.IsWithinRadius(other, CROWD_RADIUS))
+                                nearby++;
+                        }
+                    }
 
-					target = nearby * perStealther;
-				}
+                    target = nearby * perStealther;
+                }
 
-				StealthCrowdPenaltyECSEffect effect;
+                StealthCrowdPenaltyECSEffect effect;
 
 				lock (_lock)
 				{
