@@ -111,19 +111,6 @@ namespace DOL.Database
         }
 
         [DataElement(AllowDbNull = false)]
-        public long RealmHonorPoints
-        {
-            get;
-            set;
-        }
-        [DataElement(AllowDbNull = false)]
-        public long SpentRealmHonorPoints
-        {
-            get;
-            set;
-        }
-
-        [DataElement(AllowDbNull = false)]
         public int ExplorationItemsUsedThisLevel
         {
             get;

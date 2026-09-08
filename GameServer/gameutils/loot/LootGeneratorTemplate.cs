@@ -240,15 +240,6 @@ namespace DOL.GS
                                     int lootChance = lootTemplate.Chance;
                                     lootChance = (int)((double)lootChance * lootChanceMult);
 
-                                    if (player is BTPlayer btp)
-                                    {
-                                        int rhTier = btp.GetRealmHonorSkillTier(ERealmHonorSkills.Huntsman_LootChance);
-                                        if (rhTier > 0)
-                                        {
-                                            lootChance += rhTier;
-                                        }
-                                    }
-
                                     if (player.Group != null)
                                     {
                                         int grpCount = player.Group.MemberCount;

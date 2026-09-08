@@ -2012,41 +2012,6 @@ namespace DOL.GS
             }
         }
 
-        public void GainRealmHonorPoints(int pts)
-        {
-            //Out.SendMessage($"You have gained {pts} realm honor points!", eChatType.CT_SpellExpires, eChatLoc.CL_ChatWindow);
-            Settings.RealmHonorPoints += pts;
-        }
-        public void PurchaseSkill(RealmHonorSkill skill)
-        {
-            DBCharacterXRealmHonorSkill existing = null;
-            int skillType = (int)skill.Type;
-            foreach (DBCharacterXRealmHonorSkill realmHonorSkill in RealmHonorSkills)
-            {
-                if (realmHonorSkill.Type == skillType)
-                {
-                    existing = realmHonorSkill;
-                    break;
-                }
-            }
-
-            if (existing == null)
-            {
-                existing = new DBCharacterXRealmHonorSkill()
-                {
-                    Character_ID = this.DBCharacter.ObjectId,
-                    Type = skillType,
-                    Tier = 1
-                };
-                RealmHonorSkills.Add(existing);
-                GameServer.Database.AddObject(existing);
-            } else
-            {
-                existing.Tier += 1;
-                GameServer.Database.SaveObject(existing);
-            }
-        }
-
         public override void SaveIntoDatabase()
         {
             base.SaveIntoDatabase();
@@ -2953,7 +2918,6 @@ namespace DOL.GS
         public List<Spell> SpellMacros = new List<Spell>();
         public MacroSpecialization MacroSpecialization = new("Sequence", "Sequence", 1);
         public StandingSummonSpecialization StandingSummonSpecialization = new();
-        public List<DBCharacterXRealmHonorSkill> RealmHonorSkills = new List<DBCharacterXRealmHonorSkill>();
 
         public bool IsRecording { get; private set; }
         private readonly List<string> _recordedSteps = new();
@@ -3128,19 +3092,6 @@ namespace DOL.GS
             log.Debug($"Loaded Thidranki data for {Name}: Effort={Settings.ThidTotalEffort}, PKs={Settings.ThidPlayerKills}, LKs={Settings.ThidLordKills}, GKs={Settings.ThidGuardKills}, MKs={Settings.ThidMobKills}");
         }
 
-        public int GetRealmHonorSkillTier(ERealmHonorSkills skill)
-        {
-            int skillType = (int)skill;
-            foreach (DBCharacterXRealmHonorSkill realmHonorSkill in RealmHonorSkills)
-            {
-                if (realmHonorSkill.Type == skillType)
-                {
-                    return realmHonorSkill.Tier;
-                }
-            }
-
-            return 0;
-        }
         public void LoadMacroData()
         {
             SpellMacros = new List<Spell>();
