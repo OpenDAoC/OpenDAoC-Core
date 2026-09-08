@@ -42,7 +42,7 @@ namespace DOL.GS.RealmAbilities
             m_dbspell.Radius = 1500;
             m_dbspell.Type = eSpellType.AblativeArmor.ToString();
             m_dbspell.Value = 1000;
-            m_dbspell.Duration = 60;
+            m_dbspell.Duration = 900; // 900 seconds - 15min
             m_dbspell.Pulse = 0;
             m_dbspell.PulsePower = 0;
             m_dbspell.Power = 0;
@@ -97,10 +97,10 @@ namespace DOL.GS.RealmAbilities
                 IList<string> list = base.DelveInfo;
                 list.Add("Defender of the Vale (Valewalker)");
                 list.Add("Target: Group");
-                list.Add("Applies hit point buffer that absorbs 50% damage for up to 500 hit points to group members in a 1500 radius.");
+                list.Add("Applies hit point buffer that absorbs 50% damage for up to 1000 hit points to group members in a 1500 radius.");
                 
                 list.Add("");
-                list.Add("Buffer Value: 500");
+                list.Add("Buffer Value: 1000");
                 list.Add("Absorption Amount: 50%");
 
                 return list;
