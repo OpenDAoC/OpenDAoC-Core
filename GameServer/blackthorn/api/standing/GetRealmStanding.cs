@@ -23,11 +23,13 @@ namespace DOL.GS
                 return;
             }
 
+            bool allowed = RealmStandingService.IsAllowedForPrivLevel(AccountPrivLevel);
+
             await c.Response.WriteAsJsonAsync(new
             {
-                success = Properties.REALM_STANDING_ENABLED,
-                error = Properties.REALM_STANDING_ENABLED ? null : "Realm standing is currently disabled.",
-                standing = RealmStandingStatusBuilder.Build(AccountName, Player)
+                success = allowed,
+                error = allowed ? null : "Realm standing is currently disabled.",
+                standing = allowed ? RealmStandingStatusBuilder.Build(AccountName, Player) : null
             });
 
             taskCompletionSource.SetResult();
@@ -46,6 +48,18 @@ namespace DOL.GS
 
             if (c.Response.HasStarted || string.IsNullOrWhiteSpace(AccountName))
             {
+                taskCompletionSource.SetResult();
+                return;
+            }
+
+            if (!RealmStandingService.IsAllowedForPrivLevel(AccountPrivLevel))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Realm standing is currently disabled."
+                });
+
                 taskCompletionSource.SetResult();
                 return;
             }

@@ -35,6 +35,18 @@ namespace DOL.GS
                 return;
             }
 
+            if (!RealmStandingService.IsAllowedForPrivLevel(AccountPrivLevel))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "Realm standing is currently disabled."
+                });
+
+                taskCompletionSource.SetResult();
+                return;
+            }
+
             using StreamReader reader = new(c.Request.Body);
             RealmStandingActionDto dto = JsonConvert.DeserializeObject<RealmStandingActionDto>(await reader.ReadToEndAsync()) ?? new RealmStandingActionDto();
 

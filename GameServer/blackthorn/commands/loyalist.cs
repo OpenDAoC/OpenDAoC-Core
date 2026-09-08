@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using DOL.GS.PacketHandler;
-using DOL.GS.ServerProperties;
 
 namespace DOL.GS.Commands
 {
@@ -18,7 +17,7 @@ namespace DOL.GS.Commands
             if (client?.Player == null)
                 return;
 
-            if (!Properties.REALM_STANDING_ENABLED)
+            if (!RealmStandingService.IsAllowedFor(client))
             {
                 Send(client, "Realm standing is currently disabled.");
                 return;

@@ -51,6 +51,63 @@ namespace DOL.GS
 
         public static bool IsEnabled => Properties.REALM_STANDING_ENABLED;
 
+        /// <summary>The priv level an account needs while the staff only switch is on.</summary>
+        private const uint MinimumPrivLevel = (uint)ePrivLevel.GM;
+
+        /// <summary>
+        /// Whether this account may take part in realm standing at all. Every player facing entry
+        /// point asks this before anything else, so a restricted account never earns a point, never
+        /// hears about one, and never has a row written for it.
+        /// </summary>
+        public static bool IsAllowedFor(GameClient client)
+        {
+            if (!IsEnabled)
+                return false;
+
+            if (!Properties.REALM_STANDING_STAFF_ONLY)
+                return true;
+
+            return client?.Account != null && client.Account.PrivLevel >= MinimumPrivLevel;
+        }
+
+        public static bool IsAllowedFor(GamePlayer player)
+        {
+            return IsAllowedFor(player?.Client);
+        }
+
+        /// <summary>
+        /// Variant for the launcher routes, which hold the priv level as a claim rather than a
+        /// client. A missing claim is treated as a plain player.
+        /// </summary>
+        public static bool IsAllowedForPrivLevel(int? privLevel)
+        {
+            if (!IsEnabled)
+                return false;
+
+            if (!Properties.REALM_STANDING_STAFF_ONLY)
+                return true;
+
+            return privLevel.HasValue && privLevel.Value >= (int)MinimumPrivLevel;
+        }
+
+        /// <summary>
+        /// Account scoped variant, for the paths that only know a name. Answered from the online
+        /// client when there is one, so the database is only asked about accounts that are offline.
+        /// </summary>
+        private static bool IsAllowedAccount(string normalizedAccountName)
+        {
+            if (!Properties.REALM_STANDING_STAFF_ONLY)
+                return true;
+
+            GamePlayer online = FindOnlinePlayer(normalizedAccountName);
+
+            if (online != null)
+                return IsAllowedFor(online);
+
+            DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(normalizedAccountName);
+            return account != null && account.PrivLevel >= MinimumPrivLevel;
+        }
+
         public static StandingRolloverSettings Settings => new StandingRolloverSettings(
             dailyCap: Properties.REALM_STANDING_DAILY_CAP,
             qualifyDays: Properties.REALM_STANDING_QUALIFY_DAYS,
@@ -83,6 +140,15 @@ namespace DOL.GS
                 static key => new Lazy<RealmStandingState>(() => LoadState(key), LazyThreadSafetyMode.ExecutionAndPublication));
 
             RealmStandingState state = lazyState.Value;
+
+            // A blocked account has no standing and never will while it is blocked, but the entry
+            // stays cached so the priv level is not resolved again on the next award. The idle
+            // sweep and the quit handler drop it like any other state.
+            if (state != null && state.IsBlocked)
+            {
+                state.LastTouchedUtc = UtcNow();
+                return null;
+            }
 
             // A load that threw leaves no account row behind. Lazy would serve that broken state for
             // the life of the process, so drop it and let the next caller try the database again.
@@ -192,6 +258,14 @@ namespace DOL.GS
         private static RealmStandingState LoadState(string normalizedAccountName)
         {
             RealmStandingState state = new(normalizedAccountName);
+
+            // Asked before anything is read, because the account row below is created on demand and
+            // a restricted account must not gain one just by being looked at.
+            if (!IsAllowedAccount(normalizedAccountName))
+            {
+                state.IsBlocked = true;
+                return state;
+            }
 
             try
             {
@@ -426,7 +500,7 @@ namespace DOL.GS
         /// <summary>Awards one occurrence of a source to the account and realm the player is playing.</summary>
         public static bool AwardSource(GamePlayer player, EStandingSource source)
         {
-            if (!IsEnabled || player?.Client?.Account == null || player.Realm == eRealm.None)
+            if (player?.Client?.Account == null || player.Realm == eRealm.None || !IsAllowedFor(player))
                 return false;
 
             return AwardSource(player.Client.Account.Name, player.Realm, source, player);
@@ -473,7 +547,7 @@ namespace DOL.GS
         /// <summary>Awards a once per account milestone to the account and realm the player is playing.</summary>
         public static bool AwardMilestone(GamePlayer player, EStandingSource source, string milestoneKey)
         {
-            if (!IsEnabled || player?.Client?.Account == null || player.Realm == eRealm.None)
+            if (player?.Client?.Account == null || player.Realm == eRealm.None || !IsAllowedFor(player))
                 return false;
 
             return AwardMilestone(player.Client.Account.Name, player.Realm, source, milestoneKey, player);
@@ -596,7 +670,7 @@ namespace DOL.GS
         /// <summary>Runs the device conflict check for a player who just entered the world.</summary>
         public static void RecordWorldEntry(GamePlayer player)
         {
-            if (!IsEnabled || player?.Client?.Account == null || player.Realm == eRealm.None)
+            if (player?.Client?.Account == null || player.Realm == eRealm.None || !IsAllowedFor(player))
                 return;
 
             RealmStandingDeviceService.RecordForeignRealmPlay(player.Client.Account.Name, player.Realm, player);
@@ -633,7 +707,7 @@ namespace DOL.GS
 
             foreach (GamePlayer member in members)
             {
-                if (member?.Client?.Account == null)
+                if (member?.Client?.Account == null || !IsAllowedFor(member))
                     continue;
 
                 int realm = (int)member.Realm;

@@ -39,6 +39,14 @@ namespace DOL.GS
         /// </summary>
         internal DateTime LastTouchedUtc { get; set; }
 
+        /// <summary>
+        /// Set when the account is not allowed to take part at all, which today means it is below
+        /// the staff priv level while the staff only switch is on. A blocked state carries no rows
+        /// and is never handed out; it is cached only so the priv level is read once per account
+        /// rather than once per award.
+        /// </summary>
+        internal bool IsBlocked { get; set; }
+
         public string AccountName { get; }
 
         internal DBRealmStandingAccount Account { get; set; }

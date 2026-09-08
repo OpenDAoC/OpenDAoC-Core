@@ -183,12 +183,17 @@ namespace DOL.GS.Blackthorn.API
             string oldSecret = Properties.DISCOURSE_CONNECT_SECRET;
             string oldForumUrl = Properties.DISCOURSE_FORUM_URL;
             bool oldRealmStandingEnabled = Properties.REALM_STANDING_ENABLED;
+            bool oldRealmStandingStaffOnly = Properties.REALM_STANDING_STAFF_ONLY;
 
             try
             {
                 Properties.DISCOURSE_CONNECT_SECRET = Secret;
                 Properties.DISCOURSE_FORUM_URL = ForumUrl;
                 Properties.REALM_STANDING_ENABLED = true;
+
+                // This account is a plain player, and the case under test is the forum group rather
+                // than who is allowed to hold standing at all.
+                Properties.REALM_STANDING_STAFF_ONLY = false;
 
                 string accountName = $"standingaccount{realm}";
                 host.Database.AddObject(CreateVerifiedAccount(accountName, "Standing Forum Hero"));
@@ -221,6 +226,7 @@ namespace DOL.GS.Blackthorn.API
                 Properties.DISCOURSE_CONNECT_SECRET = oldSecret;
                 Properties.DISCOURSE_FORUM_URL = oldForumUrl;
                 Properties.REALM_STANDING_ENABLED = oldRealmStandingEnabled;
+                Properties.REALM_STANDING_STAFF_ONLY = oldRealmStandingStaffOnly;
             }
         }
 
