@@ -139,8 +139,8 @@ namespace DOL.GS
             return realm switch
             {
                 eRealm.Midgard => new FrontierResourceInfo { realm = eRealm.Midgard, templateId = "frontier_runic_ore", name = "Runic Ore", model = 3544, itemModel = 514 },
-                eRealm.Hibernia => new FrontierResourceInfo { realm = eRealm.Hibernia, templateId = "frontier_verdant_fiber", name = "Verdant Fiber", model = 1602, itemModel = 535 },
-                _ => new FrontierResourceInfo { realm = eRealm.Albion, templateId = "frontier_highland_lumber", name = "Highland Lumber", model = 3479, itemModel = 520 },
+                eRealm.Hibernia => new FrontierResourceInfo { realm = eRealm.Hibernia, templateId = "frontier_celtic_lumber", name = "Celtic Lumber", model = 3853, itemModel = 520 },
+                _ => new FrontierResourceInfo { realm = eRealm.Albion, templateId = "frontier_avalon_herbs", name = "Avalon Herbs", model = 3512, itemModel = 535 },
             };
         }
 
