@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
@@ -484,6 +484,22 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
   await store.save(config);
   assert.equal((await store.load()).gamePath, "C:/DAoC/game1127.dll");
   assert.match(await readFile(store.file, "utf8"), /"gamePath"/);
+});
+
+test("config initialization creates a missing clean-profile directory", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-clean-config-"));
+  const configDirectory = path.join(directory, ".config", "com.blackthorn");
+  const context = await createLauncherServiceContext({
+    executableDirectory: path.join(directory, "appimage"),
+    platform: "linux",
+    environment: { XDG_CONFIG_HOME: path.join(directory, ".config") },
+  });
+
+  assert.equal((await stat(configDirectory)).isDirectory(), true);
+  assert.equal(
+    await readFile(context.config.file, "utf8").catch(() => "missing"),
+    "missing",
+  );
 });
 
 test("the deprecated companion settings fall back to in-game and are dropped", () => {

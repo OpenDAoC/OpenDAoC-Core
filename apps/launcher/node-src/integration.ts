@@ -85,6 +85,7 @@ export async function createLauncherServiceContext(options: {
     environment,
   });
   const config = new ConfigStore(configFile);
+  await config.ensureDirectory();
   const linuxGamePatcher =
     platform === "linux"
       ? new LinuxGamePatcher({ logger: options.logger })
