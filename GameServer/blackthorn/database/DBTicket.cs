@@ -78,6 +78,9 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)]
         public int Votes { get; set; } = 0;
 
+        [DataElement(AllowDbNull = false)]
+        public int Views { get; set; } = 0;
+
         private DateTime m_creationDate;
 
         // Community ticket list queries filter by Type and order by CreatedAt.

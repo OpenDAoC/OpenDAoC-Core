@@ -275,12 +275,30 @@ namespace DOL.GS
                     metadata.Screenshots = new List<string>();
                 }
                 
-                // Create the DBTicket object
+                string ownerId = player?.AccountName ?? Safe(bugReport.reporterId, "discord-agent");
+                string ownerName = player != null
+                    ? InternalCommunityTicketsRouteHandler.GetAccountDisplayName(ownerId)
+                    : Safe(bugReport.reporterName, "Discord");
+
+                if (player != null && string.IsNullOrWhiteSpace(ownerName))
+                {
+                    c.Response.StatusCode = StatusCodes.Status400BadRequest;
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "The authenticated account must have a display name"
+                    });
+                    return;
+                }
+
+                // Create the DBTicket object. OwnerID and OwnerName are the
+                // stable account identity and the display-name snapshot stored
+                // with the ticket. The character name belongs only in metadata.
                 var dbTicket = new DBTicket
                 {
                     ID = ticketId,
-                    OwnerID = player?.AccountName ?? Safe(bugReport.reporterId, "discord-agent"),
-                    OwnerName = player?.Name ?? Safe(bugReport.reporterName, "Discord"),
+                    OwnerID = ownerId,
+                    OwnerName = ownerName,
                     OwnerType = player != null ? "game" : "discord",
                     Title = title,
                     Description = description,

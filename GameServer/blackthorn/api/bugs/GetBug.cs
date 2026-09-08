@@ -83,7 +83,7 @@ namespace DOL.GS
                 {
                     // Check if the player has voted on this ticket
                     var vote = GameServer.Database.SelectObject<DBTicketVote>(
-                        DB.Column("TicketID").IsEqualTo(bugId).And(DB.Column("OwnerID").IsEqualTo(player.InternalID))
+                        DB.Column("TicketID").IsEqualTo(bugId).And(DB.Column("OwnerID").IsEqualTo(player.AccountName))
                     );
 
                     hasVoted = vote != null;
@@ -109,6 +109,8 @@ namespace DOL.GS
                             title = bug.Title,
                             description = bug.Description,
                             ownerId = bug.OwnerID,
+                            ownerName = bug.OwnerName,
+                            ownerType = bug.OwnerType,
                             createdAt = dto.ToUnixTimeSeconds(),
                             hasVoted = hasVoted,
                             voteCount = voteCount,
@@ -129,19 +131,7 @@ namespace DOL.GS
             }
         }
 
-        /*    IEnumerable<string> ownerIds = comments.Select(a => GameServer.Database.Escape( a.OwnerId));
-            if (ownerIds.ToArray().Length > 0)
-            {
-                string sql = $"DOLCharacters_ID IN ({string.Join(",", ownerIds.Select(o => "\"" + o + "\"").ToList())})";
-                List<DbCoreCharacter> characters = GameServer.Database.SelectObjectsRaw<DbCoreCharacter>(sql).ToList();
-                foreach (var comment in comments)
-                {
-                    DbCoreCharacter foundCharacter = characters.FirstOrDefault(a => a.ObjectId == comment.OwnerId);
-                    comment.OwnerName = foundCharacter != null ? foundCharacter.Name : "Anonymous";
-                }
-            }*/
-            //return comments;
-       // }
+
     }
 
     public class TypesenseCommentsResponse

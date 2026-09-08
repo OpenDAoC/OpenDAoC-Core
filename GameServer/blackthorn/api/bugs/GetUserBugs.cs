@@ -70,7 +70,7 @@ namespace DOL.GS
                 {
                     // Check if the player has voted on this ticket
                     var vote = GameServer.Database.SelectObject<DBTicketVote>(
-                        DB.Column("TicketID").IsEqualTo(bug.ID).And(DB.Column("OwnerID").IsEqualTo(player.InternalID))
+                        DB.Column("TicketID").IsEqualTo(bug.ID).And(DB.Column("OwnerID").IsEqualTo(player.AccountName))
                     );
                     bool hasVoted = vote != null;
 
