@@ -152,7 +152,6 @@ namespace DOL.GS
     public class BTPlayer : GamePlayer
     {
         public RealmStandingState RealmStanding { get; internal set; }
-        public DBSpecSwapSettings SpecSwapSettings { get; internal set; }
 
         public bool IsTesting
         {

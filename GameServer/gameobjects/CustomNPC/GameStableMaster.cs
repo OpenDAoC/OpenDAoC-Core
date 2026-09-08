@@ -247,17 +247,14 @@ namespace DOL.GS
 
 
 		/// <summary>
-		/// The speed a bought horse route is ridden at. Realm standing can raise it, which shortens
-		/// the ride because the path is walked at the mount's max speed.
+		/// How much faster than the route was drawn for the player rides, from realm standing. Every
+		/// horse path carries its own speed limit per point, well under the mount's own maximum, so
+		/// raising the mount's speed alone changes nothing: the limit has to be lifted with it.
 		/// </summary>
-		private static short GetHorseRouteSpeed(GamePlayer player, short baseSpeed)
+		private static double GetHorseRouteSpeedMultiplier(GamePlayer player)
 		{
 			int tier = RealmStandingBonusMgr.GetBonusTier(player: player, bonus: EStandingBonus.HorseRouteSpeed);
-
-			if (tier <= 0)
-				return baseSpeed;
-
-			return (short) Math.Min(short.MaxValue, baseSpeed * RealmStandingCatalog.GetHorseRouteSpeedMultiplier(tier));
+			return tier <= 0 ? 1.0 : RealmStandingCatalog.GetHorseRouteSpeedMultiplier(tier);
 		}
 		private static int GetGroupLeaderMountTemplate(GamePlayer player)
 		{
@@ -415,8 +412,10 @@ namespace DOL.GS
 						mount.Z = path.Z;
 						mount.CurrentRegion = CurrentRegion;
 						mount.Heading = path.GetHeading( path.Next );
+						double routeSpeedMultiplier = GetHorseRouteSpeedMultiplier(player);
 						mount.FixedSpeed = true;
-						mount.MaxSpeedBase = GetHorseRouteSpeed(player, 1500);
+						mount.PathSpeedMultiplier = routeSpeedMultiplier;
+						mount.MaxSpeedBase = (short) Math.Min(short.MaxValue, 1500 * routeSpeedMultiplier);
 						mount.AddToWorld();
 						mount.CurrentPathPoint = path;
 						new MountHorseAction(player, mount).Start(400);

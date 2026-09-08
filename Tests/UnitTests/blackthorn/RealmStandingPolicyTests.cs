@@ -1005,7 +1005,7 @@ public sealed class RealmStandingPolicyTests
     {
         StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(rank: 8, choiceByRank: null);
 
-        Assert.Equal(1.0, table.Values[(int)EStandingBonus.UnlockSpecSwap]);
+        Assert.Equal(1.0, table.Values[(int)EStandingBonus.UnlockStatRespec]);
         Assert.Equal(1.0, table.Values[(int)EStandingBonus.StandingChannel]);
     }
 

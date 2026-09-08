@@ -898,6 +898,14 @@ namespace DOL.GS
 			set => movementComponent.FixedSpeed = value;
 		}
 
+		/// <summary>Lifts the speed limit the points of a path carry, so this NPC may run a route
+		/// faster than the route itself allows. 1.0 keeps the path's own limit.</summary>
+		public double PathSpeedMultiplier
+		{
+			get => movementComponent.PathSpeedMultiplier;
+			set => movementComponent.PathSpeedMultiplier = value;
+		}
+
 		public long MovementElapsedTicks => movementComponent.MovementElapsedTicks;
 
 		public long MovementStartTick

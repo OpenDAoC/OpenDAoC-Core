@@ -80,7 +80,7 @@ namespace DOL.GS
         ReforgeDuration = 26,
         /// <summary>Extra minutes the campfire rest buff lasts once the player walks away from the fire.</summary>
         TinderboxDuration = 27,
-        /// <summary>Unlocks the /spec command, which swaps between saved specs.</summary>
+        /// <summary>Step unlock: the first step opens /spec with two saved specs, the second a third.</summary>
         UnlockSpecSwap = 28,
 
         // Rank 1
@@ -401,7 +401,8 @@ namespace DOL.GS
                 }),
 
             new StandingRankDefinition(2, "II", 130,
-                new[] { StandingBonusGrant.Switch(EStandingBonus.UnlockSpecSwap) },
+                // Two saved specs at the rank it is granted, a third from rank 6.
+                new[] { StandingBonusGrant.Tiered(EStandingBonus.UnlockSpecSwap, 2, 6) },
                 new[]
                 {
                     StandingBonusGrant.Flat(EStandingBonus.SiegeDiscount, 0.75),
@@ -839,6 +840,13 @@ namespace DOL.GS
                     : "Makes a horse route you have paid for 25% faster, and 50% faster from rank 5.";
             }
 
+            if (bonus is EStandingBonus.UnlockSpecSwap)
+            {
+                return tier >= 2
+                    ? "Unlocks /spec, which swaps between three saved specs."
+                    : "Unlocks /spec, which swaps between two saved specs, and a third saved spec from rank 6.";
+            }
+
             if (bonus is EStandingBonus.HouseSize)
             {
                 string sizes = tier switch
@@ -899,7 +907,6 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.StandingChannel => "Unlocks the realm standing chat channel, /loyalist, and the matching group on the forums.",
-                EStandingBonus.UnlockSpecSwap => "Unlocks /spec, which swaps between your saved specs.",
                 EStandingBonus.UnlockStatRespec => "Unlocks /customize, which reopens the stat window in a capital city so you can redistribute the points your character was created with. Each stat respec costs 1000 gold.",
                 EStandingBonus.AccountVault => "Opens the second page of your account vault, doubling what it holds. Should you ever give this bonus up, you will be able to remove things from that vault, but not add things in again.",
                 EStandingBonus.Title => "Grants a realm specific title that only holders of this bonus may wear.",
@@ -983,7 +990,6 @@ namespace DOL.GS
                 or EStandingBonus.SummonNpc
                 or EStandingBonus.TomeMerchant
                 or EStandingBonus.AutoTrinket
-                or EStandingBonus.UnlockSpecSwap
                 or EStandingBonus.UnlockStatRespec;
         }
     }
