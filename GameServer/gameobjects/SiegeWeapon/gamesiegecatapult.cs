@@ -51,32 +51,19 @@ namespace DOL.GS
 		
 		public int AttackRadius;
 
-		private GameNPC tempLOSSkyChecker;
-		private GameNPC tempLOSGTChecker;
-		private int loschecks;
 		public override void Aim()
 		{
 			if (!CanUse()) return;
-			if (this.IsMoving)
+			if(SiegeWeaponTimer.IsAlive || this.IsMoving)
 			{
-				Owner.Out.SendMessage(GetName(0, true) + " can't be aimed while moving!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
+				Owner.Out.SendMessage(GetName(0, true) +" isn't ready to be aimed yet!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
 				return;
 			}
 			
 			Point3D newGroundTarget = null;
-			GameLiving livingTarget = null;
 
 			if (Owner.TargetObject != null)
-			{
-				// Validate we're allowed to attack the selected target
-				if (Owner.TargetObject is GameLiving ownerLiving && !GameServer.ServerRules.IsAllowedToAttack(Owner, ownerLiving, true))
-				{
-					Owner.Out.SendMessage("You cannot attack that!", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
-					return;
-				}
 				newGroundTarget = Owner.TargetObject;
-				livingTarget = Owner.TargetObject as GameLiving;
-			}
 			else if (Owner.GroundTarget.IsValid)
 				newGroundTarget = Owner.GroundTarget;
 
@@ -100,11 +87,6 @@ namespace DOL.GS
 
 			CurrentState &= ~eState.Aimed;
 			SetGroundTarget(newGroundTarget.X, newGroundTarget.Y, newGroundTarget.Z);
-			TargetObject = livingTarget;
-
-			// Cache the fire target location when aiming to prevent ground target manipulation exploit
-			m_cachedFireTarget = new Point3D(newGroundTarget.X, newGroundTarget.Y, newGroundTarget.Z);
-
 			SiegeWeaponTimer.CurrentAction = SiegeTimer.eAction.Aiming;
 
 			bool isFixedSiege = HookPoint != null || !EnableToMove;
@@ -129,12 +111,7 @@ namespace DOL.GS
 		{
 			ArrayList list = new ArrayList(20);
 
-			// Use FireTarget (cached location from when Fire() was called) to prevent ground target manipulation exploit
-			var fireTarget = FireTarget;
-			if (fireTarget == null)
-				return list;
-
-			foreach (GamePlayer player in WorldMgr.GetPlayersCloseToSpot(CurrentRegionID, fireTarget.X, fireTarget.Y, fireTarget.Z, (ushort) AttackRadius))
+			foreach (GamePlayer player in WorldMgr.GetPlayersCloseToSpot(CurrentRegionID, GroundTarget.X, GroundTarget.Y, GroundTarget.Z, (ushort) AttackRadius))
 			{
 				if (Owner != null && GameServer.ServerRules.IsAllowedToAttack(Owner, player, true))
 				{
@@ -146,7 +123,7 @@ namespace DOL.GS
 				}
 			}
 
-			foreach (GameDoorBase door in CurrentRegion.GetDoorsInRadius(fireTarget, (ushort) AttackRadius))
+			foreach (GameDoorBase door in CurrentRegion.GetDoorsInRadius(GroundTarget, (ushort) AttackRadius))
 			{
 				if (Owner != null && door is GameKeepDoor && GameServer.ServerRules.IsAllowedToAttack(Owner, (GameKeepDoor)door, true))
 				{
@@ -159,7 +136,7 @@ namespace DOL.GS
 			}
 
 			List<GameKeepComponent> keepComponents = new List<GameKeepComponent>();
-			CurrentRegion.GetInRadius(fireTarget, eGameObjectType.KEEP_COMPONENT, (ushort) AttackRadius, keepComponents);
+			CurrentRegion.GetInRadius(GroundTarget, eGameObjectType.KEEP_COMPONENT, (ushort)AttackRadius, keepComponents);
 			foreach (GameKeepComponent component in keepComponents)
 			{
 				if (Owner != null && GameServer.ServerRules.IsAllowedToAttack(Owner, component, true))
@@ -172,7 +149,7 @@ namespace DOL.GS
 				}
 			}
 
-			foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(CurrentRegionID, fireTarget.X, fireTarget.Y, fireTarget.Z, (ushort) AttackRadius))
+			foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(CurrentRegionID, GroundTarget.X, GroundTarget.Y, GroundTarget.Z, (ushort) AttackRadius))
 			{
 				if (Owner != null &&GameServer.ServerRules.IsAllowedToAttack(Owner, npc, true))
 				{
@@ -193,7 +170,7 @@ namespace DOL.GS
 			//todo remove ammo + spell in db and uncomment
 			//m_spellHandler.StartSpell(player);
 			base.DoDamage();//anim mut be called after damage
-			if (FireTarget == null) return;
+			if (GroundTarget == null) return;
 			IList targets = SelectTargets();
 
 			foreach (GameLiving living in targets)
@@ -242,6 +219,7 @@ namespace DOL.GS
 				foreach (GamePlayer player in living.GetPlayersInRadius(WorldMgr.VISIBILITY_DISTANCE))
 					player.Out.SendCombatAnimation(this, living, 0x0000, 0x0000, 0x00, 0x00, 0x14, living.HealthPercent);
 			}
+			return;
 		}
 
 		public override int MaxHealth => Properties.SIEGE_HEALTH_CATAPULT;

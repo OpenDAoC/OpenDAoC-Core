@@ -133,6 +133,14 @@ const serviceMarkerConfig: Partial<
 
 const MARKER_ICON_SCALE = 0.5;
 
+const CAMP_OWNER_EMBLEMS: Partial<
+  Record<number, { src: string; name: string }>
+> = {
+  1: { src: "/client/realm/albion.webp", name: "Albion" },
+  2: { src: "/client/realm/midgard.webp", name: "Midgard" },
+  3: { src: "/client/realm/hibernia.webp", name: "Hibernia" },
+};
+
 const AREA_TASK_ICON_SCALE = 0.65;
 const MARKER_DISC_RATIO = 1.1;
 /** Mirrors the offset `.btmap-marker-label-town` adds in shared.css. */
@@ -473,8 +481,12 @@ export default function UIMapMarker({
         const config = serviceMarkerConfig[marker.type];
         if (!config) return null;
         if (campMarkerTypes.has(marker.type)) {
+          const owner = CAMP_OWNER_EMBLEMS[Number(marker.metadata?.realm)];
           return (
-            <BTTooltip key={marker.id} tooltip={marker.name}>
+            <BTTooltip
+              key={marker.id}
+              tooltip={`${marker.name} — ${owner?.name ?? "Unclaimed"}`}
+            >
               <div
                 onClick={() => setSelectedMarker(marker)}
                 className="absolute z-20 cursor-pointer"
@@ -483,7 +495,6 @@ export default function UIMapMarker({
                   top: `${drawCoords.y}px`,
                   width: `${markerWidth}px`,
                   transform: "translateX(-50%) translateY(-50%)",
-                  filter: `drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 3px ${config.glow}) drop-shadow(0 2px 2px rgba(0,0,0,0.95))`,
                 }}
               >
                 <img
@@ -493,8 +504,23 @@ export default function UIMapMarker({
                     width: "100%",
                     height: "auto",
                     display: "block",
+                    filter: `drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 0 3px ${config.glow}) drop-shadow(0 2px 2px rgba(0,0,0,0.95))`,
                   }}
                 />
+                {owner && (
+                  <img
+                    src={owner.src}
+                    alt={`${owner.name} controlled`}
+                    className="absolute left-full top-1/2 -translate-y-1/2 object-contain"
+                    style={{
+                      width: `${markerWidth * 0.75}px`,
+                      height: `${markerWidth * 0.75}px`,
+                      maxWidth: "none",
+                      filter:
+                        "drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",
+                    }}
+                  />
+                )}
               </div>
             </BTTooltip>
           );
