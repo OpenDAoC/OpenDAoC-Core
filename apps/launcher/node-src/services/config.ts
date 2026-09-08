@@ -258,6 +258,11 @@ export class ConfigStore {
     this.file = file;
   }
 
+  /** Materialize a clean profile's config directory before renderers start. */
+  async ensureDirectory(): Promise<void> {
+    await mkdir(path.dirname(this.file), { recursive: true });
+  }
+
   async load(): Promise<LauncherConfig> {
     try {
       return normalizeLauncherConfig(
@@ -274,7 +279,7 @@ export class ConfigStore {
   }
 
   async save(config: LauncherConfig): Promise<void> {
-    await mkdir(path.dirname(this.file), { recursive: true });
+    await this.ensureDirectory();
     const temporary = `${this.file}.${process.pid}.tmp`;
     await writeFile(
       temporary,
