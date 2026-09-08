@@ -223,8 +223,8 @@
     {
       "key": "charactercustomiser",
       "path": "/btui/charactercustomiser",
-      "width": 260,
-      "height": 440,
+      "width": 300,
+      "height": 480,
       "x": 320,
       "y": 200,
       "aliases": [
@@ -338,6 +338,18 @@
       "aliases": [
         { "windowName": "Loyalty", "toggle": true },
         { "windowName": "RealmLoyalty" }
+      ]
+    },
+    {
+      "key": "standing",
+      "path": "/btui/standing",
+      "width": 840,
+      "height": 572,
+      "x": 620,
+      "y": 140,
+      "aliases": [
+        { "windowName": "Standing", "toggle": true },
+        { "windowName": "RealmStanding" }
       ]
     },
     {

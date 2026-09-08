@@ -76,3 +76,17 @@ test("a minimized launcher is restored before it is focused", () => {
     "focus",
   ]);
 });
+
+test("noHideForGame leaves the launcher on screen while the game runs", () => {
+  const launcher = createFakeLauncher();
+  const controller = createLauncherVisibilityController({
+    getLauncher: () => launcher,
+    noHideForGame: true,
+  });
+
+  controller.updateForGameActivity("running");
+  assert.deepEqual(launcher.calls, []);
+
+  controller.updateForGameActivity("stopped");
+  assert.deepEqual(launcher.calls, []);
+});
