@@ -818,7 +818,7 @@ public sealed class RealmStandingPolicyTests
         StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(rank: 6, choiceByRank: null);
 
         // Rank 1 grants the horse route speed and rank 6 the chat channel; a rank 6 player has both.
-        Assert.Equal(1.25, table.Values[(int)EStandingBonus.HorseRouteSpeed], 6);
+        Assert.Equal(2, table.Tiers[(int)EStandingBonus.HorseRouteSpeed]);
         Assert.Equal(1.0, table.Values[(int)EStandingBonus.StandingChannel]);
     }
 
@@ -828,7 +828,7 @@ public sealed class RealmStandingPolicyTests
     {
         StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(rank: 3, choiceByRank: null);
 
-        Assert.Equal(1.25, table.Values[(int)EStandingBonus.HorseRouteSpeed], 6);
+        Assert.Equal(1, table.Tiers[(int)EStandingBonus.HorseRouteSpeed]);
         Assert.Equal(0.0, table.Values[(int)EStandingBonus.StandingChannel]);
         Assert.Equal(0.0, table.Values[(int)EStandingBonus.AccountVault]);
     }

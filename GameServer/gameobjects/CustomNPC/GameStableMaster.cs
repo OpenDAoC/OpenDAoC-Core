@@ -252,10 +252,12 @@ namespace DOL.GS
 		/// </summary>
 		private static short GetHorseRouteSpeed(GamePlayer player, short baseSpeed)
 		{
-			if (!RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.HorseRouteSpeed, value: out double standingSpeed))
+			int tier = RealmStandingBonusMgr.GetBonusTier(player: player, bonus: EStandingBonus.HorseRouteSpeed);
+
+			if (tier <= 0)
 				return baseSpeed;
 
-			return (short) Math.Min(short.MaxValue, baseSpeed * standingSpeed);
+			return (short) Math.Min(short.MaxValue, baseSpeed * RealmStandingCatalog.GetHorseRouteSpeedMultiplier(tier));
 		}
 		private static int GetGroupLeaderMountTemplate(GamePlayer player)
 		{

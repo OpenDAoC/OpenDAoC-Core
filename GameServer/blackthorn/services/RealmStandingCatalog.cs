@@ -90,7 +90,7 @@ namespace DOL.GS
         CraftingSpeed = 30,
         /// <summary>Multiplier on kill experience for every member of the player's group.</summary>
         GroupExperienceGain = 31,
-        /// <summary>Multiplier on how fast a horse route is ridden.</summary>
+        /// <summary>Step unlock: a paid horse route is ridden 25% faster, then 50% faster.</summary>
         HorseRouteSpeed = 24,
 
         // 32 is retired. It was a /buff unlock, dropped as a bonus. Never reuse the value.
@@ -391,7 +391,8 @@ namespace DOL.GS
 
             // The three rank 1 choices grow by a step a rank and reach their caps exactly at rank 8.
             new StandingRankDefinition(1, "I", 50,
-                new[] { StandingBonusGrant.Flat(EStandingBonus.HorseRouteSpeed, 1.25) },
+                // A quarter faster at the rank it is granted, half again as fast from rank 5.
+                new[] { StandingBonusGrant.Tiered(EStandingBonus.HorseRouteSpeed, 1, 5) },
                 new[]
                 {
                     StandingBonusGrant.Scaling(EStandingBonus.BountyPointGain, 1.06, 0.02, maxValue: 1.20),
@@ -791,6 +792,21 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// How much faster a paid horse route is ridden at a step of <see cref="EStandingBonus.HorseRouteSpeed"/>.
+        /// The steps are a jump rather than a climb, so the multiplier lives here rather than in a
+        /// grant value, and 1.0 leaves the ride at the stable master's own speed.
+        /// </summary>
+        public static double GetHorseRouteSpeedMultiplier(int tier)
+        {
+            return tier switch
+            {
+                >= 2 => 1.50,
+                1 => 1.25,
+                _ => 1.0
+            };
+        }
+
+        /// <summary>
         /// What a step unlock does at the step it has reached. A step unlock changes what a system
         /// says or shows rather than moving a number, so each one needs its own wording. Null falls
         /// back to the generic step sentence.
@@ -814,6 +830,13 @@ namespace DOL.GS
                 };
 
                 return $"Lets /bosscheck tell you whether the world bosses of {bosses} are alive.";
+            }
+
+            if (bonus is EStandingBonus.HorseRouteSpeed)
+            {
+                return tier >= 2
+                    ? "Makes a horse route you have paid for 50% faster."
+                    : "Makes a horse route you have paid for 25% faster, and 50% faster from rank 5.";
             }
 
             if (bonus is EStandingBonus.HouseSize)
@@ -843,7 +866,6 @@ namespace DOL.GS
                 EStandingBonus.PlayerKillRealmPoints => "Increases the realm points you earn from player kills by {0}",
                 EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time",
                 EStandingBonus.FirstKillBonus => "Increases the First Kill experience bonus by {0}x",
-                EStandingBonus.HorseRouteSpeed => "Increases the speed of a horse route you have paid for by {0}",
                 EStandingBonus.ReforgeDuration => "Reduces the time a keep reforge takes by {0}",
                 EStandingBonus.SiegeDiscount => "Reduces what siege merchants charge you by {0}",
                 EStandingBonus.TinderboxDuration => "Makes the campfire rest buff last {0} minutes longer after you leave the fire",
