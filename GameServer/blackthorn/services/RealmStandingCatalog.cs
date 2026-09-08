@@ -45,7 +45,8 @@ namespace DOL.GS
         StandingChannel = 12,
 
         // Rank 5
-        KeepPorting = 13,           // not implemented
+        /// <summary>How battered a keep may be and still be reinforced, as a percentage of structure health.</summary>
+        KeepPorting = 13,
         /// <summary>Unlocks the summon spells for a merchant, a vault keeper and an account vault keeper.</summary>
         SummonNpc = 14,
         /// <summary>Multiplier on the drop chance of seals, alchemy ingredients and remains trophies.</summary>
@@ -433,7 +434,9 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Switch(EStandingBonus.TomeMerchant) },
                 new[]
                 {
-                    StandingBonusGrant.Switch(EStandingBonus.KeepPorting),
+                    // A threshold that falls rather than a number that rises: 80% at the rank it is
+                    // taken, and 10 points lower a rank down to 50% at the top of the ladder.
+                    StandingBonusGrant.Amount(EStandingBonus.KeepPorting, 80, perRankStep: -10, maxAmount: 50),
                     StandingBonusGrant.Switch(EStandingBonus.SummonNpc),
                     // A share of the chance the drop already had, so it lifts a rare drop and a
                     // common one by the same proportion. Reaches its cap exactly at rank 8.
@@ -677,7 +680,8 @@ namespace DOL.GS
                 or EStandingBonus.OtherDropChance
                 or EStandingBonus.GearDropIncrease
                 or EStandingBonus.SummonNpc
-                or EStandingBonus.AutoTrinket;
+                or EStandingBonus.AutoTrinket
+                or EStandingBonus.KeepPorting;
         }
 
         /// <summary>
@@ -731,6 +735,9 @@ namespace DOL.GS
             if (IsSwitchBonus(grant.Bonus))
                 return GetUnlockSentence(grant.Bonus);
 
+            if (grant.Bonus is EStandingBonus.KeepPorting)
+                return GetKeepPortingSentence(grant, value, asCatalogOffer);
+
             string sentence = string.Format(GetEffectTemplate(grant.Bonus), FormatMagnitude(grant, value));
 
             if (grant.IsScaling)
@@ -745,6 +752,25 @@ namespace DOL.GS
 
             string caveat = GetCaveat(grant.Bonus);
             return caveat == null ? sentence : $"{sentence} {caveat}";
+        }
+
+        /// <summary>
+        /// Keep porting lowers a bar rather than raising a number, so the effect template and the
+        /// growth clause both read backwards for it. The bar is the structure health a besieged
+        /// keep must hold for a reinforcement to be allowed through.
+        /// </summary>
+        private static string GetKeepPortingSentence(StandingBonusGrant grant, double value, bool asCatalogOffer)
+        {
+            string sentence = $"Lets you reinforce a keep under siege whose walls and doors are still at {value:0.#}% health, where others are turned back below {Keeps.AbstractGameKeep.DefaultSiegeStructureHealthPercent}%";
+
+            if (asCatalogOffer)
+                sentence += $", and {FormatStepMagnitude(grant)} lower per additional rank, down to {grant.MaxValue:0.#}%";
+            else if (value > grant.MaxValue)
+                sentence += $". The bar falls {FormatStepMagnitude(grant)} per rank, down to {grant.MaxValue:0.#}%";
+
+            sentence += ".";
+
+            return $"{sentence} A keep is only counted besieged once five of its guards have fallen in the attack, whatever your standing.";
         }
 
         private static string DescribeCeiling(StandingBonusGrant grant)
@@ -895,7 +921,7 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.TinderboxDuration => value == 1.0 ? "minute" : "minutes",
-                EStandingBonus.WeaponProcChance or EStandingBonus.ArmorProcChance or EStandingBonus.MasterpieceChance
+                EStandingBonus.WeaponProcChance or EStandingBonus.ArmorProcChance or EStandingBonus.MasterpieceChance or EStandingBonus.KeepPorting
                     => value == 1.0 ? "percentage point" : "percentage points",
                 _ => null
             };
@@ -911,6 +937,8 @@ namespace DOL.GS
             {
                 EStandingBonus.WeaponProcChance or EStandingBonus.ArmorProcChance or EStandingBonus.MasterpieceChance => $"+{value:0.#}%",
                 EStandingBonus.ResourceCarryCap => $"{value:0}",
+                // A threshold, not a gain, so it is shown as the figure itself with no sign.
+                EStandingBonus.KeepPorting => $"{value:0.#}%",
                 EStandingBonus.FirstKillBonus => $"+{value:0.#}x",
                 EStandingBonus.TinderboxDuration => $"+{value:0.#} min",
                 _ => $"+{value:0.#}"
@@ -930,7 +958,6 @@ namespace DOL.GS
                 or EStandingBonus.AccountVault
                 or EStandingBonus.ResourceDropChance
                 or EStandingBonus.StandingChannel
-                or EStandingBonus.KeepPorting
                 or EStandingBonus.SummonNpc
                 or EStandingBonus.TomeMerchant
                 or EStandingBonus.AutoTrinket

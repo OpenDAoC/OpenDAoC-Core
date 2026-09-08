@@ -1435,4 +1435,75 @@ public sealed class RealmStandingPolicyTests
     }
 
     #endregion Auto trinket
+
+    #region Keep porting
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // The reinforcement teleporter reads the figure as a percentage of structure health, so it has
+    // to be a literal amount rather than a switch or a multiplier.
+    public void KeepPorting_IsAThresholdOfferedAtRankFive()
+    {
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.KeepPorting));
+        Assert.False(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.KeepPorting));
+
+        StandingBonusGrant grant = Choice(5, EStandingBonus.KeepPorting);
+
+        Assert.True(grant.IsAmount);
+        Assert.False(grant.IsTiered);
+        Assert.Equal(80.0, grant.BaseValue);
+        Assert.Equal("80%", RealmStandingCatalog.FormatValue(grant, grant.BaseValue));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(5, 80.0)]
+    [InlineData(6, 70.0)]
+    [InlineData(7, 60.0)]
+    [InlineData(8, 50.0)]
+    // The bar falls a tenth a rank from the rank that grants it and stops at half.
+    public void KeepPorting_FallsTenPointsARank(int rank, double expected)
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            rank: rank,
+            choiceByRank: ChoiceAt(5, EStandingBonus.KeepPorting));
+
+        Assert.Equal(expected, table.Values[(int)EStandingBonus.KeepPorting], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Nothing above rank 8 to scale into, so the cap has to hold rather than the step running on.
+    public void KeepPorting_IsDarkWhenTheRankFiveChoiceWentElsewhere()
+    {
+        StandingBonusTable notTaken = RealmStandingBonusMgr.BuildBonusTable(
+            rank: 8,
+            choiceByRank: ChoiceAt(5, EStandingBonus.SummonNpc));
+
+        Assert.Equal(0.0, notTaken.Values[(int)EStandingBonus.KeepPorting]);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // A falling bar reads backwards through the generic growth clause, so it carries its own
+    // wording and has to name both figures and the guard toll the bonus does not touch.
+    public void KeepPorting_SaysWhatTheBarIsAndWhatItDoesNotChange()
+    {
+        StandingBonusGrant grant = Choice(5, EStandingBonus.KeepPorting);
+        string offered = RealmStandingCatalog.DescribeGrant(grant);
+
+        Assert.Contains("80%", offered);
+        Assert.Contains($"{DOL.GS.Keeps.AbstractGameKeep.DefaultSiegeStructureHealthPercent}%", offered);
+        Assert.Contains("50%", offered);
+        Assert.Contains("five of its guards", offered);
+        Assert.DoesNotContain("plus", offered);
+
+        // At the top of the ladder there is nothing left to fall, so the clause goes away.
+        string atTop = RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank: 5, currentRank: 8);
+
+        Assert.Contains("50%", atTop);
+        Assert.DoesNotContain("per rank", atTop);
+    }
+
+    #endregion Keep porting
 }

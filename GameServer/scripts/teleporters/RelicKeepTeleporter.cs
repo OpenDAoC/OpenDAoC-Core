@@ -44,9 +44,9 @@ namespace DOL.GS.Scripts
 
             TurnTo(player, 600);
 
-            AbstractGameKeep keep = ExposedKeepService.Instance.GetPortableHomeKeep(player.Realm);
+            AbstractGameKeep keep = GetPortableKeep(ExposedKeepService.GetStructureHealthPercent(player), player.Realm);
 
-            if (keep == null || !KeepLocations.ContainsKey(keep.KeepID))
+            if (keep == null)
             {
                 SayTo(player, "Our frontier keeps are all under attack or lost. I cannot send you to the front right now.");
                 return true;
@@ -82,6 +82,8 @@ namespace DOL.GS.Scripts
                     return true;
                 }
 
+                List<GamePlayer> travellers = new();
+
                 foreach (GamePlayer member in player.Group.GetPlayersInTheGroup())
                 {
                     if (member == null)
@@ -96,13 +98,21 @@ namespace DOL.GS.Scripts
                     if (!IsWithinRadius(member, RelicMgr.RelicTempleLordLinkRadius))
                         continue;
 
-                    GameLocation memberDestination = GetDestination(member);
-
-                    if (memberDestination == null)
-                        continue;
-
-                    member.MoveTo(memberDestination);
+                    travellers.Add(member);
                 }
+
+                // The group travels on its best standing, so one holder carries the rest to a keep
+                // they could not have reached alone and nobody is left behind at a second keep.
+                GameLocation groupDestination = GetDestination(ExposedKeepService.GetStructureHealthPercent(travellers), player.Realm);
+
+                if (groupDestination == null)
+                {
+                    SayTo(player, "Our frontier keeps are all under attack or lost. I cannot send you to the front right now.");
+                    return true;
+                }
+
+                for (int index = 0; index < travellers.Count; index++)
+                    travellers[index].MoveTo(groupDestination);
 
                 return true;
             }
@@ -110,7 +120,8 @@ namespace DOL.GS.Scripts
             if (text.ToLower() != "reinforce")
                 return false;
 
-            GameLocation destination = GetDestination(player);
+            GameLocation destination = GetDestination(ExposedKeepService.GetStructureHealthPercent(player), player.Realm);
+
             if (destination == null)
             {
                 SayTo(player, "Our frontier keeps are all under attack or lost. I cannot send you to the front right now.");
@@ -121,9 +132,16 @@ namespace DOL.GS.Scripts
             return true;
         }
 
-        private static GameLocation GetDestination(GamePlayer player)
+        /// <summary>The keep to reinforce, or null when there is none or none this teleporter can land at.</summary>
+        private static AbstractGameKeep GetPortableKeep(int structureHealthPercent, eRealm realm)
         {
-            AbstractGameKeep keep = ExposedKeepService.Instance.GetPortableHomeKeep(player.Realm);
+            AbstractGameKeep keep = ExposedKeepService.Instance.GetPortableHomeKeep(realm, structureHealthPercent);
+            return keep != null && KeepLocations.ContainsKey(keep.KeepID) ? keep : null;
+        }
+
+        private static GameLocation GetDestination(int structureHealthPercent, eRealm realm)
+        {
+            AbstractGameKeep keep = ExposedKeepService.Instance.GetPortableHomeKeep(realm, structureHealthPercent);
             return keep != null && KeepLocations.TryGetValue(keep.KeepID, out GameLocation destination)
                 ? destination
                 : null;
