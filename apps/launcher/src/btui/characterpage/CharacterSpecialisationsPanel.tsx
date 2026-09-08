@@ -31,41 +31,7 @@ function CharacterSpecialisationsPanel({
   }, [specialisations]);
   const maximumSlots = specSwap?.maximumSlots ?? 3;
   const unlockedSlots = specSwap?.unlockedSlots ?? 1;
-  const investedStoneCount = specSwap?.investedStoneCount ?? 0;
-  const maximumStoneUnlocks = specSwap?.maximumPermanentStoneUnlocks ?? 2;
   const isRealmLoyal = specSwap?.isRealmLoyalToCurrentRealm ?? false;
-  const paidSpecSwapCostText = specSwap?.paidSpecSwapCostText ?? "25g";
-  const requiredStonesForSecondFreeSwap =
-    specSwap?.requiredStoneCountForSecondSlotFreeSwap ??
-    specSwap?.requiredStoneCountForSecondSlot ??
-    1;
-  const requiredStonesForThirdFreeSwap =
-    specSwap?.requiredStoneCountForThirdSlotFreeSwap ??
-    specSwap?.requiredStoneCountForThirdSlot ??
-    2;
-  const secondSlotFeeWaived =
-    specSwap?.secondSlotFeeWaived ??
-    investedStoneCount >= requiredStonesForSecondFreeSwap;
-  const thirdSlotFeeWaived =
-    specSwap?.thirdSlotFeeWaived ??
-    investedStoneCount >= requiredStonesForThirdFreeSwap;
-  const paidSlotsMadeFree = Math.min(
-    maximumStoneUnlocks,
-    specSwap?.paidSlotsMadeFree ?? investedStoneCount,
-  );
-  const nextPaidSlot = !secondSlotFeeWaived
-    ? 2
-    : !thirdSlotFeeWaived
-      ? 3
-      : null;
-  const nextRequiredStones =
-    nextPaidSlot === 2
-      ? requiredStonesForSecondFreeSwap
-      : requiredStonesForThirdFreeSwap;
-  const feeText =
-    nextPaidSlot === null
-      ? "All paid swaps are free"
-      : `Slot ${nextPaidSlot}: ${paidSpecSwapCostText} until ${nextRequiredStones} stone${nextRequiredStones === 1 ? "" : "s"}`;
 
   return (
     <section className="flex h-full flex-col rounded-md border border-[#5b4a27] bg-[rgba(12,10,6,0.88)] px-4 py-3 text-[#e7dcc1] shadow-[inset_0_1px_0_rgba(255,223,140,0.08)]">
@@ -91,16 +57,11 @@ function CharacterSpecialisationsPanel({
           const slot = index + 1;
           const isActive = slot === (activeSpecSwapId ?? 1);
           const isUnlocked = slot <= unlockedSlots;
-          const isFeeWaived =
-            slot === 1 ||
-            (slot === 2 ? secondSlotFeeWaived : thirdSlotFeeWaived);
           const slotStatus = isActive
             ? "Active"
-            : !isUnlocked
-              ? "Loyalty"
-              : isFeeWaived
-                ? "Free"
-                : paidSpecSwapCostText;
+            : isUnlocked
+              ? "Ready"
+              : "Loyalty";
 
           return (
             <div
@@ -120,20 +81,12 @@ function CharacterSpecialisationsPanel({
         })}
       </div>
 
-      <div className="mb-2 grid h-[42px] grid-cols-3 gap-1 text-[10px] leading-[11px] text-[#a99b78]">
+      <div className="mb-2 grid h-[42px] grid-cols-2 gap-1 text-[10px] leading-[11px] text-[#a99b78]">
         <SpecSwapStat
           label="Slots"
           value={`${unlockedSlots}/${maximumSlots}`}
         />
-        <SpecSwapStat
-          label="Free"
-          value={`${paidSlotsMadeFree}/${maximumStoneUnlocks}`}
-        />
         <SpecSwapStat label="Realm" value={isRealmLoyal ? "Loyal" : "Needed"} />
-      </div>
-
-      <div className="mb-2 h-[20px] overflow-hidden border border-[#3d3525] bg-black/30 px-2 py-[3px] text-[10px] leading-[12px] text-[#8f8366]">
-        {feeText}
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)_56px_70px] gap-x-3 border-b border-[#4d4026] pb-2 text-[10px] uppercase text-[#8f7a49]">
