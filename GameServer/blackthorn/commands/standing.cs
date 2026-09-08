@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using BlackthornLauncher;
 using DOL.GS.PacketHandler;
@@ -14,7 +14,8 @@ namespace DOL.GS.Commands
         "/standing status - show your standing in every realm",
         "/standing bonuses [rank] - list the bonuses a rank offers",
         "/standing advance <bonus> - rise one rank and take that rank's bonus",
-        "/standing choose <rank> <bonus> - set or change the bonus for a rank you already hold",
+        "/standing choose <rank> <bonus> - set the bonus for a rank you already hold",
+        "/standing change <rank> - buy the right to change the bonus you chose at a rank",
         "/standing swear - swear loyalty to your current realm, unlocking the higher ranks",
         "/standing forsake - prepare to break your oath",
         "/standing forsake confirm - break your oath")]
@@ -61,6 +62,9 @@ namespace DOL.GS.Commands
                 case "choose":
                 case "rechoose":
                     Choose(client, accountName, args);
+                    break;
+                case "change":
+                    BuyChange(client, args);
                     break;
                 case "swear":
                     Swear(client, accountName);
@@ -115,6 +119,7 @@ namespace DOL.GS.Commands
             }
 
             SendPendingPrompt(client, status);
+            SendBoughtChanges(client, status);
             SendActiveBonuses(client);
         }
 
@@ -171,7 +176,29 @@ namespace DOL.GS.Commands
                 if (!realm.pendingDecision)
                     continue;
 
-                Send(client, $"You owe a {realm.realmName} standing decision. Use /standing advance <bonus> to rise, or /standing choose <rank> <bonus> to change an earlier pick.");
+                Send(client, $"You owe a {realm.realmName} standing decision. Use /standing advance <bonus> to take your next rank.");
+            }
+        }
+
+        /// <summary>
+        /// Names any change the player has paid for and not yet spent. Without this a purchase made
+        /// before a logout leaves nothing on screen to say the coin bought anything.
+        /// </summary>
+        private static void SendBoughtChanges(GameClient client, RealmStandingStatusDto status)
+        {
+            for (int index = 0; index < status.realms.Count; index++)
+            {
+                RealmStandingRealmDto realm = status.realms[index];
+
+                for (int rankIndex = 0; rankIndex < realm.ranks.Count; rankIndex++)
+                {
+                    RealmStandingRankDto rank = realm.ranks[rankIndex];
+
+                    if (!rank.changeCredit)
+                        continue;
+
+                    Send(client, $"You have paid to change your rank {rank.rank} {realm.realmName} bonus. Use /standing choose {rank.rank} <bonus>.");
+                }
             }
         }
 
@@ -227,6 +254,9 @@ namespace DOL.GS.Commands
 
             for (int index = 0; index < choices.Count; index++)
                 Send(client, $"  {index + 1}) {RealmStandingCatalog.DescribeGrant(choices[index])}");
+
+            if (choices.Count > 0)
+                Send(client, $"  Changing this rank's choice later costs {Money.GetString(RealmStandingCatalog.GetChoiceChangeCost(rank))}.");
         }
 
         private static string DescribeGrants(IReadOnlyList<StandingBonusGrant> grants, bool numbered)
@@ -262,6 +292,48 @@ namespace DOL.GS.Commands
             }
 
             SendResult(client, RealmStandingService.TryChooseBonus(accountName, client.Player.Realm, rank, args[3]));
+        }
+
+        /// <summary>
+        /// Buys a change of an earlier rank's bonus. The price is quoted and agreed to before any
+        /// coin moves, and the purchase re-checks every rule, because the player may have spent the
+        /// money or bought the same change elsewhere while the dialog sat open.
+        /// </summary>
+        private static void BuyChange(GameClient client, string[] args)
+        {
+            if (args.Length < 3 || !int.TryParse(args[2], out int rank))
+            {
+                Send(client, "Usage: /standing change <rank>");
+                return;
+            }
+
+            eRealm realm = client.Player.Realm;
+
+            if (!RealmStandingService.TryQuoteChoiceChange(client.Player, realm, rank, out long cost, out string blocked))
+            {
+                Send(client, blocked);
+                return;
+            }
+
+            EStandingBonus current = RealmStandingService.GetChosenBonus(client.Account.Name, realm, rank);
+
+            client.Out.SendCustomDialog(
+                $"Change your rank {rank} realm standing bonus in {GlobalConstants.RealmToName(realm)}?\nYou currently have {RealmStandingCatalog.GetBonusName(current)}.\nThis costs {Money.GetString(cost)} and lets you pick again with /standing choose {rank} <bonus>.",
+                new CustomDialogResponse((dialogPlayer, response) => OnBuyChangeResponse(dialogPlayer, realm, rank, response)));
+        }
+
+        private static void OnBuyChangeResponse(GamePlayer player, eRealm realm, int rank, byte response)
+        {
+            if (player?.Client == null)
+                return;
+
+            if (response != 0x01)
+            {
+                Send(player.Client, "You keep your current choice.");
+                return;
+            }
+
+            SendResult(player.Client, RealmStandingService.TryBuyChoiceChange(player, realm, rank));
         }
 
         private static void Swear(GameClient client, string accountName)

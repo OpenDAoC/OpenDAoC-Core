@@ -1,4 +1,4 @@
-using DOL.GS.PacketHandler;
+﻿using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using DOL.Database;
 
@@ -44,7 +44,7 @@ namespace DOL.GS.Spells
                 Z = player.Z,
                 Heading = player.Heading,
                 CurrentRegionID = player.CurrentRegionID,
-                LifetimeMilliseconds = GetCampfireLifetimeMilliseconds(player),
+                LifetimeMilliseconds = GetCampfireLifetimeMilliseconds(),
                 Realm = player.Realm,
             };
 
@@ -73,18 +73,15 @@ namespace DOL.GS.Spells
         }
 
         /// <summary>
-        /// How long the placed campfire burns. Realm standing adds whole minutes on top of the
-        /// server property, so a rank 7 pick is worth five more minutes and a rank 8 holder six.
+        /// How long the placed campfire burns. Realm standing lengthens the rest buff a player
+        /// carries away from the fire rather than the fire itself, so nothing scales it here.
         /// </summary>
-        private static uint GetCampfireLifetimeMilliseconds(GamePlayer player)
+        private static uint GetCampfireLifetimeMilliseconds()
         {
             int lifetimeMinutes = Properties.CAMPFIRE_DURATION_MINUTES;
 
             if (lifetimeMinutes <= 0)
                 lifetimeMinutes = 1;
-
-            if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.TinderboxDuration, value: out double extraMinutes))
-                lifetimeMinutes += (int) extraMinutes;
 
             long milliseconds = lifetimeMinutes * 60_000L;
             return milliseconds > uint.MaxValue ? uint.MaxValue : (uint)milliseconds;

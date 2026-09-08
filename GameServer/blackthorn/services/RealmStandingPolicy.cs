@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace DOL.GS
 {
@@ -166,9 +166,7 @@ namespace DOL.GS
 
             int maxRank = account.SwornRealm == realm ? settings.MaxRank : settings.UnswornMaxRank;
 
-            int ceiling = maxRank >= settings.MaxRank
-                ? RealmStandingCatalog.GetThreshold(settings.MaxRank) + RealmStandingCatalog.GetTokenCost()
-                : RealmStandingCatalog.GetThreshold(maxRank + 1);
+            int ceiling = RealmStandingCatalog.GetThreshold(maxRank >= settings.MaxRank ? settings.MaxRank : maxRank + 1);
 
             int absorbed = Math.Min(points, Math.Max(0, ceiling - realmRow.StandingPoints));
             account.OverflowPoints += points - absorbed;
@@ -182,12 +180,7 @@ namespace DOL.GS
             }
             else if (realmRow.Rank < maxRank && realmRow.StandingPoints >= RealmStandingCatalog.GetThreshold(realmRow.Rank + 1))
             {
-                // The rank does not move yet: the player may spend this on a re-pick instead.
-                realmRow.PendingDecision = true;
-            }
-            else if (realmRow.Rank >= settings.MaxRank
-                && realmRow.StandingPoints >= RealmStandingCatalog.GetThreshold(settings.MaxRank) + RealmStandingCatalog.GetTokenCost())
-            {
+                // The rank does not move until the player picks the bonus that comes with it.
                 realmRow.PendingDecision = true;
             }
 
@@ -236,8 +229,8 @@ namespace DOL.GS
             if (rank >= maxRank)
             {
                 reason = rank >= RealmStandingCatalog.MaxRank
-                    ? "You are already at the highest realm standing rank. Change an earlier choice instead."
-                    : "You must swear loyalty to this realm before you can rise any further. Change an earlier choice instead.";
+                    ? "You are already at the highest realm standing rank."
+                    : "You must swear loyalty to this realm before you can rise any further.";
                 return false;
             }
 
@@ -245,19 +238,16 @@ namespace DOL.GS
             return true;
         }
 
-        /// <summary>Whether the owed decision may be spent on re-picking an earlier rank's bonus.</summary>
-        public static bool CanRechoose(int targetRank, int currentRank, bool pendingDecision, out string reason)
+        /// <summary>
+        /// Whether a rank the player holds is one whose bonus they may set at all, ignoring whether
+        /// setting it is free or has to be paid for.
+        /// </summary>
+        public static bool IsChoosableRank(int targetRank, int currentRank, out string reason)
         {
-            if (!pendingDecision)
-            {
-                reason = "You have no realm standing decision to make right now.";
-                return false;
-            }
-
             if (targetRank < 1 || targetRank > currentRank)
             {
                 reason = currentRank < 1
-                    ? "You have not chosen any realm standing bonuses yet."
+                    ? "You have not earned any realm standing ranks yet."
                     : $"Pick a rank between 1 and {currentRank}.";
                 return false;
             }
@@ -265,6 +255,73 @@ namespace DOL.GS
             if (!RealmStandingCatalog.HasChoices(targetRank))
             {
                 reason = $"Rank {targetRank} does not offer a choice of bonuses.";
+                return false;
+            }
+
+            reason = null;
+            return true;
+        }
+
+        /// <summary>
+        /// Whether the player may write the bonus at a rank right now. A rank that was never picked
+        /// is free, because the pick was already paid for by the rank up that granted it. Replacing
+        /// a pick spends a change bought with <see cref="CanBuyChoiceChange"/>.
+        /// </summary>
+        public static bool CanChooseBonus(int targetRank, int currentRank, bool hasExistingChoice, bool hasChangeCredit, out string reason)
+        {
+            if (!IsChoosableRank(targetRank, currentRank, out reason))
+                return false;
+
+            if (hasExistingChoice && !hasChangeCredit)
+            {
+                reason = $"You have already chosen your rank {targetRank} bonus. Buy a change with /standing change {targetRank} first.";
+                return false;
+            }
+
+            reason = null;
+            return true;
+        }
+
+        /// <summary>
+        /// Whether the player may buy the right to change the bonus at a rank, and what it costs.
+        /// A change already bought and not yet spent blocks buying a second one, so the price can
+        /// never be paid twice for the same re-pick.
+        /// </summary>
+        public static bool CanBuyChoiceChange(
+            int targetRank,
+            int currentRank,
+            bool hasExistingChoice,
+            bool hasChangeCredit,
+            long money,
+            out long cost,
+            out string reason)
+        {
+            cost = RealmStandingCatalog.GetChoiceChangeCost(targetRank);
+
+            if (!IsChoosableRank(targetRank, currentRank, out reason))
+                return false;
+
+            if (!hasExistingChoice)
+            {
+                reason = $"You have not chosen a rank {targetRank} bonus yet, so there is nothing to change. Use /standing choose {targetRank} <bonus>.";
+                return false;
+            }
+
+            if (hasChangeCredit)
+            {
+                reason = $"You have already bought a change for rank {targetRank}. Spend it with /standing choose {targetRank} <bonus>.";
+                return false;
+            }
+
+            if (cost <= 0)
+            {
+                reason = $"Rank {targetRank} cannot be changed.";
+                return false;
+            }
+
+            if (money < cost)
+            {
+                reason = $"Changing your rank {targetRank} choice costs {Money.GetString(cost)}, which you do not have.";
                 return false;
             }
 
@@ -304,8 +361,15 @@ namespace DOL.GS
 
         #region Sources
 
-        /// <summary>How many counters <c>DBRealmStandingDaily.SourceCounts</c> can hold.</summary>
-        public const int CountedSourceSlots = 16;
+        /// <summary>How many counters one packed word holds.</summary>
+        public const int SlotsPerWord = 16;
+
+        /// <summary>
+        /// How many counters the two packed words hold between them. A source's slot names a
+        /// position across both: the first sixteen live in <c>DBRealmStandingDaily.SourceCounts</c>
+        /// and the rest in <c>SourceCounts2</c>.
+        /// </summary>
+        public const int CountedSourceSlots = SlotsPerWord * 2;
 
         /// <summary>Four bits saturate at 15, which is above every limit a counted source has.</summary>
         private const int CountedSourceBits = 4;
@@ -336,22 +400,26 @@ namespace DOL.GS
                 EStandingSource.KeepCapture => 2,
                 EStandingSource.RelicCapture => 5,
                 EStandingSource.RelicRestored => 3,
+                EStandingSource.GreenKnightKill => 2,
+                EStandingSource.GlacierGiantKill => 2,
+                EStandingSource.EvernKill => 2,
                 _ => 0
             };
         }
 
         /// <summary>
-        /// How many times a day a repeatable source pays out, or 0 when it is not limited. A boss
-        /// is capped well above what its respawn allows; the number is there to bound an accident,
-        /// not to ration anything a raid could reach.
+        /// How many times a day a repeatable source pays out, or 0 when it is not limited. For a
+        /// boss the number is the ration itself rather than a bound on an accident: every epic
+        /// encounter shares one server wide respawn interval that is short enough to be farmed, so
+        /// the limit is what decides how much standing a boss is worth over a day.
         /// </summary>
         public static int GetDailyLimit(EStandingSource source)
         {
             return source switch
             {
-                EStandingSource.EnhanceForOther => 10,
-                EStandingSource.CraftedItemAssessed => 10,
-                EStandingSource.CraftOrderForOther => 10,
+                EStandingSource.EnhanceForOther => 6,
+                EStandingSource.CraftedItemAssessed => 6,
+                EStandingSource.CraftOrderForOther => 6,
                 EStandingSource.ReforgeContribution => 10,
                 EStandingSource.GovannonKill => 3,
                 EStandingSource.LegionKill => 3,
@@ -364,6 +432,9 @@ namespace DOL.GS
                 EStandingSource.KeepCapture => 10,
                 EStandingSource.RelicCapture => 4,
                 EStandingSource.RelicRestored => 2,
+                EStandingSource.GreenKnightKill => 3,
+                EStandingSource.GlacierGiantKill => 3,
+                EStandingSource.EvernKill => 3,
                 _ => 0
             };
         }
@@ -388,6 +459,9 @@ namespace DOL.GS
                 EStandingSource.KeepCapture => 12,
                 EStandingSource.RelicCapture => 13,
                 EStandingSource.RelicRestored => 14,
+                EStandingSource.GreenKnightKill => 15,
+                EStandingSource.GlacierGiantKill => 16,
+                EStandingSource.EvernKill => 17,
                 _ => -1
             };
         }
@@ -401,22 +475,28 @@ namespace DOL.GS
                 or EStandingSource.RealmRank5;
         }
 
-        public static int GetSourceCount(long counts, int slot)
+        /// <summary>Reads the counter a slot owns out of the pair of packed words holding it.</summary>
+        public static int GetSourceCount(long counts, long counts2, int slot)
         {
             if (slot < 0 || slot >= CountedSourceSlots)
                 return 0;
 
-            return (int)((counts >> (slot * CountedSourceBits)) & CountedSourceMask);
+            long word = slot < SlotsPerWord ? counts : counts2;
+            return (int)((word >> ((slot % SlotsPerWord) * CountedSourceBits)) & CountedSourceMask);
         }
 
-        public static long SetSourceCount(long counts, int slot, int value)
+        /// <summary>Writes the counter a slot owns, returning both words so neither can be lost.</summary>
+        public static (long Counts, long Counts2) SetSourceCount(long counts, long counts2, int slot, int value)
         {
             if (slot < 0 || slot >= CountedSourceSlots)
-                return counts;
+                return (counts, counts2);
 
-            int shift = slot * CountedSourceBits;
+            int shift = (slot % SlotsPerWord) * CountedSourceBits;
             long clamped = Math.Clamp(value, 0, (int)CountedSourceMask);
-            return (counts & ~(CountedSourceMask << shift)) | (clamped << shift);
+            long word = slot < SlotsPerWord ? counts : counts2;
+            word = (word & ~(CountedSourceMask << shift)) | (clamped << shift);
+
+            return slot < SlotsPerWord ? (word, counts2) : (counts, word);
         }
 
         /// <summary>
@@ -469,6 +549,9 @@ namespace DOL.GS
                 EStandingSource.KeepCapture => "capturing a keep for the realm",
                 EStandingSource.RelicCapture => "capturing an enemy relic",
                 EStandingSource.RelicRestored => "returning your realm's relic",
+                EStandingSource.GreenKnightKill => "the death of the Green Knight",
+                EStandingSource.GlacierGiantKill => "the death of the Glacier Giant",
+                EStandingSource.EvernKill => "the death of Evern",
                 _ => "your deeds"
             };
         }

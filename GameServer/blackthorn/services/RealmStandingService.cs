@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
@@ -230,6 +230,8 @@ namespace DOL.GS
 
                 state.SetMilestones(milestones);
 
+                NormalizeTopRank(state);
+
                 // The rows for the day in progress, so a relog does not read today's earnings as
                 // zero and mislead both the status window and the earn streak guard.
                 int dayKey = GetCurrentDayKey();
@@ -249,6 +251,30 @@ namespace DOL.GS
 
             state.RebuildAllBonuses();
             return state;
+        }
+
+        /// <summary>
+        /// Undoes what the retired change token left behind. A player at the top rank used to fill
+        /// past the threshold to earn a re-pick, so a score above the ceiling and a decision owed
+        /// there were both legal. Neither is any more, and a decision the top rank can no longer
+        /// resolve would freeze that realm's earning for good, so both are cleared on load.
+        /// </summary>
+        private static void NormalizeTopRank(RealmStandingState state)
+        {
+            int ceiling = RealmStandingCatalog.GetThreshold(RealmStandingCatalog.MaxRank);
+
+            for (int realm = 1; realm < RealmStandingState.RealmSlots; realm++)
+            {
+                DBRealmStanding row = state.GetRow(realm);
+
+                if (row == null || row.Rank < RealmStandingCatalog.MaxRank)
+                    continue;
+
+                if (row.StandingPoints > ceiling)
+                    row.StandingPoints = ceiling;
+
+                row.PendingDecision = false;
+            }
         }
 
         /// <summary>
@@ -365,12 +391,17 @@ namespace DOL.GS
 
                 if (slot >= 0 && limit > 0)
                 {
-                    used = RealmStandingPolicy.GetSourceCount(row.SourceCounts, slot);
+                    used = RealmStandingPolicy.GetSourceCount(row.SourceCounts, row.SourceCounts2, slot);
 
                     if (used >= limit)
                         return false;
 
-                    row.SourceCounts = RealmStandingPolicy.SetSourceCount(row.SourceCounts, slot, used + 1);
+                    (long counts, long counts2) = RealmStandingPolicy.SetSourceCount(row.SourceCounts, row.SourceCounts2, slot, used + 1);
+
+                    if (slot < RealmStandingPolicy.SlotsPerWord)
+                        row.SourceCounts = counts;
+                    else
+                        row.SourceCounts2 = counts2;
                 }
 
                 row.Points += points;
@@ -771,8 +802,9 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// Spends the owed decision on setting the bonus for a rank already earned. This is both the
-        /// first pick at a rank and a later change of mind.
+        /// Sets the bonus for a rank already earned. A rank that was never picked is free, because
+        /// the pick was paid for by the rank up that granted it; replacing a pick spends a change
+        /// bought with <see cref="TryBuyChoiceChange"/> and fails without one.
         /// </summary>
         public static RealmStandingResult TryChooseBonus(string accountName, eRealm realm, int rank, string bonusText)
         {
@@ -788,9 +820,18 @@ namespace DOL.GS
             lock (state.SyncRoot)
             {
                 DBRealmStanding row = GetOrCreateRow(state, realmId);
+                EStandingBonus existing = state.GetChoice(realmId, rank);
+                bool spendsChange = existing != EStandingBonus.None;
 
-                if (!RealmStandingPolicy.CanRechoose(rank, row.Rank, row.PendingDecision, out string blocked))
+                if (!RealmStandingPolicy.CanChooseBonus(
+                    targetRank: rank,
+                    currentRank: row.Rank,
+                    hasExistingChoice: spendsChange,
+                    hasChangeCredit: state.HasChangeCredit(realmId, rank),
+                    reason: out string blocked))
+                {
                     return RealmStandingResult.Fail(blocked);
+                }
 
                 if (!RealmStandingCatalog.TryParseBonus(bonusText, rank, out EStandingBonus bonus)
                     || !RealmStandingCatalog.TryGetChoice(rank, bonus, out StandingBonusGrant grant))
@@ -798,27 +839,11 @@ namespace DOL.GS
                     return RealmStandingResult.Fail(DescribeChoices(rank));
                 }
 
-                EStandingBonus existing = state.GetChoice(realmId, rank);
-
+                // Refusing this keeps the bought change unspent rather than burning it on nothing.
                 if (existing == bonus)
                     return RealmStandingResult.Fail($"Rank {rank} is already set to {RealmStandingCatalog.GetBonusName(bonus)}.");
 
-                UpsertChoice(state, realmId, rank, bonus);
-                row.PendingDecision = false;
-
-                // Replacing a choice spends the decision, so it costs what the rank up the player
-                // declined would have cost. Filling in a rank that was never chosen is free: that
-                // decision was already paid for by the rank up which granted it.
-                int spent = 0;
-
-                if (existing != EStandingBonus.None)
-                {
-                    spent = RealmStandingCatalog.GetDecisionCost(row.Rank);
-                    row.StandingPoints = Math.Max(
-                        RealmStandingCatalog.GetThreshold(row.Rank),
-                        row.StandingPoints - spent);
-                }
-
+                UpsertChoice(state, realmId, rank, bonus, clearChangeCredit: spendsChange);
                 row.UpdatedAt = UtcNow();
 
                 state.RebuildBonuses(realmId);
@@ -826,9 +851,110 @@ namespace DOL.GS
                 OnStandingChanged(state.AccountName);
 
                 string changed = $"Your rank {rank} realm standing bonus in {GlobalConstants.RealmToName(realm)} is now {RealmStandingCatalog.GetShortLabel(grant)}.";
-                return RealmStandingResult.Ok(spent > 0
-                    ? $"{changed} That change cost {spent} standing point(s), leaving you {row.StandingPoints}."
+                return RealmStandingResult.Ok(spendsChange
+                    ? $"{changed} The change you bought for that rank is spent."
                     : changed);
+            }
+        }
+
+        /// <summary>The bonus chosen at one rank, or None when the rank was never picked.</summary>
+        public static EStandingBonus GetChosenBonus(string accountName, eRealm realm, int rank)
+        {
+            RealmStandingState state = GetState(accountName);
+            return state == null ? EStandingBonus.None : state.GetChoice((int)realm, rank);
+        }
+
+        /// <summary>
+        /// Quotes what changing a rank's bonus would cost this player, taking nothing. The command
+        /// asks for this to build its confirmation, so the price the player agrees to and the price
+        /// <see cref="TryBuyChoiceChange"/> takes come from the same rule.
+        /// </summary>
+        public static bool TryQuoteChoiceChange(GamePlayer player, eRealm realm, int rank, out long cost, out string reason)
+        {
+            cost = 0;
+
+            if (!IsEnabled)
+            {
+                reason = DisabledMessage;
+                return false;
+            }
+
+            int realmId = (int)realm;
+            RealmStandingState state = player == null ? null : GetState(player.Client?.Account?.Name);
+
+            if (state == null || !RealmStandingState.IsPlayableRealm(realmId))
+            {
+                reason = "No realm standing was found.";
+                return false;
+            }
+
+            lock (state.SyncRoot)
+            {
+                return RealmStandingPolicy.CanBuyChoiceChange(
+                    targetRank: rank,
+                    currentRank: state.GetRank(realmId),
+                    hasExistingChoice: state.GetChoice(realmId, rank) != EStandingBonus.None,
+                    hasChangeCredit: state.HasChangeCredit(realmId, rank),
+                    money: player.GetCurrentMoney(),
+                    cost: out cost,
+                    reason: out reason);
+            }
+        }
+
+        /// <summary>
+        /// Buys the right to change the bonus chosen at one rank. The coin comes off the character
+        /// the player is on, and the change is banked on the rank until it is spent, so a purchase
+        /// survives a logout and can never be taken twice for the same rank.
+        /// </summary>
+        public static RealmStandingResult TryBuyChoiceChange(GamePlayer player, eRealm realm, int rank)
+        {
+            if (!IsEnabled)
+                return RealmStandingResult.Fail(DisabledMessage);
+
+            if (player == null)
+                return RealmStandingResult.Fail("Log in to a character to buy a realm standing change.");
+
+            int realmId = (int)realm;
+            RealmStandingState state = GetState(player.Client?.Account?.Name);
+
+            if (state == null || !RealmStandingState.IsPlayableRealm(realmId))
+                return RealmStandingResult.Fail("No realm standing was found.");
+
+            lock (state.SyncRoot)
+            {
+                DBRealmStanding row = GetOrCreateRow(state, realmId);
+
+                if (!RealmStandingPolicy.CanBuyChoiceChange(
+                    targetRank: rank,
+                    currentRank: row.Rank,
+                    hasExistingChoice: state.GetChoice(realmId, rank) != EStandingBonus.None,
+                    hasChangeCredit: state.HasChangeCredit(realmId, rank),
+                    money: player.GetCurrentMoney(),
+                    cost: out long cost,
+                    reason: out string blocked))
+                {
+                    return RealmStandingResult.Fail(blocked);
+                }
+
+                // The choice row is guaranteed here: the check above refuses a rank never picked.
+                if (!state.TryGetChoiceRow(realmId, rank, out DBRealmStandingChoice choice))
+                    return RealmStandingResult.Fail($"You have not chosen a rank {rank} bonus yet, so there is nothing to change.");
+
+                if (!player.RemoveMoney(cost))
+                    return RealmStandingResult.Fail($"Changing your rank {rank} choice costs {Money.GetString(cost)}, which you do not have.");
+
+                InventoryLogging.LogInventoryAction(player, "(realm standing)", eInventoryActionType.Merchant, cost);
+
+                choice.ChangeCredit = true;
+                choice.ChangeBoughtAt = UtcNow();
+                state.SetChoiceRow(choice);
+                row.UpdatedAt = UtcNow();
+
+                SaveState(state);
+                OnStandingChanged(state.AccountName);
+
+                return RealmStandingResult.Ok(
+                    $"You pay {Money.GetString(cost)}. You may now change your rank {rank} bonus in {GlobalConstants.RealmToName(realm)} with /standing choose {rank} <bonus>.");
             }
         }
 
@@ -845,7 +971,7 @@ namespace DOL.GS
             return false;
         }
 
-        private static void UpsertChoice(RealmStandingState state, int realm, int rank, EStandingBonus bonus)
+        private static void UpsertChoice(RealmStandingState state, int realm, int rank, EStandingBonus bonus, bool clearChangeCredit = false)
         {
             DateTime now = UtcNow();
 
@@ -853,6 +979,10 @@ namespace DOL.GS
             {
                 existing.BonusId = (int)bonus;
                 existing.ChosenAt = now;
+
+                if (clearChangeCredit)
+                    existing.ChangeCredit = false;
+
                 state.SetChoiceRow(existing);
                 return;
             }
@@ -925,8 +1055,8 @@ namespace DOL.GS
 
         /// <summary>
         /// Swears the account to a realm, unlocking the ranks above the unsworn ceiling. The other
-        /// two realms lose their rank, their choices and their points, and the account overflow is
-        /// cleared with them.
+        /// two realms fall back to what an unsworn account could have reached on its own, keeping
+        /// the choices made up to that ceiling, and the account overflow is cleared with them.
         /// </summary>
         public static RealmStandingResult TrySwear(string accountName, eRealm realm)
         {
@@ -942,6 +1072,7 @@ namespace DOL.GS
             lock (state.SyncRoot)
             {
                 DateTime now = UtcNow();
+                StandingRolloverSettings settings = Settings;
 
                 if (!RealmStandingPolicy.CanSwear(state.SwornRealm, state.CanSwearAgainAt, now, realmId, out string blocked))
                     return RealmStandingResult.Fail(blocked);
@@ -951,7 +1082,7 @@ namespace DOL.GS
                     if (otherRealm == realmId)
                         continue;
 
-                    ClearRealm(state, otherRealm, fromRank: 1);
+                    ClampRealmToUnsworn(state, otherRealm, settings);
                 }
 
                 ClearOverflow(state);
@@ -964,7 +1095,7 @@ namespace DOL.GS
                 OnStandingChanged(state.AccountName);
 
                 return RealmStandingResult.Ok(
-                    $"You have sworn loyalty to {GlobalConstants.RealmToName(realm)}. Your standing in the other realms is gone, and you may no longer play them without forsaking this oath.");
+                    $"You have sworn loyalty to {GlobalConstants.RealmToName(realm)}. Your standing in the other realms falls back to {RealmStandingCatalog.GetRankName(settings.UnswornMaxRank)}, and you may no longer play them without forsaking this oath.");
             }
         }
 
@@ -993,12 +1124,7 @@ namespace DOL.GS
                 eRealm realm = (eRealm)realmId;
 
                 DBRealmStanding row = GetOrCreateRow(state, realmId);
-                row.StandingPoints = RealmStandingPolicy.GetForsakenPoints(row.StandingPoints, settings);
-                row.Rank = Math.Min(row.Rank, settings.UnswornMaxRank);
-                row.PendingDecision = false;
-                row.UpdatedAt = now;
-
-                RemoveChoicesAboveRank(state, realmId, settings.UnswornMaxRank);
+                ClampRealmToUnsworn(state, realmId, settings);
                 ClearOverflow(state);
 
                 state.Account.SwornRealm = 0;
@@ -1013,6 +1139,26 @@ namespace DOL.GS
                 return RealmStandingResult.Ok(
                     $"You have forsaken your oath to {GlobalConstants.RealmToName(realm)}. Your standing there is now {RealmStandingCatalog.GetRankName(row.Rank)}, and you may swear a new oath on {state.Account.CanSwearAgainAt:u}.");
             }
+        }
+
+        /// <summary>
+        /// Cuts one realm back to what an unsworn account could have reached on its own. The rank
+        /// and the choices made at or below the unsworn ceiling survive; anything above it, and any
+        /// decision still owed, does not.
+        /// </summary>
+        private static void ClampRealmToUnsworn(RealmStandingState state, int realm, in StandingRolloverSettings settings)
+        {
+            DBRealmStanding row = state.GetRow(realm);
+
+            if (row != null)
+            {
+                row.StandingPoints = RealmStandingPolicy.GetForsakenPoints(row.StandingPoints, settings);
+                row.Rank = Math.Min(row.Rank, settings.UnswornMaxRank);
+                row.PendingDecision = false;
+                row.UpdatedAt = UtcNow();
+            }
+
+            RemoveChoicesAboveRank(state, realm, settings.UnswornMaxRank);
         }
 
         /// <summary>Resets one realm to unranked, deleting its choices from the given rank upward.</summary>

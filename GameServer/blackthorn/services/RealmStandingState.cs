@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using DOL.Database;
 
@@ -78,6 +78,12 @@ namespace DOL.GS
         public bool HasPendingDecision(int realm)
         {
             return IsPlayableRealm(realm) && (_rows[realm]?.PendingDecision ?? false);
+        }
+
+        /// <summary>Whether a change of this rank's bonus has been bought and not yet spent.</summary>
+        public bool HasChangeCredit(int realm, int rank)
+        {
+            return TryGetChoiceRow(realm, rank, out DBRealmStandingChoice row) && row.ChangeCredit;
         }
 
         /// <summary>The chosen bonus at one rank, or None when the rank is unchosen or has no choice.</summary>

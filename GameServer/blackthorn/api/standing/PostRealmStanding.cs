@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Threading.Tasks;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
@@ -106,6 +106,24 @@ namespace DOL.GS
                 return RealmStandingResult.Fail("Name the rank whose bonus you want to set.");
 
             return RealmStandingService.TryChooseBonus(accountName, realm, dto.rank.Value, dto.bonus);
+        }
+    }
+
+    /// <summary>
+    /// Buys a change of an earlier rank's bonus. Unlike its siblings this one needs the player in
+    /// game, because the coin comes off the character they are on.
+    /// </summary>
+    [APIRoute(APIMethod.POST, "/realm/standing/change", "Buy the right to change the bonus chosen at a realm standing rank")]
+    public class PostRealmStandingChange : RealmStandingActionRouteHandler
+    {
+        public override bool RequiresPlayerInGame => true;
+
+        protected override RealmStandingResult Execute(string accountName, eRealm realm, RealmStandingActionDto dto)
+        {
+            if (!dto.rank.HasValue)
+                return RealmStandingResult.Fail("Name the rank whose bonus you want to change.");
+
+            return RealmStandingService.TryBuyChoiceChange(Player, realm, dto.rank.Value);
         }
     }
 

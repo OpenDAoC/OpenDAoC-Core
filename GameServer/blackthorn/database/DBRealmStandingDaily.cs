@@ -19,6 +19,7 @@ namespace DOL.Database
         private int m_points;
         private int m_sourceMask;
         private long m_sourceCounts;
+        private long m_sourceCounts2;
         private bool m_processed;
         private DateTime m_updatedAt;
 
@@ -73,6 +74,17 @@ namespace DOL.Database
         {
             get { return m_sourceCounts; }
             set { m_sourceCounts = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// The second word of packed counters, holding the slots past the sixteen the first word
+        /// can carry. Never read on its own: it is passed alongside <see cref="SourceCounts"/>.
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public long SourceCounts2
+        {
+            get { return m_sourceCounts2; }
+            set { m_sourceCounts2 = value; Dirty = true; }
         }
 
         [DataElement(AllowDbNull = false, Index = true)]

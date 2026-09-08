@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace DOL.GS
@@ -69,15 +69,15 @@ namespace DOL.GS
         ResourceCarryCap = 22,
         /// <summary>Extra multiples added to the First Kill experience bonus.</summary>
         FirstKillBonus = 23,
-        /// <summary>Multiplier on how fast a horse route is ridden.</summary>
-        HorseRouteSpeed = 24,
+        /// <summary>Unlocks /customise, which resets the stats the character was created with.</summary>
+        UnlockStatRespec = 33,
 
         // Rank 2
         /// <summary>Multiplier on what siege merchants charge; below 1.0 is cheaper.</summary>
         SiegeDiscount = 25,
         /// <summary>Multiplier on how long a keep reforge takes; below 1.0 is faster.</summary>
         ReforgeDuration = 26,
-        /// <summary>Extra minutes a placed campfire burns for.</summary>
+        /// <summary>Extra minutes the campfire rest buff lasts once the player walks away from the fire.</summary>
         TinderboxDuration = 27,
         /// <summary>Unlocks the /spec command, which swaps between saved specs.</summary>
         UnlockSpecSwap = 28,
@@ -89,11 +89,13 @@ namespace DOL.GS
         CraftingSpeed = 30,
         /// <summary>Multiplier on kill experience for every member of the player's group.</summary>
         GroupExperienceGain = 31,
+        /// <summary>Multiplier on how fast a horse route is ridden.</summary>
+        HorseRouteSpeed = 24,
 
         // 32 is retired. It was a /buff unlock, dropped as a bonus. Never reuse the value.
 
-        /// <summary>Sentinel used to size the per realm bonus lookup arrays. Keep last.</summary>
-        Count
+        /// <summary>Sentinel used to size the per realm bonus lookup arrays. Keep last and above every value in use.</summary>
+        Count = 34
     }
 
     /// <summary>
@@ -174,7 +176,16 @@ namespace DOL.GS
         RelicCapture = 22,
 
         /// <summary>Shared in winning back a relic of the realm's own that an enemy had taken.</summary>
-        RelicRestored = 23
+        RelicRestored = 23,
+
+        /// <summary>Shared in the kill of the Green Knight, the Albion classic epic.</summary>
+        GreenKnightKill = 24,
+
+        /// <summary>Shared in the kill of the Glacier Giant, the Midgard classic epic.</summary>
+        GlacierGiantKill = 25,
+
+        /// <summary>Shared in the kill of Evern, the Hibernia classic epic.</summary>
+        EvernKill = 26
     }
 
     /// <summary>
@@ -190,7 +201,10 @@ namespace DOL.GS
             ["9d58f76f-ac4b-4681-b576-fe674d2cb61c"] = EStandingSource.LegionKill,
             ["a693373e-86f5-4df8-af8c-d86266d5ac89"] = EStandingSource.GolestandtKill,
             ["702fe166-e34a-49da-a811-81d71e223cf3"] = EStandingSource.GjalpinulvaKill,
-            ["100030567"] = EStandingSource.CuuldurachKill
+            ["100030567"] = EStandingSource.CuuldurachKill,
+            ["1d8c83b4-507d-43a8-bde3-e34a79e48dff"] = EStandingSource.GreenKnightKill,
+            ["453216da-01b9-4121-9aab-36a688e33ecb"] = EStandingSource.GlacierGiantKill,
+            ["4f065817-767f-44fd-8aff-216a34ee7012"] = EStandingSource.EvernKill
         };
 
         /// <summary>The source a dead mob pays, or None for the overwhelming majority that pay nothing.</summary>
@@ -376,11 +390,11 @@ namespace DOL.GS
 
             // The three rank 1 choices grow by a step a rank and reach their caps exactly at rank 8.
             new StandingRankDefinition(1, "I", 50,
-                NoGrants,
+                new[] { StandingBonusGrant.Flat(EStandingBonus.HorseRouteSpeed, 1.25) },
                 new[]
                 {
                     StandingBonusGrant.Scaling(EStandingBonus.BountyPointGain, 1.06, 0.02, maxValue: 1.20),
-                    StandingBonusGrant.Scaling(EStandingBonus.CraftingSpeed, 1.06, 0.02, maxValue: 1.20),
+                    StandingBonusGrant.Scaling(EStandingBonus.CraftingSpeed, 1.15, 0.05, maxValue: 1.50),
                     StandingBonusGrant.Scaling(EStandingBonus.GroupExperienceGain, 1.08, 0.01, maxValue: 1.15)
                 }),
 
@@ -390,11 +404,11 @@ namespace DOL.GS
                 {
                     StandingBonusGrant.Flat(EStandingBonus.SiegeDiscount, 0.75),
                     StandingBonusGrant.Flat(EStandingBonus.ReforgeDuration, 0.75),
-                    StandingBonusGrant.Amount(EStandingBonus.TinderboxDuration, 5, perRankStep: 1)
+                    StandingBonusGrant.Amount(EStandingBonus.TinderboxDuration, 7, perRankStep: 3, maxAmount: 25)
                 }),
 
             new StandingRankDefinition(3, "III", 230,
-                new[] { StandingBonusGrant.Flat(EStandingBonus.HorseRouteSpeed, 1.25) },
+                new[] { StandingBonusGrant.Switch(EStandingBonus.UnlockStatRespec) },
                 new[]
                 {
                     // Step 1 opens at the rank it is taken, step 2 only at the top of the ladder.
@@ -478,27 +492,30 @@ namespace DOL.GS
         {
             return GetRank(rank).Name;
         }
-        /// <summary>
-
-        /// The points a decision at this rank costs. A decision is earned by reaching the next
-        /// rank's threshold, so spending it on a re-pick instead of a rank up must give back the
-        /// same points a rank up would have consumed, or the player could re-pick endlessly for the
-        /// price of a single point. At the top rank there is no next threshold, so the cost is the
-        /// last rank up, which is the rule the design states explicitly.
-        /// </summary>
-        public static int GetDecisionCost(int rank)
-        {
-            int upper = Math.Min(Math.Max(rank, 0) + 1, MaxRank);
-            return GetThreshold(upper) - GetThreshold(upper - 1);
-        }
 
         /// <summary>
-        /// What a player at the maximum rank must earn again before they may re-pick an earlier
-        /// choice. Equal to the cost of the last rank up, as designed.
+        /// What it costs in coin to buy back the choice made at one rank. Indexed by rank, so entry
+        /// 0 is the unranked placeholder. A higher rank's bonuses are worth more, so changing one
+        /// costs more, and the price is steep enough that a re-pick stays a considered purchase
+        /// rather than a way to swap loadouts between fights.
         /// </summary>
-        public static int GetTokenCost()
+        private static readonly long[] ChoiceChangeCosts =
         {
-            return GetDecisionCost(MaxRank);
+            0,
+            Money.GetMoney(0, 0, 500, 0, 0),
+            Money.GetMoney(0, 0, 500, 0, 0),
+            Money.GetMoney(0, 0, 750, 0, 0),
+            Money.GetMoney(0, 0, 750, 0, 0),
+            Money.GetMoney(0, 1, 0, 0, 0),
+            Money.GetMoney(0, 1, 0, 0, 0),
+            Money.GetMoney(0, 1, 500, 0, 0),
+            Money.GetMoney(0, 2, 0, 0, 0)
+        };
+
+        /// <summary>The coin a change of the bonus chosen at this rank costs, or 0 for no such rank.</summary>
+        public static long GetChoiceChangeCost(int rank)
+        {
+            return rank < 1 || rank >= ChoiceChangeCosts.Length ? 0 : ChoiceChangeCosts[rank];
         }
 
         /// <summary>The highest rank a point total reaches, ignoring pending decisions and oaths.</summary>
@@ -620,6 +637,7 @@ namespace DOL.GS
                 EStandingBonus.ReforgeDuration => "Reforge Duration",
                 EStandingBonus.TinderboxDuration => "Campfire Duration",
                 EStandingBonus.UnlockSpecSwap => "Spec Swap Unlock",
+                EStandingBonus.UnlockStatRespec => "Stat Respec",
                 EStandingBonus.BountyPointGain => "Bounty Points",
                 EStandingBonus.CraftingSpeed => "Crafting Speed",
                 EStandingBonus.GroupExperienceGain => "Group XP Gain",
@@ -650,6 +668,7 @@ namespace DOL.GS
                 or EStandingBonus.ReforgeDuration
                 or EStandingBonus.TinderboxDuration
                 or EStandingBonus.UnlockSpecSwap
+                or EStandingBonus.UnlockStatRespec
                 or EStandingBonus.RestedIncrease
                 or EStandingBonus.AccountVault
                 or EStandingBonus.BountyPointGain
@@ -764,8 +783,8 @@ namespace DOL.GS
                 string bosses = tier switch
                 {
                     >= 3 => "your realm's dragon, Darkness Falls and Summoner's Hall",
-                    2 => "your realm's dragon and Darkness Falls, and Summoner's Hall at rank 8",
-                    _ => "your realm's dragon, Darkness Falls at rank 6, and Summoner's Hall at rank 8"
+                    2 => "your realm's dragon and Darkness Falls (plus Summoner's Hall at rank 8)",
+                    _ => "your realm's dragon (plus Darkness Falls at rank 6, and Summoner's Hall at rank 8)"
                 };
 
                 return $"Lets /bosscheck tell you whether the world bosses of {bosses} are alive.";
@@ -794,19 +813,19 @@ namespace DOL.GS
                 EStandingBonus.WeaponProcChance => "Increases the base proc chance of your weapons by {0} percentage points",
                 EStandingBonus.ArmorProcChance => "Increases the proc chance of your armor by {0} percentage points",
                 EStandingBonus.MasterpieceChance => "Increases your chance to craft a masterpiece by {0} percentage points",
-                EStandingBonus.ChargeValue => "Increases an item charge's effect by {0} (no buffs/debuffs)",
+                EStandingBonus.ChargeValue => "Increases an item charge's effect by {0}",
                 EStandingBonus.PlayerKillRealmPoints => "Increases the realm points you earn from player kills by {0}",
                 EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time",
                 EStandingBonus.FirstKillBonus => "Increases the First Kill experience bonus by {0}x",
                 EStandingBonus.HorseRouteSpeed => "Increases the speed of a horse route you have paid for by {0}",
                 EStandingBonus.ReforgeDuration => "Reduces the time a keep reforge takes by {0}",
                 EStandingBonus.SiegeDiscount => "Reduces what siege merchants charge you by {0}",
-                EStandingBonus.TinderboxDuration => "Makes your campfires burn {0} minutes longer",
+                EStandingBonus.TinderboxDuration => "Makes the campfire rest buff last {0} minutes longer after you leave the fire",
                 EStandingBonus.BountyPointGain => "Increases the bounty points you earn by {0}",
                 EStandingBonus.CraftingSpeed => "Increases your crafting speed by {0}",
                 EStandingBonus.GroupExperienceGain => "Increases kill experience for everyone in your group by {0}",
-                EStandingBonus.OtherDropChance => "Increases the chance a monster drops seals, alchemy ingredients or remains by {0}",
-                EStandingBonus.GearDropIncrease => "Increases the chance a monster drops armour, a weapon or jewellery by {0}",
+                EStandingBonus.OtherDropChance => "Increases the chance a monster drops seals, alchemy ingredients or remains by {0} (multiplicatively)",
+                EStandingBonus.GearDropIncrease => "Increases the chance a monster drops armor, a weapon or jewellery by {0} (multiplicatively)",
                 _ => GetBonusName(bonus) + " {0}"
             };
         }
@@ -833,11 +852,12 @@ namespace DOL.GS
             {
                 EStandingBonus.StandingChannel => "Unlocks the realm standing chat channel, /loyalist, and the matching group on the forums.",
                 EStandingBonus.UnlockSpecSwap => "Unlocks /spec, which swaps between your saved specs.",
-                EStandingBonus.AccountVault => "Opens the second page of your account vault, doubling what it holds. Should you ever give this bonus up, the second page keeps everything in it and hands it back, but takes nothing new until you hold the bonus again.",
-                EStandingBonus.Title => "Opens a set of titles only holders of this bonus may wear, worded for your realm. Should you ever give this bonus up, a title of it you are wearing is taken off.",
+                EStandingBonus.UnlockStatRespec => "Unlocks /customize, which reopens the stat window in a capital city so you can redistribute the points your character was created with. Each stat respec costs 1000 gold.",
+                EStandingBonus.AccountVault => "Opens the second page of your account vault, doubling what it holds. Should you ever give this bonus up, you will be able to remove things from that vault, but not add things in again.",
+                EStandingBonus.Title => "Grants a realm specific title that only holders of this bonus may wear.",
                 EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
                 EStandingBonus.SummonNpc => "Unlocks a Realm Standing spell line carrying three summons: a merchant, a vault keeper and an account vault keeper. Each one answers for five minutes, none of them can be called while you are in combat, and all three share a one hour timer.",
-                EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach. Should you ever give this bonus up, your settings are kept but nothing is made until you hold it again.",
+                EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach.",
                 _ => $"Unlocks {GetBonusName(bonus)}."
             };
         }
@@ -914,7 +934,8 @@ namespace DOL.GS
                 or EStandingBonus.SummonNpc
                 or EStandingBonus.TomeMerchant
                 or EStandingBonus.AutoTrinket
-                or EStandingBonus.UnlockSpecSwap;
+                or EStandingBonus.UnlockSpecSwap
+                or EStandingBonus.UnlockStatRespec;
         }
     }
 }

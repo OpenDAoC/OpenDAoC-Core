@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.ServerProperties;
@@ -77,6 +77,7 @@ namespace DOL.GS
         private static RealmStandingRankDto BuildRank(RealmStandingState state, int realm, int rank, int earnedRank)
         {
             EStandingBonus chosen = state.GetChoice(realm, rank);
+            bool hasCredit = state.HasChangeCredit(realm, rank);
 
             RealmStandingRankDto dto = new()
             {
@@ -85,7 +86,13 @@ namespace DOL.GS
                 cumulativePoints = RealmStandingCatalog.GetThreshold(rank),
                 earned = rank <= earnedRank,
                 chosenBonusId = (int)chosen,
-                chosenBonus = chosen == EStandingBonus.None ? null : RealmStandingCatalog.GetBonusName(chosen)
+                chosenBonus = chosen == EStandingBonus.None ? null : RealmStandingCatalog.GetBonusName(chosen),
+                changeCost = RealmStandingCatalog.GetChoiceChangeCost(rank),
+                changeCredit = hasCredit,
+                canBuyChange = !hasCredit
+                    && chosen != EStandingBonus.None
+                    && rank <= earnedRank
+                    && RealmStandingCatalog.GetChoiceChangeCost(rank) > 0
             };
 
             IReadOnlyList<StandingBonusGrant> automatic = RealmStandingCatalog.GetAutomatic(rank);

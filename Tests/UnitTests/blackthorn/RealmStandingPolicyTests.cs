@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using DOL.GS;
 
@@ -131,58 +131,176 @@ public sealed class RealmStandingPolicyTests
 
     #endregion Earn streak guard
 
-    #region Decision cost
+    #region Choice change cost
 
     [Theory]
     [Trait("Category", "Unit")]
-    // A decision is earned by reaching the next rank's threshold, so it costs that rank up.
-    [InlineData(1, 80)]    // 130 - 50
-    [InlineData(2, 100)]   // 230 - 130
-    [InlineData(3, 110)]   // 340 - 230
-    [InlineData(7, 160)]   // 900 - 740
-    public void ADecisionCostsTheRankUpItWasEarnedBy(int rank, int expected)
+    // The price the design sets, descending from the top rank: 2p, 1.5p, 1p, 1p, 750g, 750g, 500g, 500g.
+    [InlineData(1, 0, 500)]
+    [InlineData(2, 0, 500)]
+    [InlineData(3, 0, 750)]
+    [InlineData(4, 0, 750)]
+    [InlineData(5, 1, 0)]
+    [InlineData(6, 1, 0)]
+    [InlineData(7, 1, 500)]
+    [InlineData(8, 2, 0)]
+    public void AChoiceChangeCostsWhatTheRankIsWorth(int rank, int platinum, int gold)
     {
-        Assert.Equal(expected, RealmStandingCatalog.GetDecisionCost(rank));
+        Assert.Equal(Money.GetMoney(0, platinum, gold, 0, 0), RealmStandingCatalog.GetChoiceChangeCost(rank));
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void AtTheTopRankTheDecisionCostIsTheLastRankUp()
+    public void EveryRankThatOffersAChoiceCanHaveThatChoiceBoughtBack()
     {
-        Assert.Equal(RealmStandingCatalog.GetTokenCost(), RealmStandingCatalog.GetDecisionCost(RealmStandingCatalog.MaxRank));
-        Assert.Equal(
-            RealmStandingCatalog.GetThreshold(RealmStandingCatalog.MaxRank) - RealmStandingCatalog.GetThreshold(RealmStandingCatalog.MaxRank - 1),
-            RealmStandingCatalog.GetDecisionCost(RealmStandingCatalog.MaxRank));
+        for (int rank = 1; rank <= RealmStandingCatalog.MaxRank; rank++)
+        {
+            Assert.Equal(
+                RealmStandingCatalog.HasChoices(rank),
+                RealmStandingCatalog.GetChoiceChangeCost(rank) > 0);
+        }
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void SpendingADecisionOnARepickDropsBackBelowTheNextThreshold()
+    public void AChangeCostsMoreTheHigherTheRank()
     {
-        // A rank 2 player who reaches the rank 3 threshold and re-picks instead of advancing must
-        // land back on the rank 2 threshold, or the next single point re-arms the decision.
-        int rank = 2;
-        int pointsAtDecision = RealmStandingCatalog.GetThreshold(rank + 1);
-
-        int afterRepick = pointsAtDecision - RealmStandingCatalog.GetDecisionCost(rank);
-
-        Assert.Equal(RealmStandingCatalog.GetThreshold(rank), afterRepick);
-        Assert.True(afterRepick < RealmStandingCatalog.GetThreshold(rank + 1));
+        for (int rank = 2; rank <= RealmStandingCatalog.MaxRank; rank++)
+        {
+            Assert.True(
+                RealmStandingCatalog.GetChoiceChangeCost(rank) >= RealmStandingCatalog.GetChoiceChangeCost(rank - 1),
+                $"Rank {rank} must not be cheaper to change than rank {rank - 1}.");
+        }
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void ARepickKeepsAnyOvershootAboveTheThreshold()
+    public void ARankNeverPickedIsFilledInForFree()
     {
-        int rank = 2;
-        int pointsAtDecision = RealmStandingCatalog.GetThreshold(rank + 1) + 7;
+        Assert.True(RealmStandingPolicy.CanChooseBonus(
+            targetRank: 2,
+            currentRank: 4,
+            hasExistingChoice: false,
+            hasChangeCredit: false,
+            reason: out string reason));
 
-        int afterRepick = pointsAtDecision - RealmStandingCatalog.GetDecisionCost(rank);
-
-        Assert.Equal(RealmStandingCatalog.GetThreshold(rank) + 7, afterRepick);
+        Assert.Null(reason);
     }
 
-    #endregion Decision cost
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ChangingAPickNeedsAChangeToHaveBeenBought()
+    {
+        Assert.False(RealmStandingPolicy.CanChooseBonus(
+            targetRank: 2,
+            currentRank: 4,
+            hasExistingChoice: true,
+            hasChangeCredit: false,
+            reason: out string reason));
+
+        Assert.Contains("/standing change 2", reason);
+
+        Assert.True(RealmStandingPolicy.CanChooseBonus(
+            targetRank: 2,
+            currentRank: 4,
+            hasExistingChoice: true,
+            hasChangeCredit: true,
+            reason: out _));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ARankAboveTheOneHeldCannotBeChosenAtAll()
+    {
+        Assert.False(RealmStandingPolicy.CanChooseBonus(
+            targetRank: 5,
+            currentRank: 4,
+            hasExistingChoice: false,
+            hasChangeCredit: true,
+            reason: out string reason));
+
+        Assert.Contains("between 1 and 4", reason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void BuyingAChangeQuotesTheRankPriceAndAllowsIt()
+    {
+        Assert.True(RealmStandingPolicy.CanBuyChoiceChange(
+            targetRank: 6,
+            currentRank: 8,
+            hasExistingChoice: true,
+            hasChangeCredit: false,
+            money: Money.GetMoney(0, 1, 0, 0, 0),
+            cost: out long cost,
+            reason: out string reason));
+
+        Assert.Equal(Money.GetMoney(0, 1, 0, 0, 0), cost);
+        Assert.Null(reason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AChangeCannotBeBoughtTwiceForTheSameRank()
+    {
+        Assert.False(RealmStandingPolicy.CanBuyChoiceChange(
+            targetRank: 6,
+            currentRank: 8,
+            hasExistingChoice: true,
+            hasChangeCredit: true,
+            money: Money.GetMoney(0, 100, 0, 0, 0),
+            cost: out _,
+            reason: out string reason));
+
+        Assert.Contains("already bought a change", reason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AChangeCannotBeBoughtForARankThatWasNeverPicked()
+    {
+        // Nothing to buy back, and the pick itself is free, so this must point at /standing choose.
+        Assert.False(RealmStandingPolicy.CanBuyChoiceChange(
+            targetRank: 6,
+            currentRank: 8,
+            hasExistingChoice: false,
+            hasChangeCredit: false,
+            money: Money.GetMoney(0, 100, 0, 0, 0),
+            cost: out _,
+            reason: out string reason));
+
+        Assert.Contains("/standing choose 6", reason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void AChangeIsRefusedWithoutTheCoinForIt()
+    {
+        long cost = RealmStandingCatalog.GetChoiceChangeCost(8);
+
+        Assert.False(RealmStandingPolicy.CanBuyChoiceChange(
+            targetRank: 8,
+            currentRank: 8,
+            hasExistingChoice: true,
+            hasChangeCredit: false,
+            money: cost - 1,
+            cost: out long quoted,
+            reason: out string reason));
+
+        Assert.Equal(cost, quoted);
+        Assert.Contains("which you do not have", reason);
+
+        Assert.True(RealmStandingPolicy.CanBuyChoiceChange(
+            targetRank: 8,
+            currentRank: 8,
+            hasExistingChoice: true,
+            hasChangeCredit: false,
+            money: cost,
+            cost: out _,
+            reason: out _));
+    }
+
+    #endregion Choice change cost
 
     #region Wording
 
@@ -245,8 +363,8 @@ public sealed class RealmStandingPolicyTests
     {
         string text = RealmStandingCatalog.DescribeGrantAtRank(Choice(2, EStandingBonus.TinderboxDuration), grantRank: 2, currentRank: 5);
 
-        Assert.Contains("8 minutes longer", text);
-        Assert.Contains("1 minute per rank", text);
+        Assert.Contains("16 minutes longer", text);
+        Assert.Contains("3 minutes per rank", text);
     }
 
     [Fact]
@@ -483,7 +601,7 @@ public sealed class RealmStandingPolicyTests
 
         RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, RealmStandingCatalog.GetThreshold(2) - realm.StandingPoints, Settings);
 
-        // The player may spend this on a re-pick instead, so the rank does not move on its own.
+        // The rank waits for the player to pick the bonus that comes with it.
         Assert.Equal(1, realm.Rank);
         Assert.True(realm.PendingDecision);
     }
@@ -529,25 +647,30 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void ApplyStanding_MaxRankAccumulatesExactlyOneChangeToken()
+    public void ApplyStanding_MaxRankStopsAtItsThresholdAndOwesNothing()
     {
+        // There is nothing left to decide at the top rank now that a re-pick is bought with coin,
+        // so the score stops dead on the threshold and the surplus goes to overflow.
         StandingAccountSnapshot account = NewAccount(swornRealm: Albion);
-        int ceiling = RealmStandingCatalog.GetThreshold(8) + RealmStandingCatalog.GetTokenCost();
+        int ceiling = RealmStandingCatalog.GetThreshold(8);
         StandingRealmSnapshot realm = new() { Rank = 8, StandingPoints = ceiling - 4 };
 
         Assert.Equal(4, RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, 10, Settings));
         Assert.Equal(ceiling, realm.StandingPoints);
-        Assert.True(realm.PendingDecision);
+        Assert.False(realm.PendingDecision);
         Assert.Equal(6, account.OverflowPoints);
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void GetTokenCost_MatchesTheLastRankUp()
+    public void ApplyStanding_MaxRankNeverFreezesOnEarningMore()
     {
-        Assert.Equal(
-            RealmStandingCatalog.GetThreshold(8) - RealmStandingCatalog.GetThreshold(7),
-            RealmStandingCatalog.GetTokenCost());
+        StandingAccountSnapshot account = NewAccount(swornRealm: Albion);
+        StandingRealmSnapshot realm = new() { Rank = 8, StandingPoints = RealmStandingCatalog.GetThreshold(8) };
+
+        Assert.Equal(0, RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, 500, Settings));
+        Assert.False(realm.PendingDecision);
+        Assert.Equal(500, account.OverflowPoints);
     }
 
     #endregion Ranks, ceilings and stalling
@@ -694,7 +817,7 @@ public sealed class RealmStandingPolicyTests
     {
         StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(rank: 6, choiceByRank: null);
 
-        // Rank 3 grants the horse route speed and rank 6 the chat channel; a rank 6 player has both.
+        // Rank 1 grants the horse route speed and rank 6 the chat channel; a rank 6 player has both.
         Assert.Equal(1.25, table.Values[(int)EStandingBonus.HorseRouteSpeed], 6);
         Assert.Equal(1.0, table.Values[(int)EStandingBonus.StandingChannel]);
     }
@@ -767,10 +890,10 @@ public sealed class RealmStandingPolicyTests
 
     [Theory]
     [Trait("Category", "Unit")]
-    // The campfire pick is taken at rank 2 and adds a minute for each rank above it.
-    [InlineData(2, 5.0)]
-    [InlineData(5, 8.0)]
-    [InlineData(8, 11.0)]
+    // The campfire pick is taken at rank 2 and adds three minutes for each rank above it.
+    [InlineData(2, 7.0)]
+    [InlineData(5, 16.0)]
+    [InlineData(8, 25.0)]
     public void AnAmountBonusScalesLikeAMultiplierDoes(int currentRank, double expected)
     {
         StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
@@ -950,9 +1073,9 @@ public sealed class RealmStandingPolicyTests
 
     [Theory]
     [Trait("Category", "Unit")]
-    [InlineData(EStandingSource.EnhanceForOther, 1, 10)]
-    [InlineData(EStandingSource.CraftedItemAssessed, 1, 10)]
-    [InlineData(EStandingSource.CraftOrderForOther, 2, 10)]
+    [InlineData(EStandingSource.EnhanceForOther, 1, 6)]
+    [InlineData(EStandingSource.CraftedItemAssessed, 1, 6)]
+    [InlineData(EStandingSource.CraftOrderForOther, 2, 6)]
     [InlineData(EStandingSource.ReforgeContribution, 3, 10)]
     [InlineData(EStandingSource.ZoneExploration, 3, 0)]
     [InlineData(EStandingSource.ZoneNamedKills, 3, 0)]
@@ -969,36 +1092,62 @@ public sealed class RealmStandingPolicyTests
     public void EachCountedSourceKeepsItsOwnCounter()
     {
         long counts = 0;
+        long counts2 = 0;
 
-        foreach (EStandingSource source in new[]
+        EStandingSource[] sources =
         {
             EStandingSource.EnhanceForOther,
             EStandingSource.CraftedItemAssessed,
             EStandingSource.CraftOrderForOther,
             EStandingSource.ReforgeContribution
-        })
+        };
+
+        // A distinct value per counter rather than each source's own limit: two sources sharing a
+        // limit would hide a write that landed in the wrong slot, and a retuned cap would drift the
+        // expectations. That a counter is wide enough for its limit is covered separately.
+        for (int i = 0; i < sources.Length; i++)
         {
-            int slot = RealmStandingPolicy.GetCountedSourceSlot(source);
-            counts = RealmStandingPolicy.SetSourceCount(counts, slot, RealmStandingPolicy.GetDailyLimit(source));
+            int slot = RealmStandingPolicy.GetCountedSourceSlot(sources[i]);
+            (counts, counts2) = RealmStandingPolicy.SetSourceCount(counts, counts2, slot, i + 1);
         }
 
-        Assert.Equal(10, RealmStandingPolicy.GetSourceCount(counts, RealmStandingPolicy.GetCountedSourceSlot(EStandingSource.EnhanceForOther)));
-        Assert.Equal(10, RealmStandingPolicy.GetSourceCount(counts, RealmStandingPolicy.GetCountedSourceSlot(EStandingSource.CraftedItemAssessed)));
-        Assert.Equal(10, RealmStandingPolicy.GetSourceCount(counts, RealmStandingPolicy.GetCountedSourceSlot(EStandingSource.CraftOrderForOther)));
-        Assert.Equal(10, RealmStandingPolicy.GetSourceCount(counts, RealmStandingPolicy.GetCountedSourceSlot(EStandingSource.ReforgeContribution)));
+        for (int i = 0; i < sources.Length; i++)
+            Assert.Equal(i + 1, RealmStandingPolicy.GetSourceCount(counts, counts2, RealmStandingPolicy.GetCountedSourceSlot(sources[i])));
     }
 
     [Fact]
     [Trait("Category", "Unit")]
     public void RewritingOneCounterLeavesTheOthersAlone()
     {
-        long counts = RealmStandingPolicy.SetSourceCount(0, 0, 7);
-        counts = RealmStandingPolicy.SetSourceCount(counts, 1, 3);
-        counts = RealmStandingPolicy.SetSourceCount(counts, 0, 1);
+        (long counts, long counts2) = RealmStandingPolicy.SetSourceCount(0, 0, 0, 7);
+        (counts, counts2) = RealmStandingPolicy.SetSourceCount(counts, counts2, 1, 3);
+        (counts, counts2) = RealmStandingPolicy.SetSourceCount(counts, counts2, 0, 1);
 
-        Assert.Equal(1, RealmStandingPolicy.GetSourceCount(counts, 0));
-        Assert.Equal(3, RealmStandingPolicy.GetSourceCount(counts, 1));
-        Assert.Equal(0, RealmStandingPolicy.GetSourceCount(counts, 2));
+        Assert.Equal(1, RealmStandingPolicy.GetSourceCount(counts, counts2, 0));
+        Assert.Equal(3, RealmStandingPolicy.GetSourceCount(counts, counts2, 1));
+        Assert.Equal(0, RealmStandingPolicy.GetSourceCount(counts, counts2, 2));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TheSecondWordKeepsItsOwnCountersAndTheLastSlotOfTheFirstSurvivesTheSignBit()
+    {
+        // Slot 15 sits on the sign bit of the first word, and slot 16 opens the second. Both are
+        // the places a single word implementation would silently fold back onto slot 0.
+        (long counts, long counts2) = RealmStandingPolicy.SetSourceCount(0, 0, 15, 3);
+        (counts, counts2) = RealmStandingPolicy.SetSourceCount(counts, counts2, 16, 2);
+        (counts, counts2) = RealmStandingPolicy.SetSourceCount(counts, counts2, 17, 1);
+
+        Assert.Equal(3, RealmStandingPolicy.GetSourceCount(counts, counts2, 15));
+        Assert.Equal(2, RealmStandingPolicy.GetSourceCount(counts, counts2, 16));
+        Assert.Equal(1, RealmStandingPolicy.GetSourceCount(counts, counts2, 17));
+        Assert.Equal(0, RealmStandingPolicy.GetSourceCount(counts, counts2, 0));
+        Assert.Equal(0, RealmStandingPolicy.GetSourceCount(counts, counts2, 1));
+
+        // A slot past the pair of words must not wrap onto one of them.
+        (long unchanged, long unchanged2) = RealmStandingPolicy.SetSourceCount(counts, counts2, RealmStandingPolicy.CountedSourceSlots, 9);
+        Assert.Equal(counts, unchanged);
+        Assert.Equal(counts2, unchanged2);
     }
 
     [Theory]
@@ -1008,6 +1157,9 @@ public sealed class RealmStandingPolicyTests
     [InlineData(EStandingSource.GolestandtKill, 3)]
     [InlineData(EStandingSource.GjalpinulvaKill, 3)]
     [InlineData(EStandingSource.CuuldurachKill, 3)]
+    [InlineData(EStandingSource.GreenKnightKill, 2)]
+    [InlineData(EStandingSource.GlacierGiantKill, 2)]
+    [InlineData(EStandingSource.EvernKill, 2)]
     public void ABossPaysItsPointsUnderAThreeADayCap(EStandingSource source, int expectedPoints)
     {
         Assert.Equal(expectedPoints, RealmStandingPolicy.GetSourcePoints(source));
@@ -1058,6 +1210,9 @@ public sealed class RealmStandingPolicyTests
     [InlineData("a693373e-86f5-4df8-af8c-d86266d5ac89", EStandingSource.GolestandtKill)]
     [InlineData("702fe166-e34a-49da-a811-81d71e223cf3", EStandingSource.GjalpinulvaKill)]
     [InlineData("100030567", EStandingSource.CuuldurachKill)]
+    [InlineData("1d8c83b4-507d-43a8-bde3-e34a79e48dff", EStandingSource.GreenKnightKill)]
+    [InlineData("453216da-01b9-4121-9aab-36a688e33ecb", EStandingSource.GlacierGiantKill)]
+    [InlineData("4f065817-767f-44fd-8aff-216a34ee7012", EStandingSource.EvernKill)]
     [InlineData("not-a-boss", EStandingSource.None)]
     [InlineData("", EStandingSource.None)]
     [InlineData(null, EStandingSource.None)]
@@ -1089,7 +1244,8 @@ public sealed class RealmStandingPolicyTests
             // A counter that cannot hold its own limit would silently stop paying out early.
             int limit = RealmStandingPolicy.GetDailyLimit(source);
             Assert.True(limit > 0);
-            Assert.Equal(limit, RealmStandingPolicy.GetSourceCount(RealmStandingPolicy.SetSourceCount(0, slot, limit), slot));
+            (long counts, long counts2) = RealmStandingPolicy.SetSourceCount(0, 0, slot, limit);
+            Assert.Equal(limit, RealmStandingPolicy.GetSourceCount(counts, counts2, slot));
         }
     }
 
@@ -1101,7 +1257,7 @@ public sealed class RealmStandingPolicyTests
         // carry no daily limit of its own: a day spent meeting ten new people pays ten points.
         Assert.Equal(-1, RealmStandingPolicy.GetCountedSourceSlot(EStandingSource.NewContact));
         Assert.Equal(0, RealmStandingPolicy.GetDailyLimit(EStandingSource.NewContact));
-        Assert.Equal(0, RealmStandingPolicy.GetSourceCount(long.MaxValue, -1));
+        Assert.Equal(0, RealmStandingPolicy.GetSourceCount(long.MaxValue, long.MaxValue, -1));
     }
 
     [Theory]

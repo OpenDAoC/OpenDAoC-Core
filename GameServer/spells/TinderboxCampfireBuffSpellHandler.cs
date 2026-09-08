@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using DOL.AI.Brain;
 using DOL.Events;
@@ -120,7 +120,7 @@ namespace DOL.GS.Spells
                 return;
 
             long now = GameLoop.GameLoopTime;
-            _leaveDurationMilliseconds = campfire.GetLeaveDurationMilliseconds();
+            _leaveDurationMilliseconds = campfire.GetLeaveDurationMilliseconds(player);
             _sourceCampfire = campfire;
 
             if (!_isCovered)

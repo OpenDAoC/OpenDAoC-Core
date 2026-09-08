@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace DOL.GS
@@ -51,6 +51,15 @@ namespace DOL.GS
         public bool earned { get; set; }
         public int chosenBonusId { get; set; }
         public string chosenBonus { get; set; }
+
+        /// <summary>Coin a change of this rank's choice costs, so the launcher can price the button.</summary>
+        public long changeCost { get; set; }
+
+        /// <summary>A change already bought here and not yet spent. A second one cannot be bought.</summary>
+        public bool changeCredit { get; set; }
+
+        /// <summary>Whether buying a change here is possible right now, ignoring what the player can afford.</summary>
+        public bool canBuyChange { get; set; }
         public List<RealmStandingBonusDto> automatic { get; set; } = new();
         public List<RealmStandingBonusDto> choices { get; set; } = new();
     }

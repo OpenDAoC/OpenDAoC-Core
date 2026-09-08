@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Threading.Tasks;
 using DOL.GS.API;
 using DOL.GS.API.Routes;
@@ -59,6 +59,7 @@ namespace DOL.GS
                     rank,
                     name = RealmStandingCatalog.GetRankName(rank),
                     cumulativePoints = RealmStandingCatalog.GetThreshold(rank),
+                    changeCost = RealmStandingCatalog.GetChoiceChangeCost(rank),
                     automatic = Describe(RealmStandingCatalog.GetAutomatic(rank), rank),
                     choices = Describe(RealmStandingCatalog.GetChoices(rank), rank)
                 });
@@ -69,7 +70,6 @@ namespace DOL.GS
                 success = true,
                 maxRank = RealmStandingCatalog.MaxRank,
                 unswornMaxRank = Properties.REALM_STANDING_UNSWORN_MAX_RANK,
-                tokenCost = RealmStandingCatalog.GetTokenCost(),
                 dailyCap = Properties.REALM_STANDING_DAILY_CAP,
                 qualifyDays = Properties.REALM_STANDING_QUALIFY_DAYS,
                 ranks

@@ -38,8 +38,8 @@ namespace DOL.GS.Commands
     [Cmd(
         "&customise",
         new[] { "&btcustomise", "&btcustomize", "&customize" },
-        ePrivLevel.Admin,
-        "Open character customisation in a capital city.",
+        ePrivLevel.Player,
+        "Open character customisation in a capital city. Resetting your starting stats needs the Stat Respec realm standing bonus.",
         "customise",
         "btcustomise"
         )]
@@ -63,6 +63,13 @@ namespace DOL.GS.Commands
                 player.Out.SendMessage($"You must be in a capital city to use this command!", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
                 return;
             }
+            if (StatRespecPolicy.TryGetLockedMessage(player, out string locked))
+            {
+                player.Out.SendMessage(locked, eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            player.Out.SendMessage($"Saving a new stat distribution costs {Money.GetString(StatRespecPolicy.RespecCost)}. Closing the window costs you nothing.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             int scale = 100;
             if (args.Length > 1)
