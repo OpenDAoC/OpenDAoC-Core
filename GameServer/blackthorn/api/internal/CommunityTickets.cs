@@ -51,6 +51,8 @@ namespace DOL.GS
             string viewerKey = (GetValue(request, "viewerKey") as string)?.Trim();
             string viewPage = (GetValue(request, "viewPage") as string)?.Trim();
             bool isHumanView = ToBool(GetValue(request, "isHumanView"));
+            bool onlyOwnTickets = ToBool(GetValue(request, "mine"));
+            bool authorPosts = ToBool(GetValue(request, "authorPosts"));
 
             if (!CommunityTicketTypes.IsValid(type))
             {
@@ -58,7 +60,24 @@ namespace DOL.GS
                 return;
             }
 
+            if (authorPosts)
+            {
+                await HandleAuthorPosts(c, request, account);
+                return;
+            }
+
             var ticketQuery = DB.Column("Type").IsEqualTo(type);
+            if (onlyOwnTickets)
+            {
+                if (string.IsNullOrWhiteSpace(account))
+                {
+                    await c.Response.WriteAsJsonAsync(new { success = false, error = "Account is required" });
+                    return;
+                }
+
+                ticketQuery = ticketQuery.And(DB.Column("OwnerID").IsEqualTo(account));
+            }
+
             if (!string.IsNullOrWhiteSpace(ticketId))
                 ticketQuery = ticketQuery.And(DB.Column("ID").IsEqualTo(ticketId));
 
@@ -78,7 +97,10 @@ namespace DOL.GS
             }
             else
             {
-                total = GameServer.Database.GetObjectCount<DBTicket>($"Type = {type}");
+                string ownerFilter = onlyOwnTickets
+                    ? $" AND OwnerID = '{GameServer.Database.Escape(account)}'"
+                    : string.Empty;
+                total = GameServer.Database.GetObjectCount<DBTicket>($"Type = {type}{ownerFilter}");
                 int totalPages = total > 0 ? (int)Math.Ceiling(total / (double)limit) : 0;
                 if (totalPages > 0 && page > totalPages)
                     page = totalPages;
@@ -92,7 +114,7 @@ namespace DOL.GS
                 // so this bounded SQL fragment is safe and lets the database do
                 // the sorting and pagination before ticket details are loaded.
                 tickets = GameServer.Database.SelectObjectsRaw<DBTicket>(
-                    $"Type = {type} ORDER BY {orderBy} LIMIT {offset}, {limit}");
+                    $"Type = {type}{ownerFilter} ORDER BY {orderBy} LIMIT {offset}, {limit}");
             }
 
             int pageCount = total > 0 ? (int)Math.Ceiling(total / (double)limit) : 0;
@@ -178,6 +200,205 @@ namespace DOL.GS
                 tickets = tickets.Select(ticket => ToResponse(ticket, voteTotals, userVotes, commentsByTicket, account, ownerResolution, isStaff)),
                 pagination,
             });
+        }
+
+        private static async Task HandleAuthorPosts(HttpContext c, dynamic request, string account)
+        {
+            if (string.IsNullOrWhiteSpace(account))
+            {
+                await c.Response.WriteAsJsonAsync(new { success = false, error = "Account is required" });
+                return;
+            }
+
+            int page = ToPositiveInt(GetValue(request, "page"), 1);
+            int limit = Math.Min(ToPositiveInt(GetValue(request, "limit"), 25), 25);
+            List<string> searchTerms = BuildSearchTerms(GetValue(request, "keywords") as string);
+            string escapedAccount = GameServer.Database.Escape(account);
+
+            string ticketWhere = $"Type = {CommunityTicketTypes.Bug} AND OwnerID = '{escapedAccount}'";
+            string commentWhere = $"IsInternal = 0 AND OwnerID = '{escapedAccount}' AND TicketID IN (SELECT ID FROM ticket WHERE Type = {CommunityTicketTypes.Bug})";
+            ticketWhere += BuildTicketSearchClause(searchTerms);
+            commentWhere += BuildCommentSearchClause(searchTerms);
+
+            int ticketTotal = GameServer.Database.GetObjectCount<DBTicket>(ticketWhere);
+            int commentTotal = GameServer.Database.GetObjectCount<DBTicketComment>(commentWhere);
+            int total = ticketTotal + commentTotal;
+            int totalPages = total > 0 ? (int)Math.Ceiling(total / (double)limit) : 0;
+            if (totalPages > 0 && page > totalPages)
+                page = totalPages;
+
+            int fetchCount = Math.Max(limit, page * limit);
+            List<DBTicket> tickets = GameServer.Database.SelectObjectsRaw<DBTicket>(
+                $"{ticketWhere} ORDER BY CreatedAt DESC, ID DESC LIMIT 0, {fetchCount}");
+            List<DBTicketComment> comments = GameServer.Database.SelectObjectsRaw<DBTicketComment>(
+                $"{commentWhere} ORDER BY CreatedAt DESC, ticketcomment_ID DESC LIMIT 0, {fetchCount}");
+
+            Dictionary<string, DBTicket> ticketsById = new(StringComparer.OrdinalIgnoreCase);
+            foreach (DBTicket ticket in tickets)
+                ticketsById[ticket.ID] = ticket;
+
+            HashSet<string> commentTicketIds = new(StringComparer.OrdinalIgnoreCase);
+            foreach (DBTicketComment comment in comments)
+            {
+                if (!string.IsNullOrWhiteSpace(comment.TicketID))
+                    commentTicketIds.Add(comment.TicketID);
+            }
+
+            if (commentTicketIds.Count > 0)
+            {
+                List<DBTicket> commentTickets = GameServer.Database.SelectObjectsRaw<DBTicket>(
+                    $"Type = {CommunityTicketTypes.Bug} AND ID IN ({BuildSqlInClause(commentTicketIds)})");
+                foreach (DBTicket ticket in commentTickets)
+                    ticketsById[ticket.ID] = ticket;
+            }
+
+            string displayName = GetAccountDisplayName(account);
+            List<CommunityAuthorPost> posts = new(tickets.Count + comments.Count);
+            foreach (DBTicket ticket in tickets)
+            {
+                posts.Add(new CommunityAuthorPost
+                {
+                    PostId = "bug-ticket:" + ticket.ID,
+                    TicketId = ticket.ID,
+                    Subject = ticket.Title,
+                    Snippet = BuildAuthorPostSnippet(ticket.Description),
+                    CreatedAt = new DateTimeOffset(ticket.CreatedAt).ToUnixTimeSeconds(),
+                    Status = string.IsNullOrWhiteSpace(ticket.Status) ? "New" : ticket.Status,
+                    OwnerDisplayName = displayName,
+                    IsReply = false,
+                });
+            }
+
+            foreach (DBTicketComment comment in comments)
+            {
+                if (!ticketsById.TryGetValue(comment.TicketID, out DBTicket ticket))
+                    continue;
+
+                string commentId = comment.ObjectId;
+                posts.Add(new CommunityAuthorPost
+                {
+                    PostId = "bug-comment:" + (string.IsNullOrWhiteSpace(commentId) ? comment.TicketID + ":" + comment.CreatedAt.Ticks : commentId),
+                    TicketId = ticket.ID,
+                    CommentId = commentId,
+                    Subject = "Re: " + ticket.Title,
+                    Snippet = BuildAuthorPostSnippet(comment.Text),
+                    CreatedAt = new DateTimeOffset(comment.CreatedAt).ToUnixTimeSeconds(),
+                    Status = string.IsNullOrWhiteSpace(ticket.Status) ? "New" : ticket.Status,
+                    OwnerDisplayName = displayName,
+                    IsReply = true,
+                });
+            }
+
+            posts.Sort((left, right) =>
+            {
+                int createdAtComparison = right.CreatedAt.CompareTo(left.CreatedAt);
+                return createdAtComparison != 0
+                    ? createdAtComparison
+                    : string.CompareOrdinal(right.PostId, left.PostId);
+            });
+
+            int start = Math.Max(0, (page - 1) * limit);
+            List<object> result = new(limit);
+            for (int index = start; index < posts.Count && result.Count < limit; index++)
+            {
+                CommunityAuthorPost post = posts[index];
+                result.Add(new
+                {
+                    postId = post.PostId,
+                    ticketId = post.TicketId,
+                    commentId = post.CommentId,
+                    subject = post.Subject,
+                    snippet = post.Snippet,
+                    createdAt = post.CreatedAt,
+                    status = post.Status,
+                    ownerDisplayName = post.OwnerDisplayName,
+                    isReply = post.IsReply,
+                });
+            }
+
+            await c.Response.WriteAsJsonAsync(new
+            {
+                success = true,
+                posts = result,
+                total,
+                page,
+                limit,
+                totalPages,
+            });
+        }
+
+        private static List<string> BuildSearchTerms(string rawKeywords)
+        {
+            if (string.IsNullOrWhiteSpace(rawKeywords))
+                return new List<string>();
+
+            string[] rawTerms = rawKeywords.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            List<string> terms = new(Math.Min(rawTerms.Length, 8));
+            foreach (string rawTerm in rawTerms)
+            {
+                string term = rawTerm.Trim();
+                if (term.Length < 3)
+                    continue;
+                if (term.Length > 64)
+                    term = term.Substring(0, 64);
+
+                terms.Add(term);
+                if (terms.Count >= 8)
+                    break;
+            }
+
+            return terms;
+        }
+
+        private static string BuildTicketSearchClause(IReadOnlyList<string> searchTerms)
+        {
+            if (searchTerms.Count == 0)
+                return string.Empty;
+
+            List<string> clauses = new(searchTerms.Count);
+            foreach (string term in searchTerms)
+            {
+                string escapedTerm = GameServer.Database.Escape(term);
+                clauses.Add($"(Title LIKE '%{escapedTerm}%' OR Description LIKE '%{escapedTerm}%')");
+            }
+
+            return " AND " + string.Join(" AND ", clauses);
+        }
+
+        private static string BuildCommentSearchClause(IReadOnlyList<string> searchTerms)
+        {
+            if (searchTerms.Count == 0)
+                return string.Empty;
+
+            List<string> clauses = new(searchTerms.Count);
+            foreach (string term in searchTerms)
+            {
+                string escapedTerm = GameServer.Database.Escape(term);
+                clauses.Add($"(Text LIKE '%{escapedTerm}%' OR TicketID IN (SELECT ID FROM ticket WHERE Type = {CommunityTicketTypes.Bug} AND (Title LIKE '%{escapedTerm}%' OR Description LIKE '%{escapedTerm}%')))");
+            }
+
+            return " AND " + string.Join(" AND ", clauses);
+        }
+
+        private static string BuildAuthorPostSnippet(string text)
+        {
+            string snippet = string.IsNullOrWhiteSpace(text)
+                ? string.Empty
+                : string.Join(" ", text.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries));
+            return snippet.Length > 240 ? snippet.Substring(0, 237).TrimEnd() + "…" : snippet;
+        }
+
+        private sealed class CommunityAuthorPost
+        {
+            internal string PostId;
+            internal string TicketId;
+            internal string CommentId;
+            internal string Subject;
+            internal string Snippet;
+            internal long CreatedAt;
+            internal string Status;
+            internal string OwnerDisplayName;
+            internal bool IsReply;
         }
 
         internal static bool HasInternalApiAccess(HttpContext c)
