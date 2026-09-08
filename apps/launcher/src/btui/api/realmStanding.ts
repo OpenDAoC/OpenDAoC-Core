@@ -25,6 +25,9 @@ export interface RealmStandingRank {
   earned: boolean;
   chosenBonusId: number;
   chosenBonus?: string | null;
+  changeCost: number;
+  changeCredit: boolean;
+  canBuyChange: boolean;
   automatic: RealmStandingBonus[];
   choices: RealmStandingBonus[];
 }
@@ -74,6 +77,7 @@ export interface RealmStandingCatalogRank {
   rank: number;
   name: string;
   cumulativePoints: number;
+  changeCost: number;
   automatic: RealmStandingBonus[];
   choices: RealmStandingBonus[];
 }
@@ -82,7 +86,6 @@ export interface RealmStandingCatalog {
   success: boolean;
   maxRank: number;
   unswornMaxRank: number;
-  tokenCost: number;
   dailyCap: number;
   qualifyDays: number;
   ranks: RealmStandingCatalogRank[];
@@ -133,6 +136,11 @@ export const chooseRealmStandingBonus = async (
   request: RealmStandingActionRequest,
 ): Promise<RealmStandingActionResponse> =>
   await httpPost("realm/standing/choose", request);
+
+export const buyRealmStandingChange = async (
+  request: RealmStandingActionRequest,
+): Promise<RealmStandingActionResponse> =>
+  await httpPost("realm/standing/change", request);
 
 export const swearRealmStanding = async (
   request: RealmStandingActionRequest,

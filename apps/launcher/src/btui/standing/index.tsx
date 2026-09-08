@@ -2,15 +2,17 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 import "react-toastify/dist/ReactToastify.css";
 
-import { type CSSProperties, useMemo, useState } from "react";
+import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ToastContainer, toast } from "react-toastify";
 import { FaSyncAlt } from "react-icons/fa";
 
 import { WindowType } from "../../util";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
+import DAoCGold from "../components/DAoCGold";
 import {
   advanceRealmStanding,
+  buyRealmStandingChange,
   chooseRealmStandingBonus,
   forsakeRealmStanding,
   getRealmStanding,
@@ -65,6 +67,14 @@ const REALM_BAR_CLASS: Record<number, string> = {
 
 const mutedText = "text-neutral-400";
 
+const fmtCopper = (copper: number) => {
+  const platinum = Math.floor(copper / 10_000_000);
+  const gold = Math.floor((copper % 10_000_000) / 10_000);
+  if (platinum > 0) return gold > 0 ? `${platinum}p ${gold}g` : `${platinum}p`;
+  if (gold > 0) return `${gold}g`;
+  return `${copper}c`;
+};
+
 const fmtDate = (value?: string | null) => {
   if (!value) return "-";
   const date = new Date(value);
@@ -91,9 +101,12 @@ function StandingWindow() {
   const { authStatus } = usePlayerInfo();
   const queryClient = useQueryClient();
   const [selectedRealm, setSelectedRealm] = useState<number | null>(null);
-  const [confirming, setConfirming] = useState<"swear" | "forsake" | null>(
-    null,
-  );
+  const [confirming, setConfirming] = useState<
+    | { kind: "swear" }
+    | { kind: "forsake" }
+    | { kind: "change"; rank: number; rankName: string; cost: number }
+    | null
+  >(null);
   const [isBusy, setIsBusy] = useState(false);
   const [pendingPick, setPendingPick] = useState<{
     rank: number;
@@ -149,6 +162,8 @@ function StandingWindow() {
         earned: false,
         chosenBonusId: 0,
         chosenBonus: null,
+        changeCredit: false,
+        canBuyChange: false,
       }));
   }, [realmData, catalog]);
 
@@ -201,22 +216,27 @@ function StandingWindow() {
     }
   };
 
-  // Reaching a rank grants it but leaves the pick open, and /advance is refused
-  // while an earned rank still has no bonus. So an unresolved rank is the only
-  // rank that can be picked until it is settled.
-  const unresolvedRank = rows
-    .filter((row) => row.earned && !row.chosenBonusId)
-    .reduce(
-      (lowest, row) => (lowest === 0 ? row.rank : Math.min(lowest, row.rank)),
-      0,
+  // An earned rank that was never picked is filled in for free, a rank holding
+  // a bought credit can be picked again, and a pending decision only ever buys
+  // the next rank, since /advance is refused while an earned rank has no bonus.
+  const hasUnfilledRank = rows.some((row) => row.earned && !row.chosenBonusId);
+
+  const canPickRow = (row: RealmStandingRank) => {
+    if (!isEnabled || row.rank > realmData.maxReachableRank) return false;
+    if (row.earned) return !row.chosenBonusId || row.changeCredit;
+    return (
+      realmData.pendingDecision &&
+      !hasUnfilledRank &&
+      row.rank === realmData.rank + 1
     );
+  };
 
   const canPick = (rank: number) => {
-    if (!isEnabled || !realmData.pendingDecision) return false;
-    if (rank > realmData.maxReachableRank) return false;
-    if (unresolvedRank > 0) return rank === unresolvedRank;
-    return rank <= realmData.rank + 1;
+    const row = rows.find((entry) => entry.rank === rank);
+    return row ? canPickRow(row) : false;
   };
+
+  const hasActionableRank = rows.some(canPickRow);
 
   const onPick = (rank: number, bonus: RealmStandingBonus) => {
     if (!canPick(rank)) return;
@@ -241,6 +261,9 @@ function StandingWindow() {
       }),
     );
   };
+
+  const buyChange = (rank: number) =>
+    void runAction(() => buyRealmStandingChange({ realm: activeRealm, rank }));
 
   const isLoading = isLoadingStanding || isLoadingCatalog;
 
@@ -358,7 +381,7 @@ function StandingWindow() {
             />
           </BTContentWell>
 
-          <div className="grid shrink-0 grid-cols-[74px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_170px] gap-[6px] px-[2px] pb-[4px] text-[13px]">
+          <div className="grid shrink-0 grid-cols-[84px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_170px] gap-[6px] px-[2px] pb-[4px] text-[13px]">
             <div className={mutedText}>Rank</div>
             <div className={mutedText}>Choice 1</div>
             <div className={mutedText}>Choice 2</div>
@@ -379,8 +402,18 @@ function StandingWindow() {
                   key={row.rank}
                   row={row}
                   locked={row.rank > realmData.maxReachableRank}
-                  selectable={canPick(row.rank)}
-                  dimmed={realmData.pendingDecision && !canPick(row.rank)}
+                  selectable={canPickRow(row)}
+                  dimmed={hasActionableRank && !canPickRow(row)}
+                  busy={isBusy}
+                  inWorld={Boolean(standing?.characterRealm)}
+                  onBuyChange={() =>
+                    setConfirming({
+                      kind: "change",
+                      rank: row.rank,
+                      rankName: row.name,
+                      cost: row.changeCost,
+                    })
+                  }
                   realm={activeRealm}
                   pendingBonusId={
                     pendingPick?.rank === row.rank
@@ -437,7 +470,7 @@ function StandingWindow() {
                   !isEnabled || isBusy || Boolean(standing?.swornRealm) || false
                 }
                 tooltip={`Swear to ${realmData.realmName} and unlock ranks ${(standing?.unswornMaxRank ?? 4) + 1}-${maxRank}.`}
-                onClick={() => setConfirming("swear")}
+                onClick={() => setConfirming({ kind: "swear" })}
               >
                 Swear
               </BTTextButton>
@@ -446,7 +479,7 @@ function StandingWindow() {
                 className="w-[108px]"
                 disabled={!isEnabled || isBusy || !standing?.swornRealm}
                 tooltip="Break your oath and clamp the sworn realm back to rank 4."
-                onClick={() => setConfirming("forsake")}
+                onClick={() => setConfirming({ kind: "forsake" })}
               >
                 Forsake
               </BTTextButton>
@@ -456,19 +489,40 @@ function StandingWindow() {
 
         {confirming && (
           <ConfirmOverlay
-            title={confirming === "swear" ? "Swear Oath" : "Forsake Oath"}
+            title={
+              confirming.kind === "swear"
+                ? "Swear Oath"
+                : confirming.kind === "forsake"
+                  ? "Forsake Oath"
+                  : "Buy a Change"
+            }
             body={
-              confirming === "swear"
-                ? `Swearing to ${realmData.realmName} will unlock ranks 5 and above, but will set your standing in the other realms to 0. You will not be able to play the other realms. Do you wish to swear to ${realmData.realmName}?`
-                : `Forsaking your oath to ${swornRealmName} will lose any ranks above 4. You will not be able to swear to a new realm for 30 days, but you will be able to play on all realms. Do you wish to forsake ${swornRealmName}?`
+              confirming.kind === "swear" ? (
+                `Swearing to ${realmData.realmName} will unlock ranks 5 and above, but will set your standing in the other realms to 0. You will not be able to play the other realms. Do you wish to swear to ${realmData.realmName}?`
+              ) : confirming.kind === "forsake" ? (
+                `Forsaking your oath to ${swornRealmName} will lose any ranks above 4. You will not be able to swear to a new realm for 30 days, but you will be able to play on all realms. Do you wish to forsake ${swornRealmName}?`
+              ) : (
+                <span className="flex flex-wrap items-center gap-[6px]">
+                  <span>Changing your {confirming.rankName} bonus costs</span>
+                  <DAoCGold price={confirming.cost} />
+                  <span>
+                    The coin comes off your character straight away, and you
+                    then pick the new bonus. Do you wish to buy the change?
+                  </span>
+                </span>
+              )
             }
             busy={isBusy}
             onCancel={() => setConfirming(null)}
             onConfirm={() => {
               const action = confirming;
               setConfirming(null);
+              if (action.kind === "change") {
+                buyChange(action.rank);
+                return;
+              }
               void runAction(() =>
-                action === "swear"
+                action.kind === "swear"
                   ? swearRealmStanding({ realm: activeRealm })
                   : forsakeRealmStanding({ confirm: true }),
               );
@@ -486,21 +540,27 @@ function RankRow({
   locked,
   selectable,
   dimmed,
+  busy,
+  inWorld,
   realm,
   pendingBonusId,
   onPick,
+  onBuyChange,
 }: {
   row: RealmStandingRank;
   locked: boolean;
   selectable: boolean;
   dimmed: boolean;
+  busy: boolean;
+  inWorld: boolean;
   realm: number;
   pendingBonusId: number;
   onPick: (rank: number, bonus: RealmStandingBonus) => void;
+  onBuyChange: () => void;
 }) {
   return (
     <div
-      className={`mb-[6px] grid grid-cols-[74px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_170px] gap-[6px] px-[2px] ${
+      className={`mb-[6px] grid grid-cols-[84px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_170px] gap-[6px] px-[2px] ${
         dimmed ? "opacity-40" : ""
       }`}
     >
@@ -516,9 +576,30 @@ function RankRow({
         >
           {row.name}
         </div>
-        <div className="text-[13px] text-neutral-500">
-          {row.cumulativePoints} pts
-        </div>
+        {row.changeCredit ? (
+          <BTChip
+            surface="flat"
+            tone="highlight"
+            className="mt-[4px] inline-flex justify-center border-[#8d6821]/95 bg-[#261706]/90 px-[4px] py-[1px] text-[13px] text-[#f0d58c]"
+          >
+            Pick again
+          </BTChip>
+        ) : row.canBuyChange ? (
+          <BTTextButton
+            fullWidth
+            height={22}
+            className="mt-[4px] !px-[5px] !text-[13px]"
+            disabled={busy || !inWorld}
+            tooltip={
+              inWorld
+                ? `Buy the right to change this rank's bonus for ${fmtCopper(row.changeCost)}.`
+                : "Log into a character to buy a change — the coin comes off that character."
+            }
+            onClick={onBuyChange}
+          >
+            {fmtCopper(row.changeCost)}
+          </BTTextButton>
+        ) : null}
       </div>
 
       {[0, 1, 2].map((index) => {
@@ -643,7 +724,7 @@ function ConfirmOverlay({
   onConfirm,
 }: {
   title: string;
-  body: string;
+  body: ReactNode;
   busy: boolean;
   onCancel: () => void;
   onConfirm: () => void;

@@ -5,12 +5,16 @@ interface Props {
   text: string;
   onConfirm: () => void;
   onCancel: () => void;
+  confirmLabel?: string;
+  panelClassName?: string;
 }
 export default function ConfirmDialog({
   title,
   text,
   onConfirm,
   onCancel,
+  confirmLabel = "Yes",
+  panelClassName = "w-[360px]",
 }: Props) {
   return (
     <div
@@ -19,7 +23,7 @@ export default function ConfirmDialog({
     >
       <BTPanel
         variant="framed"
-        className="w-[360px] p-0"
+        className={`${panelClassName} p-0`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="border-b border-neutral-800 bg-black px-4 py-3">
@@ -37,11 +41,11 @@ export default function ConfirmDialog({
             Cancel
           </BTTextButton>
           <BTTextButton
-            className="w-[96px]"
+            className="min-w-[96px] whitespace-nowrap px-3"
             variant="danger"
             onClick={onConfirm}
           >
-            Yes
+            {confirmLabel}
           </BTTextButton>
         </div>
       </BTPanel>

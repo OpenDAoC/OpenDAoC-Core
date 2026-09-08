@@ -223,8 +223,8 @@
     {
       "key": "charactercustomiser",
       "path": "/btui/charactercustomiser",
-      "width": 260,
-      "height": 440,
+      "width": 300,
+      "height": 480,
       "x": 320,
       "y": 200,
       "aliases": [
