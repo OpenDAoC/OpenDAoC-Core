@@ -47,7 +47,6 @@ const DEFAULT_CONFIG: Config = {
     btuiMenuOrientation: "horizontal",
     btuiMenuItemGap: DEFAULT_MENU_ITEM_GAP,
     btuiMenuScale: DEFAULT_MENU_SCALE,
-    linuxGameLaunchMode: "manual",
     linuxGameCustomCommand: "",
     floatingUiEnabled: false,
     floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,

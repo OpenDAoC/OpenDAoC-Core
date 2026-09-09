@@ -1376,16 +1376,9 @@ async function registerServiceCommands(): Promise<void> {
       console.info("[Linux Wine] resolved shared runtime", {
         executable: linuxWineCommand,
         winePrefix: winePrefix || "Wine default prefix",
-        launchMode: config.uiOptions.linuxGameLaunchMode,
       });
     }
-    if (
-      gameAlreadyRunning &&
-      !(
-        context.platform === "linux" &&
-        config.uiOptions.linuxGameLaunchMode === "manual"
-      )
-    ) {
+    if (gameAlreadyRunning) {
       // This process was not created by this launch request, so the low-rate
       // external-process fallback remains responsible for noticing its exit.
       if (context.platform === "win32") {
@@ -1430,10 +1423,7 @@ async function registerServiceCommands(): Promise<void> {
         );
       return "Game already running";
     }
-    if (
-      context.platform === "linux" &&
-      (config.uiOptions.linuxGameLaunchMode !== "manual" || useCefInGame)
-    ) {
+    if (context.platform === "linux") {
       const preflight = await handlers.checkLinuxWineSetup({
         wineExecutable: config.uiOptions.linuxWineExecutable,
         winePrefix: config.uiOptions.linuxWinePrefix,
@@ -1487,11 +1477,7 @@ async function registerServiceCommands(): Promise<void> {
       // prepare the runtime without starting CEF itself.
       const customLinuxCommand =
         config.uiOptions.linuxGameCustomCommand?.trim();
-      if (
-        context.platform === "linux" &&
-        config.uiOptions.linuxGameLaunchMode !== "manual" &&
-        !customLinuxCommand
-      ) {
+      if (context.platform === "linux" && !customLinuxCommand) {
         if (!cefLifecycle)
           throw new Error(
             "The Linux game-launch helper is unavailable. Enable the Linux runtime or configure a custom Wine command.",
@@ -1504,27 +1490,6 @@ async function registerServiceCommands(): Promise<void> {
           runtime: cefRuntime,
         });
       }
-    }
-    if (
-      context.platform === "linux" &&
-      config.uiOptions.linuxGameLaunchMode === "manual"
-    ) {
-      pendingLinuxRuntimePatch = linuxPatchRequest;
-      if (gameAlreadyRunning) {
-        await patchLinuxGameForActivity(
-          "attached to manually launched Linux game",
-          linuxPatchRequest,
-        );
-        setGameActivity("running");
-      }
-      console.info(
-        gameAlreadyRunning
-          ? "[Game launch] manual Linux mode attached to running DAoC"
-          : "[Game launch] manual Linux mode armed; waiting for externally launched DAoC",
-      );
-      return gameAlreadyRunning
-        ? "Attached to manually launched DAoC"
-        : "Waiting for manually launched DAoC";
     }
     const gameStartedAt = new Date();
     if (nativeApi) {

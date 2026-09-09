@@ -700,10 +700,6 @@ function Login() {
             accountHome={accountHome}
             version={version}
             webShellContent={webShellContent}
-            showLinuxManualLaunchNotice={
-              isLinuxLauncher() &&
-              (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
-            }
             clientUpdateState={clientUpdateState}
             configLoaded={configLoaded}
             gameRunning={isGameRunning}
@@ -744,10 +740,6 @@ function Login() {
               accountHome={accountHome}
               version={version}
               webShellContent={webShellContent}
-              showLinuxManualLaunchNotice={
-                isLinuxLauncher() &&
-                (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
-              }
               clientUpdateState={clientUpdateState}
               configLoaded={configLoaded}
               gameRunning={isGameRunning}
@@ -802,10 +794,6 @@ function Login() {
               accountHome={accountHome}
               version={version}
               webShellContent={webShellContent}
-              showLinuxManualLaunchNotice={
-                isLinuxLauncher() &&
-                (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
-              }
               clientUpdateState={clientUpdateState}
               configLoaded={configLoaded}
               gameRunning={isGameRunning}

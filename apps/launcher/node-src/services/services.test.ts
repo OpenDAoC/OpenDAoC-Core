@@ -485,8 +485,6 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
     1550,
   );
   assert.equal(config.uiOptions.clipboardPasteEnabled, true);
-  assert.equal(config.uiOptions.linuxGameLaunchMode, "auto");
-  assert.equal(config.uiOptions.linuxGameLaunchModeConfigured, false);
   assert.deepEqual(config.uiOptions.btuiDisplayMode, { mode: "inGame" });
   assert.deepEqual(config.keyBindings, { good: "F1" });
   await store.save(config);
@@ -496,7 +494,7 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
 
 test("config initialization creates a missing clean-profile directory", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "bt-clean-config-"));
-  const configDirectory = path.join(directory, ".config", "com.blackthorn");
+  const configDirectory = path.join(directory, ".config", "bt-launcher");
   const context = await createLauncherServiceContext({
     executableDirectory: path.join(directory, "appimage"),
     platform: "linux",
@@ -508,6 +506,22 @@ test("config initialization creates a missing clean-profile directory", async ()
     await readFile(context.config.file, "utf8").catch(() => "missing"),
     "missing",
   );
+});
+
+test("config migration copies legacy com.blackthorn config to bt-launcher", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-migration-"));
+  const xdgConfig = path.join(directory, ".config");
+  const legacyDir = path.join(xdgConfig, "com.blackthorn");
+  const newDir = path.join(xdgConfig, "bt-launcher");
+  await mkdir(legacyDir, { recursive: true });
+  await writeFile(path.join(legacyDir, "config.json"), '{"gamePath":"C:/DAoC/game.dll"}');
+  const context = await createLauncherServiceContext({
+    executableDirectory: path.join(directory, "appimage"),
+    platform: "linux",
+    environment: { XDG_CONFIG_HOME: xdgConfig },
+  });
+  assert.equal(context.config.file, path.join(newDir, "config.json"));
+  assert.match(await readFile(context.config.file, "utf8"), /"gamePath"/);
 });
 
 test("the deprecated companion settings fall back to in-game and are dropped", () => {
