@@ -80,7 +80,6 @@ namespace DOL.GS.Commands
                     btPlayer.RefreshBolsterEffect(false);
 
                 client.Player.UpdateDisabledSkills(newAbilities); // send disabled skills update for training RAs that are disabled from previous use or other spec
-                btPlayer.castingComponent.UpdateSequences();
             }
         }
 
@@ -178,6 +177,10 @@ namespace DOL.GS.Commands
             client.Out.SendCharStatsUpdate();
             client.Out.SendUpdatePlayerSkills(true);
             client.Out.SendTrainerWindow();
+
+            if (client.Player is BTPlayer btPlayer)
+                btPlayer.castingComponent.UpdateSequences();
+
             client.Out.SendMessage("Training complete!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
         }

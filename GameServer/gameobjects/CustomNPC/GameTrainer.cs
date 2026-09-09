@@ -312,6 +312,10 @@ namespace DOL.GS
 					player.RefreshSpecDependantSkills(false);
 					// Notify Player of points
 					player.Out.SendUpdatePlayerSkills(true);
+
+					if (player is BTPlayer btPlayer)
+						btPlayer.castingComponent.UpdateSequences();
+
 					player.Out.SendUpdatePoints();
 					player.Out.SendUpdatePlayer();
 					player.Out.SendTrainerWindow();
@@ -469,6 +473,10 @@ namespace DOL.GS
 				player.RefreshSpecDependantSkills(true);
 				player.StartPowerRegeneration();
 				player.Out.SendUpdatePlayerSkills(true);
+
+				if (player is BTPlayer promotedPlayer)
+					promotedPlayer.castingComponent.UpdateSequences();
+
 				player.Out.SendUpdatePlayer();
 				// drop any non usable item
 				CheckAbilityToUseItem(player);
