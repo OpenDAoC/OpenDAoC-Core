@@ -248,6 +248,10 @@ namespace DOL.GS.Commands
 
             player.RefreshSpecDependantSkills(false);
             player.Out.SendUpdatePlayerSkills(true);
+
+            if (player is BTPlayer btPlayer)
+                btPlayer.castingComponent.UpdateSequences();
+
             player.Out.SendUpdatePoints();
             player.Out.SendUpdatePlayer();
             player.SendTrainerWindow();

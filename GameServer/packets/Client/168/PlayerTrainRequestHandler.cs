@@ -68,6 +68,10 @@ namespace DOL.GS.PacketHandler.Client.v168
             client.Player.Out.SendUpdatePlayer();
             client.Player.Out.SendUpdatePoints();
             client.Player.Out.SendUpdatePlayerSkills(true);
+
+            if (client.Player is BTPlayer btPlayer)
+                btPlayer.castingComponent.UpdateSequences();
+
             client.Player.Out.SendChampionTrainerWindow(idLine);
             return;
         }

@@ -731,7 +731,7 @@ namespace DOL.GS
 
             if (player.CharacterClass.ClassType == eClassType.ListCaster)
             {
-                foreach (var spellLine in player.GetAllUsableListSpells())
+                foreach (var spellLine in player.GetAllUsableListSpells(true))
                 {
                     foreach (var skill in spellLine.Item2)
                     {
@@ -746,7 +746,7 @@ namespace DOL.GS
                 }
             }
 
-            foreach (var tuple in player.GetAllUsableSkills())
+            foreach (var tuple in player.GetAllUsableSkills(true))
             {
                 if (tuple.Item1 is Spell spell)
                 {
