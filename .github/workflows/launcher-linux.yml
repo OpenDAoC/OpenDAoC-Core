@@ -31,9 +31,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            rpm \
-            libarchive-tools
+          sudo apt-get install -y libarchive-tools
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -63,8 +61,94 @@ jobs:
           path: |
             apps/launcher/artifacts/electron/**/*.AppImage
             apps/launcher/artifacts/electron/**/*.tar.gz
-            apps/launcher/artifacts/electron/**/*.deb
-            apps/launcher/artifacts/electron/**/*.rpm
             apps/launcher/artifacts/electron/**/latest-linux.yml
             apps/launcher/artifacts/electron/**/*.blockmap
+          if-no-files-found: error
+
+  build-flatpak:
+    name: Build Flatpak package
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Resolve CEF runtime and patch manifest
+        run: |
+          python3 - apps/launcher/flatpak/com.blackthorn.daoc.Launcher.yml << 'PY'
+          import json, re, sys, urllib.request
+          from pathlib import Path
+
+          yml_path = Path(sys.argv[1])
+          cef = json.loads(urllib.request.urlopen(
+              "https://client.blackthorn-daoc.com/cef/linux-x64/manifest.json"
+          ).read())
+
+          version  = cef["version"]
+          sha256   = cef["sha256"]
+          url      = cef["archiveUrl"]
+          archive  = f"btui-cef-linux-x64-{version}.zip"
+          embedded = json.dumps({
+              "version": version, "platform": "linux", "architecture": "x64",
+              "protocolVersion": cef["protocolVersion"],
+              "registryVersion": cef["registryVersion"],
+              "archiveUrl": url, "archiveFile": archive, "sha256": sha256,
+          })
+
+          yml = yml_path.read_text()
+          yml = re.sub(r'cp btui-cef-linux-x64-[\d.]+\.zip',
+                       lambda _: f'cp {archive}', yml)
+          yml = re.sub(r"printf '%s\\n' '\{[^']*\}'",
+                       lambda _: f"printf '%s\\n' '{embedded}'", yml)
+          yml = re.sub(
+              r'(url: https://client\.blackthorn-daoc\.com/cef/linux-x64/)btui-cef-linux-x64-[\d.]+\.zip',
+              lambda m: m.group(1) + archive, yml)
+          yml = re.sub(
+              r'(url: https://client\.blackthorn-daoc\.com/cef/linux-x64/btui-cef-linux-x64-[\d.]+\.zip\n\s+sha256: )[a-f0-9]{64}',
+              lambda m: m.group(1) + sha256, yml)
+          yml_path.write_text(yml)
+          print(f"CEF {version} (protocol {cef['protocolVersion']}, registry {cef['registryVersion']})")
+          PY
+
+      - name: Cache npm offline sources
+        id: sources-cache
+        uses: actions/cache@v4
+        with:
+          path: apps/launcher/flatpak/generated-sources.json
+          key: npm-sources-${{ hashFiles('apps/launcher/package-lock.json') }}
+
+      - name: Generate npm offline sources
+        if: steps.sources-cache.outputs.cache-hit != 'true'
+        run: |
+          pip install --quiet \
+            "git+https://github.com/flatpak/flatpak-builder-tools.git#subdirectory=node"
+          flatpak-node-generator --no-requests-cache npm \
+            apps/launcher/package-lock.json \
+            -o apps/launcher/flatpak/generated-sources.json
+
+      - name: Install flatpak and runtimes
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y flatpak flatpak-builder appstream
+          sudo flatpak remote-add --system --if-not-exists flathub \
+            https://dl.flathub.org/repo/flathub.flatpakrepo
+          sudo flatpak install --system -y --noninteractive \
+            org.freedesktop.Platform//24.08 \
+            org.freedesktop.Sdk//24.08 \
+            org.freedesktop.Sdk.Extension.node20//24.08 \
+            org.electronjs.Electron2.BaseApp//24.08
+
+      - name: Build Flatpak
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: Blackthorn-Launcher-${{ github.ref_name }}-linux-x64.flatpak
+          manifest-path: apps/launcher/flatpak/com.blackthorn.daoc.Launcher.yml
+          cache-key: flatpak-builder-${{ github.ref_name }}
+
+      - name: Upload Flatpak artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: blackthorn-launcher-flatpak-${{ github.ref_name }}
+          path: Blackthorn-Launcher-*.flatpak
           if-no-files-found: error

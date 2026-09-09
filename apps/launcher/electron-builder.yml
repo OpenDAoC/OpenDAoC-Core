@@ -76,12 +76,5 @@ linux:
       arch: [x64]
     - target: tar.gz
       arch: [x64]
-    - target: deb
-      arch: [x64]
-    - target: rpm
-      arch: [x64]
 appImage:
   artifactName: Blackthorn-Launcher-${version}-linux-${arch}.AppImage
-deb:
-  depends:
-    - libayatana-appindicator3-1 | libappindicator3-1

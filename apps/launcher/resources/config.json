@@ -5,7 +5,6 @@
   "uiOptions": {
     "btuiPresentation": { "mode": "inGame" },
     "btuiWindowMode": "companion",
-    "linuxGameLaunchMode": "manual",
     "linuxGameCustomCommand": "",
     "floatingUiEnabled": false,
     "clipboardPasteEnabled": true,

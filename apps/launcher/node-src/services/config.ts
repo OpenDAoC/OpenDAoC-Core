@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { BtuiRendererOptions } from "../../src/models/config.ts";
 import type { Environment, Platform } from "./types.ts";
@@ -51,8 +51,6 @@ export interface LauncherConfig {
         bounds: { x: number; y: number; width: number; height: number };
       };
     };
-    linuxGameLaunchMode: string;
-    linuxGameLaunchModeConfigured: boolean;
     linuxGameCustomCommand: string;
     linuxWineExecutable: string;
     linuxWinePrefix: string;
@@ -75,8 +73,6 @@ export const defaultLauncherConfig: LauncherConfig = {
   uiOptions: {
     disableMapPatching: false,
     btuiDisplayMode: { mode: "inGame" },
-    linuxGameLaunchMode: "auto",
-    linuxGameLaunchModeConfigured: true,
     linuxGameCustomCommand: "",
     linuxWineExecutable: "",
     linuxWinePrefix: "",
@@ -111,8 +107,14 @@ export async function resolveLauncherConfigPath(options: {
     environment.XDG_CONFIG_HOME ||
     (environment.HOME ? path.join(environment.HOME, ".config") : undefined);
   if (!home) return portable;
-  const userConfig = path.join(home, "com.blackthorn", "config.json");
+  const userConfig = path.join(home, "bt-launcher", "config.json");
+  const legacyConfig = path.join(home, "com.blackthorn", "config.json");
   if (await exists(userConfig)) return userConfig;
+  if (await exists(legacyConfig)) {
+    await mkdir(path.dirname(userConfig), { recursive: true });
+    await copyFile(legacyConfig, userConfig);
+    return userConfig;
+  }
   if (await exists(portable)) return portable;
   return userConfig;
 }
@@ -201,14 +203,6 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
             }
           : {}),
       },
-      linuxGameLaunchMode:
-        typeof ui.linuxGameLaunchMode === "string"
-          ? ui.linuxGameLaunchMode
-          : "auto",
-      linuxGameLaunchModeConfigured:
-        typeof ui.linuxGameLaunchModeConfigured === "boolean"
-          ? ui.linuxGameLaunchModeConfigured
-          : false,
       linuxGameCustomCommand:
         typeof ui.linuxGameCustomCommand === "string"
           ? ui.linuxGameCustomCommand

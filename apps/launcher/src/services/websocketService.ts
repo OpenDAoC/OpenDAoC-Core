@@ -30,7 +30,6 @@ export class WebSocketService {
     uiOptions: {
       disableMapPatching: false,
       btuiDisplayMode: { mode: "inGame" },
-      linuxGameLaunchMode: "manual",
       linuxGameCustomCommand: "",
       floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
       nameplateDistancePatch: {

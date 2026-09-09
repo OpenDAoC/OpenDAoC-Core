@@ -292,20 +292,7 @@ const queueSnapshotAllowsGameLogin = (
   return Boolean(snapshot.grantExpiresAtUtc) && !queueGrantIsExpired(snapshot);
 };
 
-const shellQuote = (value: string) => `'${value.replace(/'/g, "'\\''")}'`;
 
-const buildManualLinuxCommand = (
-  args: string[],
-  wineExecutable: string,
-  winePrefix: string,
-) =>
-  [
-    ...(winePrefix.trim()
-      ? [`WINEPREFIX=${shellQuote(winePrefix.trim())}`]
-      : []),
-    shellQuote(wineExecutable.trim() || "wine"),
-    ...args.map(shellQuote),
-  ].join(" ");
 
 const safeLogValue = (value: unknown) => {
   try {
@@ -820,9 +807,7 @@ export function useLoginActions({
       error: "",
     }));
     setError("");
-    logQueueEvent("launch started", {
-      launchMode: config.uiOptions?.linuxGameLaunchMode ?? "auto",
-    });
+    logQueueEvent("launch started", {});
 
     try {
       if (accountHome?.requiresDisplayName) {
@@ -923,38 +908,12 @@ export function useLoginActions({
             args.push((launchInfo.createdCharacterRealm ?? 0).toString());
           }
 
-          if (
-            isLinuxLauncher() &&
-            (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
-          ) {
-            setError(
-              `Linux manual launch mode is waiting for DAoC. Start it with: ${buildManualLinuxCommand(
-                args,
-                config.uiOptions?.linuxWineExecutable ?? "wine",
-                config.uiOptions?.linuxWinePrefix ?? "",
-              )}`,
-            );
-          }
-
           await invoke("run_command", {
             args,
             charSelectCombos: memEdits.charSelectCombos,
             classButtons: memEdits.classButtons,
           });
-          if (
-            isLinuxLauncher() &&
-            (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
-          ) {
-            setError(
-              `Waiting for DAoC in Wine. Start it with: ${buildManualLinuxCommand(
-                args,
-                config.uiOptions?.linuxWineExecutable ?? "wine",
-                config.uiOptions?.linuxWinePrefix ?? "",
-              )}`,
-            );
-          } else {
-            setError("");
-          }
+          setError("");
           // BTMenu is opened by SignalR only after ClientStateUpdated(4). The
           // old launch timer ran during character selection and could win the
           // race against the server preference/state, leaving a menu visible
@@ -986,7 +945,6 @@ export function useLoginActions({
     accountHome,
     clearQueueState,
     config.gamePath,
-    config.uiOptions?.linuxGameLaunchMode,
     getMemEdits,
     logQueueEvent,
     navigate,

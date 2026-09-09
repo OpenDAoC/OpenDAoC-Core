@@ -246,8 +246,6 @@ export interface UiOptions extends BtuiRendererOptions {
   btuiPresentation?: BtuiPresentationOptions;
   /** @deprecated Replaced by `btuiDisplayMode`; read by nothing, dropped on save. */
   btuiWindowMode?: "companion" | "x11Overlay";
-  linuxGameLaunchMode: "manual" | "auto";
-  linuxGameLaunchModeConfigured?: boolean;
   linuxGameCustomCommand: string;
   linuxWineExecutable?: string;
   linuxWinePrefix?: string;
