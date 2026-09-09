@@ -1,14 +1,26 @@
+using System;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.Scripts;
-using System.Linq;
+using System.Collections.Generic;
+using System.Numerics;
+using OpenDAoC.Pathing;
 
 namespace DOL.GS
 {
 	public class GameSiegeBlueprint : GameInventoryItem
 	{
 		private const int RAM_DOOR_PLACEMENT_DISTANCE = 500;
+		private const int KEEP_COMPONENT_CLEARANCE = 500;
+		private const int TERRAIN_SURFACE_Z_TOLERANCE = 96;
+		private const int TERRAIN_SURFACE_SEARCH_DEPTH = 4096;
+		private const int FIELD_SIEGE_PLACEMENT_DISTANCE = 500;
+		private static readonly EDtPolyFlags[] TerrainSurfaceFilters =
+		[
+			EDtPolyFlags.All ^ EDtPolyFlags.Disabled ^ EDtPolyFlags.Door,
+			EDtPolyFlags.BlockingWall | EDtPolyFlags.BlockingDoor
+		];
 
 		public byte SiegeLevel
 		{
@@ -113,42 +125,114 @@ namespace DOL.GS
 			return GameSiegeRam.GetAttackRangeForLevel(level);
 		}
 
-		private static GameKeepDoor FindNearestKeepDoor(GamePlayer player)
+		private static GameKeepDoor FindNearestValidRamDoor(GamePlayer player, KeepArea keepArea)
 		{
-			if (player == null)
+			if (player == null || keepArea?.Keep == null)
 				return null;
 
 			GameKeepDoor nearestDoor = null;
-			int nearestDistance = WorldMgr.INTERACT_DISTANCE + 1;
+			long nearestDistanceSquared = long.MaxValue;
 
-			foreach (GameDoorBase door in player.GetDoorsInRadius((ushort)WorldMgr.INTERACT_DISTANCE))
+			foreach (GameKeepDoor door in keepArea.Keep.Doors.Values)
 			{
-				if (door is not GameKeepDoor keepDoor || keepDoor.IsPostern || !keepDoor.IsAttackableDoor)
+				if (door == null
+					|| !door.IsAttackableDoor
+					|| door.Health <= 0
+					|| !GameServer.ServerRules.IsAllowedToAttack(player, door, true))
 					continue;
 
-				int distance = player.GetDistanceTo(keepDoor);
-				if (distance < nearestDistance)
+				long deltaX = (long)player.X - door.X;
+				long deltaY = (long)player.Y - door.Y;
+				long distanceSquared = deltaX * deltaX + deltaY * deltaY;
+				if (nearestDoor == null || distanceSquared < nearestDistanceSquared)
 				{
-					nearestDistance = distance;
-					nearestDoor = keepDoor;
+					nearestDistanceSquared = distanceSquared;
+					nearestDoor = door;
 				}
 			}
 
 			return nearestDoor;
 		}
 
-		private static GameKeepDoor FindNearestValidRamDoor(GamePlayer player, KeepArea keepArea)
+		private static bool IsTooCloseToKeepComponent(GamePlayer player)
 		{
-			if (player == null || keepArea?.Keep == null)
-				return null;
+			Zone zone = player?.CurrentZone;
+			if (zone == null)
+				return false;
 
-			return keepArea.Keep.Doors.Values
-				.Where(door => door != null
-					&& door.IsAttackableDoor
-					&& door.Health > 0
-					&& GameServer.ServerRules.IsAllowedToAttack(player, door, true))
-				.OrderBy(player.GetDistanceTo)
-				.FirstOrDefault();
+			// Query the current position instead of relying on the player's cached areas.
+			// The returned list is tick-pooled, so this does not allocate per blueprint use.
+			List<IArea> currentAreas = zone.GetAreasOfSpot(player, false);
+			bool insideKeepArea = false;
+
+			try
+			{
+				for (int i = 0; i < currentAreas.Count; i++)
+				{
+					if (currentAreas[i] is not KeepArea keepArea || keepArea.Keep?.KeepComponents == null)
+						continue;
+
+					insideKeepArea = true;
+					List<GameKeepComponent> components = keepArea.Keep.KeepComponents;
+					for (int componentIndex = 0; componentIndex < components.Count; componentIndex++)
+					{
+						GameKeepComponent component = components[componentIndex];
+						if (component != null && component.IsWithinRadius(player, KEEP_COMPONENT_CLEARANCE, true))
+							return true;
+					}
+				}
+
+				return insideKeepArea && IsOnKeepStructureSurface(player);
+			}
+			finally
+			{
+				currentAreas.Clear();
+			}
+		}
+
+		private static bool IsOnKeepStructureSurface(GamePlayer player)
+		{
+			Zone zone = player.CurrentZone;
+			if (zone == null || !zone.IsPathfindingEnabled)
+				return false;
+
+			Vector3 position = new(player.X, player.Y, player.Z);
+			if (PathfindingProvider.Instance.TryGetSurfaceFlags(zone, position, out EDtPolyFlags surfaceFlags)
+				&& (surfaceFlags & (EDtPolyFlags.AnyDoor | EDtPolyFlags.BlockingWall)) != 0)
+				return true;
+
+			Vector3? terrainFloor = PathfindingProvider.Instance.GetFloorBeneath(
+				zone,
+				position,
+				TERRAIN_SURFACE_SEARCH_DEPTH,
+				TerrainSurfaceFilters);
+
+			return terrainFloor.HasValue
+				&& player.Z - terrainFloor.Value.Z > TERRAIN_SURFACE_Z_TOLERANCE;
+		}
+
+		private static bool IsTooCloseToFieldSiege(GamePlayer player, Point3D placementPosition)
+		{
+			if (player == null || placementPosition == null)
+				return false;
+
+			List<GameNPC> nearbyNpcs = player.GetNPCsInRadius(FIELD_SIEGE_PLACEMENT_DISTANCE);
+
+			bool tooClose = false;
+			for (int i = 0; i < nearbyNpcs.Count; i++)
+			{
+				if (nearbyNpcs[i] is GameSiegeWeapon existingSiege
+					&& existingSiege is not GameSiegeRam
+					&& existingSiege.HookPoint == null
+					&& existingSiege.IsWithinRadius(placementPosition, FIELD_SIEGE_PLACEMENT_DISTANCE, true))
+				{
+					tooClose = true;
+					break;
+				}
+			}
+
+			nearbyNpcs.Clear();
+			return tooClose;
 		}
 
 		private static bool HasSameRealmRamAtDoor(GameKeepDoor door, eRealm realm)
@@ -156,13 +240,21 @@ namespace DOL.GS
 			if (door == null)
 				return false;
 
-			foreach (GameNPC npc in door.GetNPCsInRadius(600))
+			List<GameNPC> nearbyNpcs = door.GetNPCsInRadius(600);
+			try
 			{
-				if (npc is GameSiegeRam existingRam && existingRam.Realm == realm)
-					return true;
-			}
+				for (int i = 0; i < nearbyNpcs.Count; i++)
+				{
+					if (nearbyNpcs[i] is GameSiegeRam existingRam && existingRam.Realm == realm)
+						return true;
+				}
 
-			return false;
+				return false;
+			}
+			finally
+			{
+				nearbyNpcs.Clear();
+			}
 		}
 
 		private static GameSiegeWeapon CreateSiegeWeapon(eObjectType siegeType)
@@ -209,9 +301,20 @@ namespace DOL.GS
 			// Rams must be placed inside an enemy keep area.
 			if (siegeType == eObjectType.SiegeRam)
 			{
-				enemyKeepArea = player.CurrentAreas?
-					.OfType<KeepArea>()
-					.FirstOrDefault(area => area.Keep != null && area.Keep.Realm != player.Realm);
+				List<IArea> currentAreas = player.CurrentAreas;
+				if (currentAreas != null)
+				{
+					foreach (IArea area in currentAreas)
+					{
+						if (area is KeepArea keepArea
+							&& keepArea.Keep != null
+							&& keepArea.Keep.Realm != player.Realm)
+						{
+							enemyKeepArea = keepArea;
+							break;
+						}
+					}
+				}
 
 				if (enemyKeepArea == null)
 				{
@@ -226,12 +329,21 @@ namespace DOL.GS
 					return true;
 				}
 
-				bool hasAvailableDoor = enemyKeepArea.Keep.Doors.Values
-					.Where(door => door != null
-						&& door.IsAttackableDoor
-						&& door.Health > 0
-						&& GameServer.ServerRules.IsAllowedToAttack(player, door, true))
-					.Any(door => !HasSameRealmRamAtDoor(door, player.Realm));
+				bool hasAvailableDoor = false;
+				foreach (GameKeepDoor door in enemyKeepArea.Keep.Doors.Values)
+				{
+					if (door == null
+						|| !door.IsAttackableDoor
+						|| door.Health <= 0
+						|| !GameServer.ServerRules.IsAllowedToAttack(player, door, true))
+						continue;
+
+					if (!HasSameRealmRamAtDoor(door, player.Realm))
+					{
+						hasAvailableDoor = true;
+						break;
+					}
+				}
 
 				if (!hasAvailableDoor && HasSameRealmRamAtDoor(ramDoor, player.Realm))
 				{
@@ -241,8 +353,8 @@ namespace DOL.GS
 			}
 
 			GameKeepDoor nearbyKeepDoor = siegeType == eObjectType.SiegeRam
-				? player.IsWithinRadius(ramDoor, RAM_DOOR_PLACEMENT_DISTANCE) ? ramDoor : null
-				: FindNearestKeepDoor(player);
+				? player.IsWithinRadius(ramDoor, RAM_DOOR_PLACEMENT_DISTANCE, true) ? ramDoor : null
+				: null;
 			Point3D placementPosition;
 
 			if (siegeType == eObjectType.SiegeRam && nearbyKeepDoor != null)
@@ -261,16 +373,20 @@ namespace DOL.GS
 			}
 			else
 			{
-				placementPosition = nearbyKeepDoor == null
-					? new Point3D(player.X, player.Y, player.Z)
-					: new Point3D(nearbyKeepDoor.X, nearbyKeepDoor.Y, nearbyKeepDoor.Z);
+				placementPosition = new Point3D(player.X, player.Y, player.Z);
+			}
 
-				if (siegeType == eObjectType.SiegeRam
-					&& GameSiegeRam.IsTooCloseToKeepComponent(enemyKeepArea?.Keep, placementPosition))
-				{
-					player.Out.SendMessage("The ram cannot be placed this close to a keep wall.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-					return true;
-				}
+			if (nearbyKeepDoor == null && IsTooCloseToKeepComponent(player))
+			{
+				player.Out.SendMessage("You cannot place a siege weapon so close to a keep wall.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return true;
+			}
+
+			if (siegeType != eObjectType.SiegeRam
+				&& IsTooCloseToFieldSiege(player, placementPosition))
+			{
+				player.Out.SendMessage("You cannot place a siege weapon so close to siege weapon.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return true;
 			}
 
 			GameSiegeWeapon siege = CreateSiegeWeapon(siegeType);
@@ -284,7 +400,9 @@ namespace DOL.GS
 			siege.X = placementPosition.X;
 			siege.Y = placementPosition.Y;
 			siege.Z = placementPosition.Z;
-			siege.Heading = nearbyKeepDoor?.Heading ?? player.Heading;
+			siege.Heading = siegeType == eObjectType.SiegeRam && nearbyKeepDoor != null
+				? placementPosition.GetHeading(nearbyKeepDoor.X, nearbyKeepDoor.Y)
+				: player.Heading;
 			siege.CurrentRegion = player.CurrentRegion;
 			siege.Realm = player.Realm;
 			siege.Level = SiegeLevel;
@@ -334,7 +452,11 @@ namespace DOL.GS
 					break;
 			}
 
-			siege.AddToWorld();
+			if (!siege.AddToWorld())
+			{
+				player.Out.SendMessage("The siege weapon could not be deployed here.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return true;
+			}
 
 			player.Inventory.RemoveCountFromStack(this, 1);
 			player.Out.SendMessage($"You deployed a {siege.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);

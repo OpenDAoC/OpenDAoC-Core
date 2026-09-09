@@ -76,6 +76,12 @@ namespace DOL.GS
             return position;
         }
 
+        public virtual bool TryGetSurfaceFlags(Zone zone, Vector3 position, out EDtPolyFlags flags)
+        {
+            flags = 0;
+            return false;
+        }
+
         public virtual bool TrySnapToMesh(Zone zone, ref Vector3 position, float range)
         {
             return true;

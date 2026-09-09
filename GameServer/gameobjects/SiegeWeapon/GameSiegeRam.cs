@@ -395,7 +395,7 @@ namespace DOL.GS
 
 			foreach (GameKeepComponent component in keep.KeepComponents)
 			{
-				if (component != null && component.IsWithinRadius(point, KEEP_COMPONENT_CLEARANCE))
+				if (component != null && component.IsWithinRadius(point, KEEP_COMPONENT_CLEARANCE, true))
 					return true;
 			}
 

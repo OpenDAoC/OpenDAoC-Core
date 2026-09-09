@@ -36,6 +36,7 @@ namespace DOL.GS
         private static readonly ThreadLocal<Dictionary<ushort, DetourNavMeshQuery>> _navmeshQueries = new(() => []);
 
         private static readonly EDtPolyFlags[] _doorMask = [EDtPolyFlags.Door, 0];
+        private static readonly EDtPolyFlags[] _unrestrictedFilter = [EDtPolyFlags.All, 0];
         // BuildNav bakes each destructible breach as a dedicated Door-area convex
         // volume. Restrict claims to those split-out polygons; querying every walkable
         // polygon in the box can capture a large courtyard floor polygon.
@@ -596,6 +597,17 @@ namespace DOL.GS
                 new(RADIUS, RADIUS, 20f), // Slightly above current position to allow getting the current floor.
                 filters
             );
+        }
+
+        public override bool TryGetSurfaceFlags(Zone zone, Vector3 position, out EDtPolyFlags flags)
+        {
+            flags = 0;
+            if (!TryGetQuery(zone, out DetourNavMeshQuery query)
+                || !query.TryGetPolyAt(position, RecastCoords.DefaultHalfExtents, _unrestrictedFilter, out ulong polyRef, out _))
+                return false;
+
+            Span<Vector3> vertices = stackalloc Vector3[12];
+            return query.TryGetPolyVertices(polyRef, vertices, out _, out flags);
         }
 
         public override bool TrySnapToMesh(Zone zone, ref Vector3 position, float range)
