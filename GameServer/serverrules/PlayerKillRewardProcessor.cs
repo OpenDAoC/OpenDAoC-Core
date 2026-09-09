@@ -172,6 +172,11 @@ namespace DOL.GS
 
             realmPoints += CalculateGroupBonus(realmPoints);
 
+            // Realm standing can add to realm points earned from player kills only, so it is applied
+            // here rather than in GainRealmPoints where every other source would pick it up too.
+            if (RealmStandingBonusMgr.IsEligibleFor(player: _playerToAward, bonus: EStandingBonus.PlayerKillRealmPoints, value: out double standingRpBonus))
+                realmPoints = (int) (realmPoints * standingRpBonus);
+
             if (realmPoints > 0)
                 _playerToAward.GainRealmPoints(realmPoints, true);
 

@@ -136,10 +136,12 @@ const MARKER_ICON_SCALE = 0.5;
 const CAMP_OWNER_EMBLEMS: Partial<
   Record<number, { src: string; name: string }>
 > = {
-  1: { src: "/client/realm/albion.webp", name: "Albion" },
-  2: { src: "/client/realm/midgard.webp", name: "Midgard" },
-  3: { src: "/client/realm/hibernia.webp", name: "Hibernia" },
+  1: { src: "/client/ui/albion_cup.webp", name: "Albion" },
+  2: { src: "/client/ui/midgard_hammer.webp", name: "Midgard" },
+  3: { src: "/client/ui/hibernia_tree.webp", name: "Hibernia" },
 };
+
+const CAMP_OWNER_EMBLEM_SCALE = 0.6;
 
 const AREA_TASK_ICON_SCALE = 0.65;
 const MARKER_DISC_RATIO = 1.1;
@@ -511,10 +513,11 @@ export default function UIMapMarker({
                   <img
                     src={owner.src}
                     alt={`${owner.name} controlled`}
-                    className="absolute left-full top-1/2 -translate-y-1/2 object-contain"
+                    className="absolute -top-px object-contain"
                     style={{
-                      width: `${markerWidth * 0.75}px`,
-                      height: `${markerWidth * 0.75}px`,
+                      right: `-${markerWidth * CAMP_OWNER_EMBLEM_SCALE * 0.65}px`,
+                      width: `${markerWidth * CAMP_OWNER_EMBLEM_SCALE}px`,
+                      height: `${markerWidth * CAMP_OWNER_EMBLEM_SCALE}px`,
                       maxWidth: "none",
                       filter:
                         "drop-shadow(0 0 1px rgba(255,255,255,0.95)) drop-shadow(0 2px 2px rgba(0,0,0,0.95))",

@@ -136,16 +136,16 @@ const descriptors: Record<string, WindowDescriptor> = {
     height: 456,
   },
   KeepReforge: {
-    route: "/btui/keepreforge",
-    label: "keepreforge",
-    width: 890,
-    height: 620,
+    route: "/btui/craft",
+    label: "craft",
+    width: 840,
+    height: 572,
   },
   Reforge: {
-    route: "/btui/keepreforge",
-    label: "keepreforge",
-    width: 890,
-    height: 620,
+    route: "/btui/craft",
+    label: "craft",
+    width: 840,
+    height: 572,
   },
   Customise: {
     route: "/btui/charactercustomiser",
@@ -604,7 +604,9 @@ function sendWindowData(
         ? "Craft"
         : requestedName === "Template"
           ? "Template"
-          : undefined;
+          : requestedName === "KeepReforge" || requestedName === "Reforge"
+            ? "KeepReforge"
+            : undefined;
   // localStorage is shared by every companion window on this origin, so a batch
   // of windows opening together (PatchNotes + Tips + BTMenu on login) clobbers
   // 'WindowExtraData' before the slower lazy routes mount and read it. Mirror

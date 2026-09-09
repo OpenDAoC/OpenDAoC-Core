@@ -3084,12 +3084,6 @@ namespace DOL.GS.ServerProperties
 		public static int BOUNTY_MAX_REWARD;
 		
 		/// <summary>
-		/// Minimum Realm Loyalty in days to post a bounty
-		/// </summary>
-		[ServerProperty("bounty", "bounty_min_loyalty", "Minimum Realm Loyalty in days to post a bounty", 3)]
-		public static int BOUNTY_MIN_LOYALTY;
-		
-		/// <summary>
 		/// Bounty Reward payout rate - enter 1 for 100% (no Realm Tax), default is 0.9 for 10% tax
 		/// </summary>
 		[ServerProperty("bounty", "bounty_payout_rate", "Bounty Reward payout rate - 1 for 100% (no Realm Tax), default is 0.9 for 10% tax", 0.9)]
@@ -3605,8 +3599,8 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "blackthorn_ui_wiki_link", "Blackthorn UI & Features Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/blackthorn-ui")]
         public static string BLACKTHORN_UI_WIKI_LINK;
 
-        [ServerProperty("blackthorn", "blackthorn_realm_loyalty_wiki_link", "Realm Loyalty System Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/realm-loyalty")]
-        public static string BLACKTHORN_REALM_LOYALTY_WIKI_LINK;
+        [ServerProperty("blackthorn", "blackthorn_realm_standing_wiki_link", "Realm Standing System Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/realm-standing")]
+        public static string BLACKTHORN_REALM_STANDING_WIKI_LINK;
 
         [ServerProperty("blackthorn", "blackthorn_crafting_wiki_link", "Crafting & Enhancing Wiki Link for Discord Command", "https://blackthorn-daoc.com/wiki/crafting-enhancing")]
         public static string BLACKTHORN_CRAFTING_WIKI_LINK;
@@ -3622,8 +3616,39 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "discord_commands_channel_id", "Discord channel ID where commands are allowed (empty = allow in all channels)", "")]
         public static string DISCORD_COMMANDS_CHANNEL_ID;
 
-        [ServerProperty("blackthorn", "enable_realm_loyalty", "Enable the realm loyalty system and related restrictions.", false)]
-        public static bool ENABLE_REALM_LOYALTY;
+
+        [ServerProperty("blackthorn", "realm_standing_enabled", "Enable the realm standing system, its rank bonuses and its realm restrictions.", true)]
+        public static bool REALM_STANDING_ENABLED;
+
+        [ServerProperty("blackthorn", "realm_standing_staff_only", "Restrict realm standing to accounts of priv level 8 (GM) or higher. Everyone else cannot open the window, use the commands, or earn points.", true)]
+        public static bool REALM_STANDING_STAFF_ONLY;
+
+        [ServerProperty("blackthorn", "realm_standing_announce_points", "Send the player a message every time they earn realm standing points.", true)]
+        public static bool REALM_STANDING_ANNOUNCE_POINTS;
+
+        [ServerProperty("blackthorn", "realm_standing_daily_cap", "Maximum standing points that can reach the standing score when a day is closed. Anything above it goes to overflow.", 10)]
+        public static int REALM_STANDING_DAILY_CAP;
+
+        [ServerProperty("blackthorn", "realm_standing_rollover_hour", "Local hour of day (0-23) at which the standing day closes and points are applied.", 2)]
+        public static int REALM_STANDING_ROLLOVER_HOUR;
+
+        [ServerProperty("blackthorn", "realm_standing_rollover_utc_offset_hours", "Fixed UTC offset in hours used to resolve the rollover hour. -5 is US Eastern with no daylight saving.", -5)]
+        public static int REALM_STANDING_ROLLOVER_UTC_OFFSET_HOURS;
+
+        [ServerProperty("blackthorn", "realm_standing_qualify_days", "How many earning days in a row for the same realm are needed before points start reaching the standing score.", 3)]
+        public static int REALM_STANDING_QUALIFY_DAYS;
+
+        [ServerProperty("blackthorn", "realm_standing_unsworn_max_rank", "Highest standing rank an account can reach in a realm it has not sworn loyalty to.", 4)]
+        public static int REALM_STANDING_UNSWORN_MAX_RANK;
+
+        [ServerProperty("blackthorn", "realm_standing_max_rank", "Highest standing rank an account can reach in the realm it is sworn to.", 8)]
+        public static int REALM_STANDING_MAX_RANK;
+
+        [ServerProperty("blackthorn", "realm_standing_reswear_cooldown_days", "Days after forsaking an oath before a new oath may be sworn.", 30)]
+        public static int REALM_STANDING_RESWEAR_COOLDOWN_DAYS;
+
+        [ServerProperty("blackthorn", "realm_standing_device_conflict_grace_minutes", "Minutes a machine may play a realm it is not sworn to before the conflicting oaths are forsaken.", 15)]
+        public static int REALM_STANDING_DEVICE_CONFLICT_GRACE_MINUTES;
 
         // BTChat uses launcher/game realtime relay paths that still need targeted load and latency testing.
         // Keep this disabled by default until performance has been validated under realistic player concurrency.

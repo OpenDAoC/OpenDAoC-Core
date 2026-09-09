@@ -59,6 +59,18 @@ namespace DOL.GS
                 });
                 return;
             }
+
+            if (StatRespecPolicy.TryGetLockedMessage(Player, out string locked))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = locked,
+                    unlocked = false,
+                    cost = StatRespecPolicy.RespecCost
+                });
+                return;
+            }
             DbCoreCharacter character = Player.DBCharacter;
             if (character == null)
             {
@@ -94,6 +106,24 @@ namespace DOL.GS
                 });
                 return;
             }
+
+            // The coin is taken only once the distribution is known to be legal, so a rejected
+            // request never costs the player anything.
+            long cost = StatRespecPolicy.RespecCost;
+
+            if (!Player.RemoveMoney(cost))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = $"Resetting your starting stats costs {Money.GetString(cost)}, which you do not have.",
+                    cost,
+                    currentMoney = Player.GetCurrentMoney()
+                });
+                return;
+            }
+
+            InventoryLogging.LogInventoryAction(Player, "(stat respec)", eInventoryActionType.Merchant, cost);
 
             foreach (var entry in requestedStats)
             {
@@ -137,9 +167,13 @@ namespace DOL.GS
 
             log.Info($"Updated base stats for {Player.Name}");
 
+            Player.Out.SendMessage($"You pay {Money.GetString(cost)} to reset your starting stats.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
             await c.Response.WriteAsJsonAsync(new
             {
                 success = true,
+                cost,
+                currentMoney = Player.GetCurrentMoney(),
                 baseStats = new
                 {
                     strength = character.BaseStrength,
@@ -161,6 +195,60 @@ namespace DOL.GS
                     piety = character.Piety,
                     empathy = character.Empathy,
                     charisma = character.Charisma
+                }
+            });
+        }
+    }
+
+    /// <summary>
+    /// What the launcher needs before it opens the stat window: whether this character may respec at
+    /// all, what saving one will cost, and whether they can pay it.
+    /// </summary>
+    [APIRoute(APIMethod.GET, "/player/base-stats", "Whether the player may respec their starting stats, and what it costs")]
+    public class GetPlayerBaseStatsInfo : InGameRouteHandler
+    {
+        public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
+        {
+            await base.HandleRequest(c, taskCompletionSource);
+            if (Player == null) return;
+
+            DbCoreCharacter character = Player.DBCharacter;
+
+            if (character == null)
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = "No character found"
+                });
+                return;
+            }
+
+            long cost = StatRespecPolicy.RespecCost;
+            long money = Player.GetCurrentMoney();
+            bool unlocked = StatRespecPolicy.HasStatRespecUnlock(Player);
+
+            await c.Response.WriteAsJsonAsync(new
+            {
+                success = true,
+                unlocked,
+                lockedReason = unlocked ? null : "You have not unlocked stat respecs. It needs the Stat Respec realm standing bonus, granted at realm standing rank 3.",
+                cost,
+                costText = Money.GetString(cost),
+                currentMoney = money,
+                canAfford = money >= cost,
+                inCapitalCity = Player.CurrentRegion.IsCapitalCity,
+                maxSpendablePoints = CharacterStatValidator.PointDistributionBudget,
+                baseStats = new
+                {
+                    strength = character.BaseStrength,
+                    constitution = character.BaseConstitution,
+                    dexterity = character.BaseDexterity,
+                    quickness = character.BaseQuickness,
+                    intelligence = character.BaseIntelligence,
+                    piety = character.BasePiety,
+                    empathy = character.BaseEmpathy,
+                    charisma = character.BaseCharisma
                 }
             });
         }

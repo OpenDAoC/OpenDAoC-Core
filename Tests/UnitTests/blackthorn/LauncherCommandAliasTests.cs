@@ -23,7 +23,6 @@ public sealed class LauncherCommandAliasTests
         AssertCommand<ItemWindowCommandHandler>("&items", ePrivLevel.Player, "&btitems");
         AssertCommand<LFGroupWindowCommandHandler>("&lfgroup", ePrivLevel.Admin, "&btlfgroup");
         AssertCommand<QuestLogWindowCommandHandler>("&questsview", ePrivLevel.Player, "&btquestsview", "&qv", "&questview");
-        AssertCommand<RealmHonorWindowCommandHandler>("&realmhonor", ePrivLevel.Player, "&btrealmhonor");
         AssertCommand<RWWindowCommandHandler>("&rw", ePrivLevel.Admin, "&btrw", "&btrealmwar");
         AssertCommand<KeepReforgeWindowCommandHandler>("&reforge", ePrivLevel.Player, "&btreforge");
         AssertCommand<BTMacrosWindowCommandHandler>("&sequence", ePrivLevel.Admin, "&btsequence");

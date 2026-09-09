@@ -145,6 +145,24 @@ namespace DOL.GS
                                 // inventory, so they can't be moved with player.Inventory.MoveItem. Route the move
                                 // through the vault's own machinery (cache + DB) instead.
                                 AccountVault accountVault = GetAccountVaultForSlot(player, move.slot);
+
+                                // A page the player no longer has the standing for still gives its
+                                // items back, but takes nothing new. Say so here rather than letting
+                                // the vault reject the move without a reason.
+                                string lockedError = AccountVaultPolicy.GetDepositDenial(player, accountVault.Index);
+
+                                if (lockedError != null)
+                                {
+                                    results.Add(new
+                                    {
+                                        objectId = move.objectId,
+                                        success = false,
+                                        error = lockedError
+                                    });
+                                    player.Out.SendMessage(lockedError, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                    continue;
+                                }
+
                                 List<int> changedDbSlots = new(2);
 
                                 if (!isDeposit || !TryDepositIntoVault(player, accountVault, item, move.slot, move.count.Value, changedDbSlots, out moved))
@@ -213,6 +231,21 @@ namespace DOL.GS
 
                             int vaultSourceSlot = vaultItem.SlotPosition;
                             bool withinSameVault = IsSlotInVault(vault, move.slot);
+
+                            // Taking items out of a locked page is the whole point of leaving it
+                            // open, but shuffling them around inside it is still a deposit.
+                            if (withinSameVault && AccountVaultPolicy.GetDepositDenial(player, vault.Index) is string rearrangeError)
+                            {
+                                results.Add(new
+                                {
+                                    objectId = move.objectId,
+                                    success = false,
+                                    error = rearrangeError
+                                });
+                                player.Out.SendMessage(rearrangeError, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                                continue;
+                            }
+
                             moved = MoveVaultItem(player, vault, vaultItem, move.slot, (ushort)(move.count ?? 0));
 
                             if (moved)

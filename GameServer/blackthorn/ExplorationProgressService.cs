@@ -169,6 +169,23 @@ namespace DOL.GS
             }
 
             var namedProgress = GetNamedProgress(player, zone.ID);
+
+            if (progress.max > 0 && progress.current >= progress.max)
+            {
+                RealmStandingService.AwardMilestone(
+                    player,
+                    EStandingSource.ZoneExploration,
+                    RealmStandingService.GetZoneExplorationMilestoneKey(zone.ID));
+            }
+
+            if (namedProgress.max > 0 && namedProgress.current >= namedProgress.max)
+            {
+                RealmStandingService.AwardMilestone(
+                    player,
+                    EStandingSource.ZoneNamedKills,
+                    RealmStandingService.GetZoneNamedMilestoneKey(zone.ID));
+            }
+
             progress.current += namedProgress.current;
             progress.max += namedProgress.max;
             player.ExploreZones[zone.ID] = progress;

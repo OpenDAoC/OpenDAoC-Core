@@ -37,7 +37,6 @@ namespace DOL.GS.Commands
                 return;
 
             long lastAdviceTick = client.Player.TempProperties.GetProperty<long>(advTimeoutString);
-            // int slowModeSeconds = RealmLoyaltyService.GetAdviceSlowModeSeconds(client, Properties.ADVICE_SLOWMODE_LENGTH);
             int slowModeSeconds = Properties.ADVICE_SLOWMODE_LENGTH;
             int slowModeLength = slowModeSeconds * 1000;
 

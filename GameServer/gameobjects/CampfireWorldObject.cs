@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.Spells;
@@ -25,7 +25,6 @@ namespace DOL.GS
 
         public uint LifetimeMilliseconds { get; set; }
         public long ExpireTick { get; set; }
-        public bool IsRealmLoyalCampfire { get; set; }
 
         public CampfireWorldObject()
         {
@@ -60,9 +59,18 @@ namespace DOL.GS
             return IsPlayerInBuffRange(player, GetBuffRadius());
         }
 
-        public long GetLeaveDurationMilliseconds()
+        /// <summary>
+        /// How long the rest buff lasts once the player is out of range. Realm standing adds whole
+        /// minutes on top of the normal duration.
+        /// </summary>
+        public long GetLeaveDurationMilliseconds(GamePlayer player)
         {
-            return IsRealmLoyalCampfire ? TinderboxCampfireEffect.LoyalLeaveDurationMilliseconds : TinderboxCampfireEffect.NormalLeaveDurationMilliseconds;
+            long duration = TinderboxCampfireEffect.NormalLeaveDurationMilliseconds;
+
+            if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.TinderboxDuration, value: out double extraMinutes) && extraMinutes > 0)
+                duration += (long) extraMinutes * 60_000L;
+
+            return duration;
         }
 
         public int GetHealthRegen(GamePlayer player)

@@ -38,12 +38,18 @@ namespace DOL.GS
 
 		#endregion
 
-		public static void StopWork(GamePlayer player)
+		public static void StopWork(GamePlayer player, bool runAutoTrinket = true)
 		{
+			bool wasSalvaging = IsSalvaging(player);
+
             player.TempProperties.SetProperty(SALVAGE_QUEUE, null);
 			EnhanceComplete.TryCancelScheduledEnhancement(player);
             player.CraftTimer?.Stop();
             player.Out.SendCloseTimerWindow();
+
+			// An interrupted run still leaves the materials salvaged so far in the backpack, so trinket those.
+			if (wasSalvaging && runAutoTrinket)
+				AutoTrinket.OnSalvageComplete(player);
         }
 		public static bool IsSalvaging(GamePlayer player)
 		{
@@ -349,7 +355,13 @@ namespace DOL.GS
 			player.OnDoAction(EPlayerAction.SalvageItem, new SalvageEventArgs(itemToSalvage));
 
             
-            if (itemList == null) return 0;
+            if (itemList == null)
+			{
+				// Single item salvage, it never goes through the queue so it is finished right here.
+				AutoTrinket.OnSalvageComplete(player);
+				return 0;
+			}
+
 			player.CraftTimer?.Stop();
 			player.CraftTimer = null;
 			if (itemList.Count > 0)
@@ -359,9 +371,13 @@ namespace DOL.GS
 				{
 					itemList.RemoveAt(0);
 				}
-				BeginWorkList(player, itemList);
+
+				if (BeginWorkList(player, itemList) > 0)
+					return 1;
 			}
 
+			player.TempProperties.SetProperty(SALVAGE_QUEUE, null);
+			AutoTrinket.OnSalvageComplete(player);
 			return 1;
 		}
 

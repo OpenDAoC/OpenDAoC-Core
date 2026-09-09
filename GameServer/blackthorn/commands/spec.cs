@@ -27,6 +27,12 @@ namespace DOL.GS.Commands
                 return;
             }
 
+            if (SpecSwapService.TryGetSpecSwapLockedMessage(player, out var lockedMessage))
+            {
+                DisplayMessage(player, lockedMessage);
+                return;
+            }
+
             // Ensure the player has at least one spec
             if (player.Specs == null)
             {
@@ -79,22 +85,17 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            DisplayMessage(player, $"Spec swaps: {state.UnlockedSlots}/{state.MaximumSlots} slots available. Paid slots made free: {state.InvestedStoneCount}/{state.MaximumPermanentStoneUnlocks}.");
+            DisplayMessage(player, $"Spec swaps: {state.UnlockedSlots}/{state.MaximumSlots} slots available.");
 
             foreach (DBSpec spec in player.Specs.Where(s => s.SpecId <= state.UnlockedSlots).OrderBy(s => s.SpecId))
             {
-                long swapCost = SpecSwapService.GetSwapCost(player, spec.SpecId);
-                string status = spec.Active
-                    ? "active"
-                    : swapCost > 0
-                        ? $"available, {Money.GetShortString(swapCost)}"
-                        : "available, free";
+                string status = spec.Active ? "active" : "available";
                 DisplayMessage(player, $"Spec #{spec.SpecId} ({status}):\n{FormatSerializedSpec(player, spec.SerializedSpecs)}");
             }
 
             if (!state.ThirdSlotUnlocked)
             {
-                DisplayMessage(player, "Spec #3 becomes available while you are realm loyal to your current realm.");
+                DisplayMessage(player, $"Spec #{SpecSwapPolicy.MaximumSpecSlots} opens at realm standing rank {SpecSwapPolicy.ThirdSlotStandingRank}.");
             }
         }
 
@@ -112,7 +113,7 @@ namespace DOL.GS.Commands
             }
 
             Wrapper wrapper = new(player, targetSpecId);
-            player.Client.Out.SendCustomDialog(SpecSwapService.BuildSwapPrompt(player, targetSpecId), new CustomDialogResponse(wrapper.OnActivateSpec));
+            player.Client.Out.SendCustomDialog(SpecSwapService.BuildSwapPrompt(targetSpecId), new CustomDialogResponse(wrapper.OnActivateSpec));
         }
 
         /// <summary>
@@ -156,7 +157,6 @@ namespace DOL.GS.Commands
             private int _previousSpecSwapId;
             private readonly int _newSpecSwapId;
             private bool _swapCommitted;
-            private long _chargedSwapCost;
 
             public Wrapper(BTPlayer player, int newSpecId)
             {
@@ -184,12 +184,6 @@ namespace DOL.GS.Commands
                     return;
                 }
 
-                if (!SpecSwapService.TryCollectSwapCost(_player, _newSpecId, out _chargedSwapCost, out string paymentMessage))
-                {
-                    SendSystemMessage(paymentMessage);
-                    return;
-                }
-
                 if (player is BTPlayer btPlayer)
                 {
                     // we need to know what the specId is before they quit, because the save will happen after the specs happen
@@ -213,7 +207,6 @@ namespace DOL.GS.Commands
                 {
                     _player.GamePlayerQuit -= OnPlayerQuit;
                     _player.GamePlayerQuitCancelled -= OnPlayerQuitCancelled;
-                    RefundSwapCost();
                     RollbackSpecSwap();
                 }
             }
@@ -256,7 +249,6 @@ namespace DOL.GS.Commands
                 // Even if a DBSpec row for this target id does not exist, the spec swap
                 // id and account active id were intentionally updated before quit.
                 _swapCommitted = true;
-                _chargedSwapCost = 0;
                 _player.WebSocket?.SendSpecSwap(_player.Name, _previousSpecSwapId, _newSpecSwapId);
             }
 
@@ -276,17 +268,7 @@ namespace DOL.GS.Commands
                     return;
                 }
 
-                RefundSwapCost();
                 RollbackSpecSwap();
-            }
-
-            private void RefundSwapCost()
-            {
-                if (_chargedSwapCost <= 0)
-                    return;
-
-                _player.AddMoney(EMoneySource.Unknown, _chargedSwapCost, "Your failed spec swap refunds {0}.");
-                _chargedSwapCost = 0;
             }
 
             private void RollbackSpecSwap()

@@ -135,6 +135,15 @@ namespace DOL.GS.PacketHandler.Client.v168
 						return;
 					}
 
+					string standingDenial = HouseSizePolicy.GetPlacementDenial(client.Player, HouseSizePolicy.GetDeedModel(orgitem.Id_nb));
+
+					if (standingDenial != null)
+					{
+						ChatUtil.SendSystemMessage(client.Player, standingDenial);
+
+						return;
+					}
+
 					client.Player.TempProperties.SetProperty(DeedWeak, new WeakRef(orgitem));
 					client.Player.TempProperties.SetProperty(TargetHouse, house);
 					client.Player.Out.SendMessage("Warning:\n This will remove *all* items from your current house!", eChatType.CT_System, eChatLoc.CL_PopupWindow);

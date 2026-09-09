@@ -160,6 +160,60 @@ namespace DOL.GS
             }
         }
 
+        public static void SendSupplyCampMapMarkerUpdate(GameSupplyCamp camp)
+        {
+            if (camp == null)
+            {
+                return;
+            }
+
+            BTUIMapMarker markerTemplate = GetSupplyCampMapMarkerTemplate(camp);
+            if (markerTemplate == null)
+            {
+                return;
+            }
+
+            BroadcastMapMarkerUpdate(markerTemplate.CloneWithMetadata(CreateSupplyCampMapMarkerMetadata(camp)));
+        }
+
+        public static void SendScoutCampMapMarkerUpdate(GameScoutingPost post)
+        {
+            if (post == null)
+            {
+                return;
+            }
+
+            BTUIMapMarker markerTemplate = GetScoutCampMapMarkerTemplate(post);
+            if (markerTemplate == null)
+            {
+                return;
+            }
+
+            BroadcastMapMarkerUpdate(markerTemplate.CloneWithMetadata(CreateScoutCampMapMarkerMetadata(post)));
+        }
+
+        /// <summary>
+        /// Pushes one marker that looks the same to everyone, so it is built once
+        /// rather than per recipient the way player-specific markers have to be.
+        /// </summary>
+        private static void BroadcastMapMarkerUpdate(BTUIMapMarker marker)
+        {
+            if (marker == null)
+            {
+                return;
+            }
+
+            List<BTUIMapMarker> payload = new List<BTUIMapMarker> { marker };
+
+            foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+            {
+                if (player is BTPlayer btPlayer)
+                {
+                    btPlayer.WebSocket?.SendUpdateMapObjects(payload);
+                }
+            }
+        }
+
         public static void SendNamedNpcMapMarkerUpdate(BTPlayer player, GameNPC npc)
         {
             if (player?.WebSocket == null || npc?.CurrentZone == null)

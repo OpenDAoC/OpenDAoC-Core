@@ -404,7 +404,17 @@ namespace DOL.GS
                 else
                 {
                     lootChance = 10;
-                } 
+                }
+
+                // This roll is what decides whether a mob drops from its set at all, and sets are
+                // almost entirely equippable gear, so raising it here is what the gear drop realm
+                // standing bonus means. It is taken against the level band rather than the final
+                // number so the boost is not swallowed by the con and group multipliers below.
+                // Monsters of level 5 and below are left alone: their drops are already generous
+                // and worth nothing.
+                if (mob.Level > 5)
+                    lootChance *= RealmStandingBonusMgr.GetHighestForKill(mob, EStandingBonus.GearDropIncrease);
+
                 if (mob.IsNamed)
                 {
                     lootChance = lootChance * 5;
@@ -429,6 +439,11 @@ namespace DOL.GS
         public override List<DbItemTemplate> GetLoot(LootList lootList, GameObject killer)
         {
             List<DbItemTemplate> loot = new List<DbItemTemplate>();
+
+            // A bonus item has already won a roll of its own and drops on top of the set result, so
+            // it is added before every early return and it does not consume one of the drop slots.
+            loot.AddRange(lootList.BonusItems);
+
             if (lootList.DropCount == 0) return loot;
 
             if (lootList.m_setItems != null && lootList.m_setItems.Count > 0)
@@ -438,7 +453,14 @@ namespace DOL.GS
                     return loot;
                 }
 
+                // Seeded with the bonus items so the normal pass cannot hand out a second copy of
+                // one. The slots taken are counted separately, since a bonus item takes none.
                 List<string> addedItems = new List<string>();
+                int normalDropsTaken = 0;
+
+                foreach (DbItemTemplate bonusItem in lootList.BonusItems)
+                    addedItems.Add(bonusItem.Id_nb);
+
                 LootListSet set = LootListSets[lootList.LootListID.ToLower()];
 
                 BTPlayer playerKiller = null;
@@ -470,7 +492,7 @@ namespace DOL.GS
                     //playerKiller.Out.SendMessage($"playersToCheck {playersToCheck.Count}", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
                     foreach (BTPlayer player in playersToCheck)
                     {
-                        if (addedItems.Count >= lootList.DropCount) break;
+                        if (normalDropsTaken >= lootList.DropCount) break;
                         foreach (var item in set.Items.OrderBy(a => System.Guid.NewGuid().ToString()))
                         {
                             if (!GlobalConstants.IsArmor(item.Item.Object_Type) && !GlobalConstants.IsWeapon(item.Item.Object_Type))
@@ -497,18 +519,19 @@ namespace DOL.GS
                             item.TotalDrops += 1;
                             loot.Add(item.Item);
                             addedItems.Add(item.Item.Id_nb);
+                            normalDropsTaken++;
                             //playerKiller.Out.SendMessage($"Pushed {item.Item.Name} to the front of the queue due to special 30% chance", eChatType.CT_Loot, eChatLoc.CL_ChatWindow);
                             playerKiller.TempProperties.SetProperty($"SPECIAL_LOOT_{item.Item.Id_nb}", true);
                             break; //only add 1 of these items
                         }
                     }
                 }
-                for (int i = addedItems.Count; i < lootList.DropCount && i < lootList.m_setItems.Count; i++)
+                for (int i = normalDropsTaken; i < lootList.DropCount && i < lootList.m_setItems.Count; i++)
                 {
-                    
+
                     var item = set.Items.Where(a => !addedItems.Contains(a.Item.Id_nb) && lootList.m_setItems.Select(i => i.Id_nb).Contains(a.Item.Id_nb)).OrderBy(a => a.TotalDrops).Take(2).OrderBy(a => System.Guid.NewGuid()).FirstOrDefault();
                     if (item == null) continue;
-                  
+
                     item.TotalDrops += 1;
                     loot.Add(item.Item);
                     addedItems.Add(item.Item.Id_nb);
@@ -619,6 +642,15 @@ namespace DOL.GS
                             }
                         }
                         int chance = GetItemDropChance(null, mob, killer);
+
+                        // A remains trophy has no chance of its own here: this generator gates the
+                        // whole set on one roll and then picks from it, so the realm standing bonus
+                        // cannot scale a per item number the way it does for static loot. It gets
+                        // its own roll instead, worth the share of the trophy's real chance that
+                        // the bonus adds, and it is taken before the set gate so that a bonus
+                        // trophy can still drop on a kill that produced no set loot at all.
+                        TryAddStandingBonusRemains(loot, set, mob, player, killer, chance);
+
                         if (!LootChanceSmoother.Chance(player, mob.LootListID, "set-drop", chance))
                         {
                             return loot;
@@ -654,6 +686,64 @@ namespace DOL.GS
             }
 
             return loot;
+        }
+
+        /// <summary>
+        /// Gives a remains trophy in this mob's set an extra roll when somebody the kill rewards
+        /// holds <see cref="EStandingBonus.OtherDropChance"/>. The trophy's real chance is the set
+        /// gate times its share of the drop slots, and the roll is worth the fraction of that the
+        /// bonus adds, so the lift stays proportional however large the set is. One pass over the
+        /// set counts the eligible items and picks uniformly among the trophies in it, so nothing
+        /// is allocated for the overwhelming majority of kills where nobody holds the bonus.
+        /// </summary>
+        private static void TryAddStandingBonusRemains(LootList loot, LootListSet set, GameNPC mob, GamePlayer player, GameObject killer, int setGateChance)
+        {
+            double multiplier = OtherDropChancePolicy.GetHighestMultiplier(mob);
+
+            if (multiplier <= RealmStandingBonusMgr.NoBonus || set?.Items == null)
+                return;
+
+            int eligibleCount = 0;
+            int trophiesSeen = 0;
+            DbItemTemplate chosenTrophy = null;
+
+            foreach (LootListSetItem item in set.Items)
+            {
+                if (!IsEligibleSetItem(item, player, killer))
+                    continue;
+
+                eligibleCount++;
+
+                if (!OtherDropChancePolicy.IsRemainsTrophy(item.Item.Id_nb))
+                    continue;
+
+                // Reservoir sample so a set holding several trophies picks one of them evenly
+                // without building a candidate list.
+                trophiesSeen++;
+
+                if (Util.Random(1, trophiesSeen) == 1)
+                    chosenTrophy = item.Item;
+            }
+
+            if (chosenTrophy == null)
+                return;
+
+            double rollChance = OtherDropChancePolicy.GetSetBonusRollChance(setGateChance, loot.DropCount, eligibleCount, multiplier);
+
+            if (Util.RandomDouble() < rollChance)
+                loot.AddBonus(chosenTrophy);
+        }
+
+        /// <summary>
+        /// The realm test the set population pass applies, taken on its own so the bonus roll counts
+        /// exactly the items that pass could have dropped.
+        /// </summary>
+        private static bool IsEligibleSetItem(LootListSetItem item, GamePlayer player, GameObject killer)
+        {
+            if (item?.Item == null || (item.Realm != 0 && item.Realm != (byte) killer.Realm))
+                return false;
+
+            return item.Item.Realm == (int) player.Realm || item.Item.Realm == 0 || player.CanUseCrossRealmItems;
         }
 
         private GamePlayer CheckGroupForValidXpTimer(String xpItemKey, int dropCooldown, GamePlayer player)

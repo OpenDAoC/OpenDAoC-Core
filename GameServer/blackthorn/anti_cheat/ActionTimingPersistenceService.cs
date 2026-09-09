@@ -21,7 +21,7 @@ namespace DOL.GS.AntiCheat
         public const int ModelVersion = 2;
         private const int FlushIntervalMs = 5_000;
         private const int MaxBatchSize = 5_000;
-        private const int RawRetentionDays = 30;
+        private const int RawRetentionDays = 7;
         private static readonly Logger Log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly ActionTimingQueue<PendingObservation> Pending = new();
         private static readonly ActionTimingQueue<DbActionTimingActionBucket> PendingActionBuckets = new();
@@ -30,6 +30,7 @@ namespace DOL.GS.AntiCheat
         private static readonly ActionTimingQueue<DbActionTimingCapture> PendingCaptures = new();
         private static readonly ActionTimingQueue<DbActionTimingCaptureEvent> PendingCaptureEvents = new();
         private static Timer _flushTimer;
+        private static ActionTimingCaptureBudget _captureBudget;
         private static int _isFlushing;
         private static int _flushCount;
         private static long _reportedDrops;
@@ -45,6 +46,24 @@ namespace DOL.GS.AntiCheat
             if (_flushTimer != null)
                 return true;
 
+            // Cold startup read only; packet handlers never query the database for budgets.
+            try
+            {
+                DateTime day = DateTime.UtcNow.Date;
+                var existing = GameServer.Database.SelectObjects<DbActionTimingCapture>(
+                    DB.Column("StartedAt").IsGreaterOrEqualTo(day));
+                if (existing == null) throw new InvalidOperationException("Capture budget history unavailable");
+                var reservations = new List<KeyValuePair<string, string>>();
+                foreach (var capture in existing)
+                    reservations.Add(new KeyValuePair<string, string>(capture.AccountName,
+                        capture.Reason.StartsWith("pattern:", StringComparison.Ordinal) || capture.Reason == "baseline"
+                            ? capture.Reason : "historical:" + capture.ID));
+                _captureBudget = new ActionTimingCaptureBudget(day, reservations);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Raw timing captures disabled: could not restore daily account budgets. Summaries remain enabled.", ex);
+            }
             _flushTimer = new Timer(Flush, null, FlushIntervalMs, FlushIntervalMs);
             Log.Info("ActionTimingPersistenceService initialized in shadow mode");
             return true;
@@ -79,6 +98,10 @@ namespace DOL.GS.AntiCheat
 
             GamePlayer player = client?.Player;
             if (player == null)
+                return null;
+
+            // Reserve conservatively before enqueueing; failed writes never replenish the budget.
+            if (_captureBudget == null || !_captureBudget.TryReserve(client.Account?.Name, reason, startedAtUtc))
                 return null;
 
             string captureId = Guid.NewGuid().ToString("N");
@@ -143,16 +166,8 @@ namespace DOL.GS.AntiCheat
 
         private static void Flush(object _ = null)
         {
-            if ((Pending.IsEmpty
-                    && PendingActionBuckets.IsEmpty
-                    && PendingPairBuckets.IsEmpty
-                    && PendingChainBuckets.IsEmpty
-                    && PendingCaptures.IsEmpty
-                    && PendingCaptureEvents.IsEmpty)
-                || Interlocked.Exchange(ref _isFlushing, 1) == 1)
-            {
+            if (Interlocked.Exchange(ref _isFlushing, 1) != 0)
                 return;
-            }
 
             var drained = new List<PendingObservation>(MaxBatchSize);
             var actionBuckets = new List<DbActionTimingActionBucket>();
@@ -196,7 +211,7 @@ namespace DOL.GS.AntiCheat
                 AddBatch(captures, PendingCaptures, "captures");
                 AddBatch(captureEvents, PendingCaptureEvents, "capture events");
 
-                if (Interlocked.Increment(ref _flushCount) % 720 == 0)
+                if (Interlocked.Increment(ref _flushCount) % 12 == 0)
                     DeleteExpiredRawEvidence();
             }
             catch (Exception ex)
@@ -252,7 +267,7 @@ namespace DOL.GS.AntiCheat
                         actionTotals.Rejected++;
                 }
 
-                if (feature.Pair is { } pair)
+                if (feature.Pair is { } pair && ActionTimingStoragePolicy.DifferentActions(pair.Initiator, pair.Follower))
                 {
                     var pairKey = new PairBucketKey(
                         observation.BucketStart,
@@ -272,7 +287,7 @@ namespace DOL.GS.AntiCheat
                     pairTotals.Record(pair);
                 }
 
-                if (feature.CompletedChain is { } chain)
+                if (feature.CompletedChain is { } chain && ActionTimingStoragePolicy.HasDifferentActions(chain.Actions))
                 {
                     string actionChain = string.Join(" → ", Array.ConvertAll(chain.Actions, action => action.ToString()));
                     var chainKey = new ChainBucketKey(
@@ -396,18 +411,23 @@ namespace DOL.GS.AntiCheat
 
         private static void DeleteExpiredRawEvidence()
         {
+            // Each tick removes a bounded batch using existing StartedAt/CaptureID indexes.
+            // Apply the new seven-day limit to existing captures as well as newly created ones.
             GameServer.Database.ExecuteNonQuery(
-                "DELETE e FROM actiontimingcaptureevent e " +
-                "INNER JOIN actiontimingcapture c ON c.ID = e.CaptureID WHERE c.ExpiresAt < UTC_TIMESTAMP()");
-            GameServer.Database.ExecuteNonQuery("DELETE FROM actiontimingcapture WHERE ExpiresAt < UTC_TIMESTAMP()");
+                "DELETE FROM actiontimingcaptureevent WHERE CaptureID IN " +
+                "(SELECT ID FROM (SELECT ID FROM actiontimingcapture WHERE StartedAt < " +
+                "DATE_SUB(UTC_TIMESTAMP(), INTERVAL 7 DAY) ORDER BY StartedAt LIMIT 20) expired) LIMIT 5000");
             GameServer.Database.ExecuteNonQuery(
-                "DELETE FROM actiontimingactionbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 365 DAY)");
+                "DELETE FROM actiontimingcapture WHERE StartedAt < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 7 DAY) " +
+                "AND NOT EXISTS (SELECT 1 FROM actiontimingcaptureevent e WHERE e.CaptureID = actiontimingcapture.ID) LIMIT 100");
             GameServer.Database.ExecuteNonQuery(
-                "DELETE FROM actiontimingpairbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 365 DAY)");
+                "DELETE FROM actiontimingactionbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) LIMIT 5000");
             GameServer.Database.ExecuteNonQuery(
-                "DELETE FROM actiontimingchainbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 365 DAY)");
+                "DELETE FROM actiontimingpairbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) LIMIT 5000");
             GameServer.Database.ExecuteNonQuery(
-                "DELETE FROM actiontimingrisksnapshot WHERE CalculatedAt < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 365 DAY)");
+                "DELETE FROM actiontimingchainbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) LIMIT 5000");
+            GameServer.Database.ExecuteNonQuery(
+                "DELETE FROM actiontimingrisksnapshot WHERE CalculatedAt < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) LIMIT 5000");
         }
 
         private static DateTime FloorToFiveMinutes(DateTime value)

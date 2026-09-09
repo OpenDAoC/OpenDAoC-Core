@@ -326,12 +326,19 @@ namespace DOL.GS.Keeps
 
             KeepCapturedEventArgs captureArgs = new(keep, previousKeepRealm, killer.Realm);
 
+            // Towers change hands too often to be worth standing, and battlegrounds sit outside the
+            // realm war the standing measures. This matches what a successful defence pays out.
+            bool paysRealmStanding = keep is GameKeep && !KeepSiegeService.IsBattlegroundKeep(keep);
+
             foreach (BTPlayer player in alliedPlayersInRange)
             {
                 if (player.Realm != killer.Realm)
                     continue;
 
                 player.OnDoAction(EPlayerAction.CaptureKeep, captureArgs);
+
+                if (paysRealmStanding)
+                    RealmStandingService.AwardSource(player, EStandingSource.KeepCapture);
             }
         }
 

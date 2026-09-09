@@ -12,13 +12,6 @@ namespace DOL.GS
         public const string RewardMultiplierMetadataKey = "darknessFallsSealRewardMultiplier";
         public const string BonusRewardsClaimedMetadataKey = "darknessFallsSealBonusRewardsClaimed";
 
-        private static readonly Dictionary<string, string[]> EquivalentSealIds = new(StringComparer.Ordinal)
-        {
-            { "EmeraldSeal", new[] { "EmeraldSeal", "FieryEmeraldSeal" } },
-            { "SapphireSeal", new[] { "SapphireSeal", "FierySapphireSeal" } },
-            { "DiamondSeal", new[] { "DiamondSeal", "FieryDiamondSeal", "MasterDaemonSeal" } }
-        };
-
         public static bool IsAvailable(GamePlayer enhancer, DbInventoryItem item, eCraftingSkill skill, out string error)
         {
             error = null;
@@ -148,25 +141,12 @@ namespace DOL.GS
 
         public static IReadOnlyList<string> GetAcceptedSealIds(string sealId)
         {
-            if (sealId != null && EquivalentSealIds.TryGetValue(sealId, out string[] acceptedIds))
-                return acceptedIds;
-
-            return sealId == null ? Array.Empty<string>() : new[] { sealId };
+            return DarknessFallsSeals.GetAcceptedIds(sealId);
         }
 
         public static bool IsAcceptedSeal(string sealId, string candidateId)
         {
-            if (candidateId == null)
-                return false;
-
-            IReadOnlyList<string> acceptedIds = GetAcceptedSealIds(sealId);
-            for (int i = 0; i < acceptedIds.Count; i++)
-            {
-                if (string.Equals(acceptedIds[i], candidateId, StringComparison.Ordinal))
-                    return true;
-            }
-
-            return false;
+            return DarknessFallsSeals.IsAcceptedSeal(sealId, candidateId);
         }
 
         public static int CountSeals(GamePlayer player, string sealId)
@@ -286,13 +266,7 @@ namespace DOL.GS
 
         public static string GetSealDisplayName(string sealId)
         {
-            return sealId switch
-            {
-                "EmeraldSeal" => "emerald seals",
-                "SapphireSeal" => "sapphire seals",
-                "DiamondSeal" => "diamond seals",
-                _ => "seals"
-            };
+            return DarknessFallsSeals.GetDisplayName(sealId);
         }
     }
 }

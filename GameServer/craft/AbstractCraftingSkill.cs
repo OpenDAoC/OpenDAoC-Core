@@ -695,15 +695,6 @@ namespace DOL.GS
                     value = 0;
                     break;
             }
-            if (player is BTPlayer btp)
-            {
-                int rhTier = btp.GetRealmHonorSkillTier(ERealmHonorSkills.Artisan_IncreaseCraftSuccess);
-                if (rhTier > 0)
-                {
-					value += rhTier *= 3;
-					if (value > 100) value = 100;
-                }
-            }
 
 			//[BT]
 			if (player.HasPrimaryCraftingBenefits(m_eskill))
@@ -808,6 +799,9 @@ namespace DOL.GS
 
 			craftingTime = (int)(craftingTime / RelicMgr.GetRealmCraftSpeedMultiplier(player.Realm));
 
+			if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.CraftingSpeed, value: out double standingCraftSpeed))
+				craftingTime = (int)(craftingTime / standingCraftSpeed);
+
 			//keep bonuses reduction in crafting time
 			if (Keeps.KeepBonusMgr.RealmHasBonus(DOL.GS.Keeps.eKeepBonusType.Craft_Timers_5, (eRealm)player.Realm))
 				craftingTime = (int)(craftingTime / 1.05);
@@ -872,14 +866,9 @@ namespace DOL.GS
             //1.87 patch raises min quality to 96%
 
             int masterpieceChance = 2;
-            if (player is BTPlayer btp)
-            {
-                int rhTier = btp.GetRealmHonorSkillTier(ERealmHonorSkills.Artisan_IncreaseChanceMasterpiece);
-                if (rhTier > 0)
-                {
-                    masterpieceChance += rhTier;
-                }
-            }
+            if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.MasterpieceChance, value: out double standingMasterpiece))
+                masterpieceChance += (int) standingMasterpiece;
+
 
 			if (player.HasPrimaryCraftingBenefits(m_eskill))
 				masterpieceChance += 1;
@@ -1669,6 +1658,10 @@ namespace DOL.GS
                 //ItemDataCache.Update(newItemData); // Update cache
 
 				enhancerPlayer.OnDoAction(EPlayerAction.EnhanceItem, new EnhanceEventArgs(newItem, enhancerPlayer, playerWithItemBeingEnhanced, eSkill));
+
+				if (!string.Equals(enhancerPlayer.AccountName, playerWithItemBeingEnhanced.AccountName, StringComparison.OrdinalIgnoreCase))
+					RealmStandingService.AwardSource(enhancerPlayer, EStandingSource.EnhanceForOther);
+
 				AuditLogService.Record(playerWithItemBeingEnhanced, AuditLogService.ItemEnhanced, new
 				{
 					enhancer = AuditLogService.SnapshotPlayer(enhancerPlayer),

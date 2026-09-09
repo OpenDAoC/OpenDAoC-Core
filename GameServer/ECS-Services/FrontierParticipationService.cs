@@ -327,29 +327,39 @@ namespace DOL.GS
             AddPlayerParticipation(repairer.FrontierParticipant, eParticipationType.WallRepair);
         }
 
-        public static void PlayerCapturesSupplyCamp(BTPlayer capturer)
+        /// <summary>
+        /// Splits the capture contribution across the group that took the camp. A member shares it
+        /// only from inside the camp's credit radius, the same test the realm standing award makes,
+        /// so someone who stayed behind is not carried by the rest of their group.
+        /// </summary>
+        public static void PlayerCapturesSupplyCamp(BTPlayer capturer, GameSupplyCamp camp)
         {
-            if (capturer == null) return;
+            if (capturer == null || camp == null) return;
             if (capturer.CurrentRegionID == 249) return; // Don't count Darkness Falls
 
             int totalAmount = Properties.SUPPLY_CAMP_CAPTURE_PARTICIPATION;
             if (totalAmount <= 0) return;
 
-            // Get all group members or just the capturer if solo
-            List<BTPlayer> recipients = new List<BTPlayer>();
+            // The capturer is standing on the camp, so they never depend on the radius test.
+            List<BTPlayer> recipients = new List<BTPlayer> { capturer };
             if (capturer.Group != null)
             {
                 foreach (GamePlayer member in capturer.Group.GetMembersInTheGroup())
                 {
-                    if (member is BTPlayer btMember && btMember.IsAlive && btMember.ObjectState == GameObject.eObjectState.Active)
+                    if (member == capturer || member is not BTPlayer btMember)
+                        continue;
+
+                    if (!btMember.IsAlive || btMember.ObjectState != GameObject.eObjectState.Active)
+                        continue;
+
+                    if (btMember.CurrentRegionID != camp.CurrentRegionID
+                        || !btMember.IsWithinRadius(camp, GameSupplyCamp.CAPTURE_CREDIT_RADIUS))
                     {
-                        recipients.Add(btMember);
+                        continue;
                     }
+
+                    recipients.Add(btMember);
                 }
-            }
-            else
-            {
-                recipients.Add(capturer);
             }
 
             if (recipients.Count == 0) return;
