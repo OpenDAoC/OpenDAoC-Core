@@ -29,7 +29,9 @@
       "aliases": [
         { "windowName": "Craft", "tab": "Craft", "toggle": true },
         { "windowName": "Enhance", "tab": "Enhance" },
-        { "windowName": "Template", "tab": "Template", "toggle": true }
+        { "windowName": "Template", "tab": "Template", "toggle": true },
+        { "windowName": "KeepReforge", "tab": "KeepReforge", "toggle": true },
+        { "windowName": "Reforge", "tab": "KeepReforge" }
       ]
     },
     {
@@ -39,7 +41,7 @@
       "height": 614,
       "x": 900,
       "y": 80,
-      "aliases": [{ "windowName": "Items" }]
+      "aliases": [{ "windowName": "Items", "toggle": true }]
     },
     {
       "key": "command",
@@ -206,18 +208,6 @@
       "aliases": [
         { "windowName": "InGameSettings", "toggle": true },
         { "windowName": "Settings" }
-      ]
-    },
-    {
-      "key": "keepreforge",
-      "path": "/btui/keepreforge",
-      "width": 1328,
-      "height": 652,
-      "x": 280,
-      "y": 160,
-      "aliases": [
-        { "windowName": "KeepReforge", "toggle": true },
-        { "windowName": "Reforge" }
       ]
     },
     {

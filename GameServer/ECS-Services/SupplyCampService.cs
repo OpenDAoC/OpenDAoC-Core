@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
@@ -212,6 +212,8 @@ namespace DOL.GS
 			log.Info($"[{SupplyCampEvent.Captured}] {camp.CampName} (ID: {camp.CampID}) captured by {capturer?.Name ?? "Unknown"}: {oldRealm} -> {newRealm}");
 
 			BroadcastToRegion(camp, $"{camp.CampName} has been captured by {GlobalConstants.RealmToName(newRealm)}!", eChatType.CT_Important);
+
+			BTUIMapMarkerService.SendSupplyCampMapMarkerUpdate(camp);
 
 			if (capturer is BTPlayer btPlayer)
 				FrontierParticipationService.PlayerCapturesSupplyCamp(btPlayer, camp);

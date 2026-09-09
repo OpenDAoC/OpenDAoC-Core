@@ -317,14 +317,19 @@ function AuctionHouse() {
     setIsLastPage(false);
   };
 
-  const onContextMenu = async (e: React.MouseEvent, item: InventoryItem) => {
-    console.log("[Auction] type", item);
-    e.preventDefault();
-
+  const delveItem = async (item: InventoryItem) => {
     let response = await httpPost(`delveItem`, {
       objectId: item.objectId,
     });
     console.log("[Auction] resp", response);
+  };
+
+  const onContextMenu = async (e: React.MouseEvent, item: InventoryItem) => {
+    console.log("[Auction] type", item);
+    e.preventDefault();
+    e.stopPropagation();
+
+    await delveItem(item);
   };
 
   const buyItem = async () => {
@@ -705,6 +710,9 @@ function AuctionHouse() {
                 onLoadFilter={loadFilter}
                 onDeleteFilter={deleteFilter}
                 onBuyItem={buyItem}
+                onDelveItem={() => {
+                  if (selectedItem) delveItem(selectedItem);
+                }}
                 savedFilters={savedFilters}
                 showLoadFilterMenu={showLoadFilterMenu}
                 setShowLoadFilterMenu={setShowLoadFilterMenu}

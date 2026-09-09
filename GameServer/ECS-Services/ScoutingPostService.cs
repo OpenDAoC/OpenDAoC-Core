@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -164,6 +164,8 @@ namespace DOL.GS
 
 			BroadcastToRegion(post, $"{post.PostName} has been captured by {GlobalConstants.RealmToName(newRealm)}!", eChatType.CT_Important);
 
+			BTUIMapMarkerService.SendScoutCampMapMarkerUpdate(post);
+
 			if (capturer is BTPlayer btPlayer)
 				FrontierParticipationService.PlayerCapturesScoutingPost(btPlayer);
 		}
@@ -171,6 +173,8 @@ namespace DOL.GS
 		public void OnPostDecayed(GameScoutingPost post, eRealm oldRealm)
 		{
 			log.Info($"[SCOUTING POST] {post.PostName} (ID: {post.PostID}) decayed to neutral from {oldRealm}");
+
+			BTUIMapMarkerService.SendScoutCampMapMarkerUpdate(post);
 		}
 
 		private void BroadcastToRegion(GameScoutingPost post, string message, eChatType chatType, eRealm? realmFilter = null)
