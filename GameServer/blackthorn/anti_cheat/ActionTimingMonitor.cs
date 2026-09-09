@@ -84,6 +84,7 @@ namespace DOL.GS.AntiCheat
                 }
                 else if (state.CaptureId == null
                     && feature.Pair is { } pair
+                    && ActionTimingStoragePolicy.DifferentActions(pair.Initiator, pair.Follower)
                     && state.CountPair(pair) >= CapturePairThreshold)
                 {
                     state.BeginCapture(client, observedAtUtc, "repeated ordered action pair");
@@ -135,6 +136,7 @@ namespace DOL.GS.AntiCheat
             private readonly Queue<RecentFeature> _recent = new(RecentFeatureLimit);
             private readonly Dictionary<PairKey, int> _pairCounts = new();
             private int _captureOrdinal;
+            private DateTime _captureStartedAt;
 
             public ClientState()
             {
@@ -194,6 +196,7 @@ namespace DOL.GS.AntiCheat
 
             public void BeginCapture(GameClient client, DateTime observedAtUtc, string reason)
             {
+                _captureStartedAt = observedAtUtc;
                 CaptureId = ActionTimingPersistenceService.BeginCapture(
                     client,
                     SessionId,
@@ -209,6 +212,8 @@ namespace DOL.GS.AntiCheat
 
             public void WriteCaptureEvent(DateTime observedAtUtc, ActionTimingFeature feature)
             {
+                // Keep the capture ID after completion so the same session cannot restart it.
+                if (!ActionTimingStoragePolicy.CanRecord(_captureOrdinal, _captureStartedAt, observedAtUtc)) return;
                 ActionTimingPersistenceService.RecordCaptureEvent(
                     CaptureId,
                     _captureOrdinal++,
