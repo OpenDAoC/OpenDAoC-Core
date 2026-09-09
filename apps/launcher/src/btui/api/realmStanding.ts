@@ -21,7 +21,7 @@ export interface RealmStandingBonus {
 export interface RealmStandingRank {
   rank: number;
   name: string;
-  cumulativePoints: number;
+  cumulativePoints?: number | null;
   earned: boolean;
   chosenBonusId: number;
   chosenBonus?: string | null;
@@ -37,11 +37,12 @@ export interface RealmStandingRealm {
   realmName: string;
   rank: number;
   rankName: string;
-  standingPoints: number;
+  standingPoints?: number | null;
   maxReachableRank: number;
   nextRank: number;
-  nextRankPoints: number;
-  pointsToNextRank: number;
+  nextRankPoints?: number | null;
+  pointsToNextRank?: number | null;
+  progressPercent: number;
   pendingDecision: boolean;
   isSworn: boolean;
   ranks: RealmStandingRank[];
@@ -55,13 +56,16 @@ export interface RealmStandingStatus {
   swornRealmName?: string | null;
   swornAt?: string | null;
   canSwearAgainAt?: string | null;
-  overflowPoints: number;
+  overflowPoints?: number | null;
   overflowRealm: number;
-  pendingPoints: number;
+  overflowTier: number;
+  overflowLabel: string;
+  overflowDescription: string;
+  pendingPoints?: number | null;
   earnDayStreak: number;
   qualifyDays: number;
   dailyCap: number;
-  todayPoints: number;
+  todayPoints?: number | null;
   unswornMaxRank: number;
   maxRank: number;
   realms: RealmStandingRealm[];
@@ -76,7 +80,6 @@ export interface RealmStandingResponse {
 export interface RealmStandingCatalogRank {
   rank: number;
   name: string;
-  cumulativePoints: number;
   changeCost: number;
   automatic: RealmStandingBonus[];
   choices: RealmStandingBonus[];

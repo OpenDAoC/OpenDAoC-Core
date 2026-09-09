@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.PacketHandler;
@@ -162,7 +162,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            RealmStandingStatusDto status = RealmStandingStatusBuilder.Build(args[2]);
+            RealmStandingStatusDto status = RealmStandingStatusBuilder.Build(args[2], player: null, includePointTotals: true);
 
             Send(client, $"{status.accountName}: sworn to {status.swornRealmName ?? "nothing"}, streak {status.earnDayStreak}/{status.qualifyDays}, today {status.todayPoints}/{status.dailyCap}, banked {status.pendingPoints}, overflow {status.overflowPoints} (realm {status.overflowRealm}).");
 

@@ -13,6 +13,55 @@ public sealed class RealmStandingPolicyTests
 
     private static StandingAccountSnapshot NewAccount(int swornRealm = 0) => new() { SwornRealm = swornRealm };
 
+    #region Presentation
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(0, EStandingOverflowTier.None)]
+    [InlineData(1, EStandingOverflowTier.Little)]
+    [InlineData(9, EStandingOverflowTier.Little)]
+    [InlineData(10, EStandingOverflowTier.Good)]
+    [InlineData(49, EStandingOverflowTier.Good)]
+    [InlineData(50, EStandingOverflowTier.Huge)]
+    public void GetOverflowTier_BandsTheTotalWithoutRevealingIt(int overflowPoints, EStandingOverflowTier expected)
+    {
+        Assert.Equal(expected, RealmStandingPolicy.GetOverflowTier(overflowPoints));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetOverflowDescription_NamesTheRealmOnlyWhenThereIsOverflowToTie()
+    {
+        Assert.Equal(
+            "You have no overflow realm standing points.",
+            RealmStandingPolicy.GetOverflowDescription(EStandingOverflowTier.None, "Albion"));
+
+        Assert.Equal(
+            "You have a good amount of overflow realm standing points tied to Albion.",
+            RealmStandingPolicy.GetOverflowDescription(EStandingOverflowTier.Good, "Albion"));
+
+        Assert.Equal(
+            "You have a huge amount of overflow realm standing points.",
+            RealmStandingPolicy.GetOverflowDescription(EStandingOverflowTier.Huge));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(0, 0, 10, 0)]
+    [InlineData(5, 0, 10, 50)]
+    [InlineData(25, 10, 30, 75)]
+    // A score outside the window still reads as a percentage of that window.
+    [InlineData(5, 10, 30, 0)]
+    [InlineData(40, 10, 30, 100)]
+    // At the ceiling there is no next rank to measure against.
+    [InlineData(120, 100, 0, 100)]
+    public void GetRankProgressPercent_MeasuresAgainstTheCurrentRankWindow(int standingPoints, int currentRankPoints, int nextRankPoints, int expected)
+    {
+        Assert.Equal(expected, RealmStandingPolicy.GetRankProgressPercent(standingPoints, currentRankPoints, nextRankPoints));
+    }
+
+    #endregion Presentation
+
     #region Standing day
 
     [Theory]

@@ -87,11 +87,9 @@ const emptyRealm = (realm: number): RealmStandingRealm => ({
   realmName: REALMS.find((entry) => entry.realm === realm)?.label ?? "Unknown",
   rank: 0,
   rankName: "Unproven",
-  standingPoints: 0,
   maxReachableRank: 4,
   nextRank: 1,
-  nextRankPoints: 0,
-  pointsToNextRank: 0,
+  progressPercent: 0,
   pendingDecision: false,
   isSworn: false,
   ranks: [],
@@ -168,24 +166,9 @@ function StandingWindow() {
   }, [realmData, catalog]);
 
   const isEnabled = standing?.enabled ?? false;
-  // cumulativePoints and standingPoints are both totals across the whole
-  // ladder, so the bar has to read against the current rank's own window.
-  const currentRankPoints =
-    realmData.ranks?.find((entry) => entry.rank === realmData.rank)
-      ?.cumulativePoints ?? 0;
-  const rankSpan =
-    realmData.nextRankPoints > 0
-      ? realmData.nextRankPoints - currentRankPoints
-      : 0;
-  const rankProgress =
-    rankSpan > 0
-      ? Math.max(
-          0,
-          Math.min(rankSpan, realmData.standingPoints - currentRankPoints),
-        )
-      : 0;
-  const progressPercent =
-    rankSpan > 0 ? Math.round((rankProgress / rankSpan) * 100) : 100;
+  const progressPercent = realmData.progressPercent;
+  const nextRankName =
+    rows.find((entry) => entry.rank === realmData.nextRank)?.name ?? "";
 
   const applyResult = (result: RealmStandingActionResponse) => {
     if (result?.standing) {
@@ -325,10 +308,7 @@ function StandingWindow() {
               />
             )}
             <div className="flex items-center gap-[8px] text-sm">
-              <BTChip surface="flat" tone="soft" className="px-[7px] py-[1px]">
-                Today {standing?.todayPoints ?? 0}/{standing?.dailyCap ?? 0}
-              </BTChip>
-              <BTTooltip tooltip="You will not gain any points until you earn points for the same realm over three days. Once you have finished that streak, those points will be gained and future points will be applied and the end of each day that you earn them.">
+              <BTTooltip tooltip="You will not gain any standing until you earn for the same realm over three days. Once you have finished that streak, what you banked is applied, and everything you earn after that is applied at the end of each day you earn it.">
                 <BTChip
                   surface="flat"
                   tone="soft"
@@ -338,9 +318,20 @@ function StandingWindow() {
                   {standing?.qualifyDays ?? 0}
                 </BTChip>
               </BTTooltip>
-              <BTChip surface="flat" tone="soft" className="px-[7px] py-[1px]">
-                Overflow {standing?.overflowPoints ?? 0}
-              </BTChip>
+              <BTTooltip
+                tooltip={
+                  standing?.overflowDescription ??
+                  "You have no overflow realm standing points."
+                }
+              >
+                <BTChip
+                  surface="flat"
+                  tone="soft"
+                  className="px-[7px] py-[1px]"
+                >
+                  Overflow {standing?.overflowLabel ?? "None"}
+                </BTChip>
+              </BTTooltip>
             </div>
           </div>
 
@@ -365,9 +356,9 @@ function StandingWindow() {
                 )}
               </div>
               <div className="shrink-0 whitespace-nowrap text-neutral-100">
-                {rankSpan > 0
-                  ? `${rankProgress} / ${rankSpan} pts`
-                  : `${realmData.standingPoints} pts`}
+                {realmData.nextRank > 0
+                  ? `${progressPercent}% to ${nextRankName}`
+                  : "At its ceiling"}
               </div>
             </div>
             <BTProgressBar
@@ -498,7 +489,7 @@ function StandingWindow() {
             }
             body={
               confirming.kind === "swear" ? (
-                `Swearing to ${realmData.realmName} will unlock ranks 5 and above, but will set your standing in the other realms to 0. You will not be able to play the other realms. Do you wish to swear to ${realmData.realmName}?`
+                `Swearing to ${realmData.realmName} will unlock ranks 5 and above, but will set your standing in the other realms to 4. You will not be able to play the other realms. Do you wish to swear to ${realmData.realmName}?`
               ) : confirming.kind === "forsake" ? (
                 `Forsaking your oath to ${swornRealmName} will lose any ranks above 4. You will not be able to swear to a new realm for 30 days, but you will be able to play on all realms. Do you wish to forsake ${swornRealmName}?`
               ) : (

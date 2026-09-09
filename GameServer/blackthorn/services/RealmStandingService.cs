@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
@@ -620,7 +620,7 @@ namespace DOL.GS
                 target = FindOnlinePlayer(normalizedAccountName);
 
             target?.Out.SendMessage(
-                $"You gain {points} {GlobalConstants.RealmToName(realm)} realm standing point(s) for {RealmStandingPolicy.GetSourceName(source)}.",
+                $"You gain realm standing point(s) in {GlobalConstants.RealmToName(realm)} for {RealmStandingPolicy.GetSourceName(source)}.",
                 eChatType.CT_Important,
                 eChatLoc.CL_SystemWindow);
         }
