@@ -383,12 +383,13 @@ test("HWID composition rejects an unusable Windows inventory", async () => {
 
 test("nameplate calculations clamp state options and reproduce hook/cave layout", () => {
   assert.deepEqual(normalizeNameplateOptions(9999), {
-    playerRange: 1200,
+    playerRange: 1550,
     monsterRange: 4000,
   });
   const plan = buildNameplatePatchPlan(1500);
   assert.equal(plan.writes[0].bytes.length, 0x50);
   assert.equal(plan.writes[1].bytes.length, 31);
+  assert.equal(Buffer.from(plan.writes[0].bytes).readFloatLE(0x3a), 1550);
   assert.equal(Buffer.from(plan.writes[0].bytes).readFloatLE(0x3e), 1500);
   assert.equal(shouldApplyNameplateForClientState(2), true);
   assert.equal(shouldApplyNameplateForClientState(1), false);

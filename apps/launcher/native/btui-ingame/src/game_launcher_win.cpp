@@ -28,7 +28,7 @@ constexpr std::uintptr_t kNameplatePlayerConstant = 0x005dfbe8;
 constexpr std::uintptr_t kNameplateMonsterConstant = 0x005dfbec;
 constexpr std::uintptr_t kNameplateCallTarget = 0x004742ab;
 constexpr std::uintptr_t kNameplateReturn = 0x00488ec0;
-constexpr float kNameplatePlayerRange = 1200.0f;
+constexpr float kNameplatePlayerRange = 1550.0f;
 constexpr std::size_t kVehicleCaveSize = 64;
 constexpr std::uintptr_t kRealmWarRegionSelectorHook = 0x00406a82;
 constexpr std::uintptr_t kRealmWarRegionSelectorContinuation = 0x00406a87;
@@ -519,11 +519,12 @@ bool patch_nameplate(HANDLE process, std::uint32_t monster_range) {
     if (!read_process(process, kNameplateHook, current.data(), current.size()))
         return false;
     if (same_bytes(current, hook)) {
-        std::vector<std::uint8_t> range(sizeof(float));
-        const float value = static_cast<float>(monster_range);
-        std::memcpy(range.data(), &value, sizeof(value));
-        return write_process(process, kNameplateMonsterConstant, range.data(),
-                             range.size());
+        const float player = kNameplatePlayerRange;
+        const float monster = static_cast<float>(monster_range);
+        return write_process(process, kNameplatePlayerConstant, &player,
+                             sizeof(player)) &&
+            write_process(process, kNameplateMonsterConstant, &monster,
+                          sizeof(monster));
     }
     if (!same_bytes(current, stolen)) return false;
 

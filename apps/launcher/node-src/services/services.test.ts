@@ -475,7 +475,15 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
   });
   assert.equal(config.uiOptions.iconVersion, "new");
   assert.equal(config.uiOptions.disableMapPatching, false);
-  assert.equal(config.uiOptions.nameplateDistancePatch.playerRange, 1200);
+  assert.equal(config.uiOptions.nameplateDistancePatch.playerRange, 1550);
+  assert.equal(
+    normalizeLauncherConfig({
+      uiOptions: {
+        nameplateDistancePatch: { playerRange: 1200, monsterRange: 1200 },
+      },
+    }).uiOptions.nameplateDistancePatch.playerRange,
+    1550,
+  );
   assert.equal(config.uiOptions.clipboardPasteEnabled, true);
   assert.equal(config.uiOptions.linuxGameLaunchMode, "auto");
   assert.equal(config.uiOptions.linuxGameLaunchModeConfigured, false);

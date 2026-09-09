@@ -112,7 +112,7 @@ constexpr std::uintptr_t kChatTabNameOffset = 0x000000c4U;
 constexpr std::size_t kMaximumChatTabName = 63U;
 constexpr std::size_t kMaximumLiveChatTabs = 32U;
 constexpr UINT kProfileIniMessage = WM_APP + 0x42U;
-constexpr float kPlayerNameplateRange = 1200.0f;
+constexpr float kPlayerNameplateRange = 1550.0f;
 constexpr std::uint32_t kNameplateOldTableBase = 0x02090d30U;
 constexpr std::uint32_t kNameplateOldTableCount = 0x015eU;
 constexpr std::uint32_t kNameplateTableStride = 0x0334U;
@@ -1839,10 +1839,15 @@ bool ApplyNameplateRange(std::uint32_t monster_range)
 
     if (installed)
     {
-        const float range = static_cast<float>(monster_range);
-        return WriteGameMemory(
-            reinterpret_cast<void*>(at(kNameplateMonsterConstantVa)),
-            &range, sizeof(range));
+        const float player = kPlayerNameplateRange;
+        const float monster = static_cast<float>(monster_range);
+        return
+            WriteGameMemory(
+                reinterpret_cast<void*>(at(kNameplatePlayerConstantVa)),
+                &player, sizeof(player)) &&
+            WriteGameMemory(
+                reinterpret_cast<void*>(at(kNameplateMonsterConstantVa)),
+                &monster, sizeof(monster));
     }
 
     std::vector<std::uint8_t> cave = {

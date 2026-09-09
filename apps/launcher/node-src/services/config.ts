@@ -3,6 +3,7 @@ import path from "node:path";
 import type { BtuiRendererOptions } from "../../src/models/config.ts";
 import type { Environment, Platform } from "./types.ts";
 import { cloneSerializable } from "./clone.ts";
+import { FIXED_PLAYER_NAMEPLATE_RANGE } from "./nameplate.ts";
 
 /**
  * Only `btuiDisplayMode` selects companion mode. The deprecated
@@ -83,7 +84,7 @@ export const defaultLauncherConfig: LauncherConfig = {
     floatingUiPosition: null,
     nameplateDistancePatch: {
       enabled: true,
-      playerRange: 1200,
+      playerRange: FIXED_PLAYER_NAMEPLATE_RANGE,
       monsterRange: 1200,
     },
     clipboardPasteEnabled: true,
@@ -234,10 +235,7 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
       nameplateDistancePatch: {
         enabled:
           typeof nameplate.enabled === "boolean" ? nameplate.enabled : true,
-        playerRange:
-          typeof nameplate.playerRange === "number"
-            ? nameplate.playerRange
-            : 1200,
+        playerRange: FIXED_PLAYER_NAMEPLATE_RANGE,
         monsterRange:
           typeof nameplate.monsterRange === "number"
             ? nameplate.monsterRange

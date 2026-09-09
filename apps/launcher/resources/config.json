@@ -132,7 +132,7 @@
     },
     "nameplateDistancePatch": {
       "enabled": true,
-      "playerRange": 1200,
+      "playerRange": 1550,
       "monsterRange": 1200
     }
   },

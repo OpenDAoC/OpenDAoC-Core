@@ -1,4 +1,4 @@
-export const FIXED_NAMEPLATE_PLAYER_RANGE = 1200;
+export const FIXED_NAMEPLATE_PLAYER_RANGE = 1550;
 
 /** Declared here rather than beside the layout table so config.json's shape
  *  stays free of imports — node-src reads this file too. */
