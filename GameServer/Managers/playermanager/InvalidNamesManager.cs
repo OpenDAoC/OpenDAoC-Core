@@ -156,18 +156,30 @@ namespace DOL.GS
 			
 			foreach (var line in Lines)
 			{
-				if (line.Length == 0 || line[0] == '#')
+				if (string.IsNullOrWhiteSpace(line) || line.TrimStart()[0] == '#')
 					continue;
 				
-				var pattern = line;
-				var comment = line.IndexOf('#');
+				var pattern = line.Trim();
+				var comment = pattern.IndexOf('#');
 				
 				if (comment >= 0)
 					pattern = pattern.Substring(0, comment).Trim();
+
+				if (pattern.Length == 0)
+					continue;
 				
 				// Regex or Contains Pattern
 				if (pattern.StartsWith("/", StringComparison.OrdinalIgnoreCase) && pattern.EndsWith("/", StringComparison.OrdinalIgnoreCase))
-					regex.Add(new Regex(pattern.Trim('/'), RegexOptions.IgnoreCase));
+				{
+					try
+					{
+						regex.Add(new Regex(pattern.Trim('/'), RegexOptions.IgnoreCase));
+					}
+					catch (ArgumentException ex)
+					{
+						log.Warn($"Ignoring invalid name regex '{pattern}': {ex.Message}");
+					}
+				}
 				else
 					contains.Add(pattern);
 			}

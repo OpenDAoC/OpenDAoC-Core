@@ -397,10 +397,11 @@ namespace DOL.GS.PacketHandler.Client.v168
                 Name = pdata.CharName
             };
 
-            if (!BoundCharacterNamePolicy.IsAllowed(ch.Name, account.Name))
+            if (GameServer.Instance.PlayerManager.InvalidNames[ch.Name]
+                && !BoundCharacterNamePolicy.IsAllowed(ch.Name, account.Name))
             {
                 if (log.IsWarnEnabled)
-                    log.Warn($"{account.Name} tried to create the restricted character name {ch.Name}.");
+                    log.Warn($"{account.Name} tried to create the banned character name {ch.Name}.");
 
                 return true;
             }

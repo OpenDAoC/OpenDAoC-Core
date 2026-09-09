@@ -26,7 +26,8 @@ namespace DOL.GS
             return !string.IsNullOrWhiteSpace(name)
                 && name.Length <= GUILD_NAME_MAX_LENGTH
                 && GuildNameRegex.IsMatch(name)
-                && !name.Equals("None", StringComparison.OrdinalIgnoreCase);
+                && !name.Equals("None", StringComparison.OrdinalIgnoreCase)
+                && !(GameServer.Instance?.PlayerManager?.InvalidNames[name] ?? false);
         }
 
         private static readonly Lock _lock = new();
@@ -115,7 +116,7 @@ namespace DOL.GS
 
         public static Guild CreateGuild(eRealm realm, string guildName, GamePlayer creator = null)
         {
-            if (string.IsNullOrEmpty(guildName))
+            if (!IsValidGuildName(guildName))
                 return null;
 
             lock (_lock)
@@ -230,7 +231,7 @@ namespace DOL.GS
 
         public static bool RenameGuild(string oldName, string newName)
         {
-            if (string.IsNullOrEmpty(oldName) || string.IsNullOrEmpty(newName))
+            if (string.IsNullOrEmpty(oldName) || !IsValidGuildName(newName))
                 return false;
 
             lock (_lock)
