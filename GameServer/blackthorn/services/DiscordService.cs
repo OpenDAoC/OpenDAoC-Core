@@ -363,69 +363,6 @@ namespace DOL.GS.Services
         }
 
         /// <summary>
-        /// Processes a message from a Discord thread and creates a ticket comment
-        /// </summary>
-        /// <param name="threadId">The ID of the thread</param>
-        /// <param name="userId">The Discord user ID of the message author</param>
-        /// <param name="username">The Discord username of the message author</param>
-        /// <param name="content">The message content</param>
-        /// <returns>True if the comment was created successfully</returns>
-        public static async Task<bool> ProcessThreadMessage(string threadId, string userId, string username, string content)
-        {
-            try
-            {
-                // Find the ticket with this thread ID
-                var ticket = GameServer.Database.SelectObject<DBTicket>(
-                    DB.Column("DiscordThreadID").IsEqualTo(threadId)
-                );
-
-                if (ticket == null)
-                {
-                    log.Info($"No ticket found for Discord thread {threadId}");
-                    return false;
-                }
-
-                // Create a comment on the ticket
-                var comment = new DBTicketComment
-                {
-                    TicketID = ticket.ID,
-                    OwnerID = $"{userId}",
-                    OwnerType = "discord",
-                    OwnerName = username,
-                    Text = content,
-                    IsInternal = false,
-                    CreatedAt = DateTime.UtcNow
-                };
-
-                GameServer.Database.AddObject(comment);
-
-                // Create document to insert into Typesense
-                var document = new Dictionary<string, object>
-                {
-                    { "id", comment.ObjectId },
-                    { "ticket_id", comment.TicketID },
-                    { "owner_id", comment.OwnerID },
-                    { "owner_type", "discord" },
-                    { "owner_name", username },
-                    { "text", comment.Text },
-                    { "created_at", ((DateTimeOffset)comment.CreatedAt).ToUnixTimeSeconds() }
-                };
-
-                // Insert document into Typesense
-                await TypesenseService.CreateDocument("ticketcomments", document);
-                log.Info($"Comment from Discord thread added to ticket {ticket.ID}");
-                await TicketNotificationService.NotifyComment(ticket, comment);
-
-                return true;
-            }
-            catch (Exception ex)
-            {
-                log.Error($"Error processing Discord thread message: {ex.Message}", ex);
-                return false;
-            }
-        }
-
-        /// <summary>
         /// Updates a bug's information in its Discord thread
         /// </summary>
         /// <param name="ticket">The ticket to update</param>

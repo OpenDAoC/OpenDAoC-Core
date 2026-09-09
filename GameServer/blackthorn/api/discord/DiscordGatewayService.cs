@@ -510,6 +510,10 @@ namespace DOL.GS
                 if (message.Author.IsBot)
                     return;
 
+                // Discord ticket-thread messages are intentionally not ingested by the game server.
+                if (message.Channel is SocketThreadChannel)
+                    return;
+
                 bool bypassCommandChannelRestriction = HasDiscordCommandBypass(message);
 
                 // Get the channel ID
@@ -535,16 +539,6 @@ namespace DOL.GS
                 if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(username))
                 {
                     log.Error("Discord message missing author information");
-                    return;
-                }
-
-                // Ticket-thread ingestion is independent of Discord command handling.
-                // Command settings must not prevent regular Discord users from having
-                // their ticket-thread messages displayed in the dbeditor.
-                if (message.Channel is SocketThreadChannel threadChannel)
-                {
-                    string threadId = threadChannel.Id.ToString();
-                    await DiscordService.ProcessThreadMessage(threadId, userId, username, content);
                     return;
                 }
 
