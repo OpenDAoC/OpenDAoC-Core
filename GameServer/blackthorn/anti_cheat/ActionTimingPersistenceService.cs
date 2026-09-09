@@ -30,6 +30,7 @@ namespace DOL.GS.AntiCheat
         private static readonly ActionTimingQueue<DbActionTimingCapture> PendingCaptures = new();
         private static readonly ActionTimingQueue<DbActionTimingCaptureEvent> PendingCaptureEvents = new();
         private static Timer _flushTimer;
+        private static ActionTimingCaptureBudget _captureBudget;
         private static int _isFlushing;
         private static int _flushCount;
         private static long _reportedDrops;
@@ -45,6 +46,24 @@ namespace DOL.GS.AntiCheat
             if (_flushTimer != null)
                 return true;
 
+            // Cold startup read only; packet handlers never query the database for budgets.
+            try
+            {
+                DateTime day = DateTime.UtcNow.Date;
+                var existing = GameServer.Database.SelectObjects<DbActionTimingCapture>(
+                    DB.Column("StartedAt").IsGreaterOrEqualTo(day));
+                if (existing == null) throw new InvalidOperationException("Capture budget history unavailable");
+                var reservations = new List<KeyValuePair<string, string>>();
+                foreach (var capture in existing)
+                    reservations.Add(new KeyValuePair<string, string>(capture.AccountName,
+                        capture.Reason.StartsWith("pattern:", StringComparison.Ordinal) || capture.Reason == "baseline"
+                            ? capture.Reason : "historical:" + capture.ID));
+                _captureBudget = new ActionTimingCaptureBudget(day, reservations);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Raw timing captures disabled: could not restore daily account budgets. Summaries remain enabled.", ex);
+            }
             _flushTimer = new Timer(Flush, null, FlushIntervalMs, FlushIntervalMs);
             Log.Info("ActionTimingPersistenceService initialized in shadow mode");
             return true;
@@ -79,6 +98,10 @@ namespace DOL.GS.AntiCheat
 
             GamePlayer player = client?.Player;
             if (player == null)
+                return null;
+
+            // Reserve conservatively before enqueueing; failed writes never replenish the budget.
+            if (_captureBudget == null || !_captureBudget.TryReserve(client.Account?.Name, reason, startedAtUtc))
                 return null;
 
             string captureId = Guid.NewGuid().ToString("N");

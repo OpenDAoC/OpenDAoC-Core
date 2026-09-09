@@ -74,24 +74,26 @@ namespace DOL.GS.AntiCheat
                 state.Remember(observedAtUtc, feature);
                 ActionTimingPersistenceService.Record(client, observedAtUtc, feature);
 
-                if (state.CaptureId == null && IsControlledTestAccount(client.Account?.Name))
-                {
-                    state.BeginCapture(client, observedAtUtc, "controlled test account");
-                }
-                else if (state.CaptureId == null && state.PopulationSample)
-                {
-                    state.BeginCapture(client, observedAtUtc, "one-percent population sample");
-                }
-                else if (state.CaptureId == null
-                    && feature.Pair is { } pair
+                bool active = state.IsCaptureActive(observedAtUtc);
+                bool triggered = feature.Pair is { } pair
                     && ActionTimingStoragePolicy.DifferentActions(pair.Initiator, pair.Follower)
-                    && state.CountPair(pair) >= CapturePairThreshold)
-                {
-                    state.BeginCapture(client, observedAtUtc, "repeated ordered action pair");
-                }
-                else if (state.CaptureId != null)
+                    && state.CountPair(pair) >= CapturePairThreshold;
+                if (active)
                 {
                     state.WriteCaptureEvent(observedAtUtc, feature);
+                }
+                else if (triggered && state.TryMarkCandidate(feature.Pair.Value, observedAtUtc))
+                {
+                    var candidate = feature.Pair.Value;
+                    // Stable, bounded identifier is also persisted for restart-safe deduplication.
+                    string signature = "pattern:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                        System.Text.Encoding.UTF8.GetBytes(candidate.Initiator + "\n" + candidate.Follower)));
+                    state.BeginCapture(client, observedAtUtc, signature);
+                }
+                else if (!state.BaselineAttempted && (state.PopulationSample || IsControlledTestAccount(client.Account?.Name)))
+                {
+                    state.BaselineAttempted = true;
+                    state.BeginCapture(client, observedAtUtc, "baseline");
                 }
             }
 
@@ -135,6 +137,8 @@ namespace DOL.GS.AntiCheat
         {
             private readonly Queue<RecentFeature> _recent = new(RecentFeatureLimit);
             private readonly Dictionary<PairKey, int> _pairCounts = new();
+            private readonly HashSet<PairKey> _captureCandidates = new();
+            private DateTime _candidateDay;
             private int _captureOrdinal;
             private DateTime _captureStartedAt;
 
@@ -149,6 +153,9 @@ namespace DOL.GS.AntiCheat
             public bool PopulationSample { get; }
             public ActionTimingAnalyzer Analyzer { get; } = new();
             public string CaptureId { get; private set; }
+            public bool BaselineAttempted { get; set; }
+            public bool IsCaptureActive(DateTime now) => CaptureId != null &&
+                ActionTimingStoragePolicy.CanRecord(_captureOrdinal, _captureStartedAt, now);
             private string _characterId;
             private string _accountName;
             private string _characterName;
@@ -183,6 +190,12 @@ namespace DOL.GS.AntiCheat
                 _recent.Enqueue(new RecentFeature(observedAtUtc, feature));
             }
 
+            public bool TryMarkCandidate(ActionTimingPair pair, DateTime now)
+            {
+                if (_candidateDay != now.Date) { _captureCandidates.Clear(); _candidateDay = now.Date; }
+                return _captureCandidates.Count < 4096 && _captureCandidates.Add(new PairKey(pair.Initiator, pair.Follower));
+            }
+
             public int CountPair(ActionTimingPair pair)
             {
                 var key = new PairKey(pair.Initiator, pair.Follower);
@@ -206,13 +219,14 @@ namespace DOL.GS.AntiCheat
                 if (CaptureId == null)
                     return;
 
+                _captureOrdinal = 0;
                 foreach (RecentFeature previous in _recent)
                     WriteCaptureEvent(previous.ObservedAtUtc, previous.Feature);
             }
 
             public void WriteCaptureEvent(DateTime observedAtUtc, ActionTimingFeature feature)
             {
-                // Keep the capture ID after completion so the same session cannot restart it.
+                // Each new approved pattern gets its own bounded recording.
                 if (!ActionTimingStoragePolicy.CanRecord(_captureOrdinal, _captureStartedAt, observedAtUtc)) return;
                 ActionTimingPersistenceService.RecordCaptureEvent(
                     CaptureId,
