@@ -31,13 +31,18 @@ namespace DOL.GS.Keeps
         {
             int result = base.RespawnTimerCallback(respawnTimer);
 
-            if (result == 0 && IsRoamingRelicGuard && ObjectState == GameObject.eObjectState.Active && !string.IsNullOrEmpty(PathID))
+            if (result == 0 && IsRoamingRelicGuard && ObjectState == GameObject.eObjectState.Active)
             {
-                PathPoint path = MovementMgr.LoadPath(PathID);
-                if (path != null)
+                RelicSquadGuardBrain.ClearLeaderlessPatrol(this);
+
+                if (!string.IsNullOrEmpty(PathID))
                 {
-                    CurrentPathPoint = path;
-                    MoveOnPath(250);
+                    PathPoint path = MovementMgr.LoadPath(PathID);
+                    if (path != null)
+                    {
+                        CurrentPathPoint = path;
+                        MoveOnPath(250);
+                    }
                 }
             }
 

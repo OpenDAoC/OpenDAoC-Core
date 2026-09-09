@@ -34,7 +34,7 @@ namespace DOL.AI.Brain
 
         public static void CaptureLeaderPatrol(GuardFighterRK leader)
         {
-            if (leader == null || !leader.IsRoamingRelicGuard || string.IsNullOrEmpty(leader.PathID))
+            if (leader == null || !leader.IsRoamingRelicGuard || leader.Component == null || string.IsNullOrEmpty(leader.PathID))
                 return;
 
             var destination = leader.Destination;
@@ -52,8 +52,13 @@ namespace DOL.AI.Brain
                 leader.MaxSpeedBase,
                 leader.MaxSpeedBase);
 
-            if (anchor.IsValid && leader.Component != null)
+            if (anchor.IsValid)
                 leader.Component.TempProperties.SetProperty(LEADERLESS_ANCHOR_PROPERTY, anchor);
+        }
+
+        public static void ClearLeaderlessPatrol(GuardFighterRK leader)
+        {
+            leader?.Component?.TempProperties.RemoveProperty(LEADERLESS_ANCHOR_PROPERTY);
         }
 
         public void ResumeLeaderFormation()
