@@ -73,3 +73,5 @@ npm run publish:launcher -- --platform linux
 
 Both scripts require the same repository and production credentials as the
 previous launcher release workflow.
+
+_Ceremonial launcher boop: the monorepo release pipeline lives!_ 🚀

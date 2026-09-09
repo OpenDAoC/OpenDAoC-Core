@@ -51,17 +51,17 @@
   },
   {
     "name": 11,
-    "value": "Body",
+    "value": "Body Resist",
     "realm": 0
   },
   {
     "name": 249,
-    "value": "Essence",
+    "value": "Essence Resist",
     "realm": 0
   },
   {
     "name": 12,
-    "value": "Cold",
+    "value": "Cold Resist",
     "realm": 0
   },
   {
@@ -71,17 +71,17 @@
   },
   {
     "name": 14,
-    "value": "Energy",
+    "value": "Energy Resist",
     "realm": 0
   },
   {
     "name": 15,
-    "value": "Heat",
+    "value": "Heat Resist",
     "realm": 0
   },
   {
     "name": 16,
-    "value": "Matter",
+    "value": "Matter Resist",
     "realm": 0
   },
   {
@@ -91,7 +91,7 @@
   },
   {
     "name": 18,
-    "value": "Spirit",
+    "value": "Spirit Resist",
     "realm": 0
   },
   {

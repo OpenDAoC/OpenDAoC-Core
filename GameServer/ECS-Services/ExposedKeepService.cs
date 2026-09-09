@@ -122,7 +122,12 @@ namespace DOL.GS
             return 0;
         }
 
-        public AbstractGameKeep GetPortableHomeKeep(eRealm realm)
+        /// <summary>
+        /// The keep a player of this realm may reinforce to: the highest priority one the realm
+        /// still holds that is not besieged by their reckoning. A player without the Keep Porting
+        /// bonus reads the keep's own <see cref="AbstractGameKeep.DefaultSiegeStructureHealthPercent"/>.
+        /// </summary>
+        public AbstractGameKeep GetPortableHomeKeep(eRealm realm, int structureHealthPercent)
         {
             ushort frontierRegion = GetFrontierRegion(realm);
 
@@ -130,13 +135,54 @@ namespace DOL.GS
             {
                 AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(keepId);
 
-                if (keep == null || keep.Region != frontierRegion || keep.Realm != realm || keep.IsUnderSiege)
+                if (keep == null || keep.Region != frontierRegion || keep.Realm != realm || keep.IsUnderSiegeAt(structureHealthPercent))
                     continue;
 
                 return keep;
             }
 
             return null;
+        }
+
+        public AbstractGameKeep GetPortableHomeKeep(eRealm realm)
+        {
+            return GetPortableHomeKeep(realm, AbstractGameKeep.DefaultSiegeStructureHealthPercent);
+        }
+
+        /// <summary>
+        /// How battered a keep this player will still reinforce, as a percentage of structure
+        /// health. Keep Porting hands back the figure directly, falling a step a rank from 80 at
+        /// rank 5 to 50 at rank 8.
+        /// </summary>
+        public static int GetStructureHealthPercent(GamePlayer player)
+        {
+            if (player == null || !RealmStandingBonusMgr.IsEligibleFor(player, EStandingBonus.KeepPorting, out double value))
+                return AbstractGameKeep.DefaultSiegeStructureHealthPercent;
+
+            int percent = (int) value;
+            return percent < AbstractGameKeep.DefaultSiegeStructureHealthPercent ? percent : AbstractGameKeep.DefaultSiegeStructureHealthPercent;
+        }
+
+        /// <summary>
+        /// The most permissive figure among a set of players, so a group reinforcing together is
+        /// carried by its best standing rather than splitting across two keeps.
+        /// </summary>
+        public static int GetStructureHealthPercent(IEnumerable<GamePlayer> players)
+        {
+            int lowest = AbstractGameKeep.DefaultSiegeStructureHealthPercent;
+
+            if (players == null)
+                return lowest;
+
+            foreach (GamePlayer player in players)
+            {
+                int percent = GetStructureHealthPercent(player);
+
+                if (percent < lowest)
+                    lowest = percent;
+            }
+
+            return lowest;
         }
 
         private static int[] GetPriorityKeepIds(eRealm realm)

@@ -118,7 +118,6 @@ namespace DOL.GS
                     return _cachedVersion;
 
                 var result = await _httpClient.GetStringAsync("https://patch.blackthorn-daoc.com/latest.yml");
-                log.Info($"Launcher manifest response: {result}");
 
                 string versionString = ExtractVersionFromLatestManifest(result);
                 if (string.IsNullOrEmpty(versionString))

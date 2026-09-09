@@ -21,13 +21,17 @@ namespace DOL.GS
         DexterityBuff,
         ConstitutionBuff,
         QuicknessBuff,
-        StrengthConBuff,
-        DexQuickBuff,
+        StrConBuff,
+        DexQuiBuff,
         AcuityBuff,
         BaseAFBuff,
         SpecAFBuff,
         PaladinAf,
         PhysicalAbsorptionBuff,
+        EvadeBuff,
+        SavageStyleEvadeBuff,
+        ParryBuff,
+        SavageStyleParryBuff,
 
         //resists
         BodyResistBuff,
@@ -116,7 +120,6 @@ namespace DOL.GS
         MesmerizeDurationBuff,
         FatigueConsumptionBuff,
         FatigueConsumptionDebuff,
-        SavageBuff,
         Pet,
         OffensiveProc,
         DefensiveProc,
@@ -178,6 +181,7 @@ namespace DOL.GS
         BattleYellTaunt,
         StealthPrevention,
         StealthLore,
+        StealthCrowdPenalty,
         SupplyLines,
 
 

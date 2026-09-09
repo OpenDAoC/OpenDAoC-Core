@@ -1,0 +1,105 @@
+﻿using System;
+using System.Collections.Generic;
+
+namespace DOL.GS
+{
+    /// <summary>One bonus option, as shown by /standing and by the launcher window.</summary>
+    public sealed class RealmStandingBonusDto
+    {
+        public int bonusId { get; set; }
+        public string bonus { get; set; }
+        public string name { get; set; }
+
+        /// <summary>Magnitude at the rank that grants it, before any per rank scaling.</summary>
+        public double value { get; set; }
+
+        /// <summary>Added to the magnitude for each rank held above the granting rank; 0 does not scale.</summary>
+        public double perRankStep { get; set; }
+
+        /// <summary>Ceiling for a scaling magnitude, or 0 when uncapped.</summary>
+        public double maxValue { get; set; }
+
+        /// <summary>Ranks at which each step unlock opens, or null for a bonus with no tiers.</summary>
+        public int[] tierRanks { get; set; }
+
+        public bool isSwitch { get; set; }
+        public bool isScaling { get; set; }
+        public bool isTiered { get; set; }
+
+        /// <summary>What the grant is worth to this player right now, once scaling is applied.</summary>
+        public double currentValue { get; set; }
+
+        /// <summary>The step unlock this player has reached, 0 when not held or not tiered.</summary>
+        public int currentTier { get; set; }
+
+        /// <summary>Compact label for a chip or a list, e.g. "Bounty Point Gain +6%".</summary>
+        public string shortLabel { get; set; }
+
+        /// <summary>A full sentence in the unit the bonus is actually counted in.</summary>
+        public string description { get; set; }
+
+        /// <summary>False for a bonus that is declared but does nothing yet.</summary>
+        public bool implemented { get; set; }
+    }
+
+    /// <summary>A rank with the bonuses it grants and the choice the player made there.</summary>
+    public sealed class RealmStandingRankDto
+    {
+        public int rank { get; set; }
+        public string name { get; set; }
+        public int cumulativePoints { get; set; }
+        public bool earned { get; set; }
+        public int chosenBonusId { get; set; }
+        public string chosenBonus { get; set; }
+
+        /// <summary>Coin a change of this rank's choice costs, so the launcher can price the button.</summary>
+        public long changeCost { get; set; }
+
+        /// <summary>A change already bought here and not yet spent. A second one cannot be bought.</summary>
+        public bool changeCredit { get; set; }
+
+        /// <summary>Whether buying a change here is possible right now, ignoring what the player can afford.</summary>
+        public bool canBuyChange { get; set; }
+        public List<RealmStandingBonusDto> automatic { get; set; } = new();
+        public List<RealmStandingBonusDto> choices { get; set; } = new();
+    }
+
+    /// <summary>Standing in one realm.</summary>
+    public sealed class RealmStandingRealmDto
+    {
+        public int realm { get; set; }
+        public string realmName { get; set; }
+        public int rank { get; set; }
+        public string rankName { get; set; }
+        public int standingPoints { get; set; }
+        public int maxReachableRank { get; set; }
+        public int nextRank { get; set; }
+        public int nextRankPoints { get; set; }
+        public int pointsToNextRank { get; set; }
+        public bool pendingDecision { get; set; }
+        public bool isSworn { get; set; }
+        public List<RealmStandingRankDto> ranks { get; set; } = new();
+    }
+
+    /// <summary>Everything a player or the launcher needs to render realm standing.</summary>
+    public sealed class RealmStandingStatusDto
+    {
+        public bool enabled { get; set; }
+        public string accountName { get; set; }
+        public int characterRealm { get; set; }
+        public int swornRealm { get; set; }
+        public string swornRealmName { get; set; }
+        public DateTime? swornAt { get; set; }
+        public DateTime? canSwearAgainAt { get; set; }
+        public int overflowPoints { get; set; }
+        public int overflowRealm { get; set; }
+        public int pendingPoints { get; set; }
+        public int earnDayStreak { get; set; }
+        public int qualifyDays { get; set; }
+        public int dailyCap { get; set; }
+        public int todayPoints { get; set; }
+        public int unswornMaxRank { get; set; }
+        public int maxRank { get; set; }
+        public List<RealmStandingRealmDto> realms { get; set; } = new();
+    }
+}

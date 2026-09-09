@@ -149,6 +149,7 @@ namespace DOL.GS.GameEvents
                     Z = position.z,
                     Heading = position.heading,
                     CurrentRegionID = regionId,
+                    IsRoamingRelicGuard = true,
                 };
 
                 // Assign the guard to this keep directly
@@ -223,6 +224,7 @@ namespace DOL.GS.GameEvents
                 squadGuard.Z = guardZ;
                 squadGuard.Heading = guardHeading;
                 squadGuard.CurrentRegionID = relicGuard.CurrentRegionID;
+                squadGuard.IsRoamingRelicGuard = true;
                 squadGuard.Component = relicGuard.Component;
 
                 // Force position update to get areas

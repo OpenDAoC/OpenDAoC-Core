@@ -1,16 +1,8 @@
 using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using BlackthornLauncher;
 using DOL.Database;
-using log4net;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
-using Newtonsoft.Json;
-using System.Text.Json.Serialization;
 using DOL.GS.Services;
 
 namespace DOL.GS
@@ -20,8 +12,6 @@ namespace DOL.GS
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(
             System.Reflection.MethodBase.GetCurrentMethod().DeclaringType
         );
-
-        static VoteOnTicket() { }
 
         public static async Task Handle(HttpContext c)
         {
@@ -59,10 +49,57 @@ namespace DOL.GS
                     return;
                 }
 
-                // Verify the ticket exists
-                var ticket = GameServer.Database.SelectObject<DBTicket>(
-                    DB.Column("ID").IsEqualTo(ticketId).And(DB.Column("Type").IsEqualTo(1))
-                );
+                string accountName = player.AccountName;
+                string displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayName(accountName);
+                if (string.IsNullOrWhiteSpace(displayName))
+                {
+                    await c.Response.WriteAsJsonAsync(new { success = false, error = "The authenticated account must have a display name" });
+                    return;
+                }
+
+                DBTicket ticket = null;
+                bool alreadyVoted = false;
+                int oldVoteCount = 0;
+                int voteCount = 0;
+
+                lock (InternalCommunityTicketsRouteHandler.VoteLock)
+                {
+                    // Verify the ticket and insert the vote atomically with the
+                    // duplicate check. The shared lock also covers the newer
+                    // community vote endpoint.
+                    ticket = GameServer.Database.SelectObject<DBTicket>(
+                        DB.Column("ID").IsEqualTo(ticketId).And(DB.Column("Type").IsEqualTo(1))
+                    );
+
+                    if (ticket != null)
+                    {
+                        DBTicketVote existingVote = GameServer.Database.SelectObject<DBTicketVote>(
+                            DB.Column("TicketID").IsEqualTo(ticketId).And(DB.Column("OwnerID").IsEqualTo(accountName))
+                        );
+
+                        if (existingVote != null)
+                        {
+                            alreadyVoted = true;
+                        }
+                        else
+                        {
+                            DBTicketVote vote = new DBTicketVote
+                            {
+                                TicketID = ticketId,
+                                OwnerID = accountName,
+                                CreatedAt = DateTime.UtcNow
+                            };
+
+                            GameServer.Database.AddObject(vote);
+                            oldVoteCount = ticket.Votes;
+                            voteCount = GameServer.Database.GetObjectCount<DBTicketVote>(
+                                $"TicketID = '{GameServer.Database.Escape(ticketId)}'");
+                            ticket.Votes = voteCount;
+                            ticket.Dirty = true;
+                            GameServer.Database.SaveObject(ticket);
+                        }
+                    }
+                }
 
                 if (ticket == null)
                 {
@@ -72,12 +109,7 @@ namespace DOL.GS
                     return;
                 }
 
-                // Check if the player has already voted on this ticket
-                var existingVote = GameServer.Database.SelectObject<DBTicketVote>(
-                    DB.Column("TicketID").IsEqualTo(ticketId).And(DB.Column("OwnerID").IsEqualTo(player.OwnerID))
-                );
-
-                if (existingVote != null)
+                if (alreadyVoted)
                 {
                     await c.Response.WriteAsJsonAsync(
                         new { success = false, error = "You have already voted on this ticket" }
@@ -85,25 +117,7 @@ namespace DOL.GS
                     return;
                 }
 
-                // Create and save the new vote
-                var vote = new DBTicketVote
-                {
-                    TicketID = ticketId,
-                    OwnerID = player.InternalID,
-                    CreatedAt = DateTime.UtcNow
-                };
-
-                GameServer.Database.AddObject(vote);
-
-                // Count the total votes for this ticket
-                int oldVoteCount = ticket.Votes;
-                int voteCount = GameServer.Database.GetObjectCount<DBTicketVote>($"TicketID = '{GameServer.Database.Escape(ticketId)}'");
-                
-                // Update the ticket's vote count
-                ticket.Votes = voteCount;
-                ticket.Dirty = true;
-                GameServer.Database.SaveObject(ticket);
-                await TicketNotificationService.NotifyVotesChanged(ticket, player.Name, oldVoteCount, voteCount);
+                await TicketNotificationService.NotifyVotesChanged(ticket, displayName, oldVoteCount, voteCount);
 
                 // Return success response
                 await c.Response.WriteAsJsonAsync(

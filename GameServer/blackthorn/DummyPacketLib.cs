@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Housing;
@@ -17,8 +18,39 @@ namespace DOL.GS
         /// </summary>
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
+        /// <summary>
+        /// Semantic output captured for headless gameplay tests. Existing callers that
+        /// only need a no-op packet library can ignore these collections.
+        /// </summary>
+        public List<DummyPacketMessage> Messages { get; } = new();
+
+        public List<DummyPacketDialog> Dialogs { get; } = new();
+
+        public List<ushort> DeletedObjectIds { get; } = new();
+
+        public List<ushort> CreatedObjectIds { get; } = new();
+
+        public List<ushort> UpdatedObjectIds { get; } = new();
+
+        public List<ushort> RemovedObjectIds { get; } = new();
+
+        public List<DummyInventoryUpdate> InventoryUpdates { get; } = new();
+
+        public List<DummyPacketEffect> Effects { get; } = new();
+
+        public List<DummyPacketSound> Sounds { get; } = new();
+
+        public List<DummyTimerWindow> TimerWindows { get; } = new();
+
+        public List<ushort> TargetObjectIds { get; } = new();
+
+        public int QuestUpdateCount { get; private set; }
+
+        public bool AutoRespondToDialogs { get; set; } = true;
+
         public void SendMessage(string msg, eChatType type, eChatLoc loc)
         {
+            Messages.Add(new DummyPacketMessage(msg ?? string.Empty, type, loc));
             // if (log.IsDebugEnabled)
             //     log.Debug(string.Format("({0}, {1}): {2}", type, loc, msg));
         }
@@ -32,6 +64,8 @@ namespace DOL.GS
         {
             if (msg == null)
                 msg = "(null)";
+            var dialog = new DummyPacketDialog(msg, callback);
+            Dialogs.Add(dialog);
             if (callback == null)
             {
                 // if (log.IsDebugEnabled)
@@ -41,7 +75,8 @@ namespace DOL.GS
             {
                 // if (log.IsDebugEnabled)
                 //     log.Debug(string.Format("Accepting dialog: {0} {1}\n\"{2}\"", callback.Target, callback.Method, msg));
-                callback(null, 1);
+                if (AutoRespondToDialogs)
+                    dialog.Respond(null, 1);
             }
         }
 
@@ -105,7 +140,10 @@ namespace DOL.GS
         public void SendDelveInfo(string info, string from = "") { }
         public void SendStatusUpdate(byte sittingFlag) { }
         public void SendSpellCastAnimation(GameLiving spellCaster, ushort spellID, ushort castingTime) { }
-        public void SendSpellEffectAnimation(GameObject spellCaster, GameObject spellTarget, ushort spellid, ushort boltTime, bool noSound, byte success) { }
+        public void SendSpellEffectAnimation(GameObject spellCaster, GameObject spellTarget, ushort spellid, ushort boltTime, bool noSound, byte success)
+        {
+            Effects.Add(new DummyPacketEffect(spellCaster?.ObjectID ?? 0, spellTarget?.ObjectID ?? 0, spellid, success));
+        }
         public void SendRiding(GameObject rider, GameObject steed, bool dismount) { }
         public void SendFindGroupWindowUpdate(GamePlayer[] list) { }
         public void SendDialogBox(eDialogCode code, ushort data1, ushort data2, ushort data3, ushort data4, eDialogType type, bool autoWarpText, string message) { }
@@ -118,11 +156,11 @@ namespace DOL.GS
         public void SendGroupMembersUpdate(ReadOnlySpan<GameLiving> livings) { }
         public void SendGroupMembersIconsUpdate(ReadOnlySpan<GameLiving> livings) { }
         public void SendGroupMembersMapUpdate(ReadOnlySpan<GameLiving> livings) { }
-        public void SendInventoryItemsUpdate(List<DbInventoryItem> itemsToUpdate) { }
-        public void SendInventorySlotsUpdate(List<eInventorySlot> slots) { }
-        public void SendInventoryItemsUpdate(eInventoryWindowType windowType, List<DbInventoryItem> itemsToUpdate) { }
-        public void SendInventoryItemsUpdate(IDictionary<int, DbInventoryItem> updateItems, eInventoryWindowType windowType) { }
-        public void SendInventoryItemsPartialUpdate(IDictionary<int, DbInventoryItem> items, eInventoryWindowType windowType) { }
+        public void SendInventoryItemsUpdate(List<DbInventoryItem> itemsToUpdate) => RecordInventory("items", itemsToUpdate?.Select(item => item.SlotPosition));
+        public void SendInventorySlotsUpdate(List<eInventorySlot> slots) => RecordInventory("slots", slots?.Select(slot => (int)slot));
+        public void SendInventoryItemsUpdate(eInventoryWindowType windowType, List<DbInventoryItem> itemsToUpdate) => RecordInventory(windowType.ToString(), itemsToUpdate?.Select(item => item.SlotPosition));
+        public void SendInventoryItemsUpdate(IDictionary<int, DbInventoryItem> updateItems, eInventoryWindowType windowType) => RecordInventory(windowType.ToString(), updateItems?.Keys);
+        public void SendInventoryItemsPartialUpdate(IDictionary<int, DbInventoryItem> items, eInventoryWindowType windowType) => RecordInventory($"{windowType}:partial", items?.Keys);
         public void SendDoorState(Region region, GameDoorBase door) { }
         public void SendMerchantWindow(MerchantTradeItems itemlist, eMerchantWindowType windowType) { }
         public void SendTradeWindow() { }
@@ -138,8 +176,8 @@ namespace DOL.GS
         public void SendEncumbrance() { }
         public void SendAddFriends(string[] friendNames) { }
         public void SendRemoveFriends(string[] friendNames) { }
-        public void SendTimerWindow(string title, int seconds) { }
-        public void SendCloseTimerWindow() { }
+        public void SendTimerWindow(string title, int seconds) { TimerWindows.Add(new DummyTimerWindow(title, seconds, false)); }
+        public void SendCloseTimerWindow() { TimerWindows.Add(new DummyTimerWindow(string.Empty, 0, true)); }
         public void SendTrainerWindow() { }
         public void SendCustomTrainerWindow(int type, List<Tuple<Specialization, List<Tuple<Skill, byte>>>> tree) { }
         public void SendChampionTrainerWindow(int type) { }
@@ -150,23 +188,31 @@ namespace DOL.GS
         public void SendClearAllIcons(ref int lastUpdateEffectsCount) { }
         public void SendLevelUpSound() { }
         public void SendRegionEnterSound(byte soundId) { }
-        public void SendSoundEffect(ushort soundId, ushort zoneId, ushort x, ushort y, ushort z, ushort radius) { }
+        public void SendSoundEffect(ushort soundId, ushort zoneId, ushort x, ushort y, ushort z, ushort radius) { Sounds.Add(new DummyPacketSound("effect", soundId)); }
         public void SendDebugMessage(string format, params object[] parameters) { }
         public void SendDebugPopupMessage(string format, params object[] parameters) { }
         public void SendEmblemDialogue() { }
         public void SendWeather(uint x, uint width, ushort speed, ushort fogdiffusion, ushort intensity) { }
         public void SendPlayerModelTypeChange(GamePlayer player, byte modelType) { }
-        public void SendObjectDelete(GameObject obj) { }
-        public void SendObjectDelete(ushort oid) { }
-        public void SendObjectUpdate(GameObject obj, bool udp = true) { }
-        public void SendObjectRemove(GameObject obj) { }
-        public void SendObjectCreate(GameObject obj) { }
-        public void SendQuestListUpdate() { }
-        public void SendQuestUpdate(AbstractQuest quest) { }
-        public void SendQuestRemove(byte index) { }
+        public void SendObjectDelete(GameObject obj)
+        {
+            if (obj?.ObjectID > 0)
+                DeletedObjectIds.Add(obj.ObjectID);
+        }
+        public void SendObjectDelete(ushort oid)
+        {
+            if (oid > 0)
+                DeletedObjectIds.Add(oid);
+        }
+        public void SendObjectUpdate(GameObject obj, bool udp = true) { RecordObject(UpdatedObjectIds, obj); }
+        public void SendObjectRemove(GameObject obj) { RecordObject(RemovedObjectIds, obj); }
+        public void SendObjectCreate(GameObject obj) { RecordObject(CreatedObjectIds, obj); }
+        public void SendQuestListUpdate() { QuestUpdateCount++; }
+        public void SendQuestUpdate(AbstractQuest quest) { QuestUpdateCount++; }
+        public void SendQuestRemove(byte index) { QuestUpdateCount++; }
         public void SendConcentrationList() { }
         public void SendUpdateCraftingSkills() { }
-        public void SendChangeTarget(GameObject newTarget) { }
+        public void SendChangeTarget(GameObject newTarget) { TargetObjectIds.Add(newTarget?.ObjectID ?? 0); }
         public void SendChangeGroundTarget(int x, int y, int z) { }
         public void SendPetWindow(GameLiving pet, ePetWindowAction windowAction, eAggressionState aggroState, eWalkState walkState) { }
         public void SendKeepInfo(IGameKeep keep) { }
@@ -182,7 +228,7 @@ namespace DOL.GS
         public void SendKeepDoorUpdate(GameKeepDoor door) { }
         public void SendClearKeepComponentHookPoint(IGameKeepComponent component, int selectedHookPointIndex) { }
         public void SendHookPointStore(GameKeepHookPoint hookPoint) { }
-        public void SendPlaySound(eSoundType soundType, ushort soundID) { }
+        public void SendPlaySound(eSoundType soundType, ushort soundID) { Sounds.Add(new DummyPacketSound(soundType.ToString(), soundID)); }
         public void SendNPCsQuestEffect(GameNPC npc, eQuestIndicator indicator) { }
         public void SendMasterLevelWindow(byte ml) { }
         public void SendHexEffect(GamePlayer player, byte effect1, byte effect2, byte effect3, byte effect4, byte effect5) { }
@@ -250,5 +296,49 @@ namespace DOL.GS
         public int BothDualWeaponHit { get { return 0; } }
         public void SendQuestOfferWindow(GameObject questGiver, GamePlayer player, RewardQuestTemplate quest) { }
         public void SendQuestRewardWindow(GameObject questGiver, GamePlayer player, PlayerRewardQuestProgress quest) { }
+
+        private void RecordInventory(string kind, IEnumerable<int> slots)
+        {
+            InventoryUpdates.Add(new DummyInventoryUpdate(kind, slots?.ToArray() ?? Array.Empty<int>()));
+        }
+
+        private static void RecordObject(List<ushort> destination, GameObject obj)
+        {
+            if (obj?.ObjectID > 0)
+                destination.Add(obj.ObjectID);
+        }
+    }
+
+    public sealed record DummyPacketMessage(string Text, eChatType Type, eChatLoc Location);
+
+    public sealed record DummyInventoryUpdate(string Kind, IReadOnlyList<int> Slots);
+
+    public sealed record DummyPacketEffect(ushort CasterObjectId, ushort TargetObjectId, ushort SpellId, byte Success);
+
+    public sealed record DummyPacketSound(string Type, ushort SoundId);
+
+    public sealed record DummyTimerWindow(string Title, int Seconds, bool Closed);
+
+    public sealed class DummyPacketDialog
+    {
+        public DummyPacketDialog(string text, CustomDialogResponse callback)
+        {
+            Text = text;
+            Callback = callback;
+        }
+
+        public string Text { get; }
+        public CustomDialogResponse Callback { get; }
+        public byte? Response { get; private set; }
+
+        public bool Respond(GamePlayer player, byte response)
+        {
+            if (Response is not null || Callback is null)
+                return false;
+
+            Response = response;
+            Callback(player, response);
+            return true;
+        }
     }
 }

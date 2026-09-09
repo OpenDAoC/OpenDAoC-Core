@@ -245,6 +245,17 @@ namespace DOL.GS
 			    TipsCommandHandler.SendTipWindow(player, -1);
 		}
 
+
+		/// <summary>
+		/// How much faster than the route was drawn for the player rides, from realm standing. Every
+		/// horse path carries its own speed limit per point, well under the mount's own maximum, so
+		/// raising the mount's speed alone changes nothing: the limit has to be lifted with it.
+		/// </summary>
+		private static double GetHorseRouteSpeedMultiplier(GamePlayer player)
+		{
+			int tier = RealmStandingBonusMgr.GetBonusTier(player: player, bonus: EStandingBonus.HorseRouteSpeed);
+			return tier <= 0 ? 1.0 : RealmStandingCatalog.GetHorseRouteSpeedMultiplier(tier);
+		}
 		private static int GetGroupLeaderMountTemplate(GamePlayer player)
 		{
 			return player != null && player.Realm == eRealm.Midgard ? GryphonTemplateId : DragonFlyTemplateId;
@@ -401,8 +412,10 @@ namespace DOL.GS
 						mount.Z = path.Z;
 						mount.CurrentRegion = CurrentRegion;
 						mount.Heading = path.GetHeading( path.Next );
+						double routeSpeedMultiplier = GetHorseRouteSpeedMultiplier(player);
 						mount.FixedSpeed = true;
-						mount.MaxSpeedBase = 1500;
+						mount.PathSpeedMultiplier = routeSpeedMultiplier;
+						mount.MaxSpeedBase = (short) Math.Min(short.MaxValue, 1500 * routeSpeedMultiplier);
 						mount.AddToWorld();
 						mount.CurrentPathPoint = path;
 						new MountHorseAction(player, mount).Start(400);

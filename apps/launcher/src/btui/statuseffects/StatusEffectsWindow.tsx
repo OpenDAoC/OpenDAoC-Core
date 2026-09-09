@@ -6,7 +6,7 @@ import {
   type MouseEvent,
 } from "react";
 
-import { invoke } from "../../runtime";
+import { getCurrentWebviewWindow, invoke } from "../../runtime";
 
 import { isCefInGame, isTauri } from "../../http/http";
 import { iconSprite } from "../../icons";
@@ -314,19 +314,26 @@ export default function StatusEffectsWindow({
   // Holding Shift is what makes the window solid enough to grab — the native
   // side stops treating it as click-through — so it is also how it is moved.
   //
-  // The physical key is checked natively rather than read off the event: BTUI
-  // overlays leave keyboard focus with DAoC, which is exactly what makes
-  // `event.shiftKey` unreliable here. Kept away from BTUIWindow's own Shift
-  // handler, since two drags off one press re-enter the modal move loop and
-  // the window ends up not moving at all.
+  // Companion windows use the native command, which checks the physical Shift
+  // key because the overlay leaves keyboard focus with DAoC. CEF surfaces
+  // receive the modifier on their forwarded mouse event, and request their
+  // native drag through the host bridge instead. Kept away from BTUIWindow's
+  // own Shift handler, since two drags off one press re-enter the modal move
+  // loop and the window ends up not moving at all.
   const startShiftDrag = async (event: MouseEvent<HTMLDivElement>) => {
-    if (!isTauri || event.button !== 0) return;
+    if (event.button !== 0 || (!isTauri && !isCefInGame)) return;
+
+    if (isCefInGame && !event.shiftKey) return;
 
     event.stopPropagation();
     event.nativeEvent.stopImmediatePropagation();
 
     try {
-      await invoke("start_shift_drag");
+      if (isCefInGame) {
+        await getCurrentWebviewWindow().startDragging();
+      } else {
+        await invoke("start_shift_drag");
+      }
     } catch (error) {
       console.warn("[StatusEffects] Failed to start Shift-drag", error);
     }

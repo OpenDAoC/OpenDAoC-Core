@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+
+namespace Blackthorn.GS.QuestDirector;
+
+/// <summary>Shared indexes for one immutable definition generation, including retained reload versions.</summary>
+internal sealed class QuestDirectorCompiledDefinition
+{
+    private static readonly ConditionalWeakTable<QuestDirectorDefinition, QuestDirectorCompiledDefinition> Cache = new();
+    internal readonly Dictionary<string, int> StepIndexes = new(StringComparer.OrdinalIgnoreCase);
+    internal readonly Step[] Steps;
+
+    internal static QuestDirectorCompiledDefinition For(QuestDirectorDefinition definition) =>
+        Cache.GetValue(definition, static value => new(value));
+
+    private QuestDirectorCompiledDefinition(QuestDirectorDefinition definition)
+    {
+        Steps = new Step[definition.Steps.Count];
+        for (int i = 0; i < Steps.Length; i++)
+        {
+            StepIndexes.Add(definition.Steps[i].Id, i);
+            Steps[i] = new(definition.Steps[i]);
+        }
+    }
+
+    internal sealed class Step
+    {
+        internal readonly Dictionary<string, int[]> BehaviorsByNpc = new(StringComparer.OrdinalIgnoreCase);
+        internal readonly Dictionary<string, int[]> BehaviorsByDirector = new(StringComparer.OrdinalIgnoreCase);
+        internal readonly string[] ProgressKeys;
+        internal readonly int[] Required;
+        internal readonly Dictionary<string, int[]> ObjectivesByType = new(StringComparer.OrdinalIgnoreCase);
+
+        internal Step(QuestDirectorStep step)
+        {
+            ProgressKeys = new string[step.Objectives.Count];
+            Required = new int[step.Objectives.Count];
+            Dictionary<string, List<int>> byType = new(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < step.Objectives.Count; i++)
+            {
+                QuestDirectorObjective objective = step.Objectives[i];
+                ProgressKeys[i] = $"{step.Id}:{i}";
+                Required[i] = Math.Max(1, objective.Type.Equals("timer", StringComparison.OrdinalIgnoreCase)
+                    ? objective.DurationMs : objective.Count);
+                if (!byType.TryGetValue(objective.Type, out List<int> indexes)) byType[objective.Type] = indexes = new();
+                indexes.Add(i);
+            }
+            foreach (KeyValuePair<string, List<int>> entry in byType) ObjectivesByType.Add(entry.Key, entry.Value.ToArray());
+            BuildBehaviorIndex(step, false, BehaviorsByNpc);
+            BuildBehaviorIndex(step, true, BehaviorsByDirector);
+        }
+
+        private static void BuildBehaviorIndex(QuestDirectorStep step, bool director, Dictionary<string, int[]> output)
+        {
+            Dictionary<string, List<int>> index = new(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < step.NpcBehaviors.Count; i++)
+            {
+                string key = director ? step.NpcBehaviors[i].DirectorId : step.NpcBehaviors[i].NpcId;
+                if (string.IsNullOrWhiteSpace(key)) continue;
+                if (!index.TryGetValue(key, out List<int> entries)) index[key] = entries = new();
+                entries.Add(i);
+            }
+            foreach (KeyValuePair<string, List<int>> entry in index) output.Add(entry.Key, entry.Value.ToArray());
+        }
+    }
+}

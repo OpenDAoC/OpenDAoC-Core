@@ -36,8 +36,6 @@ const DEFAULT_CONFIG: Config = {
   uiOptions: {
     disableMapPatching: false,
     btuiDisplayMode: { mode: "inGame" },
-    linuxGameLaunchMode: "auto",
-    linuxGameLaunchModeConfigured: true,
     linuxGameCustomCommand: "",
     linuxWineExecutable: "",
     linuxWinePrefix: "",
@@ -95,6 +93,7 @@ export function useLoginConfig() {
   // config.json of their own, so a save carries this window's changes over the
   // file as it stands rather than writing its startup copy back wholesale.
   const savedConfigRef = useRef<Config>({ ...DEFAULT_CONFIG });
+  const clientVersionRequest = useRef(0);
 
   useEffect(() => {
     console.debug("Updated State", JSON.stringify(config));
@@ -102,7 +101,6 @@ export function useLoginConfig() {
 
   const saveConfig = async (conf: Config) => {
     if (!isTauri) return;
-    console.log("Config saved", conf);
     const previous = savedConfigRef.current;
     savedConfigRef.current = conf;
     await commitConfigChange(previous, conf);
@@ -145,7 +143,6 @@ export function useLoginConfig() {
         btuiDisplayMode: config.uiOptions?.btuiDisplayMode ?? {
           mode: "inGame",
         },
-        linuxGameLaunchMode: config.uiOptions?.linuxGameLaunchMode ?? "auto",
         linuxGameCustomCommand: config.uiOptions?.linuxGameCustomCommand ?? "",
         linuxWineExecutable: config.uiOptions?.linuxWineExecutable ?? "",
         linuxWinePrefix: config.uiOptions?.linuxWinePrefix ?? "",
@@ -170,6 +167,7 @@ export function useLoginConfig() {
   });
 
   const getClientVersion = async (selectedPath: string) => {
+    const request = ++clientVersionRequest.current;
     console.debug(`[Login] Getting client version at "${selectedPath}"`);
     setCVersion("0");
     if (selectedPath) {
@@ -177,7 +175,8 @@ export function useLoginConfig() {
         gamePath: await path.join(selectedPath),
       });
       console.log("clientVersion", clientVersion);
-      setCVersion(clientVersion.toString());
+      if (request === clientVersionRequest.current)
+        setCVersion(clientVersion.toString());
     } else {
       setCVersion("0");
     }
@@ -252,8 +251,6 @@ export function useLoginConfig() {
         uiOptions: {
           disableMapPatching: false,
           btuiDisplayMode: { mode: "inGame" },
-          linuxGameLaunchMode: "auto",
-          linuxGameLaunchModeConfigured: true,
           linuxGameCustomCommand: "",
           linuxWineExecutable: "",
           linuxWinePrefix: "",
@@ -280,9 +277,6 @@ export function useLoginConfig() {
     // Keep the raw file snapshot so later saves only apply this window's
     // changes over settings written by other launcher windows.
     savedConfigRef.current = { ...conf };
-    const migrateLinuxLaunchMode =
-      isLinuxLauncher() &&
-      conf.uiOptions?.linuxGameLaunchModeConfigured !== true;
     const migratedGamePath = shouldUseDefaultGamePath(conf.gamePath);
     if (migratedGamePath) {
       conf.gamePath = defaultGamePath();
@@ -295,10 +289,6 @@ export function useLoginConfig() {
       btuiDisplayMode: {
         mode: resolveBtuiPresentationMode(conf.uiOptions),
       },
-      linuxGameLaunchMode: migrateLinuxLaunchMode
-        ? "auto"
-        : (conf.uiOptions?.linuxGameLaunchMode ?? "auto"),
-      linuxGameLaunchModeConfigured: true,
       linuxGameCustomCommand: conf.uiOptions?.linuxGameCustomCommand ?? "",
       linuxWineExecutable: conf.uiOptions?.linuxWineExecutable ?? "",
       linuxWinePrefix: conf.uiOptions?.linuxWinePrefix ?? "",
@@ -318,15 +308,14 @@ export function useLoginConfig() {
         ),
       },
     };
-    // Parallelize client version and HWID lookup. HWID is required for the
-    // launcher session; if WMI/PowerShell cannot provide it, initialization
-    // must fail visibly instead of allowing an unbound login.
-    const [, hwid] = await Promise.all([
-      getClientVersion(conf.gamePath),
-      invoke<string>("get_hwid", {
-        key: "FJgulCunBZyIKCQ6IdzoZXH2yZjhcBMJ",
-      }),
-    ]);
+    // The version is display-only and may need a slow PowerShell/file read.
+    // Keep hardware identity mandatory, but do not gate login on that label.
+    void getClientVersion(conf.gamePath).catch((error) => {
+      console.warn("[Login] Could not read the game version", error);
+    });
+    const hwid = await invoke<string>("get_hwid", {
+      key: "FJgulCunBZyIKCQ6IdzoZXH2yZjhcBMJ",
+    });
 
     console.debug("[Login] HWID: ", hwid);
 
@@ -339,8 +328,6 @@ export function useLoginConfig() {
         btuiDisplayMode: {
           mode: resolveBtuiPresentationMode(conf.uiOptions),
         },
-        linuxGameLaunchMode: "auto",
-        linuxGameLaunchModeConfigured: true,
         linuxGameCustomCommand: "",
         linuxWineExecutable: "",
         linuxWinePrefix: "",
@@ -354,11 +341,6 @@ export function useLoginConfig() {
         },
         clipboardPasteEnabled: true,
       };
-      await saveConfig(conf);
-    }
-
-    if (migratedGamePath || migrateLinuxLaunchMode) {
-      await saveConfig(conf);
     }
 
     setLauncherBtuiPresentation(resolveBtuiPresentationMode(conf.uiOptions));

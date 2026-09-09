@@ -25,13 +25,13 @@ namespace DOL.GS.Spells
 
 			bool healed = false;
 
-			int spellValue = (int)Math.Round(Spell.Value);
+			int spellValue = (int)Math.Round(Spell.Value * ChargeEffectiveness);
 
 			foreach (GameLiving healTarget in targets)
 			{
 				if (Spell.Value < 0 && healTarget != null)
 					// Restore a percentage of the target's endurance
-					spellValue = (int)Math.Round(Spell.Value * -0.01) * healTarget.MaxEndurance;
+					spellValue = (int)Math.Round(Spell.Value * -0.01 * healTarget.MaxEndurance * ChargeEffectiveness);
 
 				healed |= HealTarget(healTarget, spellValue);
 			}

@@ -832,10 +832,9 @@ export class CefLifecycle {
       sessionBridgeRoot: this.session.bridgeRoot,
       registryNativePath: this.session.nativeRegistry,
       registryBridgePath: this.session.bridgeRegistry,
-      cefNativeLogPath: path.join(
-        this.session.nativeRoot,
-        "btui-cef-native.log",
-      ),
+      cefNativeLogPath:
+        this.session.cefLogPath ??
+        path.join(this.session.nativeRoot, "btui-cef-native.log"),
     });
     await rm(path.join(this.session.nativeRoot, "btui-game-bridge.log"), {
       force: true,
@@ -844,7 +843,8 @@ export class CefLifecycle {
       this.recordError(error),
     );
     void this.streamDiagnosticFile(
-      path.join(this.session.nativeRoot, "btui-cef-native.log"),
+      this.session.cefLogPath ??
+        path.join(this.session.nativeRoot, "btui-cef-native.log"),
       "[CEF native]",
       this.controller.signal,
     ).catch((error) => this.recordError(error));
@@ -1299,7 +1299,8 @@ export class CefLifecycle {
           signature: redacted,
           note: "CEF child processes inherit this stderr pipe; correlate with the native CEF log and renderer termination event for the failing process type.",
           cefNativeLogPath: this.session
-            ? path.join(this.session.nativeRoot, "btui-cef-native.log")
+            ? (this.session.cefLogPath ??
+              path.join(this.session.nativeRoot, "btui-cef-native.log"))
             : undefined,
           portableCrashReportPath: crashReportPath,
           optionalSystemdCoreCommands:
@@ -1316,10 +1317,9 @@ export class CefLifecycle {
               target: this.target(),
               runtime: this.runtime,
               signature: redacted,
-              cefNativeLogPath: path.join(
-                this.session!.nativeRoot,
-                "btui-cef-native.log",
-              ),
+              cefNativeLogPath:
+                this.session!.cefLogPath ??
+                path.join(this.session!.nativeRoot, "btui-cef-native.log"),
             })}\n`,
             { encoding: "utf8", mode: 0o600 },
           ).catch((error) => this.recordError(error));
@@ -1343,7 +1343,8 @@ export class CefLifecycle {
     signalName: NodeJS.Signals | null,
   ): Promise<void> {
     const diagnosticPath = this.session
-      ? path.join(this.session.nativeRoot, "btui-cef-native.log")
+      ? (this.session.cefLogPath ??
+        path.join(this.session.nativeRoot, "btui-cef-native.log"))
       : undefined;
     let cefLogTail = "";
     if (diagnosticPath) {

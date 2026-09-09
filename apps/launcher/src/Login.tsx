@@ -166,6 +166,7 @@ function Login() {
     error,
     setError,
     autoLoginStatus,
+    loginProgress,
     setAutoLoginStatus,
     setHWID,
     setUsername,
@@ -395,6 +396,7 @@ function Login() {
         : Promise.resolve(),
     ]).catch((error) => {
       console.error("Initialization error:", error);
+      setAutoLoginStatus("failed");
       setError(
         error instanceof Error
           ? `Hardware identity initialization failed: ${error.message}`
@@ -669,6 +671,7 @@ function Login() {
           <LoginForm
             details={details}
             autoLoginStatus={autoLoginStatus}
+            loginProgress={loginProgress}
             onSetUsername={setUsername}
             onSetPassword={setPassword}
             onLogin={login}
@@ -679,6 +682,13 @@ function Login() {
             onMinimize={minimize}
             onClose={close}
             error={error}
+            clientVerificationError={
+              liveClientPreflight.status === "error"
+                ? liveClientPreflight.error ||
+                  "Could not verify the game files. Try again."
+                : ""
+            }
+            onRetryClientVerification={retryClientVerification}
             onClearError={() => setError("")}
             onRequestPasswordReset={requestPasswordReset}
             onConfirmPasswordReset={confirmPasswordReset}
@@ -690,10 +700,6 @@ function Login() {
             accountHome={accountHome}
             version={version}
             webShellContent={webShellContent}
-            showLinuxManualLaunchNotice={
-              isLinuxLauncher() &&
-              (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
-            }
             clientUpdateState={clientUpdateState}
             configLoaded={configLoaded}
             gameRunning={isGameRunning}
@@ -734,10 +740,6 @@ function Login() {
               accountHome={accountHome}
               version={version}
               webShellContent={webShellContent}
-              showLinuxManualLaunchNotice={
-                isLinuxLauncher() &&
-                (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
-              }
               clientUpdateState={clientUpdateState}
               configLoaded={configLoaded}
               gameRunning={isGameRunning}
@@ -792,10 +794,6 @@ function Login() {
               accountHome={accountHome}
               version={version}
               webShellContent={webShellContent}
-              showLinuxManualLaunchNotice={
-                isLinuxLauncher() &&
-                (config.uiOptions?.linuxGameLaunchMode ?? "auto") === "manual"
-              }
               clientUpdateState={clientUpdateState}
               configLoaded={configLoaded}
               gameRunning={isGameRunning}

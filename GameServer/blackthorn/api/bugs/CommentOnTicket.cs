@@ -65,10 +65,8 @@ namespace DOL.GS
                     BTPlayer player = BlackthornWebSocket.GetPlayerFromToken(btToken);
                     if (player != null)
                     {
-                        // Check if the player is a GM
-                        bool isGM = player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM;
-                        ownerId = isGM ? $"developer-{player.InternalID}" : player.AccountName;
-                        ownerName = player.Name;
+                        ownerId = player.AccountName;
+                        ownerName = InternalCommunityTicketsRouteHandler.GetAccountDisplayName(ownerId);
                         ownerType = "game";
                     }
                 }
@@ -82,10 +80,19 @@ namespace DOL.GS
                         return;
                     }
 
-                    // For API Key, we use "Developer" as the name if not provided
-                    ownerId = c.Request.Headers["OwnerID"].ToString() ?? "developer-editor";
-                    ownerName = c.Request.Headers["OwnerName"].ToString() ?? "Developer";
+                    ownerId = c.Request.Headers["OwnerID"].ToString().Trim();
+                    ownerName = c.Request.Headers["OwnerName"].ToString().Trim();
                     ownerType = "editor";
+                }
+
+                if (string.IsNullOrWhiteSpace(ownerId) || string.IsNullOrWhiteSpace(ownerName))
+                {
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "Account name and display name are required"
+                    });
+                    return;
                 }
 
                 // Verify the ticket exists

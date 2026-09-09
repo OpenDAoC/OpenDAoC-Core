@@ -29,7 +29,9 @@
       "aliases": [
         { "windowName": "Craft", "tab": "Craft", "toggle": true },
         { "windowName": "Enhance", "tab": "Enhance" },
-        { "windowName": "Template", "tab": "Template", "toggle": true }
+        { "windowName": "Template", "tab": "Template", "toggle": true },
+        { "windowName": "KeepReforge", "tab": "KeepReforge", "toggle": true },
+        { "windowName": "Reforge", "tab": "KeepReforge" }
       ]
     },
     {
@@ -39,7 +41,7 @@
       "height": 614,
       "x": 900,
       "y": 80,
-      "aliases": [{ "windowName": "Items" }]
+      "aliases": [{ "windowName": "Items", "toggle": true }]
     },
     {
       "key": "command",
@@ -209,22 +211,10 @@
       ]
     },
     {
-      "key": "keepreforge",
-      "path": "/btui/keepreforge",
-      "width": 1328,
-      "height": 652,
-      "x": 280,
-      "y": 160,
-      "aliases": [
-        { "windowName": "KeepReforge", "toggle": true },
-        { "windowName": "Reforge" }
-      ]
-    },
-    {
       "key": "charactercustomiser",
       "path": "/btui/charactercustomiser",
-      "width": 260,
-      "height": 440,
+      "width": 300,
+      "height": 480,
       "x": 320,
       "y": 200,
       "aliases": [
@@ -338,6 +328,18 @@
       "aliases": [
         { "windowName": "Loyalty", "toggle": true },
         { "windowName": "RealmLoyalty" }
+      ]
+    },
+    {
+      "key": "standing",
+      "path": "/btui/standing",
+      "width": 840,
+      "height": 572,
+      "x": 620,
+      "y": 140,
+      "aliases": [
+        { "windowName": "Standing", "toggle": true },
+        { "windowName": "RealmStanding" }
       ]
     },
     {

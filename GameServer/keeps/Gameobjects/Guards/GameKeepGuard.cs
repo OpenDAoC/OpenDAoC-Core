@@ -115,6 +115,13 @@ namespace DOL.GS.Keeps
             }
         }
 
+        /// <summary>
+        /// Gets or sets whether this guard is one of the roaming relic guards.
+        /// </summary>
+        public bool IsRoamingRelicGuard { get; set; }
+
+        public override bool IsVisibleToPlayers => IsRoamingRelicGuard || base.IsVisibleToPlayers;
+
         public override int RespawnInterval
         {
             get

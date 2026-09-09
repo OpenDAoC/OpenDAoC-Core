@@ -587,6 +587,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 						}
 						if (foundEffect != null)
 						{
+							caption = foundEffect.Name;
                             var delve = foundEffect.DelveInfo();
                             if (delve != null)
                             {

@@ -177,6 +177,7 @@ export function registerRuntimeCommands(): void {
   registerCommand("runtime_fs_write_text", async (args) => {
     const target = resolveRuntimePath(args);
     const contents = stringArg(args, "contents");
+    await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, contents, "utf8");
   });
   registerCommand("runtime_fs_exists", async (args) =>

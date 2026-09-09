@@ -100,10 +100,10 @@ namespace DOL.GS
                 || order.MidgardResourcesStored < order.MidgardResourcesRequired
                 || order.HiberniaResourcesStored < order.HiberniaResourcesRequired;
             bool atExposedKeep = ExposedKeepService.Instance.IsExposed(currentKeep, player.Realm);
-            canDeposit = atOrderKeep && atExposedKeep
-                && (order.Status == (int)KeepReforgeOrderStatus.InProgress
-                    || (order.Status is (int)KeepReforgeOrderStatus.AwaitingMaterials or (int)KeepReforgeOrderStatus.ReadyForCrafter
-                        && needsStartResources));
+            canDeposit = atOrderKeep && KeepReforgeService.CanDepositResources(
+                (KeepReforgeOrderStatus)order.Status,
+                needsStartResources,
+                atExposedKeep);
             canStart = currentKeep?.KeepID == order.KeepId && order.Realm == (int)player.Realm && atExposedKeep
                 && order.Status == (int)KeepReforgeOrderStatus.ReadyForCrafter;
             canClaim = isMine && order.Status == (int)KeepReforgeOrderStatus.Complete;
@@ -192,12 +192,13 @@ namespace DOL.GS
                     keepId = keep.KeepID,
                     name = keep.Name,
                     realm = (int)keep.Realm,
+                    isExposed = ExposedKeepService.Instance.IsExposed(keep, player.Realm),
                     reforgeIntel = KeepReforgeService.GetIntelForKeep(keep),
                 },
                 maxLines = KeepReforgeService.MaxLines,
                 reforgeHours = KeepReforgeService.ActiveReforgeHours,
                 inactiveReforgeHours = KeepReforgeService.InactiveReforgeHours,
-                currentReforgeHours = keep == null ? KeepReforgeService.ActiveReforgeHours : KeepReforgeService.GetReforgeDurationHours(keep, player.Realm),
+                currentReforgeHours = keep == null ? KeepReforgeService.ActiveReforgeHours : KeepReforgeService.GetReforgeDurationHours(keep, player.Realm, player),
                 initiationSeconds = KeepReforgeService.InitiationSeconds,
                 frontierResourceCarryCap = KeepReforgeService.FrontierResourceCarryCap,
                 crafterBountyReward = KeepReforgeService.CrafterBountyReward,

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -896,6 +896,14 @@ namespace DOL.GS
 		public virtual bool FixedSpeed
 		{
 			set => movementComponent.FixedSpeed = value;
+		}
+
+		/// <summary>Lifts the speed limit the points of a path carry, so this NPC may run a route
+		/// faster than the route itself allows. 1.0 keeps the path's own limit.</summary>
+		public double PathSpeedMultiplier
+		{
+			get => movementComponent.PathSpeedMultiplier;
+			set => movementComponent.PathSpeedMultiplier = value;
 		}
 
 		public long MovementElapsedTicks => movementComponent.MovementElapsedTicks;
@@ -2919,40 +2927,6 @@ namespace DOL.GS
 
             }
 
-
-            if (player is BTPlayer btp)
-            {
-                int rhTier = btp.GetRealmHonorSkillTier(ERealmHonorSkills.Huntsman_LootExamine);
-                if (rhTier > 0)
-                {
-					list.Add($"Loot X-ray:");
-
-                    var staticLoot = LootGeneratorTemplate.GetLootTemplatesForName(this.LootListID);
-
-
-                    var lootList = LootGeneratorTemplateSets.GetLootTemplatesForName(this.LootListID);
-					if (lootList != null)
-					{
-						staticLoot.AddRange(lootList.Values);
-					}
-					if (staticLoot.Count == 0)
-					{
-						list.Add($"This mob has no loot");
-					}
-					else
-					{
-						foreach (DbLootTemplate lootTemplate in staticLoot)
-						{
-							DbItemTemplate drop = GameServer.Database.FindObjectByKey<DbItemTemplate>(lootTemplate.ItemTemplateID);
-							if (drop != null) {
-								list.Add($"{GlobalConstants.ObjectTypeToName(drop.Object_Type)} {drop.Name}");
-							}
-
-						}
-					}
-                }
-            }
-
             return list;
 		}
 		private bool m_isNamed = false;
@@ -3059,13 +3033,9 @@ namespace DOL.GS
 				if (player is BTPlayer pp)
 				{
 					var args = new InteractWithEventArgs(this, player);
-					if (player.Client.Account.PrivLevel > (uint)ePrivLevel.GM)
+					if (player.Client.Account.PrivLevel > (uint)ePrivLevel.GM && RewardQuestTemplates.Count > 0)
 					{
 						string txt = $"[GM DEBUG] Here are my quests:\n";
-						if (RewardQuestTemplates.Count == 0)
-						{
-							txt = $"I have no quests to offer :(";
-						}
 						foreach (var quest in RewardQuestTemplates)
 						{
 							txt += $"{quest.Name} - ({quest.Level}-{quest.MaxLevel}) {quest.GetType().FullName}\n";
@@ -4604,14 +4574,12 @@ namespace DOL.GS
 
 		public override void StartInterruptTimer(int duration, AttackData.eAttackType attackType, GameLiving attacker)
 		{
-			// Increase substantially the base interrupt timer duration for non player controlled NPCs
-			// so that they don't start attacking immediately after the attacker's melee swing interval.
-			// It makes repositioning them easier without having to constantly attack them.
-			if (attacker != this)
-			{
-				if (Brain is not IControlledBrain controlledBrain || controlledBrain.GetPlayerOwner() == null)
-					duration += 2500;
-			}
+			// Substantially increase the base interrupt duration to prevent NPCs from
+			// being overly effective at resuming spell casting after an interruption.
+			// It makes repositioning them easier without having to constantly attack them,
+			// and makes interrupts more effective against FnFs for example.
+			if (attacker != this && this is not NecromancerPet)
+				duration += 2500;
 
 			base.StartInterruptTimer(duration, attackType, attacker);
 		}

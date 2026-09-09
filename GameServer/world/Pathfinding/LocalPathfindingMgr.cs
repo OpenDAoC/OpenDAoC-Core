@@ -29,13 +29,14 @@ namespace DOL.GS
         private static readonly Dictionary<(ushort ZoneId, int KeepId, int ComponentId), KeepWallClaim> _keepWallClaims = new();
         private static readonly Lock _keepWallPolyRefsLock = new();
         private static readonly Dictionary<ushort, long> _navigationRevisions = new();
+        private static readonly Dictionary<ushort, KeepWallTileStates> _keepWallStates = new();
 
-        // Fix me:
-        // This thread static will contain DetourNavMeshQuery to disposed DetourNavMesh if UnloadZone is called.
-        // See ClearQueriesForZone.
+        // Each thread owns its query. Native tile replacements are refreshed by
+        // the managed query; complete zone reloads are refreshed in TryGetQuery.
         private static readonly ThreadLocal<Dictionary<ushort, DetourNavMeshQuery>> _navmeshQueries = new(() => []);
 
         private static readonly EDtPolyFlags[] _doorMask = [EDtPolyFlags.Door, 0];
+        private static readonly EDtPolyFlags[] _unrestrictedFilter = [EDtPolyFlags.All, 0];
         // BuildNav bakes each destructible breach as a dedicated Door-area convex
         // volume. Restrict claims to those split-out polygons; querying every walkable
         // polygon in the box can capture a large courtyard floor polygon.
@@ -92,6 +93,26 @@ namespace DOL.GS
                 return;
             }
 
+            KeepWallTileStates wallStates = null;
+            if (Properties.ENABLE_KEEP_WALL_PATHFINDING)
+            {
+                try
+                {
+                    if (KeepWallStateArchive.HasStates(path))
+                    {
+                        wallStates = KeepWallTileStates.Load(mesh, path);
+                        wallStates.InitializeIntact();
+                        log.Info($"Loaded intact/breached keep-wall tile states for zone {id}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    mesh.Dispose();
+                    log.Error($"Cannot load keep-wall states for zone {id}; refusing incompatible navigation data", ex);
+                    return;
+                }
+            }
+
             if (log.IsInfoEnabled)
                 log.Info($"Loading NavMesh successful for zone {id}");
 
@@ -103,6 +124,8 @@ namespace DOL.GS
                 _navMeshes[zone.ID] = mesh;
                 _navMeshSourceBytes[zone.ID] = new FileInfo(path).Length;
                 _navigationRevisions[zone.ID] = 0;
+                _keepWallStates.Remove(zone.ID);
+                if (wallStates != null) _keepWallStates[zone.ID] = wallStates;
             }
 
             LoadKeepWallClaims(zone.ID, Path.ChangeExtension(path, ".keepwalls"));
@@ -154,6 +177,7 @@ namespace DOL.GS
 
                 _navMeshSourceBytes.Remove(zone.ID);
                 _navigationRevisions.Remove(zone.ID);
+                _keepWallStates.Remove(zone.ID);
             }
 
             lock (_keepWallPolyRefsLock)
@@ -177,6 +201,7 @@ namespace DOL.GS
                 _navMeshes.Clear();
                 _navMeshSourceBytes.Clear();
                 _navigationRevisions.Clear();
+                _keepWallStates.Clear();
             }
 
             _doorPolyRefs.Clear();
@@ -292,6 +317,9 @@ namespace DOL.GS
             if (zone == null)
                 return false;
 
+            if (TryGetWallStates(zone, component, out _))
+                return UpdateKeepWallFlags(component);
+
             KeepWallClaim claim;
             lock (_keepWallPolyRefsLock)
             {
@@ -327,6 +355,33 @@ namespace DOL.GS
             Zone zone = component.CurrentZone;
             if (zone == null)
                 return false;
+
+            if (TryGetWallStates(zone, component, out KeepWallTileStates states))
+            {
+                if (!TryGetMesh(zone, out DetourNavMesh stateMesh)) return false;
+                bool changed;
+                lock (stateMesh.SyncRoot)
+                {
+                    try
+                    {
+                        changed = states.SetState(component.Keep.KeepID, component.ID, component.Health <= 0,
+                            () => RefreshDoorClaims(zone, stateMesh));
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Error($"Keep-wall tile update failed (Zone: {zone.ID}, Keep: {component.Keep.KeepID}, Component: {component.ID})", ex);
+                        return false;
+                    }
+                }
+                if (changed)
+                {
+                    lock (_navMeshesLock)
+                        _navigationRevisions[zone.ID] = _navigationRevisions.GetValueOrDefault(zone.ID) + 1;
+                    log.Info($"Keep-wall navigation changed to {(component.Health > 0 ? "intact" : "breached")} " +
+                        $"(Zone: {zone.ID}, Keep: {component.Keep.KeepID}, Component: {component.ID})");
+                }
+                return true;
+            }
 
             ulong[] polyRefs;
             lock (_keepWallPolyRefsLock)
@@ -389,6 +444,35 @@ namespace DOL.GS
                 return _navigationRevisions.GetValueOrDefault(zone.ID);
         }
 
+        private static bool TryGetWallStates(Zone zone, GameKeepComponent component, out KeepWallTileStates states)
+        {
+            lock (_navMeshesLock)
+                return _keepWallStates.TryGetValue(zone.ID, out states) && states.Contains(component.Keep.KeepID, component.ID);
+        }
+
+        private static void RefreshDoorClaims(Zone zone, DetourNavMesh mesh)
+        {
+            // Tile replacement invalidates refs in those tiles. Re-query all
+            // registered doors before releasing the mesh lock to gameplay queries.
+            using DetourNavMeshQuery query = mesh.CreateQuery();
+            lock (_doorPolyRefsLock)
+            {
+                EDtPolyFlags[] doorAreas = [EDtPolyFlags.Door | EDtPolyFlags.BlockingDoor, 0];
+                ulong[] buffer = new ulong[128];
+                var refreshed = new List<(GameDoorBase Door, ulong[] Refs)>();
+                foreach (GameDoorBase door in _doorPolyRefs.Keys.ToArray())
+                {
+                    if (door.CurrentZone?.ID != zone.ID) continue;
+                    int count = query.GetPolysInBox(new(door.X, door.Y, door.Z), new(128, 128, 32), doorAreas, buffer);
+                    if (count == buffer.Length) throw new InvalidOperationException("Door claim truncated after tile replacement.");
+                    ulong[] refs = buffer.AsSpan(0, count).ToArray();
+                    if (!UpdateDoorFlags(mesh, refs, door)) throw new InvalidOperationException("Could not restore door flags after tile replacement.");
+                    refreshed.Add((door, refs));
+                }
+                foreach (var (door, refs) in refreshed) _doorPolyRefs[door] = refs;
+            }
+        }
+
         private static bool TryGetMesh(Zone zone, out DetourNavMesh mesh)
         {
             lock (_navMeshesLock)
@@ -405,10 +489,11 @@ namespace DOL.GS
                 return false;
             }
 
-            if (!_navmeshQueries.Value.TryGetValue(zone.ID, out query))
+            if (!_navmeshQueries.Value.TryGetValue(zone.ID, out query) || !ReferenceEquals(query.Mesh, mesh))
             {
+                query?.Dispose();
                 query = mesh.CreateQuery();
-                _navmeshQueries.Value.Add(zone.ID, query);
+                _navmeshQueries.Value[zone.ID] = query;
             }
 
             return true;
@@ -512,6 +597,17 @@ namespace DOL.GS
                 new(RADIUS, RADIUS, 20f), // Slightly above current position to allow getting the current floor.
                 filters
             );
+        }
+
+        public override bool TryGetSurfaceFlags(Zone zone, Vector3 position, out EDtPolyFlags flags)
+        {
+            flags = 0;
+            if (!TryGetQuery(zone, out DetourNavMeshQuery query)
+                || !query.TryGetPolyAt(position, RecastCoords.DefaultHalfExtents, _unrestrictedFilter, out ulong polyRef, out _))
+                return false;
+
+            Span<Vector3> vertices = stackalloc Vector3[12];
+            return query.TryGetPolyVertices(polyRef, vertices, out _, out flags);
         }
 
         public override bool TrySnapToMesh(Zone zone, ref Vector3 position, float range)

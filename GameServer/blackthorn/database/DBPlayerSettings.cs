@@ -111,19 +111,6 @@ namespace DOL.Database
         }
 
         [DataElement(AllowDbNull = false)]
-        public long RealmHonorPoints
-        {
-            get;
-            set;
-        }
-        [DataElement(AllowDbNull = false)]
-        public long SpentRealmHonorPoints
-        {
-            get;
-            set;
-        }
-
-        [DataElement(AllowDbNull = false)]
         public int ExplorationItemsUsedThisLevel
         {
             get;
@@ -204,6 +191,9 @@ namespace DOL.Database
 
         [DataElement(AllowDbNull = false)]
         public bool OFBolsterEnabled { get; set; }
+
+        [DataElement(AllowDbNull = false)]
+        public int AutoTrinketFlags { get; set; }
 
         [DataElement(AllowDbNull = false)]
         public DateTime LastFSMReset

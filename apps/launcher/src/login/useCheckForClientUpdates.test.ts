@@ -2,6 +2,25 @@ import { describe, expect, it } from "vitest";
 import { formatClientUpdateError } from "./useCheckForClientUpdates";
 
 describe("formatClientUpdateError", () => {
+  it.each([
+    [
+      "Error invoking remote method 'blackthorn:invoke': net::ERR_CONTENT_LENGTH_MISMATCH",
+      "download was incomplete",
+    ],
+    [
+      "EPERM: operation not permitted, mkdir 'D:'",
+      "could not write to the game folder",
+    ],
+    [
+      "ENOENT: no such file, rename 'skin186.mpk.live-part-123'",
+      "file or folder",
+    ],
+    ["ENOSPC: no space left on device", "not enough free disk space"],
+  ])("explains patch failure %s", (error, expected) => {
+    const message = formatClientUpdateError(new Error(error));
+    expect(message).toContain(expected);
+    expect(message).not.toContain("blackthorn:invoke");
+  });
   it("turns transport failures into actionable connection guidance", () => {
     const message = formatClientUpdateError(new TypeError("fetch failed"));
 

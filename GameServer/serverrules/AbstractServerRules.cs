@@ -1235,6 +1235,11 @@ namespace DOL.GS.ServerRules
             List<GroupXpAuditEntry> auditEntries = auditGroupXp ? new() : null;
             int processingIndex = 0;
 
+            // Standing for a boss goes to the same players the kill already rewards, so it rides
+            // along with the loop that hands out experience and kill credit rather than recomputing
+            // who was involved.
+            EStandingSource standingKillSource = RealmStandingKills.GetKillSource(killedNpc.InternalID);
+
             measure?.Start($"playerCountAndDamage_{playerCountAndDamage.Count}");
             foreach (var pair in playerCountAndDamage)
             {
@@ -1256,6 +1261,9 @@ namespace DOL.GS.ServerRules
 
                 if (!string.IsNullOrEmpty(killCredit))
                     player.Achieve(killCredit);
+
+                if (standingKillSource != EStandingSource.None)
+                    RealmStandingService.AwardSource(player, standingKillSource);
 
                 // Set the temp property for the dig command feature
                 string lootListId = killedNpc.LootListID;
@@ -1908,8 +1916,9 @@ namespace DOL.GS.ServerRules
 
         public virtual void OnPlayerKilled(GamePlayer killedPlayer, GameObject killer)
         {
-            if (Properties.ENABLE_WARMAPMGR && killer is GamePlayer && killer.CurrentRegion.ID == 163)
-                WarMapMgr.AddFight((byte) killer.CurrentZone.ID, killer.X, killer.Y, (byte) killer.Realm, (byte) killedPlayer.Realm);
+            if (Properties.ENABLE_WARMAPMGR && killer is GamePlayer warmapKiller &&
+                warmapKiller.CurrentZone != null && WarMapMgr.IsSupportedWarMapZone((byte)warmapKiller.CurrentZone.ID))
+                WarMapMgr.AddFight((byte)warmapKiller.CurrentZone.ID, warmapKiller.X, warmapKiller.Y, (byte)warmapKiller.Realm, (byte)killedPlayer.Realm);
 
             killedPlayer.Statistics.AddToDeaths();
             killedPlayer.LastDeathRealmPoints = 0; // Reset first in case this is a PvE death for example.

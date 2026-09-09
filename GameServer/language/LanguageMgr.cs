@@ -52,6 +52,30 @@ namespace DOL.Language
             _soleInstance = testDouble;
         }
 
+        /// <summary>
+        /// Installs a language provider for a scoped, serialized test run and restores
+        /// the previous provider when the scope is disposed.
+        /// </summary>
+        public static IDisposable UseTestDouble(LanguageMgr testDouble)
+        {
+            ArgumentNullException.ThrowIfNull(testDouble);
+            LanguageMgr previous = _soleInstance;
+            _soleInstance = testDouble;
+            return new TestDoubleScope(previous);
+        }
+
+        private sealed class TestDoubleScope(LanguageMgr previous) : IDisposable
+        {
+            private LanguageMgr _previous = previous;
+
+            public void Dispose()
+            {
+                LanguageMgr value = System.Threading.Interlocked.Exchange(ref _previous, null);
+                if (value is not null)
+                    _soleInstance = value;
+            }
+        }
+
         protected virtual bool TryGetRawTranslation(out DbLanguageSystem translationObject, string language, string translationId)
         {
             translationObject = null;

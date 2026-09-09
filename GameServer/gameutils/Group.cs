@@ -23,7 +23,7 @@ namespace DOL.GS
     public class Group : IGameStaticItemOwner
     {
         private readonly List<GameLiving> _groupMembers;
-        private readonly Dictionary<string, DateTime> _realmLoyaltyMemberJoinedAt;
+        private readonly Dictionary<string, DateTime> _standingMemberJoinedAt;
         private readonly Lock _groupMembersLock = new();
         private GroupMemberPositionUpdateTimer _memberPositionUpdateTimer;
 
@@ -101,7 +101,7 @@ namespace DOL.GS
             LivingLeader = leader;
             _groupMembers = new(Properties.GROUP_MAX_MEMBER);
             _memberPositionUpdateTimer = new(this);
-            _realmLoyaltyMemberJoinedAt = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+            _standingMemberJoinedAt = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
         }
 
         public List<GameLiving> GetMembersInTheGroup()
@@ -218,7 +218,7 @@ namespace DOL.GS
                 memberCount = _groupMembers.Count;
                 living.Group = this;
                 living.GroupIndex = (byte) (memberCount - 1);
-                SetRealmLoyaltyMemberJoinedAt(living);
+                SetStandingMemberJoinedAt(living);
             }
 
             // Update the group size cache first so the listed size is accurate for the messages below.
@@ -336,7 +336,7 @@ namespace DOL.GS
             LFGPostingService.Instance?.HandleGroupMembershipChange(this);
 
 			_ = AccountFriendService.TrackRecentGroupMembersAsync(GetPlayersInTheGroup());
-            RealmLoyaltyService.TrackSocialContacts(GetPlayersInTheGroup(), GetRealmLoyaltyMemberJoinedAtSnapshot());
+            RealmStandingService.TrackSocialContacts(GetPlayersInTheGroup(), GetStandingMemberJoinedAtSnapshot());
 
             return true;
         }
@@ -367,8 +367,8 @@ namespace DOL.GS
             }
 
             _ = AccountFriendService.TrackRecentGroupMembersAsync(recentGroupMembers);
-            RealmLoyaltyService.TrackSocialContacts(recentGroupMembers, GetRealmLoyaltyMemberJoinedAtSnapshot());
-            RemoveRealmLoyaltyMemberJoinedAt(living);
+            RealmStandingService.TrackSocialContacts(recentGroupMembers, GetStandingMemberJoinedAtSnapshot());
+            RemoveStandingMemberJoinedAt(living);
 
             SendMessageToGroupMembers($"{living.Name} has left the group.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
@@ -560,37 +560,37 @@ namespace DOL.GS
             {
                 LivingLeader = null;
                 _groupMembers.Clear();
-                _realmLoyaltyMemberJoinedAt.Clear();
+                _standingMemberJoinedAt.Clear();
             }
         }
 
-        private void SetRealmLoyaltyMemberJoinedAt(GameLiving living)
+        private void SetStandingMemberJoinedAt(GameLiving living)
         {
-            string accountName = GetRealmLoyaltyGroupMemberKey(living);
+            string accountName = GetStandingGroupMemberKey(living);
             if (accountName == null)
                 return;
 
-            _realmLoyaltyMemberJoinedAt[accountName] = DateTime.UtcNow;
+            _standingMemberJoinedAt[accountName] = DateTime.UtcNow;
         }
 
-        private void RemoveRealmLoyaltyMemberJoinedAt(GameLiving living)
+        private void RemoveStandingMemberJoinedAt(GameLiving living)
         {
-            string accountName = GetRealmLoyaltyGroupMemberKey(living);
+            string accountName = GetStandingGroupMemberKey(living);
             if (accountName == null)
                 return;
 
-            _realmLoyaltyMemberJoinedAt.Remove(accountName);
+            _standingMemberJoinedAt.Remove(accountName);
         }
 
-        private IReadOnlyDictionary<string, DateTime> GetRealmLoyaltyMemberJoinedAtSnapshot()
+        private IReadOnlyDictionary<string, DateTime> GetStandingMemberJoinedAtSnapshot()
         {
             lock (_groupMembersLock)
             {
-                return new Dictionary<string, DateTime>(_realmLoyaltyMemberJoinedAt, StringComparer.OrdinalIgnoreCase);
+                return new Dictionary<string, DateTime>(_standingMemberJoinedAt, StringComparer.OrdinalIgnoreCase);
             }
         }
 
-        private static string GetRealmLoyaltyGroupMemberKey(GameLiving living)
+        private static string GetStandingGroupMemberKey(GameLiving living)
         {
             if (living is not GamePlayer player || string.IsNullOrWhiteSpace(player.Client?.Account?.Name))
                 return null;

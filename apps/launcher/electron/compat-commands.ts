@@ -26,6 +26,7 @@ import {
   preferredCompanionWorkArea,
   registerCompanionWindow,
 } from "./btui-presentation.js";
+import { companionWindowRoute } from "./companion-route.js";
 import { getWindowsTextScaleFactor } from "./windows-text-scale.js";
 
 type Args = Record<string, unknown>;
@@ -135,16 +136,16 @@ const descriptors: Record<string, WindowDescriptor> = {
     height: 456,
   },
   KeepReforge: {
-    route: "/btui/keepreforge",
-    label: "keepreforge",
-    width: 890,
-    height: 620,
+    route: "/btui/craft",
+    label: "craft",
+    width: 840,
+    height: 572,
   },
   Reforge: {
-    route: "/btui/keepreforge",
-    label: "keepreforge",
-    width: 890,
-    height: 620,
+    route: "/btui/craft",
+    label: "craft",
+    width: 840,
+    height: 572,
   },
   Customise: {
     route: "/btui/charactercustomiser",
@@ -603,7 +604,9 @@ function sendWindowData(
         ? "Craft"
         : requestedName === "Template"
           ? "Template"
-          : undefined;
+          : requestedName === "KeepReforge" || requestedName === "Reforge"
+            ? "KeepReforge"
+            : undefined;
   // localStorage is shared by every companion window on this origin, so a batch
   // of windows opening together (PatchNotes + Tips + BTMenu on login) clobbers
   // 'WindowExtraData' before the slower lazy routes mount and read it. Mirror
@@ -1243,10 +1246,11 @@ async function openWebview(args: Args): Promise<void> {
     args.extraData && typeof args.extraData === "object"
       ? (args.extraData as Record<string, unknown>)
       : undefined;
-  const scaleValue =
+  const requestedScale =
     typeof extra?.scale === "number" && extra.scale >= 50 && extra.scale <= 150
       ? extra.scale / 100
-      : 1;
+      : undefined;
+  const scaleValue = requestedScale ?? 1;
   const existing = getWindow(descriptor.label);
   if (existing) {
     if (toggleNames.has(requestedName) && !extra && existing.isVisible()) {
@@ -1299,7 +1303,10 @@ async function openWebview(args: Args): Promise<void> {
     : await companionInitialBounds(descriptor.label, width, height);
   const window = createLauncherWindow({
     ...descriptor,
-    route: `${descriptor.route}${descriptor.route.includes("?") ? "&" : "?"}windowScale=${scaleValue}&btuiHost=companion${descriptor.clickThrough ? "&btuiClickThrough=1" : ""}`,
+    route: companionWindowRoute(descriptor.route, {
+      scale: requestedScale,
+      clickThrough: descriptor.clickThrough,
+    }),
     width: bounds.width,
     height: bounds.height,
     x: bounds.x,

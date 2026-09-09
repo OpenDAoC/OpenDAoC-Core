@@ -25,9 +25,8 @@ namespace Blackthorn.GS
 
         private static async void OnElapsed(object sender, ElapsedEventArgs e)
         {
-            log.Info($"LauncherVersionTimer fired");
             LauncherVersion = await Launcher.GetLatestLauncherVersion();
-            log.Info($"LauncherVersionTimer launcher updated to {LauncherVersion}");
+            log.Info($"LauncherVersion updated to {LauncherVersion}");
         }
 
         public static void Init() { } // Dummy call to trigger constructor

@@ -15,7 +15,7 @@ namespace DOL.GS.Scripts
         private static readonly object CacheLock = new();
         private static Dictionary<(int Model, int ItemType), List<int>> ObjectTypesByModelAndItemType = new();
         private static Dictionary<(int Model, int ItemType), DbItemTemplate> ItemTemplateByModelAndItemType = new();
-        private static Dictionary<string, DbItemTemplate> ItemsById = new(StringComparer.OrdinalIgnoreCase);
+        private static volatile Dictionary<string, DbItemTemplate> ItemsById = new(StringComparer.OrdinalIgnoreCase);
         private static bool ItemLookupsBuilt;
         private static List<DbGuildFinderListing> GuildFinderListings = null;
         private static List<DbGuildFinderApplication> GuildFinderApplications = null;
@@ -56,6 +56,30 @@ namespace DOL.GS.Scripts
             EnsureItemCache();
             ItemsById.TryGetValue(idNb, out DbItemTemplate item);
             return item;
+        }
+
+        // Cold authored-item synchronization. Publish fresh indexes so gameplay readers
+        // never observe a Dictionary being mutated by a director reload.
+        public static void AddOrUpdateItemTemplates(IReadOnlyList<DbItemTemplate> templates)
+        {
+            if (templates.Count == 0) return;
+            EnsureItemCache();
+            lock (CacheLock)
+            {
+                Dictionary<string, DbItemTemplate> replacements = new(StringComparer.OrdinalIgnoreCase);
+                for (int i = 0; i < templates.Count; i++) replacements[templates[i].Id_nb] = templates[i];
+                List<DbItemTemplate> updated = new(Items.Count + replacements.Count);
+                for (int i = 0; i < Items.Count; i++)
+                {
+                    DbItemTemplate item = Items[i];
+                    if (item != null && !string.IsNullOrWhiteSpace(item.Id_nb) && replacements.Remove(item.Id_nb, out DbItemTemplate replacement))
+                        updated.Add(replacement);
+                    else updated.Add(item);
+                }
+                updated.AddRange(replacements.Values);
+                Items = updated;
+                RebuildItemLookups();
+            }
         }
 
         public static DbItemTemplate GetItemTemplateByModelAndItemType(int model, int itemType)
@@ -327,6 +351,7 @@ namespace DOL.GS.Scripts
             UpdateItemPrices.StartScript(Items);
             TrashlootLootGen.SyncTrashlootPrices(Items);
             ItemSpellTypeCache.Initialize();
+            AutoTrinket.WarmCache();
             ItemDatabaseSearch.Initialize(Items);
             GenStaticData.Initialize(Items);
             TestSalvaging.StartScript(Items);

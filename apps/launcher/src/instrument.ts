@@ -24,6 +24,14 @@ Sentry.init({
     }),
   ],
   tracesSampleRate: import.meta.env.DEV ? 1.0 : 0.2,
+  // These are expected launcher states/user-facing authentication failures,
+  // not actionable application errors.
+  ignoreErrors: [
+    /The gameserver is currently closed for connections/i,
+    /Failed to fetch \(game-live\.blackthorn-daoc\.com\)/i,
+    /Wrong username or password\./i,
+    /Server request failed \(502 HTTP error\): Bad Gateway/i,
+  ],
   tracePropagationTargets: [
     "localhost",
     /^https:\/\/game-live\.blackthorn-daoc\.com/,

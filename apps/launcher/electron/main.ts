@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  dialog,
   ipcMain,
   Menu,
   protocol,
@@ -645,8 +646,7 @@ async function registerServiceCommands(): Promise<void> {
     logger: console,
     hwid: {
       inventory: async () => {
-        if (context.platform === "linux")
-          return getLinuxHardwareInventory(context.processes);
+        if (context.platform === "linux") return getLinuxHardwareInventory();
         if (context.platform !== "win32")
           throw new Error(
             `HWID inventory is unavailable on ${context.platform}`,
@@ -990,9 +990,28 @@ async function registerServiceCommands(): Promise<void> {
       typeof args.snapshotName === "string" ? args.snapshotName : "",
     ),
   );
+  registerCommand("list_character_ini_sections", (args) =>
+    handlers.listCharacterIniSections(
+      typeof args.characterName === "string" ? args.characterName : "",
+    ),
+  );
+  registerCommand("list_characters_in_ini_directory", () =>
+    handlers.listCharactersInIniDirectory(),
+  );
   registerCommand("snapshot_character_panels", (args) =>
     handlers.snapshotCharacterPanels(
       typeof args.characterName === "string" ? args.characterName : "",
+      Array.isArray(args.sections)
+        ? args.sections.filter((s): s is string => typeof s === "string")
+        : undefined,
+    ),
+  );
+  registerCommand("apply_panel_snapshot_to_all", (args) =>
+    handlers.applyPanelSnapshotToAllCharacters(
+      typeof args.snapshotName === "string" ? args.snapshotName : "",
+      Array.isArray(args.sections)
+        ? args.sections.filter((s): s is string => typeof s === "string")
+        : undefined,
     ),
   );
   registerCommand("get_new_character_panel_default_status", () =>
@@ -1010,6 +1029,9 @@ async function registerServiceCommands(): Promise<void> {
     handlers.applyPanelSnapshot(
       typeof args.characterName === "string" ? args.characterName : "",
       typeof args.snapshotName === "string" ? args.snapshotName : "",
+      Array.isArray(args.sections)
+        ? args.sections.filter((s): s is string => typeof s === "string")
+        : undefined,
     ),
   );
   registerCommand("cancel_chat_log_watch", () => handlers.cancelChatLogWatch());
@@ -1354,16 +1376,9 @@ async function registerServiceCommands(): Promise<void> {
       console.info("[Linux Wine] resolved shared runtime", {
         executable: linuxWineCommand,
         winePrefix: winePrefix || "Wine default prefix",
-        launchMode: config.uiOptions.linuxGameLaunchMode,
       });
     }
-    if (
-      gameAlreadyRunning &&
-      !(
-        context.platform === "linux" &&
-        config.uiOptions.linuxGameLaunchMode === "manual"
-      )
-    ) {
+    if (gameAlreadyRunning) {
       // This process was not created by this launch request, so the low-rate
       // external-process fallback remains responsible for noticing its exit.
       if (context.platform === "win32") {
@@ -1408,10 +1423,7 @@ async function registerServiceCommands(): Promise<void> {
         );
       return "Game already running";
     }
-    if (
-      context.platform === "linux" &&
-      (config.uiOptions.linuxGameLaunchMode !== "manual" || useCefInGame)
-    ) {
+    if (context.platform === "linux") {
       const preflight = await handlers.checkLinuxWineSetup({
         wineExecutable: config.uiOptions.linuxWineExecutable,
         winePrefix: config.uiOptions.linuxWinePrefix,
@@ -1465,11 +1477,7 @@ async function registerServiceCommands(): Promise<void> {
       // prepare the runtime without starting CEF itself.
       const customLinuxCommand =
         config.uiOptions.linuxGameCustomCommand?.trim();
-      if (
-        context.platform === "linux" &&
-        config.uiOptions.linuxGameLaunchMode !== "manual" &&
-        !customLinuxCommand
-      ) {
+      if (context.platform === "linux" && !customLinuxCommand) {
         if (!cefLifecycle)
           throw new Error(
             "The Linux game-launch helper is unavailable. Enable the Linux runtime or configure a custom Wine command.",
@@ -1482,27 +1490,6 @@ async function registerServiceCommands(): Promise<void> {
           runtime: cefRuntime,
         });
       }
-    }
-    if (
-      context.platform === "linux" &&
-      config.uiOptions.linuxGameLaunchMode === "manual"
-    ) {
-      pendingLinuxRuntimePatch = linuxPatchRequest;
-      if (gameAlreadyRunning) {
-        await patchLinuxGameForActivity(
-          "attached to manually launched Linux game",
-          linuxPatchRequest,
-        );
-        setGameActivity("running");
-      }
-      console.info(
-        gameAlreadyRunning
-          ? "[Game launch] manual Linux mode attached to running DAoC"
-          : "[Game launch] manual Linux mode armed; waiting for externally launched DAoC",
-      );
-      return gameAlreadyRunning
-        ? "Attached to manually launched DAoC"
-        : "Waiting for manually launched DAoC";
     }
     const gameStartedAt = new Date();
     if (nativeApi) {
@@ -1971,6 +1958,7 @@ let appQuitRequested = false;
 
 const launcherVisibility = createLauncherVisibilityController({
   getLauncher: () => getWindow("launcher"),
+  noHideForGame: app.commandLine.hasSwitch("no-hide"),
 });
 
 function setManagedGameActivity(active: boolean): void {
@@ -2055,7 +2043,17 @@ void app
   })
   .catch((error) => {
     console.error("Blackthorn launcher startup failed", error);
-    app.exit(1);
+    try {
+      dialog.showErrorBox(
+        "Blackthorn Launcher could not start",
+        "The launcher encountered an error during startup and must close.\n\n" +
+          `Error: ${error instanceof Error ? error.message : String(error)}\n\n` +
+          `Log file: ${getLogFilePath()}\n\n` +
+          "Please include this error and the log file when contacting Blackthorn support.",
+      );
+    } finally {
+      app.exit(1);
+    }
   });
 app.on("before-quit", (event) => {
   appQuitRequested = true;

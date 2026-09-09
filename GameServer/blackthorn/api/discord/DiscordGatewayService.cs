@@ -510,6 +510,10 @@ namespace DOL.GS
                 if (message.Author.IsBot)
                     return;
 
+                // Discord ticket-thread messages are intentionally not ingested by the game server.
+                if (message.Channel is SocketThreadChannel)
+                    return;
+
                 bool bypassCommandChannelRestriction = HasDiscordCommandBypass(message);
 
                 // Get the channel ID
@@ -535,16 +539,6 @@ namespace DOL.GS
                 if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(username))
                 {
                     log.Error("Discord message missing author information");
-                    return;
-                }
-
-                // Ticket-thread ingestion is independent of Discord command handling.
-                // Command settings must not prevent regular Discord users from having
-                // their ticket-thread messages displayed in the dbeditor.
-                if (message.Channel is SocketThreadChannel threadChannel)
-                {
-                    string threadId = threadChannel.Id.ToString();
-                    await DiscordService.ProcessThreadMessage(threadId, userId, username, content);
                     return;
                 }
 
@@ -630,7 +624,7 @@ namespace DOL.GS
                 {
                     string wikiLink = Properties.BLACKTHORN_WIKI_LINK;
                     string uiWikiLink = Properties.BLACKTHORN_UI_WIKI_LINK;
-                    string loyaltyWikiLink = Properties.BLACKTHORN_REALM_LOYALTY_WIKI_LINK;
+                    string standingWikiLink = Properties.BLACKTHORN_REALM_STANDING_WIKI_LINK;
                     string craftingWikiLink = Properties.BLACKTHORN_CRAFTING_WIKI_LINK;
                     string rvrWikiLink = Properties.BLACKTHORN_RVR_WIKI_LINK;
 
@@ -642,9 +636,9 @@ namespace DOL.GS
                             $"[Explore the BT Map & UI]({uiWikiLink})\n" +
                             "Learn about the custom interface and map features unique to Blackthorn.", 
                             false)
-                        .AddField("**Realm Loyalty System**", 
-                            $"[Swear Your Allegiance]({loyaltyWikiLink})\n" +
-                            "Discover rewards for staying loyal to your chosen realm.", 
+                        .AddField("**Realm Standing System**", 
+                            $"[Swear Your Allegiance]({standingWikiLink})\n" +
+                            "Discover rewards for building standing with your chosen realm.", 
                             false)
                         .AddField("**Crafting & Enhancing**", 
                             $"[Master Your Skills]({craftingWikiLink})\n" +

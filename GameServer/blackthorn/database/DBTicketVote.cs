@@ -28,10 +28,12 @@ namespace DOL.Database
     [DataTable(TableName = "ticketvote")]
     public class DBTicketVote : DataObject
     {
-        [DataElement(AllowDbNull = false, Index = true)]
+        [DataElement(AllowDbNull = false)]
         public string TicketID { get; set; }
 
-        [DataElement(AllowDbNull = false, Index = true)]
+        // One account can have only one vote per ticket. The composite unique
+        // key also covers lookups by TicketID and by TicketID + OwnerID.
+        [DataElement(AllowDbNull = false, UniqueColumns = "TicketID")]
         public string OwnerID { get; set; }
 
         [DataElement(AllowDbNull = false)]

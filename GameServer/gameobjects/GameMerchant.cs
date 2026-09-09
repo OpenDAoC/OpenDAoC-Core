@@ -341,41 +341,6 @@ namespace DOL.GS
 		#region Buy / Sell / Apparaise
 
 		/// <summary>
-		/// Tracks when an item is purchased in a town for quality assessment eligibility (static method)
-		/// </summary>
-		/// <param name="player">The player who purchased the item</param>
-		/// <param name="item">The item that was purchased</param>
-		private static void TrackStaticTownPurchase(GamePlayer player, DbInventoryItem item)
-		{
-			// Check if the player is in a town (since we don't have merchant reference)
-			var townController = QuestGenTimer.FindTownInfluenceController(
-				player.CurrentRegionID, player.X, player.Y, player.Z);
-			
-			if (townController != null && !string.IsNullOrEmpty(item.Id_nb))
-			{
-				// Create or update DbItemData record to track town purchase
-				var itemData = GameServer.Database.FindObjectByKey<DbItemData>(item.Id_nb);
-				if (itemData == null)
-				{
-					itemData = new DbItemData
-					{
-                        ObjectId = item.ObjectId,
-                        BoughtInTown = townController.Name,
-						CraftedBy = string.Empty,
-						EnhancedBy = string.Empty,
-						IsCrafted = false
-					};
-					GameServer.Database.AddObject(itemData);
-				}
-				else
-				{
-					itemData.BoughtInTown = townController.Name;
-					GameServer.Database.SaveObject(itemData);
-				}
-			}
-		}
-
-		/// <summary>
 		/// Tracks when an item is purchased in a town for quality assessment eligibility
 		/// </summary>
 		/// <param name="player">The player who purchased the item</param>
@@ -411,6 +376,15 @@ namespace DOL.GS
 			}
 		}
 		*/
+		/// <summary>
+		/// What this merchant charges a player for a purchase, before any check that the player can
+		/// afford it. The default is the template price times the number of stacks bought; a merchant
+		/// that discounts for some players overrides this rather than reworking the buy paths.
+		/// </summary>
+		protected virtual long GetPurchasePrice(GamePlayer player, DbItemTemplate template, int number)
+		{
+			return number * template.Price;
+		}
 
 		/// <summary>
 		/// Called when a player buys an item
@@ -439,7 +413,7 @@ namespace DOL.GS
 			if (amountToBuy <= 0) return;
 
 			//Calculate the value of items
-			long totalValue = number * template.Price;
+			long totalValue = GetPurchasePrice(player, template, number);
 
 			lock (player.Inventory.Lock)
 			{
@@ -500,7 +474,7 @@ namespace DOL.GS
 			if (amountToBuy <= 0) return false;
 
             //Calculate the value of items
-            long totalValue = number * template.Price;
+            long totalValue = GetPurchasePrice(player, template, number);
 
 			lock (player.Inventory.Lock)
 			{
@@ -587,15 +561,14 @@ namespace DOL.GS
 				}
 				var item = GameInventoryItem.Create(template);
 
-                if (!player.Inventory.AddTemplate(item, amountToBuy, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                var townController = QuestGenTimer.FindTownInfluenceController(
+                    player.CurrentRegionID, player.X, player.Y, player.Z);
+                if (!TownPurchaseTracking.AddToBackpack(player.Inventory, item, amountToBuy, townController?.Name))
 				{
 					player.Out.SendMessage(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameMerchant.OnPlayerBuy.NotInventorySpace"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
 					return;
 				}
-				
-				// Track item purchase in town for quality assessment system
-				TrackStaticTownPurchase(player, item);
-				
+
 				InventoryLogging.LogInventoryAction("(TRADEITEMS;" + TradeItems.ItemsListID + ")", player, eInventoryActionType.Merchant, template, amountToBuy);
 				//Generate the buy message
 				string message;
@@ -621,6 +594,15 @@ namespace DOL.GS
 						totalPrice = totalValue,
 						merchant = TradeItems.ItemsListID
 					});
+				}
+
+				// A house deed too large for the buyer's realm standing is still sold to them, but they
+				// are told before they walk off with it, while selling it back still returns every coin.
+				string standingWarning = HouseSizePolicy.GetPurchaseWarning(player, template.Id_nb);
+
+				if (standingWarning != null)
+				{
+					player.Out.SendMessage(standingWarning, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 				}
 
 				BTPlayer btPlayer = player as BTPlayer;
@@ -655,7 +637,7 @@ namespace DOL.GS
 			long itemValue = 0;
 
 			// Determine item value for housing indoor items (Incantation Merchant, Houses, etc.)
-			if (item.PackageID == "PlayerHousing")
+			if (item.PackageID == "PlayerHousing" || HouseSizePolicy.IsHouseDeed(item.Id_nb))
 			{
                 itemValue = item.Template.Price;
             }
@@ -1672,19 +1654,21 @@ namespace DOL.GS
 		public override string MoneyKey { get { return "BloodSeal"; } }
 	}
 
+	// Which item ids spend as which seal tier is defined once, in DarknessFallsSeals.
+
 	public class GameDiamondSealsMerchant : GameItemCurrencyMerchant
 	{
-        public override string[] GetMoneyKeys() { return new string[] { "DiamondSeal", "FieryDiamondSeal", "MasterDaemonSeal" }; }
+        public override string[] GetMoneyKeys() { return DarknessFallsSeals.GetMoneyKeys(DarknessFallsSeals.Diamond); }
     }
 
 	public class GameSapphireSealsMerchant : GameItemCurrencyMerchant
 	{
-        public override string[] GetMoneyKeys() { return new string[] { "SapphireSeal", "FierySapphireSeal" }; }
+        public override string[] GetMoneyKeys() { return DarknessFallsSeals.GetMoneyKeys(DarknessFallsSeals.Sapphire); }
     }
 
     public class GameEmeraldSealsMerchant : GameItemCurrencyMerchant
 	{
-        public override string[] GetMoneyKeys() { return new string[] { "EmeraldSeal", "FieryEmeraldSeal" }; }
+        public override string[] GetMoneyKeys() { return DarknessFallsSeals.GetMoneyKeys(DarknessFallsSeals.Emerald); }
     }
 
 	public class GameAuruliteMerchant : GameItemCurrencyMerchant

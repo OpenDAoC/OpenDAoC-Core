@@ -13,6 +13,7 @@ interface BottomActionBarProps {
   onLoadFilter: (filter: SavedFilter) => void;
   onDeleteFilter: (filterName: string) => void;
   onBuyItem: () => void;
+  onDelveItem: () => void;
   savedFilters: SavedFilter[];
   showLoadFilterMenu: boolean;
   setShowLoadFilterMenu: (show: boolean) => void;
@@ -75,6 +76,7 @@ export default function BottomActionBar({
   onLoadFilter,
   onDeleteFilter,
   onBuyItem,
+  onDelveItem,
   savedFilters,
   showLoadFilterMenu,
   setShowLoadFilterMenu,
@@ -242,13 +244,22 @@ export default function BottomActionBar({
         />
       )}
 
-      <BTTextButton
-        className="w-[150px] mr-4"
-        disabled={!selectedItemExists}
-        onClick={onBuyItem}
-      >
-        Buy Item
-      </BTTextButton>
+      <div className="flex items-center gap-2 mr-4">
+        <BTTextButton
+          className="w-[150px]"
+          disabled={!selectedItemExists}
+          onClick={onDelveItem}
+        >
+          Delve Item
+        </BTTextButton>
+        <BTTextButton
+          className="w-[150px]"
+          disabled={!selectedItemExists}
+          onClick={onBuyItem}
+        >
+          Buy Item
+        </BTTextButton>
+      </div>
     </div>
   );
 }

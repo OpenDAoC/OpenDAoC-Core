@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Blackthorn.GS;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.Scripts;
 using DOL.GS.Movement;
 using DOL.GS.PacketHandler;
 using DOL.Logging;
@@ -19,22 +20,21 @@ public static class QuestDirectorActionExecutor
         QuestDirectorRuntimeState runtime,
         IReadOnlyList<QuestDirectorAction> actions,
         bool grantRewards)
+        => Execute(player, runtime, actions, grantRewards, QuestDirectorPersistenceService.Save, Schedule);
+
+    internal static void Execute(
+        GamePlayer player,
+        QuestDirectorRuntimeState runtime,
+        IReadOnlyList<QuestDirectorAction> actions,
+        bool grantRewards,
+        Action<GamePlayer, QuestDirectorRuntimeState> persist,
+        Action<GamePlayer, QuestDirectorRuntimeState, QuestDirectorScheduledAction> schedule)
     {
         if (player == null) return;
+        using var ownership = DirectorExecutionGate.For(player).Enter();
         actions ??= Array.Empty<QuestDirectorAction>();
 
-        HashSet<string> itemIds = new(StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < actions.Count; i++)
-            if ((actions[i].Type.Equals("give-item", StringComparison.OrdinalIgnoreCase) ||
-                 actions[i].Type.Equals("remove-item", StringComparison.OrdinalIgnoreCase)) &&
-                !string.IsNullOrWhiteSpace(actions[i].Value))
-                itemIds.Add(actions[i].Value);
-        if (grantRewards && runtime != null)
-            for (int i = 0; i < runtime.BoundDefinition.Rewards.Items.Count; i++)
-                if (!runtime.BoundDefinition.Rewards.Items[i].Choice)
-                    itemIds.Add(runtime.BoundDefinition.Rewards.Items[i].ItemId);
-
-        Dictionary<string, DbItemTemplate> templates = LoadTemplates(itemIds);
+        List<QuestDirectorScheduledAction> scheduledBatch = null;
         for (int i = 0; i < actions.Count; i++)
         {
             QuestDirectorAction action = actions[i];
@@ -43,24 +43,30 @@ public static class QuestDirectorActionExecutor
                 if (runtime == null)
                 {
                     QuestDirectorAction captured = action with { DelayMs = 0 };
-                    _ = new ECSGameTimer(player, _ => { ExecuteOne(player, null, captured, templates); return 0; }, action.DelayMs);
+                    _ = QuestDirectorNpcBehaviorService.ScheduleCallback(player, null, _ => { ExecuteOne(player, null, captured); return 0; }, action.DelayMs);
                     continue;
                 }
                 QuestDirectorScheduledAction scheduled = runtime.ScheduleAction(
                     action,
                     DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + action.DelayMs);
-                QuestDirectorPersistenceService.Save(player, runtime);
-                Schedule(player, runtime, scheduled);
+                (scheduledBatch ??= new()).Add(scheduled);
             }
-            else ExecuteOne(player, runtime, action, templates);
+            else ExecuteOne(player, runtime, action);
         }
 
-        if (grantRewards && runtime != null) GrantRewards(player, runtime.BoundDefinition.Rewards, templates, null);
+        if (scheduledBatch != null)
+        {
+            // One durable snapshot for the batch, before any callback can run.
+            persist(player, runtime);
+            for (int i = 0; i < scheduledBatch.Count; i++) schedule(player, runtime, scheduledBatch[i]);
+        }
+        if (grantRewards && runtime != null) GrantRewards(player, runtime.BoundDefinition.Rewards, null);
     }
 
     public static void ResumeScheduledActions(GamePlayer player, QuestDirectorRuntimeState runtime)
     {
         if (player == null || runtime == null) return;
+        using var ownership = DirectorExecutionGate.For(player).Enter();
         QuestDirectorRuntimeSnapshot snapshot = runtime.CreateSnapshot();
         for (int i = 0; i < snapshot.ScheduledActions.Count; i++) Schedule(player, runtime, snapshot.ScheduledActions[i]);
     }
@@ -69,7 +75,7 @@ public static class QuestDirectorActionExecutor
     {
         long remaining = Math.Max(1, scheduled.ExecuteAtUnixMilliseconds - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         int delay = remaining > int.MaxValue ? int.MaxValue : (int)remaining;
-        _ = new ECSGameTimer(player, _ =>
+        _ = QuestDirectorNpcBehaviorService.ScheduleCallback(player, runtime, _ =>
         {
             // Extremely long delays are re-armed in int-sized slices.
             if (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() < scheduled.ExecuteAtUnixMilliseconds)
@@ -79,11 +85,13 @@ public static class QuestDirectorActionExecutor
             }
             if (!runtime.TryTakeScheduledAction(scheduled.Id, out QuestDirectorAction action)) return 0;
             // Persist removal before the world mutation so a restart cannot replay the action.
-            QuestDirectorPersistenceService.Save(player, runtime);
-            HashSet<string> ids = new(StringComparer.OrdinalIgnoreCase);
-            if (action.Type.Equals("give-item", StringComparison.OrdinalIgnoreCase) || action.Type.Equals("remove-item", StringComparison.OrdinalIgnoreCase))
-                if (!string.IsNullOrWhiteSpace(action.Value)) ids.Add(action.Value);
-            ExecuteOne(player, runtime, action, LoadTemplates(ids));
+            try { QuestDirectorPersistenceService.Save(player, runtime); }
+            catch
+            {
+                runtime.RestoreScheduledAction(scheduled);
+                throw;
+            }
+            ExecuteOne(player, runtime, action);
             if (!runtime.HasScheduledActions && runtime.Status is not QuestDirectorRuntimeStatus.Active and not QuestDirectorRuntimeStatus.AwaitingRewardChoice and not QuestDirectorRuntimeStatus.RewardsPending)
                 QuestDirectorNpcBehaviorService.Detach(player, runtime);
             return 0;
@@ -93,26 +101,10 @@ public static class QuestDirectorActionExecutor
     public static void GrantCompletionRewards(GamePlayer player, QuestDirectorRuntimeState runtime, QuestDirectorRewardItem selectedChoice = null)
     {
         if (player == null || runtime == null) return;
-        HashSet<string> itemIds = new(StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < runtime.BoundDefinition.Rewards.Items.Count; i++)
-        {
-            QuestDirectorRewardItem reward = runtime.BoundDefinition.Rewards.Items[i];
-            if (!reward.Choice || selectedChoice != null && string.Equals(reward.ItemId, selectedChoice.ItemId, StringComparison.OrdinalIgnoreCase))
-                itemIds.Add(reward.ItemId);
-        }
-        GrantRewards(player, runtime.BoundDefinition.Rewards, LoadTemplates(itemIds), selectedChoice);
+        GrantRewards(player, runtime.BoundDefinition.Rewards, selectedChoice);
     }
 
-    private static Dictionary<string, DbItemTemplate> LoadTemplates(HashSet<string> ids)
-    {
-        Dictionary<string, DbItemTemplate> templates = new(StringComparer.OrdinalIgnoreCase);
-        if (ids.Count == 0) return templates;
-        foreach (DbItemTemplate template in GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsIn(ids)))
-            templates[template.Id_nb] = template;
-        return templates;
-    }
-
-    private static void ExecuteOne(GamePlayer player, QuestDirectorRuntimeState runtime, QuestDirectorAction action, IReadOnlyDictionary<string, DbItemTemplate> templates)
+    private static void ExecuteOne(GamePlayer player, QuestDirectorRuntimeState runtime, QuestDirectorAction action)
     {
         switch (action.Type.ToLowerInvariant())
         {
@@ -130,11 +122,11 @@ public static class QuestDirectorActionExecutor
                 player.Out.SendMessage(action.Text, eChatType.CT_System, eChatLoc.CL_PopupWindow);
                 break;
             case "give-item":
-                if (templates.TryGetValue(action.Value, out DbItemTemplate give)) Give(player, give, Math.Max(1, action.Amount));
+                if (StartDbCache.GetItemTemplate(action.Value) is DbItemTemplate give) Give(player, give, Math.Max(1, action.Amount));
                 else WarnMissingItem(action.Value, action.Type);
                 break;
             case "remove-item":
-                if (templates.TryGetValue(action.Value, out DbItemTemplate remove)) Remove(player, remove, Math.Max(1, action.Amount));
+                if (StartDbCache.GetItemTemplate(action.Value) is DbItemTemplate remove) Remove(player, remove, Math.Max(1, action.Amount));
                 else WarnMissingItem(action.Value, action.Type);
                 break;
             // State and terminal actions are applied atomically by QuestDirectorRuntimeState.
@@ -153,14 +145,17 @@ public static class QuestDirectorActionExecutor
                     break;
                 }
                 int durationMs = (int)duration.TotalMilliseconds;
-                _ = new ECSGameTimer(player, _ =>
-                {
-                    if (runtime.Status == QuestDirectorRuntimeStatus.Active)
-                        QuestDirectorNpcBehaviorService.Progress(player, new("timer", action.Target, Amount: durationMs));
-                    return 0;
-                }, durationMs);
+                QuestDirectorScheduledAction elapsed = runtime.ScheduleAction(
+                    new QuestDirectorAction("timer-elapsed", action.Target, "", "", durationMs, 0),
+                    DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + durationMs);
+                QuestDirectorPersistenceService.Save(player, runtime);
+                Schedule(player, runtime, elapsed);
                 break;
             }
+            case "timer-elapsed":
+                if (runtime?.Status == QuestDirectorRuntimeStatus.Active)
+                    QuestDirectorNpcBehaviorService.ProgressRuntime(player, runtime, new("timer", action.Target, Amount: action.Amount));
+                break;
             case "follow-db-path":
             {
                 GameNPC npc = WorldMgr.GetNPCByInternalID(action.Target);
@@ -170,6 +165,7 @@ public static class QuestDirectorActionExecutor
                     Log.Error($"Quest Director could not execute follow-db-path '{action.Value}' for NPC '{action.Target}' after registry validation.");
                     break;
                 }
+                using var npcOwnership = DirectorExecutionGate.For(npc).Enter();
                 npc.PathID = action.Value;
                 npc.CurrentPathPoint = path;
                 npc.MoveOnPath(path.MaxSpeed);
@@ -181,7 +177,7 @@ public static class QuestDirectorActionExecutor
         }
     }
 
-    private static void GrantRewards(GamePlayer player, QuestDirectorRewards rewards, IReadOnlyDictionary<string, DbItemTemplate> templates, QuestDirectorRewardItem selectedChoice)
+    private static void GrantRewards(GamePlayer player, QuestDirectorRewards rewards, QuestDirectorRewardItem selectedChoice)
     {
         if (rewards.Experience > 0) player.GainExperience(eXPSource.Quest, rewards.Experience);
         if (rewards.Money > 0) player.AddMoney(EMoneySource.QuestReward, rewards.Money, "You receive {0} for completing your quest.");
@@ -191,7 +187,7 @@ public static class QuestDirectorActionExecutor
         {
             QuestDirectorRewardItem reward = rewards.Items[i];
             if (reward.Choice && (selectedChoice == null || !string.Equals(reward.ItemId, selectedChoice.ItemId, StringComparison.OrdinalIgnoreCase))) continue;
-            if (templates.TryGetValue(reward.ItemId, out DbItemTemplate template)) Give(player, template, reward.Count);
+            if (StartDbCache.GetItemTemplate(reward.ItemId) is DbItemTemplate template) Give(player, template, reward.Count);
             else WarnMissingItem(reward.ItemId, "reward");
         }
     }

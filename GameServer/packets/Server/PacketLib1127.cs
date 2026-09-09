@@ -44,7 +44,9 @@ namespace DOL.GS.PacketHandler
         {
             SnoopManager.CheckAndBroadcast(m_gameClient.Player, msg, type, loc);
 
-            if (m_gameClient.DisabledChatTypes.Contains(type))
+            // Popup messages are interactive NPC/dialogue windows, not chat log output.
+            // A disabled chat category must not make those windows disappear entirely.
+            if (loc is not eChatLoc.CL_PopupWindow && m_gameClient.DisabledChatTypes.Contains(type))
                 return;
 
             SendRawMessage(msg, type, loc);

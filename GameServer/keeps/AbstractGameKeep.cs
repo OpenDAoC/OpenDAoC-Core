@@ -58,7 +58,12 @@ namespace DOL.GS.Keeps
 		private int _combatGuardKills = 0;
 
 		private const int SIEGE_GUARD_KILL_THRESHOLD = 5;
-		private const int SIEGE_STRUCTURE_HEALTH_PERCENT = 90;
+		/// <summary>
+		/// How healthy a keep's structures must stay for a siege not to count against it. Realm
+		/// standing's Keep Porting bonus lowers this for the holder, so anything asking whether a
+		/// player may reinforce passes its own figure to <see cref="IsUnderSiegeAt"/>.
+		/// </summary>
+		public const int DefaultSiegeStructureHealthPercent = 90;
 
 		public long LastAttackedByEnemyTick
 		{
@@ -126,7 +131,14 @@ namespace DOL.GS.Keeps
 			if (wasInCombat != isInCombat)
 			{
 				BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
+				SendWarmapUpdateToPlayers();
 			}
+		}
+
+		private static void SendWarmapUpdateToPlayers()
+		{
+			foreach (GamePlayer player in ClientService.Instance.GetPlayers())
+				player.Out.SendWarmapUpdate(GameServer.KeepManager.GetKeepsByRealmMap(player.WarMapPage));
 		}
 
 		private void ScheduleMapMarkerCombatClearUpdate()
@@ -156,7 +168,13 @@ namespace DOL.GS.Keeps
 			}
 
 			BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
+			SendWarmapUpdateToPlayers();
 			_mapMarkerCombatClearTimer = null;
+
+			// Combat lapsed with the keep still ours. Reset stops this timer before a capture can
+			// reach here, so this is only ever a siege that was turned away.
+			GameEventMgr.Notify(KeepEvent.KeepDefended, new KeepEventArgs(this));
+
 			return 0;
 		}
 
@@ -187,36 +205,40 @@ namespace DOL.GS.Keeps
 			_combatGuardKills++;
 		}
 
-		public bool IsUnderSiege
+		public bool IsUnderSiege => IsUnderSiegeAt(DefaultSiegeStructureHealthPercent);
+
+		/// <summary>
+		/// Whether the keep counts as besieged for someone who will accept structures down to
+		/// <paramref name="structureHealthPercent"/>. The recent attack and the guard death toll are
+		/// the same for everyone; only how battered the walls and doors may be moves.
+		/// </summary>
+		public bool IsUnderSiegeAt(int structureHealthPercent)
 		{
-			get
-			{
-				if (!InCombat)
-					return false;
-
-				if (_combatGuardKills < SIEGE_GUARD_KILL_THRESHOLD)
-					return false;
-
-				foreach (GameKeepComponent component in this.KeepComponents)
-				{
-					if (component.MaxHealth <= 0)
-						continue;
-
-					if (component.Health * 100 < component.MaxHealth * SIEGE_STRUCTURE_HEALTH_PERCENT)
-						return true;
-				}
-
-				foreach (GameKeepDoor door in this.Doors.Values)
-				{
-					if (door.MaxHealth <= 0)
-						continue;
-
-					if (door.Health * 100 < door.MaxHealth * SIEGE_STRUCTURE_HEALTH_PERCENT)
-						return true;
-				}
-
+			if (!InCombat)
 				return false;
+
+			if (_combatGuardKills < SIEGE_GUARD_KILL_THRESHOLD)
+				return false;
+
+			foreach (GameKeepComponent component in this.KeepComponents)
+			{
+				if (component.MaxHealth <= 0)
+					continue;
+
+				if (component.Health * 100 < component.MaxHealth * structureHealthPercent)
+					return true;
 			}
+
+			foreach (GameKeepDoor door in this.Doors.Values)
+			{
+				if (door.MaxHealth <= 0)
+					continue;
+
+				if (door.Health * 100 < door.MaxHealth * structureHealthPercent)
+					return true;
+			}
+
+			return false;
 		}
 
 		public virtual bool IsPortalKeep
@@ -1324,7 +1346,10 @@ namespace DOL.GS.Keeps
 			SaveIntoDatabase();
 
 			if (wasInCombat || previousRealm != realm)
+			{
 				BTUIMapMarkerService.SendKeepMapMarkerUpdate(this);
+				SendWarmapUpdateToPlayers();
+			}
 
 			RelicGateMgr.CheckKeep(this);
 			ExposedKeepService.Instance.Recompute();

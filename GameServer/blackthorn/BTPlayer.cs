@@ -151,9 +151,7 @@ namespace DOL.GS
     }
     public class BTPlayer : GamePlayer
     {
-        public DbAccountRealmLoyalty RealmLoyalty { get; internal set; }
-        internal bool RealmLoyaltyLoaded { get; set; }
-        public DBSpecSwapSettings SpecSwapSettings { get; internal set; }
+        public RealmStandingState RealmStanding { get; internal set; }
 
         public bool IsTesting
         {
@@ -358,6 +356,28 @@ namespace DOL.GS
         public void Advise(string msg)
         {
             Out.SendMessage(msg, eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
+        }
+
+        /// <summary>
+        /// Realm standing pays percentage points on top of an item's own proc chance, one set for
+        /// weapons and another for armor. For a weapon this raises the base chance, which the
+        /// weapon's speed then scales as usual.
+        /// </summary>
+        public override double GetProcChanceBonusPercent(DbInventoryItem item)
+        {
+            if (item == null)
+                return 0.0;
+
+            EStandingBonus bonus;
+
+            if (GlobalConstants.IsWeapon(item.Object_Type))
+                bonus = EStandingBonus.WeaponProcChance;
+            else if (GlobalConstants.IsArmor(item.Object_Type))
+                bonus = EStandingBonus.ArmorProcChance;
+            else
+                return 0.0;
+
+            return RealmStandingBonusMgr.IsEligibleFor(player: this, bonus: bonus, value: out double points) ? points : 0.0;
         }
 
         public override bool IsWithinRadius(GameObject obj, int radius)
@@ -718,8 +738,6 @@ namespace DOL.GS
             ResetGroupSizeCache();
 
             base.OnZoneChanged(oldZone, newZone);
-
-            HomelandProtection.ApplyTo(this, newZone);
 
             if (newZone?.IsDungeon == true)
             {
@@ -1993,41 +2011,6 @@ namespace DOL.GS
             }
         }
 
-        public void GainRealmHonorPoints(int pts)
-        {
-            //Out.SendMessage($"You have gained {pts} realm honor points!", eChatType.CT_SpellExpires, eChatLoc.CL_ChatWindow);
-            Settings.RealmHonorPoints += pts;
-        }
-        public void PurchaseSkill(RealmHonorSkill skill)
-        {
-            DBCharacterXRealmHonorSkill existing = null;
-            int skillType = (int)skill.Type;
-            foreach (DBCharacterXRealmHonorSkill realmHonorSkill in RealmHonorSkills)
-            {
-                if (realmHonorSkill.Type == skillType)
-                {
-                    existing = realmHonorSkill;
-                    break;
-                }
-            }
-
-            if (existing == null)
-            {
-                existing = new DBCharacterXRealmHonorSkill()
-                {
-                    Character_ID = this.DBCharacter.ObjectId,
-                    Type = skillType,
-                    Tier = 1
-                };
-                RealmHonorSkills.Add(existing);
-                GameServer.Database.AddObject(existing);
-            } else
-            {
-                existing.Tier += 1;
-                GameServer.Database.SaveObject(existing);
-            }
-        }
-
         public override void SaveIntoDatabase()
         {
             base.SaveIntoDatabase();
@@ -2145,6 +2128,9 @@ namespace DOL.GS
             {
                 LastTrackPositionChangeTime = GameLoop.GameLoopTime;
                 ResetDailyMobTypeTasksIfNeeded();
+
+                if (!HomelandProtection.CheckAccess(this, CurrentZone))
+                    return true;
 
                 //[BT] client patch gate
                 bool inBorderKeepSafeArea = CurrentZone != null && BorderKeeps.IsInBorderKeepSafeArea(CurrentZone.ID, Y);
@@ -2409,6 +2395,11 @@ namespace DOL.GS
                         if (npc.Level >= 35) {
                             expMult *= 2;
                         }
+
+                        // Realm standing adds flat multiples after the named and level multipliers,
+                        // so the bonus is the same size whatever was killed.
+                        if (RealmStandingBonusMgr.IsEligibleFor(player: this, bonus: EStandingBonus.FirstKillBonus, value: out double standingFirstKill))
+                            expMult += (long) standingFirstKill;
 
 
                         long experienceValue = Math.Max(0, arguments.ExpTotal - arguments.ExpXpChargeBonus) * expMult;
@@ -2925,7 +2916,7 @@ namespace DOL.GS
         public List<DBMacro> Macros = new List<DBMacro>();
         public List<Spell> SpellMacros = new List<Spell>();
         public MacroSpecialization MacroSpecialization = new("Sequence", "Sequence", 1);
-        public List<DBCharacterXRealmHonorSkill> RealmHonorSkills = new List<DBCharacterXRealmHonorSkill>();
+        public StandingSummonSpecialization StandingSummonSpecialization = new();
 
         public bool IsRecording { get; private set; }
         private readonly List<string> _recordedSteps = new();
@@ -2938,7 +2929,12 @@ namespace DOL.GS
         {
             await base.LoadFromDatabaseAsync(obj);
 
-            RealmLoyaltyService.LoadForPlayer(this);
+            RealmStandingService.LoadForPlayer(this);
+
+            // Titles were built by the base call above, before standing was known, so a title the
+            // account has since lost the rank for is still worn at this point.
+            RealmStandingTitles.Sync(this);
+
             SpecSwapService.LoadForPlayer(this);
 
             OnQuestsChanged();
@@ -3095,19 +3091,6 @@ namespace DOL.GS
             log.Debug($"Loaded Thidranki data for {Name}: Effort={Settings.ThidTotalEffort}, PKs={Settings.ThidPlayerKills}, LKs={Settings.ThidLordKills}, GKs={Settings.ThidGuardKills}, MKs={Settings.ThidMobKills}");
         }
 
-        public int GetRealmHonorSkillTier(ERealmHonorSkills skill)
-        {
-            int skillType = (int)skill;
-            foreach (DBCharacterXRealmHonorSkill realmHonorSkill in RealmHonorSkills)
-            {
-                if (realmHonorSkill.Type == skillType)
-                {
-                    return realmHonorSkill.Tier;
-                }
-            }
-
-            return 0;
-        }
         public void LoadMacroData()
         {
             SpellMacros = new List<Spell>();
@@ -3301,6 +3284,8 @@ namespace DOL.GS
             var basebase = base.GetSpecList();
             if (MacroSpecialization != null)
                 basebase.Add(MacroSpecialization);
+            if (StandingSummonSpecialization != null)
+                basebase.Add(StandingSummonSpecialization);
             return basebase;
         }
         public virtual void OnChangeRegion(ushort newRegionId)

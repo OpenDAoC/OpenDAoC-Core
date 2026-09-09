@@ -48,6 +48,13 @@ namespace DOL.GS
         public long MovementStartTick { get; set; }
         public long MovementElapsedTicks => IsMoving ? GameLoop.GameLoopTime - MovementStartTick : 0;
         public bool FixedSpeed { get; set; }
+
+        /// <summary>
+        /// Raises the speed limit each point of a path imposes, so an NPC that is meant to run a
+        /// route faster than the route was drawn for is not clamped back down to it. 1.0 keeps the
+        /// path's own limit.
+        /// </summary>
+        public double PathSpeedMultiplier { get; set; } = 1.0;
         public override short MaxSpeed => FixedSpeed ? MaxSpeedBase : base.MaxSpeed;
         public bool IsMovingOnPath => IsFlagSet(MovementState.OnPath);
         public bool IsDestinationValid { get; private set; }
@@ -227,7 +234,7 @@ namespace DOL.GS
                 }
 
                 SetFlag(MovementState.OnPath);
-                PathTo(new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z), Math.Min(_moveOnPathSpeed, CurrentPathPoint.MaxSpeed));
+                PathTo(new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z), GetPathPointSpeed(CurrentPathPoint));
                 return;
             }
 
@@ -254,6 +261,14 @@ namespace DOL.GS
                 CurrentPathPoint.Prev ?? CurrentPathPoint;
             Vector3 destination = new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z);
             PathTo(destination, Owner.MaxSpeed);
+        }
+
+        /// <summary>The speed a leg of a path is walked at: the requested speed, held down to what
+        /// the point allows once the multiplier has widened it.</summary>
+        private short GetPathPointSpeed(PathPoint point)
+        {
+            double allowed = point.MaxSpeed * PathSpeedMultiplier;
+            return allowed >= _moveOnPathSpeed ? _moveOnPathSpeed : (short) allowed;
         }
 
         public void StopMovingOnPath()
@@ -866,7 +881,7 @@ namespace DOL.GS
             if (_path.Point != null)
             {
                 Vector3 destination = new(CurrentPathPoint.X, CurrentPathPoint.Y, CurrentPathPoint.Z);
-                short speed = Math.Min(_moveOnPathSpeed, _path.Point.MaxSpeed);
+                short speed = GetPathPointSpeed(_path.Point);
 
                 // Minor optimization allowing faster transitions if this is called from Tick.
                 if (ServiceObjectId.IsRunning)

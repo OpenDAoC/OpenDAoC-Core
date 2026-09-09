@@ -20,6 +20,7 @@ public sealed class QuestDirectorCommandHandler : AbstractCommandHandler, IComma
         }
         if (args.Length == 4 && args[1].Equals("step", System.StringComparison.OrdinalIgnoreCase))
         {
+            QuestDirectorNpcBehaviorService.FlushEvents(client.Player);
             if (!QuestDirectorNpcBehaviorService.TryGetRuntime(client.Player, args[2], out QuestDirectorRuntimeState runtime)) { DisplayMessage(client, $"Quest '{args[2]}' is not active for you."); return; }
             DisplayMessage(client, runtime.TrySetCurrentStep(args[3]) ? $"Moved '{args[2]}' to step '{runtime.CurrentStepId}'." : $"Step '{args[3]}' was not found."); return;
         }

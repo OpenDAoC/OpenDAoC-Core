@@ -40,7 +40,6 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     uiOptions: {
       disableMapPatching: false,
       btuiDisplayMode: { mode: "inGame" },
-      linuxGameLaunchMode: "manual",
       linuxGameCustomCommand: "",
       floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
       nameplateDistancePatch: {
@@ -189,7 +188,6 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
         uiOptions: {
           disableMapPatching: false,
           btuiDisplayMode: { mode: "inGame" },
-          linuxGameLaunchMode: "manual",
           linuxGameCustomCommand: "",
           floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
           nameplateDistancePatch: {
@@ -212,7 +210,6 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       ...conf.uiOptions,
       disableMapPatching: conf.uiOptions?.disableMapPatching ?? false,
       btuiDisplayMode: conf.uiOptions?.btuiDisplayMode ?? { mode: "inGame" },
-      linuxGameLaunchMode: conf.uiOptions?.linuxGameLaunchMode ?? "manual",
       linuxGameCustomCommand: conf.uiOptions?.linuxGameCustomCommand ?? "",
       floatingUiAppearance: normalizeFloatingUiAppearanceMap(
         conf.uiOptions?.floatingUiAppearance,
@@ -243,7 +240,6 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
       conf.keyBindings = {};
       conf.uiOptions = {
         btuiDisplayMode: { mode: "inGame" },
-        linuxGameLaunchMode: "manual",
         linuxGameCustomCommand: "",
         floatingUiAppearance: DEFAULT_FLOATING_UI_APPEARANCE,
         nameplateDistancePatch: {

@@ -332,6 +332,7 @@ namespace DOL.GS
 			eSpellType.CureMezz or
 			eSpellType.CureNearsight or
 			eSpellType.CureNearsightCustom or
+			eSpellType.CureNearsightFixed or
 			eSpellType.CurePoison or
 			eSpellType.CombatHeal or
 			eSpellType.Heal or

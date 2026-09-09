@@ -11,14 +11,14 @@ SkillBase.RegisterPropertyNames.AllSkills:				All Skills
 SkillBase.RegisterPropertyNames.ALLSpellLines:			ALL Spell Lines
 
 ### Resists
-SkillBase.RegisterPropertyNames.Body:					Body
-SkillBase.RegisterPropertyNames.Cold:					Cold
+SkillBase.RegisterPropertyNames.Body:					Body Resist
+SkillBase.RegisterPropertyNames.Cold:					Cold Resist
 SkillBase.RegisterPropertyNames.Crush:					Crush Resist
-SkillBase.RegisterPropertyNames.Energy:					Energy
-SkillBase.RegisterPropertyNames.Heat:					Heat
-SkillBase.RegisterPropertyNames.Matter:					Matter
+SkillBase.RegisterPropertyNames.Energy:					Energy Resist
+SkillBase.RegisterPropertyNames.Heat:					Heat Resist
+SkillBase.RegisterPropertyNames.Matter:					Matter Resist
 SkillBase.RegisterPropertyNames.Slash:					Slash Resist
-SkillBase.RegisterPropertyNames.Spirit:					Spirit
+SkillBase.RegisterPropertyNames.Spirit:					Spirit Resist
 SkillBase.RegisterPropertyNames.Thrust:					Thrust Resist
 
 ### Stats

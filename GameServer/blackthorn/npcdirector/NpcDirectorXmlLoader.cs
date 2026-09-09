@@ -102,6 +102,10 @@ public static class NpcDirectorXmlLoader
             }
         }
 
+        HashSet<string> cueIds = new(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < cues.Count; i++)
+            if (!cueIds.Add(cues[i].Id)) throw Error(sourcePath, root, $"Duplicate cue id '{cues[i].Id}'.");
+
         bool passive = false;
         XElement behaviors = root.Element("behaviors");
         if (behaviors != null)

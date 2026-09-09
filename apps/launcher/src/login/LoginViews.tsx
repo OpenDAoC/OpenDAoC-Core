@@ -205,6 +205,7 @@ function ProgressAction({ label, percent }: ProgressActionProps) {
 interface LoginFormProps {
   details: { username: string; password: string };
   autoLoginStatus: "checking" | "failed" | "succeeded";
+  loginProgress?: string;
   onSetUsername: (username: string) => void;
   onSetPassword: (password: string) => void;
   onLogin: () => Promise<boolean | "network_error">;
@@ -223,6 +224,8 @@ interface LoginFormProps {
   onMinimize: () => void;
   onClose: () => void;
   error: string;
+  clientVerificationError?: string;
+  onRetryClientVerification?: () => void;
   onClearError: () => void;
   onRequestPasswordReset: (
     identifier: string,
@@ -237,6 +240,7 @@ interface LoginFormProps {
 export function LoginForm({
   details,
   autoLoginStatus,
+  loginProgress = "Checking credentials…",
   onSetUsername,
   onSetPassword,
   onLogin,
@@ -247,6 +251,8 @@ export function LoginForm({
   onMinimize,
   onClose,
   error,
+  clientVerificationError,
+  onRetryClientVerification,
   onClearError,
   onRequestPasswordReset,
   onConfirmPasswordReset,
@@ -265,6 +271,22 @@ export function LoginForm({
   >("info");
   const [resetBusy, setResetBusy] = React.useState(false);
   const [resetCooldown, setResetCooldown] = React.useState(0);
+  const verificationFailure = clientVerificationError ? (
+    <div role="alert" className="flex w-full max-w-[440px] flex-col items-center gap-3">
+      <textarea
+        className="li-verification-error"
+        aria-label="Game file verification error details"
+        value={`Game file verification failed.\n${clientVerificationError}`}
+        readOnly
+        spellCheck={false}
+      />
+      {onRetryClientVerification && (
+        <button className="login-btn" onClick={onRetryClientVerification}>
+          Retry File Check
+        </button>
+      )}
+    </div>
+  ) : null;
 
   React.useEffect(() => {
     if (resetCooldown <= 0) {
@@ -324,7 +346,7 @@ export function LoginForm({
 
       {/* ── Centered card ── */}
       <div className="login-body">
-        {autoLoginStatus === "checking" ? (
+        {autoLoginStatus === "checking" && !error ? (
           <div className="login-card">
             <div className="login-card-line" />
             <img
@@ -333,9 +355,12 @@ export function LoginForm({
               alt="Blackthorn"
               draggable={false}
             />
-            <p className="login-checking-credentials mt-5 text-[13px]">
-              Checking credentials&hellip;
-            </p>
+            {verificationFailure}
+            {!clientVerificationError && (
+              <p className="login-checking-credentials mt-5 text-[13px]">
+                {loginProgress}
+              </p>
+            )}
           </div>
         ) : (
           <div
@@ -350,6 +375,7 @@ export function LoginForm({
             />
             {!showReset ? (
               <>
+                {verificationFailure}
                 <input
                   value={details.username}
                   onChange={(e) => {
@@ -634,7 +660,6 @@ interface LoggedInViewProps {
   accountHome: LauncherAccountHome | null;
   version: string;
   webShellContent?: React.ReactNode;
-  showLinuxManualLaunchNotice?: boolean;
   clientUpdateState?: ClientUpdateState;
   configLoaded?: boolean;
   gameRunning: boolean;
@@ -1137,7 +1162,6 @@ export function LoggedInView({
   accountHome,
   version,
   webShellContent,
-  showLinuxManualLaunchNotice = false,
   clientUpdateState,
   configLoaded = true,
   gameRunning,
@@ -1538,20 +1562,6 @@ export function LoggedInView({
                 </>
               ) : isTauri ? (
                 <>
-                  {showLinuxManualLaunchNotice && (
-                    <div
-                      className="li-inline-feedback"
-                      style={{
-                        maxWidth: "440px",
-                        margin: "0 auto 0.85rem",
-                        textAlign: "center",
-                      }}
-                    >
-                      Linux manual launch mode is enabled. After clicking Enter
-                      the Realm, start DAoC with the configured Wine prefix and
-                      leave this native launcher open so it can attach CEF.
-                    </div>
-                  )}
                   <div
                     className="flex flex-col items-center justify-center"
                     style={{
@@ -2331,10 +2341,24 @@ export function SettingsPanel({
     setIconVersionState(v);
   };
   const disableMapPatching = config.uiOptions?.disableMapPatching ?? false;
-  const linuxGameLaunchMode = config.uiOptions?.linuxGameLaunchMode ?? "auto";
-  const linuxGameCustomCommand = config.uiOptions?.linuxGameCustomCommand ?? "";
-  const linuxWineExecutable = config.uiOptions?.linuxWineExecutable ?? "";
-  const linuxWinePrefix = config.uiOptions?.linuxWinePrefix ?? "";
+  const [localCustomCommand, setLocalCustomCommand] = React.useState(
+    config.uiOptions?.linuxGameCustomCommand ?? "",
+  );
+  const [localWineExecutable, setLocalWineExecutable] = React.useState(
+    config.uiOptions?.linuxWineExecutable ?? "",
+  );
+  const [localWinePrefix, setLocalWinePrefix] = React.useState(
+    config.uiOptions?.linuxWinePrefix ?? "",
+  );
+  React.useEffect(() => {
+    setLocalCustomCommand(config.uiOptions?.linuxGameCustomCommand ?? "");
+  }, [config.uiOptions?.linuxGameCustomCommand]);
+  React.useEffect(() => {
+    setLocalWineExecutable(config.uiOptions?.linuxWineExecutable ?? "");
+  }, [config.uiOptions?.linuxWineExecutable]);
+  React.useEffect(() => {
+    setLocalWinePrefix(config.uiOptions?.linuxWinePrefix ?? "");
+  }, [config.uiOptions?.linuxWinePrefix]);
   const [launcherConfigPath, setLauncherConfigPath] = React.useState("");
   const [linuxRuntimeStatus, setLinuxRuntimeStatus] =
     React.useState<LinuxRuntimeStatus | null>(null);
@@ -2417,16 +2441,6 @@ export function SettingsPanel({
       },
     });
   };
-  const setLinuxGameLaunchMode = (mode: "manual" | "auto") => {
-    commitConfig({
-      ...config,
-      uiOptions: {
-        ...config.uiOptions,
-        linuxGameLaunchMode: mode,
-        linuxGameLaunchModeConfigured: true,
-      },
-    });
-  };
   const setLinuxGameCustomCommand = (command: string) => {
     commitConfig({
       ...config,
@@ -2451,11 +2465,14 @@ export function SettingsPanel({
     const selectedPath = await open({
       directory: true,
       multiple: false,
-      ...(linuxWinePrefix.trim()
-        ? { defaultPath: linuxWinePrefix.trim() }
+      ...(localWinePrefix.trim()
+        ? { defaultPath: localWinePrefix.trim() }
         : {}),
     });
-    if (selectedPath) setLinuxWinePrefix(selectedPath);
+    if (selectedPath) {
+      setLocalWinePrefix(selectedPath);
+      setLinuxWinePrefix(selectedPath);
+    }
   };
   const runWinePreflight = async () => {
     setWinePreflightRunning(true);
@@ -2463,16 +2480,16 @@ export function SettingsPanel({
     try {
       setWinePreflight(
         await checkLinuxWineSetup({
-          wineExecutable: linuxWineExecutable,
-          winePrefix: linuxWinePrefix,
+          wineExecutable: localWineExecutable,
+          winePrefix: localWinePrefix,
           gamePath: config.gamePath,
         }),
       );
     } catch (error) {
       setWinePreflight({
         ready: false,
-        executable: linuxWineExecutable.trim() || "wine",
-        prefix: linuxWinePrefix.trim() || null,
+        executable: localWineExecutable.trim() || "wine",
+        prefix: localWinePrefix.trim() || null,
         prefixArchitecture: null,
         checks: [
           {
@@ -2792,61 +2809,36 @@ export function SettingsPanel({
                   {linuxRuntimeStatus?.isLinux && (
                     <>
                       <div className="settings-section-label">Game Launch</div>
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: "0.5rem",
-                          width: "100%",
-                        }}
-                      >
-                        {(
-                          [
-                            ["manual", "Manual Launch"],
-                            ["auto", "Launcher Starts Game"],
-                          ] as const
-                        ).map(([launchMode, label]) => (
-                          <button
-                            key={launchMode}
-                            className="li-request-accept-btn"
-                            style={{
-                              flex: 1,
-                              fontSize: "11px",
-                              padding: "0.3rem 0",
-                              opacity:
-                                linuxGameLaunchMode === launchMode ? 1 : 0.4,
-                            }}
-                            onClick={() => setLinuxGameLaunchMode(launchMode)}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                      {linuxGameLaunchMode === "auto" && (
-                        <div className="settings-command-wrap">
-                          <div className="settings-slider-header">
-                            <span>Custom command</span>
-                          </div>
-                          <textarea
-                            className="settings-command-field"
-                            value={linuxGameCustomCommand}
-                            onChange={(event) =>
-                              setLinuxGameCustomCommand(event.target.value)
-                            }
-                            placeholder='Optional. Example: BASE="$HOME/wineprefixes/daoc-blackthorn" WINEPREFIX="$BASE/prefix" WINEARCH=win32 wine "$BASE/client/linux.bat"'
-                            rows={3}
-                            spellCheck={false}
-                          />
+                      <div className="settings-command-wrap">
+                        <div className="settings-slider-header">
+                          <span>Custom command</span>
                         </div>
-                      )}
+                        <textarea
+                          className="settings-command-field"
+                          value={localCustomCommand}
+                          onChange={(event) =>
+                            setLocalCustomCommand(event.target.value)
+                          }
+                          onBlur={() =>
+                            setLinuxGameCustomCommand(localCustomCommand)
+                          }
+                          placeholder='Optional. Example: BASE="$HOME/wineprefixes/daoc-blackthorn" WINEPREFIX="$BASE/prefix" WINEARCH=win32 wine "$BASE/client/linux.bat"'
+                          rows={3}
+                          spellCheck={false}
+                        />
+                      </div>
                       <div className="settings-command-wrap">
                         <div className="settings-slider-header">
                           <span>Wine executable</span>
                         </div>
                         <input
                           className="settings-command-field"
-                          value={linuxWineExecutable}
+                          value={localWineExecutable}
                           onChange={(event) =>
-                            setLinuxWineExecutable(event.target.value)
+                            setLocalWineExecutable(event.target.value)
+                          }
+                          onBlur={() =>
+                            setLinuxWineExecutable(localWineExecutable)
                           }
                           placeholder="wine"
                           spellCheck={false}
@@ -2859,9 +2851,12 @@ export function SettingsPanel({
                         <div className="linux-wine-prefix-row">
                           <input
                             className="settings-command-field"
-                            value={linuxWinePrefix}
+                            value={localWinePrefix}
                             onChange={(event) =>
-                              setLinuxWinePrefix(event.target.value)
+                              setLocalWinePrefix(event.target.value)
+                            }
+                            onBlur={() =>
+                              setLinuxWinePrefix(localWinePrefix)
                             }
                             placeholder="Optional; blank uses Wine's default prefix"
                             spellCheck={false}
@@ -2876,8 +2871,11 @@ export function SettingsPanel({
                           <button
                             type="button"
                             className="li-request-decline-btn"
-                            disabled={!linuxWinePrefix}
-                            onClick={() => setLinuxWinePrefix("")}
+                            disabled={!localWinePrefix}
+                            onClick={() => {
+                              setLocalWinePrefix("");
+                              setLinuxWinePrefix("");
+                            }}
                           >
                             Use Default
                           </button>

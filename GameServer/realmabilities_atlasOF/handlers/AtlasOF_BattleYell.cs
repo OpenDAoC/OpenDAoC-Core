@@ -46,7 +46,14 @@ namespace DOL.GS.RealmAbilities
             {
                 if (!GameServer.ServerRules.IsAllowedToAttack(caster, npc, true))
                     continue;
-                
+
+                // Check if pet is affected by Severing the Tether
+                if (EffectListService.GetEffectOnTarget(npc, eEffect.SeveringTheTether) != null)
+                {
+                    caster.Out.SendMessage($"This pet is severed, Battle Yell will not affect it!", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                    continue;
+                }
+
                 // Instantly kill Theurgist pets
                 if (npc.Brain is TheurgistPetBrain)
                 {

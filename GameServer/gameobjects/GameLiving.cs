@@ -46,8 +46,8 @@ namespace DOL.GS
 		}
 
 		// Both represent what percentage of this entity's target's defenses should be used, not how much is removed.
-		public virtual double DualWieldDefensePenetrationFactor => 0.5;
-		public virtual double TwoHandedDefensePenetrationFactor => 0.5;
+		public virtual double DualWieldDefensePenetrationFactor => 1.0;
+		public virtual double TwoHandedDefensePenetrationFactor => 1.0;
 
 		public virtual bool BenefitsFromRelics => false;
 
@@ -387,7 +387,7 @@ namespace DOL.GS
 
 		private double GetStatContributionToArmorAbsorb()
 		{
-			const double DIVISOR = 5.5;
+			const double DIVISOR = 6.0;
 			double conPart = StatCalculator.CalculateBuffContributionToAbsorbOrResist(this, eProperty.Constitution) / DIVISOR;
 			double dexPart = StatCalculator.CalculateBuffContributionToAbsorbOrResist(this, eProperty.Dexterity) / DIVISOR;
 			return 1 - (1 - conPart) * (1 - dexPart);
@@ -853,7 +853,25 @@ namespace DOL.GS
 
         public virtual double CalculateRealProcChanceForWeapon(DbInventoryItem weapon)
         {
-            return (weapon.ProcChance > 0 ? weapon.ProcChance : 10) * (weapon.SPD_ABS / 35.0) * 0.01;
+            return GetBaseProcChancePercent(weapon) * (weapon.SPD_ABS / 35.0) * 0.01;
+        }
+
+        /// <summary>
+        /// The proc chance an item carries before a weapon's speed is taken into account, in percent,
+        /// including anything the owner adds to it such as realm standing.
+        /// </summary>
+        public double GetBaseProcChancePercent(DbInventoryItem item)
+        {
+            if (item == null)
+                return 0.0;
+
+            return (item.ProcChance > 0 ? item.ProcChance : 10) + GetProcChanceBonusPercent(item);
+        }
+
+        /// <summary>Percentage points the owner adds to an item's proc chance. Nothing by default.</summary>
+        public virtual double GetProcChanceBonusPercent(DbInventoryItem item)
+        {
+            return 0.0;
         }
 
         private const int BowWeaponProcRange = 1500;
@@ -1008,7 +1026,7 @@ namespace DOL.GS
 			if (this is GamePlayer armorOwner && !GameInventoryItem.CanPlayerUseMagicalProperties(armorOwner, armor))
 				return;
 
-			int chance = armor.ProcChance > 0 ? armor.ProcChance : 10;
+			double chance = GetBaseProcChancePercent(armor) * 0.01;
 			SpellLine spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
 
 			if (armor.ProcSpellID != 0 && RandomProvider.Chance(RandomContextFactory.DefensiveProcChance(), chance))
@@ -1086,17 +1104,20 @@ namespace DOL.GS
 
 			double evadeChance = 0;
 			GamePlayer player = this as GamePlayer;
-			ECSGameEffect evadeBuff = EffectListService.GetEffectOnTarget(this, eEffect.SavageBuff, eSpellType.SavageEvadeBuff);
 
 			if (player != null)
 			{
-				if (player.HasAbility(Abilities.Advanced_Evade) ||
-					player.HasAbility(Abilities.Enhanced_Evade) ||
-					player.EffectList.GetOfType<CombatAwarenessEffect>() != null ||
-					player.EffectList.GetOfType<RuneOfUtterAgilityEffect>() != null)
-					evadeChance = GetModified(eProperty.EvadeChance);
-				else if (IsObjectInFront(ad.Attacker, 120) && (evadeBuff != null || player.HasAbility(Abilities.Evade)))
-					evadeChance = Math.Max(GetModified(eProperty.EvadeChance), 0);
+				if (player.HasAbility(Abilities.Evade) || player.effectListComponent.ContainsEffectForEffectType(eEffect.EvadeBuff))
+				{
+					if (IsObjectInFront(ad.Attacker, 120) ||
+						player.HasAbility(Abilities.Advanced_Evade) ||
+						player.HasAbility(Abilities.Enhanced_Evade) ||
+						player.EffectList.GetOfType<CombatAwarenessEffect>() != null ||
+						player.EffectList.GetOfType<RuneOfUtterAgilityEffect>() != null)
+					{
+						evadeChance = GetModified(eProperty.EvadeChance);
+					}
+				}
 			}
 			else if (this is GameNPC && IsObjectInFront(ad.Attacker, 120))
 				evadeChance = GetModified(eProperty.EvadeChance);
@@ -1105,14 +1126,10 @@ namespace DOL.GS
 			{
 				evadeChance *= 0.001;
 
-				// Kelgor's Claw 15% evade.
-				if (lastAD != null && lastAD.Style != null && lastAD.Style.ID == 380)
-					evadeChance += 15 * 0.01;
-
 				// Evade chance is reduced by the number of attackers.
 				// The reduction amount is believed to be relatively small compared to parry.
 				// We use the same formula, but each additional attacker beyond the first contributes 1/3.
-				if (attackerCount > 0)
+				if (player != null && attackerCount > 0)
 				{
 					double effectiveAttackers = 1 + (attackerCount - 1) / 3.0;
 					evadeChance /= effectiveAttackers;
@@ -1121,22 +1138,23 @@ namespace DOL.GS
 				// Reduce chance by attacker's defense penetration.
 				evadeChance *= 1 - ad.DefensePenetration;
 
-				if (ad.AttackType == eAttackType.Ranged)
+				if (player != null && ad.AttackType is eAttackType.Ranged)
 					evadeChance /= 5.0;
 
 				if (ad.AttackType is eAttackType.MeleeDualWield)
 					evadeChance *= ad.Attacker.DualWieldDefensePenetrationFactor;
 
 				// Infiltrator RR5.
-				if (player != null)
+				// Outdated.
+				/*if (player != null)
 				{
 					OverwhelmEffect Overwhelm = player.EffectList.GetOfType<OverwhelmEffect>();
 
 					if (Overwhelm != null)
 						evadeChance = Math.Max(evadeChance - OverwhelmAbility.BONUS, 0);
-				}
+				}*/
 
-				if (evadeChance > Properties.EVADE_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+				if (evadeChance > Properties.EVADE_CAP && player != null && ad.Target is GamePlayer)
 					evadeChance = Properties.EVADE_CAP;
 			}
 
@@ -1168,20 +1186,18 @@ namespace DOL.GS
 
 			if (ad.IsMeleeAttack)
 			{
-				BladeBarrierEffect BladeBarrier = null;
-				ECSGameEffect parryBuff = EffectListService.GetEffectOnTarget(this, eEffect.SavageBuff, eSpellType.SavageParryBuff);
-
 				if (player != null)
 				{
 					// BladeBarrier overwrites all parrying, 90% chance to parry any attack, does not consider other bonuses to parry.
-					// They still need an active weapon to parry with BladeBarrier
-					BladeBarrier = player.EffectList.GetOfType<BladeBarrierEffect>();
+					// They still need an active weapon to parry with BladeBarrier.
+					// Outdated.
+					/*if (player.EffectList.GetOfType<BladeBarrierEffect>() != null && ActiveWeapon != null)
+						return 0.90;*/
 
-					if (BladeBarrier != null && ActiveWeapon != null)
-						parryChance = 0.90;
-					else if (IsObjectInFront(ad.Attacker, 120))
+					if (player.HasSpecialization(Specs.Parry) || player.effectListComponent.ContainsEffectForEffectType(eEffect.ParryBuff))
 					{
-						if ((player.HasSpecialization(Specs.Parry) || parryBuff != null) && ActiveWeapon != null &&
+						if (IsObjectInFront(ad.Attacker, 120) &&
+							ActiveWeapon != null &&
 							(eObjectType) ActiveWeapon.Object_Type is not eObjectType.RecurveBow &&
 							(eObjectType) ActiveWeapon.Object_Type is not eObjectType.Longbow &&
 							(eObjectType) ActiveWeapon.Object_Type is not eObjectType.CompositeBow &&
@@ -1195,21 +1211,14 @@ namespace DOL.GS
 				else if (this is GameNPC && IsObjectInFront(ad.Attacker, 120))
 					parryChance = GetModified(eProperty.ParryChance);
 
-				if (BladeBarrier != null)
-					return parryChance;
-
 				if (parryChance > 0)
 				{
 					parryChance *= 0.001;
 
 					// Parry chance is reduced by the number of attackers.
 					// The penalty was reduced in 1.87.
-					if (attackerCount > 0)
+					if (player != null && attackerCount > 0)
 						parryChance /= attackerCount;
-
-					// Tribal Wrath 25% evade.
-					if (lastAD != null && lastAD.Style != null && lastAD.Style.ID == 381)
-						parryChance += 25 * 0.01;
 
 					// Reduce chance by attacker's defense penetration.
 					parryChance *= 1 - ad.DefensePenetration;
@@ -1218,15 +1227,16 @@ namespace DOL.GS
 						parryChance *= ad.Attacker.TwoHandedDefensePenetrationFactor;
 
 					// Infiltrator RR5.
-					if (player != null)
+					// Outdated.
+					/*if (player != null)
 					{
 						OverwhelmEffect Overwhelm = player.EffectList.GetOfType<OverwhelmEffect>();
 
 						if (Overwhelm != null)
 							parryChance = Math.Max(parryChance - OverwhelmAbility.BONUS, 0);
-					}
+					}*/
 
-					if (parryChance > Properties.PARRY_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+					if (parryChance > Properties.PARRY_CAP && player != null && ad.Target is GamePlayer)
 						parryChance = Properties.PARRY_CAP;
 				}
 			}
@@ -1298,27 +1308,13 @@ namespace DOL.GS
 			DbInventoryItem shield = ActiveLeftWeapon;
 			GamePlayer player = this as GamePlayer;
 
-			// NPCs too require a shield (left hand weapon) to block.
-			if (shield == null)
-				return 0;
-
 			if (player != null)
 			{
-				if ((eObjectType) shield.Object_Type is not eObjectType.Shield)
+				if (shield == null || (eObjectType) shield.Object_Type is not eObjectType.Shield)
 					return 0;
 
 				// Only players require a shield size. NPCs don't use block rounds.
 				shieldSize = Math.Max(shield.Type_Damage, 1);
-			}
-			else if (this is GameNPC npc)
-			{
-				// This is a bit of a hack.
-				// NPC items don't use `Object_Type`, so we typically use `SlotPosition` instead.
-				// But `SlotPosition` is the same between a shield and a left hand weapon.
-				// So to prevent dual wielding NPCs from blocking, we have no choice but rely on this property.
-				// This assumes that a NPC cannot have a positive `LeftHandSwingChance` and a positive `BlockChance` at the same time.
-				if (npc.LeftHandSwingChance > 0)
-					return 0;
 			}
 
 			if (player != null)
@@ -1331,28 +1327,19 @@ namespace DOL.GS
 				if (!hasValidWeaponSetup)
 					return 0;
 
-				blockChance = GetModified(eProperty.BlockChance);
+				blockChance = GetModified(eProperty.BlockChance) * 0.001;
 				blockChance *= shield.Quality * 0.01 * shield.ConditionPercent * 0.01;
+
+				// Increase block chance by 25% if the attack is ranged, which simulates a base of 30%.
+				if (ad.AttackType is eAttackType.Ranged)
+					blockChance += 0.25;
 			}
 			else
-			{
-				blockChance = GetModified(eProperty.BlockChance);
-
-				// Ensure NPCs with no base block chance set don't receive any bonus.
-				// This is probably a NPC with an offhand weapon but no offhand swing chance set either.
-				if (blockChance == 0)
-					return 0;
-			}
-
-			blockChance *= 0.001;
+				blockChance = GetModified(eProperty.BlockChance) * 0.001;
 
 			// 5% additional chance to guard with each Guard level.
 			if (isGuard)
 				blockChance += GetAbilityLevel(Abilities.Guard) * 0.05;
-
-			// Increase block chance by 25% if the attack is ranged, which simulates a base of 30%.
-			if (ad.AttackType is eAttackType.Ranged)
-				blockChance += 0.25;
 
 			// Engage mechanics are not fully known.
 			// Traditionally, people would sometimes put only a few points in Shield to get it, hinting that it provided a good block chance even at low spec.
@@ -1403,7 +1390,7 @@ namespace DOL.GS
 			}*/
 
 			// RvR cap. Engage shouldn't be affected by it: https://darkageofcamelot.com/article/friday-grab-bag-11032017
-			if (!IsEngaging && blockChance > Properties.BLOCK_CAP && ad.Attacker is GamePlayer && ad.Target is GamePlayer)
+			if (!IsEngaging && blockChance > Properties.BLOCK_CAP && player != null && ad.Target is GamePlayer)
 				blockChance = Properties.BLOCK_CAP;
 
 			return blockChance;
@@ -2873,6 +2860,7 @@ namespace DOL.GS
 		protected virtual int PowerRegenerationTimerCallback(ECSGameTimer selfRegenerationTimer)
 		{
 			int maxMana = MaxMana;
+			(this as GamePlayer)?.ObserveRvrPowerLevel(Mana, maxMana);
 
 			if (IsVampiirOrMauler(this))
 			{
@@ -2927,6 +2915,7 @@ namespace DOL.GS
 		protected virtual int EnduranceRegenerationTimerCallback(ECSGameTimer selfRegenerationTimer)
 		{
 			int maxEndurance = MaxEndurance;
+			(this as GamePlayer)?.ObserveRvrEnduranceLevel(Endurance, maxEndurance);
 
 			if (Endurance >= maxEndurance)
 			{
@@ -3224,15 +3213,12 @@ namespace DOL.GS
 				return;
 
 			GroundTarget.Set(x, y, z);
-			OnGroundTargetSet();
 		}
 
 		protected virtual bool CanSetGroundTarget()
 		{
 			return true;
 		}
-
-		protected virtual void OnGroundTargetSet() { }
 
 		/// <summary>
 		/// Gets or Sets the current level of the Object

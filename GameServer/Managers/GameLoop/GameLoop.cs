@@ -20,6 +20,7 @@ namespace DOL.GS
         private static GameLoopThreadPool _threadPool;
         private static GameLoopTickPacer _tickPacer;
         private static bool _running;
+        private static bool _manualMode;
         private static List<TickState> _tickSequence;
 
         public static int DegreeOfParallelism { get; } = Environment.ProcessorCount;
@@ -57,6 +58,74 @@ namespace DOL.GS
             _tickPacer = new(TickDuration);
             _tickPacer.Start();
             return true;
+        }
+
+        /// <summary>
+        /// Runs the production tick sequence under caller-controlled time. Headless
+        /// tests default to one worker and may opt into the production parallel scheduler;
+        /// manual execution cannot overlap the live loop.
+        /// </summary>
+        public static IDisposable BeginManualMode(long initialTime = 0, int degreeOfParallelism = 1)
+        {
+            if (Volatile.Read(ref _running))
+                throw new InvalidOperationException("Manual game-loop mode cannot run while the live game loop is active.");
+            if (_manualMode)
+                throw new InvalidOperationException("Manual game-loop mode is already active.");
+            if (initialTime < 0)
+                throw new ArgumentOutOfRangeException(nameof(initialTime));
+            if (degreeOfParallelism < 1)
+                throw new ArgumentOutOfRangeException(nameof(degreeOfParallelism));
+
+            long previousTime = GameLoopTime;
+            Thread previousThread = _gameLoopThread;
+            double previousTickDuration = TickDuration;
+            _manualMode = true;
+            _gameLoopThread = Thread.CurrentThread;
+            GameLoopTime = initialTime;
+            int tickRate = Properties.GAME_LOOP_TICK_RATE > 0 ? Properties.GAME_LOOP_TICK_RATE : 30;
+            TickDuration = 1000.0 / tickRate;
+
+            try
+            {
+                _threadPool = degreeOfParallelism == 1
+                    ? new GameLoopThreadPoolSingleThreaded()
+                    : new GameLoopThreadPoolMultiThreaded(degreeOfParallelism);
+                _threadPool.Init();
+                _tickSequence ??= BuildTickSequence();
+                return new ManualModeScope(previousTime, previousThread, previousTickDuration);
+            }
+            catch
+            {
+                _threadPool?.Dispose();
+                _threadPool = null;
+                GameLoopTime = previousTime;
+                _gameLoopThread = previousThread;
+                TickDuration = previousTickDuration;
+                _manualMode = false;
+                throw;
+            }
+        }
+
+        public static int AdvanceManualBy(TimeSpan duration)
+        {
+            if (!_manualMode)
+                throw new InvalidOperationException("Manual game-loop mode is not active.");
+            if (duration < TimeSpan.Zero)
+                throw new ArgumentOutOfRangeException(nameof(duration));
+
+            long milliseconds = checked((long)duration.TotalMilliseconds);
+            long targetTime = checked(GameLoopTime + milliseconds);
+            long tickStep = Math.Max(1, (long)Math.Ceiling(TickDuration));
+            int ticks = 0;
+
+            while (GameLoopTime < targetTime)
+            {
+                GameLoopTime = Math.Min(targetTime, GameLoopTime + tickStep);
+                TickServices();
+                ticks++;
+            }
+
+            return ticks;
         }
 
         public static void Exit()
@@ -104,7 +173,7 @@ namespace DOL.GS
                 _threadPool = new GameLoopThreadPoolMultiThreaded(DegreeOfParallelism);
 
             _threadPool.Init(); // Must be done from the game loop thread.
-            BuildTickSequence();
+            _tickSequence = BuildTickSequence();
 
             while (Volatile.Read(ref _running))
             {
@@ -156,9 +225,9 @@ namespace DOL.GS
             Diagnostics.Tick();
         }
 
-        private static void BuildTickSequence()
+        private static List<TickState> BuildTickSequence()
         {
-            _tickSequence = new();
+            List<TickState> tickSequence = new();
 
             AddStep(GameLoopService.Instance, GameLoopService.Instance.Tick);
             AddStep(TriggerWriteService.Instance, TriggerWriteService.Instance.Tick);
@@ -171,6 +240,7 @@ namespace DOL.GS
             AddStep(EffectListService.Instance, EffectListService.Instance.BeginTick);
             AddStep(EffectListService.Instance, EffectListService.Instance.EndTick);
             AddStep(MovementService.Instance, MovementService.Instance.Tick);
+            AddStep(QuestDirectorEventService.Instance, QuestDirectorEventService.Instance.Tick);
             AddStep(CraftingService.Instance, CraftingService.Instance.Tick);
             AddStep(CampfireExpiryService.Instance, CampfireExpiryService.Instance.Tick);
             AddStep(ReaperService.Instance, ReaperService.Instance.Tick);
@@ -195,6 +265,7 @@ namespace DOL.GS
             AddStep(PvPFightTrackingService.Instance, PvPFightTrackingService.Instance.Tick);
             AddStep(EloRatingService.Instance, EloRatingService.Instance.Tick);
             AddStep(EchoService.Instance, EchoService.Instance.Tick);
+            AddStep(StealthCrowdPenaltyService.Instance, StealthCrowdPenaltyService.Instance.Tick);
             // [BT] Blackthorn services end.
 
 
@@ -206,12 +277,44 @@ namespace DOL.GS
             HouseRentService.Initialize();
             GravestoneService.Initialize();
 
-            static void AddStep(IGameService service, Action action)
+            void AddStep(IGameService service, Action action)
             {
                 string methodName = action.Method.Name;
                 string profileKey = methodName == nameof(IGameService.Tick) ? service.ServiceName : $"{service.ServiceName}.{methodName}";
                 GameServiceSynchronizationContext serviceContext = GameServiceContext.GetContextFor(service);
-                _tickSequence.Add(new(action, profileKey, serviceContext));
+                tickSequence.Add(new(action, profileKey, serviceContext));
+            }
+
+            return tickSequence;
+        }
+
+        private sealed class ManualModeScope : IDisposable
+        {
+            private readonly long _previousTime;
+            private readonly Thread _previousThread;
+            private readonly double _previousTickDuration;
+            private bool _disposed;
+
+            public ManualModeScope(long previousTime, Thread previousThread, double previousTickDuration)
+            {
+                _previousTime = previousTime;
+                _previousThread = previousThread;
+                _previousTickDuration = previousTickDuration;
+            }
+
+            public void Dispose()
+            {
+                if (_disposed)
+                    return;
+
+                _threadPool?.Dispose();
+                _threadPool = null;
+                ActiveService = null;
+                GameLoopTime = _previousTime;
+                _gameLoopThread = _previousThread;
+                TickDuration = _previousTickDuration;
+                _manualMode = false;
+                _disposed = true;
             }
         }
 

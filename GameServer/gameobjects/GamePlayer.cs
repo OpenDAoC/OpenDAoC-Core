@@ -51,6 +51,9 @@ namespace DOL.GS
 
         private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
+        private bool _lowPowerRvrEpisodeActive;
+        private bool _lowEnduranceRvrEpisodeActive;
+
         private const int SECONDS_TO_QUIT_ON_LINKDEATH = 30; 
         public ePlayerSimType PlayerSimType
         {
@@ -64,6 +67,20 @@ namespace DOL.GS
             { 
                 return PlayerSimType != ePlayerSimType.NONE;
             }
+        }
+
+        internal void ObserveRvrPowerLevel(int current, int maximum)
+        {
+            bool isRvR = CurrentRegion?.IsRvR == true;
+            if (RvrResourceDepletionTracker.ShouldRecord(ref _lowPowerRvrEpisodeActive, current, maximum, isRvR))
+                RvrResourceDepletionTracker.RecordMana(this, current, maximum);
+        }
+
+        internal void ObserveRvrEnduranceLevel(int current, int maximum)
+        {
+            bool isRvR = CurrentRegion?.IsRvR == true;
+            if (RvrResourceDepletionTracker.ShouldRecord(ref _lowEnduranceRvrEpisodeActive, current, maximum, isRvR))
+                RvrResourceDepletionTracker.RecordEndurance(this, current, maximum);
         }
 
         public bool HasMeleeStyles()
@@ -1315,6 +1332,10 @@ namespace DOL.GS
 
             LastPositionUpdatePacketReceivedTime = GameLoop.GameLoopTime;
             _linkDeathTimer.Stop();
+
+            // Same reasoning as releasing: the MoveTo below ends the salvage run, and coming back from
+            // a link death is not a moment to hand the player a pile of trinkets they did not ask for.
+            Salvage.StopWork(this, runAutoTrinket: false);
             MoveTo(_linkDeathTimer.LocationAtLinkDeath);
             _linkDeathTimer = null;
             return false;
@@ -1915,6 +1936,11 @@ namespace DOL.GS
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.Release.NotDead"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
+
+            // Releasing moves the player, and MoveTo ends a salvage run. Drop it here instead so the
+            // auto-trinket pass does not fire off the back of a death, which is not travel the player
+            // chose and not a moment they are thinking about salvaging.
+            Salvage.StopWork(this, runAutoTrinket: false);
 
             if (releaseCommand is eReleaseType.House)
             {
@@ -4127,6 +4153,9 @@ namespace DOL.GS
                              .Sum(ab => Enumerable.Range(0, ab.Level).Sum(i => ab.CostForUpgrade(i))); }
         }
 
+        /// <summary>The realm level a character passes to become realm rank 5.</summary>
+        private const int RealmStandingRealmRankFiveLevel = 40;
+
         /// <summary>
         /// Gets/sets player realm rank
         /// </summary>
@@ -4326,24 +4355,17 @@ namespace DOL.GS
 
             while (RealmPoints >= CalculateRPsFromRealmLevel(RealmLevel + 1) && RealmLevel < (REALMPOINTS_FOR_LEVEL.Length - 1))
             {
-                if (RealmLevel >= 41)
-                {
-                    var param = GameServer.Database.SelectObject<DbAccountXCustomParam>(DB.Column("KeyName").IsEqualTo("AlphaTester").And(DB.Column("Name").IsEqualTo(Client.Account.Name)));
-                    if (param == null)
-                    {
-                        DbAccountXCustomParam newParam = new DbAccountXCustomParam
-                        {
-                            Name = Client.Account.Name,
-                            KeyName = "AlphaTester",
-                            Value = "1"
-                        };
-                        GameServer.Database.AddObject(newParam);
-                    }
-                }
-                
                 RealmLevel++;
                 Out.SendUpdatePlayer();
                 Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainRealmPoints.GainedLevel"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                if (RealmLevel == RealmStandingRealmRankFiveLevel)
+                {
+                    RealmStandingService.AwardMilestone(
+                        this,
+                        EStandingSource.RealmRank5,
+                        RealmStandingService.GetCharacterMilestoneKey(EStandingSource.RealmRank5, DBCharacter?.ObjectId));
+                }
 
                 if (RealmLevel % 10 == 0)
                 {
@@ -4467,6 +4489,35 @@ namespace DOL.GS
             GainBountyPoints(amount, modify, true, true);
         }
 
+        /// <summary>
+        /// The strongest realm standing group experience bonus held by anyone in this player's
+        /// group, or 1.0 when nobody has one. Only the highest applies, so two holders in the same
+        /// group do not compound.
+        /// </summary>
+        private double GetHighestGroupExperienceStanding()
+        {
+            Group group = Group;
+
+            if (group == null)
+                return RealmStandingBonusMgr.NoBonus;
+
+            double highest = RealmStandingBonusMgr.NoBonus;
+
+            foreach (GamePlayer member in group.GetPlayersInTheGroup())
+            {
+                if (member == null)
+                    continue;
+
+                if (RealmStandingBonusMgr.IsEligibleFor(player: member, bonus: EStandingBonus.GroupExperienceGain, value: out double memberBonus)
+                    && memberBonus > highest)
+                {
+                    highest = memberBonus;
+                }
+            }
+
+            return highest;
+        }
+
 
         /// <summary>
         /// Called when player gains bounty points
@@ -4498,6 +4549,9 @@ namespace DOL.GS
                 {
                     amount += (amount * bpBonus) / 100;
                 }
+
+                if (RealmStandingBonusMgr.IsEligibleFor(player: this, bonus: EStandingBonus.BountyPointGain, value: out double standingBpBonus))
+                    amount = (long)(amount * standingBpBonus);
             }
 
             int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
@@ -5140,6 +5194,19 @@ namespace DOL.GS
                 appliedXpChargeBonus = (long)(appliedXpChargeBonus * 0.10);
             }
 
+            // Realm standing group experience. Only kill experience, only while grouped, and only
+            // the strongest holder in the group counts, so stacking the choice gains nothing.
+            if (arguments.XPSource == eXPSource.NPC && Group != null)
+            {
+                double groupStandingBonus = GetHighestGroupExperienceStanding();
+
+                if (groupStandingBonus > 1.0)
+                {
+                    expTotal = (long)(expTotal * groupStandingBonus);
+                    appliedXpChargeBonus = (long)(appliedXpChargeBonus * groupStandingBonus);
+                }
+            }
+
             long baseXp = arguments.ExpBase;
             long zoneBonus = 0;
             if (arguments.AllowMultiply && Properties.ENABLE_ZONE_BONUSES)
@@ -5379,6 +5446,15 @@ namespace DOL.GS
         public virtual void OnLevelUp(int previouslevel)
         {
             IsLevelSecondStage = false;
+
+            if (Level >= 50 && previouslevel < 50)
+            {
+                RealmStandingService.AwardMilestone(
+                    this,
+                    EStandingSource.Level50,
+                    RealmStandingService.GetCharacterMilestoneKey(EStandingSource.Level50, DBCharacter?.ObjectId));
+            }
+
             int isHardcore = 0;
             int realm = 0;
 
@@ -5708,6 +5784,8 @@ namespace DOL.GS
         #region Combat
 
         public override bool BenefitsFromRelics => true;
+        public override double DualWieldDefensePenetrationFactor => 0.5;
+        public override double TwoHandedDefensePenetrationFactor => 0.5;
 
         /// <summary>
         /// Gets/Sets safety flag
@@ -6040,7 +6118,7 @@ namespace DOL.GS
                 {
                     // If attacked by a non-damaging spell, we should not show damage numbers.
                     // We need to check the damage on the spell here, not in the AD, since this could in theory be a damaging spell that had its damage modified to 0.
-                    if (ad.AttackType is AttackData.eAttackType.Spell && ad.SpellHandler.Spell?.Damage == 0)
+                    if (ad.AttackType is AttackData.eAttackType.Spell && ad.SpellHandler?.Spell?.Damage == 0)
                         break;
 
                     string hitLocName = null;
@@ -7757,7 +7835,7 @@ namespace DOL.GS
                             }
                         }
 
-                        break;
+                        return;
                     }
                     case Slot.RIGHTHAND:
                     case Slot.LEFTHAND:
@@ -7780,6 +7858,9 @@ namespace DOL.GS
                     }
                     case Slot.RANGED:
                     {
+                        if (type != 0)
+                           break;
+
                         bool newAttack = false;
                         ECSGameEffect volley = EffectListService.GetEffectOnTarget(this, eEffect.Volley);
 
@@ -7837,16 +7918,20 @@ namespace DOL.GS
                             }
                         }
 
-                        break;
+                        // Temporary. We shouldn't use UseSlot even for Volley.
+                        if (volley != null)
+                            Notify(GamePlayerEvent.UseSlot, this, new UseSlotEventArgs(slot, type));
+
+                        return;
                     }
                     case Slot.FIRSTQUIVER: SwitchQuiver(eActiveQuiverSlot.First, false);
-                        break;
+                        return;
                     case Slot.SECONDQUIVER: SwitchQuiver(eActiveQuiverSlot.Second, false);
-                        break;
+                        return;
                     case Slot.THIRDQUIVER: SwitchQuiver(eActiveQuiverSlot.Third, false);
-                        break;
+                        return;
                     case Slot.FOURTHQUIVER: SwitchQuiver(eActiveQuiverSlot.Fourth, false);
-                        break;
+                        return;
                 }
 
                 if (useItem.SpellID != 0 || useItem.SpellID1 != 0 || useItem.PoisonSpellID != 0)
@@ -8382,6 +8467,10 @@ namespace DOL.GS
                     if (!spellHandler.CheckBeginCast(target))
                         return;
 
+                    // The only place a charge can be told apart from a potion or a proc, which cast
+                    // the same spells off the same line.
+                    ChargeValuePolicy.Apply(this, spell, spellHandler);
+
                     if (IsOnHorse && !spellHandler.HasPositiveEffect)
                         IsOnHorse = false;
 
@@ -8399,7 +8488,10 @@ namespace DOL.GS
                                 ISpellHandler subSpellHandler = ScriptMgr.CreateSpellHandler(this, subspell, chargeEffectLine);
 
                                 if (subSpellHandler != null && subSpellHandler.CheckBeginCast(target))
+                                {
+                                    ChargeValuePolicy.Apply(this, subspell, subSpellHandler);
                                     subSpellHandler.StartSpell(target, useItem);
+                                }
                             }
                         }
 
@@ -9111,7 +9203,6 @@ namespace DOL.GS
             LastPlayerActivityTime = GameLoop.GameLoopTime;
             PeriodicQuestService.OnPlayerJoin(this);
             ClientService.Instance.OnPlayerJoin(this);
-            RealmLoyaltyService.RecordDailyPlay(this);
 
             // Load predator progression from database (safe if no progression exists)
             PredatorService.LoadProgression(this);
@@ -9407,6 +9498,9 @@ namespace DOL.GS
 
             Zone targetZone = rgn.GetZone(x, y);
             if (targetZone == null)
+                return false;
+
+            if (!HomelandProtection.CheckAccess(this, targetZone, moveToBind: false))
                 return false;
 
             if (targetZone.IsRvR && !RealmSwitchingTimer.HasMinimumBtClientRvrVersion(this))
@@ -10277,10 +10371,6 @@ namespace DOL.GS
             return true;
         }
 
-        protected override void OnGroundTargetSet()
-        {
-            SiegeWeapon?.SetGroundTarget(GroundTarget.X, GroundTarget.Y, GroundTarget.Z);
-        }
 
         /// <summary>
         /// Updates Health, Mana, Sitting, Endurance, Concentration and Alive status to client
@@ -13112,6 +13202,58 @@ namespace DOL.GS
         /// </summary>
         /// <param name="player">GamePlayer that is examining this object</param>
         /// <returns>list with string messages</returns>
+        /// <summary>How close a group member must be to this player to be counted by enemy examine.</summary>
+        private const int StandingExamineGroupRange = 3000;
+
+        /// <summary>
+        /// The extra sentence the enemy examine step unlock adds for an examiner who holds it. The
+        /// first step reports how large this player's group is, and the second names their class as
+        /// well. Null when the examiner does not hold the bonus.
+        /// </summary>
+        private string GetStandingExamineSentence(GamePlayer examiner)
+        {
+            int tier = RealmStandingBonusMgr.GetBonusTier(examiner, EStandingBonus.EnemyExamine);
+
+            if (tier <= 0)
+                return null;
+
+            int groupSize = CountNearbyGroupMembers();
+
+            if (tier >= 2)
+            {
+                return groupSize > 1
+                    ? $"They are a {CharacterClass.Name} in a group of {groupSize} nearby."
+                    : $"They are a {CharacterClass.Name} and are not in a group.";
+            }
+
+            return groupSize > 1 ? $"They are in a group of {groupSize} nearby." : "They are not in a group.";
+        }
+
+        /// <summary>
+        /// Group members close enough to this player to be fighting beside them, this player
+        /// included. The count starts from the group's own roster rather than from the world, so it
+        /// is at most one squared distance compare per member, and a member left behind in another
+        /// region or another part of the frontier is not counted.
+        /// </summary>
+        private int CountNearbyGroupMembers()
+        {
+            Group group = Group;
+
+            if (group == null)
+                return 0;
+
+            List<GamePlayer> members = group.GetPlayersInTheGroup();
+            int count = 0;
+
+            for (int index = 0; index < members.Count; index++)
+            {
+                if (IsWithinRadius(members[index], StandingExamineGroupRange))
+                    count++;
+            }
+
+            return count;
+        }
+
         public override IList GetExamineMessages(GamePlayer player)
         {
             // TODO: PvP & PvE messages
@@ -13139,7 +13281,14 @@ namespace DOL.GS
                     if (Realm == player.Realm || Client.Account.PrivLevel > 1 || player.Client.Account.PrivLevel > 1)
                         message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.GetExamineMessages.RealmMember", player.GetName(this), GetPronoun(Client, 0, true), CharacterClass.Name);
                     else
+                    {
                         message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.GetExamineMessages.EnemyRealmMember", player.GetName(this), GetPronoun(Client, 0, true));
+                        string standingSentence = GetStandingExamineSentence(player);
+
+                        if (standingSentence != null)
+                            message += " " + standingSentence;
+                    }
+
                     break;
                 }
 
@@ -13318,7 +13467,7 @@ namespace DOL.GS
                         continue;
 
                     double npcLevel = Math.Max(npc.LevelToUse, 1.0);
-                    double stealthLevel = player.GetModifiedSpecLevel(Specs.Stealth);
+                    double stealthLevel = Math.Max(0, player.GetModifiedSpecLevel(Specs.Stealth) - StealthCrowdPenaltyECSEffect.GetPenalty(player));
                     double detectRadius = 125.0 + ((npcLevel - stealthLevel) * 20.0);
 
                     // we have detect hidden and enemy don't = higher range
@@ -13426,7 +13575,7 @@ namespace DOL.GS
                      * -See Hidden range = 2700 - (38 * your stealth spec)
                      */
 
-                    int enemyStealthLevel = Math.Min(50, enemyPlayer.GetModifiedSpecLevel(Specs.Stealth));
+                    int enemyStealthLevel = Math.Min(50, Math.Max(0, enemyPlayer.GetModifiedSpecLevel(Specs.Stealth) - StealthCrowdPenaltyECSEffect.GetPenalty(enemyPlayer)));
                     int levelDiff = Math.Max(0, LevelToUse - enemyStealthLevel);
                     int range = 0;
 
@@ -14543,8 +14692,8 @@ namespace DOL.GS
         /// </summary>
         public eCraftingSkill CraftingPrimarySkill
         {
-            get { return m_craftingPrimarySkill; }
-            private set { m_craftingPrimarySkill = value; }
+            get => m_craftingPrimarySkill;
+            private set => m_craftingPrimarySkill = value;
         }
 
         private eCraftingSkill GetInitialPrimaryCraftingSkill()
@@ -14986,6 +15135,16 @@ namespace DOL.GS
             return false;
         }
 
+        // [BT] Unused.
+        /*public virtual void ChangeCraftingPrimarySkill(eCraftingSkill craftingSkill)
+        {
+            lock (_craftingLock)
+            {
+                CraftingPrimarySkill = craftingSkill;
+                CraftingProgressMgr.TrackChange(this, m_craftingSkills);
+            }
+        }*/
+
         /// <summary>
         /// This is the timer used to count time when a player craft
         /// </summary>
@@ -15088,7 +15247,8 @@ namespace DOL.GS
         {
             if (Salvage.IsSalvaging(this))
             {
-                Salvage.StopWork(this);
+                // Restarting rather than finishing, so leave auto-trinket for when this new salvage ends.
+                Salvage.StopWork(this, runAutoTrinket: false);
             }
 
             Salvage.BeginWork(this, item);

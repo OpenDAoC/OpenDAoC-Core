@@ -21,6 +21,7 @@ export interface LauncherVisibilityController {
  */
 export function createLauncherVisibilityController(options: {
   getLauncher: () => LauncherVisibilityWindow | undefined;
+  noHideForGame?: boolean;
 }): LauncherVisibilityController {
   let hiddenForGame = false;
 
@@ -39,6 +40,7 @@ export function createLauncherVisibilityController(options: {
   };
 
   const hideForGame = (): void => {
+    if (options.noHideForGame) return;
     const launcher = getUsableLauncher();
     if (!launcher) return;
     hiddenForGame = true;

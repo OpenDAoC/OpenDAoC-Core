@@ -275,12 +275,30 @@ namespace DOL.GS
                     metadata.Screenshots = new List<string>();
                 }
                 
-                // Create the DBTicket object
+                string ownerId = player?.AccountName ?? Safe(bugReport.reporterId, "discord-agent");
+                string ownerName = player != null
+                    ? InternalCommunityTicketsRouteHandler.GetAccountDisplayName(ownerId)
+                    : Safe(bugReport.reporterName, "Discord");
+
+                if (player != null && string.IsNullOrWhiteSpace(ownerName))
+                {
+                    c.Response.StatusCode = StatusCodes.Status400BadRequest;
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = "The authenticated account must have a display name"
+                    });
+                    return;
+                }
+
+                // Create the DBTicket object. OwnerID and OwnerName are the
+                // stable account identity and the display-name snapshot stored
+                // with the ticket. The character name belongs only in metadata.
                 var dbTicket = new DBTicket
                 {
                     ID = ticketId,
-                    OwnerID = player?.AccountName ?? Safe(bugReport.reporterId, "discord-agent"),
-                    OwnerName = player?.Name ?? Safe(bugReport.reporterName, "Discord"),
+                    OwnerID = ownerId,
+                    OwnerName = ownerName,
                     OwnerType = player != null ? "game" : "discord",
                     Title = title,
                     Description = description,
@@ -295,11 +313,13 @@ namespace DOL.GS
                         : bugReport.discordThreadId.Trim()
                 };
 
-                // Persist the source of truth before creating any external side effects.
-                bool inserted = GameServer.Database.AddObject(dbTicket);
-                if (!inserted || !dbTicket.IsPersisted)
+                // Persist the source of truth and run the shared ticket integrations.
+                bool inserted = await CommunityTicketCreationService.CreateAsync(
+                    dbTicket,
+                    createForumTopic: true,
+                    playerForSearch: player);
+                if (!inserted)
                 {
-                    log.Error($"Bug report '{dbTicket.Title}' could not be persisted. AddObject={inserted}, IsPersisted={dbTicket.IsPersisted}");
                     c.Response.StatusCode = StatusCodes.Status500InternalServerError;
                     await c.Response.WriteAsJsonAsync(new
                     {
@@ -307,43 +327,6 @@ namespace DOL.GS
                         error = "Failed to save bug report"
                     });
                     return;
-                }
-
-                await TicketNotificationService.NotifyCreated(dbTicket);
-
-                // phpBB is best effort. The ticket is already safely stored, and the
-                // forum endpoint is idempotent by ticket ID if this request is retried.
-                try
-                {
-                    string forumPostUrl = await ForumBugReportService.CreateTopicAsync(dbTicket);
-                    if (!string.IsNullOrWhiteSpace(forumPostUrl))
-                    {
-                        dbTicket.ForumPostUrl = forumPostUrl;
-                        dbTicket.Dirty = true;
-                        bool linked = GameServer.Database.SaveObject(dbTicket);
-                        if (!linked)
-                        {
-                            log.Error($"Bug report '{dbTicket.ID}' was saved, but its forum post URL could not be persisted");
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    log.Error($"Bug report '{dbTicket.ID}' was saved but its phpBB topic could not be created: {ex.Message}", ex);
-                }
-
-                // Search indexing is best effort. A Typesense outage must not make a
-                // successfully persisted report look like it was never submitted.
-                try
-                {
-                    await EnsureBugReportsCollectionExists();
-                    var document = TypesenseService.ConvertTicketToTypesenseDocument(dbTicket, player);
-                    await TypesenseService.CreateDocument("bugreports", document);
-                    log.Info($"Bug report '{dbTicket.Title}' inserted into Typesense");
-                }
-                catch (Exception ex)
-                {
-                    log.Error($"Bug report '{dbTicket.ID}' was saved but could not be indexed in Typesense: {ex.Message}", ex);
                 }
 
                 // Discord is also best effort. The ticket already exists in MariaDB,
@@ -432,7 +415,7 @@ namespace DOL.GS
             return string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
         }
 
-        private static async Task<List<string>> StoreScreenshotsAsync(List<string> screenshots, string ticketId)
+        internal static async Task<List<string>> StoreScreenshotsAsync(List<string> screenshots, string ticketId)
         {
             var sanitized = SanitizeScreenshots(screenshots);
             if (sanitized.Count == 0)

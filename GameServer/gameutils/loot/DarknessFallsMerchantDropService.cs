@@ -25,8 +25,6 @@ namespace DOL.GS
 
     public static class DarknessFallsMerchantDropService
     {
-        public const int DropChancePercent = 5;
-        public const int EmeraldDropChancePercent = 10;
         public const string RecoveredItemPrefix = "Recovered ";
         private static readonly Logger Log = LoggerManager.Create(typeof(DarknessFallsMerchantDropService));
         private static readonly object CatalogLock = new();
@@ -111,33 +109,13 @@ namespace DOL.GS
             return drop;
         }
 
-        public static int GetStartingLevelFloor(string sealId) => sealId switch
-        {
-            "EmeraldSeal" => 20,
-            "SapphireSeal" => 30,
-            "DiamondSeal" => 40,
-            _ => 0
-        };
+        public static int GetStartingLevelFloor(string sealId) => DarknessFallsSeals.GetStartingLevelFloor(sealId);
 
-        public static int GetMaximumLevel(string sealId) => sealId switch
-        {
-            "EmeraldSeal" => 36,
-            "SapphireSeal" => 44,
-            "DiamondSeal" => 49,
-            _ => 0
-        };
+        public static int GetMaximumLevel(string sealId) => DarknessFallsSeals.GetMaximumLevel(sealId);
 
-        public static int GetDropChancePercent(string sealId) => sealId == "EmeraldSeal"
-            ? EmeraldDropChancePercent
-            : DropChancePercent;
+        public static int GetDropChancePercent(string sealId) => DarknessFallsSeals.GetDropChancePercent(sealId);
 
-        public static int GetSealTierRank(string sealId) => sealId switch
-        {
-            "EmeraldSeal" => 0,
-            "SapphireSeal" => 1,
-            "DiamondSeal" => 2,
-            _ => int.MaxValue
-        };
+        public static int GetSealTierRank(string sealId) => DarknessFallsSeals.GetRank(sealId);
 
         public static string ResolveLowestEligibleSealId(
             DbItemTemplate selectedItem,
@@ -304,20 +282,14 @@ namespace DOL.GS
             List<DbItemTemplate> candidates = eligibleSeals
                 .Where(catalog.ContainsKey)
                 .SelectMany(seal => catalog[seal])
+                .Where(item => GlobalConstants.IsArmor(item.Object_Type) || GlobalConstants.IsWeapon(item.Object_Type))
                 .Where(isSuitable)
                 .DistinctBy(item => item.Id_nb)
                 .ToList();
             if (candidates.Count == 0)
                 return null;
 
-            // Magical objects are jewelry. Give every other eligible item two entries so
-            // each jewelry item has half the selection weight of a non-jewelry item.
-            List<DbItemTemplate> weightedCandidates = candidates
-                .SelectMany(item => item.Object_Type == (int)eObjectType.Magical
-                    ? [item]
-                    : new[] { item, item })
-                .ToList();
-            return weightedCandidates[randomIndex(weightedCandidates.Count - 1)];
+            return candidates[randomIndex(candidates.Count - 1)];
         }
 
         public static HashSet<string> GetPotentialSealIds(GameNPC mob)
@@ -340,14 +312,20 @@ namespace DOL.GS
             return seals;
         }
 
+        /// <summary>
+        /// Collects the seal tiers a loot list can pay out, reduced to their canonical ids. A mob
+        /// that drops a fiery seal or a Master Daemon Seal is dropping the tier those spend as, so
+        /// it is recorded as that tier: everything downstream, including the item metadata this
+        /// ends up stored in, speaks in canonical ids only.
+        /// </summary>
         public static void AddPotentialSeals(ISet<string> seals, IEnumerable<string> itemIds)
         {
             if (seals == null || itemIds == null)
                 return;
 
             foreach (string itemId in itemIds)
-                if (IsSeal(itemId))
-                    seals.Add(itemId);
+                if (DarknessFallsSeals.TryGetCanonicalId(itemId, out string canonicalId))
+                    seals.Add(canonicalId);
         }
 
         public static void InitializeDroppedItem(DbInventoryItem item, DbItemTemplate source)
@@ -431,8 +409,13 @@ namespace DOL.GS
             delve.Add(" ");
         }
 
-        private static bool IsSeal(string id) =>
-            id is "EmeraldSeal" or "SapphireSeal" or "DiamondSeal";
+        private static bool IsSeal(string id) => DarknessFallsSeals.IsSeal(id);
+
+        /// <summary>The tier a seal merchant trades in, or null when the class is not one.</summary>
+        private static string GetMerchantSealId(string merchantClassType)
+        {
+            return DarknessFallsSeals.TryGetTierForMerchantClass(merchantClassType, out DarknessFallsSealTier tier) ? tier.Id : null;
+        }
 
         private static BTPlayer GetPlayer(GameObject killer)
         {
@@ -457,32 +440,27 @@ namespace DOL.GS
 
         private static Dictionary<string, List<DbItemTemplate>> LoadCatalog()
         {
-            Dictionary<string, string> classToSeal = new(StringComparer.Ordinal)
-            {
-                ["DOL.GS.GameEmeraldSealsMerchant"] = "EmeraldSeal",
-                ["DOL.GS.GameSapphireSealsMerchant"] = "SapphireSeal",
-                ["DOL.GS.GameDiamondSealsMerchant"] = "DiamondSeal"
-            };
+            // Which merchant sells which tier is part of the seal definition, so it is read from
+            // there rather than restated here.
             List<DbMob> merchants = GameServer.Database.SelectObjects<DbMob>(
                     DB.Column("Region").IsEqualTo(DarknessFallsSealEnhancementService.DarknessFallsRegionId))
-                .Where(mob => classToSeal.ContainsKey(mob.ClassType) && !string.IsNullOrEmpty(mob.ItemsListTemplateID))
+                .Where(mob => DarknessFallsSeals.TryGetTierForMerchantClass(mob.ClassType, out _) && !string.IsNullOrEmpty(mob.ItemsListTemplateID))
                 .ToList();
             HashSet<string> listIds = merchants
-                .Where(mob => classToSeal.ContainsKey(mob.ClassType) && !string.IsNullOrEmpty(mob.ItemsListTemplateID))
                 .Select(mob => mob.ItemsListTemplateID)
                 .ToHashSet(StringComparer.Ordinal);
             Dictionary<string, HashSet<string>> itemToSeals = GameServer.Database
                 .SelectObjects<DbMerchantItem>(DB.Column("ItemListID").IsIn(listIds))
                 .Join(merchants,
                     row => row.ItemListID, mob => mob.ItemsListTemplateID,
-                    (row, mob) => new { row.ItemTemplateID, Seal = classToSeal.GetValueOrDefault(mob.ClassType) })
+                    (row, mob) => new { row.ItemTemplateID, Seal = GetMerchantSealId(mob.ClassType) })
                 .Where(entry => entry.Seal != null)
                 .GroupBy(entry => entry.ItemTemplateID)
                 .ToDictionary(
                     group => group.Key,
                     group => group.Select(entry => entry.Seal).ToHashSet(StringComparer.Ordinal),
                     StringComparer.Ordinal);
-            Dictionary<string, List<DbItemTemplate>> result = classToSeal.Values
+            Dictionary<string, List<DbItemTemplate>> result = DarknessFallsSeals.CanonicalIds
                 .ToDictionary(seal => seal, _ => new List<DbItemTemplate>(), StringComparer.Ordinal);
             foreach (DbItemTemplate item in GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("PackageID").IsEqualTo("darknessfallsmerchants")))
                 if (itemToSeals.TryGetValue(item.Id_nb, out HashSet<string> seals))

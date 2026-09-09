@@ -12,7 +12,7 @@ public static class QuestDirectorOfferService
     public static bool TryOffer(GamePlayer player, GameNPC npc)
     {
         if (player == null || npc == null) return false;
-        List<QuestDirectorDefinition> offers = Available(player, npc);
+        IReadOnlyList<QuestDirectorDefinition> offers = Available(player, npc);
         if (offers.Count == 0) return false;
         ShowOffer(player, npc, offers, 0);
         return true;
@@ -62,20 +62,22 @@ public static class QuestDirectorOfferService
         });
     }
 
-    private static List<QuestDirectorDefinition> Available(GamePlayer player, GameNPC npc)
+    private static IReadOnlyList<QuestDirectorDefinition> Available(GamePlayer player, GameNPC npc)
     {
+        IReadOnlyList<QuestDirectorDefinition> npcOffers = QuestDirectorRegistry.GetByGiver(npc.InternalID);
+        IReadOnlyList<QuestDirectorDefinition> directorOffers = npc.Brain is NpcDirectorBrain director
+            ? QuestDirectorRegistry.GetByGiver(director.DefinitionId) : Array.Empty<QuestDirectorDefinition>();
+        if (npcOffers.Count == 0 && directorOffers.Count == 0) return Array.Empty<QuestDirectorDefinition>();
         List<QuestDirectorDefinition> result = new();
         HashSet<string> added = new(StringComparer.OrdinalIgnoreCase);
-        AddAvailable(player, npc.InternalID, result, added);
-        if (npc.Brain is NpcDirectorBrain director && !string.IsNullOrWhiteSpace(director.DefinitionId))
-            AddAvailable(player, director.DefinitionId, result, added);
+        AddAvailable(player, npcOffers, result, added);
+        AddAvailable(player, directorOffers, result, added);
         result.Sort((left, right) => string.Compare(left.Name, right.Name, StringComparison.OrdinalIgnoreCase));
         return result;
     }
 
-    private static void AddAvailable(GamePlayer player, string giverId, List<QuestDirectorDefinition> result, HashSet<string> added)
+    private static void AddAvailable(GamePlayer player, IReadOnlyList<QuestDirectorDefinition> definitions, List<QuestDirectorDefinition> result, HashSet<string> added)
     {
-        IReadOnlyList<QuestDirectorDefinition> definitions = QuestDirectorRegistry.GetByGiver(giverId);
         for (int i = 0; i < definitions.Count; i++)
             if (added.Add(definitions[i].Id) && QuestDirectorRegistry.CanStart(definitions[i].Id, player, out _))
                 result.Add(definitions[i]);

@@ -5,8 +5,9 @@ namespace DOL.AI.Brain;
 
 public sealed class NpcDirectorBrain : StandardMobBrain
 {
-    private NpcDirectorDefinition _definition;
-    private NpcDirectorRuntime _runtime;
+    private readonly object _lifecycle = new();
+    private volatile NpcDirectorDefinition _definition;
+    private volatile NpcDirectorRuntime _runtime;
     public string DefinitionId => _definition.Id;
 
     public NpcDirectorBrain(NpcDirectorDefinition definition)
@@ -21,30 +22,61 @@ public sealed class NpcDirectorBrain : StandardMobBrain
         get => base.Body;
         set
         {
-            base.Body = value;
-            if (value != null)
-                _runtime = new NpcDirectorRuntime(_definition, value, this);
+            lock (_lifecycle)
+            {
+                if (_runtime != null) _runtime.Dispose();
+                _runtime = null;
+                base.Body = value;
+                if (value != null)
+                    _runtime = new NpcDirectorRuntime(_definition, value, this);
+            }
         }
     }
 
     public void Reload(NpcDirectorDefinition definition)
     {
-        _definition = definition;
-        ThinkInterval = definition.ThinkInterval;
-        if (definition.Passive)
-            AggroLevel = 0;
-        _runtime?.Reload(definition);
+        lock (_lifecycle)
+        {
+            using var ownership = _runtime == null ? default : _runtime.Gate.Enter();
+            _definition = definition;
+            ThinkInterval = definition.ThinkInterval;
+            if (definition.Passive)
+                AggroLevel = 0;
+            if (_runtime != null) _runtime.Reload(definition);
+        }
     }
 
-    public void HandleInteract(GamePlayer player) => _runtime?.OnInteract(player);
-    public void HandleWhisper(GamePlayer player, string phrase) => _runtime?.OnWhisper(player, phrase);
-    public bool HandleReceiveItem(GamePlayer player, string itemId) => _runtime?.OnReceiveItem(player, itemId) == true;
-    public void HandleReset() => _runtime?.OnReset();
-    public void HandleDeath() => _runtime?.OnDeath();
+    public void HandleInteract(GamePlayer player)
+    {
+        NpcDirectorRuntime runtime = _runtime;
+        if (runtime != null) runtime.OnInteract(player);
+    }
+    public void HandleWhisper(GamePlayer player, string phrase)
+    {
+        NpcDirectorRuntime runtime = _runtime;
+        if (runtime != null) runtime.OnWhisper(player, phrase);
+    }
+    public bool HandleReceiveItem(GamePlayer player, string itemId)
+    {
+        NpcDirectorRuntime runtime = _runtime;
+        if (runtime == null) return false;
+        return runtime.OnReceiveItem(player, itemId);
+    }
+    public void HandleReset()
+    {
+        NpcDirectorRuntime runtime = _runtime;
+        if (runtime != null) runtime.OnReset();
+    }
+    public void HandleDeath()
+    {
+        NpcDirectorRuntime runtime = _runtime;
+        if (runtime != null) runtime.OnDeath();
+    }
 
     public override void Think()
     {
-        _runtime?.Tick();
+        NpcDirectorRuntime runtime = _runtime;
+        if (runtime != null) runtime.Tick();
         base.Think();
     }
 }

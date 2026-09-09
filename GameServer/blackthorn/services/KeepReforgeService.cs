@@ -100,6 +100,27 @@ namespace DOL.GS
         public const int CrafterMaterialCost = 0;
         public const int InitiationSeconds = 10;
         public const int FrontierResourceCarryCap = 5;
+
+        /// <summary>
+        /// The stack size the frontier resource item templates are built with. It has to cover the
+        /// largest cap any player can reach, or a bonus holder could not stack what they may carry.
+        /// </summary>
+        public const int MaxFrontierResourceCarryCap = 10;
+
+        /// <summary>
+        /// How many of each frontier resource this player may carry. Realm standing raises the cap
+        /// as an absolute total, not as a delta on the base.
+        /// </summary>
+        public static int GetFrontierResourceCarryCap(GamePlayer player)
+        {
+            if (player != null
+                && RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.ResourceCarryCap, value: out double standingCap))
+            {
+                return Math.Clamp((int) standingCap, FrontierResourceCarryCap, MaxFrontierResourceCarryCap);
+            }
+
+            return FrontierResourceCarryCap;
+        }
         public const int RealmResourcesPerSet = 5;
         public const int ResourceBountyRewardPerResource = 10;
         public const int FeedBlocksRequired = 0;
@@ -139,8 +160,8 @@ namespace DOL.GS
             return realm switch
             {
                 eRealm.Midgard => new FrontierResourceInfo { realm = eRealm.Midgard, templateId = "frontier_runic_ore", name = "Runic Ore", model = 3544, itemModel = 514 },
-                eRealm.Hibernia => new FrontierResourceInfo { realm = eRealm.Hibernia, templateId = "frontier_verdant_fiber", name = "Verdant Fiber", model = 1602, itemModel = 535 },
-                _ => new FrontierResourceInfo { realm = eRealm.Albion, templateId = "frontier_highland_lumber", name = "Highland Lumber", model = 3479, itemModel = 520 },
+                eRealm.Hibernia => new FrontierResourceInfo { realm = eRealm.Hibernia, templateId = "frontier_celtic_lumber", name = "Celtic Lumber", model = 3853, itemModel = 520 },
+                _ => new FrontierResourceInfo { realm = eRealm.Albion, templateId = "frontier_avalon_herbs", name = "Avalon Herbs", model = 3512, itemModel = 535 },
             };
         }
 
@@ -154,12 +175,22 @@ namespace DOL.GS
             };
         }
 
-        public static int GetReforgeDurationHours(AbstractGameKeep keep, eRealm realm)
+        /// <summary>
+        /// How long a reforge takes. The crafter who starts it may hold a realm standing bonus that
+        /// shortens it, so the duration is resolved from whoever actually begins the work.
+        /// </summary>
+        public static int GetReforgeDurationHours(AbstractGameKeep keep, eRealm realm, GamePlayer crafter = null)
         {
             int hours = IsActiveReforgeKeep(keep) ? ActiveReforgeHours : InactiveReforgeHours;
             if (realm is eRealm.Albion or eRealm.Midgard or eRealm.Hibernia
                 && RelicMgr.RealmHoldsEnemyMountedRelic(realm))
                 hours /= 2;
+
+            if (crafter != null
+                && RealmStandingBonusMgr.IsEligibleFor(player: crafter, bonus: EStandingBonus.ReforgeDuration, value: out double standingDuration))
+            {
+                hours = (int) Math.Round(hours * standingDuration);
+            }
 
             return Math.Max(1, hours);
         }
@@ -228,7 +259,7 @@ namespace DOL.GS
                 try
                 {
                     UpdateIfNeeded(existing.Model, info.itemModel, value => existing.Model = value);
-                    UpdateIfNeeded(existing.MaxCount, FrontierResourceCarryCap, value => existing.MaxCount = value);
+                    UpdateIfNeeded(existing.MaxCount, MaxFrontierResourceCarryCap, value => existing.MaxCount = value);
                     UpdateIfNeeded(existing.PackSize, 1, value => existing.PackSize = value);
                     UpdateIfNeeded(existing.Object_Type, (int)eObjectType.GenericItem, value => existing.Object_Type = value);
                     UpdateIfNeeded(existing.Item_Type, (int)eInventorySlot.FirstBackpack, value => existing.Item_Type = value);
@@ -258,7 +289,7 @@ namespace DOL.GS
                 Name = info.name,
                 Level = 1,
                 Model = info.itemModel,
-                MaxCount = FrontierResourceCarryCap,
+                MaxCount = MaxFrontierResourceCarryCap,
                 PackSize = 1,
                 Object_Type = (int)eObjectType.GenericItem,
                 Item_Type = (int)eInventorySlot.FirstBackpack,
@@ -335,7 +366,8 @@ namespace DOL.GS
             IEnumerable<DbInventoryItem> outgoingItems,
             IEnumerable<DbInventoryItem> incomingItems,
             out eRealm resourceRealm,
-            out int finalCount)
+            out int finalCount,
+            int carryCap = FrontierResourceCarryCap)
         {
             Dictionary<eRealm, int> counts = new()
             {
@@ -350,7 +382,7 @@ namespace DOL.GS
 
             foreach (KeyValuePair<eRealm, int> count in counts)
             {
-                if (count.Value > FrontierResourceCarryCap)
+                if (count.Value > carryCap)
                 {
                     resourceRealm = count.Key;
                     finalCount = count.Value;
@@ -395,11 +427,12 @@ namespace DOL.GS
 
             FrontierResourceInfo info = GetFrontierResourceInfo(resourceRealm);
             int carried = GetCarriedFrontierResourcesForRealm(player, info.realm);
-            int space = FrontierResourceCarryCap - carried;
+            int carryCap = GetFrontierResourceCarryCap(player);
+            int space = carryCap - carried;
             int toGive = Math.Min(space, amount);
             if (toGive <= 0)
             {
-                player.Out.SendMessage($"You can only carry {FrontierResourceCarryCap} {info.name} at a time.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage($"You can only carry {carryCap} {info.name} at a time.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
             }
 
@@ -450,7 +483,7 @@ namespace DOL.GS
                 return true;
 
             int carried = GetCarriedFrontierResourcesForRealm(player, realm);
-            return carried + Math.Max(1, count > 0 ? count : item.Count) <= FrontierResourceCarryCap;
+            return carried + Math.Max(1, count > 0 ? count : item.Count) <= GetFrontierResourceCarryCap(player);
         }
 
         public static bool ValidateFrontierResourceTrade(
@@ -462,6 +495,7 @@ namespace DOL.GS
             error = null;
             if (receiver?.Inventory == null)
                 return true;
+            int receiverCap = GetFrontierResourceCarryCap(receiver);
 
             FrontierResourceCounts counts = GetCarriedResourceCounts(receiver);
             ApplyResourceDelta(counts, outgoing, -1);
@@ -474,11 +508,11 @@ namespace DOL.GS
                 (eRealm.Hibernia, counts.hibernia),
             })
             {
-                if (count <= FrontierResourceCarryCap)
+                if (count <= receiverCap)
                     continue;
 
                 FrontierResourceInfo info = GetFrontierResourceInfo(realm);
-                error = $"{receiver.Name} can only carry {FrontierResourceCarryCap} {info.name} at a time.";
+                error = $"{receiver.Name} can only carry {receiverCap} {info.name} at a time.";
                 return false;
             }
 
@@ -644,8 +678,8 @@ namespace DOL.GS
                 taskType = taskType,
                 locationId = locationId,
                 locationName = locationName,
-                current = Math.Min(FrontierResourceCarryCap, CountCarriedFrontierResources(player)),
-                target = FrontierResourceCarryCap,
+                current = Math.Min(GetFrontierResourceCarryCap(player), CountCarriedFrontierResources(player)),
+                target = GetFrontierResourceCarryCap(player),
                 startedAt = DateTime.UtcNow,
             };
 
@@ -1037,7 +1071,8 @@ namespace DOL.GS
             }
 
             DbKeepReforgeOrder order = GetOrder(orderId);
-            if (!CanUseOrderAtCurrentKeep(player, order, true, out error))
+            bool requireExposed = order?.Status == (int)KeepReforgeOrderStatus.InProgress;
+            if (!CanUseOrderAtCurrentKeep(player, order, requireExposed, out error))
                 return false;
 
             if (order.Status is not (int)KeepReforgeOrderStatus.AwaitingMaterials
@@ -1081,6 +1116,7 @@ namespace DOL.GS
                 });
                 player.Out.SendMessage($"You deposit {turnedIn} frontier resources into {order.ItemName}: {FormatResourceCounts(albion, midgard, hibernia)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 player.Out.SendMessage($"{order.ItemName} timer reduced by {reduced * 15} minutes.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                AwardReforgeContributionStanding(player, order);
                 return true;
             }
 
@@ -1108,6 +1144,7 @@ namespace DOL.GS
                 requiredResources = SnapshotResourceCounts(order.AlbionResourcesRequired, order.MidgardResourcesRequired, order.HiberniaResourcesRequired),
             });
             player.Out.SendMessage($"You add {deposited} frontier resources to {order.ItemName}: {FormatResourceCounts(albionDeposited, midgardDeposited, hiberniaDeposited)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            AwardReforgeContributionStanding(player, order);
 
             if (OrderHasInitialResources(order))
             {
@@ -1119,6 +1156,14 @@ namespace DOL.GS
             }
 
             return true;
+        }
+
+        internal static bool CanDepositResources(KeepReforgeOrderStatus status, bool needsStartResources, bool atExposedKeep)
+        {
+            return status == KeepReforgeOrderStatus.InProgress
+                ? atExposedKeep
+                : status is KeepReforgeOrderStatus.AwaitingMaterials or KeepReforgeOrderStatus.ReadyForCrafter
+                    && needsStartResources;
         }
 
         public static bool UpdateStats(BTPlayer player, string orderId, IEnumerable<KeepReforgeStatLine> stats, out string error)
@@ -1645,7 +1690,7 @@ namespace DOL.GS
             order.FeedBlockSeconds = 0;
             order.NextFeedAt = DateTime.MinValue;
             AbstractGameKeep keep = GameServer.KeepManager.GetKeepByID(order.KeepId);
-            int durationHours = GetReforgeDurationHours(keep, (eRealm)order.Realm);
+            int durationHours = GetReforgeDurationHours(keep, (eRealm)order.Realm, player);
             order.CompletesAt = DateTime.UtcNow.AddHours(durationHours);
             GameServer.Database.SaveObject(order);
             NotifyOwner(order, $"{order.ItemName} debug-started reforging at {order.KeepName}. It will complete in {durationHours} hours.");
@@ -2200,7 +2245,7 @@ namespace DOL.GS
                 }
 
                 int carried = GetCarriedFrontierResourcesForRealm(player, realm);
-                if (carried + count > FrontierResourceCarryCap)
+                if (carried + count > GetFrontierResourceCarryCap(player))
                 {
                     error = $"Make room for {count} {info.name} before cancelling this reforge.";
                     return false;
@@ -2334,6 +2379,18 @@ namespace DOL.GS
                 && order.AlbionResourcesStored >= order.AlbionResourcesRequired
                 && order.MidgardResourcesStored >= order.MidgardResourcesRequired
                 && order.HiberniaResourcesStored >= order.HiberniaResourcesRequired;
+        }
+
+        /// <summary>Pays realm standing for putting resources into an order another account owns.</summary>
+        private static void AwardReforgeContributionStanding(BTPlayer player, DbKeepReforgeOrder order)
+        {
+            if (player == null || order == null || string.IsNullOrEmpty(order.OwnerAccountName))
+                return;
+
+            if (string.Equals(order.OwnerAccountName, player.AccountName, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            RealmStandingService.AwardSource(player, EStandingSource.ReforgeContribution);
         }
 
         private static void AwardResourceContribution(BTPlayer player, int resourceCount)
@@ -2929,7 +2986,7 @@ namespace DOL.GS
             order.FeedBlocksRequired = 0;
             order.FeedBlockSeconds = 0;
             order.NextFeedAt = DateTime.MinValue;
-            int durationHours = GetReforgeDurationHours(keep, (eRealm)order.Realm);
+            int durationHours = GetReforgeDurationHours(keep, (eRealm)order.Realm, player);
             order.CompletesAt = DateTime.UtcNow.AddHours(durationHours);
             GameServer.Database.SaveObject(order);
 
@@ -2939,6 +2996,7 @@ namespace DOL.GS
             {
                 player.GainBountyPoints(CrafterBountyReward, false, false, true);
                 player.Out.SendMessage($"You earn {CrafterBountyReward} bounty points for successfully starting {order.OwnerName}'s keep reforge.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                AwardReforgeContributionStanding(player, order);
             }
 
             player.Out.SendMessage($"{order.ItemName} is now reforging in {order.KeepName}. It will complete in {durationHours} hours. Each additional frontier resource delivered to this order cuts 15 minutes from the timer.", eChatType.CT_System, eChatLoc.CL_SystemWindow);

@@ -59,7 +59,8 @@ namespace DOL.GS.Effects
 			if (atkArgs.AttackData.Weapon == null) return; // no weapon attack
 
 			// Calculate damage with variance like damage adds
-			double baseDamage = atkArgs.AttackData.Weapon.DPS_AF * atkArgs.AttackData.Interval * 0.001;
+			int weaponAttackSpeed = atkArgs.AttackData.GetWeaponAttackSpeed();
+			double baseDamage = atkArgs.AttackData.Weapon.DPS_AF * weaponAttackSpeed * 0.001;
 
 			// Apply variance (same as damage adds: 0.8 to 1.33)
 			double minVariance = 0.8;
@@ -75,9 +76,8 @@ namespace DOL.GS.Effects
 			ad.Damage = (int)(damage + damageResisted);
 			ad.Modifier = (int)damageResisted;
 			ad.DamageType = eDamageType.Energy;
-			ad.AttackType = AttackData.eAttackType.MeleeOneHand;
+			ad.AttackType = AttackData.eAttackType.Spell;
 			ad.AttackResult = eAttackResult.HitUnstyled;
-			ad.Interval = atkArgs.AttackData.Interval;
 
 			GamePlayer owner = attacker as GamePlayer;
 			if (owner != null) {

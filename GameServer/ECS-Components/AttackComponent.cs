@@ -68,8 +68,8 @@ namespace DOL.GS
 
         public void AddAttacker(AttackData attackData)
         {
-            long expireTime = GameLoop.GameLoopTime + (attackData.Interval > 0 ? attackData.Interval : Properties.SPELL_INTERRUPT_DURATION);
-            AttackerTracker.AddOrUpdate(attackData.Attacker, attackData.IsMeleeAttack, expireTime);
+            int interval = attackData.AttackType is AttackData.eAttackType.Spell ? Properties.SPELL_INTERRUPT_DURATION : attackData.Interval;
+            AttackerTracker.AddOrUpdate(attackData.Attacker, attackData.IsMeleeAttack, GameLoop.GameLoopTime + interval);
 
             if (Properties.RAID_SCALING_ENABLED &&
                 RaidEncounter.HasActiveEncounters &&
@@ -85,15 +85,11 @@ namespace DOL.GS
         /// </summary>
         public int CalculateCriticalChance(WeaponAction action)
         {
-            switch (owner.ActiveWeaponSlot)
+            return action?.ActiveWeaponSlot switch
             {
-                default:
-                case eActiveWeaponSlot.Standard:
-                case eActiveWeaponSlot.TwoHanded:
-                    return owner.GetModified(eProperty.CriticalMeleeHitChance);
-                case eActiveWeaponSlot.Distance:
-                    return action?.RangedAttackType is eRangedAttackType.Critical ? 0 : owner.GetModified(eProperty.CriticalArcheryHitChance);
-            }
+                eActiveWeaponSlot.Distance => action.RangedAttackType is eRangedAttackType.Critical ? 0 : owner.GetModified(eProperty.CriticalArcheryHitChance),
+                _ => owner.GetModified(eProperty.CriticalMeleeHitChance),
+            };
         }
 
         public DbInventoryItem GetAttackAmmo(WeaponAction action)
@@ -819,7 +815,7 @@ namespace DOL.GS
         /// <summary>
         /// Called whenever a single attack strike is made
         /// </summary>
-        public void MakeAttack(WeaponAction action, AttackData ad, GameLiving target, DbInventoryItem weapon, Style style, double effectiveness, int interval)
+        public void MakeAttack(WeaponAction action, AttackData ad, GameLiving target, DbInventoryItem weapon, Style style, double effectiveness)
         {
             if (owner is GamePlayer playerOwner)
             {
@@ -833,7 +829,7 @@ namespace DOL.GS
 
                 StopSalvagingWhenUnsheathing(playerOwner);
 
-                LivingMakeAttack(action, ad, target, weapon, style, effectiveness, interval);
+                LivingMakeAttack(action, ad, target, weapon, style, effectiveness);
 
                 switch (ad.AttackResult)
                 {
@@ -979,11 +975,11 @@ namespace DOL.GS
                 else
                     effectiveness = 1;
 
-                LivingMakeAttack(action, ad, target, weapon, style, effectiveness, interval);
+                LivingMakeAttack(action, ad, target, weapon, style, effectiveness);
             }
         }
 
-        public void LivingMakeAttack(WeaponAction action, AttackData ad, GameObject target, DbInventoryItem weapon, Style style, double effectiveness, int interval, bool ignoreLos = false)
+        public void LivingMakeAttack(WeaponAction action, AttackData ad, GameObject target, DbInventoryItem weapon, Style style, double effectiveness, bool ignoreLos = false)
         {
             if (ad.Target == null)
                 return;
@@ -1019,7 +1015,7 @@ namespace DOL.GS
             GamePlayer playerOwner = owner as GamePlayer;
 
             // Strafing miss.
-            if (playerOwner != null && playerOwner.IsStrafing && ad.IsMeleeAttack && ad.Target is GamePlayer && Util.Chance(30))
+            if (playerOwner != null && playerOwner.IsStrafing && ad.IsMeleeAttack && Util.Chance(30))
             {
                 // Used to tell the difference between a normal miss and a strafing miss.
                 // Ugly, but we shouldn't add a new field to 'AttackData' just for that purpose.
@@ -1115,7 +1111,7 @@ namespace DOL.GS
                                 if (shadowRunEffect != null)
                                 {
                                     bool wasPositional = ad.Style.OpeningRequirementType == Style.eOpening.Positional;
-                                    shadowRunEffect.OnAttackPerformed(wasPositional, interval);
+                                    shadowRunEffect.OnAttackPerformed(wasPositional, ad.Interval);
                                 }
                             }
                         }
@@ -1156,7 +1152,7 @@ namespace DOL.GS
                         var shadowRunEffect = EffectListService.GetEffectOnTarget(owner, eEffect.ShadowRun) as AtlasOF_ShadowRunECSEffect;
                         if (shadowRunEffect != null)
                         {
-                            shadowRunEffect.OnAttackPerformed(false, interval);
+                            shadowRunEffect.OnAttackPerformed(false, ad.Interval);
                         }
                     }
 
@@ -1226,11 +1222,11 @@ namespace DOL.GS
             BroadcastObserverMessage(ad);
 
             // Interrupt the target of the attack.
-            ad.Target.StartInterruptTimer(interval, ad.AttackType, owner);
+            ad.Target.StartInterruptTimer(ad.Interval, ad.AttackType, owner);
 
             // If we're attacking via melee, start an interrupt timer on ourselves so we cannot swing + immediately cast.
             if (ad.IsMeleeAttack && owner.SelfInterruptsOnMeleeAttack)
-                owner.StartInterruptTimer(interval, ad.AttackType, owner);
+                owner.StartInterruptTimer(ad.Interval, ad.AttackType, owner);
 
             // Handles CC breaks, ablatives...
             owner.OnAttackEnemy(ad);
@@ -1654,12 +1650,9 @@ namespace DOL.GS
             if (!defenseDisabled)
             {
                 // Savage style buffs.
-                foreach (ECSGameEffect savageBuff in owner.effectListComponent.GetEffects(eEffect.SavageBuff))
+                foreach (ECSGameEffect savageBuff in owner.effectListComponent.GetEffects(static e => e.EffectType is eEffect.SavageStyleEvadeBuff or eEffect.SavageStyleParryBuff))
                 {
-                    if (!savageBuff.IsActive)
-                        continue;
-
-                    if (savageBuff.SpellHandler.Spell.SpellType is eSpellType.SavageStyleEvadeBuff or eSpellType.SavageStyleParryBuff)
+                    if (savageBuff.IsActive)
                         savageBuff.End();
                 }
 
@@ -2345,15 +2338,15 @@ namespace DOL.GS
             }
         }
 
-        public static double CalculateSlowWeaponDamageModifier(DbInventoryItem weapon)
+        public double CalculateSlowWeaponDamageModifier(DbInventoryItem weapon)
         {
             // Slow weapon bonus as found here: https://www2.uthgard.net/tracker/issue/2753/@/Bow_damage_variance_issue_(taking_item_/_spec_???)
-            return 1 + (weapon.SPD_ABS - 20) * 0.003;
+            return owner is GameNPC ? 1.0 : 1 + (weapon.SPD_ABS - 20) * 0.003;
         }
 
         public double CalculateTwoHandedDamageModifier(DbInventoryItem weapon)
         {
-            return 1.1 + owner.WeaponSpecLevel(weapon) * 0.005;
+            return owner is GameNPC ? 1.0 : 1.1 + owner.WeaponSpecLevel(weapon) * 0.005;
         }
 
         /// <summary>

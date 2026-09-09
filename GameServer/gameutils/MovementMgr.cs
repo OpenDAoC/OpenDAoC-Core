@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
@@ -12,123 +13,81 @@ namespace DOL.GS.Movement
         /// </summary>
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
-		private static Dictionary<string, DbPath> m_pathCache = new Dictionary<string, DbPath>();
-		private static Dictionary<string, SortedList<int, DbPathPoint>> m_pathpointCache = new Dictionary<string, SortedList<int, DbPathPoint>>();
-		private static readonly Lock _lock = new();
+        // Published snapshots and their point lists are never modified. A reader sees
+        // the header and waypoints from the same generation without a global lock.
+        internal sealed record PathCache(Dictionary<string, DbPath> Paths,
+            Dictionary<string, SortedList<int, DbPathPoint>> Points);
+        private static PathCache _paths;
+        private static readonly Lock _lock = new();
 
-		/// <summary>
-		/// Cache all the paths and pathpoints
-		/// </summary>
-		private static void FillPathCache()
-		{
-			IList<DbPath> allPaths = GameServer.Database.SelectAllObjects<DbPath>();
-			foreach (DbPath path in allPaths)
-			{
-				m_pathCache.Add(path.PathID, path);
-			}
+        private static PathCache GetPathCache()
+        {
+            PathCache snapshot = Volatile.Read(ref _paths);
+            if (snapshot != null) return snapshot;
+            lock (_lock)
+            {
+                snapshot = _paths;
+                if (snapshot != null) return snapshot;
+                Dictionary<string, DbPath> paths = new();
+                Dictionary<string, SortedList<int, DbPathPoint>> points = new();
+                foreach (DbPath path in GameServer.Database.SelectAllObjects<DbPath>()) paths.Add(path.PathID, path);
+                int duplicateCount = 0;
+                foreach (DbPathPoint point in GameServer.Database.SelectAllObjects<DbPathPoint>())
+                {
+                    if (!points.TryGetValue(point.PathId, out SortedList<int, DbPathPoint> list))
+                        points[point.PathId] = list = new();
+                    if (!list.TryAdd(point.Step, point)) duplicateCount++;
+                }
+                if (duplicateCount > 0) log.ErrorFormat("{0} duplicate steps ignored while loading paths.", duplicateCount);
+                snapshot = new(paths, points);
+                Volatile.Write(ref _paths, snapshot);
+                log.InfoFormat("Path cache filled with {0} paths.", paths.Count);
+                return snapshot;
+            }
+        }
 
-			int duplicateCount = 0;
+        public static void UpdatePathInCache(string pathID)
+        {
+            lock (_lock)
+            {
+                PathCache previous = GetPathCache();
+                DbPath path = DOLDB<DbPath>.SelectObject(DB.Column("PathID").IsEqualTo(pathID));
+                SortedList<int, DbPathPoint> points = new();
+                foreach (DbPathPoint point in DOLDB<DbPathPoint>.SelectObjects(DB.Column("PathID").IsEqualTo(pathID)))
+                    points.TryAdd(point.Step, point);
+                Dictionary<string, DbPath> headers = new(previous.Paths);
+                Dictionary<string, SortedList<int, DbPathPoint>> waypoints = new(previous.Points);
+                if (path == null) headers.Remove(pathID);
+                else headers[pathID] = path;
+                waypoints[pathID] = points;
+                Volatile.Write(ref _paths, new(headers, waypoints));
+            }
+        }
 
-			IList<DbPathPoint> allPathPoints = GameServer.Database.SelectAllObjects<DbPathPoint>();
-			foreach (DbPathPoint pathPoint in allPathPoints)
-			{
-				if (m_pathpointCache.TryGetValue(pathPoint.PathId, out SortedList<int, DbPathPoint> pathPoints))
-				{
-					if (!pathPoints.TryAdd(pathPoint.Step, pathPoint))
-						duplicateCount++;
-				}
-				else
-				{
-					SortedList<int, DbPathPoint> pList = new()
-					{
-						{ pathPoint.Step, pathPoint }
-					};
-					m_pathpointCache.Add(pathPoint.PathId, pList);
-				}
-			}
+        /// <summary>Checks for usable waypoints without constructing a mutable path.</summary>
+        public static bool HasUsablePath(string pathID) =>
+            !string.IsNullOrEmpty(pathID) && GetPathCache().Points.TryGetValue(pathID, out var points) && points.Count > 0;
 
-			if (duplicateCount > 0)
-				log.ErrorFormat("{0} duplicate steps ignored while loading paths.", duplicateCount);
-
-			log.InfoFormat("Path cache filled with {0} paths.", m_pathCache.Count);
-		}
-
-		public static void UpdatePathInCache(string pathID)
-		{
-			log.DebugFormat("Updating path {0} in path cache.", pathID);
-
-			var dbpath = DOLDB<DbPath>.SelectObject(DB.Column("PathID").IsEqualTo(pathID));
-			if (dbpath != null)
-			{
-				if (m_pathCache.ContainsKey(pathID))
-				{
-					m_pathCache[pathID] = dbpath;
-				}
-				else
-				{
-					m_pathCache.Add(dbpath.PathID, dbpath);
-				}
-			}
-
-			var pathPoints = DOLDB<DbPathPoint>.SelectObjects(DB.Column("PathID").IsEqualTo(pathID));
-			SortedList<int, DbPathPoint> pList = new SortedList<int, DbPathPoint>();
-			if (m_pathpointCache.ContainsKey(pathID))
-			{
-				m_pathpointCache[pathID] = pList;
-			}
-			else
-			{
-				m_pathpointCache.Add(pathID, pList);
-			}
-
-			foreach (DbPathPoint pathPoint in pathPoints)
-			{
-				m_pathpointCache[pathPoint.PathId].Add(pathPoint.Step, pathPoint);
-			}
-		}
-
-		/// <summary>
-		/// loads a path from the cache
-		/// </summary>
-		/// <param name="pathID">path to load</param>
-		/// <returns>first pathpoint of path or null if not found</returns>
-		public static PathPoint LoadPath(string pathID)
-		{
-			lock(_lock)
-			{
-				if (m_pathCache.Count == 0)
-					FillPathCache();
-
-				m_pathCache.TryGetValue(pathID, out DbPath dbpath);
-
-				// even if path entry not found see if pathpoints exist and try to use it
-
-				EPathType pathType = EPathType.Once;
-
-				if (dbpath != null)
-					pathType = (EPathType) dbpath.PathType;
-
-				if (!m_pathpointCache.TryGetValue(pathID, out SortedList<int, DbPathPoint> pathPoints))
-					pathPoints = [];
-
-				PathPoint prev = null;
-				PathPoint first = null;
-
-				foreach (DbPathPoint pp in pathPoints.Values)
-				{
-					PathPoint p = new(pp.X, pp.Y, pp.Z, (short) pp.MaxSpeed, pathType, pp.WaitTime, pp.TriggerName);
-					first ??= p;
-					p.Prev = prev;
-
-					if (prev != null)
-						prev.Next = p;
-
-					prev = p;
-				}
-
-				return first;
-			}
-		}
+        /// <summary>Creates private traversal nodes from one immutable cache generation.</summary>
+        public static PathPoint LoadPath(string pathID)
+        {
+            if (string.IsNullOrEmpty(pathID)) return null;
+            PathCache snapshot = GetPathCache();
+            if (!snapshot.Points.TryGetValue(pathID, out var pathPoints)) return null;
+            EPathType pathType = snapshot.Paths.TryGetValue(pathID, out DbPath dbpath) ? (EPathType)dbpath.PathType : EPathType.Once;
+            PathPoint first = null;
+            PathPoint previous = null;
+            for (int i = 0; i < pathPoints.Count; i++)
+            {
+                DbPathPoint point = pathPoints.Values[i];
+                PathPoint current = new(point.X, point.Y, point.Z, (short)point.MaxSpeed, pathType, point.WaitTime, point.TriggerName);
+                first ??= current;
+                current.Prev = previous;
+                if (previous != null) previous.Next = current;
+                previous = current;
+            }
+            return first;
+        }
 
         /// <summary>
         /// Saves the path into the database

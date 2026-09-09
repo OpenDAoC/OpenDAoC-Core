@@ -397,10 +397,11 @@ namespace DOL.GS.PacketHandler.Client.v168
                 Name = pdata.CharName
             };
 
-            if (!BoundCharacterNamePolicy.IsAllowed(ch.Name, account.Name))
+            if (GameServer.Instance.PlayerManager.InvalidNames[ch.Name]
+                && !BoundCharacterNamePolicy.IsAllowed(ch.Name, account.Name))
             {
                 if (log.IsWarnEnabled)
-                    log.Warn($"{account.Name} tried to create the restricted character name {ch.Name}.");
+                    log.Warn($"{account.Name} tried to create the banned character name {ch.Name}.");
 
                 return true;
             }
@@ -427,11 +428,11 @@ namespace DOL.GS.PacketHandler.Client.v168
             ch.AccountSlot = accountSlot + ch.Realm * 100 + (client.CharacterPage == 2 ? 10 : 0);
             ch.Gender = pdata.Gender;
 
-            if (!RealmLoyaltyService.IsCharacterAllowed(client, ch, out string loyaltyBlockReason))
+            if (!RealmStandingService.IsCharacterAllowed(client, ch, out string standingBlockReason))
             {
-                client.Out.SendMessage(loyaltyBlockReason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                client.Out.SendMessage(standingBlockReason, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 if (log.IsInfoEnabled)
-                    log.Info($"{client.Account.Name} tried to create {pdata.CharName} in realm {ch.Realm} while realm loyalty is locked.");
+                    log.Info($"{client.Account.Name} tried to create {pdata.CharName} in realm {ch.Realm} while sworn to another realm.");
 
                 return true;
             }

@@ -20,7 +20,7 @@ export const markerTypeLabels: Partial<Record<MapMarkerType, string>> = {
   [MapMarkerType.PoisonMerchant]: "Poison Merchants",
   [MapMarkerType.PotionMerchant]: "Potion Merchants",
   [MapMarkerType.ArrowMerchant]: "Arrow Merchants",
-  [MapMarkerType.VaultMerchant]: "Vault Merchants",
+  [MapMarkerType.VaultMerchant]: "Vault Keepers",
   [MapMarkerType.ArmorMerchant]: "Armor Merchants",
   [MapMarkerType.WeaponMerchant]: "Weapon Merchants",
   [MapMarkerType.DyeMerchant]: "Dye Merchants",

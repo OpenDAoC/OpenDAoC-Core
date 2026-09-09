@@ -33,11 +33,7 @@ namespace DOL.GS.PacketHandler.Client.v168
                 player.Out.SendMessage("Your ground target is not visible!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
             if (player.SiegeWeapon != null && player.SiegeWeapon.Owner == player)
-            {
-                if (player.SiegeWeapon is not GameSiegeRam)
-                    player.SiegeWeapon.Move();
                 return;
-            }
 
             if (player.Steed != null && player.Steed.MAX_PASSENGERS >= 1 && player.Steed.OwnerID == player.InternalID)
             {

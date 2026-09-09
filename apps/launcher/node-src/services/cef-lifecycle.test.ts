@@ -681,7 +681,15 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
       .map((arg) => arg.slice("--window=".length).split("|", 1)[0]),
     ["map", "craft", "minimenu", "inventory"],
   );
-  assert.ok(spawnedArgs.some((arg) => arg.endsWith("btui-cef-native.log")));
+  const expectedSession = createCefSessionPaths({
+    platform: process.platform,
+    runtime,
+    sessionId: runningGameSession,
+  });
+  const expectedLogPath =
+    expectedSession.cefLogPath ??
+    path.join(expectedSession.nativeRoot, "btui-cef-native.log");
+  assert.ok(spawnedArgs.includes(`--log-path=${expectedLogPath}`));
   hostStderr.write("renderer btuiRelayToken=secret-value");
   hostStderr.write("&next=1\n*** stack smashing detected ***: terminated\n");
   hostStderr.write("*** stack smashing detected ***: terminated\n");
@@ -695,14 +703,7 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
   assert.doesNotMatch(JSON.stringify(logEntries), /secret-value/u);
   assert.match(JSON.stringify(logEntries), /\[redacted\]/u);
   const crashReport = await readFile(
-    path.join(
-      path.dirname(
-        spawnedArgs
-          .find((arg) => arg.endsWith("btui-cef-native.log"))!
-          .split("=", 2)[1],
-      ),
-      "btui-cef-crashes.jsonl",
-    ),
+    path.join(expectedSession.nativeRoot, "btui-cef-crashes.jsonl"),
     "utf8",
   );
   assert.match(crashReport, /stack smashing detected/u);
@@ -715,11 +716,6 @@ test("CEF lifecycle replaces incompatible host and detects the self-loaded bridg
   const sessionRegistryArg = spawnedArgs.find((arg) =>
     arg.startsWith("--registry="),
   );
-  const expectedSession = createCefSessionPaths({
-    platform: process.platform,
-    runtime,
-    sessionId: runningGameSession,
-  });
   assert.equal(
     sessionRegistryArg,
     `--registry=${expectedSession.nativeRegistry}`,

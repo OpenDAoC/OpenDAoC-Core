@@ -108,10 +108,13 @@ namespace DOL.GS
                     ["require_activation"] = "false"
                 };
 
-                if (RealmLoyaltyService.TryGetActiveLoyaltyRealmAtOrAboveTier(account.Name, 2, out eRealm loyaltyRealm)
-                    && TryGetLoyalistGroup(loyaltyRealm, out string loyalistGroup))
+                // The forum group rides on the same rank 3 unlock as the in-game channel. The Discourse
+                // group names are the forum's own configuration, so they keep their
+                // existing spelling even though the server side concept is now realm standing.
+                if (RealmStandingBonusMgr.TryGetBonusRealm(account.Name, EStandingBonus.StandingChannel, out eRealm standingRealm, out _)
+                    && TryGetStandingGroup(standingRealm, out string standingGroup))
                 {
-                    responseValues["add_groups"] = $"loyalist,{loyalistGroup}";
+                    responseValues["add_groups"] = $"loyalist,{standingGroup}";
                 }
 
                 string responsePayload = BuildQueryString(responseValues);
@@ -142,7 +145,7 @@ namespace DOL.GS
             return !string.IsNullOrWhiteSpace(secret);
         }
 
-        private static bool TryGetLoyalistGroup(eRealm realm, out string group)
+        private static bool TryGetStandingGroup(eRealm realm, out string group)
         {
             group = realm switch
             {

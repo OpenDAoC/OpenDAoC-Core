@@ -11,6 +11,10 @@ import {
   NAMEPLATE_TABLE_BYTES,
 } from "./nameplate-table-patch.ts";
 import { WindowsProcessMemory } from "./process-memory.ts";
+import {
+  applyRealmWarRelicMapPatch,
+  REALMWAR_RELIC_PATCH_ADDRESSES,
+} from "./realmwar-relic-patch.ts";
 import { buildWindowsDaocCommandLine } from "./windows-game-launch.ts";
 import type {
   NativeHandle,
@@ -117,7 +121,9 @@ class FakeWin32 implements Win32Api {
   }
   allocateExecutableProcessMemory(): bigint {
     this.executableAllocationCount++;
-    return this.allocatedAddress;
+    const address = this.allocatedAddress;
+    this.allocatedAddress += 0x1000n;
+    return address;
   }
   getForegroundWindow(): bigint | null {
     return this.foreground;
@@ -208,6 +214,55 @@ test("camera distance patch raises both runtime 500 limits to 600", () => {
   assert.deepEqual(
     fake.writes.map(({ address }) => address),
     [0x4ac5e0n, 0x96752cn],
+  );
+});
+
+test("RealmWar relic patch installs the profile-aware Old Frontiers mapper", () => {
+  const fake = new FakeWin32();
+  fake.memory.set(
+    REALMWAR_RELIC_PATCH_ADDRESSES.regionSelectorHook,
+    Buffer.from([0xe8, 0x1e, 0x11, 0x05, 0x00]),
+  );
+  fake.memory.set(
+    REALMWAR_RELIC_PATCH_ADDRESSES.mapIndexMapperHook,
+    Buffer.from([0x83, 0xe8, 0x00, 0x74, 0x3f]),
+  );
+
+  const result = applyRealmWarRelicMapPatch(fake, 42, 0x00400000n);
+
+  assert.equal(result.patched, true);
+  assert.equal(fake.executableAllocationCount, 2);
+  assert.equal(
+    fake.memory.get(REALMWAR_RELIC_PATCH_ADDRESSES.regionSelectorHook)?.[0],
+    0xe9,
+  );
+  assert.equal(
+    fake.memory.get(REALMWAR_RELIC_PATCH_ADDRESSES.mapIndexMapperHook)?.[0],
+    0xe9,
+  );
+  assert.equal(
+    fake.memory
+      .get(0x3000000n)
+      ?.includes(Buffer.from([0xb8, 0xa3, 0x00, 0x00, 0x00])),
+    true,
+  );
+  assert.equal(
+    fake.memory
+      .get(0x3001000n)
+      ?.includes(Buffer.from([0x81, 0xf9, 0xd3, 0x00, 0x00, 0x00])),
+    true,
+  );
+  assert.equal(
+    fake.memory
+      .get(0x3001000n)
+      ?.includes(Buffer.from([0x81, 0xf9, 0xd3, 0x00, 0x00, 0x00, 0x75, 0x06])),
+    true,
+  );
+  assert.equal(
+    fake.memory
+      .get(0x3001000n)
+      ?.includes(Buffer.from([0xb8, 0x00, 0x00, 0x00, 0x00, 0xc3])),
+    true,
   );
 });
 

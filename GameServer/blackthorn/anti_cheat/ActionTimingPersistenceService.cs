@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -19,20 +18,22 @@ namespace DOL.GS.AntiCheat
     /// </summary>
     public static class ActionTimingPersistenceService
     {
-        public const int ModelVersion = 1;
+        public const int ModelVersion = 2;
         private const int FlushIntervalMs = 5_000;
         private const int MaxBatchSize = 5_000;
-        private const int RawRetentionDays = 30;
+        private const int RawRetentionDays = 7;
         private static readonly Logger Log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
-        private static readonly ConcurrentQueue<PendingObservation> Pending = new();
-        private static readonly ConcurrentQueue<DbActionTimingActionBucket> PendingActionBuckets = new();
-        private static readonly ConcurrentQueue<DbActionTimingPairBucket> PendingPairBuckets = new();
-        private static readonly ConcurrentQueue<DbActionTimingChainBucket> PendingChainBuckets = new();
-        private static readonly ConcurrentQueue<DbActionTimingCapture> PendingCaptures = new();
-        private static readonly ConcurrentQueue<DbActionTimingCaptureEvent> PendingCaptureEvents = new();
+        private static readonly ActionTimingQueue<PendingObservation> Pending = new();
+        private static readonly ActionTimingQueue<DbActionTimingActionBucket> PendingActionBuckets = new();
+        private static readonly ActionTimingQueue<DbActionTimingPairBucket> PendingPairBuckets = new();
+        private static readonly ActionTimingQueue<DbActionTimingChainBucket> PendingChainBuckets = new();
+        private static readonly ActionTimingQueue<DbActionTimingCapture> PendingCaptures = new();
+        private static readonly ActionTimingQueue<DbActionTimingCaptureEvent> PendingCaptureEvents = new();
         private static Timer _flushTimer;
+        private static ActionTimingCaptureBudget _captureBudget;
         private static int _isFlushing;
         private static int _flushCount;
+        private static long _reportedDrops;
 
         public static bool Init()
         {
@@ -45,6 +46,24 @@ namespace DOL.GS.AntiCheat
             if (_flushTimer != null)
                 return true;
 
+            // Cold startup read only; packet handlers never query the database for budgets.
+            try
+            {
+                DateTime day = DateTime.UtcNow.Date;
+                var existing = GameServer.Database.SelectObjects<DbActionTimingCapture>(
+                    DB.Column("StartedAt").IsGreaterOrEqualTo(day));
+                if (existing == null) throw new InvalidOperationException("Capture budget history unavailable");
+                var reservations = new List<KeyValuePair<string, string>>();
+                foreach (var capture in existing)
+                    reservations.Add(new KeyValuePair<string, string>(capture.AccountName,
+                        capture.Reason.StartsWith("pattern:", StringComparison.Ordinal) || capture.Reason == "baseline"
+                            ? capture.Reason : "historical:" + capture.ID));
+                _captureBudget = new ActionTimingCaptureBudget(day, reservations);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Raw timing captures disabled: could not restore daily account budgets. Summaries remain enabled.", ex);
+            }
             _flushTimer = new Timer(Flush, null, FlushIntervalMs, FlushIntervalMs);
             Log.Info("ActionTimingPersistenceService initialized in shadow mode");
             return true;
@@ -52,7 +71,7 @@ namespace DOL.GS.AntiCheat
 
         public static void Record(GameClient client, DateTime observedAtUtc, ActionTimingFeature feature)
         {
-            if (!Properties.ACTION_TIMING_DETECTION_ENABLED || !feature.Sample.ClientTimestampMs.HasValue)
+            if (!Properties.ACTION_TIMING_DETECTION_ENABLED)
                 return;
 
             GamePlayer player = client?.Player;
@@ -81,8 +100,12 @@ namespace DOL.GS.AntiCheat
             if (player == null)
                 return null;
 
+            // Reserve conservatively before enqueueing; failed writes never replenish the budget.
+            if (_captureBudget == null || !_captureBudget.TryReserve(client.Account?.Name, reason, startedAtUtc))
+                return null;
+
             string captureId = Guid.NewGuid().ToString("N");
-            PendingCaptures.Enqueue(new DbActionTimingCapture
+            bool queued = PendingCaptures.Enqueue(new DbActionTimingCapture
             {
                 ID = captureId,
                 AccountName = client.Account?.Name ?? string.Empty,
@@ -95,7 +118,7 @@ namespace DOL.GS.AntiCheat
                 PopulationSample = populationSample,
                 ModelVersion = ModelVersion
             });
-            return captureId;
+            return queued ? captureId : null;
         }
 
         public static void RecordCaptureEvent(
@@ -105,8 +128,7 @@ namespace DOL.GS.AntiCheat
             ActionTimingFeature feature)
         {
             if (!Properties.ACTION_TIMING_DETECTION_ENABLED
-                || string.IsNullOrWhiteSpace(captureId)
-                || !feature.Sample.ClientTimestampMs.HasValue)
+                || string.IsNullOrWhiteSpace(captureId))
                 return;
 
             ActionTimingPair? pair = feature.Pair;
@@ -119,6 +141,8 @@ namespace DOL.GS.AntiCheat
                 ClientTimestampMs = feature.Sample.ClientTimestampMs.HasValue ? feature.Sample.ClientTimestampMs.Value : DbActionTimingCaptureEvent.NoClientTimestamp,
                 PacketSequence = feature.Sample.PacketSequence,
                 ActionKey = feature.Sample.Action.ToString(),
+                ActionName = feature.Sample.Action.Name ?? string.Empty,
+                PacketKey = feature.Sample.Action.PacketKey,
                 Outcome = feature.Sample.Outcome.ToString(),
                 GapMs = pair.HasValue ? pair.Value.GapMs : DbActionTimingCaptureEvent.NoGap,
                 UsedClientClock = pair?.UsedClientClock ?? feature.Sample.ClientTimestampMs.HasValue,
@@ -128,6 +152,7 @@ namespace DOL.GS.AntiCheat
 
         public static void Shutdown()
         {
+            ActionTimingMonitor.FinishAll();
             Timer timer = Interlocked.Exchange(ref _flushTimer, null);
             timer?.Change(Timeout.Infinite, Timeout.Infinite);
             timer?.Dispose();
@@ -141,16 +166,8 @@ namespace DOL.GS.AntiCheat
 
         private static void Flush(object _ = null)
         {
-            if ((Pending.IsEmpty
-                    && PendingActionBuckets.IsEmpty
-                    && PendingPairBuckets.IsEmpty
-                    && PendingChainBuckets.IsEmpty
-                    && PendingCaptures.IsEmpty
-                    && PendingCaptureEvents.IsEmpty)
-                || Interlocked.Exchange(ref _isFlushing, 1) == 1)
-            {
+            if (Interlocked.Exchange(ref _isFlushing, 1) != 0)
                 return;
-            }
 
             var drained = new List<PendingObservation>(MaxBatchSize);
             var actionBuckets = new List<DbActionTimingActionBucket>();
@@ -160,6 +177,13 @@ namespace DOL.GS.AntiCheat
             var captureEvents = new List<DbActionTimingCaptureEvent>();
             try
             {
+                long drops = Pending.Dropped + PendingActionBuckets.Dropped + PendingPairBuckets.Dropped
+                    + PendingChainBuckets.Dropped + PendingCaptures.Dropped + PendingCaptureEvents.Dropped;
+                if (drops != _reportedDrops)
+                {
+                    Log.Warn($"Action-timing queue capacity reached: {drops - _reportedDrops} records dropped since last flush; {drops} total. Evidence during this outage is incomplete.");
+                    _reportedDrops = drops;
+                }
                 while (drained.Count < MaxBatchSize && Pending.TryDequeue(out PendingObservation observation))
                     drained.Add(observation);
                 while (actionBuckets.Count < MaxBatchSize && PendingActionBuckets.TryDequeue(out DbActionTimingActionBucket actionBucket))
@@ -187,7 +211,7 @@ namespace DOL.GS.AntiCheat
                 AddBatch(captures, PendingCaptures, "captures");
                 AddBatch(captureEvents, PendingCaptureEvents, "capture events");
 
-                if (Interlocked.Increment(ref _flushCount) % 720 == 0)
+                if (Interlocked.Increment(ref _flushCount) % 12 == 0)
                     DeleteExpiredRawEvidence();
             }
             catch (Exception ex)
@@ -198,6 +222,14 @@ namespace DOL.GS.AntiCheat
             {
                 Interlocked.Exchange(ref _isFlushing, 0);
             }
+        }
+
+        internal static void RecordCompletedChain(string account, string characterId, string characterName,
+            DateTime observedAtUtc, ActionTimingSample last, ActionTimingChain chain)
+        {
+            if (chain == null || !Properties.ACTION_TIMING_DETECTION_ENABLED) return;
+            Pending.Enqueue(new PendingObservation(FloorToFiveMinutes(observedAtUtc), account, characterId,
+                characterName, new ActionTimingFeature(last, null, chain), false));
         }
 
         private static void BuildBuckets(
@@ -213,26 +245,29 @@ namespace DOL.GS.AntiCheat
             foreach (PendingObservation observation in observations)
             {
                 ActionTimingFeature feature = observation.Feature;
-                var actionKey = new ActionBucketKey(
-                    observation.BucketStart,
-                    observation.AccountName,
-                    observation.CharacterID,
-                    observation.CharacterName,
-                    feature.Sample.SessionId ?? string.Empty,
-                    feature.Sample.Action.ToString(),
-                    feature.Sample.Action.Name ?? string.Empty);
-                if (!actionGroups.TryGetValue(actionKey, out ActionBucketTotals actionTotals))
+                if (observation.CountSample)
                 {
-                    actionTotals = new ActionBucketTotals();
-                    actionGroups[actionKey] = actionTotals;
+                    var actionKey = new ActionBucketKey(
+                        observation.BucketStart,
+                        observation.AccountName,
+                        observation.CharacterID,
+                        observation.CharacterName,
+                        feature.Sample.SessionId ?? string.Empty,
+                        feature.Sample.Action.ToString(),
+                        feature.Sample.Action.Name ?? string.Empty);
+                    if (!actionGroups.TryGetValue(actionKey, out ActionBucketTotals actionTotals))
+                    {
+                        actionTotals = new ActionBucketTotals();
+                        actionGroups[actionKey] = actionTotals;
+                    }
+                    actionTotals.Attempts++;
+                    if (feature.Sample.Outcome == ActionTimingOutcome.Accepted)
+                        actionTotals.Accepted++;
+                    else if (feature.Sample.Outcome == ActionTimingOutcome.Rejected)
+                        actionTotals.Rejected++;
                 }
-                actionTotals.Attempts++;
-                if (feature.Sample.Outcome == ActionTimingOutcome.Accepted)
-                    actionTotals.Accepted++;
-                else if (feature.Sample.Outcome == ActionTimingOutcome.Rejected)
-                    actionTotals.Rejected++;
 
-                if (feature.Pair is { } pair)
+                if (feature.Pair is { } pair && ActionTimingStoragePolicy.DifferentActions(pair.Initiator, pair.Follower))
                 {
                     var pairKey = new PairBucketKey(
                         observation.BucketStart,
@@ -252,7 +287,7 @@ namespace DOL.GS.AntiCheat
                     pairTotals.Record(pair);
                 }
 
-                if (feature.CompletedChain is { } chain)
+                if (feature.CompletedChain is { } chain && ActionTimingStoragePolicy.HasDifferentActions(chain.Actions))
                 {
                     string actionChain = string.Join(" → ", Array.ConvertAll(chain.Actions, action => action.ToString()));
                     var chainKey = new ChainBucketKey(
@@ -352,7 +387,7 @@ namespace DOL.GS.AntiCheat
 
         private static void AddBatch<T>(
             ICollection<T> records,
-            ConcurrentQueue<T> retryQueue,
+            ActionTimingQueue<T> retryQueue,
             string description)
             where T : DataObject
         {
@@ -376,18 +411,23 @@ namespace DOL.GS.AntiCheat
 
         private static void DeleteExpiredRawEvidence()
         {
+            // Each tick removes a bounded batch using existing StartedAt/CaptureID indexes.
+            // Apply the new seven-day limit to existing captures as well as newly created ones.
             GameServer.Database.ExecuteNonQuery(
-                "DELETE e FROM actiontimingcaptureevent e " +
-                "INNER JOIN actiontimingcapture c ON c.ID = e.CaptureID WHERE c.ExpiresAt < UTC_TIMESTAMP()");
-            GameServer.Database.ExecuteNonQuery("DELETE FROM actiontimingcapture WHERE ExpiresAt < UTC_TIMESTAMP()");
+                "DELETE FROM actiontimingcaptureevent WHERE CaptureID IN " +
+                "(SELECT ID FROM (SELECT ID FROM actiontimingcapture WHERE StartedAt < " +
+                "DATE_SUB(UTC_TIMESTAMP(), INTERVAL 7 DAY) ORDER BY StartedAt LIMIT 20) expired) LIMIT 5000");
             GameServer.Database.ExecuteNonQuery(
-                "DELETE FROM actiontimingactionbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 365 DAY)");
+                "DELETE FROM actiontimingcapture WHERE StartedAt < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 7 DAY) " +
+                "AND NOT EXISTS (SELECT 1 FROM actiontimingcaptureevent e WHERE e.CaptureID = actiontimingcapture.ID) LIMIT 100");
             GameServer.Database.ExecuteNonQuery(
-                "DELETE FROM actiontimingpairbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 365 DAY)");
+                "DELETE FROM actiontimingactionbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) LIMIT 5000");
             GameServer.Database.ExecuteNonQuery(
-                "DELETE FROM actiontimingchainbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 365 DAY)");
+                "DELETE FROM actiontimingpairbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) LIMIT 5000");
             GameServer.Database.ExecuteNonQuery(
-                "DELETE FROM actiontimingrisksnapshot WHERE CalculatedAt < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 365 DAY)");
+                "DELETE FROM actiontimingchainbucket WHERE BucketStart < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) LIMIT 5000");
+            GameServer.Database.ExecuteNonQuery(
+                "DELETE FROM actiontimingrisksnapshot WHERE CalculatedAt < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 30 DAY) LIMIT 5000");
         }
 
         private static DateTime FloorToFiveMinutes(DateTime value)
@@ -496,7 +536,8 @@ namespace DOL.GS.AntiCheat
             string AccountName,
             string CharacterID,
             string CharacterName,
-            ActionTimingFeature Feature);
+            ActionTimingFeature Feature,
+            bool CountSample = true);
         private readonly record struct ActionBucketKey(
             DateTime BucketStart,
             string AccountName,

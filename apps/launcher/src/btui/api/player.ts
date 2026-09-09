@@ -31,22 +31,9 @@ export interface PlayerSpecSwapInfo {
   activeSpecSwapId: number;
   unlockedSlots: number;
   maximumSlots: number;
-  freeSwapSlots?: number;
-  feeWaivedSlots?: number;
-  paidSlotsMadeFree?: number;
   thirdSlotUnlocked: boolean;
   thirdSlotRequiresRealmLoyalty: boolean;
-  investedStoneCount: number;
-  maximumPermanentStoneUnlocks: number;
   isRealmLoyalToCurrentRealm: boolean;
-  paidSpecSwapCost?: number;
-  paidSpecSwapCostText?: string;
-  secondSlotFeeWaived?: boolean;
-  thirdSlotFeeWaived?: boolean;
-  requiredStoneCountForSecondSlotFreeSwap?: number;
-  requiredStoneCountForThirdSlotFreeSwap?: number;
-  requiredStoneCountForSecondSlot: number;
-  requiredStoneCountForThirdSlot: number;
 }
 
 export class PlayerInfo {
@@ -149,7 +136,38 @@ export const getPlayerInfo = async (): Promise<PlayerInfo> => {
   //console.debug(`[API Plyr]: ${JSON.stringify(data)}`);
   return data;
 };
-export const updatePlayerBaseStats = async (baseStats: PlayerBaseStats) => {
+export interface PlayerBaseStatsInfo {
+  success: boolean;
+  unlocked: boolean;
+  lockedReason?: string;
+  cost: number;
+  costText?: string;
+  currentMoney: number;
+  canAfford: boolean;
+  inCapitalCity: boolean;
+  maxSpendablePoints: number;
+  baseStats?: PlayerBaseStats;
+  error?: string;
+}
+
+export interface UpdatePlayerBaseStatsResponse {
+  success: boolean;
+  unlocked?: boolean;
+  lockedReason?: string;
+  error?: string;
+  cost?: number;
+  costText?: string;
+  currentMoney?: number;
+}
+
+export const getPlayerBaseStatsInfo =
+  async (): Promise<PlayerBaseStatsInfo> => {
+    return await httpGet(`player/base-stats`);
+  };
+
+export const updatePlayerBaseStats = async (
+  baseStats: PlayerBaseStats,
+): Promise<UpdatePlayerBaseStatsResponse> => {
   return await httpPost(`player/base-stats`, baseStats);
 };
 export const changeCraftSkill = async (skill: eCraftingSkill) => {

@@ -17,15 +17,24 @@ namespace DOL.GS.AntiCheat
         Accepted
     }
 
-    public readonly record struct ActionTimingKey(ActionTimingKind Kind, byte Primary, byte Secondary, string Name = null)
+    public readonly record struct ActionTimingKey(ActionTimingKind Kind, byte Primary, byte Secondary, string Name = null, string StableId = null)
     {
-        public override string ToString() => Kind switch
+        public override string ToString() => StableId ?? PacketKey;
+        public string PacketKey => Kind switch
         {
             ActionTimingKind.Skill => $"K:{Primary:X2}:{Secondary:X2}",
             ActionTimingKind.Spell => $"P:{Primary:X2}:{Secondary:X2}",
             ActionTimingKind.Command => $"C:{Name ?? "<unknown>"}",
             _ => $"?:{Primary:X2}:{Secondary:X2}"
         };
+
+        public bool Equals(ActionTimingKey other) => StableId != null || other.StableId != null
+            ? string.Equals(StableId, other.StableId, StringComparison.Ordinal)
+            : Kind == other.Kind && Primary == other.Primary && Secondary == other.Secondary && Name == other.Name;
+
+        public override int GetHashCode() => StableId != null
+            ? StringComparer.Ordinal.GetHashCode(StableId)
+            : HashCode.Combine(Kind, Primary, Secondary, Name);
     }
 
     public readonly record struct ActionTimingSample(
@@ -101,6 +110,13 @@ namespace DOL.GS.AntiCheat
         private ActionTimingSample? _previous;
         private readonly List<ActionTimingSample> _chainSamples = new(MaximumChainActions);
         private readonly List<int> _chainGaps = new(MaximumChainActions - 1);
+
+        /// <summary>End a stream without joining the next character or incomplete packet to it.</summary>
+        public ActionTimingChain Finish()
+        {
+            _previous = null;
+            return CompleteChain();
+        }
 
         public ActionTimingFeature Record(ActionTimingSample sample)
         {

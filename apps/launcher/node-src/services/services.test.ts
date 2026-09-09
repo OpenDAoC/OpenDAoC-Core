@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
@@ -475,15 +475,53 @@ test("config normalization supplies Rust-compatible defaults and saves atomicall
   });
   assert.equal(config.uiOptions.iconVersion, "new");
   assert.equal(config.uiOptions.disableMapPatching, false);
-  assert.equal(config.uiOptions.nameplateDistancePatch.playerRange, 1200);
+  assert.equal(config.uiOptions.nameplateDistancePatch.playerRange, 1550);
+  assert.equal(
+    normalizeLauncherConfig({
+      uiOptions: {
+        nameplateDistancePatch: { playerRange: 1200, monsterRange: 1200 },
+      },
+    }).uiOptions.nameplateDistancePatch.playerRange,
+    1550,
+  );
   assert.equal(config.uiOptions.clipboardPasteEnabled, true);
-  assert.equal(config.uiOptions.linuxGameLaunchMode, "auto");
-  assert.equal(config.uiOptions.linuxGameLaunchModeConfigured, false);
   assert.deepEqual(config.uiOptions.btuiDisplayMode, { mode: "inGame" });
   assert.deepEqual(config.keyBindings, { good: "F1" });
   await store.save(config);
   assert.equal((await store.load()).gamePath, "C:/DAoC/game1127.dll");
   assert.match(await readFile(store.file, "utf8"), /"gamePath"/);
+});
+
+test("config initialization creates a missing clean-profile directory", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-clean-config-"));
+  const configDirectory = path.join(directory, ".config", "bt-launcher");
+  const context = await createLauncherServiceContext({
+    executableDirectory: path.join(directory, "appimage"),
+    platform: "linux",
+    environment: { XDG_CONFIG_HOME: path.join(directory, ".config") },
+  });
+
+  assert.equal((await stat(configDirectory)).isDirectory(), true);
+  assert.equal(
+    await readFile(context.config.file, "utf8").catch(() => "missing"),
+    "missing",
+  );
+});
+
+test("config migration copies legacy com.blackthorn config to bt-launcher", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "bt-migration-"));
+  const xdgConfig = path.join(directory, ".config");
+  const legacyDir = path.join(xdgConfig, "com.blackthorn");
+  const newDir = path.join(xdgConfig, "bt-launcher");
+  await mkdir(legacyDir, { recursive: true });
+  await writeFile(path.join(legacyDir, "config.json"), '{"gamePath":"C:/DAoC/game.dll"}');
+  const context = await createLauncherServiceContext({
+    executableDirectory: path.join(directory, "appimage"),
+    platform: "linux",
+    environment: { XDG_CONFIG_HOME: xdgConfig },
+  });
+  assert.equal(context.config.file, path.join(newDir, "config.json"));
+  assert.match(await readFile(context.config.file, "utf8"), /"gamePath"/);
 });
 
 test("the deprecated companion settings fall back to in-game and are dropped", () => {

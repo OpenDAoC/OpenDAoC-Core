@@ -28,7 +28,7 @@ namespace DOL.GS
             LauncherDeviceRequest request = JsonConvert.DeserializeObject<LauncherDeviceRequest>(await reader.ReadToEndAsync());
             if (!string.IsNullOrWhiteSpace(request?.hwid))
             {
-                RealmLoyaltyService.RecordDevice(
+                RealmStandingDeviceService.RecordDevice(
                     AccountName,
                     request.hwid,
                     LoginRouteHandler.GetIpAddress(c),

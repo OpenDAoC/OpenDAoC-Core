@@ -176,20 +176,15 @@ test("HWID inventory adapters and composition retain platform semantics", async 
   });
   assert.equal(windows.cpu.length, 1);
   const linux = await getLinuxHardwareInventory({
-    run: async (command, args) => ({
-      stdout:
-        command === "cat" && args[0] === "/proc/cpuinfo"
-          ? "model name : CPU\nmodel name : CPU\n"
-          : command === "cat" && args[0] === "/etc/machine-id"
-            ? "machine-id\n"
-            : command === "cat" && args[0] === "/sys/class/dmi/id/product_uuid"
-              ? "product-uuid\n"
-              : command === "lsblk"
-                ? "DISK\n"
-                : "eth0 UP aa:bb:cc:dd:ee:ff",
-      stderr: "",
-      exitCode: 0,
-    }),
+    cpuModels: () => ["CPU", "CPU"],
+    networkMacs: () => ["aa:bb:cc:dd:ee:ff"],
+    listBlockDevices: async () => ["sda"],
+    readText: async (path) =>
+      path === "/etc/machine-id"
+        ? "machine-id\n"
+        : path.endsWith("product_uuid")
+          ? "product-uuid\n"
+          : "DISK\n",
   });
   assert.deepEqual(linux.cpu, ["CPU", "CPU"]);
   const seen: string[] = [];
@@ -217,16 +212,15 @@ test("HWID inventory adapters and composition retain platform semantics", async 
 
 test("Linux HWID remains usable when sandboxing hides storage and network identifiers", async () => {
   const inventory = await getLinuxHardwareInventory({
-    run: async (_command, args) => ({
-      stdout:
-        args[0] === "/proc/cpuinfo"
-          ? "model name : CPU\n"
-          : args[0] === "/etc/machine-id"
-            ? "sandbox-machine-id\n"
-            : "",
-      stderr: "",
-      exitCode: 0,
-    }),
+    cpuModels: () => ["CPU"],
+    networkMacs: () => [],
+    listBlockDevices: async () => {
+      throw new Error("sysfs unavailable");
+    },
+    readText: async (path) => {
+      if (path === "/etc/machine-id") return "sandbox-machine-id\n";
+      throw new Error("unavailable");
+    },
   });
   assert.deepEqual(inventory.storage, []);
   assert.deepEqual(inventory.network, []);
@@ -244,20 +238,85 @@ test("Linux HWID remains usable when sandboxing hides storage and network identi
   );
 });
 
-test("Linux HWID remains usable with only a CPU identifier", async () => {
+test("Linux HWID rejects an inventory with only one stable identifier", async () => {
+  await assert.rejects(
+    () =>
+      deriveHwid(
+        "12345678901234567890123456789012",
+        {
+          motherboard: [],
+          cpu: ["sandbox-cpu"],
+          ram: [],
+          network: [],
+          storage: [],
+        },
+        {
+          hashText: (value) => value,
+          keyedHashText: () => "cpu-only-linux-hwid",
+        },
+        "linux",
+      ),
+    /enough stable identifiers/,
+  );
+});
+
+test("Linux HWID works without cat, lsblk, or ip commands", async () => {
+  const requestedPaths: string[] = [];
+  const inventory = await getLinuxHardwareInventory({
+    cpuModels: () => [],
+    networkMacs: () => [],
+    listBlockDevices: async () => ["nvme0n1", "loop0"],
+    readText: async (path) => {
+      requestedPaths.push(path);
+      if (path.endsWith("nvme0n1/device/serial")) return "NVME-SERIAL\n";
+      if (path === "/etc/machine-id") return "machine-id\n";
+      throw new Error("unavailable");
+    },
+  });
+  assert.deepEqual(inventory.storage, ["NVME-SERIAL"]);
+  assert.deepEqual(inventory.system, ["machine-id"]);
+  assert.ok(requestedPaths.every((path) => path.startsWith("/")));
   await assert.doesNotReject(() =>
     deriveHwid(
       "12345678901234567890123456789012",
-      {
-        motherboard: [],
-        cpu: ["sandbox-cpu"],
-        ram: [],
-        network: [],
-        storage: [],
-      },
+      inventory,
       {
         hashText: (value) => value,
-        keyedHashText: () => "cpu-only-linux-hwid",
+        keyedHashText: () => "command-free-linux-hwid",
+      },
+      "linux",
+    ),
+  );
+});
+
+test("Linux HWID tolerates each unavailable native inventory source", async () => {
+  const inventory = await getLinuxHardwareInventory({
+    cpuModels: () => {
+      throw new Error("CPU inventory unavailable");
+    },
+    networkMacs: () => {
+      throw new Error("network inventory unavailable");
+    },
+    listBlockDevices: async () => {
+      throw new Error("block inventory unavailable");
+    },
+    readText: async (path) => {
+      if (path === "/etc/machine-id") return "machine-id\n";
+      if (path.endsWith("product_uuid")) return "product-uuid\n";
+      throw new Error("file unavailable");
+    },
+  });
+  assert.deepEqual(inventory.cpu, []);
+  assert.deepEqual(inventory.network, []);
+  assert.deepEqual(inventory.storage, []);
+  assert.deepEqual(inventory.system, ["machine-id", "product-uuid"]);
+  await assert.doesNotReject(() =>
+    deriveHwid(
+      "12345678901234567890123456789012",
+      inventory,
+      {
+        hashText: (value) => value,
+        keyedHashText: () => "system-identifiers-hwid",
       },
       "linux",
     ),
@@ -324,12 +383,13 @@ test("HWID composition rejects an unusable Windows inventory", async () => {
 
 test("nameplate calculations clamp state options and reproduce hook/cave layout", () => {
   assert.deepEqual(normalizeNameplateOptions(9999), {
-    playerRange: 1200,
+    playerRange: 1550,
     monsterRange: 4000,
   });
   const plan = buildNameplatePatchPlan(1500);
   assert.equal(plan.writes[0].bytes.length, 0x50);
   assert.equal(plan.writes[1].bytes.length, 31);
+  assert.equal(Buffer.from(plan.writes[0].bytes).readFloatLE(0x3a), 1550);
   assert.equal(Buffer.from(plan.writes[0].bytes).readFloatLE(0x3e), 1500);
   assert.equal(shouldApplyNameplateForClientState(2), true);
   assert.equal(shouldApplyNameplateForClientState(1), false);

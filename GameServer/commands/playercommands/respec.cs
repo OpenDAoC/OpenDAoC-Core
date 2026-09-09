@@ -30,7 +30,7 @@ namespace DOL.GS.Commands
                     if (CharacterModeRules.IsI50(client.Player))
                         DisplayMessage(client, "Respecs are always free for your i50 character.");
                     else
-                        DisplayMessage(client, $"Your current level has a free respec window for the first {RespecWindowPolicy.GetFreeWindowHours(client.Player)} hours played at this level.");
+                        DisplayMessage(client, $"Your current level has a free respec window for the first {RespecWindowPolicy.FreeWindowHours} hours played at this level.");
                     //DisplayMessage(client, "/respec CHAMPION to respec champion abilities");
                     return;
                 }

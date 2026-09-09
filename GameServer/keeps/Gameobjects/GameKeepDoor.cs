@@ -301,6 +301,9 @@ namespace DOL.GS.Keeps
             if (!base.Interact(player))
                 return false;
 
+            if (State == eDoorState.Open)
+                return false;
+
             if (player.IsMezzed)
             {
                 player.Out.SendMessage("You are mesmerized!", eChatType.CT_System, eChatLoc.CL_SystemWindow);

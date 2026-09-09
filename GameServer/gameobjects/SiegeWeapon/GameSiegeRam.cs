@@ -146,7 +146,6 @@ namespace DOL.GS
 			CurrentState &= ~eState.Aimed;
 			StopMoving();
 			TargetObject = targetDoor;
-			m_cachedFireTarget = null;
 			Owner.Out.SendSiegeWeaponInterface(this, 0);
 			BroadcastSiegeState();
 
@@ -396,7 +395,7 @@ namespace DOL.GS
 
 			foreach (GameKeepComponent component in keep.KeepComponents)
 			{
-				if (component != null && component.IsWithinRadius(point, KEEP_COMPONENT_CLEARANCE))
+				if (component != null && component.IsWithinRadius(point, KEEP_COMPONENT_CLEARANCE, true))
 					return true;
 			}
 

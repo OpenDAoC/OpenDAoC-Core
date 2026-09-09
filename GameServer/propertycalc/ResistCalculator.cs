@@ -57,10 +57,22 @@ namespace DOL.GS.PropertyCalc
             result += (int) ((1 - result * 0.01) * abilityBonus); // Secondary resists.
 
             // Treat NPC resists from constitution buffs as another layer of resists for now.
-            if (living is GameNPC)
+            if (!forCrowdControlDuration && living is GameNPC)
             {
-                double resistanceFromConstitution = StatCalculator.CalculateBuffContributionToAbsorbOrResist(living, eProperty.Constitution) / 8 * 100;
-                result += (int) ((1 - result * 0.01) * resistanceFromConstitution);
+                switch (property)
+                {
+                    case eProperty.Resist_Heat:
+                    case eProperty.Resist_Cold:
+                    case eProperty.Resist_Matter:
+                    case eProperty.Resist_Energy:
+                    case eProperty.Resist_Spirit:
+                    case eProperty.Resist_Body:
+                    {
+                        double resistanceFromConstitution = StatCalculator.CalculateBuffContributionToAbsorbOrResist(living, eProperty.Constitution) / 8 * 100;
+                        result += (int) ((1 - result * 0.01) * resistanceFromConstitution);
+                        break;
+                    }
+                }
             }
 
             // http://www.postcount.net/forum/showthread.php?192979-Primary-Secondary-and-Tertiary-resist-graphs-plus-racial-resist-oddities
@@ -73,15 +85,8 @@ namespace DOL.GS.PropertyCalc
         /// </summary>
         public override int CalcValueFromBuffs(GameLiving living, eProperty property)
         {
-            GameLiving livingToCheck;
-
-            if (living is NecromancerPet necroPet && necroPet.Owner is GamePlayer playerOwner)
-                livingToCheck = playerOwner;
-            else
-                livingToCheck = living;
-
             int buff = living.BaseBuffBonusCategory[property] + living.SpecBuffBonusCategory[property];
-            buff = livingToCheck is GameNPC ? buff : Math.Min(buff, BuffBonusCap);
+            buff = living is GameNPC ? buff : Math.Min(buff, living.LevelToUse / 2 + 1);
             int debuff = Math.Abs(living.DebuffCategory[property]) + Math.Abs(living.SpecDebuffCategory[property]);
             buff -= debuff;
 
@@ -110,7 +115,7 @@ namespace DOL.GS.PropertyCalc
             int itemBonus = livingToCheck.ItemBonus[property];
 
             // Item bonus cap and cap increase from Mythirians.
-            int itemBonusCap = livingToCheck.Level / 2 + 1;
+            int itemBonusCap = livingToCheck.LevelToUse / 2 + 1;
             int itemBonusCapIncrease = GetItemBonusCapIncrease(livingToCheck, property);
 
             return Math.Min(itemBonus, itemBonusCap + itemBonusCapIncrease);
@@ -128,14 +133,6 @@ namespace DOL.GS.PropertyCalc
             return Math.Min(living.ItemBonus[eProperty.ResCapBonus_First - eProperty.Resist_First + property], 5);
         }
 
-        /// <summary>
-        /// Cap for player cast resist buffs.
-        /// </summary>
-        public static int BuffBonusCap => 24;
-
-        /// <summary>
-        /// Hard cap for resists.
-        /// </summary>
         public static int HardCap => 70;
     }
 }

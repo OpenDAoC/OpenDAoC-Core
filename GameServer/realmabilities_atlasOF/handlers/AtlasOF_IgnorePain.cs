@@ -20,7 +20,7 @@ namespace DOL.GS.RealmAbilities
 
 		public override bool CheckRequirement(GamePlayer player)
 		{
-			return player.Level >= 40 && player.GetAbility<AtlasOF_FirstAid>()?.Level >= 1;
+			return player.Level >= 40 && player.GetAbility<AtlasOF_FirstAid>()?.Level >= 2;
 		}
 		public override void Execute(GameLiving living)
 		{

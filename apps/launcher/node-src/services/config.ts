@@ -1,8 +1,9 @@
-import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { BtuiRendererOptions } from "../../src/models/config.ts";
 import type { Environment, Platform } from "./types.ts";
 import { cloneSerializable } from "./clone.ts";
+import { FIXED_PLAYER_NAMEPLATE_RANGE } from "./nameplate.ts";
 
 /**
  * Only `btuiDisplayMode` selects companion mode. The deprecated
@@ -50,8 +51,6 @@ export interface LauncherConfig {
         bounds: { x: number; y: number; width: number; height: number };
       };
     };
-    linuxGameLaunchMode: string;
-    linuxGameLaunchModeConfigured: boolean;
     linuxGameCustomCommand: string;
     linuxWineExecutable: string;
     linuxWinePrefix: string;
@@ -74,8 +73,6 @@ export const defaultLauncherConfig: LauncherConfig = {
   uiOptions: {
     disableMapPatching: false,
     btuiDisplayMode: { mode: "inGame" },
-    linuxGameLaunchMode: "auto",
-    linuxGameLaunchModeConfigured: true,
     linuxGameCustomCommand: "",
     linuxWineExecutable: "",
     linuxWinePrefix: "",
@@ -83,7 +80,7 @@ export const defaultLauncherConfig: LauncherConfig = {
     floatingUiPosition: null,
     nameplateDistancePatch: {
       enabled: true,
-      playerRange: 1200,
+      playerRange: FIXED_PLAYER_NAMEPLATE_RANGE,
       monsterRange: 1200,
     },
     clipboardPasteEnabled: true,
@@ -110,8 +107,14 @@ export async function resolveLauncherConfigPath(options: {
     environment.XDG_CONFIG_HOME ||
     (environment.HOME ? path.join(environment.HOME, ".config") : undefined);
   if (!home) return portable;
-  const userConfig = path.join(home, "com.blackthorn", "config.json");
+  const userConfig = path.join(home, "bt-launcher", "config.json");
+  const legacyConfig = path.join(home, "com.blackthorn", "config.json");
   if (await exists(userConfig)) return userConfig;
+  if (await exists(legacyConfig)) {
+    await mkdir(path.dirname(userConfig), { recursive: true });
+    await copyFile(legacyConfig, userConfig);
+    return userConfig;
+  }
   if (await exists(portable)) return portable;
   return userConfig;
 }
@@ -200,14 +203,6 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
             }
           : {}),
       },
-      linuxGameLaunchMode:
-        typeof ui.linuxGameLaunchMode === "string"
-          ? ui.linuxGameLaunchMode
-          : "auto",
-      linuxGameLaunchModeConfigured:
-        typeof ui.linuxGameLaunchModeConfigured === "boolean"
-          ? ui.linuxGameLaunchModeConfigured
-          : false,
       linuxGameCustomCommand:
         typeof ui.linuxGameCustomCommand === "string"
           ? ui.linuxGameCustomCommand
@@ -234,10 +229,7 @@ export function normalizeLauncherConfig(value: unknown): LauncherConfig {
       nameplateDistancePatch: {
         enabled:
           typeof nameplate.enabled === "boolean" ? nameplate.enabled : true,
-        playerRange:
-          typeof nameplate.playerRange === "number"
-            ? nameplate.playerRange
-            : 1200,
+        playerRange: FIXED_PLAYER_NAMEPLATE_RANGE,
         monsterRange:
           typeof nameplate.monsterRange === "number"
             ? nameplate.monsterRange
@@ -258,6 +250,11 @@ export class ConfigStore {
     this.file = file;
   }
 
+  /** Materialize a clean profile's config directory before renderers start. */
+  async ensureDirectory(): Promise<void> {
+    await mkdir(path.dirname(this.file), { recursive: true });
+  }
+
   async load(): Promise<LauncherConfig> {
     try {
       return normalizeLauncherConfig(
@@ -274,7 +271,7 @@ export class ConfigStore {
   }
 
   async save(config: LauncherConfig): Promise<void> {
-    await mkdir(path.dirname(this.file), { recursive: true });
+    await this.ensureDirectory();
     const temporary = `${this.file}.${process.pid}.tmp`;
     await writeFile(
       temporary,

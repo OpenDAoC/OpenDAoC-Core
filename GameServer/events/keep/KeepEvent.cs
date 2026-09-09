@@ -57,5 +57,11 @@ namespace DOL.Events
 		/// The TowerRaized event is fired when a tower is raized
 		/// </summary>
 		public static readonly KeepEvent TowerRaized = new KeepEvent("KeepEvent.TowerRaized");
+
+		/// <summary>
+		/// The KeepDefended event is fired when a keep leaves combat still held by the same realm,
+		/// which is the only signal the server has that a siege was turned away rather than won.
+		/// </summary>
+		public static readonly KeepEvent KeepDefended = new KeepEvent("KeepEvent.KeepDefended");
 	}
 }
