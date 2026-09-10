@@ -19,6 +19,10 @@ namespace DOL.GS
     public class BuyCraftIngredients : InGameRouteHandler
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+
+        /// <summary>How far a merchant may stand and still sell to the crafting window without the
+        /// <see cref="EStandingBonus.CraftBuyDistance"/> realm standing step unlock widening it.</summary>
+        private const int BaseMerchantRadius = 500;
         public override async Task HandleRequest(HttpContext c, TaskCompletionSource taskCompletionSource)
         {
             using var reader = new StreamReader(c.Request.Body);
@@ -61,8 +65,8 @@ namespace DOL.GS
             var responseCompletionSource = new TaskCompletionSource<object>();
             GameLoopService.Instance.Post(static state =>
             {
-                ushort radius = 500;
                 var (player, responseCompletionSource, dto) = state;
+                ushort radius = (ushort)(BaseMerchantRadius + RealmStandingCatalog.GetCraftBuyDistanceBonus(RealmStandingBonusMgr.GetBonusTier(player, EStandingBonus.CraftBuyDistance)));
                 foreach (GameNPC npc in player.GetNPCsInRadius(radius).ToList())
                 {
                     if (npc.ClassType != typeof(GameMerchant).FullName) continue;

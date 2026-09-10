@@ -8468,7 +8468,7 @@ namespace DOL.GS
 
                     // The only place a charge can be told apart from a potion or a proc, which cast
                     // the same spells off the same line.
-                    ChargeValuePolicy.Apply(this, spell, spellHandler);
+                    ChargeValuePolicy.Apply(player: this, spell: spell, handler: spellHandler);
 
                     if (IsOnHorse && !spellHandler.HasPositiveEffect)
                         IsOnHorse = false;
@@ -8488,7 +8488,7 @@ namespace DOL.GS
 
                                 if (subSpellHandler != null && subSpellHandler.CheckBeginCast(target))
                                 {
-                                    ChargeValuePolicy.Apply(this, subspell, subSpellHandler);
+                                    ChargeValuePolicy.Apply(player: this, spell: subspell, handler: subSpellHandler);
                                     subSpellHandler.StartSpell(target, useItem);
                                 }
                             }

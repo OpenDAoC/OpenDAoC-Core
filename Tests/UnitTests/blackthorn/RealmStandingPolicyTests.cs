@@ -378,7 +378,7 @@ public sealed class RealmStandingPolicyTests
     public void AReductionReadsAsAReductionWithAPositiveMagnitude()
     {
         // 0.75 must not surface as "increases by -25%".
-        string text = RealmStandingCatalog.DescribeGrant(Choice(2, EStandingBonus.ReforgeDuration));
+        string text = RealmStandingCatalog.DescribeGrant(Choice(6, EStandingBonus.ReforgeDuration));
 
         Assert.StartsWith("Reduces", text);
         Assert.Contains("25%", text);
@@ -484,7 +484,7 @@ public sealed class RealmStandingPolicyTests
         // Composed from GetBonusName rather than hard-coded, so retuning a display name is not a
         // test failure. What is pinned is the shape and the unit.
         StandingBonusGrant bounty = Choice(1, EStandingBonus.BountyPointGain);
-        StandingBonusGrant reforge = Choice(2, EStandingBonus.ReforgeDuration);
+        StandingBonusGrant reforge = Choice(6, EStandingBonus.ReforgeDuration);
         StandingBonusGrant carry = Choice(3, EStandingBonus.ResourceCarryCap);
 
         Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.BountyPointGain)} +6%", RealmStandingCatalog.GetShortLabel(bounty));
