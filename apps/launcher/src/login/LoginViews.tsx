@@ -1205,6 +1205,8 @@ export function LoggedInView({
     React.useState(false);
   const [recommendedRequestBusy, setRecommendedRequestBusy] =
     React.useState<string>("");
+  const [showWindowsLaunchHelp, setShowWindowsLaunchHelp] =
+    React.useState(false);
   const [selectedFriend, setSelectedFriend] =
     React.useState<LauncherFriendSummary | null>(null);
   const activeUpdateState = clientUpdateState;
@@ -1256,6 +1258,19 @@ export function LoggedInView({
   const clientUpdateInProgress =
     (activeUpdateState != null && activeUpdateState.status !== "idle") ||
     verificationInProgress;
+
+  React.useEffect(() => {
+    if (!isTauri || isLinuxLauncher() || queueState.flowState !== "launching") {
+      setShowWindowsLaunchHelp(false);
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      setShowWindowsLaunchHelp(true);
+    }, 30_000);
+
+    return () => window.clearTimeout(timeout);
+  }, [queueState.flowState]);
 
   React.useEffect(() => {
     if (!isAddFriendModalOpen && !selectedFriend) {
@@ -1728,6 +1743,42 @@ export function LoggedInView({
                       }}
                     >
                       {launcherFeedback}
+                    </div>
+                  )}
+                  {showWindowsLaunchHelp && (
+                    <div
+                      className="li-inline-feedback"
+                      role="status"
+                      aria-live="polite"
+                      style={{
+                        maxWidth: "520px",
+                        margin: "0.85rem auto 0",
+                        textAlign: "center",
+                      }}
+                    >
+                      <strong>Still preparing the game?</strong>
+                      <div>
+                        On older Windows laptops, graphics drivers or antivirus
+                        scanning can make the in-game UI take several minutes.
+                        Try excluding
+                        {" %LOCALAPPDATA%\\Blackthorn\\btui-cef "}
+                        and
+                        {" %TEMP%\\blackthorn-btui-cef-cache "}
+                        from Defender, or switch Settings → Display → BTUI
+                        location to Companion display and launch again.
+                      </div>
+                      <button
+                        type="button"
+                        className="li-action-btn mt-3"
+                        onClick={onOpenSettings}
+                      >
+                        Open Settings
+                      </button>
+                      <div className="mt-2 text-xs opacity-80">
+                        Advanced test: start the launcher with
+                        {" BTUI_CEF_DISABLE_GPU=1 "}
+                        to use software rendering.
+                      </div>
                     </div>
                   )}
                 </>
