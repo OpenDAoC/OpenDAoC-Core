@@ -213,6 +213,7 @@ namespace DOL.GS.Spells
 
 			SetPetForm(selectedForm);
 			player.Out.SendMessage($"{Name} says, \"I now bear the {selectedForm.Name} form.\"", eChatType.CT_Say, eChatLoc.CL_SystemWindow);
+			ClearChat(player);
 			return true;
 		}
 	}
