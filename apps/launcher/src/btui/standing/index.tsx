@@ -329,7 +329,7 @@ function StandingWindow() {
                   tone="soft"
                   className="px-[7px] py-[1px]"
                 >
-                  Overflow {standing?.overflowLabel ?? "None"}
+                  Overflow: {standing?.overflowLabel ?? "None"}
                 </BTChip>
               </BTTooltip>
             </div>
@@ -357,7 +357,7 @@ function StandingWindow() {
               </div>
               <div className="shrink-0 whitespace-nowrap text-neutral-100">
                 {realmData.nextRank > 0
-                  ? `${progressPercent}% to ${nextRankName}`
+                  ? `${progressPercent}% to Rank ${nextRankName}`
                   : "At its ceiling"}
               </div>
             </div>
