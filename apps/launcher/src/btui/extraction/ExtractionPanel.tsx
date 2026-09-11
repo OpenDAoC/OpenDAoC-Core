@@ -25,6 +25,11 @@ import {
   FRONTIER_RESOURCES,
   ResourceCountChip,
 } from "../components/FrontierResources";
+import { usePlayerRealm } from "../components/PlayerInfoProvider";
+import {
+  GOLD_BORDER_CLASS,
+  REALM_BORDER_CLASS,
+} from "../components/realmColors";
 
 const PANEL_CLASSES =
   "flex h-full flex-col overflow-hidden border border-neutral-700/65 bg-neutral-950/30 px-[8px] py-[8px]";
@@ -62,6 +67,18 @@ function SectionHeader({
   );
 }
 
+const UNPRIMED_BORDER_CLASS = "border-neutral-700/50";
+
+/**
+ * The list reads an item's state off its border alone: nothing for an unprimed
+ * item, the player's realm colour while it charges, gold once it is ready.
+ */
+function itemBorderClass(item: ExtractionItem, realm: number) {
+  if (!item.primed) return UNPRIMED_BORDER_CLASS;
+  if (item.primingComplete) return GOLD_BORDER_CLASS;
+  return REALM_BORDER_CLASS[realm] ?? UNPRIMED_BORDER_CLASS;
+}
+
 /** Progress is reported in points, so the bar needs the pair to mean anything. */
 function primingPercent(item: ExtractionItem) {
   if (!item.primingPointsNeeded) return 0;
@@ -80,6 +97,7 @@ export interface ExtractionPanelProps {
 export default function ExtractionPanel({
   active = true,
 }: ExtractionPanelProps) {
+  const playerRealm = usePlayerRealm();
   const [state, setState] = useState<ExtractionState | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [tab, setTab] = useState<ExtractionTab>("items");
@@ -316,7 +334,7 @@ export default function ExtractionPanel({
               key={entry.item.objectId}
               surface="embedded"
               selected={selectedItemId === entry.item.objectId}
-              className="mb-[4px] h-[52px] gap-[10px] border border-neutral-700/50 p-[6px]"
+              className={`mb-[4px] h-[52px] gap-[10px] border p-[6px] ${itemBorderClass(entry, playerRealm)}`}
               onClick={() => {
                 if (entry.item.objectId === selectedItemId) return;
                 setSelectedItemId(entry.item.objectId);

@@ -11,6 +11,11 @@ import { WindowType } from "../../util";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import DAoCGold from "../components/DAoCGold";
 import {
+  GOLD_BORDER_CLASS,
+  REALM_BACKGROUND_CLASS,
+  REALM_BORDER_CLASS,
+} from "../components/realmColors";
+import {
   advanceRealmStanding,
   buyRealmStandingChange,
   chooseRealmStandingBonus,
@@ -46,11 +51,10 @@ const REALMS = [
   { realm: 3, label: "Hibernia", icon: "/client/ui/hibernia_tree.webp" },
 ];
 
-// Pulled from the main body colour of each realm icon above.
 const REALM_CHOICE_CLASS: Record<number, string> = {
-  1: "border-[#a81c24]/70 bg-[#a81c24]/20",
-  2: "border-[#2f5fa4]/70 bg-[#2f5fa4]/20",
-  3: "border-[#3c8a34]/70 bg-[#3c8a34]/20",
+  1: `${REALM_BORDER_CLASS[1]} ${REALM_BACKGROUND_CLASS[1]}`,
+  2: `${REALM_BORDER_CLASS[2]} ${REALM_BACKGROUND_CLASS[2]}`,
+  3: `${REALM_BORDER_CLASS[3]} ${REALM_BACKGROUND_CLASS[3]}`,
 };
 
 const REALM_CHOICE_TEXT_CLASS: Record<number, string> = {
@@ -571,7 +575,7 @@ function RankRow({
           <BTChip
             surface="flat"
             tone="highlight"
-            className="mt-[4px] inline-flex justify-center border-[#8d6821]/95 bg-[#261706]/90 px-[4px] py-[1px] text-[13px] text-[#f0d58c]"
+            className={`mt-[4px] inline-flex justify-center ${GOLD_BORDER_CLASS} bg-[#261706]/90 px-[4px] py-[1px] text-[13px] text-[#f0d58c]`}
           >
             Pick again
           </BTChip>
@@ -678,7 +682,7 @@ function BonusCell({
       onClick={onClick}
       className={`bt-border h-full w-full px-[7px] py-[5px] text-left ${
         drafted
-          ? "border-[#8d6821]/95 bg-[#261706]/90"
+          ? `${GOLD_BORDER_CLASS} bg-[#261706]/90`
           : chosen
             ? (REALM_CHOICE_CLASS[realm] ?? "border-cyan-200/60 bg-cyan-950/25")
             : selectable

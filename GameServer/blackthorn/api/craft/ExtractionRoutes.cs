@@ -155,21 +155,27 @@ namespace DOL.GS
             GameLoopService.Instance.Post(static state =>
             {
                 var (player, completion, itemObjectId) = state;
-                DbInventoryItem item = FindCandidate(player, itemObjectId);
 
-                if (item == null)
+                // Posted actions run in parallel, so two primings arriving in one tick would both
+                // pass the checks and spend two sets of resources on the one item.
+                lock (player.Inventory.Lock)
                 {
-                    completion.SetResult(new { success = false, error = "Item not found." });
-                    return;
+                    DbInventoryItem item = FindCandidate(player, itemObjectId);
+
+                    if (item == null)
+                    {
+                        completion.SetResult(new { success = false, error = "Item not found." });
+                        return;
+                    }
+
+                    bool primed = ItemExtractionService.TryPrime(player, item, out string failureReason);
+                    completion.SetResult(new
+                    {
+                        success = primed,
+                        error = primed ? null : failureReason,
+                        item = ExtractionRouteHelper.DescribeItem(player, item),
+                    });
                 }
-
-                bool primed = ItemExtractionService.TryPrime(player, item, out string failureReason);
-                completion.SetResult(new
-                {
-                    success = primed,
-                    error = primed ? null : failureReason,
-                    item = ExtractionRouteHelper.DescribeItem(player, item),
-                });
             }, (Player, responseCompletionSource, dto.itemObjectId));
 
             await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
@@ -211,22 +217,28 @@ namespace DOL.GS
             GameLoopService.Instance.Post(static state =>
             {
                 var (player, completion, itemObjectId, kind2) = state;
-                DbInventoryItem item = ExtractionPrimeRoute.FindCandidate(player, itemObjectId);
 
-                if (item == null)
+                // Posted actions run in parallel, so two extractions arriving in one tick would
+                // both pass CanExtract on the one priming and mint two tradeable patterns from it.
+                lock (player.Inventory.Lock)
                 {
-                    completion.SetResult(new { success = false, error = "Item not found." });
-                    return;
+                    DbInventoryItem item = ExtractionPrimeRoute.FindCandidate(player, itemObjectId);
+
+                    if (item == null)
+                    {
+                        completion.SetResult(new { success = false, error = "Item not found." });
+                        return;
+                    }
+
+                    bool extracted = ItemExtractionService.TryExtract(player, item, kind2, out DbInventoryItem pattern, out string failureReason);
+                    completion.SetResult(new
+                    {
+                        success = extracted,
+                        error = extracted ? null : failureReason,
+                        pattern = pattern == null ? null : new AppInventoryItem(pattern) { slot = pattern.SlotPosition },
+                        item = ExtractionRouteHelper.DescribeItem(player, item),
+                    });
                 }
-
-                bool extracted = ItemExtractionService.TryExtract(player, item, kind2, out DbInventoryItem pattern, out string failureReason);
-                completion.SetResult(new
-                {
-                    success = extracted,
-                    error = extracted ? null : failureReason,
-                    pattern = pattern == null ? null : new AppInventoryItem(pattern) { slot = pattern.SlotPosition },
-                    item = ExtractionRouteHelper.DescribeItem(player, item),
-                });
             }, (Player, responseCompletionSource, dto.itemObjectId, kind));
 
             await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);

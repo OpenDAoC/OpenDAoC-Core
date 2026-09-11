@@ -498,6 +498,7 @@ namespace DOL.GS
 
             if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, pattern))
             {
+                DiscardPattern(pattern);
                 failureReason = "You need an empty backpack slot for the pattern.";
                 pattern = null;
                 return false;
@@ -506,6 +507,7 @@ namespace DOL.GS
             if (!KeepReforgeService.TrySpendFrontierResourceSet(player, ExtractionResourceCost))
             {
                 player.Inventory.RemoveItem(pattern);
+                DiscardPattern(pattern);
                 failureReason = $"Extraction costs {ExtractionResourceCost} of each frontier resource.";
                 pattern = null;
                 return false;
@@ -581,6 +583,17 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Drops a minted pattern's own template row when the extraction it was cut for did not go
+        /// through. A glow pattern hands over a shared template and so has nothing to drop, and
+        /// removing the item from the inventory only deletes the inventory row, never the template.
+        /// </summary>
+        private static void DiscardPattern(DbInventoryItem pattern)
+        {
+            if (pattern.Template is DbItemUnique unique)
+                GameServer.Database.DeleteObject(unique);
+        }
+
+        /// <summary>
         /// Which slot the pattern claims to be for. One handed weapons are all recorded as right
         /// hand, the way the reskin catalog records them, so a left hand weapon's appearance is not
         /// stranded; everything else keeps the slot it came from.
@@ -624,7 +637,7 @@ namespace DOL.GS
     public static class GlowPatternCatalog
     {
         private static readonly object BuildLock = new();
-        private static Dictionary<int, DbItemTemplate> PatternByGlowId;
+        private static volatile Dictionary<int, DbItemTemplate> PatternByGlowId;
 
         /// <summary>
         /// The pattern that carries this glow, preferring the one the glow is the headline effect of
@@ -635,8 +648,7 @@ namespace DOL.GS
             if (glowId <= 0)
                 return null;
 
-            EnsureBuilt();
-            return PatternByGlowId.TryGetValue(glowId, out DbItemTemplate template) ? template : null;
+            return EnsureBuilt().TryGetValue(glowId, out DbItemTemplate template) ? template : null;
         }
 
         /// <summary>Rebuilds the lookup, for tests and for a live item template reload.</summary>
@@ -648,15 +660,21 @@ namespace DOL.GS
             }
         }
 
-        private static void EnsureBuilt()
+        /// <summary>
+        /// The lookup, built on first use. Returned rather than read back off the field, so an
+        /// <see cref="Invalidate"/> racing a caller leaves that caller on the map it already had.
+        /// </summary>
+        private static Dictionary<int, DbItemTemplate> EnsureBuilt()
         {
-            if (PatternByGlowId != null)
-                return;
+            Dictionary<int, DbItemTemplate> built = PatternByGlowId;
+
+            if (built != null)
+                return built;
 
             lock (BuildLock)
             {
                 if (PatternByGlowId != null)
-                    return;
+                    return PatternByGlowId;
 
                 Dictionary<int, DbItemTemplate> byGlowId = new();
                 Dictionary<int, int> familySizeByGlowId = new();
@@ -696,6 +714,7 @@ namespace DOL.GS
                 }
 
                 PatternByGlowId = byGlowId;
+                return byGlowId;
             }
         }
     }

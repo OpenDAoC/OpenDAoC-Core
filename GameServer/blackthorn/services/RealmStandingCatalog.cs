@@ -97,7 +97,11 @@ namespace DOL.GS
         HorseRouteSpeed = 24,
 
         // 11 and 32 are retired. 11 was a resource drop chance bonus and 32 a /buff unlock, both
-        // dropped as bonuses. These can be reused if future bonuses come.
+        // dropped as bonuses. Both are free to reuse because they were retired before any player
+        // held them. An id is only ever reusable on that condition: a bonus is granted purely from
+        // the (rank, bonus id) pairs stored in DBRealmStandingChoice, so a stale row for a retired
+        // id would silently grant whoever once picked it whatever bonus takes the id next. Confirm
+        // no choice row references an id before reusing it.
 
         /// <summary>Sentinel used to size the per realm bonus lookup arrays. Keep last and above every value in use.</summary>
         Count = 35
@@ -405,7 +409,7 @@ namespace DOL.GS
                 }),
 
             new StandingRankDefinition(2, "II", 130,
-                // Two saved specs at the rank it is granted, a third from rank 6.
+                // Two saved specs at the rank it is granted, a third from rank 5.
                 new[] { StandingBonusGrant.Tiered(EStandingBonus.UnlockSpecSwap, 2, 5) },
                 new[]
                 {
@@ -868,7 +872,7 @@ namespace DOL.GS
             {
                 return tier >= 2
                     ? "Unlocks /spec, which swaps between three saved specs."
-                    : "Unlocks /spec, which swaps between two saved specs, and a third saved spec from rank 6.";
+                    : "Unlocks /spec, which swaps between two saved specs, and a third saved spec from rank 5.";
             }
 
             if (bonus is EStandingBonus.CraftBuyDistance)
