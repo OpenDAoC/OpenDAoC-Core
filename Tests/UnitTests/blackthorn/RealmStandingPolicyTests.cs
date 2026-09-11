@@ -630,14 +630,14 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void ApplyStanding_RankZeroBecomesRankOneAndStillOwesAChoice()
+    public void ApplyStanding_RankZeroOwesTheDecisionBeforeItBecomesRankOne()
     {
         StandingAccountSnapshot account = NewAccount();
         StandingRealmSnapshot realm = new();
 
         RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, RealmStandingCatalog.GetThreshold(1), Settings);
 
-        Assert.Equal(1, realm.Rank);
+        Assert.Equal(0, realm.Rank);   // rank 1 is taken with /standing advance, like every other rank
         Assert.True(realm.PendingDecision);
     }
 
@@ -758,14 +758,14 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void UprankFromUnrankedPromotesToRankOneAndStillOwesTheChoice()
+    public void UprankFromUnrankedOwesTheRankOneDecisionWithoutGrantingTheRank()
     {
         StandingAccountSnapshot account = NewAccount();
         StandingRealmSnapshot realm = new();
 
         RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, RealmStandingCatalog.GetThreshold(1), Settings);
 
-        Assert.Equal(1, realm.Rank);
+        Assert.Equal(0, realm.Rank);
         Assert.True(realm.PendingDecision);
     }
 

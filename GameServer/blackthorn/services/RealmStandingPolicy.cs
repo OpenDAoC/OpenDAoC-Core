@@ -181,15 +181,10 @@ namespace DOL.GS
             account.OverflowPoints += points - absorbed;
             realmRow.StandingPoints += absorbed;
 
-            if (realmRow.Rank == 0 && maxRank >= 1 && realmRow.StandingPoints >= RealmStandingCatalog.GetThreshold(1))
+            if (realmRow.Rank < maxRank && realmRow.StandingPoints >= RealmStandingCatalog.GetThreshold(realmRow.Rank + 1))
             {
-                // Rank 0 to 1 is automatic, but the rank 1 bonus is still owed.
-                realmRow.Rank = 1;
-                realmRow.PendingDecision = true;
-            }
-            else if (realmRow.Rank < maxRank && realmRow.StandingPoints >= RealmStandingCatalog.GetThreshold(realmRow.Rank + 1))
-            {
-                // The rank does not move until the player picks the bonus that comes with it.
+                // The rank does not move until the player picks the bonus that comes with it, and that
+                // includes rank 1: leaving unranked is the same decision as any other rank up.
                 realmRow.PendingDecision = true;
             }
 
@@ -412,7 +407,7 @@ namespace DOL.GS
                 ? string.Empty
                 : $" tied to {realmName}";
 
-            return $"You have {amount} overflow realm standing points{tiedTo}.";
+            return $"You have {amount} overflow realm standing points{tiedTo}. Overflow points will contribute towards your daily maximum as long as you earn at least one point on that day.";
         }
 
         /// <summary>

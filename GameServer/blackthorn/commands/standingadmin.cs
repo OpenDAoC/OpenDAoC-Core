@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.PacketHandler;
@@ -8,7 +8,7 @@ namespace DOL.GS.Commands
     [CmdAttribute(
         "&standingadmin",
         new[] { "&stadmin" },
-        ePrivLevel.Admin,
+        ePrivLevel.GM,
         "Inspect and drive the realm standing system for testing.",
         "/standingadmin status <account> - show the full standing of an account",
         "/standingadmin grant <account> <realm> <points> - add points to today's earnings",
