@@ -1,10 +1,22 @@
-﻿using Blackthorn.GS;
+using System;
+using System.Buffers;
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Blackthorn.GS;
 using Blackthorn.GS.Tasks;
 using Core.Database;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
-using DOL.GS.API;
 using DOL.GS.Appeal;
 using DOL.GS.Effects;
 using DOL.GS.Housing;
@@ -25,19 +37,6 @@ using DOL.Logging;
 using ECS.Debug;
 using JNogueira.Discord.WebhookClient;
 using Newtonsoft.Json;
-using System;
-using System.Buffers;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Numerics;
-using System.Reflection;
-using System.Text;
-using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using JsonException = System.Text.Json.JsonException;
 
 namespace DOL.GS
@@ -1181,7 +1180,7 @@ namespace DOL.GS
 
             protected override int OnTick(ECSGameTimer timer)
             {
-                if (!_owner.IsAlive || _owner.ObjectState is not eObjectState.Active)
+                if (!_owner.IsAlive || _owner.ObjectState is not eObjectState.Active || _owner.Client.ClientState is not GameClient.eClientState.Playing)
                     return _onQuitTimerEnd();
 
                 if (_owner.CraftTimer != null && _owner.CraftTimer.IsAlive)
@@ -1207,17 +1206,17 @@ namespace DOL.GS
 
                 int currentRemainingDuration = REMAINING_DURATIONS[_remainingDurationsIndex];
                 _owner.Out.SendMessage(LanguageMgr.GetTranslation(_owner.Client.Account.Language, "GamePlayer.Quit.YouWillQuit1", currentRemainingDuration), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                return CalculateNextInterval();
+                return CalculateNextInterval(currentRemainingDuration);
+            }
 
-                int CalculateNextInterval()
-                {
-                    _remainingDurationsIndex++;
+            private int CalculateNextInterval(int currentRemainingDuration)
+            {
+                _remainingDurationsIndex++;
 
-                    if (_remainingDurationsIndex < REMAINING_DURATIONS.Length)
-                        currentRemainingDuration -= REMAINING_DURATIONS[_remainingDurationsIndex];
+                if (_remainingDurationsIndex < REMAINING_DURATIONS.Length)
+                    currentRemainingDuration -= REMAINING_DURATIONS[_remainingDurationsIndex];
 
-                    return currentRemainingDuration * 1000;
-                }
+                return currentRemainingDuration * 1000;
             }
 
             private long GetLastCombatTick()
