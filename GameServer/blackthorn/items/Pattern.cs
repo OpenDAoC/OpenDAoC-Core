@@ -800,7 +800,10 @@ namespace DOL.GS
                 return false;
             }
 
-            if (playerItem.Name.Contains("Tinderbox") || playerItem.PackageID == "Tinderbox")
+            // Check if the item's spell is spelltype "Tinderbox"
+            Spell primarySpell = SkillBase.GetSpellByID(playerItem.SpellID);
+            Spell secondarySpell = SkillBase.GetSpellByID(playerItem.SpellID1);
+            if (primarySpell.SpellType == eSpellType.Tinderbox || secondarySpell.SpellType == eSpellType.Tinderbox)
             {
                 player.Out.SendMessage("This item cannot be recharged.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
