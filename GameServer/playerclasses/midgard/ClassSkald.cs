@@ -35,7 +35,7 @@ namespace DOL.GS.PlayerClass
 			m_tertiaryStat = eStat.CON;
 			m_manaStat = eStat.CHR;
 			m_wsbase = 380;
-			m_baseHP = 760;
+			m_baseHP = 810;
 		}
 
 		public override eClassType ClassType
