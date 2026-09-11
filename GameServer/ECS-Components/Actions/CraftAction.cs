@@ -134,12 +134,12 @@ namespace DOL.GS
 
                 skill.GainCraftingSkillPoints(_owner, recipe);
                 long xp = 0;
-                if (player.CraftingPrimarySkill == recipe.RequiredCraftingSkill)
+                if (CraftingMgr.WillGainCraftingExperience(player, recipe, skill))
                 {
                     xp = CraftingMgr.GetXPGainForRecipe(player, recipe, skill, _craftTime / 1000);
                 }
 
-                if (xp > 0)
+                if (xp > 0 && player.Level < GamePlayer.MAX_LEVEL)
                 {
                     long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
                     xp = LevelExperienceRewardCalculator.Apply(xp, currentLevelExp, player.Settings.CraftExpThisLevel, out bool capReached);

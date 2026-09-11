@@ -11,7 +11,11 @@ namespace DOL.GS
     /// </summary>
     public static class RealmStandingStatusBuilder
     {
-        public static RealmStandingStatusDto Build(string accountName, GamePlayer player = null)
+        /// <param name="includePointTotals">
+        /// Staff only. A player facing build never carries a raw point total; it carries the
+        /// progress percentage and the overflow band instead.
+        /// </param>
+        public static RealmStandingStatusDto Build(string accountName, GamePlayer player = null, bool includePointTotals = false)
         {
             RealmStandingState state = RealmStandingService.GetState(accountName);
             StandingRolloverSettings settings = RealmStandingService.Settings;
@@ -34,24 +38,31 @@ namespace DOL.GS
             status.swornRealmName = state.SwornRealm == 0 ? null : GlobalConstants.RealmToName((eRealm)state.SwornRealm);
             status.swornAt = AsNullable(state.Account?.SwornAt);
             status.canSwearAgainAt = AsNullable(state.Account?.CanSwearAgainAt);
-            status.overflowPoints = state.OverflowPoints;
+            EStandingOverflowTier overflowTier = RealmStandingPolicy.GetOverflowTier(state.OverflowPoints);
+
+            status.overflowPoints = includePointTotals ? state.OverflowPoints : null;
             status.overflowRealm = state.OverflowRealm;
-            status.pendingPoints = state.PendingPoints;
+            status.overflowTier = (int)overflowTier;
+            status.overflowLabel = RealmStandingPolicy.GetOverflowLabel(overflowTier);
+            status.overflowDescription = RealmStandingPolicy.GetOverflowDescription(overflowTier);
+            status.pendingPoints = includePointTotals ? state.PendingPoints : null;
             status.earnDayStreak = state.EarnDayStreak;
-            status.todayPoints = GetTodayPoints(state);
+            status.todayPoints = includePointTotals ? GetTodayPoints(state) : null;
 
             for (int realm = 1; realm < RealmStandingState.RealmSlots; realm++)
-                status.realms.Add(BuildRealm(state, realm, settings));
+                status.realms.Add(BuildRealm(state, realm, settings, includePointTotals));
 
             return status;
         }
 
-        private static RealmStandingRealmDto BuildRealm(RealmStandingState state, int realm, in StandingRolloverSettings settings)
+        private static RealmStandingRealmDto BuildRealm(RealmStandingState state, int realm, in StandingRolloverSettings settings, bool includePointTotals)
         {
             int rank = state.GetRank(realm);
             int points = state.GetStandingPoints(realm);
             int maxReachableRank = RealmStandingPolicy.GetMaxReachableRank(state.SwornRealm, realm, settings);
             int nextRank = rank < maxReachableRank ? rank + 1 : 0;
+            int currentRankPoints = RealmStandingCatalog.GetThreshold(rank);
+            int nextRankPoints = nextRank == 0 ? 0 : RealmStandingCatalog.GetThreshold(nextRank);
 
             RealmStandingRealmDto dto = new()
             {
@@ -59,22 +70,23 @@ namespace DOL.GS
                 realmName = GlobalConstants.RealmToName((eRealm)realm),
                 rank = rank,
                 rankName = RealmStandingCatalog.GetRankName(rank),
-                standingPoints = points,
+                standingPoints = includePointTotals ? points : null,
                 maxReachableRank = maxReachableRank,
                 nextRank = nextRank,
-                nextRankPoints = nextRank == 0 ? 0 : RealmStandingCatalog.GetThreshold(nextRank),
-                pointsToNextRank = nextRank == 0 ? 0 : Math.Max(0, RealmStandingCatalog.GetThreshold(nextRank) - points),
+                nextRankPoints = includePointTotals ? nextRankPoints : null,
+                pointsToNextRank = includePointTotals ? Math.Max(0, nextRankPoints - points) : null,
+                progressPercent = RealmStandingPolicy.GetRankProgressPercent(points, currentRankPoints, nextRankPoints),
                 pendingDecision = state.HasPendingDecision(realm),
                 isSworn = state.SwornRealm == realm
             };
 
             for (int currentRank = 1; currentRank <= RealmStandingCatalog.MaxRank; currentRank++)
-                dto.ranks.Add(BuildRank(state, realm, currentRank, rank));
+                dto.ranks.Add(BuildRank(state, realm, currentRank, rank, includePointTotals));
 
             return dto;
         }
 
-        private static RealmStandingRankDto BuildRank(RealmStandingState state, int realm, int rank, int earnedRank)
+        private static RealmStandingRankDto BuildRank(RealmStandingState state, int realm, int rank, int earnedRank, bool includePointTotals)
         {
             EStandingBonus chosen = state.GetChoice(realm, rank);
             bool hasCredit = state.HasChangeCredit(realm, rank);
@@ -83,7 +95,7 @@ namespace DOL.GS
             {
                 rank = rank,
                 name = RealmStandingCatalog.GetRankName(rank),
-                cumulativePoints = RealmStandingCatalog.GetThreshold(rank),
+                cumulativePoints = includePointTotals ? RealmStandingCatalog.GetThreshold(rank) : null,
                 earned = rank <= earnedRank,
                 chosenBonusId = (int)chosen,
                 chosenBonus = chosen == EStandingBonus.None ? null : RealmStandingCatalog.GetBonusName(chosen),

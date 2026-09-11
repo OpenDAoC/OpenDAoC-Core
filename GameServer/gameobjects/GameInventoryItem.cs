@@ -528,6 +528,17 @@ namespace DOL.GS
                     double percent = ((double)QualityAssessmentService.GetSharedQualityAssessmentXP(ItemData) / 100) / QualityAssessmentService.GetPointsNeededForCompletion(ItemData.ItemLevelPreEnhancement);
                     delve.Add($"Enhancement Completion: {Math.Floor(percent * 100)}%");
                 }
+
+                // Priming runs on its own track from the enhancement above, so an item under both
+                // shows both lines.
+                if (ItemExtractionService.IsPrimed(this))
+                {
+                    int primingPointsNeeded = ItemExtractionService.GetPrimingPointsNeeded(this);
+                    double primingPercent = primingPointsNeeded > 0
+                        ? ItemExtractionService.GetPrimingProgress(this) / primingPointsNeeded
+                        : 0;
+                    delve.Add($"Extraction Priming: {Math.Floor(primingPercent * 100)}%");
+                }
             }
             if ((ItemData == null || !QualityAssessmentService.HasAnyEnhancement(ItemData))
                 && (GlobalConstants.IsArmor(Object_Type) || GlobalConstants.IsWeapon(Object_Type) || GlobalConstants.IsInstrument(Object_Type))
@@ -657,6 +668,14 @@ namespace DOL.GS
                     }
                     delve.Add($"At 100% enhancement, {expPlayersText} will gain Experience.");
                 }
+            }
+
+            if (ItemExtractionService.IsPrimed(this))
+            {
+                delve.Add(" ");
+                delve.Add(ItemExtractionService.IsPrimingComplete(this)
+                    ? "This item is fully primed. Extract its appearance or its glow at a keep."
+                    : "Kill monsters or players to prime this item for extraction!");
             }
 
             if (Object_Type == (int)eObjectType.Magical || Object_Type == (int)eObjectType.AlchemyTincture || Object_Type == (int)eObjectType.SpellcraftGem)
@@ -967,6 +986,8 @@ namespace DOL.GS
                                     output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.Charges", Charges));
                                     output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.MaxCharges", MaxCharges));
                                     output.Add(" ");
+
+                                    ChargeValuePolicy.Apply(player: client.Player, spell: spell, handler: spellHandler);
                                 }
 
                                 output.AddRange(spellHandler.DelveInfo);
@@ -1000,12 +1021,14 @@ namespace DOL.GS
 
                             if (spellHandler != null)
                             {
-                                if (MaxCharges > 0)
+                                if (MaxCharges1 > 0)
                                 {
                                     output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.ChargedMagic"));
                                     output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.Charges", Charges1));
                                     output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.MaxCharges", MaxCharges1));
                                     output.Add(" ");
+
+                                    ChargeValuePolicy.Apply(player: client.Player, spell: spell, handler: spellHandler);
                                 }
 
                                 output.AddRange(spellHandler.DelveInfo);

@@ -8,7 +8,7 @@ namespace DOL.GS.Commands
     [CmdAttribute(
         "&standingadmin",
         new[] { "&stadmin" },
-        ePrivLevel.Admin,
+        ePrivLevel.GM,
         "Inspect and drive the realm standing system for testing.",
         "/standingadmin status <account> - show the full standing of an account",
         "/standingadmin grant <account> <realm> <points> - add points to today's earnings",
@@ -162,7 +162,7 @@ namespace DOL.GS.Commands
                 return;
             }
 
-            RealmStandingStatusDto status = RealmStandingStatusBuilder.Build(args[2]);
+            RealmStandingStatusDto status = RealmStandingStatusBuilder.Build(args[2], player: null, includePointTotals: true);
 
             Send(client, $"{status.accountName}: sworn to {status.swornRealmName ?? "nothing"}, streak {status.earnDayStreak}/{status.qualifyDays}, today {status.todayPoints}/{status.dailyCap}, banked {status.pendingPoints}, overflow {status.overflowPoints} (realm {status.overflowRealm}).");
 

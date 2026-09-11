@@ -72,7 +72,6 @@ namespace DOL.GS
                 {
                     rank,
                     name = RealmStandingCatalog.GetRankName(rank),
-                    cumulativePoints = RealmStandingCatalog.GetThreshold(rank),
                     changeCost = RealmStandingCatalog.GetChoiceChangeCost(rank),
                     automatic = Describe(RealmStandingCatalog.GetAutomatic(rank), rank),
                     choices = Describe(RealmStandingCatalog.GetChoices(rank), rank)

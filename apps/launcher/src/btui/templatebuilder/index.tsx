@@ -3640,7 +3640,7 @@ function TemplateBuilder({ viewRequest }: TemplateBuilderProps = {}) {
   const renderTabBar = (trailingAction?: React.ReactNode) => (
     <BTTabsN
       bare
-      className="template-builder-tabs shrink-0 ysabeauBold"
+      className="template-builder-tabs ml-[-4px] mt-[4px] shrink-0 ysabeauBold"
       value={activeTab}
       onValueChange={goToTab}
       trailingAction={trailingAction}

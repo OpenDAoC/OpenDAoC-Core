@@ -20,7 +20,8 @@ namespace DOL.GS
         // Rank 8
         /// <summary>Percentage points added to the base proc chance of the player's weapons.</summary>
         WeaponProcChance = 1,
-        GlowExtraction = 2,         // not implemented
+        /// <summary>Lets a crafter cut the glow off an item they own into a tradeable pattern.</summary>
+        GlowExtraction = 2,
         /// <summary>Multiplier on the chance a monster drops equippable gear at all.</summary>
         GearDropIncrease = 3,
         /// <summary>Opens a set of titles the player may wear, one wording per realm.</summary>
@@ -29,7 +30,8 @@ namespace DOL.GS
         // Rank 7
         /// <summary>Percentage points added to the proc chance of the player's armor.</summary>
         ArmorProcChance = 5,
-        SkinExtraction = 6,         // not implemented
+        /// <summary>Lets a crafter cut the appearance off an item they own into a tradeable pattern.</summary>
+        SkinExtraction = 6,
         /// <summary>Doubles the size of the rested buffer the player can hold.</summary>
         RestedIncrease = 7,
         /// <summary>Opens the second page of the account vault.</summary>
@@ -40,7 +42,8 @@ namespace DOL.GS
         ChargeValue = 9,
         /// <summary>Percentage points added to the chance a craft comes out a masterpiece.</summary>
         MasterpieceChance = 10,
-        ResourceDropChance = 11,    // not implemented
+        /// <summary>Multiplier on how long a keep reforge takes; below 1.0 is faster.</summary>
+        ReforgeDuration = 26,
         /// <summary>Unlocks the realm standing chat channel and the forum standing group.</summary>
         StandingChannel = 12,
 
@@ -76,8 +79,8 @@ namespace DOL.GS
         // Rank 2
         /// <summary>Multiplier on what siege merchants charge; below 1.0 is cheaper.</summary>
         SiegeDiscount = 25,
-        /// <summary>Multiplier on how long a keep reforge takes; below 1.0 is faster.</summary>
-        ReforgeDuration = 26,
+        /// <summary>Step unlock: each step widens how far a merchant may be and still sell to the crafting window.</summary>
+        CraftBuyDistance = 34,
         /// <summary>Extra minutes the campfire rest buff lasts once the player walks away from the fire.</summary>
         TinderboxDuration = 27,
         /// <summary>Step unlock: the first step opens /spec with two saved specs, the second a third.</summary>
@@ -93,10 +96,15 @@ namespace DOL.GS
         /// <summary>Step unlock: a paid horse route is ridden 25% faster, then 50% faster.</summary>
         HorseRouteSpeed = 24,
 
-        // 32 is retired. It was a /buff unlock, dropped as a bonus. Never reuse the value.
+        // 11 and 32 are retired. 11 was a resource drop chance bonus and 32 a /buff unlock, both
+        // dropped as bonuses. Both are free to reuse because they were retired before any player
+        // held them. An id is only ever reusable on that condition: a bonus is granted purely from
+        // the (rank, bonus id) pairs stored in DBRealmStandingChoice, so a stale row for a retired
+        // id would silently grant whoever once picked it whatever bonus takes the id next. Confirm
+        // no choice row references an id before reusing it.
 
         /// <summary>Sentinel used to size the per realm bonus lookup arrays. Keep last and above every value in use.</summary>
-        Count = 34
+        Count = 35
     }
 
     /// <summary>
@@ -401,12 +409,13 @@ namespace DOL.GS
                 }),
 
             new StandingRankDefinition(2, "II", 130,
-                // Two saved specs at the rank it is granted, a third from rank 6.
-                new[] { StandingBonusGrant.Tiered(EStandingBonus.UnlockSpecSwap, 2, 6) },
+                // Two saved specs at the rank it is granted, a third from rank 5.
+                new[] { StandingBonusGrant.Tiered(EStandingBonus.UnlockSpecSwap, 2, 5) },
                 new[]
                 {
                     StandingBonusGrant.Flat(EStandingBonus.SiegeDiscount, 0.75),
-                    StandingBonusGrant.Flat(EStandingBonus.ReforgeDuration, 0.75),
+                    // 500 further at the rank it is taken, 1000 further from rank 5.
+                    StandingBonusGrant.Tiered(EStandingBonus.CraftBuyDistance, 2, 5),
                     StandingBonusGrant.Amount(EStandingBonus.TinderboxDuration, 7, perRankStep: 3, maxAmount: 25)
                 }),
 
@@ -452,7 +461,7 @@ namespace DOL.GS
                     StandingBonusGrant.Flat(EStandingBonus.ChargeValue, 1.15),
                     // Percentage points on top of the base masterpiece chance.
                     StandingBonusGrant.Amount(EStandingBonus.MasterpieceChance, 3),
-                    StandingBonusGrant.Switch(EStandingBonus.ResourceDropChance)
+                    StandingBonusGrant.Flat(EStandingBonus.ReforgeDuration, 0.75)
                 }),
 
             new StandingRankDefinition(7, "VII", 740,
@@ -624,7 +633,6 @@ namespace DOL.GS
                 EStandingBonus.AccountVault => "Extra Account Vault",
                 EStandingBonus.ChargeValue => "Charge Value",
                 EStandingBonus.MasterpieceChance => "Masterpiece Chance",
-                EStandingBonus.ResourceDropChance => "Resource Drop Chance",
                 EStandingBonus.StandingChannel => "Standing Chat",
                 EStandingBonus.KeepPorting => "Keep Porting",
                 EStandingBonus.SummonNpc => "Summon NPC",
@@ -640,6 +648,7 @@ namespace DOL.GS
                 EStandingBonus.HorseRouteSpeed => "Horse Route Speed",
                 EStandingBonus.SiegeDiscount => "Siege Discount",
                 EStandingBonus.ReforgeDuration => "Reforge Duration",
+                EStandingBonus.CraftBuyDistance => "Craft Buy Distance",
                 EStandingBonus.TinderboxDuration => "Campfire Duration",
                 EStandingBonus.UnlockSpecSwap => "Spec Swap Unlock",
                 EStandingBonus.UnlockStatRespec => "Stat Respec",
@@ -657,6 +666,8 @@ namespace DOL.GS
         public static bool IsImplemented(EStandingBonus bonus)
         {
             return bonus is EStandingBonus.Title
+                or EStandingBonus.GlowExtraction
+                or EStandingBonus.SkinExtraction
                 or EStandingBonus.ChargeValue
                 or EStandingBonus.HouseSize
                 or EStandingBonus.EnemyExamine
@@ -671,6 +682,7 @@ namespace DOL.GS
                 or EStandingBonus.HorseRouteSpeed
                 or EStandingBonus.SiegeDiscount
                 or EStandingBonus.ReforgeDuration
+                or EStandingBonus.CraftBuyDistance
                 or EStandingBonus.TinderboxDuration
                 or EStandingBonus.UnlockSpecSwap
                 or EStandingBonus.UnlockStatRespec
@@ -808,6 +820,22 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// How much further than the base radius a merchant may stand and still sell to the
+        /// crafting window at a step of <see cref="EStandingBonus.CraftBuyDistance"/>. The steps are
+        /// a jump rather than a climb, so the distance lives here rather than in a grant value, and
+        /// 0 leaves the search at the radius everyone else gets.
+        /// </summary>
+        public static int GetCraftBuyDistanceBonus(int tier)
+        {
+            return tier switch
+            {
+                >= 2 => 1000,
+                1 => 500,
+                _ => 0
+            };
+        }
+
+        /// <summary>
         /// What a step unlock does at the step it has reached. A step unlock changes what a system
         /// says or shows rather than moving a number, so each one needs its own wording. Null falls
         /// back to the generic step sentence.
@@ -844,7 +872,14 @@ namespace DOL.GS
             {
                 return tier >= 2
                     ? "Unlocks /spec, which swaps between three saved specs."
-                    : "Unlocks /spec, which swaps between two saved specs, and a third saved spec from rank 6.";
+                    : "Unlocks /spec, which swaps between two saved specs, and a third saved spec from rank 5.";
+            }
+
+            if (bonus is EStandingBonus.CraftBuyDistance)
+            {
+                return tier >= 2
+                    ? "Lets the crafting window buy materials from a merchant 1000 further away than it otherwise reaches."
+                    : "Lets the crafting window buy materials from a merchant 500 further away than it otherwise reaches, and 1000 further from rank 5.";
             }
 
             if (bonus is EStandingBonus.HouseSize)
@@ -910,6 +945,8 @@ namespace DOL.GS
                 EStandingBonus.UnlockStatRespec => "Unlocks /customize, which reopens the stat window in a capital city so you can redistribute the points your character was created with. Each stat respec costs 1000 gold.",
                 EStandingBonus.AccountVault => "Opens the second page of your account vault, doubling what it holds. Should you ever give this bonus up, you will be able to remove things from that vault, but not add things in again.",
                 EStandingBonus.Title => "Grants a realm specific title that only holders of this bonus may wear.",
+                EStandingBonus.GlowExtraction => "Lets you cut the glow off a weapon or shield into a pattern anyone can trade for and use. The item must first be primed at a keep and worn in battle until it is fully charged, and you need 1000 in the craft that makes it.",
+                EStandingBonus.SkinExtraction => "Lets you cut the appearance off an item into a pattern anyone of its realm and class can trade for and use. The item must first be primed at a keep and worn in battle until it is fully charged, and you need 1000 in the craft that makes it.",
                 EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
                 EStandingBonus.SummonNpc => "Unlocks a Realm Standing spell line carrying three summons: a merchant, a vault keeper and an account vault keeper. Each one answers for five minutes, none of them can be called while you are in combat, and all three share a one hour timer.",
                 EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach.",
@@ -985,7 +1022,6 @@ namespace DOL.GS
                 or EStandingBonus.SkinExtraction
                 or EStandingBonus.RestedIncrease
                 or EStandingBonus.AccountVault
-                or EStandingBonus.ResourceDropChance
                 or EStandingBonus.StandingChannel
                 or EStandingBonus.SummonNpc
                 or EStandingBonus.TomeMerchant

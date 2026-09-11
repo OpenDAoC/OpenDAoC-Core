@@ -117,7 +117,7 @@ namespace DOL.GS
 			
 
 			int craftingTime = GetCraftingTime(player, recipe);
-            if (player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
+            if (!Properties.GM_CRAFTING_LOGS && player.Client.Account.PrivLevel >= (uint)ePrivLevel.GM)
             {
 				craftingTime = 1;
             }
@@ -783,30 +783,63 @@ namespace DOL.GS
 
 		public virtual int GetCraftingTime(GamePlayer player, Recipe recipe)
 		{
-			if ((ePrivLevel) player.Client.Account.PrivLevel >= ePrivLevel.GM)
+			bool isGm = (ePrivLevel) player.Client.Account.PrivLevel >= ePrivLevel.GM;
+			bool trace = isGm && Properties.GM_CRAFTING_LOGS;
+			void Trace(string step, int before, double factor, int after)
+			{
+				if (!trace)
+					return;
+
+				string line = $"[CraftTime] {step}: {before}s / {factor:F3} => {after}s";
+				log.Info($"{player.Name} {recipe?.Product?.Name}: {line}");
+				player.Out.SendMessage(line, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+			}
+
+			if (isGm && !Properties.GM_CRAFTING_LOGS)
 				return 1;
 
             // the crafting time before any modification
             int craftingTime = GetBaseCraftingTime(player, recipe, out var unused);
+			int previous = craftingTime;
+			Trace(step: "Base", before: 0, factor: 1.0, after: craftingTime);
 
 			// Player does check for capital city bonus as well
 			craftingTime = (int)(craftingTime / player.CraftingSpeed);
+			Trace(step: "Player.CraftingSpeed (buffs/capital city)", before: previous, factor: player.CraftingSpeed, after: craftingTime);
+			previous = craftingTime;
 
-			if (recipe != null && player.HasPrimaryCraftingBenefits(recipe.RequiredCraftingSkill))
+			if (recipe != null && player.HasPrimaryCraftingBenefits(recipe.RequiredCraftingSkill) && Properties.PRIMARY_CRAFTING_SPEED_BONUS > 0)
 			{
-				craftingTime = (int)(craftingTime / 1.5);
+				craftingTime = (int)(craftingTime / Properties.PRIMARY_CRAFTING_SPEED_BONUS);
+				Trace(step: "Primary crafting skill", before: previous, factor: Properties.PRIMARY_CRAFTING_SPEED_BONUS, after: craftingTime);
+				previous = craftingTime;
 			}
 
-			craftingTime = (int)(craftingTime / RelicMgr.GetRealmCraftSpeedMultiplier(player.Realm));
+			double relicMultiplier = RelicMgr.GetRealmCraftSpeedMultiplier(player.Realm);
+			craftingTime = (int)(craftingTime / relicMultiplier);
+			Trace(step: "Relic bonus", before: previous, factor: relicMultiplier, after: craftingTime);
+			previous = craftingTime;
 
 			if (RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.CraftingSpeed, value: out double standingCraftSpeed))
+			{
 				craftingTime = (int)(craftingTime / standingCraftSpeed);
+				Trace(step: "Realm standing CraftingSpeed", before: previous, factor: standingCraftSpeed, after: craftingTime);
+				previous = craftingTime;
+			}
 
 			//keep bonuses reduction in crafting time
 			if (Keeps.KeepBonusMgr.RealmHasBonus(DOL.GS.Keeps.eKeepBonusType.Craft_Timers_5, (eRealm)player.Realm))
+			{
 				craftingTime = (int)(craftingTime / 1.05);
+				Trace(step: "Keep bonus Craft_Timers_5", before: previous, factor: 1.05, after: craftingTime);
+				previous = craftingTime;
+			}
 			else if (Keeps.KeepBonusMgr.RealmHasBonus(DOL.GS.Keeps.eKeepBonusType.Craft_Timers_3, (eRealm)player.Realm))
+			{
 				craftingTime = (int)(craftingTime / 1.03);
+				Trace(step: "Keep bonus Craft_Timers_3", before: previous, factor: 1.03, after: craftingTime);
+				previous = craftingTime;
+			}
 
 			var con = GetItemCon(player.GetCraftingSkillValue(m_eskill), recipe.Level);
 			double mod = 1.0;
@@ -836,18 +869,23 @@ namespace DOL.GS
 			}
 
 			craftingTime = (int)(craftingTime * mod);
+			Trace(step: $"Recipe con {con} (multiplied, not divided)", before: previous, factor: 1.0 / mod, after: craftingTime);
+			previous = craftingTime;
 
 			var maxCraftingTime = Properties.MAX_CRAFT_TIME;
 
 			if (craftingTime < 1)
-				craftingTime = 1;
-			else if (maxCraftingTime > 0 && craftingTime > maxCraftingTime)
-				craftingTime = maxCraftingTime;
-			
-			if (player.Client.Account.PrivLevel > 1)
 			{
-				player.Out.SendMessage($"[DEBUG] Crafting time: {craftingTime}s", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				craftingTime = 1;
+				Trace(step: "Clamp min 1s", before: previous, factor: 1.0, after: craftingTime);
 			}
+			else if (maxCraftingTime > 0 && craftingTime > maxCraftingTime)
+			{
+				craftingTime = maxCraftingTime;
+				Trace(step: $"Clamp MAX_CRAFT_TIME {maxCraftingTime}s", before: previous, factor: 1.0, after: craftingTime);
+			}
+
+			Trace(step: "Final", before: previous, factor: 1.0, after: craftingTime);
 			return craftingTime;
 		}
 

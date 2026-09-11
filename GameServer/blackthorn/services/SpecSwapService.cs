@@ -31,7 +31,7 @@ namespace DOL.GS
 
         /// <summary>
         /// How far the <see cref="EStandingBonus.UnlockSpecSwap"/> step unlock has opened: 1 from
-        /// realm standing rank 2, 2 from rank 6. Nothing else opens a spec slot, so with realm
+        /// realm standing rank 2, 2 from rank 5. Nothing else opens a spec slot, so with realm
         /// standing switched off nobody swaps specs at all.
         /// </summary>
         public static int GetStandingTier(GamePlayer player)
@@ -179,7 +179,7 @@ namespace DOL.GS
         public int UnlockedSlots { get; set; }
         public int MaximumSlots { get; set; }
 
-        /// <summary>Step of the standing unlock held: 0 none, 1 from rank 2, 2 from rank 6.</summary>
+        /// <summary>Step of the standing unlock held: 0 none, 1 from rank 2, 2 from rank 5.</summary>
         public int StandingTier { get; set; }
 
         public bool ThirdSlotUnlocked { get; set; }

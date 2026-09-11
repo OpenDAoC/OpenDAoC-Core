@@ -40,6 +40,15 @@ namespace DOL.GS
             new StandingRolloverSettings(10, 3, RealmStandingCatalog.MaxRank, RealmStandingCatalog.UnswornMaxRank);
     }
 
+    /// <summary>How much overflow a player is told they hold, with no number attached.</summary>
+    public enum EStandingOverflowTier
+    {
+        None,
+        Little,
+        Good,
+        Huge
+    }
+
     /// <summary>What to do about a machine holding oaths to more than one realm.</summary>
     public enum EStandingConflictAction
     {
@@ -172,15 +181,10 @@ namespace DOL.GS
             account.OverflowPoints += points - absorbed;
             realmRow.StandingPoints += absorbed;
 
-            if (realmRow.Rank == 0 && maxRank >= 1 && realmRow.StandingPoints >= RealmStandingCatalog.GetThreshold(1))
+            if (realmRow.Rank < maxRank && realmRow.StandingPoints >= RealmStandingCatalog.GetThreshold(realmRow.Rank + 1))
             {
-                // Rank 0 to 1 is automatic, but the rank 1 bonus is still owed.
-                realmRow.Rank = 1;
-                realmRow.PendingDecision = true;
-            }
-            else if (realmRow.Rank < maxRank && realmRow.StandingPoints >= RealmStandingCatalog.GetThreshold(realmRow.Rank + 1))
-            {
-                // The rank does not move until the player picks the bonus that comes with it.
+                // The rank does not move until the player picks the bonus that comes with it, and that
+                // includes rank 1: leaving unranked is the same decision as any other rank up.
                 realmRow.PendingDecision = true;
             }
 
@@ -358,6 +362,70 @@ namespace DOL.GS
             reason = null;
             return true;
         }
+
+        #region Presentation
+
+        /// <summary>
+        /// The band an overflow total falls in. Players are never shown the total itself, so every
+        /// player facing surface asks for the band and renders that instead.
+        /// </summary>
+        public static EStandingOverflowTier GetOverflowTier(int overflowPoints)
+        {
+            if (overflowPoints <= 0)
+                return EStandingOverflowTier.None;
+
+            if (overflowPoints <= 9)
+                return EStandingOverflowTier.Little;
+
+            return overflowPoints <= 49 ? EStandingOverflowTier.Good : EStandingOverflowTier.Huge;
+        }
+
+        /// <summary>The short label for an overflow band, for a chip or a status line.</summary>
+        public static string GetOverflowLabel(EStandingOverflowTier tier)
+        {
+            return tier switch
+            {
+                EStandingOverflowTier.Little => "A little",
+                EStandingOverflowTier.Good => "A good amount",
+                EStandingOverflowTier.Huge => "A huge amount",
+                _ => "None"
+            };
+        }
+
+        /// <summary>The full sentence for an overflow band, optionally naming the realm it is tied to.</summary>
+        public static string GetOverflowDescription(EStandingOverflowTier tier, string realmName = null)
+        {
+            string amount = tier switch
+            {
+                EStandingOverflowTier.Little => "a little",
+                EStandingOverflowTier.Good => "a good amount of",
+                EStandingOverflowTier.Huge => "a huge amount of",
+                _ => "no"
+            };
+
+            string tiedTo = tier == EStandingOverflowTier.None || string.IsNullOrEmpty(realmName)
+                ? string.Empty
+                : $" tied to {realmName}";
+
+            return $"You have {amount} overflow realm standing points{tiedTo}. Overflow points will contribute towards your daily maximum as long as you earn at least one point on that day.";
+        }
+
+        /// <summary>
+        /// How far into the current rank's own window a score sits, as a percentage. This is what
+        /// stands in for the point total on every player facing progress bar.
+        /// </summary>
+        public static int GetRankProgressPercent(int standingPoints, int currentRankPoints, int nextRankPoints)
+        {
+            int span = nextRankPoints - currentRankPoints;
+
+            if (span <= 0)
+                return 100;
+
+            int progress = Math.Clamp(standingPoints - currentRankPoints, 0, span);
+            return (int)Math.Round(progress * 100.0 / span);
+        }
+
+        #endregion Presentation
 
         #region Sources
 

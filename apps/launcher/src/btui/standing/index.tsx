@@ -11,6 +11,11 @@ import { WindowType } from "../../util";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import DAoCGold from "../components/DAoCGold";
 import {
+  GOLD_BORDER_CLASS,
+  REALM_BACKGROUND_CLASS,
+  REALM_BORDER_CLASS,
+} from "../components/realmColors";
+import {
   advanceRealmStanding,
   buyRealmStandingChange,
   chooseRealmStandingBonus,
@@ -46,11 +51,10 @@ const REALMS = [
   { realm: 3, label: "Hibernia", icon: "/client/ui/hibernia_tree.webp" },
 ];
 
-// Pulled from the main body colour of each realm icon above.
 const REALM_CHOICE_CLASS: Record<number, string> = {
-  1: "border-[#a81c24]/70 bg-[#a81c24]/20",
-  2: "border-[#2f5fa4]/70 bg-[#2f5fa4]/20",
-  3: "border-[#3c8a34]/70 bg-[#3c8a34]/20",
+  1: `${REALM_BORDER_CLASS[1]} ${REALM_BACKGROUND_CLASS[1]}`,
+  2: `${REALM_BORDER_CLASS[2]} ${REALM_BACKGROUND_CLASS[2]}`,
+  3: `${REALM_BORDER_CLASS[3]} ${REALM_BACKGROUND_CLASS[3]}`,
 };
 
 const REALM_CHOICE_TEXT_CLASS: Record<number, string> = {
@@ -87,11 +91,9 @@ const emptyRealm = (realm: number): RealmStandingRealm => ({
   realmName: REALMS.find((entry) => entry.realm === realm)?.label ?? "Unknown",
   rank: 0,
   rankName: "Unproven",
-  standingPoints: 0,
   maxReachableRank: 4,
   nextRank: 1,
-  nextRankPoints: 0,
-  pointsToNextRank: 0,
+  progressPercent: 0,
   pendingDecision: false,
   isSworn: false,
   ranks: [],
@@ -168,24 +170,9 @@ function StandingWindow() {
   }, [realmData, catalog]);
 
   const isEnabled = standing?.enabled ?? false;
-  // cumulativePoints and standingPoints are both totals across the whole
-  // ladder, so the bar has to read against the current rank's own window.
-  const currentRankPoints =
-    realmData.ranks?.find((entry) => entry.rank === realmData.rank)
-      ?.cumulativePoints ?? 0;
-  const rankSpan =
-    realmData.nextRankPoints > 0
-      ? realmData.nextRankPoints - currentRankPoints
-      : 0;
-  const rankProgress =
-    rankSpan > 0
-      ? Math.max(
-          0,
-          Math.min(rankSpan, realmData.standingPoints - currentRankPoints),
-        )
-      : 0;
-  const progressPercent =
-    rankSpan > 0 ? Math.round((rankProgress / rankSpan) * 100) : 100;
+  const progressPercent = realmData.progressPercent;
+  const nextRankName =
+    rows.find((entry) => entry.rank === realmData.nextRank)?.name ?? "";
 
   const applyResult = (result: RealmStandingActionResponse) => {
     if (result?.standing) {
@@ -325,10 +312,7 @@ function StandingWindow() {
               />
             )}
             <div className="flex items-center gap-[8px] text-sm">
-              <BTChip surface="flat" tone="soft" className="px-[7px] py-[1px]">
-                Today {standing?.todayPoints ?? 0}/{standing?.dailyCap ?? 0}
-              </BTChip>
-              <BTTooltip tooltip="You will not gain any points until you earn points for the same realm over three days. Once you have finished that streak, those points will be gained and future points will be applied and the end of each day that you earn them.">
+              <BTTooltip tooltip="You will not gain any standing until you earn for the same realm over three days. Once you have finished that streak, what you banked is applied, and everything you earn after that is applied at the end of each day you earn it.">
                 <BTChip
                   surface="flat"
                   tone="soft"
@@ -338,9 +322,20 @@ function StandingWindow() {
                   {standing?.qualifyDays ?? 0}
                 </BTChip>
               </BTTooltip>
-              <BTChip surface="flat" tone="soft" className="px-[7px] py-[1px]">
-                Overflow {standing?.overflowPoints ?? 0}
-              </BTChip>
+              <BTTooltip
+                tooltip={
+                  standing?.overflowDescription ??
+                  "You have no overflow realm standing points."
+                }
+              >
+                <BTChip
+                  surface="flat"
+                  tone="soft"
+                  className="px-[7px] py-[1px]"
+                >
+                  Overflow: {standing?.overflowLabel ?? "None"}
+                </BTChip>
+              </BTTooltip>
             </div>
           </div>
 
@@ -365,9 +360,9 @@ function StandingWindow() {
                 )}
               </div>
               <div className="shrink-0 whitespace-nowrap text-neutral-100">
-                {rankSpan > 0
-                  ? `${rankProgress} / ${rankSpan} pts`
-                  : `${realmData.standingPoints} pts`}
+                {realmData.nextRank > 0
+                  ? `${progressPercent}% to Rank ${nextRankName}`
+                  : "At its ceiling"}
               </div>
             </div>
             <BTProgressBar
@@ -498,7 +493,7 @@ function StandingWindow() {
             }
             body={
               confirming.kind === "swear" ? (
-                `Swearing to ${realmData.realmName} will unlock ranks 5 and above, but will set your standing in the other realms to 0. You will not be able to play the other realms. Do you wish to swear to ${realmData.realmName}?`
+                `Swearing to ${realmData.realmName} will unlock ranks 5 and above, but will set your standing in the other realms to 4. You will not be able to play the other realms. Do you wish to swear to ${realmData.realmName}?`
               ) : confirming.kind === "forsake" ? (
                 `Forsaking your oath to ${swornRealmName} will lose any ranks above 4. You will not be able to swear to a new realm for 30 days, but you will be able to play on all realms. Do you wish to forsake ${swornRealmName}?`
               ) : (
@@ -580,7 +575,7 @@ function RankRow({
           <BTChip
             surface="flat"
             tone="highlight"
-            className="mt-[4px] inline-flex justify-center border-[#8d6821]/95 bg-[#261706]/90 px-[4px] py-[1px] text-[13px] text-[#f0d58c]"
+            className={`mt-[4px] inline-flex justify-center ${GOLD_BORDER_CLASS} bg-[#261706]/90 px-[4px] py-[1px] text-[13px] text-[#f0d58c]`}
           >
             Pick again
           </BTChip>
@@ -687,7 +682,7 @@ function BonusCell({
       onClick={onClick}
       className={`bt-border h-full w-full px-[7px] py-[5px] text-left ${
         drafted
-          ? "border-[#8d6821]/95 bg-[#261706]/90"
+          ? `${GOLD_BORDER_CLASS} bg-[#261706]/90`
           : chosen
             ? (REALM_CHOICE_CLASS[realm] ?? "border-cyan-200/60 bg-cyan-950/25")
             : selectable

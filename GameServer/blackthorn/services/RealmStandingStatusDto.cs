@@ -47,7 +47,9 @@ namespace DOL.GS
     {
         public int rank { get; set; }
         public string name { get; set; }
-        public int cumulativePoints { get; set; }
+
+        /// <summary>Null on a player facing build, which never shows a point total.</summary>
+        public int? cumulativePoints { get; set; }
         public bool earned { get; set; }
         public int chosenBonusId { get; set; }
         public string chosenBonus { get; set; }
@@ -71,11 +73,16 @@ namespace DOL.GS
         public string realmName { get; set; }
         public int rank { get; set; }
         public string rankName { get; set; }
-        public int standingPoints { get; set; }
+
+        /// <summary>Null on a player facing build; <see cref="progressPercent"/> carries it instead.</summary>
+        public int? standingPoints { get; set; }
         public int maxReachableRank { get; set; }
         public int nextRank { get; set; }
-        public int nextRankPoints { get; set; }
-        public int pointsToNextRank { get; set; }
+        public int? nextRankPoints { get; set; }
+        public int? pointsToNextRank { get; set; }
+
+        /// <summary>How far into the current rank's window the score sits, 0-100.</summary>
+        public int progressPercent { get; set; }
         public bool pendingDecision { get; set; }
         public bool isSworn { get; set; }
         public List<RealmStandingRankDto> ranks { get; set; } = new();
@@ -91,13 +98,19 @@ namespace DOL.GS
         public string swornRealmName { get; set; }
         public DateTime? swornAt { get; set; }
         public DateTime? canSwearAgainAt { get; set; }
-        public int overflowPoints { get; set; }
+        /// <summary>Null on a player facing build; the overflow band below carries it instead.</summary>
+        public int? overflowPoints { get; set; }
         public int overflowRealm { get; set; }
-        public int pendingPoints { get; set; }
+
+        /// <summary>Which band the overflow total falls in, as <see cref="EStandingOverflowTier"/>.</summary>
+        public int overflowTier { get; set; }
+        public string overflowLabel { get; set; }
+        public string overflowDescription { get; set; }
+        public int? pendingPoints { get; set; }
         public int earnDayStreak { get; set; }
         public int qualifyDays { get; set; }
         public int dailyCap { get; set; }
-        public int todayPoints { get; set; }
+        public int? todayPoints { get; set; }
         public int unswornMaxRank { get; set; }
         public int maxRank { get; set; }
         public List<RealmStandingRealmDto> realms { get; set; } = new();

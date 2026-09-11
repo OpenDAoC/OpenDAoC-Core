@@ -104,7 +104,7 @@ public sealed class KeepForgeCommandHandler : AbstractCommandHandler, ICommandHa
                 $"Status: {GetStatusName(order)}",
                 $"Owner: {order.OwnerName}",
                 $"Crafter: {(string.IsNullOrWhiteSpace(order.CrafterName) ? "(none)" : order.CrafterName)}",
-                $"Resources: {order.AlbionResourcesStored}/{order.AlbionResourcesRequired} Highland Lumber, {order.MidgardResourcesStored}/{order.MidgardResourcesRequired} Runic Ore, {order.HiberniaResourcesStored}/{order.HiberniaResourcesRequired} Verdant Fiber",
+                $"Resources: {order.AlbionResourcesStored}/{order.AlbionResourcesRequired} {KeepReforgeService.GetFrontierResourceInfo(eRealm.Albion).name}, {order.MidgardResourcesStored}/{order.MidgardResourcesRequired} {KeepReforgeService.GetFrontierResourceInfo(eRealm.Midgard).name}, {order.HiberniaResourcesStored}/{order.HiberniaResourcesRequired} {KeepReforgeService.GetFrontierResourceInfo(eRealm.Hibernia).name}",
                 $"Craft material: {order.MaterialsRequired} {order.RequiredMaterialName}",
                 $"Completes: {FormatDate(order.CompletesAt)}",
                 $"Failure: {(string.IsNullOrWhiteSpace(order.FailureReason) ? "(none)" : order.FailureReason)}",

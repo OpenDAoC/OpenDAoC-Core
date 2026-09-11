@@ -3120,7 +3120,13 @@ namespace DOL.GS.ServerProperties
 		
 		[ServerProperty("atlas", "max_craft_time", "The maximum craft time allowed in seconds. All timers above this value will be normalised to the input value", 0)]
 		public static int MAX_CRAFT_TIME;
-		
+
+		[ServerProperty("atlas", "gm_crafting_logs", "When true, GMs craft with real timers and see a step-by-step crafting time/speed breakdown. When false, GM craft times are forced to 1 second", true)]
+		public static bool GM_CRAFTING_LOGS;
+
+		[ServerProperty("atlas", "primary_crafting_speed_bonus", "Crafting time divisor applied when crafting a recipe of the player's primary tradeskill", 1.25)]
+		public static double PRIMARY_CRAFTING_SPEED_BONUS;
+
 		[ServerProperty("atlas", "of_teleport_interval", "The seconds between OF porting ceremonies", 120)]
 		public static int OF_REPORT_INTERVAL;
 

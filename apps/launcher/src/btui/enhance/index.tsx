@@ -1315,7 +1315,7 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
   }, [selectedPlayer, visibleGroups]);
 
   return (
-    <div className="w-full pr-1 text-white mt-[37px] enhance-ui">
+    <div className="w-full pr-1 text-white mt-[43px] enhance-ui">
       {showPicker && <IconVersionPicker onSelect={setIconVersion} />}
       <div
         data-tauri-drag-region
@@ -1324,7 +1324,7 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
         <div className="hidden items-center gap-2 -mt-3 ml-3">
           <div className="text-[26px] font-bold ysabeauBold">Enhance</div>
         </div>
-        <div className="-mt-3 ml-auto flex items-center gap-2">
+        <div className="mt-[4px] ml-auto flex items-center gap-2">
           <BTTextButton height={28} onClick={() => setShowHowTo(true)}>
             How To
           </BTTextButton>
@@ -1348,7 +1348,7 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
         </div>
       </div>
       <section
-        className="h-[483px] overflow-hidden border border-neutral-600 shadow-[0_16px_38px_rgba(0,0,0,0.42)] enhance-shell"
+        className="h-[467px] overflow-hidden border border-neutral-600 shadow-[0_16px_38px_rgba(0,0,0,0.42)] enhance-shell"
         style={{
           backgroundImage:
             "radial-gradient(circle at top, rgba(255,255,255,0.04), transparent 26%), linear-gradient(180deg, rgba(22,22,22,0.98), rgba(11,11,11,0.96))",

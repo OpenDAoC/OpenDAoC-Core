@@ -16,7 +16,6 @@ namespace DOL.GS
         // Base values for buffer drain calculations.
         private const long RP_PER_KILL_ESTIMATE = 1000;
         private const long BP_PER_KILL_ESTIMATE = 100;
-        private const int CRAFTING_POINTS_PER_FULL_BUFFER = 125;
 
         public static float CalculateBonus(double timeInHours)
         {
@@ -126,12 +125,6 @@ namespace DOL.GS
         {
             double bufferPerBP = (double)MAX_RESTED_BUFFER / (BP_PER_KILL_ESTIMATE * 50);
             return (long)(bonusBP * bufferPerBP);
-        }
-
-        public static long CalculateCraftingDrain(long bonusCraftingPoints)
-        {
-            double bufferPerPoint = (double)MAX_RESTED_BUFFER / CRAFTING_POINTS_PER_FULL_BUFFER;
-            return (long)(bonusCraftingPoints * bufferPerPoint);
         }
     }
 } 

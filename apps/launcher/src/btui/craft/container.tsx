@@ -51,10 +51,16 @@ type CraftTab =
   | "CraftOrders"
   | "Enhance"
   | "Template"
-  | "KeepReforge";
+  | "KeepReforge"
+  | "Extraction";
 
 // Which pane a tab renders. Recipes and Orders are two modes of one component.
-type CraftPane = "Craft" | "Enhance" | "Template" | "KeepReforge";
+type CraftPane =
+  | "Craft"
+  | "Enhance"
+  | "Template"
+  | "KeepReforge"
+  | "Extraction";
 
 const paneForTab = (tab: CraftTab): CraftPane =>
   tab === "Enhance"
@@ -63,7 +69,9 @@ const paneForTab = (tab: CraftTab): CraftPane =>
       ? "Template"
       : tab === "KeepReforge"
         ? "KeepReforge"
-        : "Craft";
+        : tab === "Extraction"
+          ? "Extraction"
+          : "Craft";
 
 const Craft = lazy(async () => ({
   default: memo((await import(".")).default),
@@ -77,6 +85,18 @@ const TemplateBuilder = lazy(async () => ({
 const KeepReforge = lazy(async () => ({
   default: memo((await import("../keepreforge/KeepReforgePanel")).default),
 }));
+const Extraction = lazy(async () => ({
+  default: memo((await import("../extraction/ExtractionPanel")).default),
+}));
+
+const CRAFT_TAB_TITLES: Record<CraftTab, string> = {
+  CraftRecipes: "Craft Recipes",
+  CraftOrders: "Craft Orders",
+  Enhance: "Enhance",
+  Template: "Templates",
+  KeepReforge: "Reforge",
+  Extraction: "Extraction",
+};
 
 const CRAFT_TABS: CraftTab[] = [
   "CraftRecipes",
@@ -84,6 +104,7 @@ const CRAFT_TABS: CraftTab[] = [
   "Enhance",
   "Template",
   "KeepReforge",
+  "Extraction",
 ];
 
 // Server aliases name the recipe list "Craft"; everything else matches a tab.
@@ -131,6 +152,7 @@ function CraftContainer() {
       Enhance: readSelectedTab() === "Enhance",
       Template: readSelectedTab() === "Template",
       KeepReforge: readSelectedTab() === "KeepReforge",
+      Extraction: readSelectedTab() === "Extraction",
     }),
   );
   const [templateViewRequest, setTemplateViewRequest] =
@@ -321,6 +343,9 @@ function CraftContainer() {
       case "KeepReforge":
         void import("../keepreforge/KeepReforgePanel");
         break;
+      case "Extraction":
+        void import("../extraction/ExtractionPanel");
+        break;
     }
   }, []);
   const selectedCraftSkillValue = playerInfo
@@ -368,10 +393,15 @@ function CraftContainer() {
                 </BTText>
               </div>*/}
             </div>
-            <div className="flex justify-between items-center ">
+            <div className="pointer-events-none absolute inset-x-0 top-[8px] flex justify-center">
+              <BTText as="div" bold tone="gold" size="text-xl">
+                {CRAFT_TAB_TITLES[selectedTab]}
+              </BTText>
+            </div>
+            <div className="flex justify-between items-start ">
               <BTTabsN
                 bare
-                className="craft-top-tabs mt-[20px] ml-[20px] block w-fit px-0 ysabeauBold "
+                className="craft-top-tabs mt-[40px] ml-[20px] block w-fit px-0 ysabeauBold "
                 value={selectedTab}
                 onTabIntent={preloadCraftPane}
                 onValueChange={(tab) => setSelectedTab(tab as CraftTab)}
@@ -403,14 +433,19 @@ function CraftContainer() {
                     label: "Reforge",
                     className: "craft-top-tab-narrow",
                   },
+                  {
+                    value: "Extraction",
+                    label: "Extraction",
+                    className: "craft-top-tab-narrow",
+                  },
                 ]}
               />
-              <div className="flex min-w-0 justify-center items-center mr-[20px] mt-[5px]  ">
+              <div className="flex min-w-0 justify-center items-center mr-[70px] mt-[3px]  ">
                 <Menu as="div" className="relative">
                   <MenuButton
                     as={BTMenuButton}
                     surface="ghost"
-                    className="h-[38px] min-w-[114px] justify-between bt-border bg-black/45 px-[9px] text-[15px] text-[#efe2c1] hover:border-neutral-600/85 hover:bg-black/60"
+                    className="h-[38px] min-w-[152px] shrink-0 justify-between bt-border bg-black/45 px-[9px] text-[15px] text-[#efe2c1] hover:border-neutral-600/85 hover:bg-black/60"
                   >
                     <BTText bold size="text-base" tone="gold">
                       {getCraftSkillName(chosenCraftSkill)}
@@ -451,7 +486,7 @@ function CraftContainer() {
                 <BTProgressBar
                   percent={(selectedCraftSkillValue / 1100) * 100}
                   surface="embedded"
-                  className="h-[28px] w-[120px] bt-border text-center shadow-[inset_0_0_0_1px_rgba(0,0,0,0.65)]"
+                  className="h-[28px] w-[136px] shrink-0 whitespace-nowrap bt-border text-center shadow-[inset_0_0_0_1px_rgba(0,0,0,0.65)]"
                   label={
                     <BTText size="text-base">
                       {selectedCraftSkillValue} / 1100
@@ -463,7 +498,7 @@ function CraftContainer() {
             {/*<div className="mt-[12px] h-px w-full bg-[linear-gradient(90deg,transparent,rgba(170,134,81,0.85)_8%,rgba(96,71,38,0.95)_50%,rgba(170,134,81,0.85)_92%,transparent)]" />*/}
           </div>
 
-          <div className="absolute inset-x-0 bottom-0 top-[42px] overflow-hidden">
+          <div className="absolute inset-x-0 bottom-0 top-[62px] overflow-hidden">
             <Suspense fallback={renderLoadingState()}>
               {loadedTabs.Craft ? (
                 <div
@@ -509,6 +544,13 @@ function CraftContainer() {
                   className={`h-full w-full ${activePane === "KeepReforge" ? "" : "hidden"}`}
                 >
                   <KeepReforge />
+                </div>
+              ) : null}
+              {loadedTabs.Extraction ? (
+                <div
+                  className={`h-full w-full ${activePane === "Extraction" ? "" : "hidden"}`}
+                >
+                  <Extraction active={activePane === "Extraction"} />
                 </div>
               ) : null}
             </Suspense>

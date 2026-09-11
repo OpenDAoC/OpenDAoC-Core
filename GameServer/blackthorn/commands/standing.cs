@@ -101,20 +101,20 @@ namespace DOL.GS.Commands
                 ? $"You have sworn no oath. You may reach rank {status.unswornMaxRank} in each realm."
                 : $"You are sworn to {status.swornRealmName}.");
 
-            Send(client, $"Earning streak {status.earnDayStreak}/{status.qualifyDays}. Today {status.todayPoints} point(s), cap {status.dailyCap}. Banked {status.pendingPoints}, overflow {status.overflowPoints}{DescribeOverflowRealm(status)}.");
+            Send(client, $"Earning streak {status.earnDayStreak}/{status.qualifyDays}. {DescribeOverflow(status)}");
 
             for (int index = 0; index < status.realms.Count; index++)
             {
                 RealmStandingRealmDto realm = status.realms[index];
 
-                if (realm.rank == 0 && realm.standingPoints == 0 && !realm.pendingDecision)
+                if (realm.rank == 0 && realm.progressPercent == 0 && !realm.pendingDecision)
                     continue;
 
                 string next = realm.nextRank == 0
                     ? "at its ceiling"
-                    : $"{realm.pointsToNextRank} to rank {realm.nextRank}";
+                    : $"{realm.progressPercent}% of the way to rank {realm.nextRank}";
 
-                Send(client, $"{realm.realmName}: {realm.rankName} ({realm.standingPoints} points, {next}).");
+                Send(client, $"{realm.realmName}: {realm.rankName} ({next}).");
             }
 
             SendPendingPrompt(client, status);
@@ -122,12 +122,18 @@ namespace DOL.GS.Commands
             SendActiveBonuses(client);
         }
 
-        private static string DescribeOverflowRealm(RealmStandingStatusDto status)
+        /// <summary>
+        /// Names the overflow band rather than the total, because a player is never shown how many
+        /// points they are actually holding.
+        /// </summary>
+        private static string DescribeOverflow(RealmStandingStatusDto status)
         {
-            if (status.overflowPoints == 0 || status.overflowRealm == 0)
-                return string.Empty;
+            EStandingOverflowTier tier = (EStandingOverflowTier)status.overflowTier;
+            string realmName = status.overflowRealm == 0
+                ? null
+                : GlobalConstants.RealmToName((eRealm)status.overflowRealm);
 
-            return $" tied to {GlobalConstants.RealmToName((eRealm)status.overflowRealm)}";
+            return RealmStandingPolicy.GetOverflowDescription(tier, realmName);
         }
 
 
@@ -226,7 +232,7 @@ namespace DOL.GS.Commands
             }
 
             IReadOnlyList<StandingBonusGrant> automatic = RealmStandingCatalog.GetAutomatic(rank);
-            string header = $"Rank {rank} ({RealmStandingCatalog.GetRankName(rank)}, {RealmStandingCatalog.GetThreshold(rank)} points)";
+            string header = $"Rank {rank} ({RealmStandingCatalog.GetRankName(rank)})";
 
             if (!detailed)
             {
