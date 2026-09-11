@@ -1848,7 +1848,9 @@ namespace DOL.GS
                         double influenceBonus = Math.Min(influence / 100.0 * 0.01, 0.5);
                         
                         // Apply the bonus
+                        double before = speed;
                         speed *= (1.0 + influenceBonus);
+                        TraceCraftingSpeed(step: $"Town influence {townController.Name} ({influence} pts)", before: before, after: speed);
                         Out.SendMessage($"Your influence in {townController.Name} grants you a {Math.Round(influenceBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     }
                 }
@@ -1857,7 +1859,9 @@ namespace DOL.GS
                 if (accountsHelped > 0)
                 {
                     double helperBonus = Math.Min(accountsHelped * Properties.CRAFTING_SPEED_PER_HELPED_ACCOUNT, Properties.CRAFTING_SPEED_CAP_FROM_HELPED_ACCOUNTS); // 1% per account helped, max 300%
+                    double before = speed;
                     speed *= (1.0 + helperBonus);
+                    TraceCraftingSpeed(step: $"Helped accounts ({accountsHelped})", before: before, after: speed);
                     Out.SendMessage($"Your contribution to the strength of the realm grants you a {Math.Round(helperBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
 

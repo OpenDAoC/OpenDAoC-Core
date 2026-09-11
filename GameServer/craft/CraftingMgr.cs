@@ -503,6 +503,34 @@ namespace DOL.GS
         }
 
 
+		/// <summary>
+		/// Level 50 characters never level again, so their per-level crafting XP cap would
+		/// otherwise be hit once and never reset. They keep gaining (and draining rested) forever.
+		/// </summary>
+		public static bool IsCraftingExperienceCapped(BTPlayer player)
+		{
+			if (player.Level >= GamePlayer.MAX_LEVEL)
+				return false;
+
+			long levelExperience = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
+			return LevelExperienceRewardCalculator.IsCapReached(experienceForLevel: levelExperience, rewardedThisLevel: player.Settings.CraftExpThisLevel);
+		}
+
+		/// <summary>
+		/// True when a successful craft of this recipe will award character XP, which is the
+		/// only thing that drains the rested buffer while crafting.
+		/// </summary>
+		public static bool WillGainCraftingExperience(BTPlayer player, Recipe recipe, AbstractCraftingSkill skill)
+		{
+			if (!player.HasPrimaryCraftingBenefits(recipe.RequiredCraftingSkill))
+				return false;
+
+			if (skill.GetItemCon(player.GetCraftingSkillValue(skill.eSkill), recipe.Level) < ConColor.Green)
+				return false;
+
+			return !IsCraftingExperienceCapped(player);
+		}
+
 		public static long GetXPGainForRecipe(BTPlayer player, Recipe recipe, AbstractCraftingSkill skill)
 		{
 			return GetXPGainForRecipe(player, recipe, skill, skill.GetCraftingTime(player, recipe));

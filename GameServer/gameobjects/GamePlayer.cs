@@ -5240,20 +5240,11 @@ namespace DOL.GS
                     appliedXpChargeBonus += appliedXpChargeBonus * xpPointsBonus / 100;
                 }
 
-                if (!CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0)
+                if (!CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0 && arguments.XPSource != eXPSource.Crafting)
                 {
                     long expBeforeRestedBonus = expTotal;
                     bonusXP = expTotal / 2; // 50% bonus
-                    long drain = 0;
-
-                    if (arguments.XPSource == eXPSource.Crafting)
-                    {
-                        drain = RestedExperienceUtil.CalculateCraftingDrain(bonusXP);
-                    }
-                    else
-                    {
-                        drain = RestedExperienceUtil.CalculateXPDrain(this, bonusXP);
-                    }
+                    long drain = RestedExperienceUtil.CalculateXPDrain(this, bonusXP);
 
                     if (drain > RestedExperience.RestedBuffer)
                     {
@@ -5310,7 +5301,7 @@ namespace DOL.GS
                 {
                     //expRestedBonusStr = $"({bonusXP:N0} rested bonus) ";
                     expRestedBonusStr = $" + {restedXpPercent:P0} rested bonus";
-                    if ((arguments.XPSource == eXPSource.Crafting && RestedExperience.RestedBuffer == 0) || (arguments.XPSource != eXPSource.Crafting && RestedExperience.RestedBuffer == 0))
+                    if (RestedExperience.RestedBuffer == 0)
                     {
                         Out.SendMessage("Your rested bonus has been depleted.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     }
@@ -14997,13 +14988,23 @@ namespace DOL.GS
                 if (speed <= 0)
                     speed = 1;
 
+                TraceCraftingSpeed(step: "Properties.CRAFTING_SPEED", before: 1, after: speed);
+
                 if (Guild != null && Guild.BonusType is Guild.eBonusType.CraftingHaste)
+                {
+                    double before = speed;
                     speed *= 1 + Properties.GUILD_BUFF_CRAFTING * 0.01;
+                    TraceCraftingSpeed(step: "Guild CraftingHaste", before: before, after: speed);
+                }
 
                 if (CurrentRegion.IsCapitalCity)
                 {
                     if (Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS > 0)
+                    {
+                        double before = speed;
                         speed *= Properties.CAPITAL_CITY_CRAFTING_SPEED_BONUS;
+                        TraceCraftingSpeed(step: "Capital city", before: before, after: speed);
+                    }
                 }
                 else if (CurrentZone.IsOF && _currentAreas.Count > 0)
                 {
@@ -15015,32 +15016,27 @@ namespace DOL.GS
                         if (keepArea.Keep.KeepID is 50 or 75 or 100 or 57 or 111 or 198 &&
                             keepArea.Keep.Realm == Realm)
                         {
+                            double before = speed;
                             speed *= Properties.KEEP_CRAFTING_SPEED_BONUS;
+                            TraceCraftingSpeed(step: $"OF keep {keepArea.Keep.Name}", before: before, after: speed);
                             break;
                         }
-                    }
-                }
-
-                // [BT]
-                if (!CharacterModeRules.IsRaceTo50(this) && RestedExperience.RestedBuffer > 0)
-                {
-                    bool hasSub1000Skill = false;
-                    foreach (var skill in m_craftingSkills)
-                    {
-                        if (skill.Value < 1000)
-                        {
-                            hasSub1000Skill = true;
-                            break;
-                        }
-                    }
-                    if (hasSub1000Skill)
-                    {
-                        speed *= 1.5; // 50% speed increase
                     }
                 }
 
                 return speed;
             }
+        }
+
+
+        protected void TraceCraftingSpeed(string step, double before, double after)
+        {
+            if (!Properties.GM_CRAFTING_LOGS || (ePrivLevel) Client.Account.PrivLevel < ePrivLevel.GM)
+                return;
+
+            string line = $"[CraftSpeed] {step}: {before:F3} x {after / before:F3} => {after:F3}";
+            log.Info($"{Name}: {line}");
+            Out.SendMessage(line, eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 
         /// <summary>
