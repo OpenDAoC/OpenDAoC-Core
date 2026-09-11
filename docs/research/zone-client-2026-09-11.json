@@ -1,0 +1,123 @@
+{
+  "date": "2026-09-11",
+  "client_sha256": "91a7c8fc01dfe9174641d8c615fd698bd49e4d7806be988c751a23a36781a0cd",
+  "archive_reader": "D:/Projects/blackthorn/zoneeditor/tinympk/bin/Release/net8.0/mpk.dll",
+  "method": "All archive content read/listed/extracted through canonical tiny-mpk. Hashing source bytes does not decode containers. Image metadata read from extracted payloads with Pillow. No client execution or archive changes.",
+  "source_archives": [
+    {
+      "path": "C:\\games\\btnew\\zones\\zones.mpk",
+      "bytes": 10519,
+      "sha256": "4c651c4f57200d2f54f2f3da902d594bcdcc6692db4747d80f1a9d502ff2fde9"
+    },
+    {
+      "path": "C:\\games\\btnew\\zones\\zone000\\dat000.mpk",
+      "bytes": 194840,
+      "sha256": "3ad262afa4154cf3f0abb32de6b4ec3de6718b5bea0a6c6a5949cfe595d96e9d"
+    },
+    {
+      "path": "C:\\games\\btnew\\zones\\zone000\\csv000.mpk",
+      "bytes": 25171,
+      "sha256": "bb7b80ca57ee465a5a64b22aeabc8527782b4b52f699084da54fa7156fa14917"
+    },
+    {
+      "path": "C:\\games\\btnew\\zones\\zone000\\ter000.mpk",
+      "bytes": 357631,
+      "sha256": "af7e4d336585a35577229bbe1bea67ddba6e1ee026e7df63f41273a45bb6ecd1"
+    },
+    {
+      "path": "C:\\games\\btnew\\frontiers\\zones\\zone000\\dat000.mpk",
+      "bytes": 194840,
+      "sha256": "3ad262afa4154cf3f0abb32de6b4ec3de6718b5bea0a6c6a5949cfe595d96e9d"
+    },
+    {
+      "path": "C:\\games\\btnew\\frontiers\\zones\\zone000\\csv000.mpk",
+      "bytes": 25204,
+      "sha256": "e47aa49602f72427a54d0d378c86f66cd99612ff2163d1adfb0bcff29203d187"
+    },
+    {
+      "path": "C:\\games\\btnew\\frontiers\\zones\\zone000\\ter000.mpk",
+      "bytes": 357631,
+      "sha256": "af7e4d336585a35577229bbe1bea67ddba6e1ee026e7df63f41273a45bb6ecd1"
+    },
+    {
+      "path": "C:\\games\\btnew\\frontiers\\zones\\zone000\\tex000.mpk",
+      "bytes": 8626544,
+      "sha256": "46fb245c269331975ce1ab54a3c7d1f5901e2c07c5040c9c757a2efe0b206851"
+    },
+    {
+      "path": "C:\\games\\btnew\\frontiers\\zones\\zone000\\lod000.mpk",
+      "bytes": 1336819,
+      "sha256": "10a2ae7b3b4b23fb346020484cc29ab3a89362b3d43e0c3c11ef58ccde93301b"
+    },
+    {
+      "path": "C:\\games\\btnew\\zones\\zone019\\dat019.mpk",
+      "bytes": 2538,
+      "sha256": "738ed9ba851e2fe020f5731a069954c3b52a5dc55ab124ad10c4afb50eec1507"
+    },
+    {
+      "path": "C:\\games\\btnew\\zones\\zone026\\dat026.mpk",
+      "bytes": 1685,
+      "sha256": "80919fd2167ff7952868a6f589bddc195b3947ac9607562b1468e8325dfb5e8d"
+    }
+  ],
+  "frontiers_zone000_maps": [
+    {
+      "entry": "terrain.pcx",
+      "dimensions": [
+        256,
+        256
+      ],
+      "decoded_mode": "L",
+      "sha256": "f3e9ef5d9e7ffb9f5a8167e28c372475425fd922e7b59d23a7ad15196dca1020"
+    },
+    {
+      "entry": "offset.pcx",
+      "dimensions": [
+        256,
+        256
+      ],
+      "decoded_mode": "L",
+      "sha256": "ee5abeee214317f35568311f10c2b8e7ab460f7b5c5ecf750b60a5cafaa836a7"
+    },
+    {
+      "entry": "water.pcx",
+      "dimensions": [
+        256,
+        256
+      ],
+      "decoded_mode": "L",
+      "sha256": "4b1f8464d615bf804c473608e2d06dd4e0a12a4cc8fc4b17b2632c899ef169d3",
+      "value_counts": {
+        "0": 3141,
+        "1": 101,
+        "255": 62294
+      }
+    }
+  ],
+  "frontiers_zone000_configuration": {
+    "scalefactor": 8,
+    "offsetfactor": 32,
+    "waterdefs_num": 2,
+    "river_sections_present": [
+      "river00"
+    ],
+    "river00_bankpoints": 33,
+    "river00_height": 1916,
+    "csv_override_difference": "NIF 428 camwall.nif color 0 in csv000; 16711935 in dat000. Sector and fixture payload hashes agree."
+  },
+  "frontiers_zone000_patch_sample": {
+    "entry": "patch0000-00.dds",
+    "dimensions": [
+      128,
+      128
+    ],
+    "fourcc": "DXT3",
+    "bytes": 16512,
+    "sha256": "8f3dd7f45e8cc3e463707c8d6d74cc72919002affc52e94e239459c4f36e41ab"
+  },
+  "validation": {
+    "container": "All listed sources opened through tiny-mpk successfully.",
+    "payload": "Selected extracted numeric maps and patch DDS decoded; sector, registry and placement fields inspected.",
+    "runtime": "Not performed."
+  }
+}
