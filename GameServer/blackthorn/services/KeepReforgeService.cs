@@ -2759,6 +2759,7 @@ namespace DOL.GS
                 }
             }
 
+            /*
             string rewardTemplateId = sourceOrder == null ? null : FindMatchingRewardTemplate(sourceOrder);
             if (string.IsNullOrWhiteSpace(rewardTemplateId))
                 return;
@@ -2782,8 +2783,10 @@ namespace DOL.GS
 
             chest.AddToWorld();
             NotifyKeepRealm(keep, capturedByRealm, $"{keep.Name} has yielded a reforge spoils chest containing captured resources or a matched reforge prize.", eChatType.CT_Important);
+            */
         }
 
+        /*
         private static string FindMatchingRewardTemplate(DbKeepReforgeOrder order)
         {
             if (order == null)
@@ -2829,6 +2832,7 @@ namespace DOL.GS
 
             return bestCandidate?.Id_nb;
         }
+        */
 
         private static bool HasAllowedClassOverlap(string originalAllowedClasses, string candidateAllowedClasses)
         {
