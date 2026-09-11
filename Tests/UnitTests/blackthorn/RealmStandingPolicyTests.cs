@@ -440,10 +440,28 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AStubIsNotGivenAnInventedEffect()
     {
-        StandingBonusGrant grant = Choice(8, EStandingBonus.GlowExtraction);
+        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(5)[0];
 
-        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.GlowExtraction));
+        Assert.Equal(EStandingBonus.TomeMerchant, grant.Bonus);
+        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.TomeMerchant));
         Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void BothExtractionBonusesAreLiveAndSayWhatTheyCost()
+    {
+        foreach (EStandingBonus bonus in new[] { EStandingBonus.GlowExtraction, EStandingBonus.SkinExtraction })
+        {
+            Assert.True(RealmStandingCatalog.IsImplemented(bonus));
+
+            string text = RealmStandingCatalog.DescribeGrant(
+                Choice(bonus == EStandingBonus.GlowExtraction ? 8 : 7, bonus));
+
+            Assert.DoesNotContain("not active yet", text);
+            Assert.Contains("primed", text);
+            Assert.Contains("1000", text);
+        }
     }
 
     [Fact]

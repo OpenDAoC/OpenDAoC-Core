@@ -813,6 +813,140 @@ public sealed class PatternCompatibilityTests
         Assert.Equal(eInventorySlot.TwoHandWeapon, result);
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ExtractedSkin_RejectsAnotherArmorSlot()
+    {
+        var pattern = new BlackthornPattern_ExtractedSkin
+        {
+            Item_Type = (int)eInventorySlot.TorsoArmor,
+            Object_Type = (int)eObjectType.Scale,
+            Emblem = 1234
+        };
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.LegsArmor;
+        target.Object_Type = (int)eObjectType.Scale;
+        target.Model = 50;
+
+        bool canApply = pattern.CanApplyToItem(target, out string failureReason);
+
+        Assert.False(canApply);
+        Assert.Contains("taken from a different slot", failureReason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ExtractedSkin_AllowsMatchingArmorSlot()
+    {
+        var pattern = new BlackthornPattern_ExtractedSkin
+        {
+            Item_Type = (int)eInventorySlot.TorsoArmor,
+            Object_Type = (int)eObjectType.Scale,
+            Emblem = 1234
+        };
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.TorsoArmor;
+        target.Object_Type = (int)eObjectType.Scale;
+        target.Model = 50;
+
+        Assert.True(pattern.CanApplyToItem(target, out _));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ExtractedSkin_RejectsItemThatAlreadyWearsTheAppearance()
+    {
+        var pattern = new BlackthornPattern_ExtractedSkin
+        {
+            Item_Type = (int)eInventorySlot.RightHandWeapon,
+            Object_Type = (int)eObjectType.Sword,
+            Type_Damage = (int)eDamageType.Slash,
+            Emblem = 1234
+        };
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.RightHandWeapon;
+        target.Object_Type = (int)eObjectType.Sword;
+        target.Type_Damage = (int)eDamageType.Slash;
+        target.Model = 1234;
+
+        bool canApply = pattern.CanApplyToItem(target, out string failureReason);
+
+        Assert.False(canApply);
+        Assert.Equal("This item already has that appearance.", failureReason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ExtractedSkin_KeepsWeaponRulesOfTheBaseSkinPattern()
+    {
+        var pattern = new BlackthornPattern_ExtractedSkin
+        {
+            Item_Type = (int)eInventorySlot.RightHandWeapon,
+            Object_Type = (int)eObjectType.Sword,
+            Type_Damage = (int)eDamageType.Crush,
+            Emblem = 1234
+        };
+        var target = CreateEquippableItem();
+        target.Item_Type = (int)eInventorySlot.RightHandWeapon;
+        target.Object_Type = (int)eObjectType.Sword;
+        target.Type_Damage = (int)eDamageType.Slash;
+
+        Assert.False(pattern.CanApplyToItem(target, out string failureReason));
+        Assert.Equal("This weapon skin requires a Crush weapon.", failureReason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PrimingPointsScaleWithEachExtractionAlreadyTaken()
+    {
+        var item = CreateEquippableItem();
+        item.Level = 50;
+        item.ItemData = new DbItemData { ItemLevelPreEnhancement = 50 };
+
+        Assert.Equal(
+            ItemExtractionService.PrimingBasePoints,
+            ItemExtractionService.GetPrimingPointsNeeded(item));
+
+        item.ItemData.ExtractionCount = 2;
+
+        Assert.Equal(
+            ItemExtractionService.PrimingBasePoints * 3,
+            ItemExtractionService.GetPrimingPointsNeeded(item));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void PrimingCostsTheSameWhateverTheItemLevel()
+    {
+        foreach (int level in new[] { 1, 12, 25, 40, 51 })
+        {
+            var item = CreateEquippableItem();
+            item.Level = level;
+            item.ItemData = new DbItemData { ItemLevelPreEnhancement = level };
+
+            Assert.Equal(
+                ItemExtractionService.PrimingBasePoints,
+                ItemExtractionService.GetPrimingPointsNeeded(item));
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void JewelleryAndCloaksHaveNoGoverningCraftSoCannotBeExtractedFrom()
+    {
+        var cloak = CreateEquippableItem();
+        cloak.Object_Type = (int)eObjectType.Magical;
+        cloak.Item_Type = (int)eInventorySlot.Cloak;
+
+        Assert.Equal(eCraftingSkill.NoCrafting, ItemExtractionService.GetGoverningCraft(cloak));
+        Assert.False(ItemExtractionService.IsExtractableItem(cloak));
+
+        var sword = CreateEquippableItem();
+
+        Assert.Equal(eCraftingSkill.WeaponCrafting, ItemExtractionService.GetGoverningCraft(sword));
+        Assert.True(ItemExtractionService.IsExtractableItem(sword));
+    }
+
     private static DbInventoryItem CreateEquippableItem()
     {
         return new DbInventoryItem

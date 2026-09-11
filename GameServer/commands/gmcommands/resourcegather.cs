@@ -125,7 +125,7 @@ namespace DOL.GS.Commands
             int hiberniaGiven = GiveResource(client, eRealm.Hibernia);
 
             client.Out.SendMessage(
-                $"Granted keep reforge resources: {albionGiven} Highland Lumber, {midgardGiven} Runic Ore, {hiberniaGiven} Verdant Fiber.",
+                $"Granted keep reforge resources: {KeepReforgeService.FormatResourceCounts(albionGiven, midgardGiven, hiberniaGiven)}.",
                 eChatType.CT_System,
                 eChatLoc.CL_SystemWindow);
         }

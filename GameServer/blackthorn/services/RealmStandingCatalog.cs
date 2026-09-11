@@ -20,7 +20,8 @@ namespace DOL.GS
         // Rank 8
         /// <summary>Percentage points added to the base proc chance of the player's weapons.</summary>
         WeaponProcChance = 1,
-        GlowExtraction = 2,         // not implemented
+        /// <summary>Lets a crafter cut the glow off an item they own into a tradeable pattern.</summary>
+        GlowExtraction = 2,
         /// <summary>Multiplier on the chance a monster drops equippable gear at all.</summary>
         GearDropIncrease = 3,
         /// <summary>Opens a set of titles the player may wear, one wording per realm.</summary>
@@ -29,7 +30,8 @@ namespace DOL.GS
         // Rank 7
         /// <summary>Percentage points added to the proc chance of the player's armor.</summary>
         ArmorProcChance = 5,
-        SkinExtraction = 6,         // not implemented
+        /// <summary>Lets a crafter cut the appearance off an item they own into a tradeable pattern.</summary>
+        SkinExtraction = 6,
         /// <summary>Doubles the size of the rested buffer the player can hold.</summary>
         RestedIncrease = 7,
         /// <summary>Opens the second page of the account vault.</summary>
@@ -95,7 +97,7 @@ namespace DOL.GS
         HorseRouteSpeed = 24,
 
         // 11 and 32 are retired. 11 was a resource drop chance bonus and 32 a /buff unlock, both
-        // dropped as bonuses. Never reuse either value.
+        // dropped as bonuses. These can be reused if future bonuses come.
 
         /// <summary>Sentinel used to size the per realm bonus lookup arrays. Keep last and above every value in use.</summary>
         Count = 35
@@ -660,6 +662,8 @@ namespace DOL.GS
         public static bool IsImplemented(EStandingBonus bonus)
         {
             return bonus is EStandingBonus.Title
+                or EStandingBonus.GlowExtraction
+                or EStandingBonus.SkinExtraction
                 or EStandingBonus.ChargeValue
                 or EStandingBonus.HouseSize
                 or EStandingBonus.EnemyExamine
@@ -937,6 +941,8 @@ namespace DOL.GS
                 EStandingBonus.UnlockStatRespec => "Unlocks /customize, which reopens the stat window in a capital city so you can redistribute the points your character was created with. Each stat respec costs 1000 gold.",
                 EStandingBonus.AccountVault => "Opens the second page of your account vault, doubling what it holds. Should you ever give this bonus up, you will be able to remove things from that vault, but not add things in again.",
                 EStandingBonus.Title => "Grants a realm specific title that only holders of this bonus may wear.",
+                EStandingBonus.GlowExtraction => "Lets you cut the glow off a weapon or shield into a pattern anyone can trade for and use. The item must first be primed at a keep and worn in battle until it is fully charged, and you need 1000 in the craft that makes it.",
+                EStandingBonus.SkinExtraction => "Lets you cut the appearance off an item into a pattern anyone of its realm and class can trade for and use. The item must first be primed at a keep and worn in battle until it is fully charged, and you need 1000 in the craft that makes it.",
                 EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
                 EStandingBonus.SummonNpc => "Unlocks a Realm Standing spell line carrying three summons: a merchant, a vault keeper and an account vault keeper. Each one answers for five minutes, none of them can be called while you are in combat, and all three share a one hour timer.",
                 EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach.",

@@ -1332,6 +1332,7 @@ namespace DOL.GS.ServerRules
                     GameInventoryItem.ApplyMobKillSalvageWear(btPlayer);
                     btPlayer.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(killedNpc));
                     QualityAssessmentService.HandleMobKill(btPlayer, killedNpc);
+                    ItemExtractionService.HandleMobKill(btPlayer, killedNpc);
                 }
             }
 
@@ -2300,6 +2301,7 @@ namespace DOL.GS.ServerRules
                 }
                 
                 QualityAssessmentService.HandleMobKill(btPlayer, killedPlayer);
+                ItemExtractionService.HandleMobKill(btPlayer, killedPlayer);
             }
 
             double CalculateDamagePercent()

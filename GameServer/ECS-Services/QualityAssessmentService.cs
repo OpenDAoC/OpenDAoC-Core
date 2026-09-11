@@ -156,7 +156,7 @@ namespace DOL.GS
             */
             return itemLevel switch
             {
-                >= 1 and <= 5 => (12, 4, 3, 3), //3 ticks (3 levels)
+                >= 0 and <= 5 => (12, 4, 3, 3), //3 ticks (3 levels)
                 >= 6 and <= 9 => (18, 6, 3, 3), //3 ticks (3 levels)
                 >= 10 and <= 14 => (30, 10, 3, 3), //3 levels
                 >= 15 and <= 19 => (45, 15, 3, 3), //3 levels
@@ -252,7 +252,7 @@ namespace DOL.GS
         /// <summary>
         /// Calculates quality assessment XP based on mob color and experience value
         /// </summary>
-        private static double CalculateQualityAssessmentXP(BTPlayer player, GameLiving killedLiving)
+        public static double CalculateQualityAssessmentXP(BTPlayer player, GameLiving killedLiving)
         {
             int conLevel = player.GetConLevel(killedLiving);
             if (killedLiving is GamePlayer p)

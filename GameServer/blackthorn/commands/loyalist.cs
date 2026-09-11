@@ -6,7 +6,7 @@ namespace DOL.GS.Commands
 {
     [CmdAttribute(
         "&loyalist",
-        new[] { "&loy", "&loyal" },
+        new[] { "&loy", "&loyal", "&l" },
         ePrivLevel.Player,
         "Sends a message to realm-mates who hold the realm standing chat channel.",
         "/loyalist <text>")]

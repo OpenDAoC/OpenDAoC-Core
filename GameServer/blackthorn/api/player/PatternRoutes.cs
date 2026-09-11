@@ -126,6 +126,9 @@ namespace DOL.GS
             if (pattern is BlackthornPattern_Speed)
                 return "Changes a compatible weapon or shield speed to the value carried by this pattern.";
 
+            if (pattern is BlackthornPattern_ExtractedSkin)
+                return "Applies the extracted appearance to a compatible item while preserving the target item's stats.";
+
             if (pattern is BlackthornPattern_Skin)
                 return "Applies this visual skin to a compatible item while preserving the target item's stats.";
 
@@ -278,6 +281,25 @@ namespace DOL.GS
         {
             if (player == null || pattern == null || targetItem == null)
                 return new List<DbSkinVendorItem>();
+
+            // An extracted skin is not a catalog entry: it offers the one appearance it was cut from
+            // and nothing else, so none of the vendor filtering below applies to it.
+            if (pattern is BlackthornPattern_ExtractedSkin extracted)
+            {
+                return new List<DbSkinVendorItem>
+                {
+                    new DbSkinVendorItem(
+                        extracted.Name,
+                        extracted.CapturedModel,
+                        extracted.Item_Type,
+                        0, 0, 0, 0, 0, 0,
+                        extracted.Realm,
+                        (int) eCharacterClass.Unknown,
+                        extracted.Object_Type,
+                        extracted.Type_Damage,
+                        0)
+                };
+            }
 
             int playerRealm = (int)player.Realm;
             int noneRealm = (int)eRealm.None;
@@ -557,12 +579,16 @@ namespace DOL.GS
                     return;
                 }
 
+                bool usableByPlayer = pattern.CanBeUsedBy(player, out string usageFailureReason);
+
                 var itemCompatibility = targetItems
                     .Where(item => item.ObjectId != pattern.ObjectId)
                     .Where(item => item.Item_Type >= (int)eInventorySlot.MinEquipable && item.Item_Type <= (int)eInventorySlot.MaxEquipable)
                     .Select(item =>
                     {
-                        bool canApply = pattern.CanApplyToItem(item, out string failureReason);
+                        bool itemCompatible = pattern.CanApplyToItem(item, out string itemFailureReason);
+                        bool canApply = usableByPlayer && itemCompatible;
+                        string failureReason = usableByPlayer ? itemFailureReason : usageFailureReason;
                         return new
                         {
                             sourceItem = item,
@@ -598,11 +624,14 @@ namespace DOL.GS
                     ? GetGlowOptions(glowPattern, selectedTarget)
                     : null;
 
-                bool compatible = selectedTarget != null && pattern.CanApplyToItem(selectedTarget, out _);
+                bool compatible = usableByPlayer && selectedTarget != null && pattern.CanApplyToItem(selectedTarget, out _);
                 string applicationFailureCode = null;
                 string applicationFailureReason = null;
                 bool applicationReady = compatible
                     && PatternApplicationPreflight.CanApply(player, pattern, selectedTarget, out applicationFailureCode, out applicationFailureReason);
+
+                if (!usableByPlayer)
+                    applicationFailureReason ??= usageFailureReason;
 
                 responseCompletionSource.SetResult(new
                 {
@@ -638,11 +667,19 @@ namespace DOL.GS
     [APIRoute(APIMethod.POST, "/patterns/apply", "Apply a pattern to a backpack item")]
     public class PatternApplyRoute : InGameRouteHandler
     {
-        private static DbInventoryItem CreateSkinnedItem(DbInventoryItem sourceItem, int modelId)
+        /// <summary>
+        /// Armor renders as a model plus an extension, so a skin cut from a real piece of armor has
+        /// to bring its extension along or it lands as the wrong variant of the right model. A
+        /// catalog skin has no extension of its own and leaves the target's alone, as it always has.
+        /// </summary>
+        private static DbInventoryItem CreateSkinnedItem(DbInventoryItem sourceItem, int modelId, byte? extension = null)
         {
             DbItemUnique unique = new DbItemUnique(sourceItem.Template);
             BlackthornPatternItemCopyHelper.CopyItemProperties(sourceItem, unique);
             unique.Model = modelId;
+
+            if (extension.HasValue)
+                unique.Extension = extension.Value;
 
             DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique);
             newInventoryItem.IsCrafted = sourceItem.IsCrafted;
@@ -700,7 +737,10 @@ namespace DOL.GS
                 return false;
             }
 
-            DbInventoryItem newInventoryItem = CreateSkinnedItem(targetItem, selectedOption.ModelID);
+            DbInventoryItem newInventoryItem = CreateSkinnedItem(
+                targetItem,
+                selectedOption.ModelID,
+                pattern is BlackthornPattern_ExtractedSkin ? pattern.Extension : (byte?) null);
             player.Inventory.RemoveItem(targetItem);
             player.Inventory.RemoveItem(pattern);
             player.Inventory.AddItem(replacementSlot, newInventoryItem);
@@ -779,6 +819,12 @@ namespace DOL.GS
                 if (pattern == null || targetItem == null)
                 {
                     responseCompletionSource.SetResult(new { success = false, error = "pattern or target item not found" });
+                    return;
+                }
+
+                if (!pattern.CanBeUsedBy(player, out string usageFailureReason))
+                {
+                    responseCompletionSource.SetResult(new { success = false, error = usageFailureReason });
                     return;
                 }
 

@@ -1507,7 +1507,12 @@ namespace DOL.GS
             { "deep red glow pattern", [29, 76, 94]},
             { "evil green glow pattern", [70, 72, 75]},
             { "shading glow pattern", [66, 81, 87]},
+            // The templates in the database are named "Color Shading Glow Pattern" and "Cold White
+            // Glow Patern", neither of which matches the key above, so both dropped as unusable
+            // until these aliases were added. Keep both spellings.
+            { "color shading glow pattern", [66, 81, 87]},
             { "cold glow pattern", [15, 31, 39, 55, 60, 89]},
+            { "cold white glow patern", [15, 31, 39, 55, 60, 89]},
             { "deep blue glow pattern", [25, 42, 90, 91]},
             { "icy blue glow pattern", [9, 27]},
             { "black glow pattern", [73]}

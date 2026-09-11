@@ -1858,7 +1858,7 @@ function Craft({
                 <BTTabsN
                   bare
                   fill
-                  className="craft-order-tabs ml-[5px] shrink-0"
+                  className="craft-order-tabs ml-[12px] mt-[6px] shrink-0"
                   value={ordersTab}
                   onValueChange={(tab) => {
                     setOrdersTab(
