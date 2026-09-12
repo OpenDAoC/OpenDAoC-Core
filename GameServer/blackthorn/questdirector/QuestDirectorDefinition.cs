@@ -20,6 +20,7 @@ public sealed record QuestDirectorDefinition(
     string SourcePath,
     IReadOnlyList<SpellDirectorDefinition> Spells = null)
 {
+    public string Category { get; init; } = "Epic";
     public string NextQuestId { get; init; } = string.Empty;
     public IReadOnlyList<QuestDirectorOfferNpc> OfferNpcs { get; init; } = Array.Empty<QuestDirectorOfferNpc>();
 }
@@ -55,7 +56,12 @@ public sealed record QuestDirectorRewardItem(string ItemId, int Count, bool Choi
     /// </summary>
     public string ClassName { get; init; } = string.Empty;
 }
-public sealed record QuestDirectorItemDefinition(string Id, string Name, int Model, string TemplateId = "");
+public sealed record QuestDirectorItemDefinition(
+    string Id,
+    string Name,
+    int Model,
+    string TemplateId = "",
+    string Description = null);
 
 public enum QuestDirectorRuntimeStatus
 {
@@ -493,7 +499,8 @@ public sealed class QuestDirectorRuntimeState
     private static bool Matches(QuestDirectorObjective objective, QuestDirectorObjectiveSignal signal)
     {
         if (!string.Equals(objective.Type, signal.Type, StringComparison.OrdinalIgnoreCase)) return false;
-        string actualTarget = objective.Type.Equals("kill", StringComparison.OrdinalIgnoreCase) &&
+        string actualTarget = (objective.Type.Equals("kill", StringComparison.OrdinalIgnoreCase) ||
+            objective.Type.Equals("interact-object", StringComparison.OrdinalIgnoreCase)) &&
             objective.Match.Equals("name", StringComparison.OrdinalIgnoreCase)
                 ? signal.TargetName
                 : signal.Target;
@@ -522,6 +529,7 @@ public sealed class QuestDirectorRuntimeState
         return objective.Type.ToLowerInvariant() switch
         {
             "interact-npc" => $"Talk to {target}{count}.",
+            "interact-object" => $"Interact with {target}{count}.",
             "whisper-npc" => $"Whisper ‘{objective.Phrase}’ to {target}{count}.",
             "kill" => string.IsNullOrWhiteSpace(objective.Target) ? $"Defeat {count} creatures." : $"Defeat {target}{count}.",
             "collect-item" => $"Collect {objective.ItemId}{count}.",

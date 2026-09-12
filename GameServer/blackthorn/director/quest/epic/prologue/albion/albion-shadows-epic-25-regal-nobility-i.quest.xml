@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-25-regal-nobility-i" version="4" name="Epic - Regal Nobility" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-30-regal-nobility-ii">
+<quest visibility="live" id="albion-shadows-epic-25-regal-nobility-i" version="5" name="Epic - Regal Nobility" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-30-regal-nobility-ii">
   <summary>Bring Sir Dillus to justice, prove his betrayal to Twr ap Alsig, and win Llyn Barfog&apos;s support by defeating a bwgan hunter.</summary>
   <story>Omis&apos;s translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Sir Bors cannot repair the betrayal merely by replacing one garrison with another; the people who were abandoned must choose to trust Camelot again. Captain Rhodri sends you to end Dillus&apos;s command and carry the translated orders to Twr ap Alsig at the local outpost. Twr will hear the evidence, but the locals will judge your loyalty by what you do against the hobgoblins across their lake.</story>
   <items>
-    <item id="albion_shadows_epic_25_arawnite_orders" name="Arawnite Orders" model="499" />
-    <item id="albion_shadows_epic_25_bwgan_rib_piercer" name="Bwgan Rib-Piercer" model="3" />
+    <item id="albion_shadows_epic_25_arawnite_orders" name="Arawnite Orders" model="499" description="THIS ITEM IS PART OF THE REGAL NOBILITY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_shadows_epic_25_bwgan_rib_piercer" name="Bwgan Rib-Piercer" model="3" description="THIS ITEM IS PART OF THE REGAL NOBILITY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <eligibility><realm value="Albion" /><class-any value="13, 9, 11, 12, 19, 33" /><quest-completed questId="albion-shadows-epic-20-path-of-the-renegade" /></eligibility>
   <on-accept><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">It is good to see you alive and in good health. Sir Bors has asked me to ensure this [matter] with the renegades is finished once and for all.</say></on-accept>
@@ -19,7 +19,7 @@
     <step id="accept-justice-for-dillus">
       <title>Justice at the Tower</title>
       <description>Ask Captain Rhodri how to [dispatch] the outcasts without losing the support of Llyn Barfog&apos;s people.</description>
-      <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">Return to Sir Dillus&apos;s post and [dispatch] the outcasts.</say-to-player></actions></on-interact><on-whisper phrase="dispatch"><actions><say-to-player target="event-player">Justice must reach Dillus and his officers. Then visit Twr ap Alsig at the local outpost. Take the Arawnite Orders as proof of Dillus&apos;s betrayal and tell Twr that Sir Bors offers [support].</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">Return to Sir Dillus&apos;s post and [dispatch] the outcasts.</say-to-player></actions></on-interact><on-whisper phrase="dispatch"><actions><say-to-player target="event-player">Justice must reach Dillus and his officers. Then visit Twr ap Alsig at the local outpost. Take the Arawnite Orders as proof of Dillus&apos;s betrayal and tell Twr that Sir Bors offers support.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" phrase="dispatch" prompt="Rhodri orders you to [dispatch] Sir Dillus and the renegades who abandoned Barfog." /></objectives>
       <on-complete><give-item itemId="albion_shadows_epic_25_arawnite_orders" count="1" /><message>Captain Rhodri gives you the translated Arawnite Orders as proof.</message></on-complete>
     </step>
@@ -50,7 +50,7 @@
     <step id="accept-twrs-test">
       <title>Certain Where Loyalty Lies</title>
       <description>Ask Twr ap Alsig what will make him [certain] that Camelot means to help.</description>
-      <npc-behaviors><npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"><on-interact><actions><say-to-player target="event-player">The orders condemn Dillus, but I must be [certain] of you.</say-to-player></actions></on-interact><on-whisper phrase="certain"><actions><say-to-player target="event-player">A band of hobgoblins lives across the lake. Slay any bwgan hunter and return with its spear. Do that, and I will lend the support you seek.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"><on-whisper phrase="certain"><actions><say-to-player target="event-player">A band of hobgoblins lives across the lake. Slay any bwgan hunter and return with its spear. Do that, and I will lend the support you seek.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" phrase="certain" prompt="Twr ap Alsig must be [certain] that your loyalty extends to Barfog&apos;s people." /></objectives>
     </step>
     <step id="take-the-rib-piercer">

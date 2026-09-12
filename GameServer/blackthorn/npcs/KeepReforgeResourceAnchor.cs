@@ -10,7 +10,7 @@ namespace DOL.GS
         public override bool Interact(GamePlayer player)
         {
             if (player?.Client?.Account?.PrivLevel >= (uint)ePrivLevel.GM)
-                SayTo(player, $"Keep reforge resources can spawn within {ResourceSpawnRadius} units of this anchor.");
+                SayTo(player, $"Keep reforge resources use a random static resource anchor within {ResourceSpawnRadius} units when present, otherwise a random position within that radius.");
 
             return base.Interact(player);
         }

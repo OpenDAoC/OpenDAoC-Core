@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-rogue-saga" version="1" name="Trail-Speaker Yrsa" model="218" level="50" size="50" realm="2" speed="180" guild="Rogue Guild">
-  <spawn regionId="240" x="759950" y="758150" z="4737" heading="2624" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><say-to-player target="event-player">A hunter sees tracks; a shadowblade sees intent. The old war needs both truths before it claims another generation.</say-to-player></actions></on-interact>
-</npc>

@@ -3,7 +3,7 @@
   <summary>Investigate the abandoned grove west of the Ardee road, defeat Windaille and the beings awakened at his death, then take Bas&apos; Gem to Cathbad in Howth.</summary>
   <story>The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. An abandoned camp lies in a forgotten grove west of the road between Ardee and Mag Mell. Windaille, a wind ghoul, keeps watch there; when he falls, the grove itself answers through Fearg, Bas, and a long-silent Empyrean witness.</story>
   <offer-npcs><npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb" class="40" /><npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648" class="44" /><npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" class="50" /><npc npcId="755b787d-73ce-4b38-86de-b2775642247e" class="46" /></offer-npcs>
-  <items><item id="hibernia_focus_epic_07_bas_gem" name="Bas&apos; Gem" model="110" /></items>
+  <items><item id="hibernia_focus_epic_07_bas_gem" name="Bas&apos; Gem" model="110" description="THIS ITEM IS PART OF THE DESTRUCTIVE FORCES EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Hibernia" /><class-any value="40, 44, 50, 46" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_focus_epic_07_bas_gem" count="1" /></on-abandon>
   <steps>
@@ -51,7 +51,7 @@
     <step id="hear-the-empyrean">
       <title>Witness in the Fire</title>
       <description>Speak with the Empyrean who appeared in the abandoned grove&apos;s firepit.</description>
-      <npc-behaviors><npc npcId="epic-hibernia-focus-empyrean" directorId="epic-hibernia-focus-empyrean"><on-interact><actions><say-to-player target="event-player">This was an ancient grove before Bas bound Windaille to its ashes. Fearg rose to break that binding, but Bas carried the memory of the crime in his gem. Take it south to Cathbad in the lodge at the centre of Howth. Ask him about [ancient groves].</say-to-player></actions></on-interact></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="epic-hibernia-focus-empyrean" directorId="epic-hibernia-focus-empyrean"><on-interact><actions><say-to-player target="event-player">This was an ancient grove before Bas bound Windaille to its ashes. Fearg rose to break that binding, but Bas carried the memory of the crime in his gem. Take it south to Cathbad in the lodge at the centre of Howth. Ask him about ancient groves.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="epic-hibernia-focus-empyrean" /></objectives>
     </step>
     <step id="ask-cathbad-about-ancient-groves">

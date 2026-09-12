@@ -678,7 +678,7 @@ namespace Blackthorn.GS
                     eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 
                 BTPlayer btPlayer = player as BTPlayer;
-                btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item));
+                btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item, amountToBuy));
                 // Log the transaction
                 InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, template, amountToBuy);
                 InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);

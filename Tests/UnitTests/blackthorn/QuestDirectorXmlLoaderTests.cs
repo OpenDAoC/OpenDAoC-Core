@@ -267,6 +267,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "ccc5bd7f-b596-4a15-92b3-c7b5f720911a");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_11_ring_of_clarity" && reward.ClassName == "10");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_11_belt_of_battle" && reward.ClassName == "2");
+        Assert.Equal("dbe_40897", definition.Items.Single(item => item.Id == "albion_defenders_epic_11_bracer_of_deftness").TemplateId);
         Assert.DoesNotContain("Goblin Storm Shaman", definition.Story, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Marshal Edric", definition.Story, StringComparison.OrdinalIgnoreCase);
     }
@@ -305,7 +306,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(lisreen.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "use-command" && objective.Target == "search");
         Assert.Contains(forged.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "00700e0c-a57a-47f9-a3ba-5ed3c5226dd9");
         Assert.Contains(forged.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "f5acfa30-1779-4219-9233-b3680926e3f8");
-        Assert.Contains(forged.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "enter-area" && objective.AreaId == "1d62c524-aa07-4275-a38f-c0910e1c4481");
+        Assert.Contains(forged.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "interact-object" && objective.Target == "forge" && objective.Match == "name");
         Assert.Contains(forged.Rewards.Items, reward => reward.ItemId == "dbe_97258");
 
         string allPlayerText = string.Join(" ", new[] { parent, wizard, barbaric, lisreen, forged }.Select(definition => $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}"));
@@ -426,9 +427,9 @@ public sealed class QuestDirectorXmlLoaderTests
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-shadows-epic-07-supply-run.quest.xml"));
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
 
-        Assert.Equal("epic-albion-lundeg-tranyth", definition.StartNpcId);
+        Assert.Equal("f6994910-bfcd-4be7-9c66-6e8df1b6d46a", definition.StartNpcId); // Production Lundeg Tranyth
         Assert.Contains(definition.Eligibility, condition => condition.Type == "class-any" && condition.Value.Split(',').Any(value => value.Trim() == "33"));
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-albion-lundeg-tranyth" && objective.Phrase == "deliver supplies");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "f6994910-bfcd-4be7-9c66-6e8df1b6d46a" && objective.Phrase == "deliver supplies");
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "d22717e1-17ab-4735-be6b-f7945c1f8db8");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "a7bddcd9-79d0-4863-ab93-cae615f0717d" && objective.ItemId == "albion_shadows_epic_07_supplies");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "a7bddcd9-79d0-4863-ab93-cae615f0717d" && objective.Phrase == "Salisbury Plains");
@@ -995,10 +996,10 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("hibernia-harmony-epic-11-wug-s-jug", definition.NextQuestId);
         Assert.Equal(5, definition.OfferNpcs.Count);
         Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "e0f0ed38-0021-433f-b4ec-c8c7ab995b64" && npc.ClassName == "43");
-        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "epic-hibernia-harmony-grove-mentor" && npc.ClassName == "47");
-        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "epic-hibernia-harmony-mind-mentor" && npc.ClassName == "42");
-        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "epic-hibernia-harmony-verdant-mentor" && npc.ClassName == "55");
-        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "epic-hibernia-harmony-thorn-mentor" && npc.ClassName == "56");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "803bcbe4-3b3a-416e-b841-bdd12d1adbc0" && npc.ClassName == "47");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" && npc.ClassName == "42");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" && npc.ClassName == "55");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "13b9edcf-cc38-4948-a99e-3d9a42882bc6" && npc.ClassName == "56");
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8");
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "dc9cba7d-b5c8-43d1-b2f8-f3fd67bf60f7");
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8");
@@ -1760,6 +1761,35 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void QuestDestinationUsesSpecificNamedAreaInsteadOfOverlappingBindArea()
+    {
+        DbBindPoint bindPoint = new()
+        {
+            X = 100,
+            Y = 100,
+            Z = 0,
+            Radius = 500
+        };
+        Area.BindArea bindArea = new("Camelot Bind Area", bindPoint);
+        Area.Circle academy = new("The Academy", 100, 100, 0, 100);
+
+        string location = QuestDirectorNavigationService.MostSpecificAreaDescription([bindArea, academy]);
+
+        Assert.Equal("The Academy", location);
+    }
+
+    [Fact]
+    public void QuestDestinationUsesSmallestOverlappingNamedArea()
+    {
+        Area.Circle district = new("Camelot", 100, 100, 0, 500);
+        Area.Circle academy = new("The Academy", 100, 100, 0, 100);
+
+        string location = QuestDirectorNavigationService.MostSpecificAreaDescription([district, academy]);
+
+        Assert.Equal("The Academy", location);
+    }
+
+    [Fact]
     public void ParsesClassAnyEligibility()
     {
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.Parse(
@@ -1934,11 +1964,12 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(definition.OfferNpcs, npc => npc.ClassName == "4");
         Assert.Contains(definition.OfferNpcs, npc => npc.ClassName == "7");
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective =>
-            objective.Type == "interact-npc" && objective.Target == "epic-albion-lundeg-tranyth"); // Lundeg Tranyth
+            objective.Type == "interact-npc" && objective.Target == "f6994910-bfcd-4be7-9c66-6e8df1b6d46a"); // Production Lundeg Tranyth
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective =>
             objective.Type == "kill" && objective.Target == "giant spider" && objective.Match == "name");
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective =>
-            objective.Type == "deliver-item" && objective.Target == "epic-albion-lundeg-tranyth" && objective.ItemId == "quest_hidden_eye");
+            objective.Type == "deliver-item" && objective.Target == "f6994910-bfcd-4be7-9c66-6e8df1b6d46a" && objective.ItemId == "quest_hidden_eye");
+        Assert.Contains(definition.Items, item => item.Id == "quest_hidden_eye" && item.Model == 197); // Client blue orb icon
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_07_svelte_armor_leggings" && reward.ClassName == "4");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "quest_hidden_eye" && reward.ClassName == "8");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "quest_hidden_eye" && reward.ClassName == "7");

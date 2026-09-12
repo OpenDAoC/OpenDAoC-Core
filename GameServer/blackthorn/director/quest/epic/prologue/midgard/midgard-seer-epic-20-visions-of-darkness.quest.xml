@@ -2,7 +2,7 @@
 <quest visibility="live" id="midgard-seer-epic-20-visions-of-darkness" version="4" name="Epic - Visions of Darkness" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-25-decoding-the-map">
   <summary>Help Inaksha interpret the Rod of Mimir by consulting Corath in Huginfell, then confront Fressen and the drifting spirits at the shipwreck near Nalliten.</summary>
   <story>Inaksha&apos;s meditation upon the Rod of Mimir has darkened her visions. Before searching for the relic itself, she must learn what dangers guard it and why the ancient Thul still cast shadows across Midgard. Corath, a young shaman who studies the Thul, may hold the first answer—but another figure waits within the vision beside a broken ship.</story>
-  <items><item id="midgard_seer_epic_20_fressens_journal" name="Fressen&apos;s Journal" model="498" /></items>
+  <items><item id="midgard_seer_epic_20_fressens_journal" name="Fressen&apos;s Journal" model="498" description="THIS ITEM IS PART OF THE VISIONS OF DARKNESS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Midgard" /><class-any value="26, 28" /><quest-completed questId="midgard-seer-epic-15-wisdom-of-time" /></eligibility>
   <on-accept><dialogue>Inaksha says, “I have meditated long on what action we must take to secure the Rod of Mimir. Before we journey farther, we must [learn] what guards it.”</dialogue></on-accept>
   <on-abandon><remove-item itemId="midgard_seer_epic_20_fressens_journal" count="1" /></on-abandon>

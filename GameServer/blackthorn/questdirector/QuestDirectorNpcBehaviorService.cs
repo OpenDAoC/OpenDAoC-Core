@@ -169,6 +169,14 @@ public static class QuestDirectorNpcBehaviorService
             () => TryPromptCurrentWhisper(player, npc));
     }
 
+    public static bool HandleInteract(GamePlayer player, GameStaticItem item)
+    {
+        if (player == null || item == null) return false;
+        using var ownership = DirectorExecutionGate.For(player).Enter();
+        FlushEvents(player);
+        return Progress(player, new("interact-object", item.InternalID, TargetName: item.Name), null);
+    }
+
     internal static bool RunInteractionPipeline(
         Func<bool> offer,
         Func<bool> reminder,
@@ -642,19 +650,15 @@ public static class QuestDirectorNpcBehaviorService
         GameNPC giver = WorldMgr.GetNPCByInternalID(giverId);
         string name = giver?.Name;
         string zone = giver?.CurrentZone?.Description;
-        string area = giver?.CurrentAreas?.OfType<AbstractArea>()
-            .Select(candidate => candidate.Description)
-            .FirstOrDefault(description => !string.IsNullOrWhiteSpace(description));
+        string area = QuestDirectorNavigationService.MostSpecificAreaDescription(giver?.CurrentAreas);
 
         if (giver == null && NpcDirectorRegistry.TryGetById(giverId, out NpcDirectorDefinition definition))
         {
             name = definition.Name;
             Region region = WorldMgr.GetRegion(definition.Spawn.RegionId);
             zone = region?.GetZone(definition.Spawn.X, definition.Spawn.Y)?.Description;
-            area = region?.GetAreasOfSpot(definition.Spawn.X, definition.Spawn.Y, definition.Spawn.Z)
-                .OfType<AbstractArea>()
-                .Select(candidate => candidate.Description)
-                .FirstOrDefault(description => !string.IsNullOrWhiteSpace(description));
+            area = QuestDirectorNavigationService.MostSpecificAreaDescription(
+                region?.GetAreasOfSpot(definition.Spawn.X, definition.Spawn.Y, definition.Spawn.Z));
         }
 
         if (string.IsNullOrWhiteSpace(name)) name = "the quest giver";
@@ -694,7 +698,7 @@ public static class QuestDirectorNpcBehaviorService
                         NpcDirectorRuntime runtime = GetRuntime(bindings, quest, step, behavior, npc, j);
                         if (runtime == null) continue;
                         if (receiveItem) handled |= runtime.OnReceiveItem(player, phrase);
-                        else { if (whisper) runtime.OnWhisper(player, phrase); else runtime.OnInteract(player); handled = true; }
+                        else { if (whisper) runtime.OnWhisper(player, phrase); else handled |= runtime.OnInteract(player); }
                         ArmNpcActions(player, bindings, quest, npc, j);
                     }
                 }

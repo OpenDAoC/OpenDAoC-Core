@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-silver-witness-cormac" version="2" name="Silver-Witness Cormac" model="347" level="50" size="50" realm="3" speed="180" guild="Path of Focus">
-  <spawn regionId="241" x="346800" y="699150" z="6680" heading="2048" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><say-to-player target="event-player">Silver can be stolen, reforged, and sworn over. Purpose is harder. We will discover whose purpose hides inside the gift.</say-to-player></actions></on-interact>
-</npc>

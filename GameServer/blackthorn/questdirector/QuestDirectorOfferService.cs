@@ -79,7 +79,7 @@ public static class QuestDirectorOfferService
             UUID = $"quest-director-offer:{offer.Id}:{offer.Version}",
             Creator = "QuestDirectorOffer",
             Name = offer.Name,
-            Category = "Epic",
+            Category = offer.Category,
             StoryText = BuildOfferStory(offer),
             Summary = offer.Summary,
             MinLevel = (byte)Math.Clamp(offer.MinLevel, 0, byte.MaxValue),
@@ -187,7 +187,7 @@ public static class QuestDirectorOfferService
             template.EffectiveRewardXPForLevel(player.Level, capQuestXpToPlayerLevel),
             steps,
             markers);
-        availableQuest.Category = "Epic";
+        availableQuest.Category = template.Category;
         return availableQuest;
     }
 

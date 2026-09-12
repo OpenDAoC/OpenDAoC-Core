@@ -2,7 +2,7 @@
 <quest visibility="live" id="albion-defenders-epic-15-lisreens-plight" version="1" name="Epic - Lisreen's Plight" startNpcId="90d43f9e-a9b0-43bb-92a4-bd0ec354f46a" minLevel="15" maxLevel="50" repeatLimit="1">
   <summary>Recover Lady Nimue's dagger Lisreen from the Salisbury Plains slave camp.</summary>
   <story>Lady Nimue's dagger Lisreen lies hidden among scores of stolen blades in the Salisbury slave camp. Archibald Oakheart knows how to find it: an ebony fellwood heart pulses in the dagger's presence. The original fellwoods are gone, but the druid seers who inherited their rites still carry those dark wooden hearts.</story>
-  <items><item id="albion_defenders_epic_15_fellwood_heart" name="Ebony Fellwood Heart" model="488" /><item id="albion_defenders_epic_15_lisreen" name="Lisreen" model="94" /></items>
+  <items><item id="albion_defenders_epic_15_fellwood_heart" name="Ebony Fellwood Heart" model="488" description="THIS ITEM IS PART OF THE LISREEN&apos;S PLIGHT EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /><item id="albion_defenders_epic_15_lisreen" name="Lisreen" model="94" description="THIS ITEM IS PART OF THE LISREEN&apos;S PLIGHT EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" /></eligibility>
   <on-abandon><remove-item itemId="albion_defenders_epic_15_fellwood_heart" count="1" /><remove-item itemId="albion_defenders_epic_15_lisreen" count="1" /></on-abandon>
   <steps>

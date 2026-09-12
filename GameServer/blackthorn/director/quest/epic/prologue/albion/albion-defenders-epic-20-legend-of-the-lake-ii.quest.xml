@@ -4,11 +4,11 @@
   <story>Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. To learn what happened to Excalibur, you must question those long dead. Shaman Aslis, held among the dwarves of Black Mountains South, claims she alone can cross the boundary between death and life. Learn her secret—but expect her to defend it with the dead themselves.</story>
   <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-completed questId="albion-defenders-epic-15-legend-of-the-lake-i" /></eligibility>
   <items>
-    <item id="dbe_483289" name="Ebony Collar of the Dead" model="103" />
-    <item id="dbe_791394" name="Elemental Staff of Wonders" model="442" />
-    <item id="dbe_169653" name="Soft Drake Hide Sleeves" model="136" />
-    <item id="dbe_39115" name="Necklace of Fortitude" model="101" />
-    <item id="dbe_274037" name="Hardened Leggings" model="1273" />
+    <item id="dbe_483289" name="Ebony Collar of the Dead" model="103" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="dbe_791394" name="Elemental Staff of Wonders" model="442" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="dbe_169653" name="Soft Drake Hide Sleeves" model="136" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="dbe_39115" name="Necklace of Fortitude" model="101" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="dbe_274037" name="Hardened Leggings" model="1273" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <on-abandon><remove-item itemId="dbe_483289" count="1" /></on-abandon>
   <steps>

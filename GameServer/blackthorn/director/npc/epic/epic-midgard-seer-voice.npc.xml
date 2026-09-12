@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-seer-voice" version="1" name="Mimir's Voice Runa" model="222" level="50" size="50" realm="2" speed="180" guild="Seer Guild">
-  <spawn regionId="240" x="760100" y="758150" z="4737" heading="2624" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><say-to-player target="event-player">Visions are questions wearing the faces of answers. We will test each one before any god spends your life.</say-to-player></actions></on-interact>
-</npc>

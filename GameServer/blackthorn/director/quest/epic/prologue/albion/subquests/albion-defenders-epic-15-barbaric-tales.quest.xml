@@ -2,7 +2,7 @@
 <quest visibility="live" id="albion-defenders-epic-15-barbaric-tales" version="1" name="Epic - Barbaric Tales" startNpcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" minLevel="15" maxLevel="50" repeatLimit="1">
   <summary>Recover two goblin tomes for Sir Verin from Mystic Ulfwag and Grilk.</summary>
   <story>Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Two goblin mystics carry complementary tomes: Mystic Ulfwag among the goblins of Black Mountains North, and Grilk near Tepok's Mine in Black Mountains South. Together their barbaric tales may reconstruct the Tome of Legends.</story>
-  <items><item id="albion_defenders_epic_15_ulfwag_tome" name="Ulfwag's Goblin Tome" model="499" /><item id="albion_defenders_epic_15_grilk_tome" name="Grilk's Goblin Tome" model="499" /></items>
+  <items><item id="albion_defenders_epic_15_ulfwag_tome" name="Ulfwag's Goblin Tome" model="499" description="THIS ITEM IS PART OF THE BARBARIC TALES EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /><item id="albion_defenders_epic_15_grilk_tome" name="Grilk's Goblin Tome" model="499" description="THIS ITEM IS PART OF THE BARBARIC TALES EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" /></eligibility>
   <on-abandon><remove-item itemId="albion_defenders_epic_15_ulfwag_tome" count="1" /><remove-item itemId="albion_defenders_epic_15_grilk_tome" count="1" /></on-abandon>
   <steps>

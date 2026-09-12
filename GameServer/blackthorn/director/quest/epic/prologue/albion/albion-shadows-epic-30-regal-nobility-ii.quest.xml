@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-30-regal-nobility-ii" version="4" name="Epic - Regal Nobility: The Assassin&apos;s Mark" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="30" maxLevel="50" repeatLimit="1">
+<quest visibility="live" id="albion-shadows-epic-30-regal-nobility-ii" version="5" name="Epic - Regal Nobility: The Assassin&apos;s Mark" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="30" maxLevel="50" repeatLimit="1">
   <summary>Carry Rhodri&apos;s case to Scribe Veral in Camelot, race back to Snowdonia Fortress, and survive the Arawnite assassin waiting for you.</summary>
   <story>Sir Dillus is dead, Llyn Barfog has chosen alliance, and Captain Rhodri is ready to take the case before Camelot&apos;s court. You must carry his written intentions to Scribe Veral while Rhodri and Sir Bors prepare to follow. Yet a local report has already reached the scribe: the Arawnites have marked someone for assassination. The warning names Bors as the likely target, but the enemy has watched every step of your investigation—and may value the agent who exposed them more than the knight who commands from safety.</story>
-  <items><item id="albion_shadows_epic_30_document_for_veral" name="Document for Scribe Veral" model="498" /></items>
+  <items><item id="albion_shadows_epic_30_document_for_veral" name="Document for Scribe Veral" model="498" description="THIS ITEM IS PART OF THE REGAL NOBILITY: THE ASSASSIN&apos;S MARK EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Albion" /><class-any value="13, 9, 11, 12, 19, 33" /><quest-completed questId="albion-shadows-epic-25-regal-nobility-i" /></eligibility>
   <on-accept><give-item itemId="albion_shadows_epic_30_document_for_veral" count="1" /><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You have returned just in time. We have prepared our case for Camelot. Take this document to Scribe Veral and inform him of our wish to support Barfog. Sir Bors and I will follow shortly.</say></on-accept>
   <on-abandon><remove-item itemId="albion_shadows_epic_30_document_for_veral" count="1" /></on-abandon>
@@ -17,7 +17,7 @@
     <step id="hear-the-assassination-report">
       <title>The Local Report</title>
       <description>Ask Scribe Veral in the house behind Castle Camelot about the [local report].</description>
-      <npc-behaviors><npc npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0"><on-interact><actions><say-to-player target="event-player">Before I take Rhodri&apos;s case to King Constantine, you must hear the [local report].</say-to-player></actions></on-interact><on-whisper phrase="local report"><actions><say-to-player target="event-player">There is news that Bors is marked for assassination. The report does not name who will attempt it, only that it will happen soon. I will take your case before King Constantine; you must return with haste and thwart this treachery!</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0"><on-whisper phrase="local report"><actions><say-to-player target="event-player">There is news that Bors is marked for assassination. The report does not name who will attempt it, only that it will happen soon. I will take your case before King Constantine; you must return with haste and thwart this treachery!</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="7f8d2499-568c-483e-a255-eebdaa09e8c0" phrase="local report" prompt="Scribe Veral has received a [local report] concerning Sir Bors." /></objectives>
     </step>
     <step id="spring-the-assassins-trap">

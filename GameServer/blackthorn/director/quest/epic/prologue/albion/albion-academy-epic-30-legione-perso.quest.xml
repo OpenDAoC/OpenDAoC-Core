@@ -4,10 +4,10 @@
   <story>The Academy has chosen the final subject for its Roman summoning spell. Lunaris Primus Pilus died leading a force against Barfog and rested for a century before the rising dead disturbed his tomb. Master Vismer sends you to the crumbled monastery in Llyn Barfog to put the commander to rest and expose the power raising Albion's dead.</story>
   <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed questId="albion-academy-epic-25-animare-il-morti" /></eligibility>
   <items>
-    <item id="quest_lunaris_spell_components" name="Lunaris Spell Components" model="490" />
-    <item id="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest" name="Glowing Adamantium Staff of the Fire Tempest" model="29" />
-    <item id="albion_academy_epic_30_staff_of_compliance" name="Staff of Compliance" model="19" />
-    <item id="albion_academy_epic_30_shield_of_swirling_notes" name="Shield of Swirling Notes" model="60" />
+    <item id="quest_lunaris_spell_components" name="Lunaris Spell Components" model="490" description="THIS ITEM IS PART OF THE LEGIONE PERSO EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest" name="Glowing Adamantium Staff of the Fire Tempest" model="29" description="THIS ITEM IS PART OF THE LEGIONE PERSO EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_academy_epic_30_staff_of_compliance" name="Staff of Compliance" model="19" description="THIS ITEM IS PART OF THE LEGIONE PERSO EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_academy_epic_30_shield_of_swirling_notes" name="Shield of Swirling Notes" model="60" description="THIS ITEM IS PART OF THE LEGIONE PERSO EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <on-accept>
     <give-item itemId="quest_lunaris_spell_components" count="1" />

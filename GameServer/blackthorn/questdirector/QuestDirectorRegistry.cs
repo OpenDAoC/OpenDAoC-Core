@@ -74,12 +74,24 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
             if (existing.TryGetValue(definition.Id, out DbItemTemplate item))
             {
                 synchronized.Add(item);
-                if (item.Name == definition.Name && item.Model == definition.Model) continue;
+                DbItemTemplate template = null;
+                bool needsBaseTemplate = !string.IsNullOrWhiteSpace(definition.TemplateId) &&
+                    item.Object_Type == 0 && item.Item_Type == 0;
+                if (!string.IsNullOrWhiteSpace(definition.TemplateId))
+                {
+                    if (!templates.TryGetValue(definition.TemplateId, out template))
+                        throw new InvalidOperationException($"Could not find base item template '{definition.TemplateId}' for quest item '{definition.Id}'.");
+                }
+
+                bool descriptionChanged = definition.Description != null && item.Description != definition.Description;
+                if (item.Name == definition.Name && item.Model == definition.Model && !needsBaseTemplate && !descriptionChanged) continue;
                 item.AllowUpdate = true;
                 try
                 {
+                    if (needsBaseTemplate) CopyTemplateProperties(item, template);
                     item.Name = definition.Name;
                     item.Model = definition.Model;
+                    if (definition.Description != null) item.Description = definition.Description;
                     if (!GameServer.Database.SaveObject(item)) throw new InvalidOperationException($"Could not update quest item template '{definition.Id}'.");
                 }
                 finally
@@ -98,10 +110,11 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
                     item.Id_nb = definition.Id;
                     item.Name = definition.Name;
                     item.Model = definition.Model;
+                    item.Description = definition.Description;
                 }
                 else
                 {
-                    item = new DbItemTemplate { Id_nb = definition.Id, Name = definition.Name, Model = definition.Model };
+                    item = new DbItemTemplate { Id_nb = definition.Id, Name = definition.Name, Model = definition.Model, Description = definition.Description };
                 }
                 synchronized.Add(item);
                 if (!GameServer.Database.AddObject(item)) throw new InvalidOperationException($"Could not create quest item template '{definition.Id}'.");
@@ -109,6 +122,83 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
             }
         }
         StartDbCache.AddOrUpdateItemTemplates(synchronized);
+    }
+
+    private static void CopyTemplateProperties(DbItemTemplate target, DbItemTemplate source)
+    {
+        target.TranslationId = source.TranslationId;
+        target.ExamineArticle = source.ExamineArticle;
+        target.MessageArticle = source.MessageArticle;
+        target.Level = source.Level;
+        target.Quality = source.Quality;
+        target.DPS_AF = source.DPS_AF;
+        target.SPD_ABS = source.SPD_ABS;
+        target.Hand = source.Hand;
+        target.Type_Damage = source.Type_Damage;
+        target.Object_Type = source.Object_Type;
+        target.Item_Type = source.Item_Type;
+        target.Color = source.Color;
+        target.Emblem = source.Emblem;
+        target.Effect = source.Effect;
+        target.Weight = source.Weight;
+        target.Extension = source.Extension;
+        target.SalvageExtension = source.SalvageExtension;
+        target.Bonus = source.Bonus;
+        target.Bonus1 = source.Bonus1;
+        target.Bonus2 = source.Bonus2;
+        target.Bonus3 = source.Bonus3;
+        target.Bonus4 = source.Bonus4;
+        target.Bonus5 = source.Bonus5;
+        target.Bonus6 = source.Bonus6;
+        target.Bonus7 = source.Bonus7;
+        target.Bonus8 = source.Bonus8;
+        target.Bonus9 = source.Bonus9;
+        target.Bonus10 = source.Bonus10;
+        target.ExtraBonus = source.ExtraBonus;
+        target.Bonus1Type = source.Bonus1Type;
+        target.Bonus2Type = source.Bonus2Type;
+        target.Bonus3Type = source.Bonus3Type;
+        target.Bonus4Type = source.Bonus4Type;
+        target.Bonus5Type = source.Bonus5Type;
+        target.Bonus6Type = source.Bonus6Type;
+        target.Bonus7Type = source.Bonus7Type;
+        target.Bonus8Type = source.Bonus8Type;
+        target.Bonus9Type = source.Bonus9Type;
+        target.Bonus10Type = source.Bonus10Type;
+        target.ExtraBonusType = source.ExtraBonusType;
+        target.CanUseEvery = source.CanUseEvery;
+        target.SpellID = source.SpellID;
+        target.Charges = source.Charges;
+        target.MaxCharges = source.MaxCharges;
+        target.SpellID1 = source.SpellID1;
+        target.Charges1 = source.Charges1;
+        target.MaxCharges1 = source.MaxCharges1;
+        target.ProcChance = source.ProcChance;
+        target.ProcSpellID = source.ProcSpellID;
+        target.ProcSpellID1 = source.ProcSpellID1;
+        target.PoisonSpellID = source.PoisonSpellID;
+        target.PoisonCharges = source.PoisonCharges;
+        target.PoisonMaxCharges = source.PoisonMaxCharges;
+        target.IsPickable = source.IsPickable;
+        target.IsDropable = source.IsDropable;
+        target.CanDropAsLoot = source.CanDropAsLoot;
+        target.IsTradable = source.IsTradable;
+        target.Price = source.Price;
+        target.MaxCount = source.MaxCount;
+        target.PackSize = source.PackSize;
+        target.IsIndestructible = source.IsIndestructible;
+        target.IsNotLosingDur = source.IsNotLosingDur;
+        target.Realm = source.Realm;
+        target.AllowedClasses = source.AllowedClasses;
+        target.Flags = source.Flags;
+        target.BonusLevel = source.BonusLevel;
+        target.LevelRequirement = source.LevelRequirement;
+        target.PackageID = source.PackageID;
+        target.Description = source.Description;
+        target.ClassType = source.ClassType;
+        target.SalvageYieldID = source.SalvageYieldID;
+        target.DropsInGame = source.DropsInGame;
+        target.Utility = source.Utility;
     }
 }
 

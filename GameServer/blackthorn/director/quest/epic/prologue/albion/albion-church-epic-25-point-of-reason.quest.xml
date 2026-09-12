@@ -5,10 +5,10 @@
   <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
   <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-20-deserter-amano" /></eligibility>
   <items>
-    <item id="albion_church_epic_25_scout_map" name="Scout's Map" model="498" />
-    <item id="albion_church_epic_25_aricoer_chest" name="Aricoer's Magic Chest" model="602" />
-    <item id="albion_church_epic_25_hammer_of_wrath" name="Hammer of Wrath" model="13" />
-    <item id="albion_church_epic_25_blade_stopper" name="Blade-Stopper" model="59" />
+    <item id="albion_church_epic_25_scout_map" name="Scout's Map" model="498" description="THIS ITEM IS PART OF THE POINT OF REASON EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_church_epic_25_aricoer_chest" name="Aricoer's Magic Chest" model="602" description="THIS ITEM IS PART OF THE POINT OF REASON EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_church_epic_25_hammer_of_wrath" name="Hammer of Wrath" model="13" description="THIS ITEM IS PART OF THE POINT OF REASON EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_church_epic_25_blade_stopper" name="Blade-Stopper" model="59" description="THIS ITEM IS PART OF THE POINT OF REASON EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <on-accept><give-item itemId="albion_church_epic_25_scout_map" count="1" /><message>Your trainer gives you the dead scout's map. Take it to Sir Benitt at Castle Sauvage on the Forest Sauvage border.</message></on-accept>
   <on-abandon><remove-item itemId="albion_church_epic_25_scout_map" count="1" /><remove-item itemId="albion_church_epic_25_aricoer_chest" count="1" /></on-abandon>
@@ -23,7 +23,7 @@
       <title>The Church's Blessing</title>
       <description>Return to Lady Winchell, the Cleric trainer in Camelot.</description>
       <objectives><interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" /></objectives>
-      <on-complete><dialogue>Your trainer says, “Your time has arrived! You must leave here with the blessing of the Church and go forth to destroy the evil that infests Cornwall. Speak to Sar Aldar in Caer Ulfwych. He will be able to direct you to the broken [tower]. Do not falter from your course, and should you meet with the holiest of sacrifices, remember that the Church will be with you always! Now go! Let your faith be a well of strength and bravery!”</dialogue></on-complete>
+      <on-complete><dialogue>Your trainer says, “Your time has arrived! You must leave here with the blessing of the Church and go forth to destroy the evil that infests Cornwall. Speak to Sar Aldar in Caer Ulfwych. He will be able to direct you to the broken tower. Do not falter from your course, and should you meet with the holiest of sacrifices, remember that the Church will be with you always! Now go! Let your faith be a well of strength and bravery!”</dialogue></on-complete>
     </step>
     <step id="ask-sar-aldar-about-tower">
       <title>The Broken Tower</title>

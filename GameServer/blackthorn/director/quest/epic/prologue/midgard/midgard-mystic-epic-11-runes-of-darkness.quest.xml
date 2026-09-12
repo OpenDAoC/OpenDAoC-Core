@@ -3,7 +3,7 @@
   <summary>Find the Lone Weeping Willow on the western shore of West Svealand's great lake and bring one of its branches to Eirik in Audliten.</summary>
   <story>A rare willow draws darkness from the soil beside the great lake in West Svealand. Its wood can hold runes that ordinary timber cannot endure, but only Eirik of Audliten knows how to work it safely. Sentry Litenberg at the guard tower near Dvalin knows where the solitary tree grows.</story>
   <offer-npcs><npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759" class="30" /></offer-npcs>
-  <items><item id="midgard_mystic_epic_11_lone_weeping_willow_branch" name="Lone Weeping Willow Branch" model="510" /></items>
+  <items><item id="midgard_mystic_epic_11_lone_weeping_willow_branch" name="Lone Weeping Willow Branch" model="510" description="THIS ITEM IS PART OF THE RUNES OF DARKNESS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Midgard" /><class-any value="29, 30" /><quest-completed questId="midgard-mystic-epic-07-traveler-s-way" /></eligibility>
   <on-abandon><remove-item itemId="midgard_mystic_epic_11_lone_weeping_willow_branch" count="1" /></on-abandon>
   <steps>

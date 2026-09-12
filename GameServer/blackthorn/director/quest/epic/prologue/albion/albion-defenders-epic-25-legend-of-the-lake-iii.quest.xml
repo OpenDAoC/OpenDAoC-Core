@@ -4,12 +4,12 @@
   <story>The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. Magess Islia has broken the spell upon the sealed box, while Sir Verin's friars have translated the dead man's tome. Together with Shaman Aslis's Ebony Collar, these relics may finally reveal the path fate has prepared for you.</story>
   <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-completed questId="albion-defenders-epic-20-legend-of-the-lake-ii" /></eligibility>
   <items>
-    <item id="albion_defenders_epic_25_scrolls_of_fate" name="Scrolls of Fate" model="499" />
-    <item id="albion_defenders_epic_25_tome_of_the_dead" name="Tome of the Dead" model="499" />
-    <item id="albion_defenders_epic_25_zealots_staff_of_the_pious" name="Zealot's Staff of the Pious" model="19" />
-    <item id="albion_defenders_epic_25_wind_threaded_cloak" name="Wind Threaded Cloak" model="57" />
-    <item id="albion_defenders_epic_25_shadow_oak_longbow" name="Shadow-oak Longbow" model="471" />
-    <item id="albion_defenders_epic_25_master_of_arms_platemail" name="Master of Arms Platemail" model="46" />
+    <item id="albion_defenders_epic_25_scrolls_of_fate" name="Scrolls of Fate" model="499" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_defenders_epic_25_tome_of_the_dead" name="Tome of the Dead" model="499" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_defenders_epic_25_zealots_staff_of_the_pious" name="Zealot's Staff of the Pious" model="19" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_defenders_epic_25_wind_threaded_cloak" name="Wind Threaded Cloak" model="57" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_defenders_epic_25_shadow_oak_longbow" name="Shadow-oak Longbow" model="471" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_defenders_epic_25_master_of_arms_platemail" name="Master of Arms Platemail" model="46" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <on-abandon><remove-item itemId="albion_defenders_epic_25_scrolls_of_fate" count="1" /><remove-item itemId="albion_defenders_epic_25_tome_of_the_dead" count="1" /></on-abandon>
   <steps>

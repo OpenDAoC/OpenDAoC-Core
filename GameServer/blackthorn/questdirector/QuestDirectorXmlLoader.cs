@@ -25,7 +25,7 @@ public sealed class QuestDirectorLoadException : Exception
 
 public static class QuestDirectorXmlLoader
 {
-    private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "whisper-npc", "kill", "collect-item", "use-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed" };
+    private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "interact-object", "whisper-npc", "kill", "collect-item", "use-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed" };
     private static readonly HashSet<string> Conditions = new(StringComparer.OrdinalIgnoreCase) { "level", "realm", "class", "class-any", "quest-completed", "quest-completed-any", "quest-active", "has-item", "state-is", "in-area", "near-npc" };
     private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "grant-experience", "grant-money", "set-state", "clear-state", "start-timer", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path", "play-effect" };
     private static readonly HashSet<string> RawMovement = new(StringComparer.OrdinalIgnoreCase) { "x", "y", "z", "heading", "destinationX", "destinationY", "destinationZ" };
@@ -81,6 +81,7 @@ public static class QuestDirectorXmlLoader
                 throw Error(path, root.Element("on-abandon"), $"Terminal action <{action.Type}> is not valid inside <on-abandon>.");
         return new(visibility, id, Int(root,"version",1,1,int.MaxValue,path), name, Text(root.Element("summary")), Text(root.Element("story")), Int(root,"minLevel",1,1,50,path), Int(root,"maxLevel",50,1,50,path), Int(root,"repeatLimit",1,0,int.MaxValue,path), startNpc, ParseItems(root.Element("items"),path), ParseConditions(root.Element("eligibility"),path), onAccept, onDecline, steps, ParseRewards(root.Element("rewards"),path), onAbandon, state, path, root.Element("spells") is XElement spells ? SpellDirectorXmlLoader.ParseContainer(spells, path) : SpellDirectorDefinitionExtensions.Empty)
         {
+            Category = Optional(root, "category", "Epic").Trim(),
             NextQuestId = Optional(root, "nextQuestId", string.Empty).Trim(),
             OfferNpcs = ParseOfferNpcs(root.Element("offer-npcs"), path)
         };
@@ -126,7 +127,8 @@ public static class QuestDirectorXmlLoader
                 id,
                 Required(item, "name", path),
                 Int(item, "model", 0, 1, 65535, path),
-                Optional(item, "templateId", string.Empty).Trim()));
+                Optional(item, "templateId", string.Empty).Trim(),
+                item.Attribute("description")?.Value?.Trim()));
         }
         return result;
     }
@@ -149,6 +151,7 @@ public static class QuestDirectorXmlLoader
             switch (type)
             {
                 case "interact-npc": RequireValue(target, element, path, $"<{type}> requires its target NPC or mob ID."); break;
+                case "interact-object": RequireValue(target, element, path, "<interact-object> requires its target object ID or name."); break;
                 case "whisper-npc": RequireValue(target, element, path, "<whisper-npc> requires npcId."); RequireValue(phrase, element, path, "<whisper-npc> requires phrase."); break;
                 case "collect-item": case "use-item": RequireValue(itemId, element, path, $"<{type}> requires itemId."); break;
                 case "use-command": RequireValue(target, element, path, "<use-command> requires command."); break;
@@ -158,7 +161,7 @@ public static class QuestDirectorXmlLoader
                 case "timer" when durationMs <= 0: throw Error(path, element, "<timer> requires a positive duration.");
             }
             if (match is not "id" and not "name") throw Error(path, element, $"<{type}> match must be 'id' or 'name'.");
-            if (match == "name" && type != "kill") throw Error(path, element, "match='name' is currently supported only by <kill> objectives.");
+            if (match == "name" && type is not ("kill" or "interact-object")) throw Error(path, element, "match='name' is currently supported only by <kill> and <interact-object> objectives.");
             if (type == "whisper-npc" && !string.IsNullOrWhiteSpace(prompt) &&
                 prompt.IndexOf($"[{phrase}]", StringComparison.OrdinalIgnoreCase) < 0)
                 throw Error(path, element, $"<whisper-npc> prompt must contain its clickable phrase '[{phrase}]'.");

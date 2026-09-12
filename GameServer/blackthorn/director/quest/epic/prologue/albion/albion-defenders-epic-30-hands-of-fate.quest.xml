@@ -3,7 +3,7 @@
   <summary>Stand vigil over four knotted cords, reject the false fifth hand, and defeat the black lion sent to enforce its prophecy.</summary>
   <story>The lost company's true order warned against a seal of five joined hands. Marshal Edric lays four cords before you—one for every Albion guild—and leaves the fifth place empty. During the vigil, something will try to complete the pattern and make betrayal appear inevitable. Endure its claim, then hunt the black lion carrying that false fate through Campacorentin Forest.</story>
   <items>
-    <item id="albion_defenders_epic_30_four_cords" name="Four Knotted Guild Cords" model="485" />
+    <item id="albion_defenders_epic_30_four_cords" name="Four Knotted Guild Cords" model="485" description="THIS ITEM IS PART OF THE HANDS OF FATE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <eligibility>
     <realm value="Albion" />

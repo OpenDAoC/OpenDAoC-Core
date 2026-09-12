@@ -3,11 +3,11 @@
   <summary>Follow Chieftess Niamh&apos;s scouts to Riocard&apos;s standing-stone refuge, defeat the dark druid, and return Bas&apos; Jewel to the Old Hermit.</summary>
   <story>Bas&apos; Jewel named four figures, but only Riocard recoiled from its sight. Chieftess Niamh&apos;s scouts have now found the renegade at an ancient stone circle in Connacht, where he is gathering the remnants of the magic that once sent the forest marching to war. Break Riocard&apos;s command before Cad Goddeau is repeated—and return the Jewel to the one who awakened this long hunt.</story>
   <items>
-    <item id="hibernia_harmony_epic_30_mindlords_crested_cap" name="Mindlord&apos;s Crested Cap" model="827" />
-    <item id="hibernia_harmony_epic_30_resonant_gauntlets" name="Resonant Gauntlets" model="399" />
-    <item id="hibernia_harmony_epic_30_jagged_shield" name="Jagged Shield" model="59" />
-    <item id="hibernia_harmony_epic_30_cap_spring_awakenings" name="Cap of Spring Awakenings" model="827" />
-    <item id="hibernia_harmony_epic_30_cap_autumnal_splendor" name="Cap of Autumnal Splendor" model="827" />
+    <item id="hibernia_harmony_epic_30_mindlords_crested_cap" name="Mindlord&apos;s Crested Cap" model="827" description="THIS ITEM IS PART OF THE CAD GODDEAU IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_30_resonant_gauntlets" name="Resonant Gauntlets" model="399" description="THIS ITEM IS PART OF THE CAD GODDEAU IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_30_jagged_shield" name="Jagged Shield" model="59" description="THIS ITEM IS PART OF THE CAD GODDEAU IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_30_cap_spring_awakenings" name="Cap of Spring Awakenings" model="827" description="THIS ITEM IS PART OF THE CAD GODDEAU IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_30_cap_autumnal_splendor" name="Cap of Autumnal Splendor" model="827" description="THIS ITEM IS PART OF THE CAD GODDEAU IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <eligibility><realm value="Hibernia" /><class-any value="43, 47, 42, 55, 56" /><quest-completed questId="hibernia-harmony-epic-25-cad-goddeau-iii" /></eligibility>
   <steps>

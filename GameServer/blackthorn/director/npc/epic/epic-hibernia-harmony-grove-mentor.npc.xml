@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-harmony-grove-mentor" version="1" name="Grovekeeper Ronan" model="389" level="40" size="50" realm="3" speed="180" guild="Path of Harmony">
-  <spawn regionId="241" x="345500" y="490120" z="5223" heading="2048" />
-  <behaviors><passive /></behaviors>
-</npc>

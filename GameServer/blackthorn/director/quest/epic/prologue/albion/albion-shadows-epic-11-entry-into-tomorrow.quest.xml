@@ -3,9 +3,9 @@
   <summary>Recover the stolen Crediac stones, have Omis cut them, and hunt the undead Brodic in the southern Black Mountains.</summary>
   <story>Something undead stalks the wooded hills beyond Ludlow. Captain Dillon has learned its name—Brodic—and knows that ordinary steel will not end it. Only a Crediac can break the creature&apos;s hold on the land, but the two rough stones needed to make one were stolen by Frund and Agisthil. Recovering them means entering the thieves&apos; camp, trusting a distant gemcutter with the realm&apos;s only weapon, and returning to the forest where the finished stone will warn you that Brodic is close.</story>
   <items>
-    <item id="albion_shadows_epic_11_frunds_rough_stone" name="Frund&apos;s Rough Crediac Stone" model="110" />
-    <item id="albion_shadows_epic_11_agisthils_rough_stone" name="Agisthil&apos;s Rough Crediac Stone" model="110" />
-    <item id="albion_shadows_epic_11_crediac" name="Crediac" model="110" />
+    <item id="albion_shadows_epic_11_frunds_rough_stone" name="Frund&apos;s Rough Crediac Stone" model="110" description="THIS ITEM IS PART OF THE ENTRY INTO TOMORROW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_shadows_epic_11_agisthils_rough_stone" name="Agisthil&apos;s Rough Crediac Stone" model="110" description="THIS ITEM IS PART OF THE ENTRY INTO TOMORROW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_shadows_epic_11_crediac" name="Crediac" model="110" description="THIS ITEM IS PART OF THE ENTRY INTO TOMORROW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <eligibility><realm value="Albion" /><class-any value="13, 9, 11, 12, 19, 33" /><quest-completed questId="albion-shadows-epic-07-supply-run" /></eligibility>
   <on-accept><say npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c">Brodic has been terrorising these hills, and no common blade can finish him. Only a Crediac will do that—but thieves named Frund and Agisthil stole the rough stones from which one must be cut.</say></on-accept>

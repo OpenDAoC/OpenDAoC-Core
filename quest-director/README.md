@@ -107,8 +107,6 @@ Steps may branch with an ordered `<transitions>` list. The runtime takes the fir
 
 Active runtime snapshots are stored per character in `DOLCharactersXQuestDirector`. Each matched objective checkpoints version, stable step ID, status, completion count, variables, objective counters, any selected reward, and the authored failure/abandonment reason. Quit and linkdeath flush all attached runtimes; `GameEntered` restores every active or reward-pending row in one query. Restoration validates the quest identity and active step against the current registry and never replays already-run `on-start` actions. Reward delivery uses a persisted `RewardsPending` checkpoint and retries after a disconnect; this intentionally favors delivery over silently losing rewards if the process stops during the final handoff. Invalid snapshots remain stored and produce a diagnostic so operators can recover them rather than silently losing player progress. Starting a quest enforces its level range, eligibility conditions, active-instance uniqueness, and lifetime `repeatLimit` (`0` means unlimited).
 
-See `examples/emergency-pie.quest.xml` for a minimal quest that references the existing `ludlow-pie-sentinel.npc.xml` definition and appends quest-only interaction and whisper dialogue.
-
 ## Condition blocks
 
 | Block | Attributes |

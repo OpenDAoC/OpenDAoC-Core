@@ -9,7 +9,7 @@
       <description>Speak with Masrim inside Fort Atla in Gotar.</description>
       <objectives><interact-npc npcId="b987e934-353e-4632-9308-da71af199f00" /></objectives>
       <on-start><dialogue>Morlin Caan has received word at last: Masrim&apos;s ancestors found another piece of the undead army and asked for you by name.</dialogue></on-start>
-      <on-complete><dialogue>Masrim&apos;s visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful report. Ask her about the [Albion undead].</dialogue></on-complete>
+      <on-complete><dialogue>Masrim&apos;s visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful report. Ask her about the Albion undead.</dialogue></on-complete>
     </step>
     <step id="ask-keapi-about-the-undead">
       <title>Keapi&apos;s Warning</title>

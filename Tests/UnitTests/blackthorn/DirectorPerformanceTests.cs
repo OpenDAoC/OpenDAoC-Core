@@ -160,6 +160,35 @@ public sealed class DirectorPerformanceTests
     }
 
     [Fact]
+    public void NpcInteractReportsWhetherAnInteractionEventWasDispatched()
+    {
+        using NpcDirectorRuntime withoutInteraction = Npc();
+        Assert.False(withoutInteraction.OnInteract(null!));
+
+        using NpcDirectorRuntime withInteraction = new(new NpcDirectorDefinition
+        {
+            Events = new[]
+            {
+                new NpcDirectorEventDefinition
+                {
+                    Type = NpcDirectorEventType.Interact,
+                    Actions = new[]
+                    {
+                        new NpcDirectorActionDefinition
+                        {
+                            Type = NpcDirectorActionType.SetState,
+                            Target = "interaction",
+                            Value = "seen"
+                        }
+                    }
+                }
+            }
+        }, null!, null!);
+
+        Assert.True(withInteraction.OnInteract(null!));
+    }
+
+    [Fact]
     public void EmptyAndPointOnlyPathCachesStayWarmAndExistenceAllocatesNothing()
     {
         FieldInfo cache = Field(typeof(MovementMgr), "_paths");

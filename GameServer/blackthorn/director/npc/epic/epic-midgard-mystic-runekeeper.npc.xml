@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-mystic-runekeeper" version="1" name="Runekeeper Svala" model="219" level="50" size="50" realm="2" speed="180" guild="Mystic Guild">
-  <spawn regionId="240" x="759800" y="758150" z="4737" heading="2624" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><say-to-player target="event-player">Dark runes do not predict one death. They remember a clan being erased. Read them with me, and refuse the ending they expect.</say-to-player></actions></on-interact>
-</npc>

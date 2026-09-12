@@ -2,7 +2,7 @@
 <quest visibility="live" id="hibernia-essence-epic-07-strange-matters-indeed" version="3" name="Epic - Strange Matters Indeed" startNpcId="24738032-094b-409d-aa75-d4b965c31b99" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-11-roane-skin">
   <summary>Listen to the Mad Sprite&apos;s prophecy beside the dead oak south of Tir na Nog, then carry his bark-scroll warning to Fagan in Mag Mell.</summary>
   <story>A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and falling seas. The elders of the Path of Essence suspect that madness has made an oracle of him. Blathnaid asks you to listen without dismissing what you cannot yet understand. The sprite&apos;s broken phrases lead beyond one tree and one pond: he remembers an older Veil, a time when worlds touched, and a warning that Fagan may be able to read.</story>
-  <items><item id="hibernia_essence_epic_07_fagans_message" name="Fagan&apos;s Message" model="498" /></items>
+  <items><item id="hibernia_essence_epic_07_fagans_message" name="Fagan&apos;s Message" model="498" description="THIS ITEM IS PART OF THE STRANGE MATTERS INDEED EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Hibernia" /><class-any value="48, 45, 41, 49" /></eligibility>
   <on-accept><say npcId="24738032-094b-409d-aa75-d4b965c31b99">I have not trained you long, but already I see promise. Are you familiar with the [dead oak among the trees] that circle the pond deep in the forest beyond Tir na mBeo?</say></on-accept>
   <on-abandon><remove-item itemId="hibernia_essence_epic_07_fagans_message" count="1" /></on-abandon>
