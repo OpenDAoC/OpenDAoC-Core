@@ -1047,7 +1047,7 @@ namespace Blackthorn.GS
 
                 BTPlayer btPlayer = player as BTPlayer;
                 Stopwatch watch = Stopwatch.StartNew();
-                btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item));
+                btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item, amountToBuy));
                 watch.Stop();
                 log.Info($"[PERFORMANCE] OnDoAction(BuyFromMerchant) took {watch.ElapsedMilliseconds}ms");
                 // Log the transaction

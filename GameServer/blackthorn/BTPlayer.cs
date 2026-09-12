@@ -936,6 +936,17 @@ namespace DOL.GS
 
         public bool OnDoAction(EPlayerAction action, EventArgs eventArgs, PerformanceMeasurer measure = null)
         { 
+            if (action == EPlayerAction.BuyItemFromMerchant && eventArgs is BuyItemFromMerchantEventArgs buyArgs &&
+                buyArgs.Item != null && !string.IsNullOrWhiteSpace(buyArgs.Item.Id_nb))
+            {
+                global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.Progress(
+                    this,
+                    new global::Blackthorn.GS.QuestDirector.QuestDirectorObjectiveSignal(
+                        "collect-item",
+                        ItemId: buyArgs.Item.Id_nb,
+                        Amount: buyArgs.Amount));
+            }
+
             if (TriggerManager.Triggers == null) return false;
 
             PerformanceMeasurer ownedMeasure = null;
