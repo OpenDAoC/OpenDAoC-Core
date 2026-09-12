@@ -252,7 +252,7 @@ namespace DOL.GS
                     ticketsById[ticket.ID] = ticket;
             }
 
-            string displayName = GetAccountDisplayName(account);
+            string displayName = GetAccountDisplayNameOrFallback(account);
             List<CommunityAuthorPost> posts = new(tickets.Count + comments.Count);
             foreach (DBTicket ticket in tickets)
             {
@@ -561,6 +561,15 @@ namespace DOL.GS
 
             DbAccount account = GameServer.Database.FindObjectByKey<DbAccount>(accountName);
             return account?.DisplayName?.Trim();
+        }
+
+        // Account identity remains the ownership key. This generic label is
+        // only a safe presentation fallback when display-name enrichment is
+        // temporarily unavailable; never expose the private account name.
+        internal static string GetAccountDisplayNameOrFallback(string accountName)
+        {
+            string displayName = GetAccountDisplayName(accountName);
+            return string.IsNullOrWhiteSpace(displayName) ? "Player" : displayName;
         }
 
         internal static bool IsStaffAccount(string accountName)
@@ -932,17 +941,11 @@ namespace DOL.GS
             int category = ToInt(InternalCommunityTicketsRouteHandler.GetValue(request, "category"));
             List<string> screenshotData = InternalCommunityTicketsRouteHandler.GetStringList(
                 InternalCommunityTicketsRouteHandler.GetValue(request, "screenshots"));
-            string displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayName(account);
+            string displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayNameOrFallback(account);
 
             if (string.IsNullOrWhiteSpace(account) || string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(description))
             {
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "Account, title, and description are required" });
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(displayName))
-            {
-                await c.Response.WriteAsJsonAsync(new { success = false, error = "Account display name is required" });
                 return;
             }
 
@@ -1042,12 +1045,7 @@ namespace DOL.GS
                 return;
             }
 
-            string displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayName(account);
-            if (string.IsNullOrWhiteSpace(displayName))
-            {
-                await c.Response.WriteAsJsonAsync(new { success = false, error = "Account display name is required" });
-                return;
-            }
+            string displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayNameOrFallback(account);
 
             var ticket = GameServer.Database.SelectObject<DBTicket>(
                 DB.Column("ID").IsEqualTo(ticketId)
@@ -1279,7 +1277,7 @@ namespace DOL.GS
                     return;
                 }
 
-                string displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayName(account) ?? account;
+                string displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayNameOrFallback(account);
                 ticket.Status = status;
                 ticket.Dirty = true;
                 GameServer.Database.SaveObject(ticket);
@@ -1378,7 +1376,7 @@ namespace DOL.GS
             if (report.Length > MaxReportLength)
                 report = report.Substring(0, MaxReportLength);
 
-            string displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayName(account) ?? account;
+            string displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayNameOrFallback(account);
             string entry = marker + " " + displayName + ": " + report;
             string separator = string.IsNullOrWhiteSpace(ticket.DevNotes) ? string.Empty : "\n\n";
             string updatedNotes = (ticket.DevNotes ?? string.Empty) + separator + entry;
@@ -1516,12 +1514,7 @@ namespace DOL.GS
                 return;
             }
 
-            string displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayName(account);
-            if (string.IsNullOrWhiteSpace(displayName))
-            {
-                await c.Response.WriteAsJsonAsync(new { success = false, error = "Account display name is required" });
-                return;
-            }
+            string displayName = InternalCommunityTicketsRouteHandler.GetAccountDisplayNameOrFallback(account);
 
             var ticket = GameServer.Database.SelectObject<DBTicket>(
                 DB.Column("ID").IsEqualTo(ticketId)
