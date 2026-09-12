@@ -1,0 +1,32 @@
+[
+  {
+    "ZoneID": 125,
+    "RegionID": 125,
+    "Name": "Spindelhalla",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "InGame": 1
+  },
+  {
+    "ZoneID": 126,
+    "RegionID": 126,
+    "Name": "Vendo Caverns",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "InGame": 1
+  },
+  {
+    "ZoneID": 127,
+    "RegionID": 127,
+    "Name": "Varulvhamn",
+    "OffsetX": 1,
+    "OffsetY": 1,
+    "Width": 8,
+    "Height": 8,
+    "InGame": 1
+  }
+]

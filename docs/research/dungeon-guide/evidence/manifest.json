@@ -1,0 +1,82 @@
+{
+  "date": "2026-09-12",
+  "server_head": "563540a9b9decdc8c1592191c5568a16cf5e6d85",
+  "guide_words": 7559,
+  "guide_lines": 701,
+  "local_links_checked": 23,
+  "validation": [
+    {
+      "folder": "D:\\Projects\\blackthorn\\blackthorn-core\\artifacts\\dungeon-guide\\evidence\\zone019",
+      "chunks": 34,
+      "placements": 75,
+      "portals": 168,
+      "errors": [],
+      "warnings": [],
+      "scope": "Text structure only; does not validate NIF compatibility, portal geometry, collision, client load, or server data."
+    },
+    {
+      "folder": "D:\\Projects\\blackthorn\\blackthorn-core\\artifacts\\dungeon-guide\\evidence\\zone125",
+      "chunks": 24,
+      "placements": 194,
+      "portals": 406,
+      "errors": [],
+      "warnings": [],
+      "scope": "Text structure only; does not validate NIF compatibility, portal geometry, collision, client load, or server data."
+    },
+    {
+      "folder": "D:\\Projects\\blackthorn\\blackthorn-core\\artifacts\\dungeon-guide\\evidence\\zone127",
+      "chunks": 26,
+      "placements": 182,
+      "portals": 384,
+      "errors": [],
+      "warnings": [],
+      "scope": "Text structure only; does not validate NIF compatibility, portal geometry, collision, client load, or server data."
+    },
+    {
+      "folder": "D:\\Projects\\blackthorn\\blackthorn-core\\artifacts\\dungeon-guide\\evidence\\zone249",
+      "chunks": 24,
+      "placements": 254,
+      "portals": 518,
+      "errors": [],
+      "warnings": [],
+      "scope": "Text structure only; does not validate NIF compatibility, portal geometry, collision, client load, or server data."
+    }
+  ],
+  "negative_validator_cases": [
+    "malformed portal",
+    "invalid chunk index",
+    "nonzero angle with zero axis"
+  ],
+  "sources": [
+    {
+      "path": "C:\\games\\btnew\\game1127.dll",
+      "size": 5910528,
+      "sha256": "91a7c8fc01dfe9174641d8c615fd698bd49e4d7806be988c751a23a36781a0cd"
+    },
+    {
+      "path": "C:\\games\\btnew\\zones\\zones.mpk",
+      "size": 10627,
+      "sha256": "b88d621a6fe38c06425798ecda89092cd5ba1e479482e3ae86dbbc7b10dff897"
+    },
+    {
+      "path": "C:\\games\\btnew\\zones\\zone019\\dat019.mpk",
+      "size": 2538,
+      "sha256": "738ed9ba851e2fe020f5731a069954c3b52a5dc55ab124ad10c4afb50eec1507"
+    },
+    {
+      "path": "C:\\games\\btnew\\zones\\zone125\\dat125.mpk",
+      "size": 5729,
+      "sha256": "e6018495c994063d48eb98d6253c944cfd803ee69e34193641306726d8f34edc"
+    },
+    {
+      "path": "C:\\games\\btnew\\zones\\zone127\\dat127.mpk",
+      "size": 5859,
+      "sha256": "8e61928e6444be8ad166df3f725215338666b3f42ead5e11ce4db2fea9002ab3"
+    },
+    {
+      "path": "C:\\games\\btnew\\zones\\zone249\\dat249.mpk",
+      "size": 8087,
+      "sha256": "b2153f70cf4011989e593c0a9c43ff92f758ad4febe9a59d4249912434d82692"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "125": {
+    "chunks": 24,
+    "placements": 194,
+    "place_column_counts": {
+      "8": 194
+    },
+    "portals_header": "406",
+    "portal_records": 406,
+    "reciprocal_missing": 0,
+    "prop_bytes": 0,
+    "payloads": {
+      "dungeon.chunk": {
+        "size": 465,
+        "sha256": "e766abfae1b52017b77c3daa4d9c34025ec9912062b28e41d4e9d94f768d6dbc"
+      },
+      "dungeon.place": {
+        "size": 15923,
+        "sha256": "e6dbd32edac6df7e316ec2fa7590a0cf9e91b65ed3966628dad20366832b288a"
+      },
+      "dungeon.prop": {
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "dungeon.water": {
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "dungeon.water.csv": {
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "lights.csv": {
+        "size": 1724,
+        "sha256": "66574b209a0676d821cdc3d216ba4c0ff576f3d523022627cc22feb98367952f"
+      },
+      "portals.csv": {
+        "size": 6029,
+        "sha256": "93c57f42a2ea707ca2c785ef3ea93aca613c69b9da8b30dbfb3351ac1c2c45b2"
+      },
+      "SECTOR.DAT": {
+        "size": 299,
+        "sha256": "ea34ef5da04d7e314171402808feffab35753d45e4340652d3a67442b26a8b7f"
+      },
+      "ZONEJUMP.csv": {
+        "size": 106,
+        "sha256": "cf955df0b95fe5bbf70a77ba120f47b4469a718212e9d2e70ede2e7049ede20a"
+      }
+    }
+  },
+  "127": {
+    "chunks": 26,
+    "placements": 182,
+    "place_column_counts": {
+      "8": 182
+    },
+    "portals_header": "384",
+    "portal_records": 384,
+    "reciprocal_missing": 0,
+    "prop_bytes": 0,
+    "payloads": {
+      "dungeon.chunk": {
+        "size": 467,
+        "sha256": "0ebde5510f86f672d76cc6632e4516c0e7e1516c8bdff09cafc93d81d7e9fe26"
+      },
+      "dungeon.place": {
+        "size": 15369,
+        "sha256": "fdf982b0ebe166149599dbb82400a062e0f34a99ae3154d8065537ae02656ef0"
+      },
+      "dungeon.prop": {
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "dungeon.water": {
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "dungeon.water.csv": {
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "lights.csv": {
+        "size": 2058,
+        "sha256": "15d552ccb4c6cb9f222e756668fa511dd23a1ae89d277ab5dfef5489b4a28d3f"
+      },
+      "portals.csv": {
+        "size": 5641,
+        "sha256": "44c3e71cc03b541beb75d2bcf6b82e89cddda0a198b48fb54361bb0811d58df7"
+      },
+      "SECTOR.DAT": {
+        "size": 299,
+        "sha256": "d715d6305e95e55bd80cc7ccb735789154bca3a282e8c7e594c7d4aa8586a342"
+      },
+      "ZONEJUMP.csv": {
+        "size": 336,
+        "sha256": "14eeb5b743126e572757f8a1a130968003ce32fc312985f8e2ccfd2880626cde"
+      }
+    }
+  }
+}

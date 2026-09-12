@@ -1,0 +1,510 @@
+{
+  "path": "C:\\games\\btnew\\game1127.dll",
+  "sha256": "91a7c8fc01dfe9174641d8c615fd698bd49e4d7806be988c751a23a36781a0cd",
+  "size": 5910528,
+  "image_base": "0x400000",
+  "machine": "0x14c",
+  "timestamp": 1633968971,
+  "sections": [
+    {
+      "name": ".text",
+      "rva": "0x1000",
+      "size": 3779266
+    },
+    {
+      "name": ".rdata",
+      "rva": "0x39c000",
+      "size": 1976686
+    },
+    {
+      "name": ".data",
+      "rva": "0x57f000",
+      "size": 28288260
+    },
+    {
+      "name": "Shared",
+      "rva": "0x207a000",
+      "size": 4
+    },
+    {
+      "name": ".rsrc",
+      "rva": "0x207b000",
+      "size": 3344
+    },
+    {
+      "name": ".btui",
+      "rva": "0x207c000",
+      "size": 290
+    },
+    {
+      "name": ".btqclr",
+      "rva": "0x207d000",
+      "size": 272
+    }
+  ],
+  "strings": [
+    {
+      "string": "Gamebryo File Format, Version 10.1.0.0",
+      "offset": "0x3b2824",
+      "va": "0x7b2824",
+      "possible_code_refs": [
+        "0x66841b"
+      ]
+    },
+    {
+      "string": "NiPortal",
+      "offset": "0x50a9d8",
+      "va": "0x90a9d8",
+      "possible_code_refs": [
+        "0x72d76f",
+        "0x72d7ba",
+        "0x79a156"
+      ]
+    },
+    {
+      "string": "Zones\\DNIFs",
+      "offset": "0x50ad68",
+      "va": "0x90ad68",
+      "possible_code_refs": []
+    },
+    {
+      "string": "Hibernia Portal Keep",
+      "offset": "0x537c14",
+      "va": "0x937c14",
+      "possible_code_refs": [
+        "0x40167c"
+      ]
+    },
+    {
+      "string": "Midgard Portal Keep",
+      "offset": "0x537c2c",
+      "va": "0x937c2c",
+      "possible_code_refs": [
+        "0x401688"
+      ]
+    },
+    {
+      "string": "Albion Portal Keep",
+      "offset": "0x537c40",
+      "va": "0x937c40",
+      "possible_code_refs": [
+        "0x401694"
+      ]
+    },
+    {
+      "string": "*** Cannot load zones.mpk:zones.dat",
+      "offset": "0x53dd0c",
+      "va": "0x93dd0c",
+      "possible_code_refs": [
+        "0x495d2b",
+        "0x496337"
+      ]
+    },
+    {
+      "string": "zones.dat",
+      "offset": "0x53dd34",
+      "va": "0x93dd34",
+      "possible_code_refs": [
+        "0x442f05",
+        "0x455111",
+        "0x459184",
+        "0x4593dd",
+        "0x495d13",
+        "0x496320",
+        "0x4f8238",
+        "0x58af8a"
+      ]
+    },
+    {
+      "string": "sector.dat",
+      "offset": "0x541a04",
+      "va": "0x941a04",
+      "possible_code_refs": [
+        "0x455993",
+        "0x494e8b",
+        "0x495337",
+        "0x495813",
+        "0x4978f6",
+        "0x54e454",
+        "0x550ce3"
+      ]
+    },
+    {
+      "string": "!collidee_damaged",
+      "offset": "0x542160",
+      "va": "0x942160",
+      "possible_code_refs": [
+        "0x461d7b"
+      ]
+    },
+    {
+      "string": "!collidee_undamaged",
+      "offset": "0x542174",
+      "va": "0x942174",
+      "possible_code_refs": [
+        "0x461d60"
+      ]
+    },
+    {
+      "string": "!collidee_PlugTier%d",
+      "offset": "0x542248",
+      "va": "0x942248",
+      "possible_code_refs": [
+        "0x460aab"
+      ]
+    },
+    {
+      "string": "collidee",
+      "offset": "0x5424cc",
+      "va": "0x9424cc",
+      "possible_code_refs": [
+        "0x45f731",
+        "0x45f839",
+        "0x4610ae",
+        "0x46bee6",
+        "0x47c3ca",
+        "0x47c678",
+        "0x482d11",
+        "0x4832e8",
+        "0x4867b4",
+        "0x549ccb",
+        "0x5525b8"
+      ]
+    },
+    {
+      "string": "gspZoneJumpCollisionGroup",
+      "offset": "0x542684",
+      "va": "0x942684",
+      "possible_code_refs": [
+        "0x463a3a"
+      ]
+    },
+    {
+      "string": "Failed to Load Dungeon: %s",
+      "offset": "0x5428c0",
+      "va": "0x9428c0",
+      "possible_code_refs": [
+        "0x469ebd"
+      ]
+    },
+    {
+      "string": "DungeonSky",
+      "offset": "0x5428dc",
+      "va": "0x9428dc",
+      "possible_code_refs": [
+        "0x469ca1",
+        "0x46adf0"
+      ]
+    },
+    {
+      "string": "pickee",
+      "offset": "0x543880",
+      "va": "0x943880",
+      "possible_code_refs": [
+        "0x482d5b",
+        "0x4867a8",
+        "0x54bf3a",
+        "0x54c5fd",
+        "0x54cded",
+        "0x5519f6",
+        "0x552114",
+        "0x5525fd"
+      ]
+    },
+    {
+      "string": "DungeonFix",
+      "offset": "0x543df4",
+      "va": "0x943df4",
+      "possible_code_refs": [
+        "0x48c248"
+      ]
+    },
+    {
+      "string": "*** Could not find zonejump.csv from [%s]",
+      "offset": "0x543e3c",
+      "va": "0x943e3c",
+      "possible_code_refs": [
+        "0x496bf0"
+      ]
+    },
+    {
+      "string": "zonejump.csv",
+      "offset": "0x543e68",
+      "va": "0x943e68",
+      "possible_code_refs": [
+        "0x496bd3"
+      ]
+    },
+    {
+      "string": "terrain/zonejump.csv",
+      "offset": "0x543e78",
+      "va": "0x943e78",
+      "possible_code_refs": [
+        "0x496975"
+      ]
+    },
+    {
+      "string": "terrain/sector.dat",
+      "offset": "0x544120",
+      "va": "0x944120",
+      "possible_code_refs": [
+        "0x495727"
+      ]
+    },
+    {
+      "string": "*** Could not open \"sector.dat\"(%s)",
+      "offset": "0x54421c",
+      "va": "0x94421c",
+      "possible_code_refs": [
+        "0x494ea8",
+        "0x497913"
+      ]
+    },
+    {
+      "string": "After NDLCreateDungeonWorld",
+      "offset": "0x54494c",
+      "va": "0x94494c",
+      "possible_code_refs": [
+        "0x49140b"
+      ]
+    },
+    {
+      "string": "Before NDLCreateDungeonWorld",
+      "offset": "0x54496c",
+      "va": "0x94496c",
+      "possible_code_refs": [
+        "0x4913dc"
+      ]
+    },
+    {
+      "string": "Portal Keep",
+      "offset": "0x553d50",
+      "va": "0x953d50",
+      "possible_code_refs": [
+        "0x538a2e"
+      ]
+    },
+    {
+      "string": "dungeonfix",
+      "offset": "0x5553d4",
+      "va": "0x9553d4",
+      "possible_code_refs": [
+        "0x54e4e8",
+        "0x550d57"
+      ]
+    },
+    {
+      "string": "dungeon.water.csv",
+      "offset": "0x5553e0",
+      "va": "0x9553e0",
+      "possible_code_refs": [
+        "0x54e4c0"
+      ]
+    },
+    {
+      "string": "portals.csv",
+      "offset": "0x555414",
+      "va": "0x955414",
+      "possible_code_refs": [
+        "0x54e432",
+        "0x550cb0"
+      ]
+    },
+    {
+      "string": "dungeon.water",
+      "offset": "0x555420",
+      "va": "0x955420",
+      "possible_code_refs": [
+        "0x54e410"
+      ]
+    },
+    {
+      "string": "dungeon.prop",
+      "offset": "0x555430",
+      "va": "0x955430",
+      "possible_code_refs": [
+        "0x54e3eb"
+      ]
+    },
+    {
+      "string": "dungeon.place",
+      "offset": "0x555440",
+      "va": "0x955440",
+      "possible_code_refs": [
+        "0x54e3c6"
+      ]
+    },
+    {
+      "string": "dungeon.chunk",
+      "offset": "0x555450",
+      "va": "0x955450",
+      "possible_code_refs": [
+        "0x54e3a1"
+      ]
+    },
+    {
+      "string": "%s\\terrain\\portals.csv",
+      "offset": "0x55546c",
+      "va": "0x95546c",
+      "possible_code_refs": [
+        "0x54e2d7"
+      ]
+    },
+    {
+      "string": "%s\\terrain\\dungeon.water.csv",
+      "offset": "0x555484",
+      "va": "0x955484",
+      "possible_code_refs": [
+        "0x54e2c4"
+      ]
+    },
+    {
+      "string": "%s\\terrain\\dungeon.water",
+      "offset": "0x5554a4",
+      "va": "0x9554a4",
+      "possible_code_refs": [
+        "0x54e2ae"
+      ]
+    },
+    {
+      "string": "%s\\terrain\\dungeon.prop",
+      "offset": "0x5554c0",
+      "va": "0x9554c0",
+      "possible_code_refs": [
+        "0x54e29b"
+      ]
+    },
+    {
+      "string": "%s\\terrain\\dungeon.place",
+      "offset": "0x5554d8",
+      "va": "0x9554d8",
+      "possible_code_refs": [
+        "0x54e288"
+      ]
+    },
+    {
+      "string": "%s\\terrain\\dungeon.chunk",
+      "offset": "0x5554f4",
+      "va": "0x9554f4",
+      "possible_code_refs": [
+        "0x54e260"
+      ]
+    },
+    {
+      "string": "portal%02d",
+      "offset": "0x55561c",
+      "va": "0x95561c",
+      "possible_code_refs": [
+        "0x54d319"
+      ]
+    },
+    {
+      "string": "waterproxy dungeon",
+      "offset": "0x555628",
+      "va": "0x955628",
+      "possible_code_refs": [
+        "0x54d18d"
+      ]
+    },
+    {
+      "string": "cDungeon::m_Fixtures[%d]::water_root",
+      "offset": "0x555658",
+      "va": "0x955658",
+      "possible_code_refs": [
+        "0x54caed"
+      ]
+    },
+    {
+      "string": "cDungeon::m_Fixtures[%d] waterAttach",
+      "offset": "0x555680",
+      "va": "0x955680",
+      "possible_code_refs": [
+        "0x54ca3c"
+      ]
+    },
+    {
+      "string": "cDungeon::m_Fixtures[%d] waterParent",
+      "offset": "0x5556a8",
+      "va": "0x9556a8",
+      "possible_code_refs": [
+        "0x54c9d0"
+      ]
+    },
+    {
+      "string": "Collidee",
+      "offset": "0x555724",
+      "va": "0x955724",
+      "possible_code_refs": [
+        "0x54befc",
+        "0x54bf1b",
+        "0x54c322",
+        "0x54ccd7",
+        "0x54ccef",
+        "0x54cd4c",
+        "0x5519b2",
+        "0x5519d4",
+        "0x551e05"
+      ]
+    },
+    {
+      "string": "skycity.prop",
+      "offset": "0x5558cc",
+      "va": "0x9558cc",
+      "possible_code_refs": [
+        "0x550cc8"
+      ]
+    },
+    {
+      "string": "skycity.place",
+      "offset": "0x5558dc",
+      "va": "0x9558dc",
+      "possible_code_refs": [
+        "0x550c98"
+      ]
+    },
+    {
+      "string": "skycity.chunk",
+      "offset": "0x5558ec",
+      "va": "0x9558ec",
+      "possible_code_refs": [
+        "0x550c81"
+      ]
+    },
+    {
+      "string": "NiDX9 Gamebryo Version 10.1.0.0",
+      "offset": "0x58b5f8",
+      "va": "0x98b5f8",
+      "possible_code_refs": []
+    },
+    {
+      "string": "NiMain Gamebryo Version 10.1.0.0",
+      "offset": "0x58b650",
+      "va": "0x98b650",
+      "possible_code_refs": []
+    },
+    {
+      "string": "NiSystem Gamebryo Version 10.1.0.0",
+      "offset": "0x58b890",
+      "va": "0x98b890",
+      "possible_code_refs": []
+    },
+    {
+      "string": "NiAnimation Gamebryo Version 10.1.0.0",
+      "offset": "0x58cda4",
+      "va": "0x98cda4",
+      "possible_code_refs": []
+    },
+    {
+      "string": "NiCollision Gamebryo Version 10.1.0.0",
+      "offset": "0x58ce74",
+      "va": "0x98ce74",
+      "possible_code_refs": []
+    },
+    {
+      "string": "NiPortal Gamebryo Version 10.1.0.0",
+      "offset": "0x58cecc",
+      "va": "0x98cecc",
+      "possible_code_refs": []
+    }
+  ]
+}
