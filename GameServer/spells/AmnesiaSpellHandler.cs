@@ -84,7 +84,30 @@ namespace DOL.GS.Spells
 
                     if (targetGroupSize < casterGroupSize / 2.0)
                     {
-                        OnDirectEffect(target);
+                        if ((Spell.Duration > 0 && Spell.Target is not eSpellTarget.AREA) || Spell.Concentration > 0)
+                            OnDurationEffectApply(target);
+                        else
+                            OnDirectEffect(target);
+
+                        AttackData ad = new()
+                        {
+                            Attacker = Caster,
+                            Target = target,
+                            AttackType = AttackData.eAttackType.Spell,
+                            SpellHandler = this,
+                            AttackResult = eAttackResult.HitUnstyled,
+                            IsSpellResisted = false,
+                            Damage = (int) Spell.Damage,
+                            DamageType = Spell.DamageType,
+                            CausesCombat = false
+                        };
+
+                        m_lastAttackData = ad;
+                        Caster.OnAttackEnemy(ad);
+
+                        if (ad.Damage == 0)
+                            target.OnAttackedByEnemy(ad);
+
                         return;
                     }
                 }
