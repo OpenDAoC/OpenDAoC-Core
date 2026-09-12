@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-poet-saorla" version="2" name="Poet Saorla" model="348" level="50" size="50" realm="3" speed="180" guild="Path of Harmony">
-  <spawn regionId="241" x="346950" y="699050" z="6680" heading="2048" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><say-to-player target="event-player">Cad Goddeau was never only a battle of trees. It was an argument about who may command the living. Learn the missing verse.</say-to-player></actions></on-interact>
-</npc>

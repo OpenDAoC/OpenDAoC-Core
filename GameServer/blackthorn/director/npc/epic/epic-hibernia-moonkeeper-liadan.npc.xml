@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-moonkeeper-liadan" version="2" name="Moonkeeper Liadan" model="346" level="50" size="50" realm="3" speed="180" guild="Path of Essence">
-  <spawn regionId="241" x="346650" y="699050" z="6680" heading="2048" />
-  <behaviors><passive /></behaviors>
-  <on-interact><actions><say-to-player target="event-player">Moonstone remembers what living voices forget. Walk the old sequence, but let no hidden court decide what your answer must mean.</say-to-player></actions></on-interact>
-</npc>

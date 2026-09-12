@@ -996,10 +996,10 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("hibernia-harmony-epic-11-wug-s-jug", definition.NextQuestId);
         Assert.Equal(5, definition.OfferNpcs.Count);
         Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "e0f0ed38-0021-433f-b4ec-c8c7ab995b64" && npc.ClassName == "43");
-        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "epic-hibernia-harmony-grove-mentor" && npc.ClassName == "47");
-        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "epic-hibernia-harmony-mind-mentor" && npc.ClassName == "42");
-        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "epic-hibernia-harmony-verdant-mentor" && npc.ClassName == "55");
-        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "epic-hibernia-harmony-thorn-mentor" && npc.ClassName == "56");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "803bcbe4-3b3a-416e-b841-bdd12d1adbc0" && npc.ClassName == "47");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" && npc.ClassName == "42");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" && npc.ClassName == "55");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "13b9edcf-cc38-4948-a99e-3d9a42882bc6" && npc.ClassName == "56");
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8");
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "dc9cba7d-b5c8-43d1-b2f8-f3fd67bf60f7");
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8");
