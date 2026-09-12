@@ -1017,6 +1017,12 @@ namespace DOL.GS.ServerProperties
 		public static double BP_RATE;
 
 		/// <summary>
+		/// Extra armor factor granted to players per level when calculating incoming melee damage
+		/// </summary>
+		[ServerProperty("rates", "player_extra_af_per_level", "Extra armor factor added to players per level when they are hit by melee attacks. 0.4 matches the Camelot Herald formula, Phoenix used 0.9.", 0.55)]
+		public static double PLAYER_EXTRA_AF_PER_LEVEL;
+
+		/// <summary>
 		/// The damage players do against monsters with melee
 		/// </summary>
 		[ServerProperty("rates", "pve_melee_damage", "The PvE Melee Damage Modifier - Edit this to change the amount of melee damage done when fighting mobs e.g 1.5 is 50% more damage 2.0 is twice the damage (100%) 0.5 is half the damage (50%)", 1.0)]

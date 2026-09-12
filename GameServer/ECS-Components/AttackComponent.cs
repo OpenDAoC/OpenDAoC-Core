@@ -1353,12 +1353,10 @@ namespace DOL.GS
             // but not on Live servers, hinting that it was either increased at some point,
             // or that the variance min and max modifiers were lowered (while preserving the spread, since it still matches).
             // On Phoenix, it was increased to 45 at level 50 (0.9 per level), which is still lower than what Live appears to be using (Jan 2026).
-            const double PLAYER_EXTRA_AF_PER_LEVEL = 0.4;
-
             armorFactor = target.GetArmorAF(armorSlot);
 
             if (target is GamePlayer or GameTrainingDummy)
-                armorFactor += target.LevelToUse * PLAYER_EXTRA_AF_PER_LEVEL;
+                armorFactor += target.LevelToUse * Properties.PLAYER_EXTRA_AF_PER_LEVEL;
 
             double absorbFactor = CalculateTargetAbsorbFactor(target, armorSlot);
             absorb = 1 - absorbFactor;
