@@ -1192,6 +1192,11 @@ namespace DOL.GS.ServerRules
 
             ECS.Debug.Diagnostics.RecordMonsterKilled();
 
+            // `/dig` is a gameplay action rather than an XP/loot reward. Record the
+            // latest remains before the XP pipeline rejects grey-con kills, so quests
+            // and the command agree about what the player just killed.
+            RecordLastMobKill(killedNpc);
+
             measure?.Start("ProcessXpGainers");
             if (!ProcessXpGainers(killedNpc,
                 out double totalDamage,
@@ -1268,14 +1273,6 @@ namespace DOL.GS.ServerRules
                 if (standingKillSource != EStandingSource.None)
                     RealmStandingService.AwardSource(player, standingKillSource);
 
-                // Set the temp property for the dig command feature
-                string lootListId = killedNpc.LootListID;
-                if (!string.IsNullOrEmpty(lootListId))
-                {
-                    player.TempProperties.SetProperty("last_mob_kill", lootListId);
-                    player.TempProperties.SetProperty("last_mob_kill_name", killedNpc.Name);
-                    player.TempProperties.SetProperty($"last_mob_kill_location", new Point3D(killedNpc.X, killedNpc.Y, killedNpc.Z));
-                }
                 measure?.End("playerCountAndDamage_inner2");
             }
             measure?.End($"playerCountAndDamage_{playerCountAndDamage.Count}");
@@ -1336,6 +1333,30 @@ namespace DOL.GS.ServerRules
                     btPlayer.OnDoAction(EPlayerAction.KillMob, new EnemyKilledEventArgs(killedNpc));
                     QualityAssessmentService.HandleMobKill(btPlayer, killedNpc);
                     ItemExtractionService.HandleMobKill(btPlayer, killedNpc);
+                }
+            }
+
+            void RecordLastMobKill(GameNPC killedNpc)
+            {
+                string lootListId = killedNpc.LootListID;
+                if (string.IsNullOrEmpty(lootListId))
+                    lootListId = killedNpc.Name?.ToLowerInvariant();
+
+                if (string.IsNullOrEmpty(lootListId))
+                    return;
+
+                foreach (var pair in killedNpc.XPGainers)
+                {
+                    if (pair.Key is not GamePlayer player ||
+                        player.ObjectState is not GameObject.eObjectState.Active ||
+                        !player.IsWithinRadius(killedNpc, WorldMgr.MAX_EXPFORKILL_DISTANCE))
+                    {
+                        continue;
+                    }
+
+                    player.TempProperties.SetProperty("last_mob_kill", lootListId);
+                    player.TempProperties.SetProperty("last_mob_kill_name", killedNpc.Name);
+                    player.TempProperties.SetProperty("last_mob_kill_location", new Point3D(killedNpc.X, killedNpc.Y, killedNpc.Z));
                 }
             }
 
