@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-midgard-ydenia" version="1" name="Ydenia of the Seithkona" model="439" level="65" size="60" realm="0" speed="210" guild="the Doom-Speaker" thinkInterval="250">
+  <spawn regionId="240" x="665094" y="894559" z="1791" heading="1" />
+  <spells>
+    <spell key="ydenia-seith" name="Seithkona's Compulsion" type="DamageSpeedDecrease" target="Enemy" level="50" range="1500" damage="170" value="40" damageType="15" duration="10" clientEffect="520" icon="520" power="0" costPower="false" isDynamic="true" />
+  </spells>
+  <on-aggro><actions><broadcast radius="1400">Ydenia speaks your death-name. The swamp itself tries to make you obey it.</broadcast><cast spell="ydenia-seith" target="current-target" delay="500ms" /></actions></on-aggro>
+  <cue id="speak-the-doom"><conditions><in-combat /><has-target /></conditions><repeat every="11s"><broadcast radius="1400">Ydenia names another fate. Refuse it!</broadcast><cast spell="ydenia-seith" target="current-target" delay="500ms" /></repeat></cue>
+  <cue id="no-other-ending" oncePerCombat="true"><conditions><in-combat /><health-at-or-below percent="30" /></conditions><actions><set-size size="75" /><broadcast radius="1400">Ydenia screams every ending at once—and none of them can command the living.</broadcast></actions></cue>
+  <on-combat-end><actions><set-size size="60" /><restore-health percent="100" /><return-to-spawn /></actions></on-combat-end>
+  <on-death><actions><broadcast radius="1400">The doom-speaker falls silent. Midgard will write the final stroke itself.</broadcast></actions></on-death>
+</npc>

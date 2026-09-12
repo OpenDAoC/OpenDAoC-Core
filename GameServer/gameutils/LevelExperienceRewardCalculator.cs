@@ -8,6 +8,17 @@ namespace DOL.GS
         public const double TaperStartFraction = 0.5;
         public const double MinimumTaperMultiplier = 0.3;
 
+        public static bool IsCapReached(long experienceForLevel, long rewardedThisLevel)
+        {
+            return experienceForLevel <= 0 || GetRemaining(experienceForLevel, rewardedThisLevel) <= 0;
+        }
+
+        private static long GetRemaining(long experienceForLevel, long rewardedThisLevel)
+        {
+            long maximumThisLevel = (long)(experienceForLevel * CapFraction);
+            return maximumThisLevel - Math.Max(0, rewardedThisLevel);
+        }
+
         public static long Apply(long reward, long experienceForLevel, long rewardedThisLevel, out bool capReached)
         {
             capReached = false;
@@ -16,7 +27,7 @@ namespace DOL.GS
 
             long maximumThisLevel = (long)(experienceForLevel * CapFraction);
             long alreadyRewarded = Math.Max(0, rewardedThisLevel);
-            long remaining = maximumThisLevel - alreadyRewarded;
+            long remaining = GetRemaining(experienceForLevel, rewardedThisLevel);
             if (remaining <= 0)
             {
                 capReached = true;

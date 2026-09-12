@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { WindowsChatInput } from "./chat-input.ts";
 import { applyLiveGameBranding } from "./game-branding.ts";
-import { applyCameraDistancePatch } from "./game-patches.ts";
+import {
+  applyCameraDistancePatch,
+  applyCharacterSelectPatches,
+  applySpellInputDebouncePatch,
+} from "./game-patches.ts";
 import { applyNameplatePatch } from "./nameplate-patch.ts";
 import { applySiegeVehiclePatch } from "./siege-vehicle-patch.ts";
 import {
@@ -214,6 +218,58 @@ test("camera distance patch raises both runtime 500 limits to 600", () => {
   assert.deepEqual(
     fake.writes.map(({ address }) => address),
     [0x4ac5e0n, 0x96752cn],
+  );
+});
+
+test("spell input debounce patch lets rapid spell actions reach the handler", () => {
+  const fake = new FakeWin32();
+  const branchAddress = 0x4079d9n;
+  const caveAddress = 0x5e1095n;
+  fake.memory.set(
+    branchAddress,
+    Buffer.from([0x0f, 0x82, 0x41, 0x04, 0x00, 0x00]),
+  );
+  fake.memory.set(caveAddress, Buffer.alloc(14, 0xcc));
+
+  applySpellInputDebouncePatch(fake, 42, 0x00400000n);
+
+  assert.deepEqual(
+    fake.memory.get(branchAddress),
+    Buffer.from([0x0f, 0x82, 0xb6, 0x96, 0x1d, 0x00]),
+  );
+  assert.deepEqual(
+    fake.memory.get(caveAddress),
+    Buffer.from([
+      0x83, 0xff, 0x03, 0x0f, 0x84, 0x41, 0x69, 0xe2, 0xff, 0xe9, 0x7d, 0x6d,
+      0xe2, 0xff,
+    ]),
+  );
+  assert.deepEqual(
+    fake.writes.map(({ address }) => address),
+    [caveAddress, branchAddress],
+  );
+
+  const writesAfterFirstApplication = fake.writes.length;
+  applySpellInputDebouncePatch(fake, 42, 0x00400000n);
+  assert.equal(fake.writes.length, writesAfterFirstApplication);
+});
+
+test("post-launch character patch pass applies the spell debounce patch", () => {
+  const fake = new FakeWin32();
+  const branchAddress = 0x4079d9n;
+  const caveAddress = 0x5e1095n;
+  fake.memory.set(
+    branchAddress,
+    Buffer.from([0x0f, 0x82, 0x41, 0x04, 0x00, 0x00]),
+  );
+  fake.memory.set(caveAddress, Buffer.alloc(14, 0xcc));
+  fake.memory.set(0x43850fn, Buffer.from([0x74]));
+
+  applyCharacterSelectPatches(fake, 42, [], []);
+
+  assert.deepEqual(
+    fake.writes.map(({ address }) => address),
+    [caveAddress, branchAddress, 0x43850fn],
   );
 });
 

@@ -10,6 +10,7 @@ using DOL.GS.Keeps;
 using DOL.GS.PlayerClass;
 using DOL.GS.Quests;
 using DOL.Language;
+using DOL.Network;
 
 namespace DOL.GS.PacketHandler
 {
@@ -549,8 +550,8 @@ namespace DOL.GS.PacketHandler
 				{
 					name = $"{name} - Lvl {quest.DBDataQuest.RecommendedLevel}";
 				}
-                pak.WritePascalString(name);
-				pak.WritePascalString($"Recommended Level: {quest.DBDataQuest.RecommendedLevel}");
+				pak.WritePascalString(TruncateToByteLimit(name, byte.MaxValue));
+				pak.WritePascalString(TruncateToByteLimit($"Recommended Level: {quest.DBDataQuest.RecommendedLevel}", byte.MaxValue));
 
 				/*  String personalizedSummary = BehaviourUtils.GetPersonalizedMessage(quest.QuestLogDescription, player);
                   if (personalizedSummary.Length > 255)
@@ -571,18 +572,9 @@ namespace DOL.GS.PacketHandler
 						personalizedStory = $"Missing story";
 
                     }
-                    if (personalizedStory.Length > MAX_STORY_LENGTH)
-                    {
-                        pak.WriteShort(MAX_STORY_LENGTH);
-                       // pak.WriteStringBytes(personalizedStory.Substring(0, MAX_STORY_LENGTH));
-						pak.WriteNonNullTerminatedString(personalizedStory);
-                    }
-                    else
-                    {
-                        pak.WriteShort((ushort)personalizedStory.Length);
-                       // pak.WriteStringBytes(personalizedStory);
-                        pak.WriteNonNullTerminatedString(personalizedStory);
-                    }
+					personalizedStory = TruncateToByteLimit(personalizedStory, MAX_STORY_LENGTH);
+					pak.WriteShort((ushort)BaseServer.DefaultEncoding.GetByteCount(personalizedStory));
+					pak.WriteNonNullTerminatedString(personalizedStory);
                 }
                 else
                 {
@@ -593,18 +585,12 @@ namespace DOL.GS.PacketHandler
                         //pak.WriteStringBytes("Finished");
                         pak.WriteNonNullTerminatedString("Finished");
                     }
-					else  if (quest.FinishText.Length > MAX_STORY_LENGTH)
-                    {
-                        pak.WriteShort(MAX_STORY_LENGTH);
-                        //pak.WriteStringBytes(quest.FinishText.Substring(0, MAX_STORY_LENGTH));
-                        pak.WriteNonNullTerminatedString(quest.FinishText.Substring(0, MAX_STORY_LENGTH));
-                    }
-                    else
-                    {
-                        pak.WriteShort((ushort)quest.FinishText.Length);
-                      //  pak.WriteStringBytes(quest.FinishText);
-                        pak.WriteNonNullTerminatedString(quest.FinishText);
-                    }
+					else
+					{
+						string finishText = TruncateToByteLimit(quest.FinishText, MAX_STORY_LENGTH);
+						pak.WriteShort((ushort)BaseServer.DefaultEncoding.GetByteCount(finishText));
+						pak.WriteNonNullTerminatedString(finishText);
+					}
                 }
 
                 pak.WriteShort(clientQuestId);
@@ -613,7 +599,7 @@ namespace DOL.GS.PacketHandler
                 {
 					if (!goal.HideFromJournal) 
                     {
-						pak.WritePascalString(String.Format("{0}\r", goal.Description));
+						pak.WritePascalString(TruncateToByteLimit($"{goal.Description}\r", byte.MaxValue));
 					}
                 }
                 pak.WriteInt((uint)(quest.RewardMoney));
@@ -985,6 +971,23 @@ namespace DOL.GS.PacketHandler
                     SendTCP(pak);
 				}
 			}
+		}
+
+		/// <summary>Returns the longest whole-character prefix that fits the protocol byte limit.</summary>
+		internal static string TruncateToByteLimit(string value, int maxBytes)
+		{
+			if (string.IsNullOrEmpty(value) || maxBytes <= 0) return string.Empty;
+			if (BaseServer.DefaultEncoding.GetByteCount(value) <= maxBytes) return value;
+
+			int end = 0;
+			while (end < value.Length)
+			{
+				int next = end + 1;
+				if (char.IsHighSurrogate(value[end]) && next < value.Length && char.IsLowSurrogate(value[next])) next++;
+				if (BaseServer.DefaultEncoding.GetByteCount(value.AsSpan(0, next)) > maxBytes) break;
+				end = next;
+			}
+			return value.Substring(0, end);
 		}
 
 		public override void SendRegions(ushort regionId)

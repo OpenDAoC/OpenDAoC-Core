@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using Blackthorn.GS.QuestDirector;
 using BlackthornLauncher;
 using DOL.Database;
 using DOL.GS.API;
@@ -455,6 +456,19 @@ namespace DOL.GS
                 availableQuests.Add(entry.Quest);
             }
 
+            // Quest Director definitions deliberately do not live in DataQuestCache: their
+            // runtime and persistence are Director-owned. Project eligible definitions into
+            // the launcher catalog here so BTMap can advertise them before acceptance.
+            foreach (QuestDirectorDefinition definition in QuestDirectorRegistry.Definitions)
+            {
+                int questId = QuestDirectorOfferService.GetClientQuestId(definition.Id);
+                if (ownedQuestIds != null && ownedQuestIds.Contains(questId)) continue;
+                if (finishedQuestIds != null && finishedQuestIds.Contains(questId)) continue;
+                BTUIQuest directorQuest = QuestDirectorOfferService.BuildAvailableCatalogQuest(
+                    player, definition, capQuestXpToPlayerLevel);
+                if (directorQuest != null) availableQuests.Add(directorQuest);
+            }
+
             return availableQuests;
         }
 
@@ -568,6 +582,7 @@ namespace DOL.GS
                     new BTUIQuestStep()
                     {
                         Current = 0,
+                        Max = 1,
                         Description = desc,
                         isComplete = false,
                         ID = 9999

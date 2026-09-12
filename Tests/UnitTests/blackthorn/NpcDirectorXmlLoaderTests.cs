@@ -265,6 +265,70 @@ public sealed class NpcDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void MasterFerowlUsesTheOriginalCotswoldTavernAnchor()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-albion-master-ferowl.npc.xml")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.LoadFile(Path.Combine(
+            directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters",
+            "epic-albion-master-ferowl.npc.xml"));
+
+        Assert.Equal("epic-albion-master-ferowl", definition.Id);
+        Assert.Equal("Master Ferowl", definition.Name);
+        Assert.NotNull(definition.Spawn);
+        Assert.Equal((ushort)239, definition.Spawn!.RegionId);
+        Assert.Equal(559461, definition.Spawn.X);
+        Assert.Equal(510653, definition.Spawn.Y);
+        Assert.Equal(2712, definition.Spawn.Z);
+    }
+
+    [Fact]
+    public void AnimareIlMortiUsesTheRestoredCornwallFaviusAndSpawnlessKnight()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-albion-centurion-favius.npc.xml")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        string npcDirectory = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters");
+        NpcDirectorDefinition favius = NpcDirectorXmlLoader.LoadFile(Path.Combine(npcDirectory, "epic-albion-centurion-favius.npc.xml"));
+        NpcDirectorDefinition knight = NpcDirectorXmlLoader.LoadFile(Path.Combine(npcDirectory, "epic-albion-roman-burning-knight.npc.xml"));
+
+        Assert.Equal("Centurion Favius", favius.Name);
+        Assert.Equal((ushort)239, favius.Spawn!.RegionId);
+        Assert.Equal(406700, favius.Spawn.X);
+        Assert.Equal(682100, favius.Spawn.Y);
+        Assert.Equal(5096, favius.Spawn.Z);
+        Assert.Equal("Roman Burning Knight", knight.Name);
+        Assert.Null(knight.Spawn);
+    }
+
+    [Fact]
+    public void LegionePersoRestoresLunarisAtTheProductionGroundedMonastery()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-albion-lunaris-primus-pilus.npc.xml")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        string npcDirectory = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters");
+        NpcDirectorDefinition lunaris = NpcDirectorXmlLoader.LoadFile(Path.Combine(npcDirectory, "epic-albion-lunaris-primus-pilus.npc.xml"));
+        NpcDirectorDefinition morgana = NpcDirectorXmlLoader.LoadFile(Path.Combine(npcDirectory, "epic-albion-legione-perso-morgana.npc.xml"));
+
+        Assert.Equal("Lunaris Primus Pilus", lunaris.Name);
+        Assert.Equal((ushort)239, lunaris.Spawn!.RegionId);
+        Assert.InRange(lunaris.Spawn.X, 468500, 471500);
+        Assert.InRange(lunaris.Spawn.Y, 374000, 377000);
+        Assert.Equal(5400, lunaris.Spawn.Z);
+        Assert.Equal("Morgana", morgana.Name);
+        Assert.Equal(90, morgana.Level);
+        Assert.Null(morgana.Spawn);
+    }
+
+    [Fact]
     public void AllCheckedInNpcDirectorXmlFilesParseAndHaveUniqueIds()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
@@ -278,5 +342,28 @@ public sealed class NpcDirectorXmlLoaderTests
         Assert.NotEmpty(definitions);
         Assert.Equal(definitions.Length, definitions.Select(definition => definition.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.All(definitions, definition => Assert.True(definition.Passive));
+    }
+
+    [Fact]
+    public void EpicNpcDirectorSpawnsStayInClassicHomelands()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !Directory.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "npc", "epic")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        string epicDirectory = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic");
+        string[] paths = Directory.GetFiles(epicDirectory, "*.npc.xml", SearchOption.AllDirectories);
+        ushort[] classicHomelandRegions = [239, 240, 241];
+
+        Assert.NotEmpty(paths);
+        foreach (string path in paths)
+        {
+            NpcDirectorDefinition definition = NpcDirectorXmlLoader.LoadFile(path);
+            if (definition.Spawn is null)
+                continue;
+
+            Assert.Contains(definition.Spawn.RegionId, classicHomelandRegions);
+        }
     }
 }

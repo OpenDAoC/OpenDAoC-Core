@@ -16,7 +16,7 @@ namespace DOL.GS.PlayerClass
 			m_tertiaryStat = eStat.CON;
 			m_manaStat = eStat.INT;
 			m_wsbase = 420;
-			m_baseHP = 720;
+			m_baseHP = 770;
 		}
 
 		// It's suspected that Valewalker was originally (until early ToA at least) bugged and was treated as a focus caster,

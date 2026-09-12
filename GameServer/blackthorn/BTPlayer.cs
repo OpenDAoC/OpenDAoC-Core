@@ -249,7 +249,13 @@ namespace DOL.GS
         public override bool AddQuest(AbstractQuest quest)
         {
             bool res = base.AddQuest(quest);
-            WebSocket.SendRefetchQuests();
+            if (res)
+            {
+                // Adding a quest changes both the journal and the derived quest state used
+                // by /quests/get. Invalidate that snapshot before notifying the launcher so
+                // a newly accepted quest cannot disappear between catalog and journal views.
+                OnQuestsChanged();
+            }
             return res;
         }
 
@@ -930,6 +936,17 @@ namespace DOL.GS
 
         public bool OnDoAction(EPlayerAction action, EventArgs eventArgs, PerformanceMeasurer measure = null)
         { 
+            if (action == EPlayerAction.BuyItemFromMerchant && eventArgs is BuyItemFromMerchantEventArgs buyArgs &&
+                buyArgs.Item != null && !string.IsNullOrWhiteSpace(buyArgs.Item.Id_nb))
+            {
+                global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.Progress(
+                    this,
+                    new global::Blackthorn.GS.QuestDirector.QuestDirectorObjectiveSignal(
+                        "collect-item",
+                        ItemId: buyArgs.Item.Id_nb,
+                        Amount: buyArgs.Amount));
+            }
+
             if (TriggerManager.Triggers == null) return false;
 
             PerformanceMeasurer ownedMeasure = null;
@@ -1848,7 +1865,9 @@ namespace DOL.GS
                         double influenceBonus = Math.Min(influence / 100.0 * 0.01, 0.5);
                         
                         // Apply the bonus
+                        double before = speed;
                         speed *= (1.0 + influenceBonus);
+                        TraceCraftingSpeed(step: $"Town influence {townController.Name} ({influence} pts)", before: before, after: speed);
                         Out.SendMessage($"Your influence in {townController.Name} grants you a {Math.Round(influenceBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                     }
                 }
@@ -1857,7 +1876,9 @@ namespace DOL.GS
                 if (accountsHelped > 0)
                 {
                     double helperBonus = Math.Min(accountsHelped * Properties.CRAFTING_SPEED_PER_HELPED_ACCOUNT, Properties.CRAFTING_SPEED_CAP_FROM_HELPED_ACCOUNTS); // 1% per account helped, max 300%
+                    double before = speed;
                     speed *= (1.0 + helperBonus);
+                    TraceCraftingSpeed(step: $"Helped accounts ({accountsHelped})", before: before, after: speed);
                     Out.SendMessage($"Your contribution to the strength of the realm grants you a {Math.Round(helperBonus * 100)}% crafting speed bonus!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                 }
 

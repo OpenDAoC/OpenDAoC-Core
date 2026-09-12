@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="svens-winter-stores" version="4" name="Epic - Sven's Winter Stores" startNpcId="sven" minLevel="9" maxLevel="50" repeatLimit="1" nextQuestId="svens-boot-witness">
+  <summary>Help Sven, an outcast tomte in Nisse's Lair, recover the winter stores taken by his former kin.</summary>
+  <story>Sven claims the tomtes of Nisse's Lair cast him out for guarding his winter stores too carefully. A nearby guard carries the tally of what was taken, while Nioll keeps the stolen cache. Sven wants his property returned before the lair discovers how little of it is edible.</story>
+  <items>
+    <item id="svens_winter_store_key" name="Sven's Winter Store Key" model="583" />
+  </items>
+  <eligibility>
+    <realm value="Midgard" />
+    <quest-completed questId="learn-to-dig-midgard" />
+  </eligibility>
+  <on-accept>
+    <message>Sven points down the passage. Begin with the nearby lair guard and look for his marked store tally.</message>
+  </on-accept>
+  <on-decline>
+    <message>Sven nods gravely. Winter, he observes, is patient.</message>
+  </on-decline>
+  <on-abandon>
+    <remove-item itemId="svens_winter_store_key" count="1" />
+    <message>You discard Sven's cheese-scented store key.</message>
+  </on-abandon>
+  <steps>
+    <step id="inspect-the-watch">
+      <title>The Lair's Tally</title>
+      <description>Defeat the lair guard down the passage and inspect what the tomtes have taken from Sven.</description>
+      <objectives>
+        <kill target="lair guard" match="name" count="1" />
+      </objectives>
+      <on-complete>
+        <message>The guard's tally lists one cheese, three turnips, and one left boot. Every entry is marked SVEN.</message>
+      </on-complete>
+    </step>
+    <step id="report-the-loss">
+      <title>A Formal Report</title>
+      <description>Return to Sven and whisper [the cheese is gone]. Tomtes insist that bad news be delivered precisely.</description>
+      <npc-behaviors>
+        <npc npcId="sven" directorId="sven">
+          <on-interact>
+            <actions>
+              <say-to-player target="event-player">You found the tally? Then say it plainly. Tell me [the cheese is gone]. I have prepared myself for every lesser disaster.</say-to-player>
+            </actions>
+          </on-interact>
+          <on-whisper phrase="the cheese is gone">
+            <actions>
+              <say-to-player target="event-player">Then Nioll has eaten it. He keeps the store-key and considers appetite a form of leadership. Take the key from him. Do not mention the boot; that matter is private.</say-to-player>
+            </actions>
+          </on-whisper>
+        </npc>
+      </npc-behaviors>
+      <objectives>
+        <whisper-npc npcId="sven" phrase="the cheese is gone" />
+      </objectives>
+    </step>
+    <step id="settle-with-nioll">
+      <title>Nioll's Share</title>
+      <description>Find and defeat Nioll deeper in Nisse's Lair. Sven says he carries the key to the stolen winter stores.</description>
+      <objectives>
+        <kill mobId="fd40041f-64be-41a8-962b-41275c23736b" count="1" />
+      </objectives>
+      <on-complete>
+        <give-item itemId="svens_winter_store_key" count="1" />
+        <message>Among Nioll's belongings you find a small iron key smelling strongly of old cheese.</message>
+      </on-complete>
+    </step>
+    <step id="return-the-key">
+      <title>The Winter Cache</title>
+      <description>Return to Sven with the key and learn what treasure required so much bloodshed.</description>
+      <npc-behaviors>
+        <npc npcId="sven" directorId="sven">
+          <on-interact>
+            <actions>
+              <say-to-player target="event-player">You have the key? Hand it here. Carefully. Nioll's pockets were never kind to cheese.</say-to-player>
+            </actions>
+          </on-interact>
+        </npc>
+      </npc-behaviors>
+      <objectives>
+        <deliver-item npcId="sven" itemId="svens_winter_store_key" count="1" />
+      </objectives>
+      <on-complete>
+        <say npcId="sven">The key! My winter is saved: three turnips, a heel of cheese if Nioll lacked diligence, and the matching right boot. Curious. The left boot is still listed as a witness in Rygnol's debt court.</say>
+        <complete-quest>Sven's winter stores are secure, though their value remains doubtful.</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="12000" money="5000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-hibernia-moonstone-enchanter" version="1" name="Enchanter Donal" model="305" level="25" size="50" realm="3" speed="180" guild="Moonstone Camp">
+  <spawn regionId="241" x="345220" y="492340" z="5184" heading="2048" />
+  <behaviors><passive /></behaviors>
+</npc>

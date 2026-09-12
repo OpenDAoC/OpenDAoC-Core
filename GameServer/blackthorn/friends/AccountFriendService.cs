@@ -1673,7 +1673,7 @@ namespace DOL.GS
 				.ToList();
 		}
 
-		private static List<DbFriendRequest> GetPendingRequestsForAccount(string accountName)
+		private static List<DbFriendRequest> GetPendingRequestsForAccount(string accountName, bool forceRefresh = false)
 		{
 			DbAccount account = GetAccount(accountName);
 			if (account == null)
@@ -1682,7 +1682,7 @@ namespace DOL.GS
 			}
 
 			DbFriendRequest[] requests = account.IncomingFriendRequests;
-			if (requests == null)
+			if (forceRefresh || requests == null)
 			{
 				IList<DbFriendRequest> loadedRequests = GameServer.Database.SelectObjects<DbFriendRequest>(
 					DB.Column("ToAccountName").IsEqualTo(NormalizeAccountName(account.Name)));
@@ -1782,7 +1782,7 @@ namespace DOL.GS
 			}
 
 			string normalizedRequestId = NormalizeAccountName(requestId);
-			return GetPendingRequestsForAccount(targetAccountName)
+			return GetPendingRequestsForAccount(targetAccountName, true)
 				.FirstOrDefault(request =>
 					string.Equals(request.ObjectId, requestId, StringComparison.Ordinal)
 					|| string.Equals(NormalizeAccountName(request.FromAccountName), normalizedRequestId, StringComparison.OrdinalIgnoreCase));
@@ -1796,7 +1796,7 @@ namespace DOL.GS
 				return null;
 			}
 
-			List<DbFriendRequest> pendingRequests = GetPendingRequestsForAccount(targetAccountName);
+			List<DbFriendRequest> pendingRequests = GetPendingRequestsForAccount(targetAccountName, true);
 			for (int i = 0; i < pendingRequests.Count; i++)
 			{
 				DbFriendRequest request = pendingRequests[i];
@@ -1806,13 +1806,21 @@ namespace DOL.GS
 				}
 			}
 
-			DbAccount resolvedAccount = FindAccountByDisplayName(normalizedIdentifier);
+			DbAccount resolvedAccount = ResolveAccountFromIdentifier(normalizedIdentifier);
+			if (resolvedAccount == null)
+			{
+				resolvedAccount = FindAccountByDisplayName(normalizedIdentifier);
+			}
 			if (resolvedAccount != null)
 			{
 				for (int i = 0; i < pendingRequests.Count; i++)
 				{
 					DbFriendRequest request = pendingRequests[i];
-					if (request != null && string.Equals(request.FromAccountName, resolvedAccount.Name, StringComparison.OrdinalIgnoreCase))
+					if (request != null
+						&& string.Equals(
+							NormalizeAccountName(request.FromAccountName),
+							NormalizeAccountName(resolvedAccount.Name),
+							StringComparison.OrdinalIgnoreCase))
 					{
 						return request;
 					}
@@ -1828,7 +1836,10 @@ namespace DOL.GS
 				}
 
 				DbAccount requesterAccount = GetAccountCached(request.FromAccountName);
-				if (string.Equals(GetEffectiveDisplayName(requesterAccount), normalizedIdentifier, StringComparison.OrdinalIgnoreCase))
+				if (string.Equals(
+					NormalizeDisplayName(GetEffectiveDisplayName(requesterAccount)),
+					NormalizeDisplayName(normalizedIdentifier),
+					StringComparison.OrdinalIgnoreCase))
 				{
 					return request;
 				}

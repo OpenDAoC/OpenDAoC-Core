@@ -1,0 +1,4 @@
+__pycache__/
+evidence/models/
+evidence/zone*/
+evidence/binary-xrefs.txt

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-midgard-biting-insect" version="1" name="biting insect" model="81" level="10" size="40" realm="0" speed="190">
+  <spawn regionId="240" x="771258" y="845083" z="4556" heading="1024" />
+</npc>

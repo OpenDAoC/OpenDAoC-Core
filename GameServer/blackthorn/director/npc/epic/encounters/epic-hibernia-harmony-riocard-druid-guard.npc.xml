@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-hibernia-harmony-riocard-druid-guard" version="1" name="Druid Guard" model="314" level="29" size="52" realm="0" speed="200" guild="Riocard&apos;s Guardian">
+  <on-spawn><actions><say-to-player target="event-player">Bas&apos; Jewel will see nothing but your death!</say-to-player><start-attack target="event-player" /></actions></on-spawn>
+  <on-death><actions><broadcast radius="900">Riocard&apos;s Druid Guard falls, but the dark druid still commands the circle.</broadcast></actions></on-death>
+</npc>

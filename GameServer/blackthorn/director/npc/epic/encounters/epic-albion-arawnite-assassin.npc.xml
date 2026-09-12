@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-albion-arawnite-assassin" version="1" name="Arawnite Assassin" model="31" level="30" size="50" realm="0" speed="240" guild="the Arawnites">
+  <on-aggro><actions><broadcast radius="1200">The Arawnite Assassin says, “Fool! Did you think it was Bors I was after? He is much too hard a target. You will prove an easier catch—and a more amusing trophy!”</broadcast></actions></on-aggro>
+  <on-death><actions><broadcast radius="1200">The Arawnite Assassin says, “I thank thee for the help into the darkness of death. My endurance of life has been paid in full. Peace beckons!”</broadcast></actions></on-death>
+</npc>

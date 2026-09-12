@@ -22,6 +22,8 @@ public sealed class GameLabWorld : IDisposable, IAsyncDisposable
 
     private readonly List<GameObject> _createdObjects = [];
     private readonly Dictionary<ushort, Region> _regions = [];
+    private readonly Dictionary<ushort, Region> _previousWorldRegions = [];
+    private readonly Dictionary<ushort, Zone> _previousWorldZones = [];
     private readonly InMemoryObjectDatabase _database;
     private readonly IObjectDatabase? _previousDatabase;
     private readonly IDisposable _randomScope;
@@ -843,6 +845,7 @@ public sealed class GameLabWorld : IDisposable, IAsyncDisposable
             }
 
             _createdObjects.Clear();
+            RestoreWorldRegions();
         }
         finally
         {
@@ -878,7 +881,7 @@ public sealed class GameLabWorld : IDisposable, IAsyncDisposable
             Mobs = [],
             ClassType = string.Empty
         });
-        region.Zones.Add(new Zone(
+        var zone = new Zone(
             region,
             regionId,
             $"GameLab Zone {regionId}",
@@ -895,9 +898,57 @@ public sealed class GameLabWorld : IDisposable, IAsyncDisposable
             0,
             0,
             (byte)eRealm.None,
-            true));
+            true);
+        region.Zones.Add(zone);
+
+        // Production lookups (WorldMgr.GetRegion/GetZone, plus NPC and packet resolution) only see
+        // registered regions and zones, so an isolated GameLab region must be reachable there too.
+        // Preserve anything we displace so a later world can restore it on dispose.
+        if (WorldMgr.Zones is not null)
+        {
+            if (WorldMgr.Zones.TryGetValue(zone.ID, out Zone? displacedZone))
+                _previousWorldZones[zone.ID] = displacedZone;
+            WorldMgr.Zones[zone.ID] = zone;
+        }
+
+        if (WorldMgr.Regions is not null)
+        {
+            if (WorldMgr.Regions.TryGetValue(regionId, out Region? displacedRegion))
+                _previousWorldRegions[regionId] = displacedRegion;
+            WorldMgr.Regions[regionId] = region;
+        }
+
         _regions.Add(regionId, region);
         return region;
+    }
+
+    private void RestoreWorldRegions()
+    {
+        if (WorldMgr.Regions is not null)
+        {
+            foreach (ushort regionId in _regions.Keys)
+            {
+                if (_previousWorldRegions.TryGetValue(regionId, out Region? previous))
+                    WorldMgr.Regions[regionId] = previous;
+                else if (WorldMgr.Regions.TryGetValue(regionId, out Region? current) && ReferenceEquals(current, _regions[regionId]))
+                    WorldMgr.Regions.Remove(regionId);
+            }
+
+            _previousWorldRegions.Clear();
+        }
+
+        if (WorldMgr.Zones is not null)
+        {
+            foreach (Zone zone in _regions.Values.SelectMany(region => region.Zones))
+            {
+                if (_previousWorldZones.TryGetValue(zone.ID, out Zone? previous))
+                    WorldMgr.Zones[zone.ID] = previous;
+                else if (WorldMgr.Zones.TryGetValue(zone.ID, out Zone? current) && ReferenceEquals(current, zone))
+                    WorldMgr.Zones.Remove(zone.ID);
+            }
+
+            _previousWorldZones.Clear();
+        }
     }
 
     private List<ECSGameTimer> GetOwnedTimers()

@@ -2353,6 +2353,15 @@ namespace DOL.GS
 
 		private static readonly HashSet<int> m_directorSpellIds = new();
 
+		/// <summary>Validates a prospective complete set of XML Spell Director spells without changing the active set.</summary>
+		public static void ValidateDirectorSpells(IReadOnlyList<Spell> spells)
+		{
+			if (spells == null) throw new ArgumentNullException(nameof(spells));
+			m_syncLockUpdates.EnterReadLock();
+			try { ValidateDirectorSpellsLocked(spells); }
+			finally { m_syncLockUpdates.ExitReadLock(); }
+		}
+
 		/// <summary>Atomically replaces the complete set of XML Spell Director spells.</summary>
 		public static void ReplaceDirectorSpells(IReadOnlyList<Spell> spells)
 		{
@@ -2360,17 +2369,7 @@ namespace DOL.GS
 			m_syncLockUpdates.EnterWriteLock();
 			try
 			{
-				HashSet<int> nextIds = new();
-				for (int i = 0; i < spells.Count; i++)
-				{
-					Spell spell = spells[i] ?? throw new InvalidOperationException("A Spell Director definition produced a null spell.");
-					if (spell.ID <= 0 || !nextIds.Add(spell.ID)) throw new InvalidOperationException($"Duplicate or invalid Spell Director spell id '{spell.ID}'.");
-					if (m_spellIndex.ContainsKey(spell.ID) && !m_directorSpellIds.Contains(spell.ID))
-						throw new InvalidOperationException($"Spell Director spell id '{spell.ID}' collides with an existing database or scripted spell.");
-					if (spell.InternalID != 0 && m_spellToolTipIndex.TryGetValue((ushort)spell.InternalID, out int tooltipSpellId) &&
-						tooltipSpellId != spell.ID && !m_directorSpellIds.Contains(tooltipSpellId))
-						throw new InvalidOperationException($"Spell Director tooltip id '{spell.InternalID}' collides with spell '{tooltipSpellId}'.");
-				}
+				ValidateDirectorSpellsLocked(spells);
 
 				foreach (int oldId in m_directorSpellIds)
 				{
@@ -2391,6 +2390,18 @@ namespace DOL.GS
 				}
 			}
 			finally { m_syncLockUpdates.ExitWriteLock(); }
+		}
+
+		private static void ValidateDirectorSpellsLocked(IReadOnlyList<Spell> spells)
+		{
+			HashSet<int> nextIds = new();
+			for (int i = 0; i < spells.Count; i++)
+			{
+				Spell spell = spells[i] ?? throw new InvalidOperationException("A Spell Director definition produced a null spell.");
+				if (spell.ID <= 0 || !nextIds.Add(spell.ID)) throw new InvalidOperationException($"Duplicate or invalid Spell Director spell id '{spell.ID}'.");
+				if (m_spellIndex.ContainsKey(spell.ID) && !m_directorSpellIds.Contains(spell.ID))
+					throw new InvalidOperationException($"Spell Director spell id '{spell.ID}' collides with an existing database or scripted spell.");
+			}
 		}
 
 		public static List<SpellLine> GetAllSpellLines()

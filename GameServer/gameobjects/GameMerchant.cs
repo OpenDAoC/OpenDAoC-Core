@@ -454,7 +454,7 @@ namespace DOL.GS
 				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
 
                 BTPlayer btPlayer = player as BTPlayer;
-                btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item));
+                btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item, amountToBuy));
             }
 		}
 
@@ -516,7 +516,7 @@ namespace DOL.GS
 
 
                 BTPlayer btPlayer = player as BTPlayer;
-                btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item));
+                btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item, amountToBuy));
 
                 InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
 			}
@@ -606,7 +606,7 @@ namespace DOL.GS
 				}
 
 				BTPlayer btPlayer = player as BTPlayer;
-                btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item));
+                btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item, amountToBuy));
                 InventoryLogging.LogInventoryAction(player, "(TRADEITEMS;" + TradeItems.ItemsListID + ")", eInventoryActionType.Merchant, totalValue);
 			}
 		}
@@ -1457,7 +1457,7 @@ namespace DOL.GS
                     player.Out.SendMessage(message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 
                     if (player is BTPlayer btPlayer)
-                        btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item));
+                        btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item, amountToBuy));
                 }
 
                 return;
@@ -1524,7 +1524,7 @@ namespace DOL.GS
                 player.Out.SendMessage(message, eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 
                 if (player is BTPlayer btPlayer)
-                    btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(boughtItem));
+                    btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(boughtItem, amountToBuy));
             }
         }
 

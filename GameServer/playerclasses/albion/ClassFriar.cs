@@ -23,7 +23,7 @@ namespace DOL.GS.PlayerClass
 			// Phoenix had 400 (staff), but was buffed to 420.
 			// Live (late 2025) has 400.
 			m_wsbase = 380;
-			m_baseHP = 720;
+			m_baseHP = 770;
 		}
 
 		public override bool HasAdvancedFromBaseClass()

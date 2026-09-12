@@ -148,6 +148,11 @@ namespace DOL.Database
         private string m_accountAlchemyEnhancedBy;
         private string m_accountSpellcraftEnhancedBy;
         private string m_accountCraftedBy;
+        private long m_primingXP;
+        private bool m_primed;
+        private string m_primedBy;
+        private string m_accountPrimedBy;
+        private int m_extractionCount;
 
         /// <summary>
         /// Create a new DbItemData instance
@@ -174,6 +179,11 @@ namespace DOL.Database
             m_accountAlchemyEnhancedBy = string.Empty;
             m_accountSpellcraftEnhancedBy = string.Empty;
             m_accountCraftedBy = string.Empty;
+            m_primingXP = 0;
+            m_primed = false;
+            m_primedBy = string.Empty;
+            m_accountPrimedBy = string.Empty;
+            m_extractionCount = 0;
         }
 
 
@@ -402,6 +412,80 @@ namespace DOL.Database
             {
                 Dirty = true;
                 m_accountCraftedBy = value;
+            }
+        }
+
+        /// <summary>
+        /// Progress towards priming this item for extraction, scaled by 100 the way
+        /// <see cref="QualityAssessmentXP"/> is. Runs on its own track, so an item may be primed and
+        /// under quality assessment at the same time.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public long PrimingXP
+        {
+            get { return m_primingXP; }
+            set
+            {
+                Dirty = true;
+                m_primingXP = value;
+            }
+        }
+
+        /// <summary>
+        /// Whether priming has been paid for and not yet consumed by an extraction.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public bool Primed
+        {
+            get { return m_primed; }
+            set
+            {
+                Dirty = true;
+                m_primed = value;
+            }
+        }
+
+        /// <summary>
+        /// The name of the player who started the current priming. Recorded for audit only; anyone
+        /// holding the item may finish it.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string PrimedBy
+        {
+            get { return m_primedBy; }
+            set
+            {
+                Dirty = true;
+                m_primedBy = value;
+            }
+        }
+
+        /// <summary>
+        /// The account of the player who started the current priming.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public string AccountPrimedBy
+        {
+            get { return m_accountPrimedBy; }
+            set
+            {
+                Dirty = true;
+                m_accountPrimedBy = value;
+            }
+        }
+
+        /// <summary>
+        /// How many patterns have already been extracted from this item. Each one makes the next
+        /// priming take proportionally longer.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public int ExtractionCount
+        {
+            get { return m_extractionCount; }
+            set
+            {
+                Dirty = true;
+                m_extractionCount = value;
             }
         }
 

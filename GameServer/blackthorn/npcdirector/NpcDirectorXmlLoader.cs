@@ -121,6 +121,7 @@ public static class NpcDirectorXmlLoader
 
         return new NpcDirectorDefinition
         {
+            SourceFile = sourcePath,
             Visibility = visibility,
             Id = id,
             Version = version,
@@ -292,6 +293,7 @@ public static class NpcDirectorXmlLoader
                 "switch-weapon" => new() { Type = NpcDirectorActionType.SwitchWeapon, Value = ParseWeaponSlot(element, sourcePath) },
                 "play-effect" => new() { Type = NpcDirectorActionType.PlayEffect, Value = RequiredInt(element, "effectId", sourcePath, 1, ushort.MaxValue).ToString(CultureInfo.InvariantCulture), Target = Optional(element, "target", "self"), Number = OptionalInt(element, "radius", 4096, sourcePath, 1, 65535) },
                 "spawn-npc-template" => new() { Type = NpcDirectorActionType.SpawnNpcTemplate, Value = RequiredInt(element, "templateId", sourcePath, 1, int.MaxValue).ToString(CultureInfo.InvariantCulture), Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "count", 1, sourcePath, 1, 50), SecondaryNumber = OptionalInt(element, "radius", 200, sourcePath, 0, 5000) },
+                "spawn-npc-director" => new() { Type = NpcDirectorActionType.SpawnNpcDirector, Value = Required(element, "definitionId", sourcePath), Target = Optional(element, "target", "current-target"), Number = OptionalInt(element, "count", 1, sourcePath, 1, 50), SecondaryNumber = OptionalInt(element, "radius", 200, sourcePath, 0, 5000) },
                 "despawn-summons" => new() { Type = NpcDirectorActionType.DespawnSummons },
                 "reset-encounter" => new() { Type = NpcDirectorActionType.ResetEncounter },
                 _ => throw Error(sourcePath, element, $"Unknown action <{element.Name.LocalName}>.")
@@ -321,7 +323,8 @@ public static class NpcDirectorXmlLoader
                 case "on-interact": events.Add(ParseEvent(child, NpcDirectorEventType.Interact, sourcePath)); break;
                 case "on-whisper": events.Add(ParseEvent(child, NpcDirectorEventType.Whisper, sourcePath)); break;
                 case "on-receive-item": events.Add(ParseEvent(child, NpcDirectorEventType.ReceiveItem, sourcePath)); break;
-                default: throw Error(sourcePath, child, $"Quest-scoped NPC behavior only supports <on-interact>, <on-whisper>, and <on-receive-item>, not <{child.Name.LocalName}>.");
+                case "on-death": events.Add(ParseEvent(child, NpcDirectorEventType.Death, sourcePath)); break;
+                default: throw Error(sourcePath, child, $"Quest-scoped NPC behavior only supports <on-interact>, <on-whisper>, <on-receive-item>, and <on-death>, not <{child.Name.LocalName}>.");
             }
         }
         if (events.Count == 0 && !allowEmpty)

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-albion-aslis-summoned-spirit" version="1" name="summoned spirit" model="91" level="18" size="50" realm="0" speed="240" guild="Shaman Aslis's Dead">
+  <on-spawn><actions><start-attack target="event-player" /></actions></on-spawn>
+</npc>

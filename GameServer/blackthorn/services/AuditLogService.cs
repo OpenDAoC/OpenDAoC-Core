@@ -34,6 +34,8 @@ namespace DOL.GS.Services
 		public const string KeepReforgeItemClaimed = "KeepReforgeItemClaimed";
 		public const string DarknessFallsSealConverted = "DarknessFallsSealConverted";
 		public const string PatternUsedViaApi = "PatternUsedViaApi";
+		public const string ItemPrimedForExtraction = "ItemPrimedForExtraction";
+		public const string PatternExtractedFromItem = "PatternExtractedFromItem";
 		public const string KilledNamed = "KilledNamed";
 		public const string QuestExperienceRewarded = "QuestExperienceRewarded";
 		public const string PlayerProgression = "player_progression";

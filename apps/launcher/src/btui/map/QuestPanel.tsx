@@ -502,6 +502,7 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
               (quest) => isActiveQuest(quest) && awardsNoExperience(quest),
             );
             const isCurrentQuests = category.name === CURRENT_QUESTS_CATEGORY;
+            const isEpicQuests = category.name === "Epic";
             const allowHeatmaps = isCurrentQuests;
             const showZoneGroups = isCurrentQuests;
 
@@ -510,13 +511,23 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                 key={category.name}
                 className="border-b border-neutral-800 last:border-b-0"
               >
-                <div className="flex h-[27px] w-full items-center bg-neutral-900/80 transition-colors hover:bg-neutral-800/80">
+                <div
+                  className={`relative flex w-full items-center overflow-hidden transition-colors ${
+                    isEpicQuests
+                      ? "h-[31px] border-y border-[#5a4665] bg-[linear-gradient(180deg,#35263e_0%,#241a2d_45%,#17121c_100%)] shadow-[inset_0_1px_0_rgba(213,190,225,0.12),inset_0_-1px_0_rgba(0,0,0,0.85)] hover:bg-[linear-gradient(180deg,#403049_0%,#2c2035_45%,#1b1520_100%)]"
+                      : "h-[27px] bg-neutral-900/80 hover:bg-neutral-800/80"
+                  }`}
+                >
                   <button
                     onClick={() => toggleCategory(category.name)}
-                    className="flex h-full min-w-0 flex-1 items-center justify-between px-2"
+                    className="relative z-[1] flex h-full min-w-0 flex-1 items-center justify-between px-2"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="flex w-2 translate-y-[-2px] items-center justify-center text-xs text-neutral-500">
+                      <span
+                        className={`flex w-2 translate-y-[-2px] items-center justify-center text-xs ${
+                          isEpicQuests ? "text-[#9e8ba8]" : "text-neutral-500"
+                        }`}
+                      >
                         {isCategoryExpanded(category.name) ? "-" : "+"}
                       </span>
                       {isCurrentQuests && onlyShowMyQuests ? (
@@ -539,12 +550,23 @@ const QuestPanel: React.FC<QuestPanelProps> = ({
                           </span>
                         </Tooltip>
                       ) : (
-                        <span className="ysabeauBold text-[13px] leading-none text-btgold">
+                        <span
+                          className={`ysabeauBold text-[13px] leading-none ${
+                            isEpicQuests
+                              ? "oldStyle3 text-[15px] tracking-[0.035em] text-[#ddd0e4] [text-shadow:1px_1px_0_#000]"
+                              : "text-btgold"
+                          }`}
+                        >
                           {category.name}
                         </span>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
+                      {isEpicQuests && (
+                        <span className="oldStyle3 mr-1 border-l border-[#695672] pl-2 text-[12px] tracking-[0.03em] text-[#b8a7c0] [text-shadow:1px_1px_0_#000]">
+                          {playerInfo?.className || "Epic"}
+                        </span>
+                      )}
                       {category.icon && (
                         <span className="text-sm leading-none">
                           {category.icon}

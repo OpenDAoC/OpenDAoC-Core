@@ -1328,7 +1328,7 @@ namespace DOL.GS
                     spec = Math.Max(1, scaledSpec);
                 }*/
 
-                double specRatio = Math.Min((spec - 1) / ((double) target.LevelToUse + 1), 1.0);
+                double specRatio = Math.Clamp((spec - 1) / ((double) target.LevelToUse + 1), 0, 1);
                 double minVariance = 0.75 + 0.5 * specRatio;
                 varianceRange = (minVariance, minVariance + 0.5);
             }

@@ -361,6 +361,60 @@ namespace DOL.GS
             return counts;
         }
 
+        /// <summary>
+        /// Whether the player carries at least <paramref name="perRealm"/> of every realm's frontier
+        /// resource. A cost is always paid in complete sets, one of each kind.
+        /// </summary>
+        public static bool HasFrontierResourceSet(GamePlayer player, int perRealm)
+        {
+            if (perRealm <= 0)
+                return true;
+
+            FrontierResourceCounts counts = GetCarriedResourceCounts(player);
+            return counts.albion >= perRealm && counts.midgard >= perRealm && counts.hibernia >= perRealm;
+        }
+
+        /// <summary>
+        /// Destroys <paramref name="perRealm"/> of each realm's frontier resource from the player's
+        /// backpack. Unlike a turn in, the resources are spent rather than stored, so nothing is
+        /// credited anywhere. Nothing is removed unless the full set is present.
+        /// </summary>
+        public static bool TrySpendFrontierResourceSet(GamePlayer player, int perRealm)
+        {
+            if (perRealm <= 0)
+                return true;
+
+            if (player?.Inventory == null || !HasFrontierResourceSet(player, perRealm))
+                return false;
+
+            Dictionary<eRealm, int> remaining = new()
+            {
+                [eRealm.Albion] = perRealm,
+                [eRealm.Midgard] = perRealm,
+                [eRealm.Hibernia] = perRealm,
+            };
+
+            List<DbInventoryItem> resources = new();
+            foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            {
+                if (IsFrontierResource(item))
+                    resources.Add(item);
+            }
+
+            foreach (DbInventoryItem item in resources)
+            {
+                eRealm realm = GetFrontierResourceRealm(item);
+                if (!remaining.TryGetValue(realm, out int needed) || needed <= 0)
+                    continue;
+
+                int take = Math.Min(needed, Math.Max(1, item.Count));
+                player.Inventory.RemoveCountFromStack(item, take);
+                remaining[realm] = needed - take;
+            }
+
+            return true;
+        }
+
         public static bool WouldExceedFrontierResourceCarryCap(
             IEnumerable<DbInventoryItem> carriedItems,
             IEnumerable<DbInventoryItem> outgoingItems,
@@ -741,7 +795,7 @@ namespace DOL.GS
             DbFrontierResourceStorage storage = GetCampResourceStorage(camp);
             return "Frontier Resource Task: gather 5 frontier resources from nodes, then return here. "
                 + "A full delivery earns task rewards and adds raw resources to this camp.\n"
-                + $"Stored raw resources: {storage.AlbionResources} Highland Lumber, {storage.MidgardResources} Runic Ore, {storage.HiberniaResources} Verdant Fiber.";
+                + $"Stored raw resources: {FormatResourceCounts(storage.AlbionResources, storage.MidgardResources, storage.HiberniaResources)}.";
         }
 
         public static string GetKeepResourceTaskText(AbstractGameKeep keep)
@@ -1031,7 +1085,7 @@ namespace DOL.GS
                 requiredResources = SnapshotResourceCounts(order.AlbionResourcesRequired, order.MidgardResourcesRequired, order.HiberniaResourcesRequired),
             });
             SpawnFrontierResourcesForOrder(keep);
-            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. You can keep adjusting the draft stats until a crafter starts the reforge. Add 5 Highland Lumber, 5 Runic Ore, and 5 Verdant Fiber, then a crafter can begin the reforge. Final stats are chosen after the work completes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. You can keep adjusting the draft stats until a crafter starts the reforge. Add {FormatResourceCounts(RealmResourcesPerSet, RealmResourcesPerSet, RealmResourcesPerSet, useAnd: true)}, then a crafter can begin the reforge. Final stats are chosen after the work completes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return order;
         }
 
@@ -1126,7 +1180,7 @@ namespace DOL.GS
                 int albNeed = Math.Max(0, order.AlbionResourcesRequired - order.AlbionResourcesStored);
                 int midNeed = Math.Max(0, order.MidgardResourcesRequired - order.MidgardResourcesStored);
                 int hibNeed = Math.Max(0, order.HiberniaResourcesRequired - order.HiberniaResourcesStored);
-                error = $"This order still needs {albNeed} Highland Lumber, {midNeed} Runic Ore, and {hibNeed} Verdant Fiber.";
+                error = $"This order still needs {FormatResourceCounts(albNeed, midNeed, hibNeed, useAnd: true)}.";
                 return false;
             }
 
@@ -1925,9 +1979,19 @@ namespace DOL.GS
             return true;
         }
 
-        private static string FormatResourceCounts(int albion, int midgard, int hibernia)
+        /// <summary>
+        /// Names a count of each of the three resources. Every message that lists them comes through
+        /// here, so renaming a resource in <see cref="GetFrontierResourceInfo"/> renames it
+        /// everywhere rather than leaving stale copies behind.
+        /// </summary>
+        public static string FormatResourceCounts(int albion, int midgard, int hibernia, bool useAnd = false)
         {
-            return $"{albion} Highland Lumber, {midgard} Runic Ore, {hibernia} Verdant Fiber";
+            string albionName = GetFrontierResourceInfo(eRealm.Albion).name;
+            string midgardName = GetFrontierResourceInfo(eRealm.Midgard).name;
+            string hiberniaName = GetFrontierResourceInfo(eRealm.Hibernia).name;
+            string last = useAnd ? "and " : string.Empty;
+
+            return $"{albion} {albionName}, {midgard} {midgardName}, {last}{hibernia} {hiberniaName}";
         }
 
         private static BTPlayer GetOnlineOwner(DbKeepReforgeOrder order)
@@ -2759,6 +2823,7 @@ namespace DOL.GS
                 }
             }
 
+            /*
             string rewardTemplateId = sourceOrder == null ? null : FindMatchingRewardTemplate(sourceOrder);
             if (string.IsNullOrWhiteSpace(rewardTemplateId))
                 return;
@@ -2782,8 +2847,10 @@ namespace DOL.GS
 
             chest.AddToWorld();
             NotifyKeepRealm(keep, capturedByRealm, $"{keep.Name} has yielded a reforge spoils chest containing captured resources or a matched reforge prize.", eChatType.CT_Important);
+            */
         }
 
+        /*
         private static string FindMatchingRewardTemplate(DbKeepReforgeOrder order)
         {
             if (order == null)
@@ -2829,6 +2896,7 @@ namespace DOL.GS
 
             return bestCandidate?.Id_nb;
         }
+        */
 
         private static bool HasAllowedClassOverlap(string originalAllowedClasses, string candidateAllowedClasses)
         {

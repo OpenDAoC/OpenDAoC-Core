@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-hibernia-essence-macnol-betrayer" version="1" name="Macnol" model="335" level="16" size="50" realm="0" speed="220" guild="the Dergans">
+  <on-spawn><actions><broadcast radius="1200">Macnol raises Nock&apos;s head. “Here I hold my dear friend&apos;s head, brought to me by this vile intruder. We must revenge Nock&apos;s death!”</broadcast><start-attack target="event-player" /></actions></on-spawn>
+  <on-death><actions><broadcast radius="1200">Macnol&apos;s treachery ends beneath the ruined tower, but his warning about Tracker Tremain remains.</broadcast></actions></on-death>
+</npc>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-albion-roman-burning-knight" version="1" name="Roman Burning Knight" model="109" level="30" size="60" realm="0" speed="240" guild="the Awakened Legion">
+  <on-aggro><actions><broadcast radius="1000">The Roman Burning Knight roars, “By fire and fury, I am bound to this realm!”</broadcast><play-effect effectId="208" target="self" radius="1000" /></actions></on-aggro>
+  <on-death><actions><broadcast radius="1000">The summoned fire gutters out, leaving only scorched earth.</broadcast></actions></on-death>
+</npc>

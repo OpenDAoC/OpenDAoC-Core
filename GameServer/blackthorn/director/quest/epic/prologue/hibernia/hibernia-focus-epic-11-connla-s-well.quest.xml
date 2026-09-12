@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-focus-epic-11-connla-s-well" version="3" name="Epic - Connla&apos;s Well" startNpcId="755b787d-73ce-4b38-86de-b2775642247e" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-15-stolen-ore-i">
+  <summary>Follow the tale of Caora from Labhras to Slevin, trade Slevin&apos;s rare powder to Herbalist Etain in Moonstone Camp, and carry the Empyrean Formula to Maeve near Ardee.</summary>
+  <story>Stories claim that Caora, one of the feared Caoranachs, has taken Connla&apos;s Well and guards a treasure within its heart. Labhras sends you to Slevin, who has watched years of treasure-seekers chase that legend. Slevin doubts the old tale, but he knows of a real prize: an Empyrean formula capable of shaping a magical charm.</story>
+  <items>
+    <item id="hibernia_focus_epic_11_powder" name="Powder" model="490" description="THIS ITEM IS PART OF THE CONNLA&apos;S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_focus_epic_11_empyrean_formula" name="Empyrean Formula" model="498" description="THIS ITEM IS PART OF THE CONNLA&apos;S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_focus_epic_11_eldritch_charm" name="Eldritch Charm" model="101" description="THIS ITEM IS PART OF THE CONNLA&apos;S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_focus_epic_11_hero_charm" name="Hero Charm" model="101" description="THIS ITEM IS PART OF THE CONNLA&apos;S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_focus_epic_11_ranger_charm" name="Ranger Charm" model="101" description="THIS ITEM IS PART OF THE CONNLA&apos;S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_focus_epic_11_warden_charm" name="Warden Charm" model="101" description="THIS ITEM IS PART OF THE CONNLA&apos;S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+  </items>
+  <eligibility><realm value="Hibernia" /><class-any value="40, 44, 50, 46" /><quest-completed questId="hibernia-focus-epic-07-destructive-forces" /></eligibility>
+  <on-abandon><remove-item itemId="hibernia_focus_epic_11_powder" count="1" /><remove-item itemId="hibernia_focus_epic_11_empyrean_formula" count="1" /></on-abandon>
+  <steps>
+    <step id="hear-the-tale-of-connlas-well">
+      <title>The Caoranach at the Well</title>
+      <description>Speak with Labhras, the Warden trainer in Tir na Nog, and ask about [Connla&apos;s Well].</description>
+      <npc-behaviors><npc npcId="755b787d-73ce-4b38-86de-b2775642247e"><on-interact><actions><say-to-player target="event-player">A terrible beast is said to have taken [Connla&apos;s Well] in the Shannon Estuary.</say-to-player></actions></on-interact><on-whisper phrase="Connla's Well"><actions><say-to-player target="event-player">Caora is her name, one of the most feared Caoranachs. Find Slevin at the guard tower on the road north from Connla toward Innis Carthaig. He has watched the well and those who seek it longer than most.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="755b787d-73ce-4b38-86de-b2775642247e" phrase="Connla's Well" prompt="Labhras says a terrible beast has taken [Connla&apos;s Well]." /></objectives>
+    </step>
+    <step id="ask-slevin-about-caora">
+      <title>Slevin&apos;s Doubt</title>
+      <description>Find Slevin at the guard tower on the road north from Connla toward Innis Carthaig. Ask whether you are after the [famed Caora].</description>
+      <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">What brings you here? After that [famed Caora] are you?</say-to-player></actions></on-interact><on-whisper phrase="famed Caora"><actions><say-to-player target="event-player">Well, let me tell you about that nonsense. There&apos;s no truth to that myth about the heart of Connla&apos;s Well. Trust me, after all these years, somebody would have killed that foul creature and found the way to that farcical treasure. I&apos;ll tell you what is really worth your time, if you&apos;re [interested in hearing] it.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="famed Caora" prompt="Slevin asks whether you are after the [famed Caora]." /></objectives>
+    </step>
+    <step id="hear-slevins-real-prize">
+      <title>The Empyrean Formula</title>
+      <description>Tell Slevin at the guard tower that you are [interested in hearing] what is truly worth your time.</description>
+      <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">The heart of the well is a treasure-seeker&apos;s tale. I know of something real, if you&apos;re [interested in hearing] it.</say-to-player></actions></on-interact><on-whisper phrase="interested in hearing"><actions><say-to-player target="event-player">The Empyreans have a formula to make a magical charm of sorts. Funny creatures, aren&apos;t they? They do not often give the formula out, but I have a powder they have a hard time finding. If you want, I&apos;ll give you the [powder to take to Moonstone Camp], and you can trade it for the formula. The town Moonstone Camp is in Lough Gur.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="interested in hearing" prompt="Slevin will tell you what is truly worthwhile if you are [interested in hearing] it." /></objectives>
+    </step>
+    <step id="accept-the-powder">
+      <title>Powder for Moonstone Camp</title>
+      <description>Ask Slevin at the guard tower for the [powder to take to Moonstone Camp].</description>
+      <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">Say the word and I will give you the [powder to take to Moonstone Camp].</say-to-player></actions></on-interact><on-whisper phrase="powder to take to Moonstone Camp"><actions><say-to-player target="event-player">Look for Herbalist Etain when you get there. Give her the powder, she&apos;ll give you the formula, and she&apos;ll tell you who to take it to.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="powder to take to Moonstone Camp" prompt="Slevin offers you the [powder to take to Moonstone Camp]." /></objectives>
+      <on-complete><give-item itemId="hibernia_focus_epic_11_powder" count="1" /><message>You receive the Powder from Slevin.</message></on-complete>
+    </step>
+    <step id="offer-viola-the-powder">
+      <title>Herbalist Etain of Moonstone Camp</title>
+      <description>Find Herbalist Etain in the Empyrean town of Moonstone Camp in the Lough Gur. Follow the northeastern shoreline beyond Mag Mell; enter the wooded valley near the dock before the Connacht passage. Tell Herbalist Etain you have [the powder].</description>
+      <npc-behaviors><npc npcId="epic-hibernia-moonstone-herbalist"><on-interact><actions><say-to-player target="event-player">What brings you here? Have you [the powder]?</say-to-player></actions></on-interact><on-whisper phrase="the powder"><actions><say-to-player target="event-player">Give it to me. Then I&apos;ll give you the formula.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="epic-hibernia-moonstone-herbalist" phrase="the powder" prompt="Herbalist Etain asks whether you have [the powder]." /></objectives>
+    </step>
+    <step id="trade-the-powder">
+      <title>The Empyrean Trade</title>
+      <description>Give the Powder to Herbalist Etain in Moonstone Camp in the Lough Gur.</description>
+      <npc-behaviors><npc npcId="epic-hibernia-moonstone-herbalist"><on-interact><actions><say-to-player target="event-player">Give me Slevin&apos;s powder and the formula is yours.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_focus_epic_11_powder"><actions><say-to-player target="event-player">Good. Now take this formula to Maeve, the Old Crone, near Ardee.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
+      <objectives><deliver-item npcId="epic-hibernia-moonstone-herbalist" itemId="hibernia_focus_epic_11_powder" count="1" /></objectives>
+      <on-complete><remove-item itemId="hibernia_focus_epic_11_powder" count="1" /><give-item itemId="hibernia_focus_epic_11_empyrean_formula" count="1" /><message>You receive the Empyrean Formula from Herbalist Etain.</message></on-complete>
+    </step>
+    <step id="speak-with-maeve">
+      <title>Maeve, the Crone</title>
+      <description>Find Maeve, the Crone, near Ardee in Connacht. Tell her you have returned from [a long journey].</description>
+      <npc-behaviors><npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4"><on-interact><actions><say-to-player target="event-player">It looks like you&apos;ve just returned from [a long journey].</say-to-player></actions></on-interact><on-whisper phrase="a long journey"><actions><say-to-player target="event-player">From Lough Gur, perhaps? Well, if that&apos;s where you&apos;ve been, then I know what you want. Hand it over and I&apos;ll see what I can fashion you.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4" phrase="a long journey" prompt="Maeve says you look as though you have returned from [a long journey]." /></objectives>
+    </step>
+    <step id="give-maeve-the-formula">
+      <title>A Formula Read Once</title>
+      <description>Give the Empyrean Formula to Maeve, the Crone, near Ardee in Connacht.</description>
+      <npc-behaviors><npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4"><on-interact><actions><say-to-player target="event-player">Hand over the Empyrean Formula and I&apos;ll see what I can fashion you.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_focus_epic_11_empyrean_formula"><actions><say-to-player target="event-player">Here you go. Now don&apos;t go telling everyone to come see me and have these charms made. These Empyrean formulas are magical. Once the formula&apos;s read, it&apos;s gone. At level 15, return to your Path of Focus trainer in Tir na Nog for your next charge.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
+      <objectives><deliver-item npcId="391f642e-4790-47e6-91be-6b7f5a01fda4" itemId="hibernia_focus_epic_11_empyrean_formula" count="1" /></objectives>
+      <on-complete><remove-item itemId="hibernia_focus_epic_11_empyrean_formula" count="1" /><dialogue>Maeve studies the formula and closes her eyes, muttering incomprehensibly over a piece of jewellery.</dialogue><complete-quest>Maeve reads the Empyrean Formula and fashions its magic into a charm. At level 15, return to your Path of Focus trainer in Tir na Nog to begin Stolen Ore I.</complete-quest></on-complete>
+    </step>
+  </steps>
+  <rewards experience="41778" money="0" realmPoints="0" bountyPoints="0"><item itemId="hibernia_focus_epic_11_eldritch_charm" count="1" class="40" /><item itemId="hibernia_focus_epic_11_hero_charm" count="1" class="44" /><item itemId="hibernia_focus_epic_11_ranger_charm" count="1" class="50" /><item itemId="hibernia_focus_epic_11_warden_charm" count="1" class="46" /></rewards>
+</quest>

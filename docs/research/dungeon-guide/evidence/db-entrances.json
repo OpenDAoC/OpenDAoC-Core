@@ -1,0 +1,74 @@
+[
+  {
+    "Name": "SpindelhallaExit",
+    "ClassType": "Blackthorn.GS.NPCArea_ZonePoint",
+    "Region": 125,
+    "X": 31996,
+    "Y": 31850,
+    "Z": 16371,
+    "Heading": 1001,
+    "Realm": 0,
+    "Brain": "Blackthorn.GS.NPCAreaBrain",
+    "AggroRange": 100
+  },
+  {
+    "Name": "SpindelhallaExit",
+    "ClassType": "Blackthorn.GS.NPCArea_ZonePoint",
+    "Region": 125,
+    "X": 31999,
+    "Y": 31776,
+    "Z": 16371,
+    "Heading": 1001,
+    "Realm": 0,
+    "Brain": "Blackthorn.GS.NPCAreaBrain",
+    "AggroRange": 100
+  },
+  {
+    "Name": "SpindelhallaExit",
+    "ClassType": "Blackthorn.GS.NPCArea_ZonePoint",
+    "Region": 125,
+    "X": 32000,
+    "Y": 31942,
+    "Z": 16371,
+    "Heading": 1001,
+    "Realm": 0,
+    "Brain": "Blackthorn.GS.NPCAreaBrain",
+    "AggroRange": 100
+  },
+  {
+    "Name": "target:SpindelhallaEntrance",
+    "ClassType": "Blackthorn.GS.ZonePointTarget",
+    "Region": 125,
+    "X": 32432,
+    "Y": 31922,
+    "Z": 16313,
+    "Heading": 41,
+    "Realm": 0,
+    "Brain": "",
+    "AggroRange": 0
+  },
+  {
+    "Name": "target:27",
+    "ClassType": "Blackthorn.GS.ZonePointTarget",
+    "Region": 125,
+    "X": 32152,
+    "Y": 31841,
+    "Z": 16375,
+    "Heading": 0,
+    "Realm": 0,
+    "Brain": null,
+    "AggroRange": 0
+  },
+  {
+    "Name": "target:6912",
+    "ClassType": "Blackthorn.GS.ZonePointTarget",
+    "Region": 125,
+    "X": 32152,
+    "Y": 31841,
+    "Z": 16375,
+    "Heading": 0,
+    "Realm": 0,
+    "Brain": null,
+    "AggroRange": 0
+  }
+]

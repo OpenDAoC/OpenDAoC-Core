@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-essence-epic-15-seek-the-moonstone-i" version="4" name="Epic - Seek the Moonstone I" startNpcId="24738032-094b-409d-aa75-d4b965c31b99" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-20-seek-the-moonstone-ii">
+  <summary>Enter Fagan&apos;s service, bargain with Macnol at the Ruined Tower of Tir na mBeo, take Nock&apos;s head as the price of an answer, and survive Macnol&apos;s betrayal.</summary>
+  <story>Fagan believes the Moonstone can preserve the enchantment that binds the ancient champion Caithor, but the first trail leads into Siabra intrigue. The dergan Macnol knows who is hunting the one person able to find the stone. He will speak only to someone wearing Fagan&apos;s signet—and only after an old blood-debt is paid. Tread carefully among the dergans, for Macnol&apos;s bargain is shaped to leave no witness alive.</story>
+  <offer-npcs><npc npcId="e3ddfd06-df60-49d7-89db-aed059867903" class="48" /><npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870" class="45" /><npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb" class="41" /></offer-npcs>
+  <items><item id="hibernia_essence_epic_15_fagans_signet" name="Fagan&apos;s Signet" model="103" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /><item id="hibernia_essence_epic_15_nocks_head" name="Nock&apos;s Head" model="100" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
+  <eligibility><realm value="Hibernia" /><class-any value="48, 45, 41, 49" /><quest-completed questId="hibernia-essence-epic-11-roane-skin" /></eligibility>
+  <on-accept><dialogue>Your trainer says, “The Mad Sprite&apos;s warning has drawn Fagan into a hunt for the Moonstone. Find Fagan inside the largest building in Mag Mell and ask him why he must seek the Moonstone.”</dialogue></on-accept>
+  <on-abandon><remove-item itemId="hibernia_essence_epic_15_fagans_signet" count="1" /><remove-item itemId="hibernia_essence_epic_15_nocks_head" count="1" /></on-abandon>
+  <steps>
+    <step id="enter-fagans-service">
+      <title>The Stone That Holds an Ancient Prison</title>
+      <description>Find Fagan inside the largest building in Mag Mell and ask why he must [seek the Moonstone].</description>
+      <npc-behaviors><npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"><on-interact><actions><say-to-player target="event-player">The warning you carried has become more dangerous than either of us knew. I must [seek the Moonstone] before Caithor&apos;s servants find it.</say-to-player></actions></on-interact><on-whisper phrase="seek the Moonstone"><actions><say-to-player target="event-player">The Moonstone can strengthen—or shatter—the enchantment that binds Caithor. Macnol may know who hunts it. Wear my signet so the dergans at the Ruined Tower of Tir na mBeo recognize my alliance, then ask Macnol about the Moonstone.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" phrase="seek the Moonstone" prompt="Fagan must [seek the Moonstone] before Caithor&apos;s servants find it." /></objectives>
+      <on-complete><give-item itemId="hibernia_essence_epic_15_fagans_signet" count="1" /><message>Fagan gives you his signet. Keep it with you while dealing with Macnol and the dergans.</message></on-complete>
+    </step>
+    <step id="bargain-with-macnol">
+      <title>The Ruined Tower of Tir na mBeo</title>
+      <description>Carry Fagan&apos;s Signet to Macnol inside the Ruined Tower of Tir na mBeo in eastern Lough Derg. Ask him about [the Moonstone].</description>
+      <npc-behaviors><npc npcId="18f4d5e4-e799-460d-99b4-a8219187177f"><on-interact><actions><say-to-player target="event-player">That ring reeks of Fagan&apos;s meddling. You have come asking after [the Moonstone], have you not?</say-to-player></actions></on-interact><on-whisper phrase="the Moonstone"><actions><say-to-player target="event-player">Knowledge has a price. Nock has mocked my house for the last time. He dwells upon the dergan island in southern Lough Derg. Bring me [Nock&apos;s head], and perhaps I shall tell you what Fagan fears.</say-to-player></actions></on-whisper><on-whisper phrase="Nock&apos;s head"><actions><say-to-player target="event-player">Nock is a sheevra archer on the island in the middle of southern Lough Derg. Draw him away from his companions, kill him, and bring me his head.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="18f4d5e4-e799-460d-99b4-a8219187177f" phrase="the Moonstone" prompt="Fagan believes Macnol knows who else seeks [the Moonstone]." /></objectives>
+    </step>
+    <step id="take-nocks-head">
+      <title>Macnol&apos;s Blood-Price</title>
+      <description>Find Nock on the dergan island in southern Lough Derg, defeat him, and take Nock&apos;s Head. Avoid fighting the surrounding sheevra unless necessary.</description>
+      <objectives><kill mobId="e27167fa-0950-40a5-8336-2814aa38c8bb" /></objectives>
+      <on-complete><give-item itemId="hibernia_essence_epic_15_nocks_head" count="1" /><message>You take Nock&apos;s Head as the grim price Macnol demanded.</message></on-complete>
+    </step>
+    <step id="pay-macnols-price">
+      <title>The Answer Behind the Bargain</title>
+      <description>Return to Macnol inside the Ruined Tower of Tir na mBeo and give him Nock&apos;s Head.</description>
+      <npc-behaviors><npc npcId="18f4d5e4-e799-460d-99b4-a8219187177f"><on-interact><actions><say-to-player target="event-player">Well? I see you&apos;re back. You must really want that information. Do you have Nock&apos;s head?</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_essence_epic_15_nocks_head"><actions><start-attack target="event-player" /></actions></on-receive-item></npc></npc-behaviors>
+      <objectives><deliver-item npcId="18f4d5e4-e799-460d-99b4-a8219187177f" itemId="hibernia_essence_epic_15_nocks_head" count="1" /></objectives>
+      <on-complete><remove-item itemId="hibernia_essence_epic_15_nocks_head" count="1" /><say npcId="18f4d5e4-e799-460d-99b4-a8219187177f">Ahh. Good. I shall have to hang this somewhere. Fagan is infatuated with the Moonstone because he knows that if Caithor is freed, he will be the first Caithor hunts down. Tell Fagan Tracker Tremain is hunting the Unnamed One. Only the damned hounds know where Tremain is, and only The Old and The Crone know who the hounds are.</say><say npcId="18f4d5e4-e799-460d-99b4-a8219187177f">Oh—but I do hope you make it out of here alive.</say><message>Macnol raises Nock&apos;s head and calls the dergans to avenge him. The bargain was a trap.</message></on-complete>
+    </step>
+    <step id="survive-macnols-betrayal">
+      <title>No Witness Leaves the Tower</title>
+      <description>Macnol has betrayed you and attacked under the cover of the dergans. Defeat him and escape the Ruined Tower of Tir na mBeo.</description>
+      <objectives><kill mobId="18f4d5e4-e799-460d-99b4-a8219187177f" /></objectives>
+      <on-complete><message>Macnol falls. His answer survives the trap meant to bury it with you.</message></on-complete>
+    </step>
+    <step id="report-the-tracker">
+      <title>The Old, the Crone, and the Hounds</title>
+      <description>Return to Fagan inside the largest building in Mag Mell and report what Macnol revealed.</description>
+      <npc-behaviors><npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"><on-interact><actions><say-to-player target="event-player">So you spoke with Macnol, eh? Here, let me see that signet ring. What did the traitor reveal?</say-to-player></actions></on-interact></npc></npc-behaviors>
+      <objectives><interact-npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" /></objectives>
+      <on-complete><remove-item itemId="hibernia_essence_epic_15_fagans_signet" count="1" /><say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">Speak with The Old or The Crone. They know more than most. Take this enchanted signet back and wear it; it will show your alliance with me. First, however, Merle the Old must help us uncover the spy watching our path.</say><complete-quest>Fagan accepts Macnol&apos;s warning and entrusts you with his enchanted signet. At level 20, seek Merle the Old on the hill behind Howth to begin the next Moonstone investigation.</complete-quest></on-complete>
+    </step>
+  </steps>
+  <rewards experience="1651506" money="800" realmPoints="0" bountyPoints="0"><item itemId="dbe_225399" count="1" /></rewards>
+</quest>

@@ -34,7 +34,7 @@ namespace DOL.GS.PlayerClass
 			m_primaryStat = eStat.STR;
 			m_secondaryStat = eStat.CON;
 			m_tertiaryStat = eStat.DEX;
-			m_baseHP = 880;
+			m_baseHP = 930;
 		}
 
 		public override IList<string> GetAutotrainableSkills()

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-defenders-epic-25-legend-of-the-lake-iii" version="4" name="Epic - Legend of the Lake III" startNpcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-30-hands-of-fate">
+  <summary>Revisit Magess Islia and Sir Verin, recover the Scrolls of Fate and Tome of the Dead, then take all three relics to Lady Nimue.</summary>
+  <story>The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. Magess Islia has broken the spell upon the sealed box, while Sir Verin's friars have translated the dead man's tome. Together with Shaman Aslis's Ebony Collar, these relics may finally reveal the path fate has prepared for you.</story>
+  <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-completed questId="albion-defenders-epic-20-legend-of-the-lake-ii" /></eligibility>
+  <items>
+    <item id="albion_defenders_epic_25_scrolls_of_fate" name="Scrolls of Fate" model="499" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_defenders_epic_25_tome_of_the_dead" name="Tome of the Dead" model="499" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_defenders_epic_25_zealots_staff_of_the_pious" name="Zealot's Staff of the Pious" model="19" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_defenders_epic_25_wind_threaded_cloak" name="Wind Threaded Cloak" model="57" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_defenders_epic_25_shadow_oak_longbow" name="Shadow-oak Longbow" model="471" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_defenders_epic_25_master_of_arms_platemail" name="Master of Arms Platemail" model="46" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+  </items>
+  <on-abandon><remove-item itemId="albion_defenders_epic_25_scrolls_of_fate" count="1" /><remove-item itemId="albion_defenders_epic_25_tome_of_the_dead" count="1" /></on-abandon>
+  <steps>
+    <step id="follow-fates-path">
+      <title>Fate's Important Path</title>
+      <description>Speak with Lady Nimue in Avalon Marsh and ask about the important [path] fate has prepared.</description>
+      <npc-behaviors><npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"><on-interact><actions><say-to-player target="event-player">Welcome back. I am surprised you have returned so quickly. Fate must surely have an important [path] for you.</say-to-player></actions></on-interact><on-whisper phrase="path"><actions><say-to-player target="event-player">You have come far since we first spoke. Your deeds already spread through the fate of others. The keys to your understanding have now produced their fruit. They do not know it yet, but in their possession are the tools you require. Seek them out and return to me when you have completed this task.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" phrase="path" prompt="Lady Nimue says fate has prepared an important [path] for you." /></objectives>
+    </step>
+    <step id="recover-scrolls-of-fate">
+      <title>The Spell-Bound Scrolls</title>
+      <description>Find Magess Islia at Merlin's Tower near the Round Table in Camelot and ask how she managed to [break the spell].</description>
+      <npc-behaviors><npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8"><on-interact><actions><say-to-player target="event-player">We were able to [break the spell] on that box you recovered.</say-to-player></actions></on-interact><on-whisper phrase="break the spell"><actions><say-to-player target="event-player">Yes! It took us quite some time. Unfortunately, what it contained was two scrolls that are unreadable. As they serve no purpose here, I will give them to you in hopes you can find some use for them.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8" phrase="break the spell" prompt="Magess Islia says she was able to [break the spell] on the recovered box." /></objectives>
+      <on-complete><give-item itemId="albion_defenders_epic_25_scrolls_of_fate" count="1" /><message>You receive the Scrolls of Fate from Magess Islia.</message></on-complete>
+    </step>
+    <step id="recover-tome-of-the-dead">
+      <title>The Friars' Translation</title>
+      <description>Find Sir Verin at Swanton Keep in Black Mountains North and ask about the [contents] of the recovered tome.</description>
+      <npc-behaviors><npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d"><on-interact><actions><say-to-player target="event-player">I am glad you have returned to us! I have news! We were able to determine the [contents] of the tome you found for us.</say-to-player></actions></on-interact><on-whisper phrase="contents"><actions><say-to-player target="event-player">Aye! Our friars have produced a copy of the tome in our own language. I would gladly give it to you. While its contents tell us much, it may lend more help in your travels. Here, take the tome!</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" phrase="contents" prompt="Sir Verin says his friars have determined the [contents] of the tome." /></objectives>
+      <on-complete><give-item itemId="albion_defenders_epic_25_tome_of_the_dead" count="1" /><message>You receive the Tome of the Dead from Sir Verin.</message></on-complete>
+    </step>
+    <step id="return-the-three-relics">
+      <title>The Three Keys</title>
+      <description>Return to Lady Nimue in Avalon Marsh carrying the Ebony Collar of the Dead, Scrolls of Fate, and Tome of the Dead.</description>
+      <objectives><interact-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" /></objectives>
+      <on-complete><dialogue>Lady Nimue says, “Your path has shown itself! The legends you must seek will come from the pages of the tome you hold. The wisdom of your fate will rise from the scrolls. The key to your understanding lies in the polished metal of the shaman collar. Seek out one known as Alain. He can read the tome and reveal the wisdom contained in the scrolls. He is within the walls of The Academy in Camelot. Evil comes on the heels of those who tarry!”</dialogue><complete-quest>You complete Legend of the Lake III. Keep the Ebony Collar of the Dead, Scrolls of Fate, and Tome of the Dead. At level 30, take all three to Loremaster Alain in The Academy in Camelot to begin Hands of Fate.</complete-quest></on-complete>
+    </step>
+  </steps>
+  <rewards experience="17976711" money="7600" realmPoints="0" bountyPoints="0">
+    <item itemId="albion_defenders_epic_25_zealots_staff_of_the_pious" count="1" class="10" />
+    <item itemId="albion_defenders_epic_25_wind_threaded_cloak" count="1" class="5" />
+    <item itemId="albion_defenders_epic_25_shadow_oak_longbow" count="1" class="3" />
+    <item itemId="albion_defenders_epic_25_master_of_arms_platemail" count="1" class="2" />
+  </rewards>
+</quest>

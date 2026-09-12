@@ -66,6 +66,12 @@ namespace DOL.GS
                 _ => SendErrorMessage(player)
             };
         }
+        public bool SendPatternWindowMessage(GamePlayer player)
+        {
+            player.Out.SendMessage("Use the Patterns window to apply this pattern.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+            return false;
+        }
+
         public bool SendErrorMessage(GamePlayer player)
         {
             player.Out.SendMessage($"Use the Craft window to use this pattern", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
@@ -129,6 +135,9 @@ namespace DOL.GS
             {
                 BlackthornPattern_Speed => HandleSpeedPattern(player, targetItem),
                 BlackthornPattern_Amplification => HandleProcOrChargeUpgrade(player, targetItem),
+                // An extracted skin carries one appearance rather than a vendor list, so the reskin
+                // NPC has nothing to offer for it. It is applied from the pattern window instead.
+                BlackthornPattern_ExtractedSkin => SendPatternWindowMessage(player),
                 BlackthornPattern_Skin => HandleSkinPattern(player, targetItem),
                 BlackthornPattern_Glow => HandleGlowPattern(player, targetItem),
                 BlackthornPattern_Masterpiece => HandleMasterpiecePattern(player, targetItem),
@@ -706,6 +715,17 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Whether this player may use the pattern at all, independently of what they point it at.
+        /// Most patterns are usable by anyone holding them; an extracted pattern carries the realm
+        /// and class restrictions of the item it was cut from.
+        /// </summary>
+        public virtual bool CanBeUsedBy(GamePlayer player, out string failureReason)
+        {
+            failureReason = string.Empty;
+            return player != null;
+        }
+
+        /// <summary>
         /// Gets a description of what items this pattern can be applied to
         /// </summary>
         /// <returns>A user-friendly description of compatible items</returns>
@@ -795,6 +815,15 @@ namespace DOL.GS
             }
 
             if (playerItem.Id_nb.Contains("recharge_stone"))
+            {
+                player.Out.SendMessage("This item cannot be recharged.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            // Check if the item's spell is spelltype "Tinderbox"
+            Spell primarySpell = SkillBase.GetSpellByID(playerItem.SpellID);
+            Spell secondarySpell = SkillBase.GetSpellByID(playerItem.SpellID1);
+            if (primarySpell.SpellType == eSpellType.Tinderbox || secondarySpell.SpellType == eSpellType.Tinderbox)
             {
                 player.Out.SendMessage("This item cannot be recharged.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;
@@ -1157,6 +1186,87 @@ namespace DOL.GS
         }
     }
 
+    /// <summary>
+    /// A skin pattern cut from one particular item rather than drawn from the reskin vendor's
+    /// catalog. It carries exactly one appearance, the model it was taken from, and it keeps the
+    /// realm and class restrictions the source item carried so an extracted skin never travels
+    /// somewhere the original item could not go.
+    ///
+    /// The captured model rides in <see cref="DbItemTemplate.Emblem"/> rather than in
+    /// <see cref="DbItemTemplate.Model"/>, because Model is what draws the item in the backpack and
+    /// these have to look like the other patterns rather than like their source. Emblem is the
+    /// quietest field free on a pattern: it is only ever read for guild emblems on a worn cloak or
+    /// shield, and unlike Effect nothing delves it or filters the market on it.
+    /// </summary>
+    public class BlackthornPattern_ExtractedSkin : BlackthornPattern_Skin
+    {
+        public BlackthornPattern_ExtractedSkin() { }
+        public BlackthornPattern_ExtractedSkin(DbItemTemplate template) : base(template) { }
+        public BlackthornPattern_ExtractedSkin(DbItemUnique template) : base(template) { }
+        public BlackthornPattern_ExtractedSkin(DbInventoryItem item) : base(item) { }
+
+        /// <summary>The single appearance this pattern imparts.</summary>
+        public int CapturedModel => Emblem;
+
+        public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
+        {
+            if (!base.CanApplyToItem(targetItem, out failureReason))
+                return false;
+
+            // A catalog skin is slot filtered by the vendor list it is chosen from. An extracted
+            // skin has no list behind it, so it has to refuse a mismatched slot itself: a captured
+            // breastplate is not a pair of greaves. Weapons are left to the base class, which
+            // already sorts one handed from two handed from ranged from shield.
+            bool isArmor = targetItem.Object_Type is >= (int) eObjectType._FirstArmor and <= (int) eObjectType._LastArmor;
+            bool isCloak = targetItem.Object_Type == (int) eObjectType.Magical;
+
+            if ((isArmor || isCloak) && targetItem.Item_Type != Item_Type)
+            {
+                failureReason = $"This appearance was taken from a different slot and cannot be applied to {targetItem.Name}.";
+                return false;
+            }
+
+            if (targetItem.Model == CapturedModel)
+            {
+                failureReason = "This item already has that appearance.";
+                return false;
+            }
+
+            return true;
+        }
+
+        public override bool CanBeUsedBy(GamePlayer player, out string failureReason)
+        {
+            failureReason = string.Empty;
+
+            if (player == null)
+                return false;
+
+            if (Realm != 0 && player.Realm != (eRealm) Realm)
+            {
+                failureReason = $"This appearance belongs to {(eRealm) Realm} and cannot be used by your realm.";
+                return false;
+            }
+
+            if (string.IsNullOrEmpty(AllowedClasses))
+                return true;
+
+            foreach (string allowed in Util.SplitCSV(AllowedClasses, true))
+            {
+                if (int.TryParse(allowed, out int classId) && player.CharacterClass.ID == classId)
+                    return true;
+            }
+
+            failureReason = "Your class cannot use this appearance.";
+            return false;
+        }
+
+        public override string GetCompatibilityDescription()
+        {
+            return $"Applies the appearance of {Name.Replace("Essence of ", string.Empty)} to a compatible item.";
+        }
+    }
+
     public class BlackthornPattern_Glow : BlackthornPattern
     {
         public BlackthornPattern_Glow() { }
@@ -1372,6 +1482,11 @@ namespace DOL.GS
                 AccountAlchemyEnhancedBy = originalData.AccountAlchemyEnhancedBy,
                 AccountSpellcraftEnhancedBy = originalData.AccountSpellcraftEnhancedBy,
                 AccountCraftedBy = originalData.AccountCraftedBy,
+                PrimingXP = originalData.PrimingXP,
+                Primed = originalData.Primed,
+                PrimedBy = originalData.PrimedBy,
+                AccountPrimedBy = originalData.AccountPrimedBy,
+                ExtractionCount = originalData.ExtractionCount,
             };
 
             copiedData.SetMetadata(originalData.GetMetadata());

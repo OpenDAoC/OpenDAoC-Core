@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-albion-bechard" version="1" name="Bechard" model="606" level="63" size="50" realm="0" speed="210" guild="the Ashen Twin" thinkInterval="250">
+  <spawn regionId="239" x="306025" y="670473" z="2863" heading="3754" />
+  <spells>
+    <spell key="bechard-ashen-brand" name="Ashen Brand" type="DamageOverTime" target="Enemy" level="50" range="1500" damage="42" damageType="15" duration="18" frequency="30" clientEffect="556" icon="556" power="0" costPower="false" isDynamic="true" />
+  </spells>
+  <on-aggro><actions><broadcast radius="1400">Bechard raises half of the Academy's broken symbol. “Silcharde! Let them learn what unity costs.”</broadcast><cast spell="bechard-ashen-brand" target="current-target" delay="500ms" /></actions></on-aggro>
+  <cue id="renew-the-brand"><conditions><in-combat /><has-target /></conditions><repeat every="11s"><cast spell="bechard-ashen-brand" target="current-target" /></repeat></cue>
+  <cue id="the-symbol-burns" oncePerCombat="true"><conditions><in-combat /><health-at-or-below percent="35" /></conditions><actions><set-size size="65" /><broadcast radius="1400">The broken half in Bechard's hand burns white-hot, desperate to remain incomplete.</broadcast><play-effect effectId="556" target="self" radius="1400" /></actions></cue>
+  <on-combat-end><actions><set-size size="50" /><restore-health percent="100" /><return-to-spawn /></actions></on-combat-end>
+  <on-death><actions><broadcast radius="1400">Bechard's half of the symbol falls unbroken—waiting for its twin.</broadcast></actions></on-death>
+</npc>

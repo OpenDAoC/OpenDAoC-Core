@@ -27,6 +27,12 @@ interface QuestDetailViewProps {
   isGrouped: boolean;
 }
 
+export const shouldAutoRevealQuest = (quest?: Quest) =>
+  !quest ||
+  !!quest.playerHas ||
+  !!quest.isFinished ||
+  quest.category === "Epic";
+
 const QuestDetailView: React.FC<QuestDetailViewProps> = ({
   selectedQuest,
   refetchQuests,
@@ -73,7 +79,7 @@ const QuestDetailView: React.FC<QuestDetailViewProps> = ({
   useEffect(() => {
     let disposed = false;
 
-    if (!selectedQuest || selectedQuest.playerHas || selectedQuest.isFinished) {
+    if (shouldAutoRevealQuest(selectedQuest)) {
       setCanRevealDetails(true);
       return () => {
         disposed = true;

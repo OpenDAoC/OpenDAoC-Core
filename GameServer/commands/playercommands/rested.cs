@@ -45,13 +45,11 @@ namespace DOL.GS.PlayerCommands
                 long estXP = (long)(rested.RestedBuffer / ((double)RestedExperienceUtil.MAX_RESTED_BUFFER / (xpPerKill * 50)));
                 long estRP = (long)(rested.RestedBuffer / ((double)RestedExperienceUtil.MAX_RESTED_BUFFER / (1000 * 5)));
                 long estBP = (long)(rested.RestedBuffer / ((double)RestedExperienceUtil.MAX_RESTED_BUFFER / (100 * 50)));
-                long estCraft = (long)(rested.RestedBuffer / ((double)RestedExperienceUtil.MAX_RESTED_BUFFER / 125));
                 
                 string breakdown = "This is worth approximately:";
                 breakdown += $"\n  XP: {estXP:N0}";
                 breakdown += $"\n  RP: {estRP:N0}";
                 breakdown += $"\n  BP: {estBP:N0}";
-                breakdown += $"\n  Crafting: {estCraft:N0}";
                 player.Out.SendMessage(breakdown, eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 

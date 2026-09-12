@@ -44,6 +44,11 @@ import {
   updateKeepReforge,
 } from "../api/keepReforge";
 import { InventoryItem } from "../auctionhouse";
+import {
+  FRONTIER_RESOURCES,
+  FrontierResource,
+  ResourceCountChip,
+} from "../components/FrontierResources";
 import { MOCK_STATE } from "./mockState";
 
 const PANEL_CLASSES =
@@ -65,45 +70,14 @@ const HELP_STEPS = [
   "Pick an eligible weapon, armor piece or instrument from the Inventory tab.",
   "Draft its stat assignments. You may spend up to the item's original utility.",
   "Press Place to put the item into your keep's forge.",
-  "Gather Highland Lumber from Albion frontier lumber nodes.",
-  "Gather Runic Ore from Midgard frontier rockpiles.",
-  "Gather Verdant Fiber from Hibernia frontier plant nodes.",
+  // Named from the shared resource list, so a renamed resource is renamed here too.
+  ...FRONTIER_RESOURCES.map(
+    (resource) => `Gather ${resource.name} from ${resource.source}.`,
+  ),
   "Return to the keep and press Add Resources on the forge order.",
   "Any crafter with the required tradeskill can then Start the reforge.",
   "Extra frontier resources delivered after the initiation each cut 15m from the remaining cook time.",
   "When the timer runs out, Claim the finished item from the Items in Forge tab.",
-];
-
-type FrontierResourceKey = "albion" | "midgard" | "hibernia";
-
-const FRONTIER_RESOURCES: Array<{
-  key: FrontierResourceKey;
-  shortName: string;
-  name: string;
-  source: string;
-  model: number;
-}> = [
-  {
-    key: "albion",
-    shortName: "Lumber",
-    name: "Highland Lumber",
-    source: "Albion frontier lumber nodes",
-    model: 520,
-  },
-  {
-    key: "midgard",
-    shortName: "Ore",
-    name: "Runic Ore",
-    source: "Midgard frontier rockpiles",
-    model: 514,
-  },
-  {
-    key: "hibernia",
-    shortName: "Fiber",
-    name: "Verdant Fiber",
-    source: "Hibernia frontier plant nodes",
-    model: 535,
-  },
 ];
 
 function isKeepReforgeProperty(name: number) {
@@ -346,56 +320,12 @@ function CookTimeBadge({
   );
 }
 
-function ResourceCountChip({
-  resource,
-  count,
-  carriedTotal,
-  carriedCap,
-}: {
-  resource: (typeof FRONTIER_RESOURCES)[number];
-  count: number;
-  carriedTotal: number;
-  carriedCap: number;
-}) {
-  return (
-    <BTTooltip
-      placement="bottom"
-      tooltip={
-        <>
-          <div className={TEXT_CLASS}>{resource.name}</div>
-          <div>{resource.source}</div>
-          <div className="text-[#b8d39b]">In pack: {count}</div>
-          <div>
-            Carried in total: {carriedTotal} / {carriedCap}
-          </div>
-        </>
-      }
-    >
-      <BTChip
-        surface="flat"
-        className="h-[24px] min-w-0 gap-[4px] border border-neutral-700/70 px-[4px]"
-        aria-label={`In pack ${resource.name}: ${count}`}
-      >
-        <BTItemSlot
-          background={getItemImageUrl2(resource.model, 18 / 32)}
-          size={18}
-          surface="flat"
-          className="shrink-0"
-        />
-        <span className="w-[16px] text-right text-[13px] leading-[18px] text-neutral-200">
-          {count}
-        </span>
-      </BTChip>
-    </BTTooltip>
-  );
-}
-
 function ResourceRequirementChip({
   resource,
   count,
   required,
 }: {
-  resource: (typeof FRONTIER_RESOURCES)[number];
+  resource: FrontierResource;
   count: number;
   required: number;
 }) {

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-midgard-kelic" version="1" name="Kelic" model="26" level="65" size="100" realm="0" speed="220" guild="the Unquiet Rune" thinkInterval="250">
+  <spawn regionId="240" x="621577" y="745848" z="4593" heading="3538" />
+  <spells>
+    <spell key="kelic-rime" name="Rime of the Unburied" type="DamageOverTime" target="Enemy" level="50" range="1500" damage="46" damageType="10" duration="18" frequency="30" clientEffect="556" icon="556" power="0" costPower="false" isDynamic="true" />
+  </spells>
+  <on-aggro><actions><broadcast radius="1400">Kelic rises through the snow. A dead rune crawls across every shield.</broadcast><cast spell="kelic-rime" target="current-target" delay="500ms" /></actions></on-aggro>
+  <cue id="rime"><conditions><in-combat /><has-target /></conditions><repeat every="10s"><cast spell="kelic-rime" target="current-target" /></repeat></cue>
+  <cue id="refuse-the-grave" oncePerCombat="true"><conditions><in-combat /><health-at-or-below percent="30" /></conditions><actions><set-size size="120" /><broadcast radius="1400">Kelic refuses the grave one final time. The Mystic rune fractures beneath him.</broadcast></actions></cue>
+  <on-combat-end><actions><set-size size="100" /><restore-health percent="100" /><return-to-spawn /></actions></on-combat-end>
+  <on-death><actions><broadcast radius="1400">Kelic's dead rune melts. Its empty stroke awaits a living hand.</broadcast></actions></on-death>
+</npc>

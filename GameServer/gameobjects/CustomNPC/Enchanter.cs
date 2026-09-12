@@ -106,6 +106,9 @@ namespace DOL.GS
 			if (player == null || item == null)
 				return false;
 
+			if (TryHandleDirectorReceiveItem(player, item))
+				return true;
+
 			if (RewardQuestTemplates.Count > 0)
 			{
 				foreach (var quest in RewardQuestTemplates)

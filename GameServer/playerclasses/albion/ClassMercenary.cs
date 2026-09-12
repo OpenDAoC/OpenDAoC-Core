@@ -34,7 +34,7 @@ namespace DOL.GS.PlayerClass
 			m_primaryStat = eStat.STR;
 			m_secondaryStat = eStat.DEX;
 			m_tertiaryStat = eStat.CON;
-			m_baseHP = 880;
+			m_baseHP = 930;
 		}
 
 		public override bool CanUseLefthandedWeapon

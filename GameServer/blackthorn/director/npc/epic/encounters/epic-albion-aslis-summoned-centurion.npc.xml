@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-albion-aslis-summoned-centurion" version="1" name="summoned centurion" model="48" level="19" size="60" realm="0" speed="220" guild="Shaman Aslis's Dead">
+  <on-spawn><actions><start-attack target="event-player" /></actions></on-spawn>
+</npc>

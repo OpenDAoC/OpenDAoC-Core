@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-hibernia-focus-bas" version="1" name="Bas" model="304" level="7" size="50" realm="0" speed="200" guild="Keeper of the Abandoned Grove">
+  <on-spawn><actions><say-to-player target="event-player">You have broken Windaille&apos;s vigil. Stand back—the grove&apos;s guardian comes!</say-to-player></actions></on-spawn>
+</npc>

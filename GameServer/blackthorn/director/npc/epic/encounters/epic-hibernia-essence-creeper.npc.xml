@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-hibernia-essence-creeper" version="1" name="Creeper" model="372" level="15" size="51" realm="0" speed="200">
+  <spawn regionId="241" x="362261" y="542017" z="4736" heading="3561" />
+  <behaviors><passive /></behaviors>
+</npc>

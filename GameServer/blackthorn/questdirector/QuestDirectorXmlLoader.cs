@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
 using Blackthorn.GS.NpcDirector;
@@ -24,9 +25,9 @@ public sealed class QuestDirectorLoadException : Exception
 
 public static class QuestDirectorXmlLoader
 {
-    private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "whisper-npc", "kill", "collect-item", "use-item", "use-command", "deliver-item", "enter-area", "timer" };
-    private static readonly HashSet<string> Conditions = new(StringComparer.OrdinalIgnoreCase) { "level", "realm", "class", "quest-completed", "quest-active", "has-item", "state-is", "in-area", "near-npc" };
-    private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "set-state", "clear-state", "start-timer", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path" };
+    private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "interact-object", "whisper-npc", "kill", "collect-item", "use-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed" };
+    private static readonly HashSet<string> Conditions = new(StringComparer.OrdinalIgnoreCase) { "level", "realm", "class", "class-any", "quest-completed", "quest-completed-any", "quest-active", "has-item", "state-is", "in-area", "near-npc" };
+    private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "grant-experience", "grant-money", "set-state", "clear-state", "start-timer", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path", "play-effect" };
     private static readonly HashSet<string> RawMovement = new(StringComparer.OrdinalIgnoreCase) { "x", "y", "z", "heading", "destinationX", "destinationY", "destinationZ" };
 
     public static QuestDirectorDefinition LoadFile(string path) { using FileStream s = File.OpenRead(path); return Parse(XDocument.Load(s, LoadOptions.SetLineInfo), path); }
@@ -37,8 +38,8 @@ public static class QuestDirectorXmlLoader
         XElement root = doc.Root ?? throw new QuestDirectorLoadException(path, doc, "Missing <quest> root.");
         if (root.Name.LocalName != "quest") throw Error(path, root, "Root element must be <quest>.");
         foreach (XAttribute a in root.DescendantsAndSelf().Attributes()) if (RawMovement.Contains(a.Name.LocalName)) throw Error(path, a, $"Raw movement attribute '{a.Name.LocalName}' is forbidden; use a validated area/NPC anchor or <follow-db-path pathId=\"...\"/>.");
-        OnlyChildren(root, path, "summary", "story", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
-        AtMostOneEach(root, path, "summary", "story", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
+        OnlyChildren(root, path, "summary", "story", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
+        AtMostOneEach(root, path, "summary", "story", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
         DirectorVisibility visibility = ParseVisibility(root, path);
         string id = Required(root, "id", path), name = Required(root, "name", path), startNpc = Required(root, "startNpcId", path);
         XElement stepsNode = root.Element("steps") ?? throw Error(path, root, "A quest requires <steps>.");
@@ -53,7 +54,14 @@ public static class QuestDirectorXmlLoader
             if (objectives.Count == 0) throw Error(path, s, "A step requires at least one objective.");
             string description = Text(s.Element("description"));
             string title = Text(s.Element("title"));
-            steps.Add(new(stepId, string.IsNullOrWhiteSpace(title) ? (string.IsNullOrWhiteSpace(description) ? stepId : description) : title, description, Bool(s, "optional", false, path), ParseConditions(s.Element("conditions"), path), objectives, ParseActions(s.Element("on-start"), path), ParseActions(s.Element("on-complete"), path), ParseNpcBehaviors(s.Element("npc-behaviors"), path), ParseTransitions(s.Element("transitions"), path)));
+            List<QuestDirectorAction> onComplete = ParseActions(s.Element("on-complete"), path);
+            List<QuestDirectorNpcBehavior> npcBehaviors = ParseNpcBehaviors(s.Element("npc-behaviors"), path);
+            ValidateWhisperResponses(objectives, onComplete, npcBehaviors, path, s);
+            ValidateInteractionResponses(objectives, onComplete, npcBehaviors, path, s);
+            steps.Add(new(stepId, string.IsNullOrWhiteSpace(title) ? (string.IsNullOrWhiteSpace(description) ? stepId : description) : title, description, Bool(s, "optional", false, path), ParseConditions(s.Element("conditions"), path), objectives, ParseActions(s.Element("on-start"), path), onComplete, npcBehaviors, ParseTransitions(s.Element("transitions"), path))
+            {
+                RequiredObjectives = Int(s, "requiredObjectives", objectives.Count, 1, objectives.Count, path)
+            });
         }
         if (steps.Count == 0) throw Error(path, stepsNode, "A quest requires at least one step.");
         ValidateTransitions(steps, path, stepsNode);
@@ -71,7 +79,27 @@ public static class QuestDirectorXmlLoader
         foreach (QuestDirectorAction action in onAbandon)
             if (action.Type is "complete-quest" or "fail-quest" or "abandon-quest")
                 throw Error(path, root.Element("on-abandon"), $"Terminal action <{action.Type}> is not valid inside <on-abandon>.");
-        return new(visibility, id, Int(root,"version",1,1,int.MaxValue,path), name, Text(root.Element("summary")), Text(root.Element("story")), Int(root,"minLevel",1,1,50,path), Int(root,"maxLevel",50,1,50,path), Int(root,"repeatLimit",1,0,int.MaxValue,path), startNpc, ParseItems(root.Element("items"),path), ParseConditions(root.Element("eligibility"),path), onAccept, onDecline, steps, ParseRewards(root.Element("rewards"),path), onAbandon, state, path, root.Element("spells") is XElement spells ? SpellDirectorXmlLoader.ParseContainer(spells, path) : SpellDirectorDefinitionExtensions.Empty);
+        return new(visibility, id, Int(root,"version",1,1,int.MaxValue,path), name, Text(root.Element("summary")), Text(root.Element("story")), Int(root,"minLevel",1,1,50,path), Int(root,"maxLevel",50,1,50,path), Int(root,"repeatLimit",1,0,int.MaxValue,path), startNpc, ParseItems(root.Element("items"),path), ParseConditions(root.Element("eligibility"),path), onAccept, onDecline, steps, ParseRewards(root.Element("rewards"),path), onAbandon, state, path, root.Element("spells") is XElement spells ? SpellDirectorXmlLoader.ParseContainer(spells, path) : SpellDirectorDefinitionExtensions.Empty)
+        {
+            Category = Optional(root, "category", "Epic").Trim(),
+            NextQuestId = Optional(root, "nextQuestId", string.Empty).Trim(),
+            OfferNpcs = ParseOfferNpcs(root.Element("offer-npcs"), path)
+        };
+    }
+
+    private static IReadOnlyList<QuestDirectorOfferNpc> ParseOfferNpcs(XElement container, string path)
+    {
+        if (container == null) return Array.Empty<QuestDirectorOfferNpc>();
+        List<QuestDirectorOfferNpc> result = new();
+        HashSet<string> ids = new(StringComparer.OrdinalIgnoreCase);
+        foreach (XElement element in container.Elements())
+        {
+            if (element.Name.LocalName != "npc") throw Error(path, element, "Only <npc> is valid inside <offer-npcs>.");
+            string npcId = Required(element, "npcId", path);
+            if (!ids.Add(npcId)) throw Error(path, element, $"Duplicate offer NPC '{npcId}'.");
+            result.Add(new(npcId, Optional(element, "class", string.Empty).Trim()));
+        }
+        return result;
     }
 
     private static DirectorVisibility ParseVisibility(XElement root, string path)
@@ -95,7 +123,12 @@ public static class QuestDirectorXmlLoader
             if (item.Name.LocalName != "item") throw Error(path, item, "Only <item> is valid inside <items>.");
             string id = Required(item, "id", path);
             if (!ids.Add(id)) throw Error(path, item, $"Duplicate quest item definition '{id}'.");
-            result.Add(new(id, Required(item, "name", path), Int(item, "model", 0, 1, 65535, path)));
+            result.Add(new(
+                id,
+                Required(item, "name", path),
+                Int(item, "model", 0, 1, 65535, path),
+                Optional(item, "templateId", string.Empty).Trim(),
+                item.Attribute("description")?.Value?.Trim()));
         }
         return result;
     }
@@ -108,25 +141,31 @@ public static class QuestDirectorXmlLoader
         {
             string type = element.Name.LocalName;
             if (!Objectives.Contains(type)) throw Error(path, element, $"Unknown objective <{type}>.");
-            string target = Optional(element, "target", Optional(element, "npcId", Optional(element, "mobId", Optional(element, "command", string.Empty)))).Trim();
+            string target = Optional(element, "target", Optional(element, "npcId", Optional(element, "mobId", Optional(element, "command", Optional(element, "questId", string.Empty))))).Trim();
             string itemId = Optional(element, "itemId", string.Empty).Trim();
             string areaId = Optional(element, "areaId", string.Empty).Trim();
             string phrase = Optional(element, "phrase", string.Empty).Trim();
+            string prompt = Optional(element, "prompt", string.Empty).Trim();
+            string match = Optional(element, "match", "id").Trim().ToLowerInvariant();
             int durationMs = Duration(element, "duration", 0, path);
             switch (type)
             {
                 case "interact-npc": RequireValue(target, element, path, $"<{type}> requires its target NPC or mob ID."); break;
+                case "interact-object": RequireValue(target, element, path, "<interact-object> requires its target object ID or name."); break;
                 case "whisper-npc": RequireValue(target, element, path, "<whisper-npc> requires npcId."); RequireValue(phrase, element, path, "<whisper-npc> requires phrase."); break;
                 case "collect-item": case "use-item": RequireValue(itemId, element, path, $"<{type}> requires itemId."); break;
+                case "use-command": RequireValue(target, element, path, "<use-command> requires command."); break;
                 case "deliver-item": RequireValue(target, element, path, "<deliver-item> requires npcId."); RequireValue(itemId, element, path, "<deliver-item> requires itemId."); break;
                 case "enter-area": RequireValue(areaId, element, path, "<enter-area> requires areaId."); break;
-                case "use-command":
-                    RequireValue(target, element, path, "<use-command> requires command.");
-                    target = target.TrimStart('/', '&').Trim();
-                    break;
+                case "quest-completed": RequireValue(target, element, path, "<quest-completed> requires questId."); break;
                 case "timer" when durationMs <= 0: throw Error(path, element, "<timer> requires a positive duration.");
             }
-            result.Add(new(type, target, itemId, areaId, phrase, Int(element, "count", 1, 1, int.MaxValue, path), durationMs));
+            if (match is not "id" and not "name") throw Error(path, element, $"<{type}> match must be 'id' or 'name'.");
+            if (match == "name" && type is not ("kill" or "interact-object")) throw Error(path, element, "match='name' is currently supported only by <kill> and <interact-object> objectives.");
+            if (type == "whisper-npc" && !string.IsNullOrWhiteSpace(prompt) &&
+                prompt.IndexOf($"[{phrase}]", StringComparison.OrdinalIgnoreCase) < 0)
+                throw Error(path, element, $"<whisper-npc> prompt must contain its clickable phrase '[{phrase}]'.");
+            result.Add(new(type, target, itemId, areaId, phrase, Int(element, "count", 1, 1, int.MaxValue, path), durationMs, prompt, match));
         }
         return result;
     }
@@ -205,6 +244,57 @@ public static class QuestDirectorXmlLoader
         }
         return result;
     }
+    private static void ValidateWhisperResponses(
+        IReadOnlyList<QuestDirectorObjective> objectives,
+        IReadOnlyList<QuestDirectorAction> onComplete,
+        IReadOnlyList<QuestDirectorNpcBehavior> behaviors,
+        string path,
+        XElement step)
+    {
+        bool hasCompletionDialogue = onComplete.Any(action =>
+            action.Type is "say" or "message" or "dialogue" or "complete-quest" &&
+            !string.IsNullOrWhiteSpace(action.Text));
+        foreach (QuestDirectorObjective objective in objectives)
+        {
+            if (!objective.Type.Equals("whisper-npc", StringComparison.OrdinalIgnoreCase)) continue;
+            bool hasNpcResponse = behaviors
+                .Where(behavior => behavior.NpcId.Equals(objective.Target, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(behavior => behavior.Events)
+                .Where(eventDefinition => eventDefinition.Type == NpcDirectorEventType.Whisper &&
+                    string.Equals(eventDefinition.Phrase?.Trim(), objective.Phrase?.Trim(), StringComparison.OrdinalIgnoreCase))
+                .SelectMany(eventDefinition => eventDefinition.Actions)
+                .Any(action => action.Type is NpcDirectorActionType.Say or NpcDirectorActionType.SayToPlayer or
+                    NpcDirectorActionType.SayRandomToPlayer or NpcDirectorActionType.Broadcast &&
+                    (!string.IsNullOrWhiteSpace(action.Text) || action.TextOptions.Count > 0));
+            if (!hasNpcResponse && !hasCompletionDialogue)
+                throw Error(path, step, $"Whisper objective '{objective.Phrase}' requires an immediate NPC response or player-facing <on-complete> dialogue.");
+        }
+    }
+    private static void ValidateInteractionResponses(
+        IReadOnlyList<QuestDirectorObjective> objectives,
+        IReadOnlyList<QuestDirectorAction> onComplete,
+        IReadOnlyList<QuestDirectorNpcBehavior> behaviors,
+        string path,
+        XElement step)
+    {
+        bool hasCompletionDialogue = onComplete.Any(action =>
+            action.Type is "say" or "message" or "dialogue" or "complete-quest" &&
+            !string.IsNullOrWhiteSpace(action.Text));
+        foreach (QuestDirectorObjective objective in objectives)
+        {
+            if (!objective.Type.Equals("interact-npc", StringComparison.OrdinalIgnoreCase)) continue;
+            bool hasNpcResponse = behaviors
+                .Where(behavior => behavior.NpcId.Equals(objective.Target, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(behavior => behavior.Events)
+                .Where(eventDefinition => eventDefinition.Type == NpcDirectorEventType.Interact)
+                .SelectMany(eventDefinition => eventDefinition.Actions)
+                .Any(action => action.Type is NpcDirectorActionType.Say or NpcDirectorActionType.SayToPlayer or
+                    NpcDirectorActionType.SayRandomToPlayer or NpcDirectorActionType.Broadcast &&
+                    (!string.IsNullOrWhiteSpace(action.Text) || action.TextOptions.Count > 0));
+            if (!hasNpcResponse && !hasCompletionDialogue)
+                throw Error(path, step, "Interaction objective requires an immediate NPC response or player-facing <on-complete> dialogue.");
+        }
+    }
     private static List<QuestDirectorCondition> ParseConditions(XElement parent, string path)
     {
         List<QuestDirectorCondition> result = new();
@@ -219,6 +309,10 @@ public static class QuestDirectorXmlLoader
             if (type == "state-is") RequireValue(name, element, path, "<state-is> requires name.");
             if (type == "level" && (!int.TryParse(value, out int level) || level is < 1 or > 50))
                 throw Error(path, element, "<level> value must be a whole number from 1 through 50.");
+            if (type == "class-any" && value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Length == 0)
+                throw Error(path, element, "<class-any> requires at least one comma-separated class name or ID.");
+            if (type == "quest-completed-any" && value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Length == 0)
+                throw Error(path, element, "<quest-completed-any> requires at least one comma-separated quest ID.");
             int count = Int(element, "count", 1, type == "has-item" ? 1 : 0, int.MaxValue, path);
             result.Add(new(type, name, value, count, Int(element, "radius", type == "near-npc" ? 500 : 0, 0, 65535, path), Bool(element, "not", false, path)));
         }
@@ -234,14 +328,23 @@ public static class QuestDirectorXmlLoader
             if (element.Name.LocalName == "follow-db-path" && string.IsNullOrWhiteSpace(Optional(element, "pathId", null)))
                 throw Error(path, element, "follow-db-path requires pathId.");
             string target = Optional(element, "target", Optional(element, "npcId", string.Empty)).Trim();
-            string value = Optional(element, "value", Optional(element, "itemId", Optional(element, "pathId", string.Empty))).Trim();
+            string value = Optional(element, "value", Optional(element, "itemId", Optional(element, "pathId", Optional(element, "effectId", string.Empty)))).Trim();
             switch (element.Name.LocalName)
             {
                 case "say": RequireValue(target, element, path, "<say> requires npcId."); break;
                 case "give-item": case "remove-item": RequireValue(value, element, path, $"<{element.Name.LocalName}> requires itemId."); break;
+                case "grant-experience": case "grant-money":
+                    if (Int(element, "amount", 0, 0, int.MaxValue, path) <= 0)
+                        throw Error(path, element, $"<{element.Name.LocalName}> requires a positive amount.");
+                    break;
                 case "set-state": RequireValue(target, element, path, "<set-state> requires target."); RequireValue(value, element, path, "<set-state> requires value."); break;
                 case "clear-state": RequireValue(target, element, path, "<clear-state> requires target."); break;
                 case "follow-db-path": RequireValue(target, element, path, "<follow-db-path> requires npcId."); break;
+                case "play-effect":
+                    RequireValue(value, element, path, "<play-effect> requires effectId.");
+                    if (!ushort.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort effectId) || effectId == 0)
+                        throw Error(path, element, "<play-effect> effectId must be between 1 and 65535.");
+                    break;
             }
             if (element.Name.LocalName == "start-timer")
             {
@@ -267,13 +370,18 @@ public static class QuestDirectorXmlLoader
     {
         if(p==null)return new(0,0,0,0,Array.Empty<QuestDirectorRewardItem>());
         List<QuestDirectorRewardItem> items=new();
-        HashSet<string> itemIds=new(StringComparer.OrdinalIgnoreCase);
         foreach(XElement e in p.Elements())
         {
             if(e.Name.LocalName!="item")throw Error(path,e,"Only <item> is valid inside <rewards>.");
             string itemId=Required(e,"itemId",path);
-            if(!itemIds.Add(itemId))throw Error(path,e,$"Reward item '{itemId}' is declared more than once.");
-            items.Add(new(itemId,Int(e,"count",1,1,255,path),Bool(e,"choice",false,path)));
+            bool choice=Bool(e,"choice",false,path);
+            string className=Optional(e,"class",string.Empty).Trim();
+            if(choice&&!string.IsNullOrWhiteSpace(className))throw Error(path,e,"A class-filtered reward item cannot also be a choice reward.");
+            if(items.Any(existing => string.Equals(existing.ItemId,itemId,StringComparison.OrdinalIgnoreCase)
+                && (string.IsNullOrWhiteSpace(existing.ClassName)||string.IsNullOrWhiteSpace(className)
+                    || string.Equals(existing.ClassName,className,StringComparison.OrdinalIgnoreCase))))
+                throw Error(path,e,$"Reward item '{itemId}' is declared more than once for an overlapping class.");
+            items.Add(new(itemId,Int(e,"count",1,1,255,path),choice){ClassName=className});
         }
         return new(Long(p,"experience",0,0,long.MaxValue,path),Long(p,"money",0,0,long.MaxValue,path),Int(p,"realmPoints",0,0,int.MaxValue,path),Int(p,"bountyPoints",0,0,int.MaxValue,path),items);
     }

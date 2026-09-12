@@ -1,14 +1,21 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Blackthorn.GS.NpcDirector;
 using DOL.AI.Brain;
+using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler;
+using DOL.GS.Quests;
 
 namespace Blackthorn.GS.QuestDirector;
 
-/// <summary>Turns a quest's configured giver into an in-world accept/decline entry point.</summary>
+/// <summary>Turns a quest's configured giver into an in-world native quest offer.</summary>
 public static class QuestDirectorOfferService
 {
+    private const string PendingOfferKey = "QuestDirector.PendingNativeOffer";
+    private sealed record PendingOffer(GameNPC Npc, IReadOnlyList<QuestDirectorDefinition> Offers, int Index);
+
     public static bool TryOffer(GamePlayer player, GameNPC npc)
     {
         if (player == null || npc == null) return false;
@@ -18,48 +25,319 @@ public static class QuestDirectorOfferService
         return true;
     }
 
+    /// <summary>Reports whether this NPC can currently offer a Director quest to the player.</summary>
+    public static bool HasAvailableOffer(GamePlayer player, GameNPC npc) =>
+        player != null && npc != null && Available(player, npc).Count > 0;
+
+    /// <summary>Consumes a native offer response without creating a parallel legacy RewardQuest.</summary>
+    public static bool TryHandleNativeResponse(GamePlayer player, GameLiving source, bool accepted)
+    {
+        PendingOffer pending = player?.TempProperties.GetProperty<PendingOffer>(PendingOfferKey);
+        if (pending == null || source == null || source.ObjectID != pending.Npc.ObjectID) return false;
+
+        player.TempProperties.RemoveProperty(PendingOfferKey);
+        player.TempProperties.RemoveProperty(PlayerRewardQuestProgress.QUEST_ID_PROPERTY_KEY);
+        QuestDirectorDefinition offered = pending.Offers[pending.Index];
+        if (!accepted)
+        {
+            if (QuestDirectorRegistry.TryGet(offered.Id, out QuestDirectorDefinition declined) && declined.Version == offered.Version)
+                QuestDirectorActionExecutor.Execute(player, null, declined.OnDecline, false);
+            if (pending.Index + 1 < pending.Offers.Count) ShowOffer(player, pending.Npc, pending.Offers, pending.Index + 1);
+            return true;
+        }
+
+        if (!pending.Npc.IsWithinRadius(player, WorldMgr.INTERACT_DISTANCE))
+        {
+            player.Out.SendMessage("You are too far away from the quest giver.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return true;
+        }
+        if (!QuestDirectorRegistry.TryGet(offered.Id, out QuestDirectorDefinition current) || current.Version != offered.Version)
+        {
+            player.Out.SendMessage("That quest changed while its offer was open. Speak to the giver again.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return true;
+        }
+        if (!QuestDirectorRegistry.CanStart(offered.Id, player, out string error))
+        {
+            player.Out.SendMessage(error, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            return true;
+        }
+
+        QuestDirectorRegistry.CreateRuntime(offered.Id, player);
+        // Match the normal RewardQuest acceptance path: eligibility changed when the
+        // runtime was attached, so immediately replace the giver's quest effect.
+        player.Out.SendNPCsQuestEffect(pending.Npc, pending.Npc.GetQuestIndicator(player));
+        QuestDirectorNpcBehaviorService.TryPromptCurrentWhisper(player, pending.Npc);
+        return true;
+    }
+
+    internal static RewardQuestTemplate BuildNativeOffer(GamePlayer player, QuestDirectorDefinition offer)
+    {
+        int clientQuestId = GetClientQuestId(offer.Id);
+        DBRewardQuest data = new()
+        {
+            ID = clientQuestId,
+            UUID = $"quest-director-offer:{offer.Id}:{offer.Version}",
+            Creator = "QuestDirectorOffer",
+            Name = offer.Name,
+            Category = offer.Category,
+            StoryText = BuildOfferStory(offer),
+            Summary = offer.Summary,
+            MinLevel = (byte)Math.Clamp(offer.MinLevel, 0, byte.MaxValue),
+            MaxLevel = (byte)Math.Clamp(offer.MaxLevel, 0, byte.MaxValue),
+            RecommendedLevel = (byte)Math.Clamp(offer.MinLevel, 0, byte.MaxValue),
+            RewardMoney = offer.Rewards.Money,
+            RewardXP = offer.Rewards.Experience,
+            MaxCount = (ushort)Math.Clamp(offer.RepeatLimit, 0, ushort.MaxValue)
+        };
+        List<DBRewardQuestStep> steps = new();
+        List<BTUIQuestMapPoint[]> stepPoints = new(offer.Steps.Count);
+        for (int index = 0; index < offer.Steps.Count; index++)
+        {
+            BTUIQuestMapPoint[] points = ResolveMapPoints(offer.Steps[index]);
+            stepPoints.Add(points);
+            steps.Add(new DBRewardQuestStep
+            {
+                ID = index + 1,
+                QuestID = clientQuestId,
+                Index = index + 1,
+                RepeatNo = 1,
+                Description = offer.Steps[index].Description,
+                ZoneID = points.Length == 0 ? 0 : points[0].ZoneId,
+                XOffset = points.Length == 0 ? 0 : points[0].X,
+                YOffset = points.Length == 0 ? 0 : points[0].Y
+            });
+        }
+
+        RewardQuestTemplate template = new QuestDirectorRewardQuestTemplate(offer, data, steps);
+        for (int index = 0; index < template.Goals.Count && index < stepPoints.Count; index++)
+        {
+            BTUIQuestMapPoint[] points = stepPoints[index];
+            if (points.Length == 0) continue;
+            template.Goals[index].AddMapMarkerGroup(new BTUIMapMarker
+            {
+                id = $"quest-director-{offer.Id}-step-{index + 1}",
+                name = offer.Steps[index].Title,
+                type = EMapMarkerType.QuestStepGoal.GetStringValue(),
+                questId = clientQuestId,
+                questStepId = index + 1
+            }, points);
+        }
+        List<QuestDirectorRewardItem> visibleRewards = offer.Rewards.Items
+            .Where(reward => string.IsNullOrWhiteSpace(reward.ClassName) || QuestDirectorConditionEvaluator.MatchesClass(player, reward.ClassName))
+            .ToList();
+        string[] itemIds = visibleRewards.Select(reward => reward.ItemId).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (itemIds.Length > 0)
+        {
+            Dictionary<string, DbItemTemplate> templates = GameServer.Database
+                .SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsIn(itemIds))
+                .ToDictionary(item => item.Id_nb, StringComparer.OrdinalIgnoreCase);
+            foreach (QuestDirectorRewardItem reward in visibleRewards)
+                if (templates.TryGetValue(reward.ItemId, out DbItemTemplate item))
+                {
+                    if (reward.Choice) template.OptionalRewards.Add(item);
+                    else template.FinalRewards.Add(item);
+                }
+        }
+        template.NumOptionalRewardsChoice = template.OptionalRewards.Count > 0 ? (byte)1 : (byte)0;
+        return template;
+    }
+
+    /// <summary>Builds the launcher's available-quest row for an eligible Director quest.</summary>
+    internal static BTUIQuest BuildAvailableCatalogQuest(BTPlayer player, QuestDirectorDefinition offer, bool capQuestXpToPlayerLevel)
+    {
+        if (player == null || offer == null || !QuestDirectorRegistry.CanStart(offer.Id, player, out _)) return null;
+
+        List<OfferLocation> locations = ResolveOfferLocations(player, offer);
+        if (locations.Count == 0) return null;
+
+        RewardQuestTemplate template = BuildNativeOffer(player, offer);
+        OfferLocation first = locations[0];
+        template.Zone = WorldMgr.GetZone(first.ZoneId);
+        BTUIQuest catalogTemplate = template.GetOrBuildBTUIQuestTemplate();
+        List<BTUIMapMarker> markers = new(locations.Count);
+        for (int index = 0; index < locations.Count; index++)
+        {
+            OfferLocation location = locations[index];
+            markers.Add(new BTUIMapMarker
+            {
+                id = $"quest-director-{offer.Id}-accept-{index + 1}",
+                name = offer.Name,
+                type = EMapMarkerType.QuestAccept.GetStringValue(),
+                x = location.X,
+                y = location.Y,
+                z = location.Z,
+                zoneId = location.ZoneId,
+                questId = template.ID
+            });
+        }
+
+        List<BTUIQuestStep> steps = new(1)
+        {
+            new BTUIQuestStep
+            {
+                Current = 0,
+                Max = 1,
+                Description = $"Talk to {first.Name} to start the quest",
+                isComplete = false,
+                ID = 9999
+            }
+        };
+        BTUIQuest availableQuest = catalogTemplate.CreateAvailableQuest(
+            template.ExperiencePercent(player.Level, capQuestXpToPlayerLevel),
+            template.EffectiveRewardXPForLevel(player.Level, capQuestXpToPlayerLevel),
+            steps,
+            markers);
+        availableQuest.Category = template.Category;
+        return availableQuest;
+    }
+
+    internal static int GetClientQuestId(string questId)
+    {
+        unchecked
+        {
+            uint hash = 2166136261;
+            for (int index = 0; index < questId.Length; index++)
+            {
+                hash ^= char.ToLowerInvariant(questId[index]);
+                hash *= 16777619;
+            }
+            return 1_500_000_000 + (int)(hash % 500_000_000);
+        }
+    }
+
+    private sealed record OfferLocation(string Name, ushort ZoneId, int X, int Y, int Z);
+
+    private static List<OfferLocation> ResolveOfferLocations(GamePlayer player, QuestDirectorDefinition offer)
+    {
+        List<OfferLocation> locations = new();
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+        IReadOnlyList<string> giverIds = ResolveGiverIds(player, offer);
+        for (int index = 0; index < giverIds.Count; index++) AddOfferLocation(giverIds[index], locations, seen);
+        return locations;
+    }
+
+    /// <summary>
+    /// The quest givers this offer may be accepted from for the given player: class-filtered
+    /// offer entries when configured, otherwise the single start NPC. Shared with navigation so
+    /// both decide "who offers this" identically.
+    /// </summary>
+    internal static IReadOnlyList<string> ResolveGiverIds(GamePlayer player, QuestDirectorDefinition offer)
+    {
+        List<string> ids = new();
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+        if (offer.OfferNpcs.Count > 0)
+        {
+            for (int index = 0; index < offer.OfferNpcs.Count; index++)
+            {
+                QuestDirectorOfferNpc configured = offer.OfferNpcs[index];
+                if (string.IsNullOrWhiteSpace(configured.ClassName) || QuestDirectorConditionEvaluator.MatchesClass(player, configured.ClassName))
+                    if (!string.IsNullOrWhiteSpace(configured.NpcId) && seen.Add(configured.NpcId)) ids.Add(configured.NpcId);
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(offer.StartNpcId) && seen.Add(offer.StartNpcId))
+        {
+            ids.Add(offer.StartNpcId);
+        }
+        return ids;
+    }
+
+    /// <summary>
+    /// Resolves a quest giver or quest-target NPC reference to its live instance, or its NPC Director
+    /// spawn when it is not currently spawned. Returns absolute world coordinates.
+    /// </summary>
+    internal static bool TryResolveNpcAnchor(string npcId, out string name, out GameNPC npc, out ushort regionId, out int x, out int y, out int z, out ushort heading)
+    {
+        name = null;
+        npc = null;
+        regionId = 0;
+        x = y = z = 0;
+        heading = 0;
+        if (string.IsNullOrWhiteSpace(npcId)) return false;
+
+        GameNPC live = WorldMgr.GetNPCByInternalID(npcId);
+        if (live?.CurrentZone != null)
+        {
+            name = live.Name;
+            npc = live;
+            regionId = live.CurrentRegionID;
+            x = live.X; y = live.Y; z = live.Z; heading = live.Heading;
+            return true;
+        }
+
+        if (!NpcDirectorRegistry.TryGetById(npcId, out NpcDirectorDefinition director) || director.Spawn == null) return false;
+        name = director.Name;
+        regionId = director.Spawn.RegionId;
+        x = director.Spawn.X; y = director.Spawn.Y; z = director.Spawn.Z; heading = director.Spawn.Heading;
+        return true;
+    }
+
+    private static void AddOfferLocation(string giverId, List<OfferLocation> locations, HashSet<string> seen)
+    {
+        if (string.IsNullOrWhiteSpace(giverId) || !seen.Add(giverId)) return;
+        if (!TryResolveNpcAnchor(giverId, out string name, out GameNPC npc, out ushort regionId, out int x, out int y, out int z, out _)) return;
+        Zone zone = npc?.CurrentZone ?? WorldMgr.GetRegion(regionId)?.GetZone(x, y);
+        if (zone == null) return;
+        locations.Add(new OfferLocation(name, zone.ID, x - zone.XOffset, y - zone.YOffset, z));
+    }
+
+    private static BTUIQuestMapPoint[] ResolveMapPoints(QuestDirectorStep step)
+    {
+        List<BTUIQuestMapPoint> points = new();
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+        for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
+        {
+            QuestDirectorObjective objective = step.Objectives[objectiveIndex];
+            if (objective.Type.Equals("kill", StringComparison.OrdinalIgnoreCase) && objective.Match.Equals("name", StringComparison.OrdinalIgnoreCase))
+            {
+                GameNPC[] named = WorldMgr.GetNPCsByName(objective.Target);
+                for (int npcIndex = 0; npcIndex < named.Length; npcIndex++) AddPoint(named[npcIndex], points, seen);
+                continue;
+            }
+
+            if (objective.Type is "interact-npc" or "whisper-npc" or "deliver-item" or "kill")
+            {
+                GameNPC npc = WorldMgr.GetNPCByInternalID(objective.Target);
+                if (npc != null)
+                {
+                    AddPoint(npc, points, seen);
+                    continue;
+                }
+                if (NpcDirectorRegistry.TryGetById(objective.Target, out NpcDirectorDefinition director))
+                {
+                    if (director.Spawn == null) continue;
+                    Zone zone = WorldMgr.GetRegion(director.Spawn.RegionId)?.GetZone(director.Spawn.X, director.Spawn.Y);
+                    if (zone != null) AddPoint(director.Spawn.X, director.Spawn.Y, director.Spawn.Z, zone, objective.Target, points, seen);
+                }
+            }
+        }
+        return points.ToArray();
+    }
+
+    private static void AddPoint(GameNPC npc, List<BTUIQuestMapPoint> points, HashSet<string> seen)
+    {
+        if (npc?.CurrentZone == null) return;
+        AddPoint(npc.X, npc.Y, npc.Z, npc.CurrentZone, npc.InternalID, points, seen);
+    }
+
+    private static void AddPoint(int x, int y, int z, Zone zone, string objectId, List<BTUIQuestMapPoint> points, HashSet<string> seen)
+    {
+        string key = $"{zone.ID}:{x}:{y}:{objectId}";
+        if (!seen.Add(key)) return;
+        points.Add(new BTUIQuestMapPoint(x - zone.XOffset, y - zone.YOffset, z, zone.ID, objectId));
+    }
+
+    private static string BuildOfferStory(QuestDirectorDefinition offer)
+    {
+        // The native offer window is an introduction, not a second quest journal.
+        // Step descriptions remain available through the normal goals/map data.
+        return string.IsNullOrWhiteSpace(offer.Story) ? offer.Summary : offer.Story.Trim();
+    }
+
     private static void ShowOffer(GamePlayer player, GameNPC npc, IReadOnlyList<QuestDirectorDefinition> offers, int index)
     {
         if (index < 0 || index >= offers.Count) return;
-        QuestDirectorDefinition offer = offers[index];
-
-        string questId = offer.Id;
-        int version = offer.Version;
-        string firstInstruction = offer.Steps.Count > 0 ? offer.Steps[0].Description : string.Empty;
-        string position = offers.Count > 1 ? $"Quest {index + 1} of {offers.Count}\n\n" : string.Empty;
-        string prompt = $"{position}{offer.Name}\n\n{offer.Summary}";
-        if (!string.IsNullOrWhiteSpace(firstInstruction)) prompt += $"\n\nFirst step: {firstInstruction}";
-        prompt += "\n\nDo you accept this quest?";
-        player.Out.SendCustomDialog(prompt, (respondingPlayer, response) =>
-        {
-            if (response != 0x01)
-            {
-                if (QuestDirectorRegistry.TryGet(questId, out QuestDirectorDefinition declined) && declined.Version == version)
-                    QuestDirectorActionExecutor.Execute(respondingPlayer, null, declined.OnDecline, false);
-                if (index + 1 < offers.Count) ShowOffer(respondingPlayer, npc, offers, index + 1);
-                return;
-            }
-            if (!npc.IsWithinRadius(respondingPlayer, WorldMgr.INTERACT_DISTANCE))
-            {
-                respondingPlayer.Out.SendMessage("You are too far away from the quest giver.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-            if (!QuestDirectorRegistry.TryGet(questId, out QuestDirectorDefinition current) || current.Version != version)
-            {
-                respondingPlayer.Out.SendMessage("That quest changed while its offer was open. Speak to the giver again.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-            if (!QuestDirectorRegistry.CanStart(questId, respondingPlayer, out string error))
-            {
-                respondingPlayer.Out.SendMessage(error, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return;
-            }
-            QuestDirectorRuntimeState runtime = QuestDirectorRegistry.CreateRuntime(questId, respondingPlayer);
-            respondingPlayer.Out.SendMessage(
-                $"Quest accepted: {current.Name} — {runtime.CurrentStep?.Description ?? runtime.CurrentStepId}",
-                eChatType.CT_Important,
-                eChatLoc.CL_SystemWindow);
-        });
+        player.TempProperties.SetProperty(PendingOfferKey, new PendingOffer(npc, offers, index));
+        player.Out.SendQuestOfferWindow(npc, player, BuildNativeOffer(player, offers[index]));
     }
 
     private static IReadOnlyList<QuestDirectorDefinition> Available(GamePlayer player, GameNPC npc)
@@ -70,16 +348,24 @@ public static class QuestDirectorOfferService
         if (npcOffers.Count == 0 && directorOffers.Count == 0) return Array.Empty<QuestDirectorDefinition>();
         List<QuestDirectorDefinition> result = new();
         HashSet<string> added = new(StringComparer.OrdinalIgnoreCase);
-        AddAvailable(player, npcOffers, result, added);
-        AddAvailable(player, directorOffers, result, added);
+        AddAvailable(player, npc.InternalID, npcOffers, result, added);
+        if (npc.Brain is NpcDirectorBrain directorBrain && !string.IsNullOrWhiteSpace(directorBrain.DefinitionId))
+            AddAvailable(player, directorBrain.DefinitionId, directorOffers, result, added);
         result.Sort((left, right) => string.Compare(left.Name, right.Name, StringComparison.OrdinalIgnoreCase));
         return result;
     }
 
-    private static void AddAvailable(GamePlayer player, IReadOnlyList<QuestDirectorDefinition> definitions, List<QuestDirectorDefinition> result, HashSet<string> added)
+    private static void AddAvailable(GamePlayer player, string giverId, IReadOnlyList<QuestDirectorDefinition> definitions, List<QuestDirectorDefinition> result, HashSet<string> added)
     {
         for (int i = 0; i < definitions.Count; i++)
-            if (added.Add(definitions[i].Id) && QuestDirectorRegistry.CanStart(definitions[i].Id, player, out _))
-                result.Add(definitions[i]);
+            if (CanOfferFrom(definitions[i], giverId, player) && added.Add(definitions[i].Id) && QuestDirectorRegistry.CanStart(definitions[i].Id, player, out _)) result.Add(definitions[i]);
+    }
+
+    private static bool CanOfferFrom(QuestDirectorDefinition definition, string giverId, GamePlayer player)
+    {
+        QuestDirectorOfferNpc configured = definition.OfferNpcs.FirstOrDefault(offer => string.Equals(offer.NpcId, giverId, StringComparison.OrdinalIgnoreCase));
+        if (configured != null)
+            return string.IsNullOrWhiteSpace(configured.ClassName) || QuestDirectorConditionEvaluator.MatchesClass(player, configured.ClassName);
+        return string.Equals(definition.StartNpcId, giverId, StringComparison.OrdinalIgnoreCase);
     }
 }

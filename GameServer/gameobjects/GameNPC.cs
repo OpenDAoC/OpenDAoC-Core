@@ -1906,6 +1906,8 @@ namespace DOL.GS
 		private eQuestIndicator GetAvailableQuestIndicator(GamePlayer player)
 		{
 			if (player == null) return eQuestIndicator.None;
+			if (global::Blackthorn.GS.QuestDirector.QuestDirectorOfferService.HasAvailableOffer(player, this))
+				return eQuestIndicator.Available;
 			// Scripted quests
 			lock (_questListToGiveLock)
 			{
@@ -3026,9 +3028,9 @@ namespace DOL.GS
 				if (!base.Interact(player))
 					return false;
 
-				if (Brain is DOL.AI.Brain.NpcDirectorBrain npcDirectorBrain)
-					npcDirectorBrain.HandleInteract(player);
-				global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.HandleInteract(player, this);
+				global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.RunNpcInteractionDispatch(
+					() => global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.HandleInteract(player, this),
+					() => (Brain as DOL.AI.Brain.NpcDirectorBrain)?.HandleInteract(player));
 
 				if (player is BTPlayer pp)
 				{
@@ -3398,10 +3400,7 @@ namespace DOL.GS
 			var eventArgs = new ReceiveItemEventArgs(source, this, item);
 			if (source is GamePlayer eventPlayer && item != null)
 			{
-				bool directorHandled = Brain is DOL.AI.Brain.NpcDirectorBrain npcDirectorBrain
-					&& npcDirectorBrain.HandleReceiveItem(eventPlayer, item.Id_nb);
-				directorHandled |= global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.HandleReceiveItem(eventPlayer, this, item.Id_nb);
-				if (directorHandled)
+				if (TryHandleDirectorReceiveItem(eventPlayer, item))
 					return true;
 			}
 
@@ -3412,6 +3411,21 @@ namespace DOL.GS
 			}
 
 			return base.ReceiveItem(source, item);
+		}
+
+		/// <summary>
+		/// Handles director item deliveries before NPC-specific ReceiveItem implementations.
+		/// Custom NPC classes frequently override ReceiveItem and do not call this base method.
+		/// </summary>
+		public bool TryHandleDirectorReceiveItem(GamePlayer player, DbInventoryItem item)
+		{
+			if (player == null || item == null)
+				return false;
+
+			bool directorHandled = Brain is DOL.AI.Brain.NpcDirectorBrain npcDirectorBrain
+				&& npcDirectorBrain.HandleReceiveItem(player, item.Id_nb);
+			directorHandled |= global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.HandleReceiveItem(player, this, item);
+			return directorHandled;
 		}
 
 		private void OfferTownNpcCraftingNeed(GamePlayer player)

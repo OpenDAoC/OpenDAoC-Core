@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-albion-silcharde" version="1" name="Silcharde" model="606" level="63" size="50" realm="0" speed="210" guild="the Chained Twin" thinkInterval="250">
+  <spawn regionId="239" x="306252" y="670274" z="2857" heading="3299" />
+  <spells>
+    <spell key="silcharde-chain" name="Chain of the Fallen Tower" type="DamageSpeedDecrease" target="Enemy" level="50" range="1500" damage="150" value="35" damageType="15" duration="9" clientEffect="520" icon="520" power="0" costPower="false" isDynamic="true" />
+  </spells>
+  <on-aggro><actions><broadcast radius="1400">Silcharde draws an invisible chain tight between the ruined pillars.</broadcast><cast spell="silcharde-chain" target="current-target" delay="500ms" /></actions></on-aggro>
+  <cue id="draw-the-chain"><conditions><in-combat /><has-target /></conditions><repeat every="13s"><broadcast radius="1400">The chain tightens. Change your footing!</broadcast><cast spell="silcharde-chain" target="current-target" delay="1s" /></repeat></cue>
+  <cue id="last-link" oncePerCombat="true"><conditions><in-combat /><health-at-or-below percent="35" /></conditions><actions><set-size size="65" /><broadcast radius="1400">Silcharde becomes the last link in a chain Albion has finally chosen to break.</broadcast></actions></cue>
+  <on-combat-end><actions><set-size size="50" /><restore-health percent="100" /><return-to-spawn /></actions></on-combat-end>
+  <on-death><actions><broadcast radius="1400">The chain snaps. Bechard's and Silcharde's halves fit together at last.</broadcast></actions></on-death>
+</npc>

@@ -69,6 +69,14 @@ describe("quest goal groups", () => {
     expect(isQuestStepComplete(step({ id: 1, current: 5, max: 5 }))).toBe(true);
   });
 
+  it("keeps an unaccepted zero-of-one catalog step incomplete", () => {
+    expect(
+      isQuestStepComplete(
+        step({ id: 9999, current: 0, max: 1, isComplete: false }),
+      ),
+    ).toBe(false);
+  });
+
   it("finds the group a step belongs to", () => {
     const target = quest([
       step({ id: 1 }),

@@ -23,14 +23,7 @@ public static class SpellDirectorRegistry
     {
         try
         {
-            Dictionary<int, SpellDirectorDefinition> loaded = new();
-            Dictionary<string, SpellDirectorDefinition> loadedByKey = new(StringComparer.OrdinalIgnoreCase);
-            if (Directory.Exists(_directory))
-            foreach (string path in Directory.EnumerateFiles(_directory, "*.spell.xml", SearchOption.AllDirectories))
-            foreach (SpellDirectorDefinition definition in SpellDirectorXmlLoader.LoadFile(path))
-                Add(loaded, loadedByKey, definition);
-            if (embedded != null)
-                foreach (SpellDirectorDefinition definition in embedded) Add(loaded, loadedByKey, definition);
+            LoadDefinitions(embedded, out Dictionary<int, SpellDirectorDefinition> loaded, out Dictionary<string, SpellDirectorDefinition> loadedByKey);
 
             List<Spell> live = new();
             foreach (SpellDirectorDefinition definition in loaded.Values)
@@ -49,6 +42,25 @@ public static class SpellDirectorRegistry
         }
     }
 
+    public static bool Validate(IEnumerable<SpellDirectorDefinition> embedded, out string message)
+    {
+        try
+        {
+            LoadDefinitions(embedded, out Dictionary<int, SpellDirectorDefinition> loaded, out _);
+            List<Spell> live = new();
+            foreach (SpellDirectorDefinition definition in loaded.Values)
+                if (definition.Visibility == DirectorVisibility.Live) live.Add(definition.Spell);
+            SkillBase.ValidateDirectorSpells(live);
+            message = string.Empty;
+            return true;
+        }
+        catch (Exception exception)
+        {
+            message = exception.Message;
+            return false;
+        }
+    }
+
     public static bool TryGet(int id, out SpellDirectorDefinition definition) => _byId.TryGetValue(id, out definition);
     public static bool TryGet(string key, out SpellDirectorDefinition definition)
     {
@@ -60,6 +72,22 @@ public static class SpellDirectorRegistry
     {
         if (int.TryParse(keyOrId, out int id)) return TryGet(id, out definition);
         return TryGet(keyOrId, out definition);
+    }
+
+    private static void LoadDefinitions(
+        IEnumerable<SpellDirectorDefinition> embedded,
+        out Dictionary<int, SpellDirectorDefinition> loaded,
+        out Dictionary<string, SpellDirectorDefinition> loadedByKey)
+    {
+        loaded = new Dictionary<int, SpellDirectorDefinition>();
+        loadedByKey = new Dictionary<string, SpellDirectorDefinition>(StringComparer.OrdinalIgnoreCase);
+        if (Directory.Exists(_directory))
+            foreach (string path in Directory.EnumerateFiles(_directory, "*.spell.xml", SearchOption.AllDirectories))
+                foreach (SpellDirectorDefinition definition in SpellDirectorXmlLoader.LoadFile(path))
+                    Add(loaded, loadedByKey, definition);
+        if (embedded != null)
+            foreach (SpellDirectorDefinition definition in embedded)
+                Add(loaded, loadedByKey, definition);
     }
 
     private static void Add(Dictionary<int, SpellDirectorDefinition> definitions, Dictionary<string, SpellDirectorDefinition> definitionsByKey, SpellDirectorDefinition definition)

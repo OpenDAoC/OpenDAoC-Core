@@ -5,6 +5,7 @@ using DOL.AI.Brain;
 using DOL.GS;
 using DOL.GS.Movement;
 using DOL.Logging;
+using Blackthorn.GS;
 using Blackthorn.GS.SpellDirector;
 using Blackthorn.GS.QuestDirector;
 
@@ -12,14 +13,19 @@ namespace Blackthorn.GS.NpcDirector;
 
 public static class NpcDirectorRegistry
 {
+    public const string PlayerAttackableProperty = "NPC_DIRECTOR_PLAYER_ATTACKABLE";
     private static readonly Logger Log = LoggerManager.Create(typeof(NpcDirectorRegistry));
     private static readonly object Sync = new();
     private static IReadOnlyDictionary<string, NpcDirectorDefinition> _byId =
         new Dictionary<string, NpcDirectorDefinition>(StringComparer.OrdinalIgnoreCase);
+    private static IReadOnlyList<DirectorLoadIssue> _loadIssues = Array.Empty<DirectorLoadIssue>();
     private static string _directory = System.IO.Path.Combine(AppContext.BaseDirectory, "npc-director");
 
     public static int Count => _byId.Count;
     public static string DirectoryPath => _directory;
+
+    public static bool IsPlayerAttackable(GameNPC npc) =>
+        npc?.TempProperties.GetProperty<bool>(PlayerAttackableProperty) == true;
 
     public static bool Initialize(string directory)
     {
@@ -33,13 +39,15 @@ public static class NpcDirectorRegistry
         {
             Dictionary<string, NpcDirectorDefinition> loadedById = new(StringComparer.OrdinalIgnoreCase);
             List<string> errors = new();
+            List<DirectorLoadIssue> issues = new();
             if (!string.IsNullOrWhiteSpace(_directory) && Directory.Exists(_directory))
             {
                 foreach (string path in Directory.EnumerateFiles(_directory, "*.npc.xml", SearchOption.AllDirectories))
                 {
+                    NpcDirectorDefinition definition = null;
                     try
                     {
-                        NpcDirectorDefinition definition = NpcDirectorXmlLoader.LoadFile(path);
+                        definition = NpcDirectorXmlLoader.LoadFile(path);
                         ValidateDatabaseReferences(definition, path);
                         _ = definition.EventIndex;
                         if (!loadedById.TryAdd(definition.Id, definition))
@@ -49,6 +57,14 @@ public static class NpcDirectorRegistry
                     {
                         string error = $"Skipped '{path}': {exception.Message}";
                         errors.Add(error);
+                        issues.Add(new DirectorLoadIssue(
+                            "NPC",
+                            definition?.Id,
+                            definition?.Name,
+                            path,
+                            "definition",
+                            definition?.Id,
+                            exception.Message));
                         Log.Error(error, exception);
                     }
                 }
@@ -60,7 +76,9 @@ public static class NpcDirectorRegistry
             lock (Sync)
             {
                 _byId = loadedById;
+                _loadIssues = issues.ToArray();
             }
+            DirectorIssuePersistenceService.Replace("NPC", issues);
 
             message = $"Loaded {loadedById.Count} NPC Director definition(s). {spellMessage}";
             if (errors.Count > 0)
@@ -108,13 +126,18 @@ public static class NpcDirectorRegistry
                     npcs[i].SetOwnBrain(new StandardMobBrain());
             }
         }
-        int spawned = SpawnMissingFixedDefinitions(fixedSpawns);
+        List<DirectorLoadIssue> issues = GetLoadIssuesSnapshot();
+        int spawned = SpawnMissingFixedDefinitions(fixedSpawns, issues, out int failed);
+        DirectorIssuePersistenceService.Replace("NPC", issues);
         message = $"{message} Rebound {rebound} live NPC instance(s) and spawned {spawned} script-owned NPC(s).";
+        if (failed > 0)
+            message = $"{message} Failed to spawn {failed} script-owned NPC(s); see DirectorIssues.";
         return true;
     }
 
     public static bool SpawnScriptOwned(out string message)
     {
+        List<DirectorLoadIssue> issues = GetLoadIssuesSnapshot();
         try
         {
             HashSet<string> present = new(StringComparer.OrdinalIgnoreCase);
@@ -122,13 +145,18 @@ public static class NpcDirectorRegistry
             for (int i = 0; i < npcs.Count; i++)
                 if (npcs[i].LoadedFromScript && npcs[i].Brain is NpcDirectorBrain brain)
                     present.Add(brain.DefinitionId);
-            int spawned = SpawnMissingFixedDefinitions(present);
+            int spawned = SpawnMissingFixedDefinitions(present, issues, out int failed);
+            DirectorIssuePersistenceService.Replace("NPC", issues);
             message = $"Spawned {spawned} fixed NPC Director NPC(s).";
+            if (failed > 0)
+                message = $"{message} Failed to spawn {failed} fixed NPC Director NPC(s); see DirectorIssues.";
             Log.Info(message);
             return true;
         }
         catch (Exception exception)
         {
+            issues.Add(new DirectorLoadIssue("NPC", null, null, _directory, "startup", null, exception.Message));
+            DirectorIssuePersistenceService.Replace("NPC", issues);
             message = $"Could not spawn script-owned NPC Director NPCs. {exception.Message}";
             Log.Error(message, exception);
             return false;
@@ -184,6 +212,7 @@ public static class NpcDirectorRegistry
             CurrentRegion = anchor.CurrentRegion,
             LoadedFromScript = true
         };
+        ApplyQuestNpcFlags(created, definition);
         NpcDirectorBrain brain = new(definition)
         {
             AggroLevel = definition.Passive ? 0 : 100,
@@ -201,26 +230,85 @@ public static class NpcDirectorRegistry
         return true;
     }
 
-    private static int SpawnMissingFixedDefinitions(HashSet<string> present)
+    internal static bool TrySpawnAt(string definitionId, Region region, int x, int y, int z, ushort heading, out GameNPC npc)
+    {
+        npc = null;
+        if (region == null || !TryGetById(definitionId, out NpcDirectorDefinition definition))
+            return false;
+
+        GameNPC created = new()
+        {
+            Name = definition.Name,
+            GuildName = definition.GuildName,
+            Model = definition.Model,
+            Level = definition.Level,
+            Size = definition.Size,
+            Realm = (eRealm)definition.Realm,
+            MaxSpeedBase = definition.Speed,
+            X = x,
+            Y = y,
+            Z = z,
+            Heading = heading,
+            CurrentRegion = region,
+            LoadedFromScript = true
+        };
+        ApplyQuestNpcFlags(created, definition);
+        created.SetOwnBrain(new NpcDirectorBrain(definition)
+        {
+            AggroLevel = definition.Passive ? 0 : 100,
+            AggroRange = 500
+        });
+        if (!created.AddToWorld())
+            return false;
+
+        npc = created;
+        return true;
+    }
+
+    private static int SpawnMissingFixedDefinitions(HashSet<string> present, List<DirectorLoadIssue> issues, out int failed)
     {
         int spawned = 0;
+        failed = 0;
         foreach (NpcDirectorDefinition definition in _byId.Values)
         {
             if (definition.Spawn == null || present.Contains(definition.Id))
                 continue;
-            GameNPC npc = new();
-            ApplyScriptDefinition(npc, definition, false);
-            npc.SetOwnBrain(new NpcDirectorBrain(definition)
+            try
             {
-                AggroLevel = definition.Passive ? 0 : 100,
-                AggroRange = 500
-            });
-            if (!npc.AddToWorld())
-                throw new InvalidOperationException($"Could not add fixed NPC Director definition '{definition.Id}' to region {definition.Spawn.RegionId}.");
-            present.Add(definition.Id);
-            spawned++;
+                GameNPC npc = new();
+                ApplyScriptDefinition(npc, definition, false);
+                npc.SetOwnBrain(new NpcDirectorBrain(definition)
+                {
+                    AggroLevel = definition.Passive ? 0 : 100,
+                    AggroRange = 500
+                });
+                if (!npc.AddToWorld())
+                    throw new InvalidOperationException($"Could not add fixed NPC Director definition '{definition.Id}' to region {definition.Spawn.RegionId}.");
+                present.Add(definition.Id);
+                spawned++;
+            }
+            catch (Exception exception)
+            {
+                failed++;
+                string failure = $"Could not spawn fixed NPC Director definition '{definition.Id}' in region {definition.Spawn.RegionId}: {exception.Message}";
+                issues.Add(new DirectorLoadIssue(
+                    "NPC",
+                    definition.Id,
+                    definition.Name,
+                    definition.SourceFile,
+                    "spawn",
+                    definition.Spawn.RegionId.ToString(),
+                    failure));
+                Log.Error(failure, exception);
+            }
         }
         return spawned;
+    }
+
+    private static List<DirectorLoadIssue> GetLoadIssuesSnapshot()
+    {
+        lock (Sync)
+            return new List<DirectorLoadIssue>(_loadIssues);
     }
 
     private static void ApplyScriptDefinition(GameNPC npc, NpcDirectorDefinition definition, bool moveExisting)
@@ -234,6 +322,7 @@ public static class NpcDirectorRegistry
         npc.Realm = (eRealm)definition.Realm;
         npc.MaxSpeedBase = definition.Speed;
         npc.LoadedFromScript = true;
+        ApplyQuestNpcFlags(npc, definition);
         if (moveExisting && npc.ObjectState == GameObject.eObjectState.Active)
             npc.MoveTo(spawn.RegionId, spawn.X, spawn.Y, spawn.Z, spawn.Heading);
         else
@@ -244,6 +333,16 @@ public static class NpcDirectorRegistry
             npc.Z = spawn.Z;
             npc.Heading = spawn.Heading;
         }
+    }
+
+    private static void ApplyQuestNpcFlags(GameNPC npc, NpcDirectorDefinition definition)
+    {
+        // Every Director NPC is a quest actor and must not be killed by nearby PvE.
+        npc.Flags |= GameNPC.eFlags.PEACE;
+        // Realm 0 definitions are encounter actors. Keep them player-attackable even
+        // though PEACE normally blocks all attacks through the server rules.
+        if (definition.Realm == 0)
+            npc.TempProperties.SetProperty(PlayerAttackableProperty, true);
     }
 
     private static void ValidateDatabaseReferences(NpcDirectorDefinition definition, string path)

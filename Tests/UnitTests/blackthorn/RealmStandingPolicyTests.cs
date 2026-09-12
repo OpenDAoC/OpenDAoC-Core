@@ -13,6 +13,55 @@ public sealed class RealmStandingPolicyTests
 
     private static StandingAccountSnapshot NewAccount(int swornRealm = 0) => new() { SwornRealm = swornRealm };
 
+    #region Presentation
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(0, EStandingOverflowTier.None)]
+    [InlineData(1, EStandingOverflowTier.Little)]
+    [InlineData(9, EStandingOverflowTier.Little)]
+    [InlineData(10, EStandingOverflowTier.Good)]
+    [InlineData(49, EStandingOverflowTier.Good)]
+    [InlineData(50, EStandingOverflowTier.Huge)]
+    public void GetOverflowTier_BandsTheTotalWithoutRevealingIt(int overflowPoints, EStandingOverflowTier expected)
+    {
+        Assert.Equal(expected, RealmStandingPolicy.GetOverflowTier(overflowPoints));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void GetOverflowDescription_NamesTheRealmOnlyWhenThereIsOverflowToTie()
+    {
+        Assert.Equal(
+            "You have no overflow realm standing points.",
+            RealmStandingPolicy.GetOverflowDescription(EStandingOverflowTier.None, "Albion"));
+
+        Assert.Equal(
+            "You have a good amount of overflow realm standing points tied to Albion.",
+            RealmStandingPolicy.GetOverflowDescription(EStandingOverflowTier.Good, "Albion"));
+
+        Assert.Equal(
+            "You have a huge amount of overflow realm standing points.",
+            RealmStandingPolicy.GetOverflowDescription(EStandingOverflowTier.Huge));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(0, 0, 10, 0)]
+    [InlineData(5, 0, 10, 50)]
+    [InlineData(25, 10, 30, 75)]
+    // A score outside the window still reads as a percentage of that window.
+    [InlineData(5, 10, 30, 0)]
+    [InlineData(40, 10, 30, 100)]
+    // At the ceiling there is no next rank to measure against.
+    [InlineData(120, 100, 0, 100)]
+    public void GetRankProgressPercent_MeasuresAgainstTheCurrentRankWindow(int standingPoints, int currentRankPoints, int nextRankPoints, int expected)
+    {
+        Assert.Equal(expected, RealmStandingPolicy.GetRankProgressPercent(standingPoints, currentRankPoints, nextRankPoints));
+    }
+
+    #endregion Presentation
+
     #region Standing day
 
     [Theory]
@@ -329,7 +378,7 @@ public sealed class RealmStandingPolicyTests
     public void AReductionReadsAsAReductionWithAPositiveMagnitude()
     {
         // 0.75 must not surface as "increases by -25%".
-        string text = RealmStandingCatalog.DescribeGrant(Choice(2, EStandingBonus.ReforgeDuration));
+        string text = RealmStandingCatalog.DescribeGrant(Choice(6, EStandingBonus.ReforgeDuration));
 
         Assert.StartsWith("Reduces", text);
         Assert.Contains("25%", text);
@@ -391,10 +440,28 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AStubIsNotGivenAnInventedEffect()
     {
-        StandingBonusGrant grant = Choice(8, EStandingBonus.GlowExtraction);
+        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(5)[0];
 
-        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.GlowExtraction));
+        Assert.Equal(EStandingBonus.TomeMerchant, grant.Bonus);
+        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.TomeMerchant));
         Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void BothExtractionBonusesAreLiveAndSayWhatTheyCost()
+    {
+        foreach (EStandingBonus bonus in new[] { EStandingBonus.GlowExtraction, EStandingBonus.SkinExtraction })
+        {
+            Assert.True(RealmStandingCatalog.IsImplemented(bonus));
+
+            string text = RealmStandingCatalog.DescribeGrant(
+                Choice(bonus == EStandingBonus.GlowExtraction ? 8 : 7, bonus));
+
+            Assert.DoesNotContain("not active yet", text);
+            Assert.Contains("primed", text);
+            Assert.Contains("1000", text);
+        }
     }
 
     [Fact]
@@ -435,7 +502,7 @@ public sealed class RealmStandingPolicyTests
         // Composed from GetBonusName rather than hard-coded, so retuning a display name is not a
         // test failure. What is pinned is the shape and the unit.
         StandingBonusGrant bounty = Choice(1, EStandingBonus.BountyPointGain);
-        StandingBonusGrant reforge = Choice(2, EStandingBonus.ReforgeDuration);
+        StandingBonusGrant reforge = Choice(6, EStandingBonus.ReforgeDuration);
         StandingBonusGrant carry = Choice(3, EStandingBonus.ResourceCarryCap);
 
         Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.BountyPointGain)} +6%", RealmStandingCatalog.GetShortLabel(bounty));
@@ -581,14 +648,14 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void ApplyStanding_RankZeroBecomesRankOneAndStillOwesAChoice()
+    public void ApplyStanding_RankZeroOwesTheDecisionBeforeItBecomesRankOne()
     {
         StandingAccountSnapshot account = NewAccount();
         StandingRealmSnapshot realm = new();
 
         RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, RealmStandingCatalog.GetThreshold(1), Settings);
 
-        Assert.Equal(1, realm.Rank);
+        Assert.Equal(0, realm.Rank);   // rank 1 is taken with /standing advance, like every other rank
         Assert.True(realm.PendingDecision);
     }
 
@@ -709,14 +776,14 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void UprankFromUnrankedPromotesToRankOneAndStillOwesTheChoice()
+    public void UprankFromUnrankedOwesTheRankOneDecisionWithoutGrantingTheRank()
     {
         StandingAccountSnapshot account = NewAccount();
         StandingRealmSnapshot realm = new();
 
         RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, RealmStandingCatalog.GetThreshold(1), Settings);
 
-        Assert.Equal(1, realm.Rank);
+        Assert.Equal(0, realm.Rank);
         Assert.True(realm.PendingDecision);
     }
 
