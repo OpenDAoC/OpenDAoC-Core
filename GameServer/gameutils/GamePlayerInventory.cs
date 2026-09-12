@@ -13,18 +13,27 @@ namespace DOL.GS
     {
         public int ModelId { get; set; }
         public int EffectId { get; set; }
+
+        /// <summary>
+        /// Armor renders as a model plus an extension. A catalog skin has no extension of its
+        /// own and leaves the item's alone; an extracted skin carries the one it was cut with, and
+        /// a preview without it shows the wrong variant of the right model.
+        /// </summary>
+        public byte? Extension { get; set; }
     }
 
     internal sealed class PatternVisualInventoryItem : DbInventoryItem
     {
         private readonly int _model;
         private readonly int _effect;
+        private readonly byte _extension;
 
         public PatternVisualInventoryItem(DbInventoryItem sourceItem, PatternVisualOverride visualOverride)
             : base(sourceItem)
         {
             _model = visualOverride.ModelId > 0 ? visualOverride.ModelId : sourceItem.Model;
             _effect = visualOverride.EffectId > 0 ? visualOverride.EffectId : sourceItem.Effect;
+            _extension = visualOverride.Extension ?? sourceItem.Extension;
         }
 
         public override int Model
@@ -36,6 +45,12 @@ namespace DOL.GS
         public override int Effect
         {
             get => _effect;
+            set { }
+        }
+
+        public override byte Extension
+        {
+            get => _extension;
             set { }
         }
     }

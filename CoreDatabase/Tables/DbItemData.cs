@@ -98,6 +98,33 @@ namespace DOL.Database
 
         [JsonPropertyName("charge1Amplification")]
         public ItemAmplificationProgress Charge1Amplification { get; set; } = new ItemAmplificationProgress();
+
+        /// <summary>
+        /// How the item looked before its first skin or glow, so the look can be put back without
+        /// touching anything else that has been done to it since. Written once, by the first visual
+        /// change, and cleared by a restore. Null for an item whose look has never been changed.
+        /// </summary>
+        [JsonPropertyName("originalAppearance")]
+        public ItemOriginalAppearance OriginalAppearance { get; set; }
+    }
+
+    /// <summary>
+    /// The four fields a skin or glow pattern can change. AllowedClasses is among them because an
+    /// extracted skin carries its source item's class lock onto whatever wears it.
+    /// </summary>
+    public class ItemOriginalAppearance
+    {
+        [JsonPropertyName("model")]
+        public int Model { get; set; }
+
+        [JsonPropertyName("extension")]
+        public byte Extension { get; set; }
+
+        [JsonPropertyName("effect")]
+        public int Effect { get; set; }
+
+        [JsonPropertyName("allowedClasses")]
+        public string AllowedClasses { get; set; } = string.Empty;
     }
 
     public class ItemAmplificationProgress
@@ -569,7 +596,16 @@ namespace DOL.Database
                 ProcAmplification = CloneAmplificationProgress(additionalData.ProcAmplification),
                 Proc1Amplification = CloneAmplificationProgress(additionalData.Proc1Amplification),
                 ChargeAmplification = CloneAmplificationProgress(additionalData.ChargeAmplification),
-                Charge1Amplification = CloneAmplificationProgress(additionalData.Charge1Amplification)
+                Charge1Amplification = CloneAmplificationProgress(additionalData.Charge1Amplification),
+                OriginalAppearance = additionalData.OriginalAppearance == null
+                    ? null
+                    : new ItemOriginalAppearance
+                    {
+                        Model = additionalData.OriginalAppearance.Model,
+                        Extension = additionalData.OriginalAppearance.Extension,
+                        Effect = additionalData.OriginalAppearance.Effect,
+                        AllowedClasses = additionalData.OriginalAppearance.AllowedClasses
+                    }
             };
         }
 

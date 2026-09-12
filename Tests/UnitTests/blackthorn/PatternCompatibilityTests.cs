@@ -817,12 +817,12 @@ public sealed class PatternCompatibilityTests
     [Trait("Category", "Unit")]
     public void ExtractedSkin_RejectsAnotherArmorSlot()
     {
-        var pattern = new BlackthornPattern_ExtractedSkin
+        var pattern = new BlackthornPattern_ExtractedSkin(new DbItemUnique
         {
             Item_Type = (int)eInventorySlot.TorsoArmor,
             Object_Type = (int)eObjectType.Scale,
             Emblem = 1234
-        };
+        });
         var target = CreateEquippableItem();
         target.Item_Type = (int)eInventorySlot.LegsArmor;
         target.Object_Type = (int)eObjectType.Scale;
@@ -838,12 +838,12 @@ public sealed class PatternCompatibilityTests
     [Trait("Category", "Unit")]
     public void ExtractedSkin_AllowsMatchingArmorSlot()
     {
-        var pattern = new BlackthornPattern_ExtractedSkin
+        var pattern = new BlackthornPattern_ExtractedSkin(new DbItemUnique
         {
             Item_Type = (int)eInventorySlot.TorsoArmor,
             Object_Type = (int)eObjectType.Scale,
             Emblem = 1234
-        };
+        });
         var target = CreateEquippableItem();
         target.Item_Type = (int)eInventorySlot.TorsoArmor;
         target.Object_Type = (int)eObjectType.Scale;
@@ -856,13 +856,13 @@ public sealed class PatternCompatibilityTests
     [Trait("Category", "Unit")]
     public void ExtractedSkin_RejectsItemThatAlreadyWearsTheAppearance()
     {
-        var pattern = new BlackthornPattern_ExtractedSkin
+        var pattern = new BlackthornPattern_ExtractedSkin(new DbItemUnique
         {
             Item_Type = (int)eInventorySlot.RightHandWeapon,
             Object_Type = (int)eObjectType.Sword,
             Type_Damage = (int)eDamageType.Slash,
             Emblem = 1234
-        };
+        });
         var target = CreateEquippableItem();
         target.Item_Type = (int)eInventorySlot.RightHandWeapon;
         target.Object_Type = (int)eObjectType.Sword;
@@ -879,13 +879,13 @@ public sealed class PatternCompatibilityTests
     [Trait("Category", "Unit")]
     public void ExtractedSkin_KeepsWeaponRulesOfTheBaseSkinPattern()
     {
-        var pattern = new BlackthornPattern_ExtractedSkin
+        var pattern = new BlackthornPattern_ExtractedSkin(new DbItemUnique
         {
             Item_Type = (int)eInventorySlot.RightHandWeapon,
             Object_Type = (int)eObjectType.Sword,
             Type_Damage = (int)eDamageType.Crush,
             Emblem = 1234
-        };
+        });
         var target = CreateEquippableItem();
         target.Item_Type = (int)eInventorySlot.RightHandWeapon;
         target.Object_Type = (int)eObjectType.Sword;
@@ -893,6 +893,157 @@ public sealed class PatternCompatibilityTests
 
         Assert.False(pattern.CanApplyToItem(target, out string failureReason));
         Assert.Equal("This weapon skin requires a Crush weapon.", failureReason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ExtractedSkin_KeepsItsAppearanceAfterATradeStripsTheInventoryEmblem()
+    {
+        var template = new DbItemUnique
+        {
+            Emblem = 1234,
+            Extension = 2,
+            Object_Type = (int)eObjectType.Cloth,
+            Item_Type = (int)eInventorySlot.TorsoArmor
+        };
+        var pattern = new BlackthornPattern_ExtractedSkin(template);
+
+        Assert.Equal(1234, pattern.CapturedModel);
+        Assert.Equal(2, pattern.CapturedExtension);
+
+        // PlayerTradeWindow zeroes a traded item's Emblem when the guilds differ, and dyeing does
+        // the same. The inventory copy goes, the pattern's own template does not.
+        pattern.Emblem = 0;
+        pattern.Extension = 0;
+
+        Assert.Equal(1234, pattern.CapturedModel);
+        Assert.Equal(2, pattern.CapturedExtension);
+
+        var target = CreateEquippableItem();
+        target.Object_Type = (int)eObjectType.Cloth;
+        target.Item_Type = (int)eInventorySlot.TorsoArmor;
+        target.Model = 50;
+
+        Assert.True(pattern.CanApplyToItem(target, out _));
+    }
+
+    private static BlackthornPattern_ExtractedSkin CreateRobeEssence(string allowedClasses)
+    {
+        return new BlackthornPattern_ExtractedSkin(new DbItemUnique
+        {
+            Emblem = 1234,
+            Object_Type = (int)eObjectType.Cloth,
+            Item_Type = (int)eInventorySlot.TorsoArmor,
+            AllowedClasses = allowedClasses
+        });
+    }
+
+    private static DbInventoryItem CreateRobe(string allowedClasses)
+    {
+        var robe = CreateEquippableItem();
+        robe.Object_Type = (int)eObjectType.Cloth;
+        robe.Item_Type = (int)eInventorySlot.TorsoArmor;
+        robe.Model = 50;
+        robe.AllowedClasses = allowedClasses;
+        return robe;
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ExtractedSkin_StampsItsClassListOntoAnUnrestrictedItem()
+    {
+        var pattern = CreateRobeEssence("7");
+
+        Assert.Equal("7", pattern.GetResultingAllowedClasses(CreateRobe("")));
+        Assert.Equal("7", pattern.GetResultingAllowedClasses(CreateRobe("0")));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ExtractedSkin_KeepsOnlyTheClassesItAndTheItemShare()
+    {
+        var pattern = CreateRobeEssence("7;8");
+        var robe = CreateRobe("8;9");
+
+        Assert.Equal("8", pattern.GetResultingAllowedClasses(robe));
+        Assert.True(pattern.CanApplyToItem(robe, out _));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ExtractedSkin_RefusesAnItemNoSharedClassCouldWear()
+    {
+        var pattern = CreateRobeEssence("7");
+        var robe = CreateRobe("9");
+
+        Assert.False(pattern.CanApplyToItem(robe, out string failureReason));
+        Assert.Contains("restricted to classes that cannot use", failureReason);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ExtractedSkin_WithoutAClassListLeavesTheItemsAlone()
+    {
+        Assert.Null(CreateRobeEssence("").GetResultingAllowedClasses(CreateRobe("9")));
+        Assert.Null(CreateRobeEssence("0").GetResultingAllowedClasses(CreateRobe("9")));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void ExtractedSkin_ReportsTheRestrictionItWouldAddButNotOneAlreadyThere()
+    {
+        var wizardOnly = CreateRobeEssence(((int)eCharacterClass.Wizard).ToString());
+
+        // An unrestricted robe becomes Wizard only: that is worth a confirmation.
+        Assert.Equal(new[] { "Wizard" }, wizardOnly.GetAddedClassRestriction(CreateRobe("")));
+
+        // A robe that is already Wizard only ends up exactly as it was: nothing to confirm.
+        Assert.Null(wizardOnly.GetAddedClassRestriction(CreateRobe(((int)eCharacterClass.Wizard).ToString())));
+
+        // A Wizard/Sorcerer robe narrows to Wizard: the player is told what remains.
+        var wizardAndSorcerer = string.Join(";", (int)eCharacterClass.Wizard, (int)eCharacterClass.Sorcerer);
+        Assert.Equal(new[] { "Wizard" }, wizardOnly.GetAddedClassRestriction(CreateRobe(wizardAndSorcerer)));
+
+        // An unrestricted pattern never restricts anything.
+        Assert.Null(CreateRobeEssence("").GetAddedClassRestriction(CreateRobe("")));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void OriginalAppearance_IsRecordedOnceAndCarriedThroughEveryRebuild()
+    {
+        var original = CreateRobe("");
+        original.Model = 50;
+        original.Extension = 1;
+        original.Effect = 0;
+
+        // First skin: the look going in is what gets remembered.
+        var skinned = CreateRobe("7");
+        skinned.Model = 1234;
+        skinned.Extension = 2;
+        ItemAppearanceService.RecordOriginalAppearance(original, skinned);
+
+        ItemOriginalAppearance record = ItemAppearanceService.GetOriginalAppearance(skinned);
+        Assert.NotNull(record);
+        Assert.Equal(50, record.Model);
+        Assert.Equal(1, record.Extension);
+        Assert.Equal(string.Empty, record.AllowedClasses);
+
+        // A glow on top: progression is copied, and the record is neither lost nor overwritten
+        // with the skinned look.
+        var glowing = CreateRobe("7");
+        glowing.Model = 1234;
+        glowing.Effect = 12;
+        BlackthornPatternItemCopyHelper.CopyProgressionData(skinned, glowing);
+        ItemAppearanceService.RecordOriginalAppearance(skinned, glowing);
+
+        record = ItemAppearanceService.GetOriginalAppearance(glowing);
+        Assert.Equal(50, record.Model);
+        Assert.Equal(0, record.Effect);
+        Assert.Equal(string.Empty, record.AllowedClasses);
+
+        // An item whose look never changed has nothing to go back to.
+        Assert.Null(ItemAppearanceService.GetOriginalAppearance(CreateRobe("")));
     }
 
     [Fact]

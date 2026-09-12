@@ -1442,6 +1442,7 @@ namespace DOL.GS
                 newInventoryItem.Creator = item.Creator;
             newInventoryItem.Count = 1;
             BlackthornPatternItemCopyHelper.CopyProgressionData(item, newInventoryItem);
+            ItemAppearanceService.RecordOriginalAppearance(item, newInventoryItem);
             
             if (!player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem))
             {

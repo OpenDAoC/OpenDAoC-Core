@@ -366,8 +366,8 @@ export const applyPattern = async (
 
 export const previewPatternVisual = async (
   targetObjectId: string,
-  visual: { modelId?: number; effectId?: number },
-) => {
+  visual: { modelId?: number; effectId?: number; extension?: number },
+): Promise<{ success: boolean; error?: string }> => {
   return await httpPost(`patterns/preview-visual`, {
     targetObjectId,
     ...visual,

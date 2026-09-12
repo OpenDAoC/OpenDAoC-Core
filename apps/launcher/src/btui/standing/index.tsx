@@ -2,7 +2,7 @@ import "./../shared.css";
 import "./../components/tooltip.css";
 import "react-toastify/dist/ReactToastify.css";
 
-import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ToastContainer, toast } from "react-toastify";
 import { FaSyncAlt } from "react-icons/fa";
@@ -10,6 +10,7 @@ import { FaSyncAlt } from "react-icons/fa";
 import { WindowType } from "../../util";
 import { usePlayerInfo } from "../components/PlayerInfoProvider";
 import DAoCGold from "../components/DAoCGold";
+import ConfirmOverlay from "../components/ConfirmOverlay";
 import {
   GOLD_BORDER_CLASS,
   REALM_BACKGROUND_CLASS,
@@ -708,44 +709,6 @@ function BonusCell({
     <BTTooltip tooltip={<BonusTooltip bonus={bonus} />}>
       <div className="grid">{button}</div>
     </BTTooltip>
-  );
-}
-
-function ConfirmOverlay({
-  title,
-  body,
-  busy,
-  onCancel,
-  onConfirm,
-}: {
-  title: string;
-  body: ReactNode;
-  busy: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <div className="absolute inset-0 z-[100] flex items-center justify-center bg-black/70">
-      <div className="bt-border-strong w-[540px] bg-neutral-950/95 p-[16px]">
-        <div className="ysabeauBold bt-border-b mb-[10px] pb-[8px] text-xl text-white">
-          {title}
-        </div>
-        <div className="text-base leading-[22px] text-neutral-300">{body}</div>
-        <div className="mt-[16px] flex justify-center gap-[10px]">
-          <BTTextButton height={32} className="w-[128px]" onClick={onCancel}>
-            Cancel
-          </BTTextButton>
-          <BTTextButton
-            height={32}
-            className="w-[128px]"
-            disabled={busy}
-            onClick={onConfirm}
-          >
-            Confirm
-          </BTTextButton>
-        </div>
-      </div>
-    </div>
   );
 }
 
