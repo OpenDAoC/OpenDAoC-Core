@@ -438,7 +438,9 @@ namespace Blackthorn.GS
                     }
                     break;
             }
-            
+
+            InitializeActiveWeaponFromInventory();
+
             // Apply equipment visually
             BroadcastLivingEquipmentUpdate();
         }
