@@ -27,6 +27,8 @@ namespace DOL.GS
 			{
 				"Nearby friendly stealthers make it easier for enemies to detect you.",
 				" ",
+				"Applies once four or more of you gather and stay together.",
+				" ",
 				$"Stealth spec penalty: {CurrentPenalty}",
 				$"Stealth-trained allies nearby: {NearbyStealtherCount}",
 				" ",
