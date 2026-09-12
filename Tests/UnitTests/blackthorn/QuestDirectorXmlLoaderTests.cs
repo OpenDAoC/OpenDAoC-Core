@@ -1761,6 +1761,35 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void QuestDestinationUsesSpecificNamedAreaInsteadOfOverlappingBindArea()
+    {
+        DbBindPoint bindPoint = new()
+        {
+            X = 100,
+            Y = 100,
+            Z = 0,
+            Radius = 500
+        };
+        Area.BindArea bindArea = new("Camelot Bind Area", bindPoint);
+        Area.Circle academy = new("The Academy", 100, 100, 0, 100);
+
+        string location = QuestDirectorNavigationService.MostSpecificAreaDescription([bindArea, academy]);
+
+        Assert.Equal("The Academy", location);
+    }
+
+    [Fact]
+    public void QuestDestinationUsesSmallestOverlappingNamedArea()
+    {
+        Area.Circle district = new("Camelot", 100, 100, 0, 500);
+        Area.Circle academy = new("The Academy", 100, 100, 0, 100);
+
+        string location = QuestDirectorNavigationService.MostSpecificAreaDescription([district, academy]);
+
+        Assert.Equal("The Academy", location);
+    }
+
+    [Fact]
     public void ParsesClassAnyEligibility()
     {
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.Parse(

@@ -642,19 +642,15 @@ public static class QuestDirectorNpcBehaviorService
         GameNPC giver = WorldMgr.GetNPCByInternalID(giverId);
         string name = giver?.Name;
         string zone = giver?.CurrentZone?.Description;
-        string area = giver?.CurrentAreas?.OfType<AbstractArea>()
-            .Select(candidate => candidate.Description)
-            .FirstOrDefault(description => !string.IsNullOrWhiteSpace(description));
+        string area = QuestDirectorNavigationService.MostSpecificAreaDescription(giver?.CurrentAreas);
 
         if (giver == null && NpcDirectorRegistry.TryGetById(giverId, out NpcDirectorDefinition definition))
         {
             name = definition.Name;
             Region region = WorldMgr.GetRegion(definition.Spawn.RegionId);
             zone = region?.GetZone(definition.Spawn.X, definition.Spawn.Y)?.Description;
-            area = region?.GetAreasOfSpot(definition.Spawn.X, definition.Spawn.Y, definition.Spawn.Z)
-                .OfType<AbstractArea>()
-                .Select(candidate => candidate.Description)
-                .FirstOrDefault(description => !string.IsNullOrWhiteSpace(description));
+            area = QuestDirectorNavigationService.MostSpecificAreaDescription(
+                region?.GetAreasOfSpot(definition.Spawn.X, definition.Spawn.Y, definition.Spawn.Z));
         }
 
         if (string.IsNullOrWhiteSpace(name)) name = "the quest giver";

@@ -337,13 +337,13 @@ public static class QuestDirectorNavigationService
         if (npc?.CurrentZone != null)
         {
             zoneText = npc.CurrentZone.Description;
-            areaText = FirstAreaDescription(npc.CurrentAreas);
+            areaText = MostSpecificAreaDescription(npc.CurrentAreas);
         }
         else
         {
             Region region = WorldMgr.GetRegion(regionId);
             zoneText = region?.GetZone(x, y)?.Description;
-            areaText = FirstAreaDescription(region?.GetAreasOfSpot(x, y, z));
+            areaText = MostSpecificAreaDescription(region?.GetAreasOfSpot(x, y, z));
         }
 
         if (!string.IsNullOrWhiteSpace(areaText) && !string.Equals(areaText, zoneText, StringComparison.OrdinalIgnoreCase))
@@ -352,11 +352,37 @@ public static class QuestDirectorNavigationService
         return "the marked location";
     }
 
-    private static string FirstAreaDescription(IEnumerable<IArea> areas)
+    internal static string MostSpecificAreaDescription(IEnumerable<IArea> areas)
     {
         if (areas == null) return null;
+
+        AbstractArea best = null;
+        long bestFootprint = long.MaxValue;
+        bool bestIsBindArea = true;
+
         foreach (IArea candidate in areas)
-            if (candidate is AbstractArea area && !string.IsNullOrWhiteSpace(area.Description)) return area.Description;
-        return null;
+        {
+            if (candidate is not AbstractArea area || string.IsNullOrWhiteSpace(area.Description)) continue;
+
+            // Bind areas commonly overlap buildings and districts. They are useful mechanically,
+            // but are rarely the location a player means when looking for an NPC.
+            bool isBindArea = area is Area.BindArea;
+            long footprint = area switch
+            {
+                Area.Square square => (long)square.Width * square.Height,
+                Area.Circle circle => (long)circle.Radius * circle.Radius,
+                Area.Polygon polygon => (long)polygon.Radius * polygon.Radius,
+                _ => long.MaxValue
+            };
+
+            if (best == null || (bestIsBindArea && !isBindArea) || bestIsBindArea == isBindArea && footprint < bestFootprint)
+            {
+                best = area;
+                bestFootprint = footprint;
+                bestIsBindArea = isBindArea;
+            }
+        }
+
+        return best?.Description;
     }
 }
