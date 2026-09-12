@@ -1940,6 +1940,7 @@ public sealed class QuestDirectorXmlLoaderTests
             objective.Type == "kill" && objective.Target == "giant spider" && objective.Match == "name");
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective =>
             objective.Type == "deliver-item" && objective.Target == "f6994910-bfcd-4be7-9c66-6e8df1b6d46a" && objective.ItemId == "quest_hidden_eye");
+        Assert.Contains(definition.Items, item => item.Id == "quest_hidden_eye" && item.Model == 197); // Client blue orb icon
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_07_svelte_armor_leggings" && reward.ClassName == "4");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "quest_hidden_eye" && reward.ClassName == "8");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "quest_hidden_eye" && reward.ClassName == "7");
