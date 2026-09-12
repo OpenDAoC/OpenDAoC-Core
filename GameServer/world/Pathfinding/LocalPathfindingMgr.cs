@@ -516,7 +516,7 @@ namespace DOL.GS
 
             PathQueryResult result = query.PathStraight(
                 start, end, _defaultHalfExtents, filters,
-                EDtStraightPathOptions.DT_STRAIGHTPATH_ALL_CROSSINGS,
+                EDtStraightPathOptions.DT_STRAIGHTPATH_AREA_CROSSINGS,
                 positions, flags);
 
             if (!result.Success)
