@@ -12,6 +12,19 @@ const CAMERA_DISTANCE_DEFAULT = Buffer.from([0x00, 0x00, 0xfa, 0x43]);
 // the Linux and native in-game launcher implementations.
 const CAMERA_DISTANCE_PATCHED = Buffer.from([0x00, 0x00, 0x16, 0x44]);
 
+// The 1.127 client suppresses repeated hotbar actions for roughly 250 ms
+// before dispatching them to the spell handler. Keep the original debounce
+// for non-spell actions, but let spell actions (type 3) reach the handler so
+// the server can perform the actual spell-queue decision.
+const SPELL_INPUT_DEBOUNCE_BRANCH_RVA = 0x79d9n;
+const SPELL_INPUT_DEBOUNCE_CAVE_RVA = 0x1e1095n;
+const SPELL_INPUT_DEBOUNCE_CONTINUE_RVA = 0x79dfn;
+const SPELL_INPUT_DEBOUNCE_SUPPRESS_RVA = 0x7e20n;
+const SPELL_INPUT_DEBOUNCE_BRANCH_EXPECTED = Buffer.from([
+  0x0f, 0x82, 0x41, 0x04, 0x00, 0x00,
+]);
+const SPELL_INPUT_DEBOUNCE_CAVE_EXPECTED = Buffer.alloc(14, 0xcc);
+
 const checked = (
   memory: WindowsProcessMemory,
   pid: number,
@@ -28,6 +41,133 @@ const checked = (
     );
   memory.write(pid, address, Buffer.from(replacement));
 };
+
+function relativeInt32(
+  fromAfterInstruction: bigint,
+  target: bigint,
+  label: string,
+): Buffer {
+  const displacement = target - fromAfterInstruction;
+  if (displacement < -0x80000000n || displacement > 0x7fffffffn)
+    throw new Error(
+      `${label} target is outside the rel32 range: from=0x${fromAfterInstruction.toString(16)} target=0x${target.toString(16)}.`,
+    );
+  const bytes = Buffer.alloc(4);
+  bytes.writeInt32LE(Number(displacement));
+  return bytes;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return (
+    Buffer.from(bytes).toString("hex").match(/../g)?.join(" ").toUpperCase() ??
+    ""
+  );
+}
+
+function buildSpellInputDebouncePatch(moduleBase: bigint): {
+  branchAddress: bigint;
+  caveAddress: bigint;
+  branch: Buffer;
+  cave: Buffer;
+} {
+  const branchAddress = moduleBase + SPELL_INPUT_DEBOUNCE_BRANCH_RVA;
+  const caveAddress = moduleBase + SPELL_INPUT_DEBOUNCE_CAVE_RVA;
+  const continueAddress = moduleBase + SPELL_INPUT_DEBOUNCE_CONTINUE_RVA;
+  const suppressAddress = moduleBase + SPELL_INPUT_DEBOUNCE_SUPPRESS_RVA;
+
+  const branch = Buffer.from([0x0f, 0x82, 0, 0, 0, 0]);
+  relativeInt32(
+    branchAddress + 6n,
+    caveAddress,
+    "Spell input debounce branch",
+  ).copy(branch, 2);
+
+  // cmp edi, 3; je original spell path; jmp original suppression path
+  const cave = Buffer.alloc(14, 0xcc);
+  Buffer.from([0x83, 0xff, 0x03, 0x0f, 0x84]).copy(cave, 0);
+  relativeInt32(
+    caveAddress + 9n,
+    continueAddress,
+    "Spell input debounce spell continuation",
+  ).copy(cave, 5);
+  cave[9] = 0xe9;
+  relativeInt32(
+    caveAddress + 14n,
+    suppressAddress,
+    "Spell input debounce suppression continuation",
+  ).copy(cave, 10);
+
+  return { branchAddress, caveAddress, branch, cave };
+}
+
+export function applySpellInputDebouncePatch(
+  api: Win32Api,
+  pid: number,
+  knownModuleBase?: bigint,
+): void {
+  const memory = new WindowsProcessMemory(api);
+  const moduleBase = knownModuleBase ?? memory.findModule(pid, GAME_MODULE);
+  const patch = buildSpellInputDebouncePatch(moduleBase);
+  const currentBranch = memory.read(
+    pid,
+    patch.branchAddress,
+    SPELL_INPUT_DEBOUNCE_BRANCH_EXPECTED.length,
+  );
+  const currentCave = memory.read(
+    pid,
+    patch.caveAddress,
+    SPELL_INPUT_DEBOUNCE_CAVE_EXPECTED.length,
+  );
+  const branchAlreadyApplied = currentBranch.equals(patch.branch);
+  const caveAlreadyApplied = currentCave.equals(patch.cave);
+
+  if (
+    !branchAlreadyApplied &&
+    !currentBranch.equals(SPELL_INPUT_DEBOUNCE_BRANCH_EXPECTED)
+  )
+    throw new Error(
+      `Spell input debounce branch at 0x${patch.branchAddress.toString(16)} does not match the supported 1.127 client. expected=[${bytesToHex(SPELL_INPUT_DEBOUNCE_BRANCH_EXPECTED)}] current=[${bytesToHex(currentBranch)}].`,
+    );
+  if (
+    !caveAlreadyApplied &&
+    !currentCave.equals(SPELL_INPUT_DEBOUNCE_CAVE_EXPECTED)
+  )
+    throw new Error(
+      `Spell input debounce code cave at 0x${patch.caveAddress.toString(16)} is not unused. expected=[${bytesToHex(SPELL_INPUT_DEBOUNCE_CAVE_EXPECTED)}] current=[${bytesToHex(currentCave)}].`,
+    );
+
+  if (branchAlreadyApplied && caveAlreadyApplied) return;
+
+  // Fill the cave first. The original branch remains safe until the cave is
+  // fully written and verified.
+  if (!caveAlreadyApplied) {
+    memory.write(pid, patch.caveAddress, patch.cave);
+    const writtenCave = memory.read(pid, patch.caveAddress, patch.cave.length);
+    if (!writtenCave.equals(patch.cave))
+      throw new Error(
+        `Spell input debounce code cave verification failed at 0x${patch.caveAddress.toString(16)}. expected=[${bytesToHex(patch.cave)}] current=[${bytesToHex(writtenCave)}].`,
+      );
+  }
+
+  if (!branchAlreadyApplied) {
+    memory.write(pid, patch.branchAddress, patch.branch);
+    const writtenBranch = memory.read(
+      pid,
+      patch.branchAddress,
+      patch.branch.length,
+    );
+    if (!writtenBranch.equals(patch.branch))
+      throw new Error(
+        `Spell input debounce branch verification failed at 0x${patch.branchAddress.toString(16)}. expected=[${bytesToHex(patch.branch)}] current=[${bytesToHex(writtenBranch)}].`,
+      );
+  }
+
+  console.info("[SpellInputDebouncePatch] applied", {
+    pid,
+    branchAddress: `0x${patch.branchAddress.toString(16)}`,
+    caveAddress: `0x${patch.caveAddress.toString(16)}`,
+  });
+}
 
 export function applyCameraDistancePatch(
   api: Win32Api,
@@ -113,6 +253,14 @@ export function applyCharacterSelectPatches(
     .find(({ name }) => name.toLowerCase() === "game1127.dll");
   if (!module) throw new Error(`game1127.dll was not found in PID ${pid}.`);
   const memory = new WindowsProcessMemory(api);
+  try {
+    applySpellInputDebouncePatch(api, pid, module.baseAddress);
+  } catch (error) {
+    // This patch is intentionally best-effort, matching the old launcher. A
+    // changed client build should not prevent the regular character patches
+    // from being applied or stop the game from launching.
+    console.error("DAoC spell input debounce patch failed", error);
+  }
   checked(
     memory,
     pid,
