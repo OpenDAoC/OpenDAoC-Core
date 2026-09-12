@@ -111,10 +111,10 @@ public sealed class NpcDirectorRuntime : IDisposable
         }
     }
 
-    public void OnInteract(GamePlayer player)
+    public bool OnInteract(GamePlayer player)
     {
         using var ownership = Gate.Enter();
-        Dispatch(NpcDirectorEventType.Interact, player);
+        return Dispatch(NpcDirectorEventType.Interact, player);
     }
 
     public void OnWhisper(GamePlayer player, string phrase)
@@ -134,8 +134,12 @@ public sealed class NpcDirectorRuntime : IDisposable
     public void OnDeath(GamePlayer player = null)
     {
         using var ownership = Gate.Enter();
+        // Death handlers are allowed to create the next encounter (for example, a
+        // guardian that rises when the named target falls). Do not clean the summon
+        // list after dispatching the event: that would immediately remove anything
+        // the death handler just spawned. Existing summons can still be cleaned up
+        // explicitly with <despawn-summons /> and all summons are removed by Dispose().
         Dispatch(NpcDirectorEventType.Death, player);
-        DespawnSummons();
     }
 
     public bool OnReceiveItem(GamePlayer player, string itemId)

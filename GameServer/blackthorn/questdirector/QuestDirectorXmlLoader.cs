@@ -81,6 +81,7 @@ public static class QuestDirectorXmlLoader
                 throw Error(path, root.Element("on-abandon"), $"Terminal action <{action.Type}> is not valid inside <on-abandon>.");
         return new(visibility, id, Int(root,"version",1,1,int.MaxValue,path), name, Text(root.Element("summary")), Text(root.Element("story")), Int(root,"minLevel",1,1,50,path), Int(root,"maxLevel",50,1,50,path), Int(root,"repeatLimit",1,0,int.MaxValue,path), startNpc, ParseItems(root.Element("items"),path), ParseConditions(root.Element("eligibility"),path), onAccept, onDecline, steps, ParseRewards(root.Element("rewards"),path), onAbandon, state, path, root.Element("spells") is XElement spells ? SpellDirectorXmlLoader.ParseContainer(spells, path) : SpellDirectorDefinitionExtensions.Empty)
         {
+            Category = Optional(root, "category", "Epic").Trim(),
             NextQuestId = Optional(root, "nextQuestId", string.Empty).Trim(),
             OfferNpcs = ParseOfferNpcs(root.Element("offer-npcs"), path)
         };

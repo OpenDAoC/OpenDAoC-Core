@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-07-supply-run" version="4" name="Epic - Supply Run" startNpcId="epic-albion-lundeg-tranyth" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-11-entry-into-tomorrow">
+<quest visibility="live" id="albion-shadows-epic-07-supply-run" version="6" name="Epic - Supply Run" startNpcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-11-entry-into-tomorrow">
   <summary>Carry Lundeg Tranyth&apos;s supplies along the road past Prydwen Keep to Guard Blaen&apos;s threatened outpost.</summary>
   <story>The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts. Lundeg Tranyth needs someone swift enough to reach Lady Aelawen beyond the bridge and disciplined enough to remain on the road under her protection. The parcel may look ordinary, but delivering it proves that the Guild of Shadows can move what Albion needs through country where a marching patrol would draw every hostile eye.</story>
   <items><item id="albion_shadows_epic_07_supplies" name="Supplies" model="488" /></items>
   <eligibility><realm value="Albion" /><class-any value="13, 9, 11, 12, 19, 33" /></eligibility>
-  <on-accept><say npcId="epic-albion-lundeg-tranyth">Are you here to help [deliver supplies]?</say></on-accept>
+  <on-accept><say npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">Are you here to help [deliver supplies]?</say></on-accept>
   <on-abandon><remove-item itemId="albion_shadows_epic_07_supplies" count="1" /></on-abandon>
   <steps>
     <step id="take-the-supplies">
       <title>Lundeg&apos;s Little Quest</title>
       <description>Speak with Lundeg Tranyth inside the merchant&apos;s building in Cotswold. Tell him you will [deliver supplies].</description>
-      <npc-behaviors><npc npcId="epic-albion-lundeg-tranyth"><on-interact><actions><say-to-player target="event-player">Ah, hail good adventurer. You seem a strong and able soul. Would you care to go on a little [quest] of mine?</say-to-player></actions></on-interact><on-whisper phrase="quest"><actions><say-to-player target="event-player">The guards nearest Salisbury Plains need provisions. Say you will [deliver supplies], and I will entrust them to you.</say-to-player></actions></on-whisper><on-whisper phrase="deliver supplies"><actions><say-to-player target="event-player">Speak with Lady Aelawen just past the bridge toward Salisbury Plains. She is the escort to the nearest supply station; stay close to her.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="epic-albion-lundeg-tranyth" phrase="deliver supplies" prompt="Lundeg Tranyth needs someone to [deliver supplies] to the threatened outpost." /></objectives>
+      <npc-behaviors><npc npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a"><on-interact><actions><say-to-player target="event-player">Ah, hail good adventurer. You seem a strong and able soul. Would you care to go on a little [quest] of mine?</say-to-player></actions></on-interact><on-whisper phrase="quest"><actions><say-to-player target="event-player">The guards nearest Salisbury Plains need provisions. Say you will [deliver supplies], and I will entrust them to you.</say-to-player></actions></on-whisper><on-whisper phrase="deliver supplies"><actions><say-to-player target="event-player">Speak with Lady Aelawen just past the bridge toward Salisbury Plains. She is the escort to the nearest supply station; stay close to her.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a" phrase="deliver supplies" prompt="Lundeg Tranyth needs someone to [deliver supplies] to the threatened outpost." /></objectives>
       <on-complete><give-item itemId="albion_shadows_epic_07_supplies" count="1" /><message>You receive the Supplies from Lundeg Tranyth.</message></on-complete>
     </step>
     <step id="meet-lady-aelawen">
@@ -30,7 +30,7 @@
     <step id="ask-about-salisbury-plains">
       <title>The Road Ahead</title>
       <description>Guard Blaen has warned you about [Salisbury Plains]. Ask him why the road beyond his outpost is so dangerous.</description>
-      <npc-behaviors><npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d"><on-interact><actions><say-to-player target="event-player">Your supplies are already on their way to the keep. Before you travel farther, ask me about [Salisbury Plains].</say-to-player></actions></on-interact><on-whisper phrase="Salisbury Plains"><actions><say-to-player target="event-player">Yes, it is a dangerous place. We will have need of you when you are more experienced. But here, take this gift. We are very thankful for these supplies.</say-to-player><say-to-player target="event-player">I suggest you catch up to Lady Aelawen and follow the road back. I cannot guarantee your safety should you choose to explore farther.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d"><on-whisper phrase="Salisbury Plains"><actions><say-to-player target="event-player">Yes, it is a dangerous place. We will have need of you when you are more experienced. But here, take this gift. We are very thankful for these supplies.</say-to-player><say-to-player target="event-player">I suggest you catch up to Lady Aelawen and follow the road back. I cannot guarantee your safety should you choose to explore farther.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d" phrase="Salisbury Plains" prompt="Guard Blaen says the country beyond the outpost is known as [Salisbury Plains]." /></objectives>
       <on-complete><complete-quest>Guard Blaen accepts the supplies and remembers that you kept Albion&apos;s frontier road open. At level 11, seek Captain Dillon near Ludlow for Entry into Tomorrow.</complete-quest></on-complete>
     </step>

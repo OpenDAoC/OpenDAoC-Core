@@ -63,10 +63,19 @@
         <PublishNativeLibraries Include="..\Pathing\Detour\**\Detour.dll" />
         <PublishNativeLibraries Include="..\Pathing\Detour\**\libDetour.dylib" />
         <PublishNativeLibraries Include="..\Pathing\Detour\**\Detour.dylib" />
+        <PublishNpcDirectorFiles Include="..\GameServer\blackthorn\director\npc\**\*.npc.xml" />
+        <PublishNpcDirectorFiles Include="..\npc-director\**\*.npc.xml" />
+        <PublishQuestDirectorFiles Include="..\GameServer\blackthorn\director\quest\**\*.quest.xml" />
+        <PublishQuestDirectorFiles Include="..\quest-director\**\*.quest.xml" />
+        <PublishSpellDirectorFiles Include="..\GameServer\blackthorn\director\spell\**\*.spell.xml" />
+        <PublishSpellDirectorFiles Include="..\spell-director\**\*.spell.xml" />
     </ItemGroup>
     <Target Name="PopulatePublishRuntimeDirectories" AfterTargets="Publish">
         <MakeDir Directories="$(PublishDir)languages" />
         <MakeDir Directories="$(PublishDir)lib" />
+        <MakeDir Directories="$(PublishDir)npc-director" />
+        <MakeDir Directories="$(PublishDir)quest-director" />
+        <MakeDir Directories="$(PublishDir)spell-director" />
         <Copy SourceFiles="@(PublishTranslationFiles)"
               DestinationFiles="@(PublishTranslationFiles->'$(PublishDir)languages\%(RecursiveDir)%(Filename)%(Extension)')"
               SkipUnchangedFiles="true" />
@@ -74,6 +83,15 @@
               DestinationFiles="@(PublishNativeLibraries->'$(PublishDir)lib\%(Filename)%(Extension)')"
               SkipUnchangedFiles="true"
               Condition="'@(PublishNativeLibraries)' != ''" />
+        <Copy SourceFiles="@(PublishNpcDirectorFiles)"
+              DestinationFiles="@(PublishNpcDirectorFiles->'$(PublishDir)npc-director\%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(PublishQuestDirectorFiles)"
+              DestinationFiles="@(PublishQuestDirectorFiles->'$(PublishDir)quest-director\%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true" />
+        <Copy SourceFiles="@(PublishSpellDirectorFiles)"
+              DestinationFiles="@(PublishSpellDirectorFiles->'$(PublishDir)spell-director\%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true" />
     </Target>
     <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
 </Project>

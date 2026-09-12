@@ -20,6 +20,7 @@ public sealed record QuestDirectorDefinition(
     string SourcePath,
     IReadOnlyList<SpellDirectorDefinition> Spells = null)
 {
+    public string Category { get; init; } = "Epic";
     public string NextQuestId { get; init; } = string.Empty;
     public IReadOnlyList<QuestDirectorOfferNpc> OfferNpcs { get; init; } = Array.Empty<QuestDirectorOfferNpc>();
 }
