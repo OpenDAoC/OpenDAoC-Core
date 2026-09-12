@@ -267,6 +267,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "ccc5bd7f-b596-4a15-92b3-c7b5f720911a");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_11_ring_of_clarity" && reward.ClassName == "10");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_defenders_epic_11_belt_of_battle" && reward.ClassName == "2");
+        Assert.Equal("dbe_40897", definition.Items.Single(item => item.Id == "albion_defenders_epic_11_bracer_of_deftness").TemplateId);
         Assert.DoesNotContain("Goblin Storm Shaman", definition.Story, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Marshal Edric", definition.Story, StringComparison.OrdinalIgnoreCase);
     }
