@@ -426,9 +426,9 @@ public sealed class QuestDirectorXmlLoaderTests
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-shadows-epic-07-supply-run.quest.xml"));
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
 
-        Assert.Equal("epic-albion-lundeg-tranyth", definition.StartNpcId);
+        Assert.Equal("f6994910-bfcd-4be7-9c66-6e8df1b6d46a", definition.StartNpcId); // Production Lundeg Tranyth
         Assert.Contains(definition.Eligibility, condition => condition.Type == "class-any" && condition.Value.Split(',').Any(value => value.Trim() == "33"));
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-albion-lundeg-tranyth" && objective.Phrase == "deliver supplies");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "f6994910-bfcd-4be7-9c66-6e8df1b6d46a" && objective.Phrase == "deliver supplies");
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "d22717e1-17ab-4735-be6b-f7945c1f8db8");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "a7bddcd9-79d0-4863-ab93-cae615f0717d" && objective.ItemId == "albion_shadows_epic_07_supplies");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "a7bddcd9-79d0-4863-ab93-cae615f0717d" && objective.Phrase == "Salisbury Plains");
@@ -1934,11 +1934,11 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(definition.OfferNpcs, npc => npc.ClassName == "4");
         Assert.Contains(definition.OfferNpcs, npc => npc.ClassName == "7");
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective =>
-            objective.Type == "interact-npc" && objective.Target == "epic-albion-lundeg-tranyth"); // Lundeg Tranyth
+            objective.Type == "interact-npc" && objective.Target == "f6994910-bfcd-4be7-9c66-6e8df1b6d46a"); // Production Lundeg Tranyth
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective =>
             objective.Type == "kill" && objective.Target == "giant spider" && objective.Match == "name");
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective =>
-            objective.Type == "deliver-item" && objective.Target == "epic-albion-lundeg-tranyth" && objective.ItemId == "quest_hidden_eye");
+            objective.Type == "deliver-item" && objective.Target == "f6994910-bfcd-4be7-9c66-6e8df1b6d46a" && objective.ItemId == "quest_hidden_eye");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_07_svelte_armor_leggings" && reward.ClassName == "4");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "quest_hidden_eye" && reward.ClassName == "8");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "quest_hidden_eye" && reward.ClassName == "7");
