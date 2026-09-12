@@ -190,7 +190,47 @@ namespace DOL.GS.Scripts
             if (anchor?.CurrentZone == null)
                 return null;
 
-            ResourceGatheringNode node = CreateNodeNearPoint(anchor, ResourceGatheringKind.Wood, 0, KeepReforgeResourceAnchor.ResourceSpawnRadius, 180, 900);
+            KeepReforgeResourceAnchorStatic spawnPoint = null;
+            bool hasStaticAnchors = false;
+            int validSpawnPoints = 0;
+            foreach (GameNPC npc in anchor.GetNPCsInRadius(KeepReforgeResourceAnchor.ResourceSpawnRadius))
+            {
+                if (npc is not KeepReforgeResourceAnchorStatic candidate
+                    || candidate.ObjectState != GameObject.eObjectState.Active)
+                    continue;
+
+                hasStaticAnchors = true;
+                if (candidate.CurrentZone?.ID != anchor.CurrentZone.ID
+                    || candidate.Z > anchor.Z + MaxReforgeNodeHeightAboveAnchor
+                    || IsWithinKeepExclusion(candidate))
+                    continue;
+
+                // Reservoir sampling gives every valid point an equal chance without a temporary list.
+                if (Util.Random(++validSpawnPoints - 1) == 0)
+                    spawnPoint = candidate;
+            }
+
+            ResourceGatheringNode node;
+            if (hasStaticAnchors)
+            {
+                // Invalid static placements must not silently cause a random-radius spawn.
+                if (spawnPoint == null)
+                    return null;
+
+                node = new ResourceGatheringNode();
+                node.Configure(ResourceGatheringKind.Wood, 0, 2, 3, 180, 900);
+                node.X = spawnPoint.X;
+                node.Y = spawnPoint.Y;
+                node.Z = spawnPoint.Z;
+                node.Heading = spawnPoint.Heading;
+                node.CurrentRegionID = spawnPoint.CurrentRegionID;
+                node.Realm = eRealm.None;
+                node.LoadedFromScript = false;
+            }
+            else
+            {
+                node = CreateNodeNearPoint(anchor, ResourceGatheringKind.Wood, 0, KeepReforgeResourceAnchor.ResourceSpawnRadius, 180, 900);
+            }
             node?.MarkAsKeepReforgeSupplyNode(GetFrontierResourceRealm(anchor.CurrentZone));
             return node;
         }
