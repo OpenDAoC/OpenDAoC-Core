@@ -60,6 +60,11 @@ namespace DOL.GS.Spells
             base.FinishSpellCast(target);
         }
 
+        public override int CalculateEnduranceCost()
+        {
+            return 5;
+        }
+
         /// <summary>
         /// Specifies whether the effect is resisted or applied to the target after OnSpellPulse() or FinishSpellCast()
         /// </summary>
