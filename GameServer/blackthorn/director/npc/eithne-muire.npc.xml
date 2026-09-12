@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="eithne-muire" version="1" name="Poet Eithne" model="326" level="18" size="50" realm="3" speed="180" guild="Witness of the Empty Chair">
+  <spawn regionId="221" x="31120" y="29939" z="16239" heading="2048" />
+  <behaviors><passive /></behaviors>
+  <on-interact><actions><say-to-player target="event-player">The Muire dead still observe courtesy. Unfortunately, they disagree on whether a guest should bow, flee, or die first.</say-to-player></actions></on-interact>
+  <cue id="courtesy-bark"><repeat minimum="4m" maximum="7m"><broadcast radius="700">Eithne rehearses an apology addressed to three generations of ghosts.</broadcast></repeat></cue>
+</npc>

@@ -6,6 +6,7 @@ namespace Blackthorn.GS.NpcDirector;
 
 public sealed class NpcDirectorDefinition
 {
+    public string SourceFile { get; init; }
     public DirectorVisibility Visibility { get; init; } = DirectorVisibility.Live;
     public string Id { get; init; }
     public int Version { get; init; }
@@ -132,6 +133,7 @@ public enum NpcDirectorActionType
     SwitchWeapon,
     PlayEffect,
     SpawnNpcTemplate,
+    SpawnNpcDirector,
     DespawnSummons,
     ResetEncounter
 }

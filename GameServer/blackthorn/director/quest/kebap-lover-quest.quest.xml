@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="kebap-lover-quest" version="1" name="The Great Fort Atla Snack Heist" startNpcId="kebaplover" minLevel="1" maxLevel="3" repeatLimit="1">
+<quest visibility="live" id="kebap-lover-quest" version="2" name="Epic - The Great Fort Atla Snack Heist" startNpcId="kebaplover" minLevel="1" maxLevel="3" repeatLimit="1">
   <summary>Help Fort Atla recover a suspicious trophy stolen by nearby hobgoblin pranksters before someone tries to eat it.</summary>
   <story>Several monsters nearby have stolen Fort Atla's official emergency snack trophy. Four locals have four contradictory explanations, but they all agree on one thing: retrieve the loot before it becomes lunch.</story>
   <steps>
@@ -42,7 +42,7 @@
     <step id="take">
       <description>The hobgoblin pranksters nearby have the trophy. Recover it from five of them before their pockets get any more suspicious.</description>
       <objectives>
-        <kill mobId="58496972-be5e-4197-b452-5a9512b3b52b" count="5" />
+        <kill target="hobgoblin prankster" match="name" count="5" />
       </objectives>
     </step>
     <step id="get">
@@ -53,6 +53,11 @@
     </step>
     <step id="return">
       <description>Show Barkeep Tesin that the fort's emergency snack trophy has been recovered.</description>
+      <npc-behaviors>
+        <npc npcId="ce6b21a1-19af-4162-aef6-7f85991ed936">
+          <on-interact><actions><say-to-player target="event-player">You found it! Fort Atla's emergency snack trophy is safe, slightly dented, and only a little sticky. I shall lock it somewhere no hungry hobgoblin—or barkeep—can reach it.</say-to-player></actions></on-interact>
+        </npc>
+      </npc-behaviors>
       <objectives>
         <interact-npc npcId="ce6b21a1-19af-4162-aef6-7f85991ed936" />
       </objectives>

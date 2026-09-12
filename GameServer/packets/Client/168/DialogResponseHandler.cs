@@ -110,6 +110,9 @@ namespace DOL.GS.PacketHandler.Client.v168
                             if (WorldMgr.GetObjectByIDFromRegion(player.CurrentRegionID, data2) is not GameLiving questNPC)
                                 return;
 
+                            if (global::Blackthorn.GS.QuestDirector.QuestDirectorOfferService.TryHandleNativeResponse(player, questNPC, response == 0x01))
+                                return;
+
                             QuestEventArgs args = new(questNPC, player, data1);
 
                             if (response == 0x01)

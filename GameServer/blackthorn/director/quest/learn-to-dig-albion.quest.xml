@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="learn-to-dig-albion" version="1" name="A Grave Lesson" startNpcId="cobb-dig" minLevel="2" maxLevel="10" repeatLimit="1">
+<quest visibility="live" id="learn-to-dig-albion" version="1" name="Epic - A Grave Lesson" startNpcId="cobb-dig" minLevel="1" maxLevel="50" repeatLimit="1" nextQuestId="mithra-01-promise-with-teeth">
   <summary>Gravedigger Cobb teaches how to search the remains of your fallen foes for the loot they carry.</summary>
   <story>Cobb has dug enough graves to know that the dead rarely travel empty-handed, and he has no patience for adventurers who walk away from searchable remains. He wants your first lesson in searching to be hands-on.</story>
   <eligibility>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-albion-church-canon" version="1" name="Canon Aldous" model="40" level="50" size="50" realm="1" speed="180" guild="The Church of Albion">
+  <spawn regionId="239" x="466250" y="634250" z="1954" heading="1809" />
+  <behaviors><passive /></behaviors>
+  <on-interact><actions><say-to-player target="event-player">Arawn's servants thrive when duty becomes obedience without conscience. The Church requires a witness who can tell the difference.</say-to-player></actions></on-interact>
+</npc>

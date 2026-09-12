@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-hibernia-harmony-druid-spirit" version="1" name="Druid Spirit" model="91" level="30" size="50" realm="0" speed="200" guild="Vision of Bas&apos; Jewel">
+  <on-spawn><actions><say-to-player target="event-player">Meddle not in matters of magic beyond your power!</say-to-player><start-attack target="event-player" /></actions></on-spawn>
+  <on-death><actions><broadcast radius="900">The Druid Spirit unravels into pale leaves. The Old Hermit&apos;s warning remains: the spirit was only a guardian, not the hidden evil itself.</broadcast></actions></on-death>
+</npc>

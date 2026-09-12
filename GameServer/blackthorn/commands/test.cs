@@ -18,6 +18,7 @@
  */
 
 using Blackthorn.GS;
+using Blackthorn.GS.QuestDirector;
 using BlackthornLauncher;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -743,7 +744,32 @@ namespace DOL.GS.Commands
                     var result = SpellCrafting.GetLackingStatForPlayer(player, item);
                     player.Out.SendMessage($"You would gain +{result.value} to {result.propertyName} to your {slot.ToString()}", eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
                     break;
+                case "epic":
+                    TeleportToNextEpicObjective(player);
+                    break;
             }
+        }
+
+        /// <summary>
+        /// Sends the player to the next epic quest objective they should act on, or to the quest
+        /// giver of the next epic they should pick up. Read-only: never advances quest progress.
+        /// </summary>
+        private static void TeleportToNextEpicObjective(BTPlayer player)
+        {
+            if (player?.CurrentRegion == null)
+            {
+                player?.Out.SendMessage("You must be in the world before epic navigation can place you.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            if (!QuestDirectorNavigationService.TryResolveNextTarget(player, out QuestDirectorNavigationTarget target, out string message))
+            {
+                player.Out.SendMessage(message ?? "No epic travel target is available.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            player.MoveTo(target.RegionId, target.X, target.Y, target.Z, target.Heading);
+            player.Out.SendMessage($"{target.QuestName}: {target.Action} — {target.Destination}.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
         }
 
         private static void TeleportToFirstUnkilledNamed(BTPlayer player)

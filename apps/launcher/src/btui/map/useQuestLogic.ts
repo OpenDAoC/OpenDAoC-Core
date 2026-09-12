@@ -265,7 +265,7 @@ export const useQuestLogic = ({
         continue;
       }
 
-      if (!showAllQuests) {
+      if (!showAllQuests && cleanedQuest.category !== "Epic") {
         // Hide grey quests based on proper con color calculation
         if (
           getConLevel(cleanedQuest.recommendedLevel, playerLevel) ===
@@ -302,14 +302,20 @@ export const useQuestLogic = ({
     const activeQuests = listedQuests.filter(
       (quest) => !!quest.playerHas && !quest.isFinished,
     );
+    const epicQuests = listedQuests.filter(
+      (quest) =>
+        !(quest.playerHas && !quest.isFinished) && quest.category === "Epic",
+    );
     const currentZoneQuests = listedQuests.filter(
       (quest) =>
         !(quest.playerHas && !quest.isFinished) &&
+        quest.category !== "Epic" &&
         isQuestInZone(quest, playerInfo?.zoneId),
     );
     const otherQuests = listedQuests.filter(
       (quest) =>
         !(quest.playerHas && !quest.isFinished) &&
+        quest.category !== "Epic" &&
         !isQuestInZone(quest, playerInfo?.zoneId),
     );
 
@@ -341,6 +347,13 @@ export const useQuestLogic = ({
       newCategories.push({
         name: "Current Quests",
         quests: zonedActiveQuests,
+      });
+    }
+
+    if (epicQuests.length > 0) {
+      newCategories.push({
+        name: "Epic",
+        quests: epicQuests,
       });
     }
 

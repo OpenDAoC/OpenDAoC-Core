@@ -12,19 +12,24 @@ public sealed class QuestDirectorReferenceRequirements
     public HashSet<string> Givers { get; } = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> Npcs { get; } = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> Mobs { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public HashSet<string> MobNames { get; } = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> Items { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public HashSet<string> ItemTemplates { get; } = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> Areas { get; } = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> Paths { get; } = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> Quests { get; } = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<int> Spells { get; } = new();
     public HashSet<int> NpcTemplates { get; } = new();
+    public List<QuestDirectorKillReference> KillObjectives { get; } = new();
 
     public static QuestDirectorReferenceRequirements Collect(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions)
     {
         QuestDirectorReferenceRequirements result = new();
         foreach (QuestDirectorDefinition quest in definitions.Values)
         {
+            foreach (QuestDirectorItemDefinition item in quest.Items) Add(result.ItemTemplates, item.TemplateId);
             Add(result.Givers, quest.StartNpcId);
+            foreach (QuestDirectorOfferNpc offerNpc in quest.OfferNpcs) Add(result.Givers, offerNpc.NpcId);
             CollectConditions(result, quest.Eligibility);
             CollectActions(result, quest.OnAccept);
             CollectActions(result, quest.OnDecline);
@@ -39,12 +44,16 @@ public sealed class QuestDirectorReferenceRequirements
                     {
                         case "interact-npc":
                         case "whisper-npc": Add(result.Npcs, objective.Target); break;
+                        case "kill" when objective.Match.Equals("name", StringComparison.OrdinalIgnoreCase): Add(result.MobNames, objective.Target); break;
                         case "kill": Add(result.Mobs, objective.Target); break;
                         case "collect-item":
                         case "use-item": Add(result.Items, objective.ItemId); break;
                         case "deliver-item": Add(result.Npcs, objective.Target); Add(result.Items, objective.ItemId); break;
                         case "enter-area": Add(result.Areas, objective.AreaId); break;
+                        case "quest-completed": Add(result.Quests, objective.Target); break;
                     }
+                    if (objective.Type.Equals("kill", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(objective.Target))
+                        result.KillObjectives.Add(new QuestDirectorKillReference(quest.Id, step.Id, objective.Target, objective.Match));
                 }
                 CollectActions(result, step.OnStart);
                 CollectActions(result, step.OnComplete);
@@ -84,6 +93,9 @@ public sealed class QuestDirectorReferenceRequirements
             {
                 case "quest-completed":
                 case "quest-active": Add(result.Quests, condition.Value); break;
+                case "quest-completed-any":
+                    foreach (string questId in condition.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)) Add(result.Quests, questId);
+                    break;
                 case "has-item": Add(result.Items, condition.Value); break;
                 case "in-area": Add(result.Areas, condition.Value); break;
                 case "near-npc": Add(result.Npcs, condition.Value); break;
@@ -111,32 +123,54 @@ public sealed class QuestDirectorReferenceRequirements
     }
 }
 
+public sealed record QuestDirectorKillReference(string QuestId, string StepId, string Target, string Match);
+
 /// <summary>Validates one complete candidate registry with one bulk query per database table.</summary>
-public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorReferenceValidator
+public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsolatingReferenceValidator
 {
     public void ValidateBatch(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions)
     {
         QuestDirectorReferenceRequirements required = QuestDirectorReferenceRequirements.Collect(definitions);
+        ValidateRequirements(required, definitions);
+    }
+
+    public void ValidateDefinition(QuestDirectorDefinition definition, IReadOnlyDictionary<string, QuestDirectorDefinition> allDefinitions)
+    {
+        Dictionary<string, QuestDirectorDefinition> single = new(StringComparer.OrdinalIgnoreCase) { [definition.Id] = definition };
+        ValidateRequirements(QuestDirectorReferenceRequirements.Collect(single), allDefinitions);
+    }
+
+    private static void ValidateRequirements(
+        QuestDirectorReferenceRequirements required,
+        IReadOnlyDictionary<string, QuestDirectorDefinition> allDefinitions)
+    {
         HashSet<string> requestedWorldObjects = new(required.Givers, StringComparer.OrdinalIgnoreCase);
         requestedWorldObjects.UnionWith(required.Npcs);
         requestedWorldObjects.UnionWith(required.Mobs);
-        HashSet<string> knownWorldObjects = LoadMobIds(requestedWorldObjects);
+        List<DbMob> referencedMobs = LoadMobs(requestedWorldObjects, required.MobNames);
+        HashSet<string> knownWorldObjects = new(StringComparer.OrdinalIgnoreCase);
+        for (int index = 0; index < referencedMobs.Count; index++)
+            knownWorldObjects.Add(referencedMobs[index].ObjectId);
         HashSet<string> knownItems = new(StringComparer.OrdinalIgnoreCase);
-        foreach (QuestDirectorDefinition quest in definitions.Values)
+        foreach (QuestDirectorDefinition quest in allDefinitions.Values)
         foreach (QuestDirectorItemDefinition item in quest.Items) knownItems.Add(item.Id);
         if (required.Items.Count > 0)
             foreach (DbItemTemplate item in GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsIn(required.Items)))
                 knownItems.Add(item.Id_nb);
+        HashSet<string> knownItemTemplates = new(StringComparer.OrdinalIgnoreCase);
+        if (required.ItemTemplates.Count > 0)
+            foreach (DbItemTemplate item in GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsIn(required.ItemTemplates)))
+                knownItemTemplates.Add(item.Id_nb);
         HashSet<string> knownAreas = new(StringComparer.OrdinalIgnoreCase);
         if (required.Areas.Count > 0)
-            foreach (DbArea area in GameServer.Database.SelectObjects<DbArea>(DB.Column("ObjectId").IsIn(required.Areas)))
+            foreach (DbArea area in GameServer.Database.SelectObjects<DbArea>(DB.Column("Area_ID").IsIn(required.Areas)))
                 knownAreas.Add(area.ObjectId);
         HashSet<string> knownPaths = new(StringComparer.OrdinalIgnoreCase);
         if (required.Paths.Count > 0)
             foreach (DbPath path in GameServer.Database.SelectObjects<DbPath>(DB.Column("PathID").IsIn(required.Paths)))
                 knownPaths.Add(path.PathID);
         HashSet<int> knownSpells = new();
-        foreach (QuestDirectorDefinition quest in definitions.Values)
+        foreach (QuestDirectorDefinition quest in allDefinitions.Values)
             if (quest.Spells != null) foreach (SpellDirectorDefinition spell in quest.Spells) knownSpells.Add(spell.Id);
         foreach (int spellId in required.Spells)
             if (SpellDirectorRegistry.TryGet(spellId, out SpellDirectorDefinition spell) && spell.Visibility == DirectorVisibility.Live) knownSpells.Add(spellId);
@@ -148,26 +182,154 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorRefe
             foreach (DbNpcTemplate template in GameServer.Database.SelectObjects<DbNpcTemplate>(DB.Column("TemplateId").IsIn(required.NpcTemplates)))
                 knownNpcTemplates.Add(template.TemplateId);
 
-        RequireAll("NPC", required.Npcs, knownWorldObjects);
-        RequireAll("mob", required.Mobs, knownWorldObjects);
+        HashSet<string> knownNpcs = new(knownWorldObjects, StringComparer.OrdinalIgnoreCase);
+        foreach (string npcId in required.Npcs)
+            if (NpcDirectorRegistry.TryGetById(npcId, out _)) knownNpcs.Add(npcId);
+        RequireAll("NPC", required.Npcs, knownNpcs);
+        HashSet<string> knownMobs = new(knownWorldObjects, StringComparer.OrdinalIgnoreCase);
+        foreach (string mobId in required.Mobs)
+            if (NpcDirectorRegistry.TryGetById(mobId, out NpcDirectorDefinition director) && director.Realm == 0)
+                knownMobs.Add(mobId);
+        RequireAll("mob", required.Mobs, knownMobs);
+        HashSet<string> knownMobNames = new(StringComparer.OrdinalIgnoreCase);
+        for (int index = 0; index < referencedMobs.Count; index++)
+        {
+            DbMob mob = referencedMobs[index];
+            if (!string.IsNullOrWhiteSpace(mob.Name) && required.MobNames.Contains(mob.Name))
+                knownMobNames.Add(mob.Name);
+        }
+        foreach (NpcDirectorDefinition director in NpcDirectorRegistry.Definitions)
+            if (director.Visibility == DirectorVisibility.Live && director.Realm == 0 && required.MobNames.Contains(director.Name))
+                knownMobNames.Add(director.Name);
+        RequireAll("mob name", required.MobNames, knownMobNames);
+        ValidateKillTargets(required.KillObjectives, allDefinitions, referencedMobs);
+        RequireAll("base item template", required.ItemTemplates, knownItemTemplates);
         foreach (string giverId in required.Givers)
             if (!knownWorldObjects.Contains(giverId) && !NpcDirectorRegistry.TryGetById(giverId, out _))
                 throw new InvalidOperationException($"Quest Director references missing quest giver '{giverId}'. Expected a world NPC ObjectId or NPC Director definition ID.");
         RequireAll("item", required.Items, knownItems);
         RequireAll("area", required.Areas, knownAreas);
         RequireAll("database path", required.Paths, knownPaths);
-        RequireAll("Quest Director definition", required.Quests, new HashSet<string>(definitions.Keys, StringComparer.OrdinalIgnoreCase));
+        RequireAll("Quest Director definition", required.Quests, new HashSet<string>(allDefinitions.Keys, StringComparer.OrdinalIgnoreCase));
         RequireAll("spell", required.Spells, knownSpells);
         RequireAll("NPC template", required.NpcTemplates, knownNpcTemplates);
     }
 
-    private static HashSet<string> LoadMobIds(HashSet<string> required)
+    private static List<DbMob> LoadMobs(HashSet<string> requiredIds, HashSet<string> requiredNames)
     {
-        HashSet<string> result = new(StringComparer.OrdinalIgnoreCase);
-        if (required.Count == 0) return result;
-        foreach (DbMob mob in GameServer.Database.SelectObjects<DbMob>(DB.Column("Mob_ID").IsIn(required)))
-            result.Add(mob.ObjectId);
+        List<DbMob> result = new();
+        if (requiredIds.Count > 0)
+            result.AddRange(GameServer.Database.SelectObjects<DbMob>(DB.Column("Mob_ID").IsIn(requiredIds)));
+        if (requiredNames.Count > 0)
+            result.AddRange(GameServer.Database.SelectObjects<DbMob>(DB.Column("Name").IsIn(requiredNames)));
         return result;
+    }
+
+    private static void ValidateKillTargets(
+        IReadOnlyList<QuestDirectorKillReference> references,
+        IReadOnlyDictionary<string, QuestDirectorDefinition> definitions,
+        IReadOnlyList<DbMob> databaseMobs)
+    {
+        for (int referenceIndex = 0; referenceIndex < references.Count; referenceIndex++)
+        {
+            QuestDirectorKillReference reference = references[referenceIndex];
+            if (!definitions.TryGetValue(reference.QuestId, out QuestDirectorDefinition quest)) continue;
+
+            bool hasCandidate = false;
+            bool hasAttackableCandidate = false;
+            for (int mobIndex = 0; mobIndex < databaseMobs.Count; mobIndex++)
+            {
+                DbMob mob = databaseMobs[mobIndex];
+                bool matches = reference.Match.Equals("name", StringComparison.OrdinalIgnoreCase)
+                    ? string.Equals(mob.Name, reference.Target, StringComparison.OrdinalIgnoreCase)
+                    : string.Equals(mob.ObjectId, reference.Target, StringComparison.OrdinalIgnoreCase);
+                if (!matches) continue;
+                hasCandidate = true;
+                if (CanBeAttackedByEveryEligibleRealm(mob, quest))
+                {
+                    hasAttackableCandidate = true;
+                    break;
+                }
+            }
+
+            if (!hasCandidate && reference.Match.Equals("id", StringComparison.OrdinalIgnoreCase) &&
+                NpcDirectorRegistry.TryGetById(reference.Target, out NpcDirectorDefinition director))
+            {
+                hasCandidate = true;
+                hasAttackableCandidate = director.Realm == 0;
+            }
+
+            if (hasCandidate && !hasAttackableCandidate && !HasExplicitQuestAttackBehavior(quest, reference, databaseMobs))
+            {
+                throw new InvalidOperationException(
+                    $"Quest '{quest.Id}' step '{reference.StepId}' references unattackable kill target '{reference.Target}' for at least one eligible player realm.");
+            }
+        }
+    }
+
+    private static bool HasExplicitQuestAttackBehavior(
+        QuestDirectorDefinition quest,
+        QuestDirectorKillReference reference,
+        IReadOnlyList<DbMob> databaseMobs)
+    {
+        for (int stepIndex = 0; stepIndex < quest.Steps.Count; stepIndex++)
+        {
+            IReadOnlyList<QuestDirectorNpcBehavior> behaviors = quest.Steps[stepIndex].NpcBehaviors;
+            for (int behaviorIndex = 0; behaviorIndex < behaviors.Count; behaviorIndex++)
+            {
+                QuestDirectorNpcBehavior behavior = behaviors[behaviorIndex];
+                bool targetMatches = reference.Match.Equals("name", StringComparison.OrdinalIgnoreCase)
+                    ? MatchesDatabaseMobName(behavior.NpcId, reference.Target, databaseMobs)
+                    : string.Equals(behavior.NpcId, reference.Target, StringComparison.OrdinalIgnoreCase);
+                if (!targetMatches) continue;
+
+                for (int eventIndex = 0; eventIndex < behavior.Events.Count; eventIndex++)
+                for (int actionIndex = 0; actionIndex < behavior.Events[eventIndex].Actions.Count; actionIndex++)
+                {
+                    NpcDirectorActionDefinition action = behavior.Events[eventIndex].Actions[actionIndex];
+                    if (action.Type == NpcDirectorActionType.StartAttack &&
+                        (string.IsNullOrWhiteSpace(action.Target) || action.Target.Equals("event-player", StringComparison.OrdinalIgnoreCase)))
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static bool MatchesDatabaseMobName(string npcId, string targetName, IReadOnlyList<DbMob> databaseMobs)
+    {
+        for (int index = 0; index < databaseMobs.Count; index++)
+            if (string.Equals(databaseMobs[index].ObjectId, npcId, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(databaseMobs[index].Name, targetName, StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
+    }
+
+    private static bool CanBeAttackedByEveryEligibleRealm(DbMob mob, QuestDirectorDefinition quest)
+    {
+        for (int realmId = (int)eRealm.Albion; realmId <= (int)eRealm.Hibernia; realmId++)
+        {
+            eRealm realm = (eRealm)realmId;
+            if (QuestIsEligibleForRealm(quest, realm) && mob.Realm == realmId)
+                return false;
+        }
+        return true;
+    }
+
+    private static bool QuestIsEligibleForRealm(QuestDirectorDefinition quest, eRealm realm)
+    {
+        for (int conditionIndex = 0; conditionIndex < quest.Eligibility.Count; conditionIndex++)
+        {
+            QuestDirectorCondition condition = quest.Eligibility[conditionIndex];
+            if (!condition.Type.Equals("realm", StringComparison.OrdinalIgnoreCase)) continue;
+
+            bool matches = Enum.TryParse(condition.Value, true, out eRealm namedRealm)
+                ? namedRealm == realm
+                : int.TryParse(condition.Value, out int numericRealm) && numericRealm == (int)realm;
+            if (condition.Negate) matches = !matches;
+            if (!matches) return false;
+        }
+        return true;
     }
 
     private static void RequireAll(string label, HashSet<string> required, HashSet<string> known)

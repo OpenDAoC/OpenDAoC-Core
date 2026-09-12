@@ -34,17 +34,23 @@ public static class QuestDirectorConditionEvaluator
             case "level":
                 return int.TryParse(condition.Value, out int level) && player.Level == level;
             case "realm":
-                return string.Equals(player.Realm.ToString(), condition.Value, StringComparison.OrdinalIgnoreCase) ||
-                    (int.TryParse(condition.Value, out int realm) && (int)player.Realm == realm);
+                return Enum.TryParse(condition.Value, true, out eRealm namedRealm) && player.Realm == namedRealm ||
+                    int.TryParse(condition.Value, out int realm) && (int)player.Realm == realm;
             case "class":
-                return string.Equals(player.CharacterClass?.Name, condition.Value, StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(player.CharacterClass?.BaseName, condition.Value, StringComparison.OrdinalIgnoreCase) ||
-                    (int.TryParse(condition.Value, out int classId) && player.CharacterClass?.ID == classId);
+                return MatchesClass(player, condition.Value);
+            case "class-any":
+                foreach (string value in condition.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                    if (MatchesClass(player, value)) return true;
+                return false;
             case "quest-active":
                 return QuestDirectorNpcBehaviorService.TryGetRuntime(player, condition.Value, out QuestDirectorRuntimeState runtime) &&
                     runtime.Status == QuestDirectorRuntimeStatus.Active;
             case "quest-completed":
                 return QuestDirectorPersistenceService.HasCompleted(player, condition.Value);
+            case "quest-completed-any":
+                foreach (string questId in condition.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                    if (QuestDirectorPersistenceService.HasCompleted(player, questId)) return true;
+                return false;
             case "has-item":
                 int required = Math.Max(1, condition.Count);
                 int count = 0;
@@ -72,4 +78,17 @@ public static class QuestDirectorConditionEvaluator
                 return false;
         }
     }
+
+    public static bool MatchesClass(GamePlayer player, string value) =>
+        player?.CharacterClass != null && MatchesClass(
+            player.CharacterClass.ID,
+            player.CharacterClass.Name,
+            player.CharacterClass.BaseName,
+            value);
+
+    internal static bool MatchesClass(int playerClassId, string playerClassName, string playerBaseClassName, string value) =>
+        string.Equals(playerClassName, value, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(playerBaseClassName, value, StringComparison.OrdinalIgnoreCase) ||
+        int.TryParse(value, out int classId) && playerClassId == classId ||
+        Enum.TryParse(value, true, out eCharacterClass namedClass) && playerClassId == (int)namedClass;
 }

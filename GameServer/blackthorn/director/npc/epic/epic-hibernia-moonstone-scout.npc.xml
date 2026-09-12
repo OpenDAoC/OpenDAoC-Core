@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-hibernia-moonstone-scout" version="1" name="Scout Breasal" model="381" level="20" size="50" realm="3" speed="180" guild="Moonstone Camp">
+  <spawn regionId="241" x="344980" y="492160" z="5184" heading="2048" />
+  <behaviors><passive /></behaviors>
+</npc>

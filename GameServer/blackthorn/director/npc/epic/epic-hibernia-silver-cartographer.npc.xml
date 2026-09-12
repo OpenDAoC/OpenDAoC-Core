@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-hibernia-silver-cartographer" version="1" name="Cartographer Una" model="353" level="30" size="50" realm="3" speed="180" guild="the Silver Road">
+  <spawn regionId="241" x="347200" y="699400" z="6730" heading="2048" />
+  <behaviors><passive /></behaviors>
+</npc>

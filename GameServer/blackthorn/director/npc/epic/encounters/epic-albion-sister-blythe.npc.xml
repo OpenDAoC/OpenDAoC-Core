@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-albion-sister-blythe" version="1" name="Sister Blythe" model="67" level="69" size="50" realm="0" speed="205" guild="Arawn's Unshriven" thinkInterval="250">
+  <spawn regionId="239" x="322231" y="671546" z="2762" heading="1683" />
+  <spells>
+    <spell key="blythe-cinder" name="Arawn's Cinder" type="DirectDamage" target="Enemy" level="50" range="1500" damage="290" damageType="15" castTime="2" clientEffect="3475" icon="3475" power="0" costPower="false" isDynamic="true" />
+    <spell key="blythe-grave-eye" name="The Grave's Open Eye" type="DirectDamage" target="Enemy" level="50" range="0" radius="425" damage="230" damageType="15" clientEffect="208" icon="208" power="0" costPower="false" isDynamic="true" />
+  </spells>
+  <on-aggro><actions><broadcast radius="1400">Sister Blythe opens the Eye of Arawn. “Every oath ends in my keeping.”</broadcast><cast spell="blythe-cinder" target="current-target" delay="500ms" /></actions></on-aggro>
+  <cue id="cinders"><conditions><in-combat /><has-target /></conditions><repeat every="9s"><cast spell="blythe-cinder" target="current-target" /></repeat></cue>
+  <cue id="grave-opens"><conditions><in-combat /><has-target /></conditions><repeat every="17s"><broadcast radius="1400">The ground beneath Blythe becomes an open grave. Break away!</broadcast><play-effect effectId="208" target="self" radius="1400" /><cast spell="blythe-grave-eye" target="self" delay="3s" /></repeat></cue>
+  <on-combat-end><actions><restore-health percent="100" /><return-to-spawn /></actions></on-combat-end>
+  <on-death><actions><broadcast radius="1400">The Eye closes. The Church's clause belongs to the living again.</broadcast></actions></on-death>
+</npc>

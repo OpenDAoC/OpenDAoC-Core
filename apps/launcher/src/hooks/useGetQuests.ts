@@ -206,8 +206,14 @@ export function useGetQuests() {
   }, [catalogQuests, playerQuests, abandonedQuestsVersion]);
 
   const refetchQuests = async () => {
-    const result = await refetchPlayerQuests();
-    return result.data ?? [];
+    // The displayed list is a merge of the player's journal and the available
+    // catalog. Acceptance moves a quest from one source to the other, so refresh
+    // both together whenever the server reports a structural quest change.
+    const [playerResult] = await Promise.all([
+      refetchPlayerQuests(),
+      refetchQuestCatalog(),
+    ]);
+    return playerResult.data ?? [];
   };
 
   const updateQuestProgress = useCallback(

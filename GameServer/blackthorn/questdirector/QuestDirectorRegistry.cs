@@ -7,12 +7,18 @@ using DOL.GS.Scripts;
 using DOL.Database;
 using Blackthorn.GS.NpcDirector;
 using Blackthorn.GS.SpellDirector;
+using System.Linq;
 
 namespace Blackthorn.GS.QuestDirector;
 
 public interface IQuestDirectorReferenceValidator
 {
     void ValidateBatch(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions);
+}
+
+public interface IQuestDirectorIsolatingReferenceValidator : IQuestDirectorReferenceValidator
+{
+    void ValidateDefinition(QuestDirectorDefinition definition, IReadOnlyDictionary<string, QuestDirectorDefinition> allDefinitions);
 }
 
 public sealed class QuestDirectorNoOpReferenceValidator : IQuestDirectorReferenceValidator
@@ -40,12 +46,27 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
     {
         Dictionary<string, QuestDirectorItemDefinition> authored = new(StringComparer.OrdinalIgnoreCase);
         foreach (QuestDirectorDefinition quest in definitions.Values)
-        foreach (QuestDirectorItemDefinition item in quest.Items) authored[item.Id] = item;
+        {
+            if (quest.Visibility != DirectorVisibility.Live) continue;
+            foreach (QuestDirectorItemDefinition item in quest.Items) authored[item.Id] = item;
+        }
         if (authored.Count == 0) return;
 
         Dictionary<string, DbItemTemplate> existing = new(StringComparer.OrdinalIgnoreCase);
         foreach (DbItemTemplate item in GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsIn(authored.Keys)))
             existing[item.Id_nb] = item;
+
+        string[] templateIds = authored.Values
+            .Select(definition => definition.TemplateId)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        Dictionary<string, DbItemTemplate> templates = new(StringComparer.OrdinalIgnoreCase);
+        if (templateIds.Length > 0)
+        {
+            foreach (DbItemTemplate template in GameServer.Database.SelectObjects<DbItemTemplate>(DB.Column("Id_nb").IsIn(templateIds)))
+                templates[template.Id_nb] = template;
+        }
 
         List<DbItemTemplate> synchronized = new(authored.Count);
         foreach (QuestDirectorItemDefinition definition in authored.Values)
@@ -69,7 +90,19 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
             }
             else
             {
-                item = new DbItemTemplate { Id_nb = definition.Id, Name = definition.Name, Model = definition.Model };
+                if (!string.IsNullOrWhiteSpace(definition.TemplateId))
+                {
+                    if (!templates.TryGetValue(definition.TemplateId, out DbItemTemplate template))
+                        throw new InvalidOperationException($"Could not find base item template '{definition.TemplateId}' for quest item '{definition.Id}'.");
+                    item = new DbItemTemplate(template);
+                    item.Id_nb = definition.Id;
+                    item.Name = definition.Name;
+                    item.Model = definition.Model;
+                }
+                else
+                {
+                    item = new DbItemTemplate { Id_nb = definition.Id, Name = definition.Name, Model = definition.Model };
+                }
                 synchronized.Add(item);
                 if (!GameServer.Database.AddObject(item)) throw new InvalidOperationException($"Could not create quest item template '{definition.Id}'.");
                 GameServer.Database.UpdateInCache<DbItemTemplate>(item.Id_nb);
@@ -96,8 +129,16 @@ public static class QuestDirectorRegistry
     public static DateTimeOffset? LastSuccessfulReload { get; private set; }
     public static string LastDiagnostic { get; private set; } = "Not loaded.";
     public static IEnumerable<QuestDirectorDefinition> Definitions => _byId.Values;
+    public static IReadOnlyList<QuestDirectorLoadIssue> Issues { get; private set; } = Array.Empty<QuestDirectorLoadIssue>();
 
-    public static bool Initialize(string directory, IQuestDirectorReferenceValidator validator = null, IQuestDirectorItemSynchronizer itemSynchronizer = null) { _directory = directory; _referenceValidator = validator ?? QuestDirectorNoOpReferenceValidator.Instance; _itemSynchronizer = itemSynchronizer ?? QuestDirectorNoOpItemSynchronizer.Instance; return Reload(null, true, out _); }
+    public static bool Initialize(string directory, IQuestDirectorReferenceValidator validator = null, IQuestDirectorItemSynchronizer itemSynchronizer = null)
+    {
+        _directory = directory;
+        _referenceValidator = validator ?? QuestDirectorNoOpReferenceValidator.Instance;
+        _itemSynchronizer = itemSynchronizer ?? QuestDirectorNoOpItemSynchronizer.Instance;
+        QuestDirectorIssueService.Replace(Array.Empty<QuestDirectorLoadIssue>());
+        return Reload(null, true, out _);
+    }
     public static bool Validate(IQuestDirectorReferenceValidator validator, out string message) => LoadCandidate(validator, false, out _, out message);
     public static bool Reload(IQuestDirectorReferenceValidator validator, bool rebind, out string message)
     {
@@ -128,15 +169,35 @@ public static class QuestDirectorRegistry
         try
         {
             Dictionary<string, QuestDirectorDefinition> loaded = new(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, string> sourcePaths = new(StringComparer.OrdinalIgnoreCase);
+            List<string> errors = new();
+            List<QuestDirectorLoadIssue> issues = new();
             if (Directory.Exists(_directory)) foreach (string path in Directory.EnumerateFiles(_directory, "*.quest.xml", SearchOption.AllDirectories))
             {
-                QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
-                if (!loaded.TryAdd(definition.Id, definition)) throw new InvalidOperationException($"Duplicate quest id '{definition.Id}'.");
-                ValidateNpcDirectorReferences(definition);
-                _ = QuestDirectorCompiledDefinition.For(definition);
+                QuestDirectorDefinition definition = null;
+                try
+                {
+                    definition = QuestDirectorXmlLoader.LoadFile(path);
+                    if (!loaded.TryAdd(definition.Id, definition)) throw new InvalidOperationException($"Duplicate quest id '{definition.Id}'.");
+                    sourcePaths.Add(definition.Id, path);
+                    ValidateNpcDirectorReferences(definition);
+                    _ = QuestDirectorCompiledDefinition.For(definition);
+                }
+                catch (Exception exception)
+                {
+                    AddSkippedError(errors, issues, path, definition, exception);
+                }
             }
-            (validator ?? _referenceValidator).ValidateBatch(loaded);
-            ValidateItemDefinitions(loaded);
+            IQuestDirectorReferenceValidator activeValidator = validator ?? _referenceValidator;
+            if (activeValidator is IQuestDirectorIsolatingReferenceValidator isolatingValidator)
+                RemoveInvalidDefinitions(loaded, sourcePaths, errors, issues, isolatingValidator);
+            else
+                activeValidator.ValidateBatch(loaded);
+            RemoveDefinitionsWithConflictingItems(loaded, sourcePaths, errors, issues);
+            RemoveDefinitionsWithInvalidSpells(loaded, sourcePaths, errors, issues);
+            RemoveDefinitionsWithInvalidNextQuests(loaded, sourcePaths, errors, issues);
+            if (activeValidator is IQuestDirectorIsolatingReferenceValidator finalValidator)
+                RemoveInvalidDefinitions(loaded, sourcePaths, errors, issues, finalValidator);
             if (swap) _itemSynchronizer.Upsert(loaded);
             if (swap && !SpellDirectorRegistry.Reload(NpcDirectorRegistry.CollectEmbeddedSpells(NpcDirectorRegistry.Definitions, loaded.Values), out string spellMessage))
                 throw new InvalidOperationException(spellMessage);
@@ -144,8 +205,12 @@ public static class QuestDirectorRegistry
             {
                 _byId = loaded;
                 _byGiver = BuildGiverIndex(loaded);
+                Issues = issues.ToArray();
             }
+            if (swap) QuestDirectorIssueService.Replace(issues);
+            if (swap) GetQuests.InvalidateAvailableQuestCatalog();
             candidate = loaded; message = $"{(swap ? "Loaded" : "Validated")} {loaded.Count} Quest Director definition(s) from '{_directory}'.";
+            if (errors.Count > 0) message += $" Skipped {errors.Count} invalid quest file(s). {string.Join(" | ", errors)}";
             if (swap) LastSuccessfulReload = DateTimeOffset.UtcNow;
             LastDiagnostic = message; TryLogInfo(message); return true;
         }
@@ -156,18 +221,126 @@ public static class QuestDirectorRegistry
         }
     }
 
-    private static void ValidateItemDefinitions(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions)
+    private static void RemoveInvalidDefinitions(
+        Dictionary<string, QuestDirectorDefinition> definitions,
+        IReadOnlyDictionary<string, string> sourcePaths,
+        List<string> errors,
+        List<QuestDirectorLoadIssue> issues,
+        IQuestDirectorIsolatingReferenceValidator validator)
+    {
+        bool removed;
+        do
+        {
+            removed = false;
+            foreach (string id in definitions.Keys.OrderBy(key => sourcePaths[key], StringComparer.OrdinalIgnoreCase).ToArray())
+            {
+                try
+                {
+                    validator.ValidateDefinition(definitions[id], definitions);
+                }
+                catch (Exception exception)
+                {
+                    QuestDirectorDefinition definition = definitions[id];
+                    definitions.Remove(id);
+                    AddSkippedError(errors, issues, sourcePaths[id], definition, exception);
+                    removed = true;
+                }
+            }
+        } while (removed);
+    }
+
+    private static void RemoveDefinitionsWithConflictingItems(
+        Dictionary<string, QuestDirectorDefinition> definitions,
+        IReadOnlyDictionary<string, string> sourcePaths,
+        List<string> errors,
+        List<QuestDirectorLoadIssue> issues)
     {
         Dictionary<string, QuestDirectorItemDefinition> items = new(StringComparer.OrdinalIgnoreCase);
-        foreach (QuestDirectorDefinition quest in definitions.Values)
-        foreach (QuestDirectorItemDefinition item in quest.Items)
+        foreach (string id in definitions.Keys.OrderBy(key => sourcePaths[key], StringComparer.OrdinalIgnoreCase).ToArray())
         {
-            if (items.TryGetValue(item.Id, out QuestDirectorItemDefinition existing) && existing != item)
-                throw new InvalidOperationException($"Quest item '{item.Id}' has conflicting definitions across Quest Director files.");
-            items[item.Id] = item;
+            try
+            {
+                foreach (QuestDirectorItemDefinition item in definitions[id].Items)
+                {
+                    if (items.TryGetValue(item.Id, out QuestDirectorItemDefinition existing) && existing != item)
+                        throw new InvalidOperationException($"Quest item '{item.Id}' has conflicting definitions across Quest Director files.");
+                }
+                foreach (QuestDirectorItemDefinition item in definitions[id].Items) items[item.Id] = item;
+            }
+            catch (Exception exception)
+            {
+                QuestDirectorDefinition definition = definitions[id];
+                definitions.Remove(id);
+                AddSkippedError(errors, issues, sourcePaths[id], definition, exception);
+            }
         }
     }
 
+    private static void RemoveDefinitionsWithInvalidSpells(
+        Dictionary<string, QuestDirectorDefinition> definitions,
+        IReadOnlyDictionary<string, string> sourcePaths,
+        List<string> errors,
+        List<QuestDirectorLoadIssue> issues)
+    {
+        List<SpellDirectorDefinition> accepted = NpcDirectorRegistry.CollectEmbeddedSpells(NpcDirectorRegistry.Definitions, Array.Empty<QuestDirectorDefinition>());
+        if (!SpellDirectorRegistry.Validate(accepted, out string baseError))
+            throw new InvalidOperationException(baseError);
+        foreach (string id in definitions.Keys.OrderBy(key => sourcePaths[key], StringComparer.OrdinalIgnoreCase).ToArray())
+        {
+            List<SpellDirectorDefinition> candidate = new(accepted);
+            if (definitions[id].Spells != null) candidate.AddRange(definitions[id].Spells);
+            if (SpellDirectorRegistry.Validate(candidate, out string spellError))
+            {
+                accepted = candidate;
+                continue;
+            }
+            QuestDirectorDefinition definition = definitions[id];
+            definitions.Remove(id);
+            AddSkippedError(errors, issues, sourcePaths[id], definition, new InvalidOperationException(spellError));
+        }
+    }
+
+    private static void RemoveDefinitionsWithInvalidNextQuests(
+        Dictionary<string, QuestDirectorDefinition> definitions,
+        IReadOnlyDictionary<string, string> sourcePaths,
+        List<string> errors,
+        List<QuestDirectorLoadIssue> issues)
+    {
+        bool removed;
+        do
+        {
+            removed = false;
+            foreach (string id in definitions.Keys.OrderBy(key => sourcePaths[key], StringComparer.OrdinalIgnoreCase).ToArray())
+            {
+                QuestDirectorDefinition definition = definitions[id];
+                if (string.IsNullOrWhiteSpace(definition.NextQuestId)) continue;
+                if (!definitions.TryGetValue(definition.NextQuestId, out QuestDirectorDefinition next))
+                {
+                    definitions.Remove(id);
+                    AddSkippedError(errors, issues, sourcePaths[id], definition, new InvalidOperationException($"Quest '{id}' references missing next quest '{definition.NextQuestId}'."));
+                    removed = true;
+                    continue;
+                }
+                if (next.MinLevel < definition.MinLevel)
+                {
+                    definitions.Remove(id);
+                    AddSkippedError(errors, issues, sourcePaths[id], definition, new InvalidOperationException($"Quest '{id}' points backward from level {definition.MinLevel} to level {next.MinLevel}."));
+                    removed = true;
+                }
+            }
+        } while (removed);
+    }
+
+    private static void AddSkippedError(List<string> errors, List<QuestDirectorLoadIssue> issues, string path, QuestDirectorDefinition definition, Exception exception)
+    {
+        for (int index = 0; index < issues.Count; index++)
+            if (string.Equals(issues[index].SourceFile, path, StringComparison.OrdinalIgnoreCase)) return;
+        string error = $"Skipped '{path}': {exception.Message}";
+        errors.Add(error);
+        (string referenceType, string referenceValue) = QuestDirectorIssueService.ParseReference(exception.Message);
+        issues.Add(new QuestDirectorLoadIssue(definition?.Id, definition?.Name, path, referenceType, referenceValue, exception.Message));
+        TryLogError(error, exception);
+    }
 
     private static void ValidateNpcDirectorReferences(QuestDirectorDefinition definition)
     {
@@ -196,7 +369,26 @@ public static class QuestDirectorRegistry
             error = $"Quest Director definition '{id}' was not found.";
             return false;
         }
-        if (QuestDirectorNpcBehaviorService.TryGetRuntime(player, id, out QuestDirectorRuntimeState pending) && pending.HasScheduledActions)
+        return CanStart(player, definition, out error);
+    }
+
+    /// <summary>
+    /// Eligibility check against a supplied definition rather than the registry key. Shared by the
+    /// catalog and by navigation so "can this player start it" is answered in exactly one place.
+    /// </summary>
+    public static bool CanStart(GamePlayer player, QuestDirectorDefinition definition, out string error)
+    {
+        if (definition == null)
+        {
+            error = "Quest Director definition was not found.";
+            return false;
+        }
+        if (definition.Visibility != DirectorVisibility.Live)
+        {
+            error = $"'{definition.Name}' is not live.";
+            return false;
+        }
+        if (QuestDirectorNpcBehaviorService.TryGetRuntime(player, definition.Id, out QuestDirectorRuntimeState pending) && pending.HasScheduledActions)
         {
             error = $"Quest '{definition.Name}' still has pending actions.";
             return false;
@@ -249,7 +441,7 @@ public static class QuestDirectorRegistry
         QuestDirectorDefinition definition = _byId[id];
         QuestDirectorRuntimeState runtime = new(definition, conditionEvaluator: condition => QuestDirectorConditionEvaluator.Matches(player, condition), owner: player);
         Track(runtime);
-        QuestDirectorNpcBehaviorService.Attach(player, runtime);
+        QuestDirectorNpcBehaviorService.Attach(player, runtime, announceAssignment: true);
         QuestDirectorActionExecutor.Execute(player, runtime, runtime.BoundDefinition.OnAccept, false);
         IReadOnlyList<QuestDirectorAction> startActions = runtime.GetCurrentStepStartActions();
         QuestDirectorActionExecutor.Execute(player, runtime, startActions, runtime.Status == QuestDirectorRuntimeStatus.Completed);
@@ -264,9 +456,15 @@ public static class QuestDirectorRegistry
         Dictionary<string, List<QuestDirectorDefinition>> mutable = new(StringComparer.OrdinalIgnoreCase);
         foreach (QuestDirectorDefinition definition in definitions.Values)
         {
+            if (definition.Visibility != DirectorVisibility.Live) continue;
             if (!mutable.TryGetValue(definition.StartNpcId, out List<QuestDirectorDefinition> quests))
                 mutable[definition.StartNpcId] = quests = new();
             quests.Add(definition);
+            foreach (QuestDirectorOfferNpc offerNpc in definition.OfferNpcs)
+            {
+                if (!mutable.TryGetValue(offerNpc.NpcId, out quests)) mutable[offerNpc.NpcId] = quests = new();
+                if (!quests.Contains(definition)) quests.Add(definition);
+            }
         }
         Dictionary<string, IReadOnlyList<QuestDirectorDefinition>> result = new(StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, List<QuestDirectorDefinition>> pair in mutable)

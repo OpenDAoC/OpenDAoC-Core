@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="learn-to-dig-midgard" version="1" name="The Searcher's Craft" startNpcId="halvar-dig" minLevel="2" maxLevel="10" repeatLimit="1">
+<quest visibility="live" id="learn-to-dig-midgard" version="1" name="Epic - The Searcher's Craft" startNpcId="halvar-dig" minLevel="1" maxLevel="50" repeatLimit="1" nextQuestId="svens-winter-stores">
   <summary>Halvar the Searcher teaches how to search the remains of your fallen foes for the loot they carry.</summary>
   <story>Halvar has spent a lifetime walking battlefields after the horns fall silent, and he knows that victory only half pays. The other half goes to those who search what the fallen leave behind. He intends to teach you the second half first.</story>
   <eligibility>

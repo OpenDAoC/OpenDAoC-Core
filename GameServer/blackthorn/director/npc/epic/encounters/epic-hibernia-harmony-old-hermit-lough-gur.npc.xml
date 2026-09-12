@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-hibernia-harmony-old-hermit-lough-gur" version="1" name="Old Hermit" model="292" level="50" size="50" realm="3" speed="0" guild="King Handreas"><spawn regionId="241" x="336150" y="702250" z="4877" heading="2048" /><behaviors><passive /></behaviors></npc>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-focus-epic-15-stolen-ore-i" version="3" name="Epic - Stolen Ore I" startNpcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-20-stolen-ore-ii">
+  <summary>Answer your Path of Focus trainer, learn Chief Proinnsias&apos; plan to reclaim the silver mines, take an ore sample from Miner Cucugar, and carry it to Dera in Mag Mell.</summary>
+  <story>Sheevra miners have begun prospecting in the Silvermine Mountains and have uncovered an unusual vein of ore. Chief Proinnsias of Howth believes that discovery may decide whether Hibernia can reclaim the mines. He needs one sample from their leader, Miner Cucugar, before Dera the enchanter can learn what the metal truly holds.</story>
+  <offer-npcs><npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb" class="40" /><npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648" class="44" /><npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" class="50" /><npc npcId="755b787d-73ce-4b38-86de-b2775642247e" class="46" /></offer-npcs>
+  <items><item id="hibernia_focus_epic_15_ore_sample" name="Cucugar&apos;s Ore Sample" model="490" /></items>
+  <eligibility><realm value="Hibernia" /><class-any value="40, 44, 50, 46" /><quest-completed questId="hibernia-focus-epic-11-connla-s-well" /></eligibility>
+  <on-abandon><remove-item itemId="hibernia_focus_epic_15_ore_sample" count="1" /></on-abandon>
+  <steps>
+    <step id="receive-the-trainers-charge" requiredObjectives="1">
+      <title>Word from Howth</title>
+      <description>Speak with your Path of Focus trainer in Tir na Nog about Chief Proinnsias&apos; request.</description>
+      <npc-behaviors>
+        <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"><on-interact><actions><say-to-player target="event-player">Chief Proinnsias has asked the Path of Focus for aid. Find him inside the lodge at the centre of Howth. His concern is the silver mines beyond the river.</say-to-player></actions></on-interact></npc>
+        <npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648"><on-interact><actions><say-to-player target="event-player">Chief Proinnsias has asked the Path of Focus for aid. Find him inside the lodge at the centre of Howth. His concern is the silver mines beyond the river.</say-to-player></actions></on-interact></npc>
+        <npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"><on-interact><actions><say-to-player target="event-player">Chief Proinnsias has asked the Path of Focus for aid. Find him inside the lodge at the centre of Howth. His concern is the silver mines beyond the river.</say-to-player></actions></on-interact></npc>
+        <npc npcId="755b787d-73ce-4b38-86de-b2775642247e"><on-interact><actions><say-to-player target="event-player">Chief Proinnsias has asked the Path of Focus for aid. Find him inside the lodge at the centre of Howth. His concern is the silver mines beyond the river.</say-to-player></actions></on-interact></npc>
+      </npc-behaviors>
+      <objectives><interact-npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb" /><interact-npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648" /><interact-npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" /><interact-npc npcId="755b787d-73ce-4b38-86de-b2775642247e" /></objectives>
+    </step>
+    <step id="hear-proinnsias-plan">
+      <title>Reclaiming the Silver Mines</title>
+      <description>Find Chief Proinnsias inside the lodge at the centre of Howth and hear why Hibernia needs Cucugar&apos;s ore.</description>
+      <npc-behaviors><npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b"><on-interact><actions><say-to-player target="event-player">The Sheevra are prospecting in our silver mines and have found a metal unlike the common veins. Their leader, Miner Cucugar, carries a sample. Bring it to me, and we may learn how to reclaim what belongs to Hibernia. Ask for [the road to Cucugar] before you leave; the mountains punish a careless traveller.</say-to-player></actions></on-interact></npc></npc-behaviors>
+      <objectives><interact-npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b" /></objectives>
+    </step>
+    <step id="learn-the-road-to-cucugar">
+      <title>Beyond the Stepping-Stone Bridge</title>
+      <description>Ask Chief Proinnsias in Howth for [the road to Cucugar].</description>
+      <npc-behaviors><npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b"><on-interact><actions><say-to-player target="event-player">Do not enter the Silvermine Mountains without knowing [the road to Cucugar].</say-to-player></actions></on-interact><on-whisper phrase="the road to Cucugar"><actions><say-to-player target="event-player">Follow the western bank south from Howth and cross the river just above the stepping-stone bridge. Keep north along the far shore until you reach a standing stone, then turn due east. Cross the first tall hill and the valley beyond it. Cucugar&apos;s camp lies in the wooded hollow southwest of the mine entrance. He keeps a Sheevra escort close.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b" phrase="the road to Cucugar" prompt="Chief Proinnsias warns you to learn [the road to Cucugar]." /></objectives>
+    </step>
+    <step id="take-cucugars-ore">
+      <title>The Sheevra Prospector</title>
+      <description>Find Miner Cucugar in the wooded Sheevra camp southwest of the Coruscating Mine entrance in the Silvermine Mountains. Defeat him and recover his ore sample.</description>
+      <npc-behaviors><npc npcId="e02ae154-f454-4057-8236-abedac0df3a6"><on-death><actions><broadcast radius="700">Miner Cucugar falls, and a dense silver-veined stone tumbles from his satchel.</broadcast></actions></on-death></npc></npc-behaviors>
+      <objectives><kill mobId="e02ae154-f454-4057-8236-abedac0df3a6" /></objectives>
+      <on-complete><give-item itemId="hibernia_focus_epic_15_ore_sample" count="1" /><message>You recover Cucugar&apos;s Ore Sample.</message></on-complete>
+    </step>
+    <step id="show-proinnsias-the-ore">
+      <title>Proof from the Mine</title>
+      <description>Give Cucugar&apos;s Ore Sample to Chief Proinnsias inside the lodge at the centre of Howth.</description>
+      <npc-behaviors><npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b"><on-interact><actions><say-to-player target="event-player">You found Cucugar. Let me see the ore he guarded.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_focus_epic_15_ore_sample"><actions><say-to-player target="event-player">This is the metal the reports described. Take the sample back; Dera, the enchanter beside Mag Mell&apos;s forge, must study it. I have chosen a reward for your service, and she will give it to you after the ore is safely in her hands.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
+      <objectives><deliver-item npcId="4313692f-df05-46a7-a3a7-b9d777d8403b" itemId="hibernia_focus_epic_15_ore_sample" count="1" /></objectives>
+      <on-complete><remove-item itemId="hibernia_focus_epic_15_ore_sample" count="1" /><give-item itemId="hibernia_focus_epic_15_ore_sample" count="1" /><message>Chief Proinnsias returns Cucugar&apos;s Ore Sample for you to carry to Dera.</message></on-complete>
+    </step>
+    <step id="deliver-the-ore-to-dera">
+      <title>The Enchanter of Mag Mell</title>
+      <description>Give Cucugar&apos;s Ore Sample to Dera, the enchanter beside the forge in Mag Mell.</description>
+      <npc-behaviors><npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"><on-interact><actions><say-to-player target="event-player">Chief Proinnsias sent word ahead. Give me Cucugar&apos;s sample and I will begin testing the metal.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_focus_epic_15_ore_sample"><actions><say-to-player target="event-player">The Sheevra did not steal ordinary silver. There is enchantment sleeping in this ore, and learning its nature will require materials from across Hibernia. Return to me at level 20 and ask about [these materials].</say-to-player></actions></on-receive-item></npc></npc-behaviors>
+      <objectives><deliver-item npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65" itemId="hibernia_focus_epic_15_ore_sample" count="1" /></objectives>
+      <on-complete><remove-item itemId="hibernia_focus_epic_15_ore_sample" count="1" /><complete-quest>Dera accepts Cucugar&apos;s Ore Sample and begins her examination. At level 20, return to Dera beside the forge in Mag Mell and ask about [these materials] to begin Stolen Ore II.</complete-quest></on-complete>
+    </step>
+  </steps>
+  <rewards experience="350000" money="0" realmPoints="0" bountyPoints="0"><item itemId="dbe_596950" count="1" class="40" /><item itemId="dbe_77356" count="1" class="44" /><item itemId="dbe_341324" count="1" class="50" /><item itemId="dbe_178010" count="1" class="46" /></rewards>
+</quest>

@@ -249,7 +249,13 @@ namespace DOL.GS
         public override bool AddQuest(AbstractQuest quest)
         {
             bool res = base.AddQuest(quest);
-            WebSocket.SendRefetchQuests();
+            if (res)
+            {
+                // Adding a quest changes both the journal and the derived quest state used
+                // by /quests/get. Invalidate that snapshot before notifying the launcher so
+                // a newly accepted quest cannot disappear between catalog and journal views.
+                OnQuestsChanged();
+            }
             return res;
         }
 

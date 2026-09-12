@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-midgard-pyserlian" version="1" name="Pyserlian" model="151" level="12" size="45" realm="0" speed="190" guild="Pysling Trickster">
+  <spawn regionId="240" x="793745" y="731365" z="4826" heading="1024" />
+</npc>

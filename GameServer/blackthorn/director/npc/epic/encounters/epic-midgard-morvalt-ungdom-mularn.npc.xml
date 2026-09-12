@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-midgard-morvalt-ungdom-mularn" version="1" name="morvalt ungdom" model="606" level="12" size="50" realm="0" speed="180">
+  <spawn regionId="240" x="811952" y="716677" z="5791" heading="3072" />
+</npc>

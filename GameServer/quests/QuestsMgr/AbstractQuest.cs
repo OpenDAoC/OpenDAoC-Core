@@ -202,6 +202,16 @@ namespace DOL.GS.Quests
 
         public virtual void FinishQuest()
         {
+            CompleteQuestLifecycle();
+        }
+
+        /// <summary>
+        /// Completes the ordinary player-facing quest lifecycle. Alternate quest
+        /// engines may call this after they have resolved their own objectives and
+        /// rewards instead of duplicating journal, notification, and persistence work.
+        /// </summary>
+        protected void CompleteQuestLifecycle()
+        {
             Step = -2; // -2 indicates quest finished, -1 indicates aborted quests etc, they won't show up in the list.
             m_questPlayer.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(m_questPlayer.Client, "AbstractQuest.FinishQuest.Completed", Name)), eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
 
@@ -215,6 +225,15 @@ namespace DOL.GS.Quests
         }
 
         public virtual void AbortQuest()
+        {
+            AbortQuestLifecycle();
+        }
+
+        /// <summary>
+        /// Runs the ordinary abandonment lifecycle after an alternate objective
+        /// engine has updated its canonical state.
+        /// </summary>
+        protected void AbortQuestLifecycle()
         {
             Step = -1;
 

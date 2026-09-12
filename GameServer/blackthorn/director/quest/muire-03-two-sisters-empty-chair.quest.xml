@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="muire-03-two-sisters-empty-chair" version="1" name="Epic - Two Sisters, One Empty Chair" startNpcId="eithne-muire" minLevel="18" maxLevel="50" repeatLimit="1" nextQuestId="muire-04-quillans-half-geas">
+  <summary>Reunite the divided memory carried by Beare and Kacey Muire.</summary>
+  <story>Each sister remembers half a farewell and blames the other for the empty chair between them.</story>
+  <items><item id="muire_split_memory" name="Split Memory Token" model="500" /><item id="muire_joined_memory" name="Joined Memory Token" model="500" /></items>
+  <eligibility><realm value="Hibernia" /><quest-completed questId="muire-02-unsent-invitation" /></eligibility>
+  <on-abandon><remove-item itemId="muire_split_memory" count="2" /><remove-item itemId="muire_joined_memory" count="1" /></on-abandon>
+  <steps>
+    <step id="name-chair"><title>A Place Kept Open</title><description>Tell Eithne [an empty chair remembers everyone].</description><npc-behaviors><npc npcId="eithne-muire" directorId="eithne-muire"><on-whisper phrase="an empty chair remembers everyone"><actions><emote name="Yes" /><say-to-player target="event-player">Bring both halves. A memory should not have to choose a sister.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="eithne-muire" phrase="an empty chair remembers everyone" /></objectives></step>
+    <step id="gather-halves"><title>The Sisters' Argument</title><description>Defeat Beare Muire and Kacey Muire.</description><objectives><kill mobId="8b38c3b8-a83f-4471-bf0a-217c4e76b506" /><kill mobId="bf3d005a-9c33-408c-aae8-3bc461e305b8" /></objectives><on-complete><give-item itemId="muire_split_memory" count="2" /><message>The two tokens pull toward each other, then recoil.</message></on-complete></step>
+    <step id="join-memory"><title>The Farewell Whole</title><description>Use a Split Memory Token to join the pair.</description><objectives><use-item itemId="muire_split_memory" /></objectives><on-complete><remove-item itemId="muire_split_memory" count="2" /><give-item itemId="muire_joined_memory" count="1" /><play-effect effectId="7011" /><dialogue>A single farewell sounds: Conaire, keep our promise until Shyena returns.</dialogue></on-complete></step>
+    <step id="share-farewell"><title>The Name Between Them</title><description>Bring the Joined Memory Token to Eithne.</description><objectives><deliver-item npcId="eithne-muire" itemId="muire_joined_memory" /></objectives><on-complete><say npcId="eithne-muire">Conaire kept half a geas for Shyena. Quillan has been feeding upon the missing half.</say><complete-quest>The sisters' farewell is whole, and its unfinished geas is revealed.</complete-quest></on-complete></step>
+  </steps>
+  <rewards experience="2200000" money="16000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -75,6 +75,38 @@ describe("useQuestLogic marker login lifecycle", () => {
     vi.restoreAllMocks();
   });
 
+  it("groups available Epic quests in their own category", () => {
+    const epicQuest = {
+      ...quest(),
+      id: 1500000001,
+      name: "A Skald's Voice",
+      category: "Epic",
+      playerHas: false,
+      recommendedLevel: 7,
+      markers: [{ ...marker("epic-giver"), questId: 1500000001, zoneId: 1 }],
+    } as Quest;
+    const props = {
+      quests: [epicQuest],
+      onlyShowMyQuests: false,
+      playerInfo: {
+        name: "bonedancer",
+        level: 20,
+        zoneId: 1,
+        zoneName: "Mularn",
+      },
+      playerMarker: undefined,
+      realmXZones: [],
+      currentMapZoneId: 1,
+      setOverrideMapZone: vi.fn(),
+    };
+
+    const { result } = renderHook(() => useQuestLogic(props));
+
+    expect(result.current.questCategories).toEqual([
+      { name: "Epic", quests: [epicQuest] },
+    ]);
+  });
+
   it("previews an in-zone quest without changing enabled heatmaps and restores on leave", async () => {
     const enabledQuest = liveQuest(7, [heatmapMarker("enabled", 7, 1)]);
     const previewQuest = liveQuest(8, [heatmapMarker("preview", 8, 1)]);

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using DOL.Events;
+using DOL.Database;
 using DOL.GS;
 using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
@@ -16,7 +17,7 @@ public static class QuestDirectorJournalService
 {
     private static readonly ConditionalWeakTable<GamePlayer, Dictionary<string, QuestDirectorJournalQuest>> Entries = new();
 
-    public static void Attach(GamePlayer player, QuestDirectorRuntimeState runtime)
+    public static void Attach(GamePlayer player, QuestDirectorRuntimeState runtime, bool announceAssignment = false)
     {
         if (player == null || runtime == null) return;
         using var ownership = DirectorExecutionGate.For(player).Enter();
@@ -24,11 +25,10 @@ public static class QuestDirectorJournalService
         Dictionary<string, QuestDirectorJournalQuest> entries = Entries.GetOrCreateValue(player);
         if (entries.TryGetValue(runtime.QuestId, out QuestDirectorJournalQuest existing))
         {
-            existing.Bind(runtime);
-            player.Out.SendQuestUpdate(existing);
+            existing.SynchronizeFromDirector(runtime);
             return;
         }
-        QuestDirectorJournalQuest entry = new(player, runtime);
+        QuestDirectorJournalQuest entry = new(player, runtime, announceAssignment);
         if (player.AddQuest(entry)) entries[runtime.QuestId] = entry;
         else
             player.Out.SendMessage(
@@ -52,8 +52,7 @@ public static class QuestDirectorJournalService
             Attach(player, runtime);
             return;
         }
-        entry.Bind(runtime);
-        player.Out.SendQuestUpdate(entry);
+        entry.SynchronizeFromDirector(runtime);
     }
 
     public static void Detach(GamePlayer player, string questId)
@@ -61,6 +60,28 @@ public static class QuestDirectorJournalService
         if (player == null || string.IsNullOrWhiteSpace(questId) || !Entries.TryGetValue(player, out Dictionary<string, QuestDirectorJournalQuest> entries)) return;
         using (DirectorExecutionGate.For(player).Enter())
             if (entries.Remove(questId, out QuestDirectorJournalQuest entry)) player.RemoveQuest(entry, notifyPlayer: true);
+    }
+
+    public static void Complete(GamePlayer player, QuestDirectorRuntimeState runtime)
+    {
+        if (!TryRelease(player, runtime?.QuestId, out QuestDirectorJournalQuest entry)) return;
+        entry.Bind(runtime);
+        entry.CompleteFromDirector();
+    }
+
+    public static void Abandon(GamePlayer player, QuestDirectorRuntimeState runtime)
+    {
+        if (!TryRelease(player, runtime?.QuestId, out QuestDirectorJournalQuest entry)) return;
+        entry.Bind(runtime);
+        entry.AbandonFromDirector();
+    }
+
+    private static bool TryRelease(GamePlayer player, string questId, out QuestDirectorJournalQuest entry)
+    {
+        entry = null;
+        return player != null && !string.IsNullOrWhiteSpace(questId) &&
+               Entries.TryGetValue(player, out Dictionary<string, QuestDirectorJournalQuest> entries) &&
+               entries.Remove(questId, out entry);
     }
 
     public static bool IsVisible(QuestDirectorRuntimeStatus status) =>
@@ -76,6 +97,16 @@ public static class QuestDirectorJournalService
         QuestDirectorStep step = runtime.CurrentStep;
         if (step == null) return "The current quest step is unavailable.";
         string instruction = string.IsNullOrWhiteSpace(step.Description) ? step.Title : step.Description;
+        // A well-authored single objective is already expressed by the step description.
+        // Repeating its generated form makes the journal noisy and can expose internal IDs.
+        if (!string.IsNullOrWhiteSpace(instruction) && step.Objectives.Count == 1)
+        {
+            QuestDirectorObjective objective = step.Objectives[0];
+            int required = objective.Type.Equals("timer", StringComparison.OrdinalIgnoreCase)
+                ? Math.Max(1, objective.DurationMs)
+                : Math.Max(1, objective.Count);
+            if (required == 1) return instruction;
+        }
         string status = runtime.GetPlayerStatusText();
         int firstLine = status.IndexOf('\n');
         int objectives = firstLine < 0 ? -1 : status.IndexOf('\n', firstLine + 1);
@@ -85,13 +116,27 @@ public static class QuestDirectorJournalService
 }
 
 /// <summary>A transient journal row backed entirely by a Quest Director runtime.</summary>
-public sealed class QuestDirectorJournalQuest : AbstractQuest, IQuestInstanceIdentity
+public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQuestInstanceIdentity
 {
     private QuestDirectorRuntimeState _runtime;
+    private readonly bool _announceAssignment;
 
-    internal QuestDirectorJournalQuest(GamePlayer player, QuestDirectorRuntimeState runtime)
+    internal QuestDirectorJournalQuest(GamePlayer player, QuestDirectorRuntimeState runtime, bool announceAssignment)
+        : this(player, runtime, QuestDirectorOfferService.BuildNativeOffer(player, runtime.BoundDefinition), announceAssignment)
+    {
+    }
+
+    private QuestDirectorJournalQuest(GamePlayer player, QuestDirectorRuntimeState runtime, RewardQuestTemplate template, bool announceAssignment)
+        : base(player, new DbCharacterXRewardQuest
+        {
+            Character_ID = player?.QuestPlayerID,
+            DataQuestID = template.ID,
+            DataQuestCode = template.DBDataQuest?.ObjectId,
+            Step = 1
+        }, template)
     {
         m_questPlayer = player ?? throw new ArgumentNullException(nameof(player));
+        _announceAssignment = announceAssignment;
         Bind(runtime);
     }
 
@@ -102,20 +147,72 @@ public sealed class QuestDirectorJournalQuest : AbstractQuest, IQuestInstanceIde
     public override string QuestLogDescription { get => QuestDirectorJournalService.BuildDescription(_runtime); set { } }
     public override bool IsDoingQuest() => QuestDirectorJournalService.IsVisible(_runtime.Status);
 
-    internal void Bind(QuestDirectorRuntimeState runtime) =>
+    internal void Bind(QuestDirectorRuntimeState runtime)
+    {
         _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
+        int activeIndex = Math.Clamp(runtime.CurrentStepIndex, 0, Math.Max(0, Goals.Count - 1));
+        QuestDirectorCompiledDefinition compiled = QuestDirectorCompiledDefinition.For(runtime.BoundDefinition);
+        for (int index = 0; index < Goals.Count; index++)
+        {
+            DQRQuestGoal goal = Goals[index];
+            goal.IsActive = index == activeIndex;
+            int current = 0;
+            int target = 1;
+            if (index == activeIndex)
+            {
+                QuestDirectorCompiledDefinition.Step step = compiled.Steps[index];
+                if (step.Required.Length == 1)
+                {
+                    target = Math.Min(short.MaxValue, step.Required[0]);
+                    runtime.ObjectiveProgress.TryGetValue(step.ProgressKeys[0], out current);
+                    current = Math.Min(target, current);
+                }
+                else
+                {
+                    target = runtime.CurrentStep.RequiredObjectives;
+                    for (int objectiveIndex = 0; objectiveIndex < step.Required.Length; objectiveIndex++)
+                        if (runtime.ObjectiveProgress.TryGetValue(step.ProgressKeys[objectiveIndex], out int progress) && progress >= step.Required[objectiveIndex]) current++;
+                }
+                goal.BTUIStepDescription = QuestDirectorJournalService.BuildDescription(runtime);
+            }
+            goal.Target = target;
+            // This journal projection has no legacy database progress row to save.
+            lock (m_DQcustomProperties)
+                m_DQcustomProperties[$"step{goal.ID}Current"] = (index < activeIndex ? target : current).ToString();
+        }
+        CurrentGoal = Goals.Count == 0 ? null : Goals[activeIndex];
+    }
+
+    internal void SynchronizeFromDirector(QuestDirectorRuntimeState runtime)
+    {
+        Bind(runtime);
+        m_questPlayer.Out.SendQuestUpdate(this);
+        m_questPlayer.OnProgressQuestStep(this, CurrentGoal);
+    }
 
     public override bool CheckQuestQualification(GameObject giver, GamePlayer player) => true;
     public override void Notify(DOLEvent gameEvent, object sender, EventArgs args) { }
     public override void SaveIntoDatabase() { }
     public override void DeleteFromDatabase() { }
-    public override void OnQuestAssigned(GamePlayer player) { }
+    public override void OnQuestAssigned(GamePlayer player)
+    {
+        if (!_announceAssignment) return;
+        base.OnQuestAssigned(player);
+        player.Out.SendSoundEffect(7, 0, 0, 0, 0, 0);
+        player.Out.SendMessage("You have acquired the quest: " + Name, eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
+        if (player is BTPlayer btPlayer)
+            btPlayer.OnDoAction(EPlayerAction.GiveQuest, new GiveQuestEventArgs(ID, null, false));
+    }
 
     public override void AbortQuest()
     {
         if (!QuestDirectorNpcBehaviorService.Abandon(m_questPlayer, _runtime.QuestId, out string message))
             m_questPlayer.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
     }
+
+    internal void CompleteFromDirector() => CompleteQuestLifecycle();
+
+    internal void AbandonFromDirector() => AbortQuestLifecycle();
 
     private int IndexOfCurrentStep()
     {

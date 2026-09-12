@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-church-epic-25-point-of-reason" version="3" name="Epic - Point of Reason" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-30-chains-of-death">
+  <summary>Carry a dead scout's map to Sir Benitt, follow the Church's orders to Sar Aldar, defeat the heretic Aricoer, and return his sealed magic chest.</summary>
+  <story>A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden near a broken tower. Sir Benitt can identify the place marked on the scout's map. If the report is true, you must cross Albion, find Aricoer among the rising dead, and bring his sealed wizard's chest back unopened.</story>
+  <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
+  <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-20-deserter-amano" /></eligibility>
+  <items>
+    <item id="albion_church_epic_25_scout_map" name="Scout's Map" model="498" />
+    <item id="albion_church_epic_25_aricoer_chest" name="Aricoer's Magic Chest" model="602" />
+    <item id="albion_church_epic_25_hammer_of_wrath" name="Hammer of Wrath" model="13" />
+    <item id="albion_church_epic_25_blade_stopper" name="Blade-Stopper" model="59" />
+  </items>
+  <on-accept><give-item itemId="albion_church_epic_25_scout_map" count="1" /><message>Your trainer gives you the dead scout's map. Take it to Sir Benitt at Castle Sauvage on the Forest Sauvage border.</message></on-accept>
+  <on-abandon><remove-item itemId="albion_church_epic_25_scout_map" count="1" /><remove-item itemId="albion_church_epic_25_aricoer_chest" count="1" /></on-abandon>
+  <steps>
+    <step id="show-map-to-sir-benitt">
+      <title>The Dying Scout's Map</title>
+      <description>Take the Scout's Map to Sir Benitt at Castle Sauvage on the Forest Sauvage border.</description>
+      <objectives><deliver-item npcId="5c8055d3-f1fc-4380-bb1f-10bc8c21df1d" itemId="albion_church_epic_25_scout_map" count="1" /></objectives>
+      <on-complete><say npcId="5c8055d3-f1fc-4380-bb1f-10bc8c21df1d">Oh my! I was aware that the report of the injured scout was true, but to see the map he held! This may just be the clue we need to locate this Aricoer.</say><message>Sir Benitt reviews the map.</message><say npcId="5c8055d3-f1fc-4380-bb1f-10bc8c21df1d">Ah! Yes! I know of this broken tower! It lay in Cornwall, past the first station and just off the main road. The place is said to be infested with evil! Return to Camelot! I am sure the Church will desire you to seek out this place and rid the land of its evil!</say></on-complete>
+    </step>
+    <step id="return-to-trainer">
+      <title>The Church's Blessing</title>
+      <description>Return to Lady Winchell, the Cleric trainer in Camelot.</description>
+      <objectives><interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" /></objectives>
+      <on-complete><dialogue>Your trainer says, “Your time has arrived! You must leave here with the blessing of the Church and go forth to destroy the evil that infests Cornwall. Speak to Sar Aldar in Caer Ulfwych. He will be able to direct you to the broken [tower]. Do not falter from your course, and should you meet with the holiest of sacrifices, remember that the Church will be with you always! Now go! Let your faith be a well of strength and bravery!”</dialogue></on-complete>
+    </step>
+    <step id="ask-sar-aldar-about-tower">
+      <title>The Broken Tower</title>
+      <description>Speak to Sar Aldar at Caer Ulfwych in Campacorentin Forest and ask him about the broken [tower].</description>
+      <npc-behaviors><npc npcId="2fa89236-6d37-47ca-baf5-785db5f42137"><on-interact><actions><say-to-player target="event-player">Yes? What can I do for you? You seek the broken [tower]?</say-to-player></actions></on-interact><on-whisper phrase="tower"><actions><say-to-player target="event-player">Ah! You seek the broken tower! It's been overrun by ogres lately and the creatures that inhabited it have taken refuge elsewhere. You should be able to find them on a ridge north of the Ogre Fortress in this forest. The area is almost directly west of this keep and the ground is soiled now with the rising undead. You sure you really want to go there? [Yes] [No]</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="2fa89236-6d37-47ca-baf5-785db5f42137" phrase="tower" prompt="Sar Aldar asks what you seek. Ask him about the broken [tower]." /></objectives>
+    </step>
+    <step id="confirm-with-sar-aldar">
+      <title>A Point of No Return</title>
+      <description>Tell Sar Aldar at Caer Ulfwych that [Yes], you intend to face Aricoer.</description>
+      <npc-behaviors><npc npcId="2fa89236-6d37-47ca-baf5-785db5f42137"><on-interact><actions><say-to-player target="event-player">The ridge is north of the Ogre Fortress and west of this keep. Are you sure you really want to go there? [Yes] [No]</say-to-player></actions></on-interact><on-whisper phrase="Yes"><actions><say-to-player target="event-player">Well only go during the day! No one returns when it gets dark...</say-to-player></actions></on-whisper><on-whisper phrase="No"><actions><say-to-player target="event-player">Sounds good to me! Then stay awhile and buy me a drink...</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="2fa89236-6d37-47ca-baf5-785db5f42137" phrase="Yes" prompt="Sar Aldar asks if you truly intend to go. Answer [Yes]." /></objectives>
+    </step>
+    <step id="defeat-aricoer">
+      <title>Aricoer and the Rising Dead</title>
+      <description>Find and slay Aricoer on the ridge north of the Ogre Fortress and west of Caer Ulfwych in Campacorentin Forest. Nearby undead may answer his call for help, but only Aricoer is required.</description>
+      <objectives><kill mobId="5727ef87-4521-495b-9022-8f39815a5c2f" /></objectives>
+      <on-complete><give-item itemId="albion_church_epic_25_aricoer_chest" count="1" /><message>You receive Aricoer's Magic Chest. It is sealed with evil magic; do not try to open it. Return it to your trainer in Camelot.</message></on-complete>
+    </step>
+    <step id="return-aricoers-chest">
+      <title>Point of Reason</title>
+      <description>Return Aricoer's Magic Chest unopened to Lady Winchell, the Cleric trainer in Camelot.</description>
+      <objectives><deliver-item npcId="f7732987-a055-4f00-a88e-7996baaba927" itemId="albion_church_epic_25_aricoer_chest" count="1" /></objectives>
+      <on-complete><dialogue>Your trainer says, “Ah! A wizard's box, and sealed with his evil spells to be sure. We must consult with those of The Academy for guidance in unlocking its secrets. When we have accomplished this I will have more news for you. The Church thanks you for your service and for the sacrifice; we bestow upon you this gift. Use it to lift the light of Camelot to those who blind themselves from our virtues!”</dialogue><complete-quest>You return Aricoer's sealed Magic Chest and complete Point of Reason.</complete-quest></on-complete>
+    </step>
+  </steps>
+  <rewards experience="11010048" money="0" realmPoints="0" bountyPoints="0">
+    <item itemId="albion_church_epic_25_hammer_of_wrath" count="1" class="6" />
+    <item itemId="albion_church_epic_25_blade_stopper" count="1" class="1" />
+  </rewards>
+</quest>

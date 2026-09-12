@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-albion-lundeg-tranyth" version="1" name="Lundeg Tranyth" model="9" level="31" size="52" realm="1" speed="0" guild="Armor Merchant">
+  <spawn regionId="239" x="559748" y="513895" z="2619" heading="2340" />
+  <behaviors><passive /></behaviors>
+</npc>

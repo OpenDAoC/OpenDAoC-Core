@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-mystic-epic-25-fallen-warrior" version="3" name="Epic - Fallen Warrior" startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-30-forgotten-journey">
+  <summary>Learn how Ove Alfevson fell at Askheim, defeat the embittered warrior, and return his piece of the Grenlock Crest to Anrid.</summary>
+  <story>Ove Alfevson carried the Grenlock Crest into Myrkwood to destroy the werewolves infesting the forest. Falwur's horde shattered Ove's army, and the fallen warrior still guards his father's fragment inside Askheim. Ove remembers only defeat and dishonour; he will not surrender the crest while he can still raise a weapon.</story>
+  <items><item id="midgard_mystic_epic_25_grenlock_crest_piece" name="Ove's Grenlock Crest Piece" model="507" /></items>
+  <eligibility><realm value="Midgard" /><class-any value="29, 27, 30" /><quest-completed questId="midgard-mystic-epic-20-coplin-s-spirit" /></eligibility>
+  <on-abandon><remove-item itemId="midgard_mystic_epic_25_grenlock_crest_piece" count="1" /></on-abandon>
+  <steps>
+    <step id="hear-oves-fall">
+      <title>The Battle at Askheim</title>
+      <description>Find Anrid inside the tavern beside Jordheim's north gate and ask to [hear] the tale of Ove. Follow her highlighted words.</description>
+      <npc-behaviors><npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764"><on-interact><actions><say-to-player target="event-player">Are you ready to [hear] the tale of Ove?</say-to-player></actions></on-interact><on-whisper phrase="hear"><actions><say-to-player target="event-player">Ove lived many years fighting for family and glory. His brothers sent him into dark Myrkwood carrying the Grenlock Crest, there to destroy the werewolves. Yet the [battle went poorly], and soon only Ove and a few hundred warriors remained.</say-to-player></actions></on-whisper><on-whisper phrase="battle went poorly"><actions><say-to-player target="event-player">A mighty werewolf named Falwur descended in the night and cut through them by the dozen. Ove and his last warrior refused Falwur's demand that one survive to spread his warning. They fought until morning, but when sunlight reached Myrkwood, only [Falwur remained] standing.</say-to-player></actions></on-whisper><on-whisper phrase="Falwur remained"><actions><say-to-player target="event-player">Even after all these years, the Grenlocks' name can be restored. Seek the [horde of werewolves] in Myrkwood and recover the clan piece lost there.</say-to-player></actions></on-whisper><on-whisper phrase="horde of werewolves"><actions><say-to-player target="event-player">One who wears the crest walks within Askheim. Some say he wanders outside its walls when the day is strongest and he remembers his past. Do what you must, then return the piece to me.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" phrase="hear" prompt="Anrid asks if you are ready to [hear] the tale of Ove." /><whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" phrase="battle went poorly" prompt="Ove entered Myrkwood, but the [battle went poorly]." /><whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" phrase="Falwur remained" prompt="At dawn, only [Falwur remained] standing." /><whisper-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" phrase="horde of werewolves" prompt="Anrid sends you against the [horde of werewolves] at Askheim." /></objectives>
+    </step>
+    <step id="defeat-ove">
+      <title>The Fallen Warrior</title>
+      <description>Find Ove Alfevson within Askheim in Myrkwood Forest. He may wander outside the walls during daylight. Defeat him and recover his Grenlock Crest Piece.</description>
+      <npc-behaviors><npc npcId="15cbc274-a084-41f9-8ffc-a5b4b7f99c2c"><on-death><actions><broadcast radius="1200">Ove Alfevson says, “I have failed you again, my father!”</broadcast></actions></on-death></npc></npc-behaviors>
+      <objectives><kill mobId="15cbc274-a084-41f9-8ffc-a5b4b7f99c2c" /></objectives>
+      <on-complete><give-item itemId="midgard_mystic_epic_25_grenlock_crest_piece" count="1" /><message>Ove's challenge still echoes—“You shall NEVER take that which was my father's!”—as you recover his piece of the Grenlock Crest.</message></on-complete>
+    </step>
+    <step id="return-oves-piece">
+      <title>A Sight to Behold</title>
+      <description>Deliver Ove's Grenlock Crest Piece to Anrid inside the tavern beside Jordheim's north gate.</description>
+      <objectives><deliver-item npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" itemId="midgard_mystic_epic_25_grenlock_crest_piece" /></objectives>
+      <on-complete><remove-item itemId="midgard_mystic_epic_25_grenlock_crest_piece" count="1" /><complete-quest>Anrid says, “Ah! What a sight to behold! You have done well. In time I will call upon you. We shall not rest until the Grenlock Crest is made whole once again. Return at level 30.” You complete Fallen Warrior.</complete-quest></on-complete>
+    </step>
+  </steps>
+  <rewards experience="13762560" money="0" realmPoints="0" bountyPoints="0"><item itemId="dbe_489611" count="1" class="29" /><item itemId="dbe_633647" count="1" class="27" /><item itemId="dbe_758469" count="1" class="30" /></rewards>
+</quest>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-hibernia-covenant-herald" version="1" name="Eithne" model="348" level="50" size="50" realm="3" speed="180" guild="Keeper of the Covenant Grove">
+  <spawn regionId="241" x="346800" y="699000" z="6680" heading="2048" />
+  <behaviors><passive /></behaviors>
+  <on-interact><actions><say-to-player target="event-player">The three paths have reached the same grove at last. What Hibernia does next must be answered together.</say-to-player></actions></on-interact>
+</npc>

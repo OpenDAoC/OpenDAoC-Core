@@ -9,12 +9,12 @@ namespace DOL.GS.Quests
     /// World-owned reward quest definition. NPCs and global caches store this type.
     /// It has no player, character quest row, or mutable player progress.
     /// </summary>
-    public sealed class RewardQuestTemplate : RewardQuestBase, IEquatable<RewardQuestTemplate>
+    public class RewardQuestTemplate : RewardQuestBase, IEquatable<RewardQuestTemplate>
     {
         private static readonly IReadOnlyList<BTUIMapMarker> s_emptyMarkers = Array.Empty<BTUIMapMarker>();
         private List<BTUIMapMarker> m_markers;
 
-        internal RewardQuestTemplate(
+        protected internal RewardQuestTemplate(
             DBRewardQuest definition,
             List<DBRewardQuestStep> steps,
             Type progressType = null)

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-midgard-viking-law" version="1" name="Law-Speaker Hroald" model="216" level="50" size="50" realm="2" speed="180" guild="Viking Guild">
+  <spawn regionId="240" x="760250" y="758150" z="4737" heading="2624" />
+  <behaviors><passive /></behaviors>
+  <on-interact><actions><say-to-player target="event-player">The Red Daggers wrote their oath in other people's blood. We will answer with courage, law, and a memory longer than theirs.</say-to-player></actions></on-interact>
+</npc>

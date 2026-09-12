@@ -1,4 +1,5 @@
 using Blackthorn.GS;
+using Blackthorn.GS.NpcDirector;
 using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
@@ -435,10 +436,12 @@ namespace DOL.GS.ServerRules
             }
 
             // Peace flag.
-            if (npcAttacker != null && (npcAttacker.Flags & GameNPC.eFlags.PEACE) != 0)
+            if (npcAttacker != null && (npcAttacker.Flags & GameNPC.eFlags.PEACE) != 0 &&
+                !NpcDirectorRegistry.IsPlayerAttackable(npcAttacker))
                 return false;
 
-            if (npcDefender != null && (npcDefender.Flags & GameNPC.eFlags.PEACE) != 0)
+            if (npcDefender != null && (npcDefender.Flags & GameNPC.eFlags.PEACE) != 0 &&
+                !(playerAttacker != null && NpcDirectorRegistry.IsPlayerAttackable(npcDefender)))
                 return false;
 
             if (attacker is BattleGuardianNPC)

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-academy-epic-07-stones-of-power" version="5" name="Epic - Traveler's Way — Stones of Power" startNpcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-11-wisdom">
+  <summary>Speak with Lundeg Tranyth in Cotswold, seek a Hidden Eye among the giant spiders near the boar in the South Black Mountains, and return the Eye to Lundeg.</summary>
+  <story>Your Academy trainer has heard of a stone said to hold power for wizards and sorcerers. The merchant Lundeg Tranyth knows the tale: giant spiders across the river, below the great boar marked upon the hillside, have been found carrying a strange Hidden Eye.</story>
+  <offer-npcs><npc npcId="9fb00784-644e-4773-924d-be327e04bdb7" class="4" /><npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b" class="7" /></offer-npcs>
+  <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /></eligibility>
+  <items>
+    <item id="quest_hidden_eye" name="Hidden Eye" model="583" />
+    <item id="albion_academy_epic_07_svelte_armor_leggings" name="Svelte Armor Leggings" model="32" />
+  </items>
+  <on-accept><message>Your guild trainer instructs you to speak with Lundeg Tranyth, a merchant inside a building in Cotswold.</message></on-accept>
+  <steps>
+    <step id="speak-with-lundeg">
+      <title>The Merchant in Cotswold</title>
+      <description>Speak with Lundeg Tranyth inside a building in Cotswold, Camelot Hills. He is near 10,845 / 30,585.</description>
+      <objectives><interact-npc npcId="epic-albion-lundeg-tranyth" /></objectives>
+      <on-complete><say npcId="epic-albion-lundeg-tranyth">Aye, you look the adventuresome sort. I've [heard a tale] hardly to be believed, if you're curious.</say><say npcId="epic-albion-lundeg-tranyth">Across the river, down from those horrid goblin fishermen, near the boar on the hill, are these [strange spiders]. Not strange in the way they act, mind you, but strange in what they carry inside them. They're said to have a [hidden eye]. I've no need of it, but for yourself, it might be worth hunting them.</say></on-complete>
+    </step>
+    <step id="recover-the-hidden-eye">
+      <title>The Hidden Eye</title>
+      <description>Kill any giant spider in the South Black Mountains to recover the Hidden Eye. They can be found near 54,000 / 21,500, beneath the boar marking beyond Ludlow's double bridge.</description>
+      <objectives><kill target="giant spider" match="name" /></objectives>
+      <on-complete><give-item itemId="quest_hidden_eye" count="1" /><message>You receive the Hidden Eye.</message></on-complete>
+    </step>
+    <step id="return-the-eye">
+      <title>Return to Lundeg Tranyth</title>
+      <description>Give the Hidden Eye to Lundeg Tranyth inside a building in Cotswold, Camelot Hills.</description>
+      <objectives><deliver-item npcId="epic-albion-lundeg-tranyth" itemId="quest_hidden_eye" /></objectives>
+      <on-complete><say npcId="epic-albion-lundeg-tranyth">Oy, have you got the eye?</say><say npcId="epic-albion-lundeg-tranyth">Well done! While I might have use of this stone, I am sure it would be of greater use to someone of your skill. Here, use it for the glory of Avalon!</say><complete-quest>You show the Hidden Eye to Lundeg Tranyth and complete Traveler's Way — Stones of Power.</complete-quest></on-complete>
+    </step>
+  </steps>
+  <rewards experience="32580" money="0" realmPoints="0" bountyPoints="0">
+    <item itemId="albion_academy_epic_07_svelte_armor_leggings" count="1" class="4" />
+    <item itemId="quest_hidden_eye" count="1" class="8" />
+    <item itemId="quest_hidden_eye" count="1" class="7" />
+  </rewards>
+</quest>

@@ -19,8 +19,9 @@ public static class QuestDirectorActionExecutor
         GamePlayer player,
         QuestDirectorRuntimeState runtime,
         IReadOnlyList<QuestDirectorAction> actions,
-        bool grantRewards)
-        => Execute(player, runtime, actions, grantRewards, QuestDirectorPersistenceService.Save, Schedule);
+        bool grantRewards,
+        DbInventoryItem deliveredItem = null)
+        => Execute(player, runtime, actions, grantRewards, QuestDirectorPersistenceService.Save, Schedule, deliveredItem);
 
     internal static void Execute(
         GamePlayer player,
@@ -28,7 +29,8 @@ public static class QuestDirectorActionExecutor
         IReadOnlyList<QuestDirectorAction> actions,
         bool grantRewards,
         Action<GamePlayer, QuestDirectorRuntimeState> persist,
-        Action<GamePlayer, QuestDirectorRuntimeState, QuestDirectorScheduledAction> schedule)
+        Action<GamePlayer, QuestDirectorRuntimeState, QuestDirectorScheduledAction> schedule,
+        DbInventoryItem deliveredItem = null)
     {
         if (player == null) return;
         using var ownership = DirectorExecutionGate.For(player).Enter();
@@ -51,7 +53,7 @@ public static class QuestDirectorActionExecutor
                     DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + action.DelayMs);
                 (scheduledBatch ??= new()).Add(scheduled);
             }
-            else ExecuteOne(player, runtime, action);
+            else ExecuteOne(player, runtime, action, deliveredItem);
         }
 
         if (scheduledBatch != null)
@@ -104,7 +106,7 @@ public static class QuestDirectorActionExecutor
         GrantRewards(player, runtime.BoundDefinition.Rewards, selectedChoice);
     }
 
-    private static void ExecuteOne(GamePlayer player, QuestDirectorRuntimeState runtime, QuestDirectorAction action)
+    private static void ExecuteOne(GamePlayer player, QuestDirectorRuntimeState runtime, QuestDirectorAction action, DbInventoryItem deliveredItem = null)
     {
         switch (action.Type.ToLowerInvariant())
         {
@@ -126,8 +128,14 @@ public static class QuestDirectorActionExecutor
                 else WarnMissingItem(action.Value, action.Type);
                 break;
             case "remove-item":
-                if (StartDbCache.GetItemTemplate(action.Value) is DbItemTemplate remove) Remove(player, remove, Math.Max(1, action.Amount));
+                if (StartDbCache.GetItemTemplate(action.Value) is DbItemTemplate remove) Remove(player, remove, Math.Max(1, action.Amount), deliveredItem);
                 else WarnMissingItem(action.Value, action.Type);
+                break;
+            case "grant-experience":
+                player.GainExperience(eXPSource.Quest, action.Amount);
+                break;
+            case "grant-money":
+                player.AddMoney(EMoneySource.QuestReward, action.Amount, "You receive {0}.");
                 break;
             // State and terminal actions are applied atomically by QuestDirectorRuntimeState.
             case "set-state": case "clear-state": case "complete-quest": case "fail-quest": case "abandon-quest":
@@ -171,6 +179,24 @@ public static class QuestDirectorActionExecutor
                 npc.MoveOnPath(path.MaxSpeed);
                 break;
             }
+            case "play-effect":
+            {
+                if (!ushort.TryParse(action.Value, out ushort effectId))
+                {
+                    Log.Error($"Quest Director play-effect has invalid effect ID '{action.Value}' after registry validation.");
+                    break;
+                }
+                GameObject target = string.IsNullOrWhiteSpace(action.Target) || action.Target.Equals("self", StringComparison.OrdinalIgnoreCase)
+                    ? player
+                    : WorldMgr.GetNPCByInternalID(action.Target);
+                if (target == null)
+                {
+                    Log.Error($"Quest Director could not execute play-effect for target '{action.Target}' after registry validation.");
+                    break;
+                }
+                player.Out.SendSpellEffectAnimation(target, target, effectId, 0, false, 1);
+                break;
+            }
             default:
                 Log.Warn($"Quest Director action '{action.Type}' has no world executor.");
                 break;
@@ -186,11 +212,15 @@ public static class QuestDirectorActionExecutor
         for (int i = 0; i < rewards.Items.Count; i++)
         {
             QuestDirectorRewardItem reward = rewards.Items[i];
+            if (!MatchesPlayerClass(player, reward)) continue;
             if (reward.Choice && (selectedChoice == null || !string.Equals(reward.ItemId, selectedChoice.ItemId, StringComparison.OrdinalIgnoreCase))) continue;
             if (StartDbCache.GetItemTemplate(reward.ItemId) is DbItemTemplate template) Give(player, template, reward.Count);
             else WarnMissingItem(reward.ItemId, "reward");
         }
     }
+
+    private static bool MatchesPlayerClass(GamePlayer player, QuestDirectorRewardItem reward) =>
+        string.IsNullOrWhiteSpace(reward.ClassName) || QuestDirectorConditionEvaluator.MatchesClass(player, reward.ClassName);
 
     private static void Give(GamePlayer player, DbItemTemplate template, int count)
     {
@@ -203,23 +233,39 @@ public static class QuestDirectorActionExecutor
         }
     }
 
-    private static void Remove(GamePlayer player, DbItemTemplate template, int count)
+    private static void Remove(GamePlayer player, DbItemTemplate template, int count, DbInventoryItem preferredItem = null)
     {
         lock (player.Inventory.Lock)
         {
-            int remaining = count;
-            while (remaining > 0)
-            {
-                DbInventoryItem item = player.Inventory.GetFirstItemByID(template.Id_nb, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
-                if (item == null) break;
-                int take = Math.Min(remaining, Math.Max(1, item.Count));
-                if (take < item.Count) player.Inventory.RemoveCountFromStack(item, take);
-                else player.Inventory.RemoveItem(item);
-                remaining -= take;
-            }
+            int remaining = RemoveFromInventory(player.Inventory, template.Id_nb, count, preferredItem);
             if (remaining > 0)
                 player.Out.SendMessage($"You do not have enough {template.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
+    }
+
+    internal static int RemoveFromInventory(IGameInventory inventory, string itemId, int count, DbInventoryItem preferredItem = null)
+    {
+        if (inventory == null || string.IsNullOrWhiteSpace(itemId) || count <= 0) return count;
+
+        int remaining = count;
+        if (preferredItem != null && string.Equals(preferredItem.Id_nb, itemId, StringComparison.OrdinalIgnoreCase) &&
+            ReferenceEquals(inventory.GetItem((eInventorySlot)preferredItem.SlotPosition), preferredItem))
+        {
+            int take = Math.Min(remaining, Math.Max(1, preferredItem.Count));
+            if (take < preferredItem.Count) inventory.RemoveCountFromStack(preferredItem, take);
+            else inventory.RemoveItem(preferredItem);
+            remaining -= take;
+        }
+        while (remaining > 0)
+        {
+            DbInventoryItem item = inventory.GetFirstItemByID(itemId, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            if (item == null) break;
+            int take = Math.Min(remaining, Math.Max(1, item.Count));
+            if (take < item.Count) inventory.RemoveCountFromStack(item, take);
+            else inventory.RemoveItem(item);
+            remaining -= take;
+        }
+        return remaining;
     }
 
     private static void WarnMissingItem(string itemId, string context) =>

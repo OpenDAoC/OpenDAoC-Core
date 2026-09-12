@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-albion-shadows-broker" version="1" name="Broker Ysabel" model="65" level="50" size="50" realm="1" speed="180" guild="Guild of Shadows">
+  <spawn regionId="239" x="466550" y="634250" z="1954" heading="1809" />
+  <behaviors><passive /></behaviors>
+  <on-interact><actions><say-to-player target="event-player">Every rebellion leaves receipts. Every noble lie has a courier. We will follow both until deceit runs out of masks.</say-to-player></actions></on-interact>
+</npc>

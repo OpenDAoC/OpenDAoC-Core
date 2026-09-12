@@ -4,15 +4,18 @@ using DOL.AI.Brain;
 using DOL.GS;
 using DOL.GS.PacketHandler;
 using DOL.GS.Movement;
+using DOL.Logging;
 
 namespace Blackthorn.GS.NpcDirector;
 
 public sealed class NpcDirectorRuntime : IDisposable
 {
+    private static readonly Logger Log = LoggerManager.Create(typeof(NpcDirectorRuntime));
     internal DirectorExecutionGate Gate { get; }
     private NpcDirectorDefinition _definition;
     private readonly GameNPC _body;
     private readonly StandardMobBrain _brain;
+    private readonly bool _questScoped;
     private readonly Dictionary<string, string> _state = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, GameLiving> _entities = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, long> _timers = new(StringComparer.OrdinalIgnoreCase);
@@ -25,10 +28,26 @@ public sealed class NpcDirectorRuntime : IDisposable
     private readonly List<GameNPC> _summons = new();
     private bool _spawned;
     private bool _wasInCombat;
+    internal bool HasLiveEncounter
+    {
+        get
+        {
+            if (_questEncounterActive && _body?.ObjectState == GameObject.eObjectState.Active && _body.IsAlive)
+                return true;
+            for (int i = 0; i < _summons.Count; i++)
+                if (_summons[i]?.ObjectState == GameObject.eObjectState.Active)
+                    return true;
+            return false;
+        }
+    }
+    private bool _questEncounterActive;
+    private eRealm _originalQuestEncounterRealm;
+    private bool _originalQuestEncounterPlayerAttackable;
 
-    public NpcDirectorRuntime(NpcDirectorDefinition definition, GameNPC body, StandardMobBrain brain)
+    public NpcDirectorRuntime(NpcDirectorDefinition definition, GameNPC body, StandardMobBrain brain, bool questScoped = false)
     {
         _definition = definition;
+        _questScoped = questScoped;
         Gate = body == null ? new DirectorExecutionGate() : DirectorExecutionGate.For(body);
         _nextCueTicks = new long[definition.Cues.Count];
         _completedCombatCues = new bool[definition.Cues.Count];
@@ -112,10 +131,10 @@ public sealed class NpcDirectorRuntime : IDisposable
         ResetCombatState();
     }
 
-    public void OnDeath()
+    public void OnDeath(GamePlayer player = null)
     {
         using var ownership = Gate.Enter();
-        Dispatch(NpcDirectorEventType.Death, null);
+        Dispatch(NpcDirectorEventType.Death, player);
         DespawnSummons();
     }
 
@@ -237,6 +256,7 @@ public sealed class NpcDirectorRuntime : IDisposable
             case NpcDirectorActionType.StartAttack:
                 if (target != null && target.IsAlive)
                 {
+                    PrepareQuestEncounter(target);
                     _body.TargetObject = target;
                     _body.attackComponent.RequestStartAttack(target);
                 }
@@ -323,6 +343,9 @@ public sealed class NpcDirectorRuntime : IDisposable
             case NpcDirectorActionType.SpawnNpcTemplate:
                 SpawnNpcTemplate(action, target);
                 break;
+            case NpcDirectorActionType.SpawnNpcDirector:
+                SpawnNpcDirector(action, target);
+                break;
             case NpcDirectorActionType.DespawnSummons:
                 DespawnSummons();
                 break;
@@ -367,9 +390,53 @@ public sealed class NpcDirectorRuntime : IDisposable
                 continue;
 
             _summons.Add(summon);
-            if (target != null && target.IsAlive && summon.Brain is StandardMobBrain summonBrain)
-                summonBrain.AddToAggroList(target, 100);
+            ArmSummonAgainstTarget(summon, target);
         }
+    }
+
+    private void SpawnNpcDirector(NpcDirectorActionDefinition action, GameLiving target)
+    {
+        for (int i = 0; i < action.Number; i++)
+        {
+            int x = _body.X + Util.Random(-action.SecondaryNumber, action.SecondaryNumber);
+            int y = _body.Y + Util.Random(-action.SecondaryNumber, action.SecondaryNumber);
+            if (!NpcDirectorRegistry.TrySpawnAt(action.Value, _body.CurrentRegion, x, y, _body.Z, _body.Heading, out GameNPC summon))
+            {
+                Log.Warn($"NPC Director '{_definition.Id}' could not spawn summon '{action.Value}' in region {_body.CurrentRegionID}.");
+                continue;
+            }
+
+            summon.RespawnInterval = -1;
+            _summons.Add(summon);
+            Log.Info($"NPC Director '{_definition.Id}' spawned summon '{action.Value}' in region {_body.CurrentRegionID} at {summon.X},{summon.Y},{summon.Z}.");
+            ArmSummonAgainstTarget(summon, target);
+        }
+    }
+
+    private static void ArmSummonAgainstTarget(GameNPC summon, GameLiving target)
+    {
+        if (summon == null || target == null || !target.IsAlive || summon.Brain is not StandardMobBrain summonBrain)
+            return;
+
+        summonBrain.AddToAggroList(target, 100);
+        if (GameServer.ServerRules.IsAllowedToAttack(summon, target, true) ||
+            target is GamePlayer && NpcDirectorRegistry.IsPlayerAttackable(summon))
+        {
+            summon.TargetObject = target;
+            summon.StartAttack(target);
+        }
+    }
+
+    private void PrepareQuestEncounter(GameLiving target)
+    {
+        if (!_questScoped || target is not GamePlayer || _questEncounterActive || _body == null || _body.Brain is NpcDirectorBrain)
+            return;
+
+        _originalQuestEncounterRealm = _body.Realm;
+        _originalQuestEncounterPlayerAttackable = NpcDirectorRegistry.IsPlayerAttackable(_body);
+        _body.Realm = eRealm.None;
+        _body.TempProperties.SetProperty(NpcDirectorRegistry.PlayerAttackableProperty, true);
+        _questEncounterActive = true;
     }
 
     private void DespawnSummons()
@@ -410,8 +477,23 @@ public sealed class NpcDirectorRuntime : IDisposable
         _disposed = true;
         ResetCombatState();
         DespawnSummons();
+        RestoreQuestEncounter();
         _entities.Clear();
         _state.Clear();
+    }
+
+    private void RestoreQuestEncounter()
+    {
+        if (!_questEncounterActive || _body == null)
+            return;
+
+        _body.StopAttack();
+        _body.TargetObject = null;
+        _body.Realm = _originalQuestEncounterRealm;
+        _body.TempProperties.SetProperty(
+            NpcDirectorRegistry.PlayerAttackableProperty,
+            _originalQuestEncounterPlayerAttackable ? true : null);
+        _questEncounterActive = false;
     }
 
     private readonly record struct ScheduledAction(long DueTick, NpcDirectorActionDefinition Action, GamePlayer EventPlayer);

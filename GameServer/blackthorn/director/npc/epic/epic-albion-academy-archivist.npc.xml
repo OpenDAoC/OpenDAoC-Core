@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-albion-academy-archivist" version="1" name="Archivist Elowen" model="61" level="50" size="50" realm="1" speed="180" guild="The Academy">
+  <spawn regionId="239" x="466100" y="634250" z="1954" heading="1809" />
+  <behaviors><passive /></behaviors>
+  <on-interact><actions><say-to-player target="event-player">The Academy recorded every death-magic anomaly and understood none of their agreement. Bring me the facts our pride kept apart.</say-to-player></actions></on-interact>
+</npc>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-albion-defenders-marshal" version="1" name="Marshal Edric" model="64" level="50" size="50" realm="1" speed="180" guild="Defenders of Albion">
+  <spawn regionId="239" x="466400" y="634250" z="1954" heading="1809" />
+  <behaviors><passive /></behaviors>
+  <on-interact><actions><say-to-player target="event-player">Legends are not ornaments. They are debts. We will trace the lake, the lost hands, and the craft that turned honor into a weapon.</say-to-player></actions></on-interact>
+</npc>

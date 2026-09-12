@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="maelin-tepok" version="1" name="Surveyor Maelin" model="41" level="30" size="50" realm="1" speed="180" guild="Royal Roads Commission">
+  <spawn regionId="24" x="32476" y="34737" z="15179" heading="2048" />
+  <behaviors><passive /></behaviors>
+  <on-interact><actions><say-to-player target="event-player">The goblins have filed a deed claiming every boot in this mine. Mine included. Albion's law is flexible; goblin stationery is not.</say-to-player></actions></on-interact>
+  <cue id="deed-bark"><repeat minimum="4m" maximum="7m"><broadcast radius="700">Maelin mutters, "No tunnel owns the road above it. I checked twice."</broadcast></repeat></cue>
+</npc>

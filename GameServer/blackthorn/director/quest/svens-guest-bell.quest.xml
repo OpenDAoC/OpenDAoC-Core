@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="svens-guest-bell" version="1" name="Epic - The Guest-Bell Below" startNpcId="sven" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="vendo-01-snake-knew-boast">
+  <summary>Carry Nisse's forgotten guest-bell through the deepest chambers and discover what Sven's stolen cheese was truly feeding.</summary>
+  <story>The false witness carried the scent of Nisse's guest-bell, an old promise that no traveler welcomed into the lair would be eaten. Sven finally admits his winter cheese was not supper but tribute. Without it, something named Callilepis Nocturna has begun listening for the bell.</story>
+  <items>
+    <item id="nisses_silent_guest_bell" name="Nisse's Silent Guest-Bell" model="583" />
+    <item id="nisses_ringing_guest_bell" name="Nisse's Ringing Guest-Bell" model="583" />
+  </items>
+  <eligibility>
+    <realm value="Midgard" />
+    <quest-completed questId="svens-boot-witness" />
+  </eligibility>
+  <on-accept>
+    <message>Sven sends you south toward the tomte elders. One of them still keeps the brass guest-bell that marked safe passage through the lair.</message>
+  </on-accept>
+  <on-decline>
+    <message>Sven listens to the stone and says the scratching can wait. Probably.</message>
+  </on-decline>
+  <on-abandon>
+    <remove-item itemId="nisses_silent_guest_bell" count="1" />
+    <remove-item itemId="nisses_ringing_guest_bell" count="1" />
+    <message>You leave the lair's old law unspoken.</message>
+  </on-abandon>
+  <steps>
+    <step id="hear-the-old-law">
+      <title>What the Cheese Fed</title>
+      <description>Demand the truth from Sven. Whisper [tell me what the cheese fed].</description>
+      <npc-behaviors>
+        <npc npcId="sven" directorId="sven">
+          <on-interact><actions><say-to-player target="event-player">The boot carried brass-scent because Nisse once rang a bell over every offered meal. If you truly wish to know, say [tell me what the cheese fed].</say-to-player></actions></on-interact>
+          <on-whisper phrase="tell me what the cheese fed"><actions><emote name="Shrug" /><say-to-player target="event-player">Callilepis Nocturna. The cheese kept her fed; the bell reminded her that guests were not food. Find the elder south of here, reclaim the bell, and make the old law audible.</say-to-player></actions></on-whisper>
+        </npc>
+      </npc-behaviors>
+      <objectives><whisper-npc npcId="sven" phrase="tell me what the cheese fed" /></objectives>
+    </step>
+    <step id="reclaim-the-bell">
+      <title>The Elder's Silence</title>
+      <description>Defeat the tomte elder south of Sven and recover Nisse's silent guest-bell.</description>
+      <objectives><kill mobId="a8714d9b-4ce0-4bd5-9151-f21c254f4f5d" count="1" /></objectives>
+      <on-complete>
+        <give-item itemId="nisses_silent_guest_bell" count="1" />
+        <message>The elder carried a brass bell packed with wax and cheese rind. Someone worked very hard to keep it silent.</message>
+      </on-complete>
+    </step>
+    <step id="ring-for-the-guests">
+      <title>Make the Law Audible</title>
+      <description>Use Nisse's Silent Guest-Bell. Tear away the wax and ring the promise that guests of the lair are not prey.</description>
+      <objectives><use-item itemId="nisses_silent_guest_bell" /></objectives>
+      <on-complete>
+        <remove-item itemId="nisses_silent_guest_bell" count="1" />
+        <give-item itemId="nisses_ringing_guest_bell" count="1" />
+        <play-effect effectId="7011" />
+        <dialogue>The bell answers with a note far larger than its frame. A second sound rolls back from the western dark: eight legs scraping stone, then perfect silence.</dialogue>
+      </on-complete>
+    </step>
+    <step id="break-nisses-claim">
+      <title>The Host Who Broke Guest-Right</title>
+      <description>Find Nisse in the western chambers and defeat him. He silenced the bell and turned an old protection into tribute.</description>
+      <objectives><kill mobId="90eeac47-919b-49f9-9dc4-9698205a5531" count="1" /></objectives>
+      <on-complete><message>Nisse's tally has one final entry: WHEN THE CHEESE ENDS, THE HOST PAYS FIRST. Callilepis waits farther west.</message></on-complete>
+    </step>
+    <step id="answer-callilepis">
+      <title>The Last Hungry Guest</title>
+      <description>Carry the ringing bell to Callilepis Nocturna in the far western chamber and end the bargain that fed her travelers' tribute.</description>
+      <objectives><kill mobId="18eb1866-e5fe-4805-8a26-7402507749a6" count="1" /></objectives>
+      <on-complete>
+        <play-effect effectId="7011" />
+        <message>Callilepis falls beneath the ringing law. The lair no longer needs cheese to remember that a guest is not a meal.</message>
+      </on-complete>
+    </step>
+    <step id="bring-home-the-law">
+      <title>A Better Winter Store</title>
+      <description>Return the ringing guest-bell to Sven. Let him keep a promise more valuable than his cheese.</description>
+      <npc-behaviors>
+        <npc npcId="sven" directorId="sven">
+          <on-interact><actions><emote name="Bow" /><say-to-player target="event-player">I hear it. Not the scratching—the bell. Give it here, and every traveler who passes this threshold will know the lair has a host again.</say-to-player></actions></on-interact>
+        </npc>
+      </npc-behaviors>
+      <objectives><deliver-item npcId="sven" itemId="nisses_ringing_guest_bell" /></objectives>
+      <on-complete>
+        <say npcId="sven">Let winter take the turnips. I will keep the bell, the doorway, and the law: a guest beneath my roof leaves with the same number of limbs.</say>
+        <play-effect target="sven" effectId="7011" delay="00:00:01" />
+        <complete-quest>Sven becomes keeper of the guest-bell, and Nisse's Lair remembers an older law.</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="900000" money="25000" realmPoints="0" bountyPoints="0" />
+</quest>

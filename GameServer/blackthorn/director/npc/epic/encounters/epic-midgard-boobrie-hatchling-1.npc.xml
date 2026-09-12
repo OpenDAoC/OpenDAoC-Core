@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-midgard-boobrie-hatchling-1" version="1" name="boobrie hatchling" model="117" level="7" size="42" realm="0" speed="175">
+  <spawn regionId="240" x="732968" y="748012" z="4711" heading="1024" />
+</npc>

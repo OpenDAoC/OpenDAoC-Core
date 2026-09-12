@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-harmony-epic-07-enchanting-willow" version="4" name="Epic - Enchanting Willow" startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-harmony-epic-11-wug-s-jug">
+  <summary>Find Ciar in the dead-birch grove east of Mag Mell, learn the truth from Lucan near Muire Tomb, then carry Ciar&apos;s living willow branch to Torrance near Connla.</summary>
+  <story>A woman named Ciar stands imprisoned among dead birches east of Mag Mell. She claims that a ghostly guardian holds her there, yet the ward about the grove feels older—and far less innocent—than her story suggests. Your trainer asks you to hear both captive and guardian before choosing whom to believe.</story>
+  <offer-npcs><npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" class="43" /><npc npcId="epic-hibernia-harmony-grove-mentor" class="47" /><npc npcId="epic-hibernia-harmony-mind-mentor" class="42" /><npc npcId="epic-hibernia-harmony-verdant-mentor" class="55" /><npc npcId="epic-hibernia-harmony-thorn-mentor" class="56" /></offer-npcs>
+  <items>
+    <item id="hibernia_harmony_epic_07_live_willow_branch" name="Live Willow Branch" model="106" />
+    <item id="hibernia_harmony_epic_07_swordsmans_belt" name="Swordsman&apos;s Belt" model="597" templateId="BT_Aquamorph_Belt84" />
+    <item id="hibernia_harmony_epic_07_jewel_of_the_forest" name="Jewel of the Forest" model="117" templateId="BT_Islenes_Garment82" />
+    <item id="hibernia_harmony_epic_07_stone_loop_mentalist" name="Stone Loop (Mentalist)" model="103" templateId="ld_mystical_metal_band" />
+    <item id="hibernia_harmony_epic_07_pretty_pebble_ring" name="Pretty Pebble Ring" model="103" templateId="ld_mystical_metal_band" />
+  </items>
+  <eligibility><realm value="Hibernia" /><class-any value="43, 47, 42, 55, 56" /></eligibility>
+  <on-abandon><remove-item itemId="hibernia_harmony_epic_07_live_willow_branch" count="1" /></on-abandon>
+  <steps>
+    <step id="receive-the-trainers-warning" requiredObjectives="1">
+      <title>The Dead-Birch Grove</title>
+      <description>Speak with Luighseach in Tir na Nog, or your Path of Harmony mentor beside the road in Mag Mell, about Ciar.</description>
+      <npc-behaviors>
+        <npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"><on-interact><actions><say-to-player target="event-player">A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the dead trees and calls herself its prisoner. Find her before you decide whether that is the truth.</say-to-player></actions></on-interact></npc>
+        <npc npcId="epic-hibernia-harmony-grove-mentor"><on-interact><actions><say-to-player target="event-player">A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the dead trees and calls herself its prisoner. Find her before you decide whether that is the truth.</say-to-player></actions></on-interact></npc>
+        <npc npcId="epic-hibernia-harmony-mind-mentor"><on-interact><actions><say-to-player target="event-player">A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the dead trees and calls herself its prisoner. Find her before you decide whether that is the truth.</say-to-player></actions></on-interact></npc>
+        <npc npcId="epic-hibernia-harmony-verdant-mentor"><on-interact><actions><say-to-player target="event-player">A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the dead trees and calls herself its prisoner. Find her before you decide whether that is the truth.</say-to-player></actions></on-interact></npc>
+        <npc npcId="epic-hibernia-harmony-thorn-mentor"><on-interact><actions><say-to-player target="event-player">A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the dead trees and calls herself its prisoner. Find her before you decide whether that is the truth.</say-to-player></actions></on-interact></npc>
+      </npc-behaviors>
+      <objectives><interact-npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" /><interact-npc npcId="epic-hibernia-harmony-grove-mentor" /><interact-npc npcId="epic-hibernia-harmony-mind-mentor" /><interact-npc npcId="epic-hibernia-harmony-verdant-mentor" /><interact-npc npcId="epic-hibernia-harmony-thorn-mentor" /></objectives>
+    </step>
+    <step id="hear-ciars-plea">
+      <title>Ciar Among the Dead Trees</title>
+      <description>Find Ciar in the dead-birch grove east of Mag Mell and hear her account.</description>
+      <npc-behaviors><npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8"><on-interact><actions><say-to-player target="event-player">At last, someone has heard me. A cruel spirit called Lucan is my guardian and my jailer. He keeps the spell around this grove alive. Find him beside the standing stones southeast of Muire Tomb and break his hold over me.</say-to-player></actions></on-interact></npc></npc-behaviors>
+      <objectives><interact-npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8" /></objectives>
+      <on-complete><dialogue>Ciar sends you to confront Lucan, but her eagerness to see the ghost destroyed gives you reason to hear his side first.</dialogue></on-complete>
+    </step>
+    <step id="hear-lucans-testimony">
+      <title>The Guardian&apos;s Truth</title>
+      <description>Speak with Lucan beside the standing stones southeast of Muire Tomb in Connacht. Do not attack him.</description>
+      <npc-behaviors><npc npcId="dc9cba7d-b5c8-43d1-b2f8-f3fd67bf60f7"><on-interact><actions><say-to-player target="event-player">Guardian? That is the gentlest name she has ever given me. Ciar murdered the life from that grove. I bound her there so its last living willow might survive. Return to her and let her strike first; once she reveals herself, destroy her. Take the living branch she guards to Torrance at the tower near Connla, and I may finally rest.</say-to-player></actions></on-interact></npc></npc-behaviors>
+      <objectives><interact-npc npcId="dc9cba7d-b5c8-43d1-b2f8-f3fd67bf60f7" /></objectives>
+    </step>
+    <step id="make-ciar-reveal-herself">
+      <title>The Prisoner Unmasked</title>
+      <description>Return to Ciar in the dead-birch grove east of Mag Mell. Speak to her and allow her to attack first.</description>
+      <npc-behaviors><npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8"><on-interact><actions><say-to-player target="event-player">You spoke with Lucan and left him standing. Then you know what I am—and I cannot allow you to carry his warning beyond this grove.</say-to-player><start-attack target="event-player" /></actions></on-interact></npc></npc-behaviors>
+      <objectives><interact-npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8" /></objectives>
+    </step>
+    <step id="defeat-ciar">
+      <title>Ciar&apos;s Dying Favor</title>
+      <description>Defeat Ciar in the dead-birch grove east of Mag Mell now that she has revealed herself.</description>
+      <npc-behaviors><npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8"><on-death><actions><broadcast radius="700">Ciar falls, and the dead grove shudders. One supple willow branch remains green among the ashes.</broadcast></actions></on-death></npc></npc-behaviors>
+      <objectives><kill mobId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8" /></objectives>
+      <on-complete><give-item itemId="hibernia_harmony_epic_07_live_willow_branch" count="1" /><message>You receive a Live Willow Branch.</message></on-complete>
+    </step>
+    <step id="deliver-the-living-branch">
+      <title>The Willow Lives</title>
+      <description>Deliver the Live Willow Branch to Torrance at the tower near Connla in Shannon Estuary.</description>
+      <npc-behaviors><npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77"><on-interact><actions><say-to-player target="event-player">Lucan&apos;s vigil is ended, then. Give me the Live Willow Branch. If any green heart remains within it, the grove need not share Ciar&apos;s fate.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_harmony_epic_07_live_willow_branch"><actions><say-to-player target="event-player">The branch still lives. Lucan guarded more than a prison; he guarded the grove&apos;s chance to begin again. At level 11, speak with Luighseach in Tir na Nog, or with Grovekeeper Ronan, Dreamseer Eabha, Verdant Sage Oisin, or Thornwarden Meadhbh beside the road in Mag Mell, to begin Wug&apos;s Jug.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
+      <objectives><deliver-item npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77" itemId="hibernia_harmony_epic_07_live_willow_branch" count="1" /></objectives>
+      <on-complete><remove-item itemId="hibernia_harmony_epic_07_live_willow_branch" count="1" /><complete-quest>Torrance accepts the living branch and begins restoring the grove&apos;s legacy. At level 11, speak with Luighseach in Tir na Nog or your Path of Harmony mentor beside the road in Mag Mell to begin Wug&apos;s Jug.</complete-quest></on-complete>
+    </step>
+  </steps>
+  <rewards experience="15000" money="0" realmPoints="0" bountyPoints="0"><item itemId="hibernia_harmony_epic_07_swordsmans_belt" count="1" class="43" /><item itemId="hibernia_harmony_epic_07_jewel_of_the_forest" count="1" class="47" /><item itemId="hibernia_harmony_epic_07_stone_loop_mentalist" count="1" class="42" /><item itemId="hibernia_harmony_epic_07_pretty_pebble_ring" count="1" class="55" /><item itemId="dbe_477050" count="1" class="56" /></rewards>
+</quest>
