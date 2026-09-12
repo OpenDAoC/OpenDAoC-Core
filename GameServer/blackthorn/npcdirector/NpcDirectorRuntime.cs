@@ -111,10 +111,10 @@ public sealed class NpcDirectorRuntime : IDisposable
         }
     }
 
-    public void OnInteract(GamePlayer player)
+    public bool OnInteract(GamePlayer player)
     {
         using var ownership = Gate.Enter();
-        Dispatch(NpcDirectorEventType.Interact, player);
+        return Dispatch(NpcDirectorEventType.Interact, player);
     }
 
     public void OnWhisper(GamePlayer player, string phrase)

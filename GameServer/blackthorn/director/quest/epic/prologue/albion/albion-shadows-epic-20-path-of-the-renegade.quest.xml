@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-20-path-of-the-renegade" version="4" name="Epic - Path of the Renegade" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-25-regal-nobility-i">
+<quest visibility="live" id="albion-shadows-epic-20-path-of-the-renegade" version="5" name="Epic - Path of the Renegade" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-25-regal-nobility-i">
   <summary>Infiltrate Sir Dillus&apos;s tower, seize a guard&apos;s diary, intercept the Arawnite messenger, and have Omis decipher the stolen orders.</summary>
   <story>Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The renegades leave Llyn Barfog&apos;s people to hobgoblin raids while sealing the valley against anyone who might help. Under cover of darkness, you must take evidence from the tower itself. The diary you find reveals a second danger: an Arawnite messenger is carrying secret orders through the mountain pass. Those orders may prove whether Dillus is merely neglectful—or being paid to betray the realm.</story>
   <items>
@@ -38,7 +38,7 @@
     <step id="hunt-the-messenger">
       <title>Orders Through the Pass</title>
       <description>Ask Captain Rhodri about the [messenger], then intercept any Arawnite messenger in the mountain pass leading to Llyn Barfog.</description>
-      <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">The diary names a [messenger] carrying orders into Barfog. There is no time to waste.</say-to-player></actions></on-interact><on-whisper phrase="messenger"><actions><say-to-player target="event-player">The messenger usually reaches the renegades through the pass between Barfog and the Black Mountains. Take the orders and return them to me immediately.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-whisper phrase="messenger"><actions><say-to-player target="event-player">The messenger usually reaches the renegades through the pass between Barfog and the Black Mountains. Take the orders and return them to me immediately.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" phrase="messenger" prompt="The diary reveals an Arawnite [messenger] carrying orders through the mountain pass." /></objectives>
     </step>
     <step id="seize-the-arawnite-orders">
@@ -56,7 +56,7 @@
     <step id="seek-the-gemcutter">
       <title>Omis Reads More Than Stones</title>
       <description>Ask Captain Rhodri about the [strange language], then take the Arawnite Orders to Omis at Swanton Keep, just south of Snowdonia Fortress.</description>
-      <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">These orders are written in a [strange language] I cannot read.</say-to-player></actions></on-interact><on-whisper phrase="strange language"><actions><say-to-player target="event-player">Omis at Swanton Keep may decipher them. Take the scroll to him and say that Rhodri sent you.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-whisper phrase="strange language"><actions><say-to-player target="event-player">Omis at Swanton Keep may decipher them. Take the scroll to him and say that Rhodri sent you.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" phrase="strange language" prompt="Rhodri cannot read the orders&apos; [strange language]." /></objectives>
     </step>
     <step id="give-orders-to-omis">
@@ -69,7 +69,7 @@
     <step id="name-rhodri">
       <title>Rhodri&apos;s Urgency</title>
       <description>Tell Omis that [Rhodri] sent you with the orders.</description>
-      <npc-behaviors><npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750"><on-interact><actions><say-to-player target="event-player">Who trusted you with this parchment?</say-to-player></actions></on-interact><on-whisper phrase="Rhodri"><actions><say-to-player target="event-player">Oh! Then it must be urgent if he wishes my help. I have learned the [secrets] of this scroll.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750"><on-whisper phrase="Rhodri"><actions><say-to-player target="event-player">Oh! Then it must be urgent if he wishes my help. I have learned the [secrets] of this scroll.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750" phrase="Rhodri" prompt="Omis asks who sent you. Answer [Rhodri]." /></objectives>
     </step>
     <step id="hear-the-scrolls-secrets">
