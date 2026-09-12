@@ -139,8 +139,8 @@ namespace DOL.GS.Quests
         {
             get
             {
-                long XPNeeded = m_taskPlayer.GetExperienceNeededForLevel((byte) (m_taskPlayer.Level));
-                return (long) (XPNeeded * 0.50 / (m_taskPlayer.Level - 1)); // 50% of total xp for level
+                long xpForLevel = m_taskPlayer.ExperienceForNextLevel - m_taskPlayer.ExperienceForCurrentLevel;
+                return (long) (xpForLevel * 0.50 / MaxTasksDone(m_taskPlayer.Level));
             }
         }
 
