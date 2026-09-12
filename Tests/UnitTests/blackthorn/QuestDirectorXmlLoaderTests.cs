@@ -306,7 +306,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(lisreen.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "use-command" && objective.Target == "search");
         Assert.Contains(forged.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "00700e0c-a57a-47f9-a3ba-5ed3c5226dd9");
         Assert.Contains(forged.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "f5acfa30-1779-4219-9233-b3680926e3f8");
-        Assert.Contains(forged.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "enter-area" && objective.AreaId == "1d62c524-aa07-4275-a38f-c0910e1c4481");
+        Assert.Contains(forged.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "interact-object" && objective.Target == "forge" && objective.Match == "name");
         Assert.Contains(forged.Rewards.Items, reward => reward.ItemId == "dbe_97258");
 
         string allPlayerText = string.Join(" ", new[] { parent, wizard, barbaric, lisreen, forged }.Select(definition => $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}"));

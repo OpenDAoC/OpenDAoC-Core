@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Threading;
 using BlackthornLauncher;
+using Blackthorn.GS.QuestDirector;
 using DOL.Database;
 using DOL.Events;
 using DOL.Language;
@@ -228,7 +229,9 @@ namespace DOL.GS
                 btPlayer.OnDoAction(EPlayerAction.InteractWithObject, new DOL.Events.InteractEventArgs(player));
             }
 
-            if (player is BTPlayer p && (this.Name.ToLower() == "forge" || this.Name.ToLower() == "lathe" || this.Name.ToLower() == "loom" || this.Name.ToLower() == "alchemy table"))
+            bool handledByQuest = QuestDirectorNpcBehaviorService.HandleInteract(player, this);
+
+            if (!handledByQuest && player is BTPlayer p && (this.Name.ToLower() == "forge" || this.Name.ToLower() == "lathe" || this.Name.ToLower() == "loom" || this.Name.ToLower() == "alchemy table"))
             {
                 object extraData = null;
                 p.WebSocket.OpenWindow("Craft", extraData);

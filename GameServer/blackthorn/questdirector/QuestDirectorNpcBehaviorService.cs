@@ -169,6 +169,14 @@ public static class QuestDirectorNpcBehaviorService
             () => TryPromptCurrentWhisper(player, npc));
     }
 
+    public static bool HandleInteract(GamePlayer player, GameStaticItem item)
+    {
+        if (player == null || item == null) return false;
+        using var ownership = DirectorExecutionGate.For(player).Enter();
+        FlushEvents(player);
+        return Progress(player, new("interact-object", item.InternalID, TargetName: item.Name), null);
+    }
+
     internal static bool RunInteractionPipeline(
         Func<bool> offer,
         Func<bool> reminder,
