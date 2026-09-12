@@ -2797,6 +2797,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("spells", "stacking_potion_duration_cap", "The maximum amount of time a player can stack potions to, in milliseconds.", 1800000)]
         public static int POTION_STACKING_DURATION_CAP;
 
+        [ServerProperty("spells", "non_group_buff_duration_cap", "Maximum duration in milliseconds for timed buffs cast on players outside the caster's group", 600000)]
+        public static int NON_GROUP_BUFF_DURATION_CAP;
+
         #endregion
 
         #region GUILDS / ALLIANCES
