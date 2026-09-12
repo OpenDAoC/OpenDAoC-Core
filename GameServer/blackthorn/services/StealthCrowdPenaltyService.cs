@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using DOL.Events;
 using DOL.GS.Keeps;
+using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
 namespace DOL.GS
@@ -21,9 +22,14 @@ namespace DOL.GS
 	/// decays. The work is spread over sub-ticks in stable per-player buckets, so the load isn't a single
 	/// burst every interval.
 	///
-	/// The penalty moves toward its target by one step per tick, so a stealther walking past a camped group
-	/// is only lightly penalized, and the decay keeps running while unstealthed so toggling stealth can't
-	/// clear it.
+	/// The penalty only starts building once the cluster reaches <see cref="CROWD_THRESHOLD"/> allies on top
+	/// of the stealther, and then only after a <see cref="GRACE_DURATION_MS"/> grace period signalled by the
+	/// "Exposed" countdown effect. The penalty moves toward its target by one step per tick, so a stealther
+	/// walking past a camped group is only lightly penalized, and the decay keeps running while unstealthed
+	/// so toggling stealth can't clear it.
+	///
+	/// The same tick also handles enemy assassin sense: two solo assassins of opposing realms within
+	/// <see cref="ASSASSIN_SENSE_RADIUS"/> of each other are each told once that an enemy assassin is near.
 	/// </summary>
 	public sealed class StealthCrowdPenaltyService : GameServiceBase
 	{
@@ -32,6 +38,10 @@ namespace DOL.GS
 		private const int SUB_TICK_INTERVAL_MS = TICK_INTERVAL_MS / BUCKET_COUNT;
 		private const int CROWD_RADIUS = 2000;
 		private const int KEEP_SUPPRESSION_RADIUS = 2000;
+		private const int CROWD_THRESHOLD = 3;
+		private const int GRACE_DURATION_MS = 90000;
+		private const int ASSASSIN_SENSE_RADIUS = 1500;
+		private const string ASSASSIN_SENSE_MESSAGE = "You sense the presence of an enemy assassin nearby.";
 
 		public static StealthCrowdPenaltyService Instance { get; } = new();
 
@@ -39,6 +49,8 @@ namespace DOL.GS
 		private readonly HashSet<GamePlayer>[] _stealthedPlayers = new HashSet<GamePlayer>[BUCKET_COUNT];
 		private readonly HashSet<GamePlayer> _stealthCapablePlayers = new();
 		private readonly Dictionary<GamePlayer, StealthCrowdPenaltyECSEffect>[] _effects = new Dictionary<GamePlayer, StealthCrowdPenaltyECSEffect>[BUCKET_COUNT];
+		private readonly Dictionary<GamePlayer, long>[] _graceExpiry = new Dictionary<GamePlayer, long>[BUCKET_COUNT];
+		private readonly Dictionary<GamePlayer, HashSet<GamePlayer>> _sensedAssassins = new();
 		private readonly Dictionary<ushort, List<Point3D>> _keepPositionsByRegion = new();
 		private Dictionary<Region, Dictionary<eRealm, List<GamePlayer>>> _speccedByRegion;
 		private long _nextTick;
@@ -56,6 +68,7 @@ namespace DOL.GS
 			{
 				_stealthedPlayers[i] = new HashSet<GamePlayer>();
 				_effects[i] = new Dictionary<GamePlayer, StealthCrowdPenaltyECSEffect>();
+				_graceExpiry[i] = new Dictionary<GamePlayer, long>();
 			}
 		}	
 		private static bool IsStaffmember(GamePlayer player)
@@ -94,6 +107,16 @@ namespace DOL.GS
 				_stealthCapablePlayers.Remove(player);
 				_stealthedPlayers[bucket].Remove(player);
 				_effects[bucket].Remove(player);
+				_graceExpiry[bucket].Remove(player);
+
+				if (_sensedAssassins.Remove(player, out HashSet<GamePlayer> sensed))
+				{
+					foreach (GamePlayer other in sensed)
+					{
+						if (_sensedAssassins.TryGetValue(other, out HashSet<GamePlayer> otherSensed))
+							otherSensed.Remove(player);
+					}
+				}
 			}
 		}
 
@@ -165,6 +188,15 @@ namespace DOL.GS
 				foreach (GamePlayer player in _effects[bucket].Keys)
 					toProcess.Add(player);
 
+				foreach (GamePlayer player in _graceExpiry[bucket].Keys)
+					toProcess.Add(player);
+
+				foreach (GamePlayer player in _stealthCapablePlayers)
+				{
+					if (player.CharacterClass?.IsAssassin == true && GetBucket(player) == bucket)
+						toProcess.Add(player);
+				}
+
 				if (bucket == 0 || _speccedByRegion == null)
 					_speccedByRegion = BuildSpeccedPlayers();
 
@@ -215,6 +247,15 @@ namespace DOL.GS
 
 				foreach (GamePlayer player in _effects[i].Keys)
 					AddRegion(speccedByRegion, player);
+
+				foreach (GamePlayer player in _graceExpiry[i].Keys)
+					AddRegion(speccedByRegion, player);
+			}
+
+			foreach (GamePlayer player in _stealthCapablePlayers)
+			{
+				if (player.CharacterClass?.IsAssassin == true)
+					AddRegion(speccedByRegion, player);
 			}
 
 			if (speccedByRegion.Count == 0)
@@ -261,25 +302,50 @@ namespace DOL.GS
             int perStealther = Properties.STEALTH_CROWD_PENALTY_PER_STEALTHER;
             int step = Math.Max(1, perStealther);
 
+            long now = GameLoop.GameLoopTime;
+
             foreach (GamePlayer player in players)
             {
-                int nearby = 0;
+                // Skip staffmember players so their target penalty remains 0 (allowing existing effects to decay/end naturally)
+                bool eligible = !IsStaffmember(player) && speccedByRealm != null && IsInRvR(player);
+                int nearby = eligible ? CountNearbyAllies(player, speccedByRealm) : 0;
                 int target = 0;
 
-                // Skip staffmember players so their target penalty remains 0 (allowing existing effects to decay/end naturally)
-                if (!IsStaffmember(player) && speccedByRealm != null && perStealther > 0 && player.IsStealthed && IsInRvR(player) && !IsNearKeep(player, keepPositions))
+                if (eligible && player.CharacterClass?.IsAssassin == true)
+                    ProcessAssassinSense(player, nearby == 0, speccedByRealm);
+
+                if (eligible && perStealther > 0 && nearby >= CROWD_THRESHOLD && !IsNearKeep(player, keepPositions))
                 {
-                    if (speccedByRealm.TryGetValue(player.Realm, out List<GamePlayer> realmPlayers))
+                    int graceBucket = GetBucket(player);
+                    long expiry;
+                    bool hasGrace;
+
+                    lock (_lock)
                     {
-                        foreach (GamePlayer other in realmPlayers)
-                        {
-                            if (other != player && player.IsWithinRadius(other, CROWD_RADIUS))
-                                nearby++;
-                        }
+                        hasGrace = _graceExpiry[graceBucket].TryGetValue(player, out expiry);
                     }
 
-                    target = nearby * perStealther;
+                    if (!hasGrace)
+                    {
+                        if (player.IsStealthed)
+                        {
+                            lock (_lock)
+                            {
+                                _graceExpiry[graceBucket][player] = now + GRACE_DURATION_MS;
+                            }
+
+                            ECSGameEffectFactory.Create(
+                                new(player, GRACE_DURATION_MS, 1),
+                                static (in ECSGameEffectInitParams i) => new StealthExposedECSEffect(i));
+
+                            player.Out.SendMessage($"You are surrounded by {nearby} friendly stealthers. You will become Conspicuous if you stay near them.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        }
+                    }
+                    else if (now >= expiry && player.IsStealthed)
+                        target = nearby * perStealther;
                 }
+                else
+                    ClearGrace(player);
 
                 StealthCrowdPenaltyECSEffect effect;
 
@@ -305,10 +371,100 @@ namespace DOL.GS
 
 					if (!effect.IsActive)
 						continue;
+
+					player.Out.SendMessage($"You are now Conspicuous. Friendly stealthers nearby: {nearby}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 				}
 
 				effect.CurrentPenalty = penalty;
 				effect.NearbyStealtherCount = nearby;
+			}
+		}
+
+		private static int CountNearbyAllies(GamePlayer player, Dictionary<eRealm, List<GamePlayer>> speccedByRealm)
+		{
+			int nearby = 0;
+
+			if (speccedByRealm.TryGetValue(player.Realm, out List<GamePlayer> realmPlayers))
+			{
+				foreach (GamePlayer other in realmPlayers)
+				{
+					if (other != player && player.IsWithinRadius(other, CROWD_RADIUS))
+						nearby++;
+				}
+			}
+
+			return nearby;
+		}
+
+		private void ClearGrace(GamePlayer player)
+		{
+			bool hadGrace;
+
+			lock (_lock)
+			{
+				hadGrace = _graceExpiry[GetBucket(player)].Remove(player);
+			}
+
+			if (hadGrace)
+				EffectListService.GetEffectOnTarget(player, eEffect.StealthExposed)?.End();
+		}
+
+		private void ProcessAssassinSense(GamePlayer player, bool solo, Dictionary<eRealm, List<GamePlayer>> speccedByRealm)
+		{
+			foreach (var pair in speccedByRealm)
+			{
+				if (pair.Key == player.Realm)
+					continue;
+
+				foreach (GamePlayer other in pair.Value)
+				{
+					if (other.CharacterClass?.IsAssassin != true)
+						continue;
+
+					if (solo && player.IsWithinRadius(other, ASSASSIN_SENSE_RADIUS) && CountNearbyAllies(other, speccedByRealm) == 0)
+					{
+						if (AddSensedPair(player, other))
+						{
+							player.Out.SendMessage(ASSASSIN_SENSE_MESSAGE, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+							other.Out.SendMessage(ASSASSIN_SENSE_MESSAGE, eChatType.CT_System, eChatLoc.CL_SystemWindow);
+						}
+					}
+					else
+						RemoveSensedPair(player, other);
+				}
+			}
+		}
+
+		private bool AddSensedPair(GamePlayer first, GamePlayer second)
+		{
+			lock (_lock)
+			{
+				if (!_sensedAssassins.TryGetValue(first, out HashSet<GamePlayer> firstSensed))
+				{
+					firstSensed = new HashSet<GamePlayer>();
+					_sensedAssassins[first] = firstSensed;
+				}
+
+				if (!_sensedAssassins.TryGetValue(second, out HashSet<GamePlayer> secondSensed))
+				{
+					secondSensed = new HashSet<GamePlayer>();
+					_sensedAssassins[second] = secondSensed;
+				}
+
+				secondSensed.Add(first);
+				return firstSensed.Add(second);
+			}
+		}
+
+		private void RemoveSensedPair(GamePlayer first, GamePlayer second)
+		{
+			lock (_lock)
+			{
+				if (_sensedAssassins.TryGetValue(first, out HashSet<GamePlayer> firstSensed))
+					firstSensed.Remove(second);
+
+				if (_sensedAssassins.TryGetValue(second, out HashSet<GamePlayer> secondSensed))
+					secondSensed.Remove(first);
 			}
 		}
 
