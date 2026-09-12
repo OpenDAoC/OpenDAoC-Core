@@ -29,7 +29,7 @@ namespace DOL.GS
                 return;
             }
 
-            EnhancementRequest request = EnhancementRequestService.TakeForTarget(targetPlayer, dto.requestId);
+            EnhancementRequest request = EnhancementRequestService.PeekForTarget(targetPlayer, dto.requestId);
             if (request == null)
             {
                 await c.Response.WriteAsJsonAsync(new { success = false, error = "Enhancement request not found or expired" });
@@ -63,6 +63,18 @@ namespace DOL.GS
                 return;
             }
 
+            if (EnhanceComplete.IsItemBeingEnhanced(request.ItemId, out string activeEnhancerName))
+            {
+                await c.Response.WriteAsJsonAsync(new
+                {
+                    success = false,
+                    error = string.IsNullOrEmpty(activeEnhancerName)
+                        ? "That item is already being enhanced right now, try again in a moment."
+                        : $"{activeEnhancerName} is already enhancing that item right now, try again in a moment."
+                });
+                return;
+            }
+
             TaskCompletionSource<object> completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
             GameLoopService.Instance.Post(static state =>
@@ -90,6 +102,18 @@ namespace DOL.GS
                     if (EnhanceComplete.IsTimedActionInProgress(enhancerPlayer))
                     {
                         completionSource.SetResult(new EnhancementResult { Success = false, Error = "Enhancer is busy with another timed action" });
+                        return;
+                    }
+
+                    if (EnhanceComplete.IsItemBeingEnhanced(request.ItemId, out _))
+                    {
+                        completionSource.SetResult(new EnhancementResult { Success = false, Error = "That item is already being enhanced right now, try again in a moment." });
+                        return;
+                    }
+
+                    if (EnhancementRequestService.TakeForTarget(targetPlayer, request.Id) == null)
+                    {
+                        completionSource.SetResult(new EnhancementResult { Success = false, Error = "Enhancement request not found or expired" });
                         return;
                     }
 

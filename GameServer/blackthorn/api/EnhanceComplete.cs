@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -23,6 +24,7 @@ namespace DOL.GS
         private const int EnhancementDurationSeconds = 3;
         private const string ScheduledEnhancementProperty = "blackthorn_scheduled_enhancement";
         internal const string EnhancementInterruptedError = "Enhancement was interrupted";
+        private static readonly ConcurrentDictionary<string, BTPlayer> ItemsBeingEnhanced = new();
 
         private sealed class ScheduledEnhancement
         {
@@ -168,6 +170,20 @@ namespace DOL.GS
                     return;
                 }
 
+                if (IsItemBeingEnhanced(dbItem.ObjectId, out _))
+                {
+                    enhancerPlayer.Out.SendMessage(
+                        $"{playerWithItemBeingEnhanced.Name} is already enhancing that item right now, try again in a moment.",
+                        eChatType.CT_System,
+                        eChatLoc.CL_SystemWindow);
+                    await c.Response.WriteAsJsonAsync(new
+                    {
+                        success = false,
+                        error = $"{playerWithItemBeingEnhanced.Name} is already enhancing that item right now, try again in a moment."
+                    });
+                    return;
+                }
+
                 EnhancementRequest request = EnhancementRequestService.CreateOrRefresh(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedSkill, useDarknessFallsSeals);
                 playerWithItemBeingEnhanced.Out.SendMessage(
                     $"{enhancerPlayer.Name} wants to enhance your {dbItem.Name}. Open /enhance within {EnhancementRequestService.RequestTimeoutSeconds} seconds to accept or decline.",
@@ -272,6 +288,8 @@ namespace DOL.GS
                 Callback = new ECSGameTimer.ECSTimerCallback(FinishEnhancement)
             };
             scheduledEnhancement.Timer = enhancerPlayer.CraftTimer;
+            if (!string.IsNullOrEmpty(item?.ObjectId))
+                ItemsBeingEnhanced[item.ObjectId] = enhancerPlayer;
             enhancerPlayer.CraftTimer.Properties.SetProperty(ScheduledEnhancementProperty, scheduledEnhancement);
             enhancerPlayer.TempProperties.SetProperty(ScheduledEnhancementProperty, scheduledEnhancement);
             enhancerPlayer.CraftTimer.Start(EnhancementDurationSeconds * 1000);
@@ -424,6 +442,23 @@ namespace DOL.GS
         {
             if (player?.TempProperties.GetProperty<ScheduledEnhancement>(ScheduledEnhancementProperty, null) == scheduledEnhancement)
                 player.TempProperties.RemoveProperty(ScheduledEnhancementProperty);
+
+            string objectId = scheduledEnhancement?.Item?.ObjectId;
+            if (!string.IsNullOrEmpty(objectId))
+                ItemsBeingEnhanced.TryRemove(objectId, out _);
+        }
+
+        internal static bool IsItemBeingEnhanced(string objectId, out string enhancerName)
+        {
+            enhancerName = null;
+            if (string.IsNullOrEmpty(objectId))
+                return false;
+
+            if (!ItemsBeingEnhanced.TryGetValue(objectId, out BTPlayer enhancerPlayer))
+                return false;
+
+            enhancerName = enhancerPlayer?.Name;
+            return true;
         }
 
         internal static bool IsTimedActionInProgress(GamePlayer player)

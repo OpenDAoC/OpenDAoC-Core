@@ -1008,6 +1008,7 @@ function Enhance({ playerInfo, chosenCraftSkill, inventoryItems }: Props) {
       .then((response) => {
         if (response.error) {
           setBulkStatus(response.error);
+          getEnhanceGroups(true);
           return;
         }
 

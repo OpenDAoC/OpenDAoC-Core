@@ -23,6 +23,9 @@ namespace DOL.GS
             if (enhancerPlayer == null || targetPlayer == null || item == null)
                 return null;
 
+            if (EnhanceComplete.IsItemBeingEnhanced(item.ObjectId, out _))
+                return null;
+
             lock (SyncRoot)
             {
                 PruneExpiredLocked();
@@ -76,6 +79,21 @@ namespace DOL.GS
             }
         }
 
+        public static EnhancementRequest PeekForTarget(BTPlayer targetPlayer, string requestId)
+        {
+            if (targetPlayer == null || string.IsNullOrWhiteSpace(requestId))
+                return null;
+
+            lock (SyncRoot)
+            {
+                PruneExpiredLocked();
+                if (!Requests.TryGetValue(requestId, out EnhancementRequest request))
+                    return null;
+
+                return request.TargetPlayer != targetPlayer ? null : request;
+            }
+        }
+
         public static EnhancementRequest TakeForTarget(BTPlayer targetPlayer, string requestId)
         {
             if (targetPlayer == null || string.IsNullOrWhiteSpace(requestId))
@@ -104,18 +122,45 @@ namespace DOL.GS
         private static void PruneExpiredLocked()
         {
             DateTime now = DateTime.UtcNow;
-            foreach (string expiredRequestId in Requests
-                .Where(pair => pair.Value.ExpiresAtUtc <= now)
-                .Select(pair => pair.Key)
-                .ToList())
+            foreach (KeyValuePair<string, EnhancementRequest> pair in Requests.ToList())
             {
-                EnhancementRequest request = Requests[expiredRequestId];
-                request.EnhancerPlayer?.Out.SendMessage(
-                    $"Your enhancement request for {request.TargetPlayer?.Name}'s {request.ItemName} expired.",
-                    eChatType.CT_System,
-                    eChatLoc.CL_SystemWindow);
-                Requests.Remove(expiredRequestId);
+                EnhancementRequest request = pair.Value;
+                bool enhancerOnline = IsOnline(request.EnhancerPlayer);
+
+                if (request.ExpiresAtUtc <= now)
+                {
+                    if (enhancerOnline)
+                        request.EnhancerPlayer.Out.SendMessage(
+                            $"Your enhancement request for {request.TargetPlayer?.Name}'s {request.ItemName} expired.",
+                            eChatType.CT_System,
+                            eChatLoc.CL_SystemWindow);
+
+                    Requests.Remove(pair.Key);
+                    continue;
+                }
+
+                if (!enhancerOnline || !IsOnline(request.TargetPlayer))
+                {
+                    Requests.Remove(pair.Key);
+                    continue;
+                }
+
+                if (request.TargetPlayer.Inventory?.AllItems.Any(item => item.ObjectId == request.ItemId) != true)
+                {
+                    request.EnhancerPlayer.Out.SendMessage(
+                        $"Your enhancement request for {request.TargetPlayer.Name}'s {request.ItemName} is no longer valid.",
+                        eChatType.CT_System,
+                        eChatLoc.CL_SystemWindow);
+                    Requests.Remove(pair.Key);
+                }
             }
+        }
+
+        private static bool IsOnline(BTPlayer player)
+        {
+            return player != null
+                && player.ObjectState == GameObject.eObjectState.Active
+                && player.Client?.ClientState == GameClient.eClientState.Playing;
         }
     }
 
