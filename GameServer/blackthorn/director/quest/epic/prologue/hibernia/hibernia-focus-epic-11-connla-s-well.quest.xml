@@ -3,12 +3,12 @@
   <summary>Follow the tale of Caora from Labhras to Slevin, trade Slevin&apos;s rare powder to Herbalist Etain in Moonstone Camp, and carry the Empyrean Formula to Maeve near Ardee.</summary>
   <story>Stories claim that Caora, one of the feared Caoranachs, has taken Connla&apos;s Well and guards a treasure within its heart. Labhras sends you to Slevin, who has watched years of treasure-seekers chase that legend. Slevin doubts the old tale, but he knows of a real prize: an Empyrean formula capable of shaping a magical charm.</story>
   <items>
-    <item id="hibernia_focus_epic_11_powder" name="Powder" model="490" />
-    <item id="hibernia_focus_epic_11_empyrean_formula" name="Empyrean Formula" model="498" />
-    <item id="hibernia_focus_epic_11_eldritch_charm" name="Eldritch Charm" model="101" />
-    <item id="hibernia_focus_epic_11_hero_charm" name="Hero Charm" model="101" />
-    <item id="hibernia_focus_epic_11_ranger_charm" name="Ranger Charm" model="101" />
-    <item id="hibernia_focus_epic_11_warden_charm" name="Warden Charm" model="101" />
+    <item id="hibernia_focus_epic_11_powder" name="Powder" model="490" description="THIS ITEM IS PART OF THE CONNLA&apos;S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_focus_epic_11_empyrean_formula" name="Empyrean Formula" model="498" description="THIS ITEM IS PART OF THE CONNLA&apos;S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_focus_epic_11_eldritch_charm" name="Eldritch Charm" model="101" description="THIS ITEM IS PART OF THE CONNLA&apos;S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_focus_epic_11_hero_charm" name="Hero Charm" model="101" description="THIS ITEM IS PART OF THE CONNLA&apos;S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_focus_epic_11_ranger_charm" name="Ranger Charm" model="101" description="THIS ITEM IS PART OF THE CONNLA&apos;S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_focus_epic_11_warden_charm" name="Warden Charm" model="101" description="THIS ITEM IS PART OF THE CONNLA&apos;S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <eligibility><realm value="Hibernia" /><class-any value="40, 44, 50, 46" /><quest-completed questId="hibernia-focus-epic-07-destructive-forces" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_focus_epic_11_powder" count="1" /><remove-item itemId="hibernia_focus_epic_11_empyrean_formula" count="1" /></on-abandon>

@@ -4,13 +4,13 @@
   <story>A careless lucradan named Wug stole a merchant&apos;s clay jug from Tir na mBeo, then lost the one possession he values more: his lucky rabbit&apos;s foot. Anrai believes Wug will surrender the jug if his luck is restored, but the badgers on the hill have scattered every clue.</story>
   <offer-npcs><npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" class="43" /><npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0" class="47" /><npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" class="42" /><npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" class="55" /><npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6" class="56" /></offer-npcs>
   <items>
-    <item id="hibernia_harmony_epic_11_lucky_rabbits_foot" name="Wug&apos;s Lucky Rabbit&apos;s Foot" model="608" />
-    <item id="hibernia_harmony_epic_11_clay_jug" name="Stolen Clay Jug" model="626" />
-    <item id="hibernia_harmony_epic_11_mentalist_charm" name="Mentalist Charm" model="118" templateId="Summoned_Jewel" />
-    <item id="hibernia_harmony_epic_11_gloves_sure_grip" name="Gloves of the Sure-Grip" model="406" templateId="Imbued_Gloves" />
-    <item id="hibernia_harmony_epic_11_idol_nature" name="Idol of Nature" model="110" templateId="BT_Sheevras_Seraph Pendant304" />
-    <item id="hibernia_harmony_epic_11_cap_winter_solitude" name="Cap of Winter Solitude" model="826" templateId="Goosedown_Cap" />
-    <item id="hibernia_harmony_epic_11_cap_summer_brilliance" name="Cap of Summer Brilliance" model="826" templateId="BT_Shadowweave_Crown462" />
+    <item id="hibernia_harmony_epic_11_lucky_rabbits_foot" name="Wug&apos;s Lucky Rabbit&apos;s Foot" model="608" description="THIS ITEM IS PART OF THE WUG&apos;S JUG EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_11_clay_jug" name="Stolen Clay Jug" model="626" description="THIS ITEM IS PART OF THE WUG&apos;S JUG EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_11_mentalist_charm" name="Mentalist Charm" model="118" templateId="Summoned_Jewel" description="THIS ITEM IS PART OF THE WUG&apos;S JUG EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_11_gloves_sure_grip" name="Gloves of the Sure-Grip" model="406" templateId="Imbued_Gloves" description="THIS ITEM IS PART OF THE WUG&apos;S JUG EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_11_idol_nature" name="Idol of Nature" model="110" templateId="BT_Sheevras_Seraph Pendant304" description="THIS ITEM IS PART OF THE WUG&apos;S JUG EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_11_cap_winter_solitude" name="Cap of Winter Solitude" model="826" templateId="Goosedown_Cap" description="THIS ITEM IS PART OF THE WUG&apos;S JUG EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_11_cap_summer_brilliance" name="Cap of Summer Brilliance" model="826" templateId="BT_Shadowweave_Crown462" description="THIS ITEM IS PART OF THE WUG&apos;S JUG EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <eligibility><realm value="Hibernia" /><class-any value="43, 47, 42, 55, 56" /><quest-completed questId="hibernia-harmony-epic-07-enchanting-willow" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_harmony_epic_11_lucky_rabbits_foot" count="1" /><remove-item itemId="hibernia_harmony_epic_11_clay_jug" count="1" /></on-abandon>

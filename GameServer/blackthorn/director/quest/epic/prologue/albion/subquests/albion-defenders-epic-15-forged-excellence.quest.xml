@@ -2,7 +2,7 @@
 <quest visibility="live" id="albion-defenders-epic-15-forged-excellence" version="2" name="Epic - Forged Excellence" startNpcId="868b7a51-f91f-4602-8798-6f886e464f05" minLevel="15" maxLevel="50" repeatLimit="1">
   <summary>Recover two pieces of the shattered relic Sequence and reforge them at Cornwall Station.</summary>
   <story>The relic called Sequence was broken and scattered across Albion. Erstal Furlan believes the mud golem Dooben carries one shard, while the ogre seer Vagdush possesses the medallion that binds it. Reuniting both pieces at a true forge will restore a small but potent fragment of Albion's inheritance.</story>
-  <items><item id="albion_defenders_epic_15_vagdush_medallion" name="Vagdush's Sequence Medallion" model="101" /></items>
+  <items><item id="albion_defenders_epic_15_vagdush_medallion" name="Vagdush's Sequence Medallion" model="101" description="THIS ITEM IS PART OF THE FORGED EXCELLENCE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" /></eligibility>
   <on-abandon><remove-item itemId="Shard_of_Sequence" count="1" /><remove-item itemId="albion_defenders_epic_15_vagdush_medallion" count="1" /></on-abandon>
   <steps>

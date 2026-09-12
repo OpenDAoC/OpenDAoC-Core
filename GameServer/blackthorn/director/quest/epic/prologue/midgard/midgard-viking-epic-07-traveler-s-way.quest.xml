@@ -3,7 +3,7 @@
   <summary>Carry the House of Modi's goodwill beyond Jordheim, help the guards make the road to Audliten safe, and receive the town's thanks.</summary>
   <story>Your training has prepared you to serve more than your guild. Travelers on the road through East Svealand are being harried by sveawolf prowlers, and Adriane at the guard tower west of Mularn has asked the House of Modi for aid. Helping her guards will show the settlements beyond Jordheim what Midgard's warriors stand for.</story>
   <offer-npcs><npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" class="22" /><npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d" class="24" /><npc npcId="096204f0-1191-4141-a3e1-ca0c47118197" class="21" /><npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26" class="32" /></offer-npcs>
-  <items><item id="midgard_viking_epic_07_sveawolf_prowler_skin" name="Sveawolf Prowler Skin" model="100" /></items>
+  <items><item id="midgard_viking_epic_07_sveawolf_prowler_skin" name="Sveawolf Prowler Skin" model="100" description="THIS ITEM IS PART OF THE TRAVELER&apos;S WAY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Midgard" /><class-any value="22, 31, 24, 21, 32" /></eligibility>
   <on-accept><dialogue>Your trainer says, “It is time to send you into the lands beyond ours. Tell them of our house's goodwill and aid those you can. Begin with Adriane at the second guard tower west of Mularn.”</dialogue></on-accept>
   <on-abandon><remove-item itemId="midgard_viking_epic_07_sveawolf_prowler_skin" count="3" /></on-abandon>

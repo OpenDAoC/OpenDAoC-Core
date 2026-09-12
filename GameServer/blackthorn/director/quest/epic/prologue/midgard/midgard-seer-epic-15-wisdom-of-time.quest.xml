@@ -3,7 +3,7 @@
   <summary>Follow Inaksha&apos;s vision from Gorne in Audliten to the scholar Kjell, recover his stolen Book of Lore from Prugor, and uncover the history of the Rod of Mimir.</summary>
   <story>Inaksha has seen an ancient staff in her visions: the Rod of Mimir, carried long ago by the wisdom-seeking Thul. Its history has faded into rumor, but Gorne of Audliten knows a scholar who once kept a book describing relics of old power. Recovering that knowledge may reveal why the Rod has returned to the seers&apos; dreams.</story>
   <offer-npcs><npc npcId="947e56ad-4e01-46ad-b074-776e93b71b7a" class="26" /><npc npcId="3f3fa60a-4522-47e6-810a-495ab86f25c3" class="28" /></offer-npcs>
-  <items><item id="midgard_seer_epic_15_book_of_lore" name="Book of Lore" model="498" /></items>
+  <items><item id="midgard_seer_epic_15_book_of_lore" name="Book of Lore" model="498" description="THIS ITEM IS PART OF THE WISDOM OF TIME: THE ROD AND THE SCHOLAR EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Midgard" /><class-any value="26, 28" /><quest-completed questId="midgard-seer-epic-11-darksong-s-dirge" /></eligibility>
   <on-accept><dialogue>Your trainer says, “Inaksha has asked for a seer whose judgment she can trust. Find her north of Mularn and ask about her amazing story.”</dialogue></on-accept>
   <on-abandon><remove-item itemId="midgard_seer_epic_15_book_of_lore" count="1" /></on-abandon>

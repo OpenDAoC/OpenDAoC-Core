@@ -83,13 +83,15 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
                         throw new InvalidOperationException($"Could not find base item template '{definition.TemplateId}' for quest item '{definition.Id}'.");
                 }
 
-                if (item.Name == definition.Name && item.Model == definition.Model && !needsBaseTemplate) continue;
+                bool descriptionChanged = definition.Description != null && item.Description != definition.Description;
+                if (item.Name == definition.Name && item.Model == definition.Model && !needsBaseTemplate && !descriptionChanged) continue;
                 item.AllowUpdate = true;
                 try
                 {
                     if (needsBaseTemplate) CopyTemplateProperties(item, template);
                     item.Name = definition.Name;
                     item.Model = definition.Model;
+                    if (definition.Description != null) item.Description = definition.Description;
                     if (!GameServer.Database.SaveObject(item)) throw new InvalidOperationException($"Could not update quest item template '{definition.Id}'.");
                 }
                 finally
@@ -108,10 +110,11 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
                     item.Id_nb = definition.Id;
                     item.Name = definition.Name;
                     item.Model = definition.Model;
+                    item.Description = definition.Description;
                 }
                 else
                 {
-                    item = new DbItemTemplate { Id_nb = definition.Id, Name = definition.Name, Model = definition.Model };
+                    item = new DbItemTemplate { Id_nb = definition.Id, Name = definition.Name, Model = definition.Model, Description = definition.Description };
                 }
                 synchronized.Add(item);
                 if (!GameServer.Database.AddObject(item)) throw new InvalidOperationException($"Could not create quest item template '{definition.Id}'.");

@@ -127,7 +127,8 @@ public static class QuestDirectorXmlLoader
                 id,
                 Required(item, "name", path),
                 Int(item, "model", 0, 1, 65535, path),
-                Optional(item, "templateId", string.Empty).Trim()));
+                Optional(item, "templateId", string.Empty).Trim(),
+                item.Attribute("description")?.Value?.Trim()));
         }
         return result;
     }

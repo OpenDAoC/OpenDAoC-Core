@@ -5,8 +5,8 @@
   <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
   <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-15-abolishment-of-sacrifice" /></eligibility>
   <items>
-    <item id="dbe_367664" name="Vest of the Valiant" model="181" />
-    <item id="dbe_651830" name="Vambraces of the Defender" model="1274" />
+    <item id="dbe_367664" name="Vest of the Valiant" model="181" description="THIS ITEM IS PART OF THE DESERTER AMANO EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="dbe_651830" name="Vambraces of the Defender" model="1274" description="THIS ITEM IS PART OF THE DESERTER AMANO EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <on-accept><message>Your trainer asks you to assist Lord Adribard at Adribard's Retreat in Avalon Marsh.</message></on-accept>
   <steps>

@@ -3,7 +3,7 @@
   <summary>Carry your guild&apos;s goodwill beyond Jordheim, clear the road to Audliten, and receive the town&apos;s thanks.</summary>
   <story>Your trainer says that skill means little unless it serves Midgard. Sveawolf prowlers have made the road through East Svealand dangerous, and Adriane at the second guard tower west of Mularn needs help. Aid her guards openly; the settlements beyond Jordheim should know your house by its deeds.</story>
   <offer-npcs><npc npcId="ea745aa6-7576-454f-89ba-cefb1e34ecab" class="25" /><npc npcId="99582027-5af0-4f1b-bef5-17b92f0aaf72" class="23" /><npc npcId="72f08ba3-7887-4bf7-81cd-a3f51c6e60b1" class="23" /></offer-npcs>
-  <items><item id="midgard_rogue_epic_07_sveawolf_prowler_skin" name="Sveawolf Prowler Skin" model="100" /></items>
+  <items><item id="midgard_rogue_epic_07_sveawolf_prowler_skin" name="Sveawolf Prowler Skin" model="100" description="THIS ITEM IS PART OF THE TRAVELER&apos;S WAY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Midgard" /><class-any value="25, 23" /></eligibility>
   <on-accept><dialogue>Your trainer says, “It is time to journey beyond our halls. Tell the people there of our goodwill and aid those you can. Begin with Adriane at the second guard tower west of Mularn.”</dialogue></on-accept>
   <on-abandon><remove-item itemId="midgard_rogue_epic_07_sveawolf_prowler_skin" count="3" /></on-abandon>

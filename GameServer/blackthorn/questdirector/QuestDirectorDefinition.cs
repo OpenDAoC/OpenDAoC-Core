@@ -56,7 +56,12 @@ public sealed record QuestDirectorRewardItem(string ItemId, int Count, bool Choi
     /// </summary>
     public string ClassName { get; init; } = string.Empty;
 }
-public sealed record QuestDirectorItemDefinition(string Id, string Name, int Model, string TemplateId = "");
+public sealed record QuestDirectorItemDefinition(
+    string Id,
+    string Name,
+    int Model,
+    string TemplateId = "",
+    string Description = null);
 
 public enum QuestDirectorRuntimeStatus
 {

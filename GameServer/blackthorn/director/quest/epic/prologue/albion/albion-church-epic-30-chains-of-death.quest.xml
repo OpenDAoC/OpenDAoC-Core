@@ -5,10 +5,10 @@
   <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
   <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-25-point-of-reason" /></eligibility>
   <items>
-    <item id="albion_church_epic_30_bone_figurine" name="Bone Figurine" model="593" />
-    <item id="quest_blessed_figurine" name="Blessed Figurine" model="593" />
-    <item id="albion_church_epic_30_symbol_of_faith" name="Symbol of Faith" model="59" />
-    <item id="albion_church_epic_30_blessed_vindicators" name="Blessed Vindicators" model="1290" />
+    <item id="albion_church_epic_30_bone_figurine" name="Bone Figurine" model="593" description="THIS ITEM IS PART OF THE CHAINS OF DEATH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="quest_blessed_figurine" name="Blessed Figurine" model="593" description="THIS ITEM IS PART OF THE CHAINS OF DEATH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_church_epic_30_symbol_of_faith" name="Symbol of Faith" model="59" description="THIS ITEM IS PART OF THE CHAINS OF DEATH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_church_epic_30_blessed_vindicators" name="Blessed Vindicators" model="1290" description="THIS ITEM IS PART OF THE CHAINS OF DEATH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <on-accept><give-item itemId="albion_church_epic_30_bone_figurine" count="1" /><dialogue>Lady Winchell says, “Welcome! It is good that you have returned. Since we last spoke, the wizards were able to break what spells were placed upon Aricoer's box. We found within a wealth of gold and silver, much of which has been donated to the Church. We also found within a small figurine bound inside a scroll.”</dialogue><message>The scroll says its owner should deliver the figurine to the one who wears the honored sacrificial dagger. Begin your journey with Loremaster Alain on the second floor of The Academy in Camelot.</message></on-accept>
   <on-abandon><remove-item itemId="albion_church_epic_30_bone_figurine" count="1" /><remove-item itemId="quest_blessed_figurine" count="1" /></on-abandon>

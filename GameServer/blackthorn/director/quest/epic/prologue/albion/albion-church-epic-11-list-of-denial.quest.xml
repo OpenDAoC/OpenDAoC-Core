@@ -5,9 +5,9 @@
   <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
   <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-07-church-aid" /></eligibility>
   <items>
-    <item id="quest_battle_plans" name="Battle Plans" model="499" />
-    <item id="albion_church_epic_11_helm_of_the_observant" name="Helm of the Observant" model="64" />
-    <item id="albion_church_epic_11_bracer_of_the_stoic_defender" name="Bracer of the Stoic Defender" model="101" />
+    <item id="quest_battle_plans" name="Battle Plans" model="499" description="THIS ITEM IS PART OF THE LIST OF DENIAL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_church_epic_11_helm_of_the_observant" name="Helm of the Observant" model="64" description="THIS ITEM IS PART OF THE LIST OF DENIAL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_church_epic_11_bracer_of_the_stoic_defender" name="Bracer of the Stoic Defender" model="101" description="THIS ITEM IS PART OF THE LIST OF DENIAL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <on-accept><say npcId="f7732987-a055-4f00-a88e-7996baaba927">Two convert guards stole Camelot's battle plans and mean to escape through Castle Sauvage. Find them near the guard tower south of the keep. Recover the plans; any magical item they carry is yours to keep.</say></on-accept>
   <on-abandon><remove-item itemId="quest_battle_plans" count="1" /></on-abandon>

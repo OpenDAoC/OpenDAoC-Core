@@ -2,7 +2,7 @@
 <quest visibility="live" id="albion-defenders-epic-15-wizard-lost" version="1" name="Epic - Wizard Lost" startNpcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" minLevel="15" maxLevel="50" repeatLimit="1">
   <summary>Follow the surviving trail of Merlin to Magess Islia and confront the Green Witch who appears at night in Salisbury Plains.</summary>
   <story>Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. Magess Islia has traced one of Morgana's secrets to a Green Witch who walks Salisbury Plains after nightfall. What the witch knows—or guards—may preserve the Wisdom of Legends.</story>
-  <items><item id="albion_defenders_epic_15_green_witch_box" name="Green Witch's Locked Box" model="602" /></items>
+  <items><item id="albion_defenders_epic_15_green_witch_box" name="Green Witch's Locked Box" model="602" description="THIS ITEM IS PART OF THE WIZARD LOST EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" /></eligibility>
   <on-abandon><remove-item itemId="albion_defenders_epic_15_green_witch_box" count="1" /></on-abandon>
   <steps>

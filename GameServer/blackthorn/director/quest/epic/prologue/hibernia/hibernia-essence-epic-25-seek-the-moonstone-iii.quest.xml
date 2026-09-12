@@ -3,7 +3,7 @@
   <summary>Give Watcher Fintan&apos;s collar to one of the hounds at the Ruined Tower, hunt Tracker Tremain among the Sheevra, and have Kern translate the enchanted warning he guards.</summary>
   <story>Watcher Fintan&apos;s collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. The hounds Duana and Edan can read its scent, and they have followed one of Blaieseach&apos;s agents into the Silvermine Mountains. Tracker Tremain knows where the Unnamed One is hiding—and intends to reach the Moonstone first.</story>
   <offer-npcs><npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6" /><npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb" /></offer-npcs>
-  <items><item id="hibernia_essence_epic_25_enchanted_note" name="Enchanted Note" model="498" /></items>
+  <items><item id="hibernia_essence_epic_25_enchanted_note" name="Enchanted Note" model="498" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Hibernia" /><class-any value="48, 45, 41, 49" /><quest-completed questId="hibernia-essence-epic-20-seek-the-moonstone-ii" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_essence_epic_25_enchanted_note" count="1" /></on-abandon>
   <steps>

@@ -5,9 +5,9 @@
   <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
   <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-11-list-of-denial" /></eligibility>
   <items>
-    <item id="quest_humberton_tithe" name="Humberton Tithe" model="485" />
-    <item id="dbe_135916" name="Redoubled Leggings" model="182" />
-    <item id="dbe_716348" name="Faithbound Shield" model="61" />
+    <item id="quest_humberton_tithe" name="Humberton Tithe" model="485" description="THIS ITEM IS PART OF THE ABOLISHMENT OF SACRIFICE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="dbe_135916" name="Redoubled Leggings" model="182" description="THIS ITEM IS PART OF THE ABOLISHMENT OF SACRIFICE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="dbe_716348" name="Faithbound Shield" model="61" description="THIS ITEM IS PART OF THE ABOLISHMENT OF SACRIFICE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <on-accept><message>Your trainer sends you north from Camelot to Belef on the second floor of Castle Humberton in the South Black Mountains.</message></on-accept>
   <on-abandon><remove-item itemId="quest_humberton_tithe" count="1" /></on-abandon>

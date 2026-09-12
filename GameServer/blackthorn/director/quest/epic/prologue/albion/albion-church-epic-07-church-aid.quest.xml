@@ -5,10 +5,10 @@
   <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
   <eligibility><realm value="Albion" /><class-any value="6, 1" /></eligibility>
   <items>
-    <item id="quest_church_letter" name="Church Letter" model="499" />
-    <item id="quest_river_sprite_toe" name="River Sprite Toe" model="508" />
-    <item id="albion_church_epic_07_blessed_pendant" name="Blessed Pendant" model="101" />
-    <item id="albion_church_epic_07_ring_of_rejuvenation" name="Ring of Rejuvenation" model="103" />
+    <item id="quest_church_letter" name="Church Letter" model="499" description="THIS ITEM IS PART OF THE TRAVELER&apos;S WAY — CHURCH AID EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="quest_river_sprite_toe" name="River Sprite Toe" model="508" description="THIS ITEM IS PART OF THE TRAVELER&apos;S WAY — CHURCH AID EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_church_epic_07_blessed_pendant" name="Blessed Pendant" model="101" description="THIS ITEM IS PART OF THE TRAVELER&apos;S WAY — CHURCH AID EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_church_epic_07_ring_of_rejuvenation" name="Ring of Rejuvenation" model="103" description="THIS ITEM IS PART OF THE TRAVELER&apos;S WAY — CHURCH AID EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <on-accept><give-item itemId="quest_church_letter" count="1" /><message>Your trainer gives you a Church Letter for Captain Ryder in the middle of Humberton.</message></on-accept>
   <on-abandon><remove-item itemId="quest_church_letter" count="1" /><remove-item itemId="quest_river_sprite_toe" count="3" /></on-abandon>

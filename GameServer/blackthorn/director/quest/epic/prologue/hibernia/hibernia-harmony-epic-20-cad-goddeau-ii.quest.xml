@@ -3,12 +3,12 @@
   <summary>Free Druid Harkin at the Moheran camp, carry his Parched Scroll to Callough, and learn why druid once fought druid after Cad Goddeau.</summary>
   <story>The Old Hermit&apos;s awakening is a warning, not a victory. Druid Harkin has spent years imprisoned among the Siabra distorters in the Cliffs of Moher, guarding knowledge of the secret war that followed the Battle of the Trees. Reach him, speak the news that can no longer be hidden, and entrust his account to Callough on the road west from the Moheran camp.</story>
   <items>
-    <item id="hibernia_harmony_epic_20_parched_scroll" name="Parched Scroll" model="498" />
-    <item id="hibernia_harmony_epic_20_transfixing_robes" name="Transfixing Robes" model="683" templateId="Deathrune_Robes" />
-    <item id="hibernia_harmony_epic_20_hardened_short_bow" name="Hardened Short Bow" model="471" templateId="Water-Logged_Short_Bow" />
-    <item id="hibernia_harmony_epic_20_green_vine_necklace" name="Green Vine Necklace" model="101" templateId="dbe_661824" />
-    <item id="hibernia_harmony_epic_20_light_gorse_robe" name="Light Gorse Robe" model="378" templateId="Insightful_Dress_Robe" />
-    <item id="hibernia_harmony_epic_20_light_heather_robe" name="Light Heather Robe" model="98" templateId="dbe_102823" />
+    <item id="hibernia_harmony_epic_20_parched_scroll" name="Parched Scroll" model="498" description="THIS ITEM IS PART OF THE CAD GODDEAU II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_20_transfixing_robes" name="Transfixing Robes" model="683" templateId="Deathrune_Robes" description="THIS ITEM IS PART OF THE CAD GODDEAU II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_20_hardened_short_bow" name="Hardened Short Bow" model="471" templateId="Water-Logged_Short_Bow" description="THIS ITEM IS PART OF THE CAD GODDEAU II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_20_green_vine_necklace" name="Green Vine Necklace" model="101" templateId="dbe_661824" description="THIS ITEM IS PART OF THE CAD GODDEAU II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_20_light_gorse_robe" name="Light Gorse Robe" model="378" templateId="Insightful_Dress_Robe" description="THIS ITEM IS PART OF THE CAD GODDEAU II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_20_light_heather_robe" name="Light Heather Robe" model="98" templateId="dbe_102823" description="THIS ITEM IS PART OF THE CAD GODDEAU II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <eligibility><realm value="Hibernia" /><class-any value="43, 47, 42, 55, 56" /><quest-completed questId="hibernia-harmony-epic-15-cad-goddeau-i" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_harmony_epic_20_parched_scroll" count="1" /></on-abandon>

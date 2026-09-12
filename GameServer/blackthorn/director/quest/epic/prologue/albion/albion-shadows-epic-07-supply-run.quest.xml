@@ -2,7 +2,7 @@
 <quest visibility="live" id="albion-shadows-epic-07-supply-run" version="6" name="Epic - Supply Run" startNpcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-11-entry-into-tomorrow">
   <summary>Carry Lundeg Tranyth&apos;s supplies along the road past Prydwen Keep to Guard Blaen&apos;s threatened outpost.</summary>
   <story>The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts. Lundeg Tranyth needs someone swift enough to reach Lady Aelawen beyond the bridge and disciplined enough to remain on the road under her protection. The parcel may look ordinary, but delivering it proves that the Guild of Shadows can move what Albion needs through country where a marching patrol would draw every hostile eye.</story>
-  <items><item id="albion_shadows_epic_07_supplies" name="Supplies" model="488" /></items>
+  <items><item id="albion_shadows_epic_07_supplies" name="Supplies" model="488" description="THIS ITEM IS PART OF THE SUPPLY RUN EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Albion" /><class-any value="13, 9, 11, 12, 19, 33" /></eligibility>
   <on-accept><say npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">Are you here to help [deliver supplies]?</say></on-accept>
   <on-abandon><remove-item itemId="albion_shadows_epic_07_supplies" count="1" /></on-abandon>

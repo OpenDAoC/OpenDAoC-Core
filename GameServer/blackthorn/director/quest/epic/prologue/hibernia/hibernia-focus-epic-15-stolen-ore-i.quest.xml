@@ -3,7 +3,7 @@
   <summary>Answer your Path of Focus trainer, learn Chief Proinnsias&apos; plan to reclaim the silver mines, take an ore sample from Miner Cucugar, and carry it to Dera in Mag Mell.</summary>
   <story>Sheevra miners have begun prospecting in the Silvermine Mountains and have uncovered an unusual vein of ore. Chief Proinnsias of Howth believes that discovery may decide whether Hibernia can reclaim the mines. He needs one sample from their leader, Miner Cucugar, before Dera the enchanter can learn what the metal truly holds.</story>
   <offer-npcs><npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb" class="40" /><npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648" class="44" /><npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" class="50" /><npc npcId="755b787d-73ce-4b38-86de-b2775642247e" class="46" /></offer-npcs>
-  <items><item id="hibernia_focus_epic_15_ore_sample" name="Cucugar&apos;s Ore Sample" model="490" /></items>
+  <items><item id="hibernia_focus_epic_15_ore_sample" name="Cucugar&apos;s Ore Sample" model="490" description="THIS ITEM IS PART OF THE STOLEN ORE I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Hibernia" /><class-any value="40, 44, 50, 46" /><quest-completed questId="hibernia-focus-epic-11-connla-s-well" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_focus_epic_15_ore_sample" count="1" /></on-abandon>
   <steps>

@@ -3,7 +3,7 @@
   <summary>Trace a red dagger from a frightened householder to a fugitive north of Fort Atla, then warn the smith whose secrets the Daggers covet.</summary>
   <story>Bandits have begun testing Midgard&apos;s settlements, but the weapon left in Gordin Tuhan&apos;s home bears a red blade and a purpose more deliberate than theft. Follow the warning from Mularn to Vasudheim, confront the fugitive Joseph Domr, and learn what the Red Daggers truly seek.</story>
   <offer-npcs><npc npcId="67e62fc5-4203-409d-8583-b2b7cf96b3d3" class="31" /><npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" class="22" /><npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d" class="24" /><npc npcId="096204f0-1191-4141-a3e1-ca0c47118197" class="21" /><npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26" class="32" /></offer-npcs>
-  <items><item id="midgard_viking_epic_15_red_dagger" name="Red Dagger" model="3" /></items>
+  <items><item id="midgard_viking_epic_15_red_dagger" name="Red Dagger" model="3" description="THIS ITEM IS PART OF THE THE RED DAGGER I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Midgard" /><class-any value="22, 31, 24, 21, 32" /><quest-completed questId="midgard-viking-epic-11-dark-essence" /></eligibility>
   <on-abandon><remove-item itemId="midgard_viking_epic_15_red_dagger" count="1" /></on-abandon>
   <steps>

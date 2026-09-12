@@ -4,13 +4,13 @@
   <story>Cad Goddeau—the Battle of the Trees—began when Amaethon stole creatures from Arawn and Gwydion called the forest itself to war. Torrance believes the old battle has left a warning for this age. To understand it, you must follow a twisted living branch from Ardee to Chief Neasan, learn why King Handreas sleeps beneath an oak, and pass the ageless Blademaster who guards his rest.</story>
   <offer-npcs><npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" class="43" /><npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0" class="47" /><npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" class="42" /><npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" class="55" /><npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6" class="56" /></offer-npcs>
   <items>
-    <item id="hibernia_harmony_epic_15_druid_plant" name="Druid Plant" model="106" />
-    <item id="hibernia_harmony_epic_15_hermits_key" name="Old Hermit&apos;s Key" model="487" />
-    <item id="hibernia_harmony_epic_15_boots_deft_strider" name="Boots of the Deft Strider" model="387" templateId="BT_Guardians_Treads178" />
-    <item id="hibernia_harmony_epic_15_ring_nature_affinity" name="Ring of Nature Affinity" model="103" templateId="BT_Misanthropic_Band301" />
-    <item id="hibernia_harmony_epic_15_necklace_energy_moon" name="Necklace of Energy (Moon)" model="101" templateId="Choker_of_Catlike_Acuity" />
-    <item id="hibernia_harmony_epic_15_band_woven_grass" name="Band of Woven Grass" model="103" templateId="Ring_of_the_Maddened" />
-    <item id="hibernia_harmony_epic_15_necklace_laughing_winds" name="Necklace of Laughing Winds" model="101" templateId="BT_Oakheart_Pendant61" />
+    <item id="hibernia_harmony_epic_15_druid_plant" name="Druid Plant" model="106" description="THIS ITEM IS PART OF THE CAD GODDEAU I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_15_hermits_key" name="Old Hermit&apos;s Key" model="487" description="THIS ITEM IS PART OF THE CAD GODDEAU I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_15_boots_deft_strider" name="Boots of the Deft Strider" model="387" templateId="BT_Guardians_Treads178" description="THIS ITEM IS PART OF THE CAD GODDEAU I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_15_ring_nature_affinity" name="Ring of Nature Affinity" model="103" templateId="BT_Misanthropic_Band301" description="THIS ITEM IS PART OF THE CAD GODDEAU I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_15_necklace_energy_moon" name="Necklace of Energy (Moon)" model="101" templateId="Choker_of_Catlike_Acuity" description="THIS ITEM IS PART OF THE CAD GODDEAU I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_15_band_woven_grass" name="Band of Woven Grass" model="103" templateId="Ring_of_the_Maddened" description="THIS ITEM IS PART OF THE CAD GODDEAU I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_15_necklace_laughing_winds" name="Necklace of Laughing Winds" model="101" templateId="BT_Oakheart_Pendant61" description="THIS ITEM IS PART OF THE CAD GODDEAU I EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <eligibility><realm value="Hibernia" /><class-any value="43, 47, 42, 55, 56" /><quest-completed questId="hibernia-harmony-epic-11-wug-s-jug" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_harmony_epic_15_druid_plant" count="1" /><remove-item itemId="hibernia_harmony_epic_15_hermits_key" count="1" /></on-abandon>
