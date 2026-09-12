@@ -5,7 +5,7 @@
   <offer-npcs><npc npcId="947e56ad-4e01-46ad-b074-776e93b71b7a" class="26" /><npc npcId="3f3fa60a-4522-47e6-810a-495ab86f25c3" class="28" /></offer-npcs>
   <items><item id="midgard_seer_epic_07_boobrie_feathers" name="Boobrie Hatchling Feathers" model="539" /></items>
   <eligibility><realm value="Midgard" /><class-any value="26, 28" /></eligibility>
-  <on-accept><dialogue>Your trainer says, “Trealine in Audliten has sent a confused message about a spell, a vision, and a bird no scholar can name. She [beckons] for someone trained to read omens. Go and hear her.”</dialogue></on-accept>
+  <on-accept><dialogue>Your trainer says, “Trealine in Audliten has sent a confused message about a spell, a vision, and a bird no scholar can name. She beckons for someone trained to read omens. Go and hear her.”</dialogue></on-accept>
   <on-abandon><remove-item itemId="midgard_seer_epic_07_boobrie_feathers" count="2" /></on-abandon>
   <steps>
     <step id="answer-trealines-summons"><title>Trealine Beckons</title><description>Find Trealine beside Pireda&apos;s merchant stall in Audliten and tell her that your trainer said she [beckons].</description><npc-behaviors><npc npcId="epic-midgard-trealine"><on-interact><actions><say-to-player target="event-player">What? What do you want? Did someone say I [beckons] for you?</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><whisper-npc npcId="epic-midgard-trealine" phrase="beckons" prompt="Trealine looks distracted. Remind her that your trainer said she [beckons] for a seer." /></objectives><on-complete><dialogue>Trealine remembers the spell. Her friend has [discovered] something that may threaten Midgard.</dialogue></on-complete></step>

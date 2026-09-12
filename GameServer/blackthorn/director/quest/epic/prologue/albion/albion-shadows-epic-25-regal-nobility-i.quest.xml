@@ -19,7 +19,7 @@
     <step id="accept-justice-for-dillus">
       <title>Justice at the Tower</title>
       <description>Ask Captain Rhodri how to [dispatch] the outcasts without losing the support of Llyn Barfog&apos;s people.</description>
-      <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">Return to Sir Dillus&apos;s post and [dispatch] the outcasts.</say-to-player></actions></on-interact><on-whisper phrase="dispatch"><actions><say-to-player target="event-player">Justice must reach Dillus and his officers. Then visit Twr ap Alsig at the local outpost. Take the Arawnite Orders as proof of Dillus&apos;s betrayal and tell Twr that Sir Bors offers [support].</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">Return to Sir Dillus&apos;s post and [dispatch] the outcasts.</say-to-player></actions></on-interact><on-whisper phrase="dispatch"><actions><say-to-player target="event-player">Justice must reach Dillus and his officers. Then visit Twr ap Alsig at the local outpost. Take the Arawnite Orders as proof of Dillus&apos;s betrayal and tell Twr that Sir Bors offers support.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" phrase="dispatch" prompt="Rhodri orders you to [dispatch] Sir Dillus and the renegades who abandoned Barfog." /></objectives>
       <on-complete><give-item itemId="albion_shadows_epic_25_arawnite_orders" count="1" /><message>Captain Rhodri gives you the translated Arawnite Orders as proof.</message></on-complete>
     </step>

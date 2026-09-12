@@ -36,7 +36,7 @@
       <title>A Sister&apos;s Grief</title>
       <description>Speak with Lynnleigh on the tiny island outside Vasudheim in East Svealand.</description>
       <objectives><interact-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" /></objectives>
-      <on-complete><dialogue>Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith&apos;s secret craft. Warn Genlu Edrill in Haggerfel that the [red daggers seek wisdom].</dialogue></on-complete>
+      <on-complete><dialogue>Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith&apos;s secret craft. Warn Genlu Edrill in Haggerfel that the red daggers seek wisdom.</dialogue></on-complete>
     </step>
     <step id="warn-genlu-edrill">
       <title>The Wisdom They Cannot Use—Yet</title>

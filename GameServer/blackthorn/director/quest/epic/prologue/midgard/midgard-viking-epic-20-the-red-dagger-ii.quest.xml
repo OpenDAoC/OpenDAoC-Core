@@ -23,7 +23,7 @@
       <title>Name the Thief</title>
       <description>Tell the Gythja of Bragi in Jordheim who carried the scroll by whispering [Korban].</description>
       <objectives><whisper-npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181" phrase="Korban" prompt="This is seithkona lore, but its marks have been bent toward the Red Daggers&apos; purpose. Who carried it? Tell me: [Korban]." /></objectives>
-      <on-complete><dialogue>The name confirms the Gythja&apos;s fear. The priesthood knows only fragments of the weapon the Daggers seek. Lynnleigh knows more. Find her on the tiny island outside Vasudheim and ask her about [Thane&apos;s Blood].</dialogue></on-complete>
+      <on-complete><dialogue>The name confirms the Gythja&apos;s fear. The priesthood knows only fragments of the weapon the Daggers seek. Lynnleigh knows more. Find her on the tiny island outside Vasudheim and ask her about Thane&apos;s Blood.</dialogue></on-complete>
     </step>
     <step id="ask-about-thanes-blood">
       <title>A Name Lynnleigh Fears</title>

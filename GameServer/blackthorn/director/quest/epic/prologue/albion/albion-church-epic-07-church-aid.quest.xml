@@ -23,7 +23,7 @@
       <title>Cemmeth Budgwold</title>
       <description>Speak with Cemmeth Budgwold beside the drawbridge in Cotswold village.</description>
       <objectives><interact-npc npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090" /></objectives>
-      <on-complete><say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Captain Ryder has sent you to me? We live in darkness, my young adventurer, and evil seems to be around us all. We must do all we can. Though you aren't fit to fight our greatest enemies, there are plenty [within our own lands]!</say><say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Yes, this is why I asked the Church of Albion for aid. River sprites infest the riverbank. We ask all to do their part. My people are tired. Bring me three of their toes, and I will be satisfied.</say></on-complete>
+      <on-complete><say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Captain Ryder has sent you to me? We live in darkness, my young adventurer, and evil seems to be around us all. We must do all we can. Though you aren't fit to fight our greatest enemies, there are plenty within our own lands!</say><say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Yes, this is why I asked the Church of Albion for aid. River sprites infest the riverbank. We ask all to do their part. My people are tired. Bring me three of their toes, and I will be satisfied.</say></on-complete>
     </step>
     <step id="first-sprite">
       <title>The First River Sprite</title>

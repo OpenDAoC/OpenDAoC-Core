@@ -51,7 +51,7 @@
     <step id="hear-the-empyrean">
       <title>Witness in the Fire</title>
       <description>Speak with the Empyrean who appeared in the abandoned grove&apos;s firepit.</description>
-      <npc-behaviors><npc npcId="epic-hibernia-focus-empyrean" directorId="epic-hibernia-focus-empyrean"><on-interact><actions><say-to-player target="event-player">This was an ancient grove before Bas bound Windaille to its ashes. Fearg rose to break that binding, but Bas carried the memory of the crime in his gem. Take it south to Cathbad in the lodge at the centre of Howth. Ask him about [ancient groves].</say-to-player></actions></on-interact></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="epic-hibernia-focus-empyrean" directorId="epic-hibernia-focus-empyrean"><on-interact><actions><say-to-player target="event-player">This was an ancient grove before Bas bound Windaille to its ashes. Fearg rose to break that binding, but Bas carried the memory of the crime in his gem. Take it south to Cathbad in the lodge at the centre of Howth. Ask him about ancient groves.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="epic-hibernia-focus-empyrean" /></objectives>
     </step>
     <step id="ask-cathbad-about-ancient-groves">

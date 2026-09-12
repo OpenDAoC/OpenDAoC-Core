@@ -16,7 +16,7 @@
       <title>Humberton's Council</title>
       <description>Speak with Belef on the second floor of Castle Humberton in the South Black Mountains, near 20,360 / 40,475.</description>
       <objectives><interact-npc npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5" /></objectives>
-      <on-complete><say npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5">Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge. Ask the guard there about [Harish], and follow his directions.</say></on-complete>
+      <on-complete><say npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5">Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge. Ask the guard there about Harish, and follow his directions.</say></on-complete>
     </step>
     <step id="ask-the-tower-guard">
       <title>The Guard at the Twin Towers</title>

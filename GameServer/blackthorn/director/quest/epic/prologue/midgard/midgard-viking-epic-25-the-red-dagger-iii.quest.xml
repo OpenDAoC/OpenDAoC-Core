@@ -40,7 +40,7 @@
       <title>Dahn&apos;s Smith-Charm</title>
       <description>Give the Soul of a Cold Light, Chiseler Venom, and Flurry Skin to Dahn in Audliten.</description>
       <objectives><deliver-item npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b" itemId="midgard_viking_epic_25_cold_light_soul" /><deliver-item npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b" itemId="midgard_viking_epic_25_chiseler_venom" /><deliver-item npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b" itemId="midgard_viking_epic_25_flurry_skin" /></objectives>
-      <on-complete><dialogue>Dahn works the three substances into the secret of a smith&apos;s charm. He sends you to the Gythja of Bragi in Jordheim with the words that reveal what he has learned: [the Thane&apos;s Blood flows from many hands].</dialogue></on-complete>
+      <on-complete><dialogue>Dahn works the three substances into the secret of a smith&apos;s charm. He sends you to the Gythja of Bragi in Jordheim with the words that reveal what he has learned: the Thane&apos;s Blood flows from many hands.</dialogue></on-complete>
     </step>
     <step id="tell-the-gythja">
       <title>Many Hands, One Blood</title>

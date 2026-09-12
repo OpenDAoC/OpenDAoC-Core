@@ -23,7 +23,7 @@
       <title>The Church's Blessing</title>
       <description>Return to Lady Winchell, the Cleric trainer in Camelot.</description>
       <objectives><interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" /></objectives>
-      <on-complete><dialogue>Your trainer says, “Your time has arrived! You must leave here with the blessing of the Church and go forth to destroy the evil that infests Cornwall. Speak to Sar Aldar in Caer Ulfwych. He will be able to direct you to the broken [tower]. Do not falter from your course, and should you meet with the holiest of sacrifices, remember that the Church will be with you always! Now go! Let your faith be a well of strength and bravery!”</dialogue></on-complete>
+      <on-complete><dialogue>Your trainer says, “Your time has arrived! You must leave here with the blessing of the Church and go forth to destroy the evil that infests Cornwall. Speak to Sar Aldar in Caer Ulfwych. He will be able to direct you to the broken tower. Do not falter from your course, and should you meet with the holiest of sacrifices, remember that the Church will be with you always! Now go! Let your faith be a well of strength and bravery!”</dialogue></on-complete>
     </step>
     <step id="ask-sar-aldar-about-tower">
       <title>The Broken Tower</title>

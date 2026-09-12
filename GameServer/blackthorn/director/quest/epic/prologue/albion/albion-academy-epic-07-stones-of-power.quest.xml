@@ -14,7 +14,7 @@
       <title>The Merchant in Cotswold</title>
       <description>Speak with Lundeg Tranyth inside a building in Cotswold, Camelot Hills. He is near 10,845 / 30,585.</description>
       <objectives><interact-npc npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a" /></objectives>
-      <on-complete><say npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">Aye, you look the adventuresome sort. I've [heard a tale] hardly to be believed, if you're curious.</say><say npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">Across the river, down from those horrid goblin fishermen, near the boar on the hill, are these [strange spiders]. Not strange in the way they act, mind you, but strange in what they carry inside them. They're said to have a [hidden eye]. I've no need of it, but for yourself, it might be worth hunting them.</say></on-complete>
+      <on-complete><say npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">Aye, you look the adventuresome sort. I've heard a tale hardly to be believed, if you're curious.</say><say npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">Across the river, down from those horrid goblin fishermen, near the boar on the hill, are these strange spiders. Not strange in the way they act, mind you, but strange in what they carry inside them. They're said to have a hidden eye. I've no need of it, but for yourself, it might be worth hunting them.</say></on-complete>
     </step>
     <step id="recover-the-hidden-eye">
       <title>The Hidden Eye</title>

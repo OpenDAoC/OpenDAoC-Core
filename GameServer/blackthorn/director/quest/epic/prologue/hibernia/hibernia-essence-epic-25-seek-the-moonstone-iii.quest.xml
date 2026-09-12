@@ -15,7 +15,7 @@
         <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb"><on-interact><actions><say-to-player target="event-player">Watcher Fintan&apos;s collar remembers what mortal eyes overlook. Give it to me, and I will tell you where our quarry fled.</say-to-player></actions></on-interact></npc>
       </npc-behaviors>
       <objectives><deliver-item npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6" itemId="hibernia_essence_epic_20_collar" count="1" /><deliver-item npcId="100f1106-be67-4c61-85d3-159af8ae73bb" itemId="hibernia_essence_epic_20_collar" count="1" /></objectives>
-      <on-complete><remove-item itemId="hibernia_essence_epic_20_collar" count="1" /><dialogue>The hound studies the collar&apos;s ancient enchantment. “What magic is this? An enchantment of this power, I&apos;ve not seen since the greatest days of the Tower of Tir na mBeo. Have you [the Moonstone]?”</dialogue></on-complete>
+      <on-complete><remove-item itemId="hibernia_essence_epic_20_collar" count="1" /><dialogue>The hound studies the collar&apos;s ancient enchantment. “What magic is this? An enchantment of this power, I&apos;ve not seen since the greatest days of the Tower of Tir na mBeo. Have you the Moonstone?”</dialogue></on-complete>
     </step>
     <step id="ask-the-hounds-about-the-moonstone" requiredObjectives="1">
       <title>The Scent of a Tracker</title>
