@@ -2595,7 +2595,7 @@ namespace DOL.GS.SalvageCalc
             }
 
             #region AtlasROGs
-            if (Description.Contains("Atlas ROG"))
+            if (Description?.Contains("Atlas ROG", StringComparison.Ordinal) == true)
             {
                 Yield.Count = 2;
             }

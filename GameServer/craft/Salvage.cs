@@ -777,7 +777,7 @@ namespace DOL.GS
 
             #endregion SpecialFix MerchantList
 
-            if (item.Description.Contains("Atlas ROG"))
+            if (item.Description?.Contains("Atlas ROG", StringComparison.Ordinal) == true)
 	            maxCount = 2;
 
             maxCount = SalvageCalculator.ApplyWornSalvageBonus((int)maxCount, GameInventoryItem.GetSalvageWornPercent(item));
