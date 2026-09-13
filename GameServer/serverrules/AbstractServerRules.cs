@@ -1197,6 +1197,11 @@ namespace DOL.GS.ServerRules
             // and the command agree about what the player just killed.
             RecordLastMobKill(killedNpc);
 
+            // Quest completion is a gameplay outcome, not an XP reward. Dispatch it before
+            // the reward pipeline rejects grey-con kills so legacy reward quests observe the
+            // same valid player kill already reported through GameLivingEvent.EnemyKilled.
+            ProcessBtQuestCredit(killedNpc);
+
             measure?.Start("ProcessXpGainers");
             if (!ProcessXpGainers(killedNpc,
                 out double totalDamage,
@@ -1214,8 +1219,6 @@ namespace DOL.GS.ServerRules
 
             if (playerCountAndDamage.Count == 0)
                 return;
-
-            ProcessBtQuestCredit(killedNpc);
 
             bool hasXpRecipient = false;
             foreach (GamePlayer participant in playerCountAndDamage.Keys)
