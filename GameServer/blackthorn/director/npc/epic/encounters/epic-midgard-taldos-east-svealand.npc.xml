@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-midgard-taldos-east-svealand" version="1" name="Taldos" model="24" level="12" size="60" realm="0" speed="0" guild="Bound Spirit">
+  <spawn regionId="240" x="724696" y="776280" z="4560" heading="2048" />
+</npc>

@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-audliten-mammoth-calf-1" version="1" name="mammoth calf" model="145" level="10" size="55" realm="0" speed="170">
-  <spawn regionId="240" x="717327" y="761681" z="4530" heading="1024" />
-</npc>

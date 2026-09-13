@@ -683,7 +683,7 @@ This is the source ledger for all 66 level 7-30 Quest Director prologues. It rec
 - **Implementation:** Restored from the archive's all-class Traveler's Way capture: class trainer to Adriane, three generic-name sveawolf prowlers, three separate skin hand-ins to Sveck, then Pireda. Hunter and Shadowblade receive the verified production Traveler's Cloak and Ring of the Stealthy respectively.
 - **Gap/caution:** Early slots had original/SI or class-specific variants; this row covers the title selected by the current XML.
 
-#### Level 11: Masrim's Spell
+#### Level 11: Hunt for Dorga / Jewel Hunt
 
 - **Original giver/start:** class trainer Required
 - **Locations/zones:** Not recovered.
@@ -692,8 +692,8 @@ This is the source ledger for all 66 level 7-30 Quest Director prologues. It rec
 - **Rewards:** Not recovered.
 - **Period source:** [Masrim's Spell](https://www.chadwickgjohnson.com/data/20130711114906/index.html)
 - **Local legacy:** None found for this chapter.
-- **Implementation:** The period route is preserved—Thara Stonehammer requests one morvalt ungdom, two mammoth calves, then a biting insect and receives the gathered components separately. Because Blackthorn does not use SI zones, a newly spawned Thara and the hunt are relocated to Nalliten and surrounding Gotar; every generic creature is matched by name.
-- **Gap/caution:** No canonical local capture survives for this quest. Its original Aegirhamn placement is deliberately adapted to Classic Midgard, and connective Thara dialogue is conservative enhancement. The source identifies Evening's Call Cloak and Huntsmanship Gloves, but neither exact template is present in production, so no substitute reward is guessed.
+- **Classic sources and implementation:** Hunters use [Hunt for Dorga](https://camelot.allakhazam.com/quests.html?realm=Midgard&cquest=24): Hauk → Trapper Jora → Envy Drake Dorga → Jora → Hauk, awarding Bowman's Gloves. Shadowblades use [Jewel Hunt](https://camelot.allakhazam.com/quests.html?realm=Midgard&cquest=55): Boidoc → Lalida → Kyba → Gokstad → Denise, awarding the Fine Norse Cloak. All NPCs, Dorga, and rewards are verified production objects.
+- **Gap/caution:** The Aegirhamn `Masrim's Spell` route is retained above as rejected historical evidence only. It is no longer active, and its relocated Thara and creature spawns were removed.
 
 #### Level 15: A War of Old I
 
@@ -759,9 +759,9 @@ This is the source ledger for all 66 level 7-30 Quest Director prologues. It rec
 - **Walkthrough/dialogue evidence:** At level 7, your guild trainer will give you the traveler's way quest. There are two trainers for each class in Jordheim, the one who you spend your points with and the one that will give you your quest. The description and reward varies by class, but is pretty easy to follow. This results in a decent class-specific magic item. Note: If you have Shrouded Isles expansion, you may start your epic quests in Aegirhamn and not do this one. See your class page for complete quest listings. Trainer says, "(your name here), it is time to send you out into the lands beyond ours. Explore these other lands and tell them of our house's good will and [aid those we can] ." Dialog box: Do you wish to explore these lands and aid those in other lands as a sign of our house's good faith? You have been given the Traveler's Way quest. Trainer says, "Well then, if you wish to journey these lands, I shall send you to Val. He can be found in the guard tower on the road to East Svealand. Do explore!" Val is located inside the guard tower in East Svealand at loc 15375, 53282. Val says, "Aye there. […]
 - **Rewards:** Cap of Mindbending -- Spiritmaster, Bonedancer, and Runemasters Traveler's Cloak -- Hunters Ring of Health -- Healers and Shamans Ruby Studded Jerkin -- Berserkers, Thanes, Savages, Skalds, and Warriors Ring of Stealthy -- Shadowblades Witchtorn Gloves -- Warlock The next epics are listed to the left, please pick the appropriate one for your class. Rewards : Traveler's Cloak (lvl 9) Ruby Studded Jerkin Ring of Health Cap of Mindbending Ring of the Stealthy Witchtorn Gloves \n
 - **Period source:** [Traveler's Way](https://www.chadwickgjohnson.com/data/20130711153138/index.html)
-- **Primary archive:** `Midgard/Seer/Seer (7) Feathers (SI).docx` is a near-complete Shaman capture of the alternative `Feathers` chapter. It preserves Trealine's `[discovered]`, `[creature]`, and `[seen it]` conversation, two boobrie hatchling kills, two separate feather hand-ins, two three-silver awards, and the Clan Ring reward. Only the trainer introduction is missing.
-- **Implementation:** The active slot is restored as `Feathers`. Trealine and three boobrie stages are newly placed around classic Audliten; generic birds match by name, each feather is handed in separately, and all captured dialogue and coin are retained.
-- **Gap/caution:** Blackthorn does not use SI zones, so the sourced actors are relocated to Classic East Svealand. The captured playthrough proves the Shaman route; Healer access is retained as a server enhancement. Clan Ring is absent from production and is not replaced with an unrelated item.
+- **Primary source:** [Traveler's Way (Mid)](https://camelot.allakhazam.com/quests.html?realm=Midgard&cquest=19) supplies the Classic route and dialogue: the Jordheim trainer sends the player to Val, three army ant workers are defeated near Dvalin, Val sends the player to Lalida in Fort Atla, and Lalida's greeting is carried to Ruk.
+- **Implementation:** The active slot is `Traveler's Way`. The Seer route uses the production NPCs Val, Lalida, and Ruk and the existing army ant workers in Classic East Svealand and Gotar. Ruk awards the sourced Ring of Health to Healers and Shamans.
+- **Gap/caution:** The page distinguishes this Classic quest from the `Feathers` SI alternative. The SI Trealine and boobrie-hatchling route is not used or relocated into Classic.
 
 #### Level 11: Darksong's Dirge
 
@@ -771,9 +771,8 @@ This is the source ledger for all 66 level 7-30 Quest Director prologues. It rec
 - **Walkthrough/dialogue evidence:** Your trainer (Per or Dane) tells you that Darksong and her new husband were traveling when they were set upon and killed. Now her ghost roams the land looking for peace and he asks that you kill her to let her rest. Bring proof of the death to Lilib and you may keep her ring. Darksong is a ghost that I found on the edge of the snowfield by Dvalin. If you take the road from Dvalin toward the nearby guard tower, you'll find Darksong to the left of the road just before you get to the tower. Darksong is alive from about 11pm to 5am each day, in the location near 10946, 49575. She was blue to me at 11 and I was able to solo her when fully buffed and carrying a good hammer. She dropped a lock of hair. I gave the lock of hair to Lilib who is in the tower by Dvalin, loc 15325, 52775. I was given a ring and instructions to return to the trainer with the story of her being put to rest. On speaking to the trainer I was given experience and told to keep the Pious Ring. […]
 - **Rewards:** Not recovered.
 - **Period source:** [Darksong's Dirge](https://www.chadwickgjohnson.com/data/20130711153252/index.html)
-- **Primary archive:** `Midgard/Seer/Seer (11) Trealine_s Visions (SI).docx` is a complete Shaman capture. It preserves Airu's invitation, Trealine's `[visions]`, `[act on them]`, `[true]`, and `[beak]` conversation, the boobrie beak, separate mammoth tusk/hide/eye kills and hand-ins, 11 silver, and Beaded Piety.
-- **Implementation:** The active slot is restored as `Trealine's Visions`. Trealine's entire conversation and seven distinct collection/hand-in stages are retained around classic Audliten. Boobries and mammoth calves match by name, with enough new spawns to avoid a single-target bottleneck.
-- **Gap/caution:** This is an explicit Classic relocation of an SI alternative because Blackthorn does not use SI zones. The captured Shaman reward Beaded Piety is absent from production and no substitute is guessed; Healer access is an enhancement.
+- **Primary source and implementation:** [Darksong's Dirge](https://camelot.allakhazam.com/quests.html?realm=Midgard&cquest=71) supplies the Classic route: Per or Dane sends the player to release Darksong near Dvalin, her hair is delivered to Lilib, and the player reports back for the Pious Ring. Darksong, Lilib, both trainers, and the reward are verified production objects.
+- **Gap/caution:** The SI `Trealine's Visions` capture is rejected historical evidence only. Trealine, the boobrie fledgling, and the relocated mammoth spawns were removed from the active Classic world.
 
 #### Level 15: Wisdom of Time
 
@@ -843,7 +842,7 @@ This is the source ledger for all 66 level 7-30 Quest Director prologues. It rec
 - **Implementation:** A class-appropriate Jordheim trainer sends the Viking classes to Adriane. The player accepts `[aid a town in need]`, hunts three sveawolf prowlers, hands their skins to Sveck one at a time, and receives Audliten's thanks from Pireda. The invented Law-Speaker Hroald, Gotar vigil, and Tweedle encounter have been removed.
 - **Gap/caution:** The capture begins after the trainer offer, so the opening uses the period guild-trainer wording and names Adriane as the first fully captured contact. The 2-silver grant omits the unspecified copper portion rather than inventing an amount.
 
-#### Level 11: Dark Essence
+#### Level 11: Class-specific Viking trials
 
 - **Original giver/start:** Trainer Required
 - **Locations/zones:** Not recovered.
@@ -853,8 +852,8 @@ This is the source ledger for all 66 level 7-30 Quest Director prologues. It rec
 - **Period source:** [Dark Essence](https://www.chadwickgjohnson.com/data/20130711133300/index.html)
 - **Local legacy:** None found for this chapter.
 - **Primary archive:** `Midgard/Viking/Viking (11) Dark Essence (SI).docx` is a complete Berserker capture preserving Mielikka, Dalea Gronholm, every bracketed exchange, the two preliminary pysling kills, Pyserlian's theft, the morvalt finger bone and Meregrota enchantment, the night confrontation, 83,983 experience, 11 silver, and Necklace of Stoutness.
-- **Implementation:** The complete captured sequence is restored. Because Blackthorn does not use SI zones, new Dalea, Meregrota, Pyserlian, pysling, and morvalt NPCs are placed around Mularn in Classic Midgard. Generic pysling and morvalt objectives match by name, and several pysling spawns prevent a single-spawn bottleneck.
-- **Gap/caution:** The Classic relocation is an explicit server adaptation. Pyserlian remains continuously available rather than night-only so this relocated quest cannot stall on an unsupported spawn schedule. Exact class reward templates named by the source are absent from production, so the captured XP and coin are awarded but armor/jewelry substitutes are not invented.
+- **Classic sources and implementation:** Warriors use [Hill Cat Hunt](https://camelot.allakhazam.com/quests.html?realm=Midgard&cquest=40); Savages use its [Savage version](https://camelot.allakhazam.com/quests.html?realm=Midgard&cquest=629); Thanes use [Taldos' Amulet](https://camelot.allakhazam.com/quests.html?realm=Midgard&cquest=125); Skalds and Berserkers use [Rasczel's Nose](https://camelot.allakhazam.com/quests.html?realm=Midgard&cquest=59). Production supplies the trainers, hill cats, Hrrgyf, Rasczel, and every named reward. Quest-owned Taldos and Arakane use the source's Classic East Svealand locations because Arakane is absent and the production Taldos is not at the sourced location.
+- **Gap/caution:** The SI `Dark Essence` capture is rejected historical evidence only. Dalea, Meregrota, Pyserlian, and the relocated pysling and morvalt spawns were removed.
 
 #### Level 15: The Red Dagger I
 

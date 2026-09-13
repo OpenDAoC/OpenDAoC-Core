@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-thara-stonehammer" version="1" name="Thara Stonehammer" model="218" level="20" size="50" realm="2" speed="0" guild="Visiting Smith">
-  <spawn regionId="240" x="770900" y="837600" z="4624" heading="2048" />
-</npc>

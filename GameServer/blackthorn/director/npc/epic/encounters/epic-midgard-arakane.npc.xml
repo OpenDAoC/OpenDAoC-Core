@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc visibility="live" id="epic-midgard-arakane" version="1" name="Arakane" model="405" level="12" size="50" realm="0" speed="180" guild="Arachite Priest">
+  <spawn regionId="240" x="728736" y="751730" z="4800" heading="1024" />
+</npc>
