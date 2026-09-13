@@ -395,14 +395,6 @@ namespace DOL.GS
             if (!base.RemoveItem(item))
                 return false;
 
-            // Poison is personal to the player who applied it. Strip it from weapons leaving the inventory (vault, trade, drop, etc.).
-            if (item.PoisonSpellID != 0 && GlobalConstants.IsWeapon(item.Object_Type))
-            {
-                item.PoisonSpellID = 0;
-                item.PoisonCharges = 0;
-                item.PoisonMaxCharges = 0;
-            }
-
             if (markForDeletion)
             {
                 bool canPersist = true;
