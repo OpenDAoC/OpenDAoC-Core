@@ -16,7 +16,8 @@ namespace DOL.GS
 		public override ushort Icon => IconId;
 		public override ushort TooltipId => TooltipIdValue;
 		public override string Name => "Exposed";
-		public override bool HasPositiveEffect => false;
+		public override bool HasPositiveEffect => true;
+		public override bool CanBePlayerCanceled => false;
 
 		public override List<string> DelveInfo()
 		{
