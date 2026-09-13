@@ -1568,6 +1568,16 @@ namespace DOL.GS
             return ok;
         }
 
+        public override List<Ability> RefreshSpecDependantSkills(bool sendMessages)
+        {
+            List<Ability> newAbilities = base.RefreshSpecDependantSkills(sendMessages);
+
+            if (ObjectState == eObjectState.Active && Bolstered)
+                RefreshBolsterEffect(false);
+
+            return newAbilities;
+        }
+
         public void RefreshBolsterEffect(bool refreshNpcs = true)
         {
             switch (BolsterType)
