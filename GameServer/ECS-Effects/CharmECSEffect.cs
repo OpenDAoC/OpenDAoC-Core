@@ -1,4 +1,4 @@
-﻿using DOL.AI.Brain;
+using DOL.AI.Brain;
 using DOL.GS.Effects;
 using DOL.GS.PacketHandler;
 using DOL.GS.Spells;
@@ -53,6 +53,20 @@ namespace DOL.GS
 
             if (Owner is not GameNPC charmNpc)
                 return;
+
+            // Mentalists clear crowd control effects when releasing pets, Minstrels do not
+            if (SpellHandler.Caster is GamePlayer caster && 
+                caster.CharacterClass?.ID == (int)eCharacterClass.Mentalist)
+            {
+                foreach (ECSGameSpellEffect effect in charmNpc.effectListComponent.GetSpellEffects())
+                {
+                    if (effect.EffectType is eEffect.Stun)
+                        continue;
+
+                    if (effect.TriggersImmunity || effect is ECSImmunityEffect)
+                        effect.End();
+                }
+            }
 
             ControlledMobBrain oldBrain = SpellHandler.Caster.ControlledBrain as ControlledMobBrain;
             SpellHandler.Caster.RemoveControlledBrain(oldBrain);
