@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-dalea-gronholm" version="1" name="Dalea Gronholm" model="216" level="15" size="50" realm="2" speed="0" guild="House of Modi">
-  <spawn regionId="240" x="798500" y="724500" z="4700" heading="2048" />
-</npc>

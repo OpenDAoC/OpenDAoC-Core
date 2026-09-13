@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-trealine" version="1" name="Trealine" model="157" level="18" size="50" realm="2" speed="0" guild="Vision Seeker">
-  <spawn regionId="240" x="723907" y="760266" z="4544" heading="2048" />
-</npc>

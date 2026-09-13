@@ -1,49 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-20-deserter-amano" version="4" name="Epic - Deserter Amano" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-25-point-of-reason">
+<quest visibility="live" id="albion-church-epic-20-deserter-amano" version="7" name="Epic - Deserter Amano" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-25-point-of-reason">
   <summary>Assist Lord Adribard, defeat the deserter Amano outside Tepok's Mine, report his death, and carry the news to Magus Crystolos at the Lethantis Association.</summary>
   <story>Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. Lord Adribard needs aid against the deserter, who shelters at a ruined house beside Tepok's Mine. Amano can mesmerize attackers while a goblin warrior and shaman protect him, so approach the house prepared.</story>
   <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
   <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-15-abolishment-of-sacrifice" /></eligibility>
   <items>
-    <item id="dbe_367664" name="Vest of the Valiant" model="181" description="THIS ITEM IS PART OF THE DESERTER AMANO EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="dbe_651830" name="Vambraces of the Defender" model="1274" description="THIS ITEM IS PART OF THE DESERTER AMANO EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="dbe_367664" name="Vest of the Valiant" model="181" />
+    <item id="dbe_651830" name="Vambraces of the Defender" model="1274" />
+
+    <item id="albion_church_epic_20_vambraces_of_the_defender" name="Vambraces of the Defender" model="1274" templateId="Incorporeal_Sleeves" />
   </items>
   <on-accept><message>Your trainer asks you to assist Lord Adribard at Adribard's Retreat in Avalon Marsh.</message></on-accept>
   <steps>
     <step id="speak-with-lord-adribard">
       <title>Lord Adribard's Charge</title>
-      <description>Speak with Lord Adribard at Adribard's Retreat in Avalon Marsh.</description>
+      <description>The journey now draws you toward the revelation promised by Lord Adribard's Charge.</description>
+      <goal>Speak with Lord Adribard at Adribard's Retreat in Avalon Marsh.</goal>
       <objectives><interact-npc npcId="3680816c-e53e-42ba-a918-b8f85de98009" /></objectives>
       <on-complete><say npcId="3680816c-e53e-42ba-a918-b8f85de98009">Amano deserted his teachings and now helps goblins attack Albion's people. Find him at the ruined house beside Tepok's Mine in the South Black Mountains. Kill the deserter, then return to me with word of his death.</say></on-complete>
     </step>
     <step id="defeat-amano">
       <title>The Deserter at Tepok's Mine</title>
-      <description>Defeat Amano at the ruined house beside the entrance to Tepok's Mine, around 6,000 / 4,000 in the South Black Mountains. His goblin warrior and shaman will defend him, but only Amano is required.</description>
+      <description>The conflict at the heart of The Deserter at Tepok's Mine can no longer be avoided. Defeat Amano at the ruined house beside the entrance to Tepok's Mine, around 6,000 / 4,000 in the South Black Mountains. His goblin warrior and shaman will defend him, but only Amano is required.</description>
+      <goal>Defeat the target in The Deserter at Tepok's Mine.</goal>
       <objectives><kill mobId="a52afa24-c342-40f7-8c44-c97d45cdb3f6" /></objectives>
       <on-complete><message>Amano is dead. Return to Lord Adribard at Adribard's Retreat in Avalon Marsh.</message></on-complete>
     </step>
     <step id="report-to-lord-adribard">
       <title>Amano Is Dead</title>
-      <description>Return to Lord Adribard at Adribard's Retreat and report Amano's death.</description>
+      <description>The journey now draws you toward the revelation promised by Amano Is Dead.</description>
+      <goal>Return to Lord Adribard at Adribard's Retreat and report Amano's death.</goal>
       <objectives><interact-npc npcId="3680816c-e53e-42ba-a918-b8f85de98009" /></objectives>
       <on-complete><say npcId="3680816c-e53e-42ba-a918-b8f85de98009">Amano's treachery is ended. Go now to Magus Crystolos at the Lethantis Association in Campacorentin Forest and give him the news.</say></on-complete>
     </step>
     <step id="ask-crystolos-about-amano">
       <title>News for Magus Crystolos</title>
-      <description>Find Magus Crystolos at the Lethantis Association in Campacorentin Forest and ask him about [Amano].</description>
+      <description>News for Magus Crystolos leaves a question whose answer may change the course of name="Epic - Deserter Amano".</description>
+      <goal>Find Magus Crystolos at the Lethantis Association in Campacorentin Forest and ask him about [Amano].</goal>
       <npc-behaviors><npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538"><on-interact><actions><say-to-player target="event-player">Lord Adribard sent you? Have you heard anything of [Amano]?</say-to-player></actions></on-interact><on-whisper phrase="Amano"><actions><say-to-player target="event-player">Have you heard anything of him? Tell me plainly: [He is dead].</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538" phrase="Amano" prompt="Magus Crystolos asks what you know of [Amano]." /></objectives>
     </step>
     <step id="tell-crystolos-amano-is-dead">
       <title>The Deserter's End</title>
-      <description>Tell Magus Crystolos at the Lethantis Association: [He is dead].</description>
+      <description>The Deserter's End leaves a question whose answer may change the course of name="Epic - Deserter Amano".</description>
+      <goal>Tell Magus Crystolos at the Lethantis Association: [He is dead].</goal>
       <npc-behaviors><npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538"><on-interact><actions><say-to-player target="event-player">What became of Amano? Tell me: [He is dead].</say-to-player></actions></on-interact><on-whisper phrase="He is dead"><actions><say-to-player target="event-player">Then Lord Adribard's charge is fulfilled. The Church and the Lethantis Association acknowledge your service.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538" phrase="He is dead" prompt="Magus Crystolos waits for your report: [He is dead]." /></objectives>
       <on-complete><complete-quest>You report Amano's death to Magus Crystolos and complete Deserter Amano.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="1500000" money="5000" realmPoints="0" bountyPoints="0">
+  <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0">
     <item itemId="dbe_367664" count="1" class="1" />
-    <item itemId="dbe_651830" count="1" class="6" />
+    <item itemId="albion_church_epic_20_vambraces_of_the_defender" count="1" class="6" />
   </rewards>
 </quest>

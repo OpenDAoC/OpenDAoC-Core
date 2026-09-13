@@ -31,8 +31,6 @@ namespace DOL.GS.API.RateLimiting
             {
                 return Task.FromResult(true);
             }
-            if (clientId.StartsWith("apikey")) return Task.FromResult(true);
-
             // Get or create client dictionary
             var clientDictionary = _counters.GetOrAdd(clientId, 
                 _ => new ConcurrentDictionary<string, RateLimitCounter>());
@@ -50,14 +48,18 @@ namespace DOL.GS.API.RateLimiting
             int limit = _options.DefaultLimit;
             int timeWindowSeconds = _options.DefaultTimeWindowSeconds;
 
-            // Check for endpoint-specific configuration
+            int longestMatchLength = -1;
+
+            // Use the most specific configured prefix. This makes
+            // /internal/session/validate override the general /internal
+            // policy regardless of dictionary insertion order.
             foreach (var kvp in _options.EndpointLimits)
             {
-                if (path.StartsWith(kvp.Key, StringComparison.OrdinalIgnoreCase))
+                if (path.StartsWith(kvp.Key, StringComparison.OrdinalIgnoreCase) && kvp.Key.Length > longestMatchLength)
                 {
                     limit = kvp.Value.Limit;
                     timeWindowSeconds = kvp.Value.TimeWindowSeconds;
-                    break;
+                    longestMatchLength = kvp.Key.Length;
                 }
             }
 
@@ -102,6 +104,7 @@ namespace DOL.GS.API.RateLimiting
         {
             private readonly int _limit;
             private readonly int _timeWindowSeconds;
+            private readonly object _sync = new object();
             private int _count;
             private long _resetTime;
 
@@ -117,24 +120,26 @@ namespace DOL.GS.API.RateLimiting
 
             public bool TryIncrement()
             {
-                long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-                
-                // Check if we need to reset the counter
-                if (now - _resetTime >= _timeWindowSeconds)
+                lock (_sync)
                 {
-                    _count = 0;
-                    _resetTime = now;
-                }
+                    long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-                // Check if we're at the limit
-                if (_count >= _limit)
-                {
-                    return false;
-                }
+                    // Check if we need to reset the counter
+                    if (now - _resetTime >= _timeWindowSeconds)
+                    {
+                        _count = 0;
+                        _resetTime = now;
+                    }
 
-                // Increment the counter
-                Interlocked.Increment(ref _count);
-                return true;
+                    // Check if we're at the limit
+                    if (_count >= _limit)
+                    {
+                        return false;
+                    }
+
+                    _count++;
+                    return true;
+                }
             }
         }
     }

@@ -83,7 +83,7 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
                         throw new InvalidOperationException($"Could not find base item template '{definition.TemplateId}' for quest item '{definition.Id}'.");
                 }
 
-                bool descriptionChanged = definition.Description != null && item.Description != definition.Description;
+                bool descriptionChanged = item.Description != definition.Description;
                 if (item.Name == definition.Name && item.Model == definition.Model && !needsBaseTemplate && !descriptionChanged) continue;
                 item.AllowUpdate = true;
                 try
@@ -91,7 +91,7 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
                     if (needsBaseTemplate) CopyTemplateProperties(item, template);
                     item.Name = definition.Name;
                     item.Model = definition.Model;
-                    if (definition.Description != null) item.Description = definition.Description;
+                    item.Description = definition.Description;
                     if (!GameServer.Database.SaveObject(item)) throw new InvalidOperationException($"Could not update quest item template '{definition.Id}'.");
                 }
                 finally
@@ -262,12 +262,13 @@ public static class QuestDirectorRegistry
             Dictionary<string, string> sourcePaths = new(StringComparer.OrdinalIgnoreCase);
             List<string> errors = new();
             List<QuestDirectorLoadIssue> issues = new();
+            IReadOnlyDictionary<string, string> overloads = DirectorOverloadStore.Load();
             if (Directory.Exists(_directory)) foreach (string path in Directory.EnumerateFiles(_directory, "*.quest.xml", SearchOption.AllDirectories))
             {
                 QuestDirectorDefinition definition = null;
                 try
                 {
-                    definition = QuestDirectorXmlLoader.LoadFile(path);
+                    definition = LoadDefinition(path, overloads);
                     if (!loaded.TryAdd(definition.Id, definition)) throw new InvalidOperationException($"Duplicate quest id '{definition.Id}'.");
                     sourcePaths.Add(definition.Id, path);
                     ValidateNpcDirectorReferences(definition);
@@ -309,6 +310,14 @@ public static class QuestDirectorRegistry
             candidate = null; message = $"Quest Director {(swap ? "reload" : "validation")} rejected; previous definitions and live behavior remain active. {ex.Message}";
             LastDiagnostic = message; TryLogError(message, ex); return false;
         }
+    }
+
+    private static QuestDirectorDefinition LoadDefinition(string path, IReadOnlyDictionary<string, string> overloads)
+    {
+        if (DirectorOverloadStore.TryGet(overloads, path, _directory, out string contents))
+            return QuestDirectorXmlLoader.Parse(contents, path);
+
+        return QuestDirectorXmlLoader.LoadFile(path);
     }
 
     private static void RemoveInvalidDefinitions(

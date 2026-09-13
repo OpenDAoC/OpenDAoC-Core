@@ -596,7 +596,10 @@ public static class QuestDirectorNpcBehaviorService
 
     private static void AnnounceNextQuest(GamePlayer player, QuestDirectorDefinition completed)
     {
-        if (string.IsNullOrWhiteSpace(completed.NextQuestId) || !QuestDirectorRegistry.TryGet(completed.NextQuestId, out QuestDirectorDefinition next)) return;
+        QuestDirectorDefinition next = ResolveNextQuest(
+            completed,
+            candidate => QuestDirectorConditionEvaluator.MatchesAll(player, candidate.Eligibility, candidate.InitialState));
+        if (next == null) return;
         string words = BuildNextQuestAnnouncement(next);
         foreach (GameNPC npc in player.GetNPCsInRadius(1500))
         {
@@ -617,20 +620,74 @@ public static class QuestDirectorNpcBehaviorService
             giverIds.Add(director.DefinitionId);
 
         QuestDirectorDefinition latest = null;
+        QuestDirectorDefinition latestNext = null;
         foreach (string giverId in giverIds)
         foreach (QuestDirectorDefinition completed in QuestDirectorRegistry.GetByGiver(giverId))
         {
             if (!QuestDirectorPersistenceService.HasCompleted(player, completed.Id) ||
-                string.IsNullOrWhiteSpace(completed.NextQuestId) ||
-                !QuestDirectorRegistry.TryGet(completed.NextQuestId, out QuestDirectorDefinition next) ||
+                ResolveNextQuest(
+                    completed,
+                    candidate => QuestDirectorConditionEvaluator.MatchesAll(player, candidate.Eligibility, candidate.InitialState)) is not QuestDirectorDefinition next ||
                 QuestDirectorPersistenceService.HasCompleted(player, next.Id) ||
                 QuestDirectorNpcBehaviorService.TryGetRuntime(player, next.Id, out _)) continue;
-            if (latest == null || completed.MinLevel > latest.MinLevel) latest = completed;
+            if (latest == null || completed.MinLevel > latest.MinLevel)
+            {
+                latest = completed;
+                latestNext = next;
+            }
         }
 
-        if (latest == null || !QuestDirectorRegistry.TryGet(latest.NextQuestId, out QuestDirectorDefinition nextQuest)) return false;
-        npc.SayTo(player, BuildNextQuestAnnouncement(nextQuest));
+        if (latestNext == null) return false;
+        npc.SayTo(player, BuildNextQuestAnnouncement(latestNext));
         return true;
+    }
+
+    internal static QuestDirectorDefinition ResolveNextQuest(
+        QuestDirectorDefinition completed,
+        Func<QuestDirectorDefinition, bool> isEligible)
+    {
+        if (completed == null || isEligible == null) return null;
+        if (!string.IsNullOrWhiteSpace(completed.NextQuestId) &&
+            QuestDirectorRegistry.TryGet(completed.NextQuestId, out QuestDirectorDefinition configured) &&
+            configured.Visibility == DirectorVisibility.Live &&
+            isEligible(configured)) return configured;
+
+        return FindEligibleContinuation(completed, QuestDirectorRegistry.Definitions, isEligible);
+    }
+
+    internal static QuestDirectorDefinition FindEligibleContinuation(
+        QuestDirectorDefinition completed,
+        IEnumerable<QuestDirectorDefinition> candidates,
+        Func<QuestDirectorDefinition, bool> isEligible)
+    {
+        if (completed == null || candidates == null || isEligible == null) return null;
+        QuestDirectorDefinition fallback = null;
+        foreach (QuestDirectorDefinition candidate in candidates)
+        {
+            if (candidate.Visibility != DirectorVisibility.Live ||
+                !RequiresCompletedQuest(candidate, completed.Id) ||
+                !isEligible(candidate)) continue;
+            if (fallback == null ||
+                candidate.MinLevel < fallback.MinLevel ||
+                candidate.MinLevel == fallback.MinLevel && string.Compare(candidate.Id, fallback.Id, StringComparison.OrdinalIgnoreCase) < 0)
+                fallback = candidate;
+        }
+        return fallback;
+    }
+
+    private static bool RequiresCompletedQuest(QuestDirectorDefinition candidate, string completedQuestId)
+    {
+        for (int i = 0; i < candidate.Eligibility.Count; i++)
+        {
+            QuestDirectorCondition condition = candidate.Eligibility[i];
+            if (condition.Negate) continue;
+            if (condition.Type.Equals("quest-completed", StringComparison.OrdinalIgnoreCase) &&
+                condition.Value.Equals(completedQuestId, StringComparison.OrdinalIgnoreCase)) return true;
+            if (!condition.Type.Equals("quest-completed-any", StringComparison.OrdinalIgnoreCase)) continue;
+            foreach (string value in condition.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                if (value.Equals(completedQuestId, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
     }
 
     internal static string BuildNextQuestAnnouncement(QuestDirectorDefinition next)

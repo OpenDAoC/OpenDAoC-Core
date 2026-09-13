@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-07-destructive-forces" version="4" name="Epic - Destructive Forces" startNpcId="755b787d-73ce-4b38-86de-b2775642247e" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-11-connla-s-well">
-  <summary>Investigate the abandoned grove west of the Ardee road, defeat Windaille and the beings awakened at his death, then take Bas&apos; Gem to Cathbad in Howth.</summary>
+<quest visibility="live" id="hibernia-focus-epic-07-destructive-forces" version="6" name="Epic - Destructive Forces" startNpcId="755b787d-73ce-4b38-86de-b2775642247e" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-11-connla-s-well">
+  <summary>Investigate the abandoned grove west of the Ardee road, defeat Windaille and the beings awakened at his death, then take Bas' Gem to Cathbad in Howth.</summary>
   <story>The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. An abandoned camp lies in a forgotten grove west of the road between Ardee and Mag Mell. Windaille, a wind ghoul, keeps watch there; when he falls, the grove itself answers through Fearg, Bas, and a long-silent Empyrean witness.</story>
   <offer-npcs><npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb" class="40" /><npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648" class="44" /><npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" class="50" /><npc npcId="755b787d-73ce-4b38-86de-b2775642247e" class="46" /></offer-npcs>
-  <items><item id="hibernia_focus_epic_07_bas_gem" name="Bas&apos; Gem" model="110" description="THIS ITEM IS PART OF THE DESTRUCTIVE FORCES EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
+  <items><item id="hibernia_focus_epic_07_bas_gem" name="Bas' Gem" model="110" description="THIS ITEM IS PART OF THE DESTRUCTIVE FORCES EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Hibernia" /><class-any value="40, 44, 50, 46" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_focus_epic_07_bas_gem" count="1" /></on-abandon>
   <steps>
     <step id="agree-to-serve-the-path" requiredObjectives="1">
       <title>Beyond Tir na Nog</title>
-      <description>Tell your trainer in Tir na Nog that you [agree on this] and are ready to further the Path of Focus.</description>
+      <description>Beyond Tir na Nog leaves a question whose answer may change the course of name="Epic - Destructive Forces".</description>
+      <goal>Tell your trainer in Tir na Nog that you [agree on this] and are ready to further the Path of Focus.</goal>
       <npc-behaviors>
         <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"><on-interact><actions><say-to-player target="event-player">You have trained hard. Are you ready to further the aims of your chosen path? Tell me if you [agree on this].</say-to-player></actions></on-interact><on-whisper phrase="agree on this"><actions><say-to-player target="event-player">Then hear your first charge beyond these walls. An abandoned camp lies in a forgotten grove west of the road to Ardee. It is [not safe to stay] there after darkness wakes the anger sprites.</say-to-player></actions></on-whisper></npc>
         <npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648"><on-interact><actions><say-to-player target="event-player">You have trained hard. Are you ready to further the aims of your chosen path? Tell me if you [agree on this].</say-to-player></actions></on-interact><on-whisper phrase="agree on this"><actions><say-to-player target="event-player">Then hear your first charge beyond these walls. An abandoned camp lies in a forgotten grove west of the road to Ardee. It is [not safe to stay] there after darkness wakes the anger sprites.</say-to-player></actions></on-whisper></npc>
@@ -20,7 +21,8 @@
     </step>
     <step id="learn-of-the-abandoned-grove" requiredObjectives="1">
       <title>Not Safe to Stay</title>
-      <description>Ask your trainer why it is [not safe to stay] at the abandoned grove.</description>
+      <description>Not Safe to Stay leaves a question whose answer may change the course of name="Epic - Destructive Forces".</description>
+      <goal>Ask your trainer why it is [not safe to stay] at the abandoned grove.</goal>
       <npc-behaviors>
         <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"><on-interact><actions><say-to-player target="event-player">The grove is [not safe to stay] in once the shadows lengthen.</say-to-player></actions></on-interact><on-whisper phrase="not safe to stay"><actions><say-to-player target="event-player">Anger sprites and worse prowl there. Follow the road north from Ardee toward Mag Mell. Before the bridge, leave the road to the west and find the ruined camp on the hill. Windaille watches near its firepit.</say-to-player></actions></on-whisper></npc>
         <npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648"><on-interact><actions><say-to-player target="event-player">The grove is [not safe to stay] in once the shadows lengthen.</say-to-player></actions></on-interact><on-whisper phrase="not safe to stay"><actions><say-to-player target="event-player">Anger sprites and worse prowl there. Follow the road north from Ardee toward Mag Mell. Before the bridge, leave the road to the west and find the ruined camp on the hill. Windaille watches near its firepit.</say-to-player></actions></on-whisper></npc>
@@ -31,48 +33,55 @@
     </step>
     <step id="defeat-windaille">
       <title>Windaille at the Firepit</title>
-      <description>Find Windaille at the abandoned grove west of the road between Ardee and Mag Mell. Defeat the wind ghoul and watch what awakens beside the camp&apos;s firepit.</description>
+      <description>The conflict at the heart of Windaille at the Firepit can no longer be avoided. Find Windaille at the abandoned grove west of the road between Ardee and Mag Mell.</description>
+      <goal>Defeat the wind ghoul and watch what awakens beside the camp's firepit.</goal>
       <npc-behaviors><npc npcId="2a009ade-a575-490d-aebc-2cfd95efced6"><on-death><actions><broadcast radius="900">As Windaille falls, Bas runs toward the firepit—and Fearg tears free of the earth before him.</broadcast><spawn-npc-director definitionId="epic-hibernia-focus-bas" target="event-player" count="1" radius="100" /><spawn-npc-director definitionId="epic-hibernia-focus-fearg" target="event-player" count="1" radius="120" /></actions></on-death></npc></npc-behaviors>
       <objectives><kill mobId="2a009ade-a575-490d-aebc-2cfd95efced6" /></objectives>
     </step>
     <step id="defeat-fearg">
-      <title>The Grove&apos;s Guardian</title>
-      <description>Defeat Fearg, the tree creature awakened beside the abandoned grove&apos;s firepit.</description>
+      <title>The Grove's Guardian</title>
+      <description>The conflict at the heart of The Grove's Guardian can no longer be avoided.</description>
+      <goal>Defeat Fearg, the tree creature awakened beside the abandoned grove's firepit.</goal>
       <objectives><kill mobId="epic-hibernia-focus-fearg" /></objectives>
       <on-complete><dialogue>Fearg splinters and falls. Bas turns from the ruined guardian and fixes you with a murderous stare.</dialogue></on-complete>
     </step>
     <step id="confront-bas">
-      <title>Bas&apos; Secret</title>
-      <description>Confront Bas beside the abandoned grove&apos;s firepit, then defeat him.</description>
+      <title>Bas' Secret</title>
+      <description>The journey now draws you toward the revelation promised by Bas' Secret.</description>
+      <goal>Confront Bas beside the abandoned grove's firepit, then defeat him.</goal>
       <npc-behaviors><npc npcId="epic-hibernia-focus-bas" directorId="epic-hibernia-focus-bas"><on-interact><actions><say-to-player target="event-player">Fearg guarded this grove long before your trainers learned its name. You have destroyed him for a secret you cannot understand. Now you will join Windaille beneath these stones.</say-to-player><start-attack target="event-player" /></actions></on-interact><on-death><actions><broadcast radius="900">Bas falls. A faceted gem slips from his robe as an Empyrean appears within the firepit.</broadcast><spawn-npc-director definitionId="epic-hibernia-focus-empyrean" target="event-player" count="1" radius="80" /></actions></on-death></npc></npc-behaviors>
       <objectives><interact-npc npcId="epic-hibernia-focus-bas" /><kill mobId="epic-hibernia-focus-bas" /></objectives>
-      <on-complete><give-item itemId="hibernia_focus_epic_07_bas_gem" count="1" /><message>You receive Bas&apos; Gem.</message></on-complete>
+      <on-complete><give-item itemId="hibernia_focus_epic_07_bas_gem" count="1" /><message>You receive Bas' Gem.</message></on-complete>
     </step>
     <step id="hear-the-empyrean">
       <title>Witness in the Fire</title>
-      <description>Speak with the Empyrean who appeared in the abandoned grove&apos;s firepit.</description>
+      <description>The journey now draws you toward the revelation promised by Witness in the Fire.</description>
+      <goal>Speak with the Empyrean who appeared in the abandoned grove's firepit.</goal>
       <npc-behaviors><npc npcId="epic-hibernia-focus-empyrean" directorId="epic-hibernia-focus-empyrean"><on-interact><actions><say-to-player target="event-player">This was an ancient grove before Bas bound Windaille to its ashes. Fearg rose to break that binding, but Bas carried the memory of the crime in his gem. Take it south to Cathbad in the lodge at the centre of Howth. Ask him about ancient groves.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="epic-hibernia-focus-empyrean" /></objectives>
     </step>
     <step id="ask-cathbad-about-ancient-groves">
       <title>Cathbad of Howth</title>
-      <description>Find Cathbad in the lodge at the centre of Howth. Ask him about [ancient groves].</description>
+      <description>Cathbad of Howth leaves a question whose answer may change the course of name="Epic - Destructive Forces". Find Cathbad in the lodge at the centre of Howth.</description>
+      <goal>Ask him about [ancient groves].</goal>
       <npc-behaviors><npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"><on-interact><actions><say-to-player target="event-player">You have the look of one who has been visiting [ancient groves].</say-to-player></actions></on-interact><on-whisper phrase="ancient groves"><actions><say-to-player target="event-player">Few return from that hill after meeting Windaille. Tell me—did you find something [guarding the grove]?</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be" phrase="ancient groves" prompt="Cathbad asks whether you have visited [ancient groves]." /></objectives>
     </step>
     <step id="tell-cathbad-what-guarded-the-grove">
       <title>What Fearg Guarded</title>
-      <description>Tell Cathbad what was [guarding the grove].</description>
+      <description>What Fearg Guarded leaves a question whose answer may change the course of name="Epic - Destructive Forces".</description>
+      <goal>Tell Cathbad what was [guarding the grove].</goal>
       <npc-behaviors><npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"><on-interact><actions><say-to-player target="event-player">What did you find [guarding the grove]?</say-to-player></actions></on-interact><on-whisper phrase="guarding the grove"><actions><say-to-player target="event-player">Fearg, Bas, and an Empyrean witness—then the old account was true. If Bas left anything behind, give it to me. The gem will tell us which force first poisoned that place.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be" phrase="guarding the grove" prompt="Cathbad asks what was [guarding the grove]." /></objectives>
     </step>
     <step id="give-cathbad-bas-gem">
       <title>The Memory in the Gem</title>
-      <description>Give Bas&apos; Gem to Cathbad in the lodge at the centre of Howth.</description>
-      <npc-behaviors><npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"><on-interact><actions><say-to-player target="event-player">Give me Bas&apos; Gem. I will keep its memory from being buried with the grove.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_focus_epic_07_bas_gem"><actions><say-to-player target="event-player">You have done well. The gem confirms that the danger beneath Hibernia&apos;s old places is spreading. At level 11, seek Labhras in Tir na Nog; he will send you to Connla&apos;s Well.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
+      <description>What you carry now bears the weight of The Memory in the Gem.</description>
+      <goal>Give Bas' Gem to Cathbad in the lodge at the centre of Howth.</goal>
+      <npc-behaviors><npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"><on-interact><actions><say-to-player target="event-player">Give me Bas' Gem. I will keep its memory from being buried with the grove.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_focus_epic_07_bas_gem"><actions><say-to-player target="event-player">You have done well. The gem confirms that the danger beneath Hibernia's old places is spreading. At level 11, seek Labhras in Tir na Nog; he will send you to Connla's Well.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
       <objectives><deliver-item npcId="cd649779-60b3-4e99-bb69-4fd66ded19be" itemId="hibernia_focus_epic_07_bas_gem" count="1" /></objectives>
-      <on-complete><remove-item itemId="hibernia_focus_epic_07_bas_gem" count="1" /><complete-quest>Cathbad accepts Bas&apos; Gem and preserves the abandoned grove&apos;s history. At level 11, speak with Labhras in Tir na Nog to begin Connla&apos;s Well.</complete-quest></on-complete>
+      <on-complete><remove-item itemId="hibernia_focus_epic_07_bas_gem" count="1" /><complete-quest>Cathbad accepts Bas' Gem and preserves the abandoned grove's history. At level 11, speak with Labhras in Tir na Nog to begin Connla's Well.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="15000" money="0" realmPoints="0" bountyPoints="0"><item itemId="dbe_849498" count="1" class="40" /><item itemId="dbe_209758" count="1" class="44" /><item itemId="dbe_931759" count="1" class="50" /><item itemId="dbe_688521" count="1" class="46" /></rewards>
+  <rewards experience="15000" money="500" realmPoints="0" bountyPoints="0"><item itemId="dbe_849498" count="1" class="40" /><item itemId="dbe_209758" count="1" class="44" /><item itemId="dbe_931759" count="1" class="50" /><item itemId="dbe_688521" count="1" class="46" /></rewards>
 </quest>

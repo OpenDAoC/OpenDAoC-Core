@@ -179,6 +179,9 @@ namespace DOL.GS.API
                 options.EndpointLimits["/mail"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/login"] = new EndpointRateLimit(20, 60); // 20 requests per minute
                 options.EndpointLimits["/account/create"] = new EndpointRateLimit(10, 60); // 10 requests per minute
+                options.EndpointLimits["/internal/session/validate"] = new EndpointRateLimit(120, 60); // Homepage session checks are bounded, but not password-login traffic
+                options.EndpointLimits["/internal/account-info"] = new EndpointRateLimit(60, 60); // Internal enrichment is server-to-server
+                options.EndpointLimits["/internal"] = new EndpointRateLimit(60, 60); // Safe default for other internal routes
                 options.EndpointLimits["/patterns"] = new EndpointRateLimit(30, 60); // Pattern preview/apply windows make several related requests
                 options.EndpointLimits["/db/items/search"] = new EndpointRateLimit(30, 60); // 20 requests per minute
                 options.EndpointLimits["/forgot-password/request"] = new EndpointRateLimit(5, 60);

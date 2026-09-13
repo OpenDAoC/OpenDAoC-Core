@@ -1,49 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-30-seek-the-moonstone-iv" version="3" name="Epic - Seek the Moonstone IV" startNpcId="epic-hibernia-moonstone-exile" minLevel="30" maxLevel="50" repeatLimit="1">
+<quest visibility="live" id="hibernia-essence-epic-30-seek-the-moonstone-iv" version="7" name="Epic - Seek the Moonstone IV" startNpcId="epic-hibernia-moonstone-exile" minLevel="30" maxLevel="50" repeatLimit="1">
   <summary>Find Exile Cian at the exile camp west of Innis Carthaig, learn why he stole the Moonstone, and carry the Radiant Moonstone to Fagan in Mag Mell.</summary>
-  <story>Kern&apos;s cursed translation has named the Unnamed One at last. Exile Cian is hiding at a rough camp in Lough Gur, west of Innis Carthaig, dying from his pursuit of the Moonstone. Fagan wants the stone because it can preserve the enchantment binding Caithor, but Exile Cian knows its power reaches deeper than Fagan has admitted: the Moonstone is made from the very substance of the Veil.</story>
+  <story>Kern's cursed translation has named the Unnamed One at last. Exile Cian is hiding at a rough camp in Lough Gur, west of Innis Carthaig, dying from his pursuit of the Moonstone. Fagan wants the stone because it can preserve the enchantment binding Caithor, but Exile Cian knows its power reaches deeper than Fagan has admitted: the Moonstone is made from the very substance of the Veil.</story>
   <items>
     <item id="hibernia_essence_epic_30_radiant_moonstone" name="Radiant Moonstone" model="110" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_essence_epic_30_fagans_helm_of_honor" name="Fagan&apos;s Helm of Honor" model="1292" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_essence_epic_30_fagans_gloves_of_poison" name="Fagan&apos;s Gloves of Poison" model="154" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_essence_epic_30_fagans_staff" name="Fagan&apos;s Staff" model="19" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_essence_epic_30_twilight_vest" name="Twilight Vest" model="156" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_essence_epic_30_fagans_helm_of_honor" name="Fagan's Helm of Honor" model="1292" templateId="BT_Swiftscale_Mien835" />
+    <item id="hibernia_essence_epic_30_fagans_gloves_of_poison" name="Fagan's Gloves of Poison" model="154" templateId="BT_Churlfilcher_Cuff595" />
+    <item id="hibernia_essence_epic_30_fagans_staff" name="Fagan's Staff" model="19" templateId="BT_Meruchas_Emberstaff655" />
+    <item id="hibernia_essence_epic_30_twilight_vest" name="Twilight Vest" model="156" templateId="Spectral_Tunic" />
   </items>
   <eligibility><realm value="Hibernia" /><class-any value="48, 45, 41, 49" /><quest-completed questId="hibernia-essence-epic-25-seek-the-moonstone-iii" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_essence_epic_30_radiant_moonstone" count="1" /></on-abandon>
   <steps>
     <step id="find-rory">
       <title>The Unnamed One</title>
-      <description>Find Exile Cian in the Moonstone exiles&apos; camp in the Lough Gur. He is hidden among the huts west of Innis Carthaig.</description>
-      <npc-behaviors><npc npcId="epic-hibernia-moonstone-exile"><on-interact><actions><say-to-player target="event-player">What do you want here? Why have you sought me out? You wear [Fagan&apos;s Signet]. Think that we are on the same side?</say-to-player></actions></on-interact></npc></npc-behaviors>
+      <description>The journey now draws you toward the revelation promised by The Unnamed One. He is hidden among the huts west of Innis Carthaig.</description>
+      <goal>Find Exile Cian in the Moonstone exiles' camp in the Lough Gur.</goal>
+      <npc-behaviors><npc npcId="epic-hibernia-moonstone-exile"><on-interact><actions><say-to-player target="event-player">What do you want here? Why have you sought me out? You wear [Fagan's Signet]. Think that we are on the same side?</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="epic-hibernia-moonstone-exile" /></objectives>
     </step>
     <step id="show-fagans-signet">
       <title>Least Dear of Friends</title>
-      <description>Exile Cian has seen Fagan&apos;s ring. Ask him about [Fagan&apos;s Signet].</description>
-      <npc-behaviors><npc npcId="epic-hibernia-moonstone-exile"><on-interact><actions><say-to-player target="event-player">You wear [Fagan&apos;s Signet]. Think that we are on the same side?</say-to-player></actions></on-interact><on-whisper phrase="Fagan&apos;s Signet"><actions><say-to-player target="event-player">It matters little to me if Fagan&apos;s life is preserved. You seek the Moonstone for Fagan. Fagan seeks it to prevent Caithor from breaking his enchantment. The hounds seek it to be free of their enchantment. Know then, I sought it, for I am dying. This quest has killed me. The Moonstone has more power than Fagan knows, or the hounds, or even Caithor and his dog Blaieseach. It is made of the same stuff the Veil is made of. It is [too powerful] for Fagan.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="epic-hibernia-moonstone-exile" phrase="Fagan&apos;s Signet" prompt="Exile Cian challenges the meaning of [Fagan&apos;s Signet]." /></objectives>
+      <description>Exile Cian recognizes Fagan's ring, but doubts that carrying his signet makes you allies. Discover what he knows of Fagan's purpose.</description>
+      <goal>Ask him about [Fagan's Signet].</goal>
+      <npc-behaviors><npc npcId="epic-hibernia-moonstone-exile"><on-interact><actions><say-to-player target="event-player">You wear [Fagan's Signet]. Think that we are on the same side?</say-to-player></actions></on-interact><on-whisper phrase="Fagan's Signet"><actions><say-to-player target="event-player">It matters little to me if Fagan's life is preserved. You seek the Moonstone for Fagan. Fagan seeks it to prevent Caithor from breaking his enchantment. The hounds seek it to be free of their enchantment. Know then, I sought it, for I am dying. This quest has killed me. The Moonstone has more power than Fagan knows, or the hounds, or even Caithor and his dog Blaieseach. It is made of the same stuff the Veil is made of. It is [too powerful] for Fagan.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="epic-hibernia-moonstone-exile" phrase="Fagan's Signet" prompt="Exile Cian challenges the meaning of [Fagan's Signet]." /></objectives>
     </step>
     <step id="receive-the-moonstone">
       <title>The Substance of the Veil</title>
-      <description>Ask Exile Cian why the Moonstone is [too powerful] for Fagan.</description>
+      <description>Exile Cian claims the Moonstone was formed from the same substance as the Veil itself, and fears its power is too great for Fagan.</description>
+      <goal>Ask Exile Cian why the Moonstone is [too powerful] for Fagan.</goal>
       <npc-behaviors><npc npcId="epic-hibernia-moonstone-exile"><on-interact><actions><say-to-player target="event-player">The Moonstone is made of the same substance as the Veil. It is [too powerful] for Fagan.</say-to-player></actions></on-interact><on-whisper phrase="too powerful"><actions><say-to-player target="event-player">But he is the only one ancient enough to recognize the Moonstone. I only hope he will not use the power for himself, but for Hibernia. I am dying now, so I give you the Moonstone. Take it to Fagan, least dear of all my friends.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="epic-hibernia-moonstone-exile" phrase="too powerful" prompt="Exile Cian warns that the Moonstone is [too powerful] for Fagan." /></objectives>
       <on-complete><give-item itemId="hibernia_essence_epic_30_radiant_moonstone" count="1" /><message>You receive the Radiant Moonstone from Exile Cian.</message><dialogue>The hunt for the Moonstone has taken its price from Exile Cian. The Unnamed One draws his last breath.</dialogue></on-complete>
     </step>
     <step id="tell-fagan-rory-was-found">
       <title>The Moonstone Returns</title>
-      <description>Take the Radiant Moonstone to Fagan in Mag Mell. Tell him you [found the unnamed one].</description>
-      <npc-behaviors><npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"><on-interact><actions><say-to-player target="event-player">Really! How glad it makes my heart to see you alive! Truthfully, I didn&apos;t think you&apos;d survive! Have you [found the unnamed one]? Or has Blaieseach succeeded?</say-to-player></actions></on-interact><on-whisper phrase="found the unnamed one"><actions><say-to-player target="event-player">Then you have the Moonstone? You&apos;ve no idea what this means to Hibernia. Give me the Moonstone, and you will be well rewarded.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <description>Exile Cian entrusted the Radiant Moonstone to you with his dying breath. Carry it to Fagan in Mag Mell and tell him what became of the Unnamed One.</description>
+      <goal>Tell him you [found the unnamed one].</goal>
+      <npc-behaviors><npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"><on-interact><actions><say-to-player target="event-player">Really! How glad it makes my heart to see you alive! Truthfully, I didn't think you'd survive! Have you [found the unnamed one]? Or has Blaieseach succeeded?</say-to-player></actions></on-interact><on-whisper phrase="found the unnamed one"><actions><say-to-player target="event-player">Then you have the Moonstone? You've no idea what this means to Hibernia. Give me the Moonstone, and you will be well rewarded.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" phrase="found the unnamed one" prompt="Fagan asks whether you [found the unnamed one]." /></objectives>
     </step>
     <step id="give-fagan-the-moonstone">
-      <title>Fagan&apos;s Reward</title>
-      <description>Give the Radiant Moonstone to Fagan in Mag Mell.</description>
+      <title>Fagan's Reward</title>
+      <description>What you carry now bears the weight of Fagan's Reward.</description>
+      <goal>Give the Radiant Moonstone to Fagan in Mag Mell.</goal>
       <npc-behaviors><npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"><on-interact><actions><say-to-player target="event-player">Give me the Radiant Moonstone. Its return will keep Caithor bound.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_essence_epic_30_radiant_moonstone"><actions><say-to-player target="event-player">Take this gift. You have earned it well.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
       <objectives><deliver-item npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" itemId="hibernia_essence_epic_30_radiant_moonstone" count="1" /></objectives>
-      <on-complete><remove-item itemId="hibernia_essence_epic_30_radiant_moonstone" count="1" /><complete-quest>Fagan accepts the Radiant Moonstone and rewards you. Exile Cian&apos;s warning remains: the stone is made from the Veil itself, and Fagan may not have told the whole truth about its power.</complete-quest></on-complete>
+      <on-complete><remove-item itemId="hibernia_essence_epic_30_radiant_moonstone" count="1" /><complete-quest>Fagan accepts the Radiant Moonstone and rewards you. Exile Cian's warning remains: the stone is made from the Veil itself, and Fagan may not have told the whole truth about its power.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="16478656" money="0" realmPoints="0" bountyPoints="0"><item itemId="hibernia_essence_epic_30_twilight_vest" count="1" class="48" /><item itemId="hibernia_essence_epic_30_fagans_helm_of_honor" count="1" class="45" /><item itemId="hibernia_essence_epic_30_fagans_staff" count="1" class="41" /><item itemId="hibernia_essence_epic_30_fagans_gloves_of_poison" count="1" class="49" /></rewards>
+  <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0"><item itemId="hibernia_essence_epic_30_twilight_vest" count="1" class="48" /><item itemId="hibernia_essence_epic_30_fagans_helm_of_honor" count="1" class="45" /><item itemId="hibernia_essence_epic_30_fagans_staff" count="1" class="41" /><item itemId="hibernia_essence_epic_30_fagans_gloves_of_poison" count="1" class="49" /></rewards>
 </quest>

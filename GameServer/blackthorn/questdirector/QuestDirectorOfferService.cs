@@ -101,7 +101,9 @@ public static class QuestDirectorOfferService
                 QuestID = clientQuestId,
                 Index = index + 1,
                 RepeatNo = 1,
-                Description = offer.Steps[index].Description,
+                Description = string.IsNullOrWhiteSpace(offer.Steps[index].Goal)
+                    ? offer.Steps[index].Title
+                    : offer.Steps[index].Goal,
                 ZoneID = points.Length == 0 ? 0 : points[0].ZoneId,
                 XOffset = points.Length == 0 ? 0 : points[0].X,
                 YOffset = points.Length == 0 ? 0 : points[0].Y

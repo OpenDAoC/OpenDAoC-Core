@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-pysling-2" version="1" name="pysling" model="151" level="10" size="42" realm="0" speed="175">
-  <spawn regionId="240" x="794658" y="730170" z="4738" heading="3072" />
-</npc>

@@ -48,18 +48,21 @@ public static class QuestDirectorXmlLoader
         {
             if (s.Name.LocalName != "step") throw Error(path, s, "Only <step> is valid inside <steps>.");
             string stepId = Required(s, "id", path); if (!stepIds.Add(stepId)) throw Error(path, s, $"Duplicate step id '{stepId}'.");
-            OnlyChildren(s, path, "title", "description", "conditions", "objectives", "on-start", "on-complete", "npc-behaviors", "transitions");
-            AtMostOneEach(s, path, "title", "description", "conditions", "objectives", "on-start", "on-complete", "npc-behaviors", "transitions");
+            OnlyChildren(s, path, "title", "description", "goal", "conditions", "objectives", "on-start", "on-complete", "npc-behaviors", "transitions");
+            AtMostOneEach(s, path, "title", "description", "goal", "conditions", "objectives", "on-start", "on-complete", "npc-behaviors", "transitions");
             List<QuestDirectorObjective> objectives = ParseObjectives(s.Element("objectives"), path);
             if (objectives.Count == 0) throw Error(path, s, "A step requires at least one objective.");
             string description = Text(s.Element("description"));
             string title = Text(s.Element("title"));
+            string goal = Text(s.Element("goal"));
+            if (goal.Length > 100) throw Error(path, s.Element("goal"), "A step goal cannot exceed 100 characters.");
             List<QuestDirectorAction> onComplete = ParseActions(s.Element("on-complete"), path);
             List<QuestDirectorNpcBehavior> npcBehaviors = ParseNpcBehaviors(s.Element("npc-behaviors"), path);
             ValidateWhisperResponses(objectives, onComplete, npcBehaviors, path, s);
             ValidateInteractionResponses(objectives, onComplete, npcBehaviors, path, s);
             steps.Add(new(stepId, string.IsNullOrWhiteSpace(title) ? (string.IsNullOrWhiteSpace(description) ? stepId : description) : title, description, Bool(s, "optional", false, path), ParseConditions(s.Element("conditions"), path), objectives, ParseActions(s.Element("on-start"), path), onComplete, npcBehaviors, ParseTransitions(s.Element("transitions"), path))
             {
+                Goal = goal,
                 RequiredObjectives = Int(s, "requiredObjectives", objectives.Count, 1, objectives.Count, path)
             });
         }

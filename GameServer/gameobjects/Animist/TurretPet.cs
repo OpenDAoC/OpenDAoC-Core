@@ -1,4 +1,4 @@
-﻿using DOL.AI.Brain;
+using DOL.AI.Brain;
 using DOL.Database;
 
 namespace DOL.GS
@@ -60,6 +60,12 @@ namespace DOL.GS
 
         public override void StartInterruptTimer(int duration, AttackData.eAttackType attackType, GameLiving attacker)
         {
+            // Allow interrupts from any alive attacker (Players, Pets, or Mobs) if this is an FnF turret
+            if (Brain is TurretFNFBrain && attacker != null && attacker.IsAlive)
+            {
+                base.StartInterruptTimer(duration, attackType, attacker);
+                return;
+            }
             // Don't interrupt turrets (1.90 EU).
             return;
         }

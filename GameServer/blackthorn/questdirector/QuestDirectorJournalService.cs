@@ -96,22 +96,44 @@ public static class QuestDirectorJournalService
             return "Your completion rewards are being delivered.";
         QuestDirectorStep step = runtime.CurrentStep;
         if (step == null) return "The current quest step is unavailable.";
-        string instruction = string.IsNullOrWhiteSpace(step.Description) ? step.Title : step.Description;
-        // A well-authored single objective is already expressed by the step description.
-        // Repeating its generated form makes the journal noisy and can expose internal IDs.
-        if (!string.IsNullOrWhiteSpace(instruction) && step.Objectives.Count == 1)
+        return !string.IsNullOrWhiteSpace(step.Description)
+            ? step.Description
+            : !string.IsNullOrWhiteSpace(step.Goal)
+                ? step.Goal
+                : step.Title;
+    }
+
+    internal static string BuildGoalDescription(QuestDirectorRuntimeState runtime)
+    {
+        using var ownership = runtime.Gate.Enter();
+        QuestDirectorStep step = runtime.CurrentStep;
+        if (step == null) return "The current quest step is unavailable.";
+        string instruction = !string.IsNullOrWhiteSpace(step.Goal)
+            ? step.Goal
+            : !string.IsNullOrWhiteSpace(step.Description)
+                ? step.Description
+                : step.Title;
+        QuestDirectorCompiledDefinition.Step compiledStep =
+            QuestDirectorCompiledDefinition.For(runtime.BoundDefinition).Steps[runtime.CurrentStepIndex];
+        int current;
+        int target;
+        if (compiledStep.Required.Length == 1)
         {
-            QuestDirectorObjective objective = step.Objectives[0];
-            int required = objective.Type.Equals("timer", StringComparison.OrdinalIgnoreCase)
-                ? Math.Max(1, objective.DurationMs)
-                : Math.Max(1, objective.Count);
-            if (required == 1) return instruction;
+            target = compiledStep.Required[0];
+            runtime.ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[0], out current);
+            current = Math.Min(target, current);
         }
-        string status = runtime.GetPlayerStatusText();
-        int firstLine = status.IndexOf('\n');
-        int objectives = firstLine < 0 ? -1 : status.IndexOf('\n', firstLine + 1);
-        string progress = objectives < 0 ? string.Empty : status[(objectives + 1)..].Trim();
-        return string.IsNullOrWhiteSpace(progress) ? instruction : $"{instruction} {progress}";
+        else
+        {
+            current = 0;
+            target = step.RequiredObjectives;
+            for (int index = 0; index < compiledStep.Required.Length; index++)
+                if (runtime.ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[index], out int progress) &&
+                    progress >= compiledStep.Required[index])
+                    current++;
+            current = Math.Min(target, current);
+        }
+        return $"{instruction} ({current}/{target})";
     }
 }
 
@@ -173,7 +195,7 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
                     for (int objectiveIndex = 0; objectiveIndex < step.Required.Length; objectiveIndex++)
                         if (runtime.ObjectiveProgress.TryGetValue(step.ProgressKeys[objectiveIndex], out int progress) && progress >= step.Required[objectiveIndex]) current++;
                 }
-                goal.BTUIStepDescription = QuestDirectorJournalService.BuildDescription(runtime);
+                goal.BTUIStepDescription = QuestDirectorJournalService.BuildGoalDescription(runtime);
             }
             goal.Target = target;
             // This journal projection has no legacy database progress row to save.
@@ -210,9 +232,17 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
             m_questPlayer.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
     }
 
-    internal void CompleteFromDirector() => CompleteQuestLifecycle();
+    internal void CompleteFromDirector()
+    {
+        CompleteQuestLifecycle();
+        if (m_questPlayer is BTPlayer player) player.OnQuestsChanged();
+    }
 
-    internal void AbandonFromDirector() => AbortQuestLifecycle();
+    internal void AbandonFromDirector()
+    {
+        AbortQuestLifecycle();
+        if (m_questPlayer is BTPlayer player) player.OnQuestsChanged();
+    }
 
     private int IndexOfCurrentStep()
     {

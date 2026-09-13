@@ -10,6 +10,10 @@ Root definitions may use `visibility="draft"`, `visibility="archived"`, or `visi
 
 Saving in the DB editor commits the canonical XML file to GitHub; it does not by itself modify an already-running GameServer process. A normal build/deployment copies `GameServer/blackthorn/director/quest/*.quest.xml` into the server output's `quest-director` directory and copies NPC definitions into `npc-director`. For a local server that is already running, copy or build the updated content into those runtime folders before reloading.
 
+## Database overrides
+
+The `directoroverload` table optionally replaces a Director file during startup or reload. `Key` identifies the file and `Contents` contains the complete replacement XML document. Keys may be the path relative to the Director directory (for example, `epic/albion/chapter.quest.xml`), the runtime path, or the file name. A matching row takes precedence over the file; without a matching row, the file is loaded normally. The same table is used for both Quest Director (`*.quest.xml`) and NPC Director (`*.npc.xml`) definitions.
+
 Use the GM commands in this order:
 
 1. `/questdirector status` — confirms the exact runtime folder and currently loaded definition count.

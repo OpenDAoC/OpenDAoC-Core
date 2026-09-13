@@ -37,9 +37,9 @@ The source record often preserves titles and plot motifs without complete patch-
 
 The former authored shared chapters at levels 35, 40, 45, and 50 are intentionally absent. Level-30 classic chapters complete without a `nextQuestId`, so players are not offered invented continuations. Quest-owned actors that are still required by classic prologue encounters remain available.
 
-## Rewards and known gap
+## Rewards
 
-Classic prologue rewards use the source-named templates and quest-local definitions documented in the source matrix. Where historical item statistics are missing, the implementation preserves the source name without silently substituting an unrelated item.
+Classic prologue rewards retain source names and add explicit Blackthorn balance supplements. Every main chapter supplies XP, coin, and class-appropriate equipment; nested payouts count toward the chapter budget. Missing equipment stats and unusable assignments use production-verified bases. See [the reward policy, payouts, provenance, and rollout notes](epic-quest-rewards.md).
 
 ## Release checklist
 

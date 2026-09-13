@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-boobrie-fledgling" version="1" name="boobrie fledgling" model="117" level="11" size="48" realm="0" speed="180">
-  <spawn regionId="240" x="732110" y="745804" z="5704" heading="2048" />
-</npc>
