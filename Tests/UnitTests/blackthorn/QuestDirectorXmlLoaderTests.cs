@@ -620,6 +620,9 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "Roane named Resa");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "b9dce98c-aac9-45e6-abc8-907fc39c5a1f" && objective.Phrase == "Resa's trail");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-hibernia-essence-resa" && objective.Phrase == "her stolen skin");
+        Assert.All(
+            definition.Steps.SelectMany(step => step.NpcBehaviors).Where(behavior => behavior.NpcId == "epic-hibernia-essence-resa"),
+            behavior => Assert.Equal("epic-hibernia-essence-resa", behavior.DirectorId));
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "50b2af4f-0f97-4316-a490-62426cbab072");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "epic-hibernia-essence-resa" && objective.ItemId == "hibernia_essence_epic_11_roane_skin");
         Assert.Equal(31000, definition.Rewards.Experience);
