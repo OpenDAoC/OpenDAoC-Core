@@ -96,6 +96,18 @@ public static class QuestDirectorJournalService
             return "Your completion rewards are being delivered.";
         QuestDirectorStep step = runtime.CurrentStep;
         if (step == null) return "The current quest step is unavailable.";
+        return !string.IsNullOrWhiteSpace(step.Description)
+            ? step.Description
+            : !string.IsNullOrWhiteSpace(step.Goal)
+                ? step.Goal
+                : step.Title;
+    }
+
+    internal static string BuildGoalDescription(QuestDirectorRuntimeState runtime)
+    {
+        using var ownership = runtime.Gate.Enter();
+        QuestDirectorStep step = runtime.CurrentStep;
+        if (step == null) return "The current quest step is unavailable.";
         string instruction = !string.IsNullOrWhiteSpace(step.Goal)
             ? step.Goal
             : !string.IsNullOrWhiteSpace(step.Description)
@@ -183,7 +195,7 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
                     for (int objectiveIndex = 0; objectiveIndex < step.Required.Length; objectiveIndex++)
                         if (runtime.ObjectiveProgress.TryGetValue(step.ProgressKeys[objectiveIndex], out int progress) && progress >= step.Required[objectiveIndex]) current++;
                 }
-                goal.BTUIStepDescription = QuestDirectorJournalService.BuildDescription(runtime);
+                goal.BTUIStepDescription = QuestDirectorJournalService.BuildGoalDescription(runtime);
             }
             goal.Target = target;
             // This journal projection has no legacy database progress row to save.
