@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live" id="albion-church-epic-25-point-of-reason" version="4" name="Epic - Point of Reason" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-30-chains-of-death">
   <summary>Carry a dead scout's map to Sir Benitt, follow the Church's orders to Sar Aldar, defeat the heretic Aricoer, and return his sealed magic chest.</summary>
   <story>A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden near a broken tower. Sir Benitt can identify the place marked on the scout's map. If the report is true, you must cross Albion, find Aricoer among the rising dead, and bring his sealed wizard's chest back unopened.</story>
@@ -7,8 +7,8 @@
   <items>
     <item id="albion_church_epic_25_scout_map" name="Scout's Map" model="498" description="THIS ITEM IS PART OF THE POINT OF REASON EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="albion_church_epic_25_aricoer_chest" name="Aricoer's Magic Chest" model="602" description="THIS ITEM IS PART OF THE POINT OF REASON EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_church_epic_25_hammer_of_wrath" name="Hammer of Wrath" model="13" description="THIS ITEM IS PART OF THE POINT OF REASON EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_church_epic_25_blade_stopper" name="Blade-Stopper" model="59" description="THIS ITEM IS PART OF THE POINT OF REASON EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_church_epic_25_hammer_of_wrath" name="Hammer of Wrath" model="13" />
+    <item id="albion_church_epic_25_blade_stopper" name="Blade-Stopper" model="59" />
   </items>
   <on-accept><give-item itemId="albion_church_epic_25_scout_map" count="1" /><message>Your trainer gives you the dead scout's map. Take it to Sir Benitt at Castle Sauvage on the Forest Sauvage border.</message></on-accept>
   <on-abandon><remove-item itemId="albion_church_epic_25_scout_map" count="1" /><remove-item itemId="albion_church_epic_25_aricoer_chest" count="1" /></on-abandon>

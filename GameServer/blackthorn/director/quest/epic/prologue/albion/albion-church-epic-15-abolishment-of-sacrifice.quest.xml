@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live" id="albion-church-epic-15-abolishment-of-sacrifice" version="4" name="Epic - Abolishment of Sacrifice" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-20-deserter-amano">
   <summary>Answer Humberton's appeal, ask a guard at the twin towers where Harish hides, destroy Sacrificer Harish and his shade, then carry Humberton's Tithe back to the Church.</summary>
   <story>A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The council in Castle Humberton has asked the Church for aid. Harish hides among filidhs on the high ground north of the twin towers; killing his mortal body will only reveal the shade sustaining his hold over them.</story>
@@ -6,8 +6,8 @@
   <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-11-list-of-denial" /></eligibility>
   <items>
     <item id="quest_humberton_tithe" name="Humberton Tithe" model="485" description="THIS ITEM IS PART OF THE ABOLISHMENT OF SACRIFICE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="dbe_135916" name="Redoubled Leggings" model="182" description="THIS ITEM IS PART OF THE ABOLISHMENT OF SACRIFICE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="dbe_716348" name="Faithbound Shield" model="61" description="THIS ITEM IS PART OF THE ABOLISHMENT OF SACRIFICE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="dbe_135916" name="Redoubled Leggings" model="182" />
+    <item id="dbe_716348" name="Faithbound Shield" model="61" />
   </items>
   <on-accept><message>Your trainer sends you north from Camelot to Belef on the second floor of Castle Humberton in the South Black Mountains.</message></on-accept>
   <on-abandon><remove-item itemId="quest_humberton_tithe" count="1" /></on-abandon>

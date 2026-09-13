@@ -1,13 +1,13 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live" id="hibernia-essence-epic-30-seek-the-moonstone-iv" version="4" name="Epic - Seek the Moonstone IV" startNpcId="epic-hibernia-moonstone-exile" minLevel="30" maxLevel="50" repeatLimit="1">
   <summary>Find Exile Cian at the exile camp west of Innis Carthaig, learn why he stole the Moonstone, and carry the Radiant Moonstone to Fagan in Mag Mell.</summary>
   <story>Kern's cursed translation has named the Unnamed One at last. Exile Cian is hiding at a rough camp in Lough Gur, west of Innis Carthaig, dying from his pursuit of the Moonstone. Fagan wants the stone because it can preserve the enchantment binding Caithor, but Exile Cian knows its power reaches deeper than Fagan has admitted: the Moonstone is made from the very substance of the Veil.</story>
   <items>
     <item id="hibernia_essence_epic_30_radiant_moonstone" name="Radiant Moonstone" model="110" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_essence_epic_30_fagans_helm_of_honor" name="Fagan's Helm of Honor" model="1292" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_essence_epic_30_fagans_gloves_of_poison" name="Fagan's Gloves of Poison" model="154" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_essence_epic_30_fagans_staff" name="Fagan's Staff" model="19" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_essence_epic_30_twilight_vest" name="Twilight Vest" model="156" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_essence_epic_30_fagans_helm_of_honor" name="Fagan's Helm of Honor" model="1292" />
+    <item id="hibernia_essence_epic_30_fagans_gloves_of_poison" name="Fagan's Gloves of Poison" model="154" />
+    <item id="hibernia_essence_epic_30_fagans_staff" name="Fagan's Staff" model="19" />
+    <item id="hibernia_essence_epic_30_twilight_vest" name="Twilight Vest" model="156" />
   </items>
   <eligibility><realm value="Hibernia" /><class-any value="48, 45, 41, 49" /><quest-completed questId="hibernia-essence-epic-25-seek-the-moonstone-iii" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_essence_epic_30_radiant_moonstone" count="1" /></on-abandon>

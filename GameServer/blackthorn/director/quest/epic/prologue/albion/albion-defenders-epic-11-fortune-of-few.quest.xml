@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live" id="albion-defenders-epic-11-fortune-of-few" version="4" name="Epic - Fortune of Few" startNpcId="deecddf1-2306-4194-a3e8-bab803d450fa" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-15-legend-of-the-lake-i">
   <summary>Supply Master Graent with five bronze war mattocks, carry provisions to Sergeant Grum at the Salisbury bridge, and report back to Prydwen Keep.</summary>
   <story>Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. Without practice weapons he must cancel their training. Purchase five bronze war mattocks from a weapon merchant, deliver them to him at Prydwen Keep, then help him replace a second missing shipment bound for Sergeant Grum.</story>
@@ -6,10 +6,10 @@
   <items>
     <item id="bronze_war_mattock" name="bronze war mattock" model="16" description="THIS ITEM IS PART OF THE FORTUNE OF FEW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="albion_defenders_epic_11_food_shipment" name="Food Shipment" model="602" description="THIS ITEM IS PART OF THE FORTUNE OF FEW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_defenders_epic_11_ring_of_clarity" name="Ring of Clarity" model="103" description="THIS ITEM IS PART OF THE FORTUNE OF FEW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_defenders_epic_11_belt_of_battle" name="Belt of Battle" model="597" description="THIS ITEM IS PART OF THE FORTUNE OF FEW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_defenders_epic_11_bracer_of_deftness" name="Bracer of Deftness" model="598" templateId="dbe_40897" description="THIS ITEM IS PART OF THE FORTUNE OF FEW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_defenders_epic_11_minor_elemental_insight" name="Minor Elemental Insight" model="598" description="THIS ITEM IS PART OF THE FORTUNE OF FEW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_defenders_epic_11_ring_of_clarity" name="Ring of Clarity" model="103" />
+    <item id="albion_defenders_epic_11_belt_of_battle" name="Belt of Battle" model="597" />
+    <item id="albion_defenders_epic_11_bracer_of_deftness" name="Bracer of Deftness" model="598" templateId="dbe_40897" />
+    <item id="albion_defenders_epic_11_minor_elemental_insight" name="Minor Elemental Insight" model="598" />
   </items>
   <on-accept><grant-money amount="1100" /><dialogue>Master Graent says, “I am planning training classes, but the shipment of weapons never arrived. Take this money and purchase five bronze war mattocks. Bring them to me here at Prydwen Keep, and these recruits will not lose their day.”</dialogue></on-accept>
   <on-abandon><remove-item itemId="albion_defenders_epic_11_food_shipment" count="1" /></on-abandon>

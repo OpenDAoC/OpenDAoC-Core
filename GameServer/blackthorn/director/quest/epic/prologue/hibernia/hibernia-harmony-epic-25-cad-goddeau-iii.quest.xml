@@ -1,15 +1,15 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live" id="hibernia-harmony-epic-25-cad-goddeau-iii" version="5" name="Epic - Cad Goddeau III" startNpcId="cd649779-60b3-4e99-bb69-4fd66ded19be" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-harmony-epic-30-cad-goddeau-iv">
   <summary>Carry Bas' Jewel from Cathbad to the Old Hermit, endure the vision it reveals, and recover the armband that identifies the dark druid Riocard.</summary>
   <story>Callough's secret history leads to Bas' Jewel, once set in the ebony staff of a druid whose sight pierced concealment. Cathbad believes the Jewel can show the Old Hermit which of four figures is corrupting the legacy of Cad Goddeau. The vision will not be gentle: whoever hides from the Jewel has already learned to strike through spirit, servant, and dream.</story>
   <items>
     <item id="hibernia_harmony_epic_25_bas_jewel" name="Bas' Jewel" model="110" description="THIS ITEM IS PART OF THE CAD GODDEAU III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="hibernia_harmony_epic_25_decorative_armband" name="Decorative Armband" model="101" description="THIS ITEM IS PART OF THE CAD GODDEAU III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_harmony_epic_25_staff_mental_domination" name="Staff of Mental Domination" model="442" description="THIS ITEM IS PART OF THE CAD GODDEAU III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_harmony_epic_25_scarred_vest" name="Scarred Vest" model="383" description="THIS ITEM IS PART OF THE CAD GODDEAU III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_harmony_epic_25_earthen_scale_gloves" name="Earthen Scale Gloves" model="399" description="THIS ITEM IS PART OF THE CAD GODDEAU III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_harmony_epic_25_master_valewalkers_necklace" name="Master Valewalker's Necklace" model="101" description="THIS ITEM IS PART OF THE CAD GODDEAU III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_harmony_epic_25_staff_natural_tendencies" name="Staff of Natural Tendencies" model="442" description="THIS ITEM IS PART OF THE CAD GODDEAU III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="hibernia_harmony_epic_25_staff_mental_domination" name="Staff of Mental Domination" model="442" />
+    <item id="hibernia_harmony_epic_25_scarred_vest" name="Scarred Vest" model="383" />
+    <item id="hibernia_harmony_epic_25_earthen_scale_gloves" name="Earthen Scale Gloves" model="399" />
+    <item id="hibernia_harmony_epic_25_master_valewalkers_necklace" name="Master Valewalker's Necklace" model="101" />
+    <item id="hibernia_harmony_epic_25_staff_natural_tendencies" name="Staff of Natural Tendencies" model="442" />
   </items>
   <eligibility><realm value="Hibernia" /><class-any value="43, 47, 42, 55, 56" /><quest-completed questId="hibernia-harmony-epic-20-cad-goddeau-ii" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_harmony_epic_25_bas_jewel" count="1" /><remove-item itemId="hibernia_harmony_epic_25_decorative_armband" count="1" /></on-abandon>

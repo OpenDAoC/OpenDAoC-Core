@@ -1,14 +1,14 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live" id="albion-defenders-epic-07-dwarf-raid" version="4" name="Epic - Dwarf Raid" startNpcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-11-fortune-of-few">
   <summary>Answer Lieutenant Jursen's call at the guard tower, repel two dwarf raiders, and carry his recommendation to Captain Ryder in Humberton.</summary>
   <story>A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. Lieutenant Jursen has too few soldiers to hold the road alone. Report to him in the name of the Defenders of Albion, stand fast when the raiders charge, and prove that Humberton's roads remain under Camelot's protection.</story>
   <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /></eligibility>
   <items>
     <item id="albion_defenders_epic_07_recommendation" name="Recommendation" model="498" description="THIS ITEM IS PART OF THE DWARF RAID EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="dbe_473449" name="Cap of the Quickthinker" model="823" description="THIS ITEM IS PART OF THE DWARF RAID EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="dbe_529361" name="Ring of Flight" model="103" description="THIS ITEM IS PART OF THE DWARF RAID EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="dbe_730883" name="Girdle of Stalwart Spirit" model="597" description="THIS ITEM IS PART OF THE DWARF RAID EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="dbe_163" name="Armsman Sleeves" model="410" description="THIS ITEM IS PART OF THE DWARF RAID EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="dbe_473449" name="Cap of the Quickthinker" model="823" />
+    <item id="dbe_529361" name="Ring of Flight" model="103" />
+    <item id="dbe_730883" name="Girdle of Stalwart Spirit" model="597" />
+    <item id="dbe_163" name="Armsman Sleeves" model="410" />
   </items>
   <on-abandon><remove-item itemId="albion_defenders_epic_07_recommendation" count="1" /></on-abandon>
   <steps>

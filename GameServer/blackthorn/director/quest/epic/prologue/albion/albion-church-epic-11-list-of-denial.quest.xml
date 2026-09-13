@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live" id="albion-church-epic-11-list-of-denial" version="5" name="Epic - List of Denial" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-15-abolishment-of-sacrifice">
   <summary>Stop two convert guards from carrying Albion's stolen battle plans through Castle Sauvage, return the plans to Lady Winchell, and report to Scribe Veral in Camelot Castle.</summary>
   <story>Lady Winchell learns that two corrupted guards have stolen Camelot's battle plans. They intend to escape through the Castle Sauvage portal with the next departing warriors. The traitors wait near the guard tower south of Castle Sauvage and aid one another in battle; a Dwarven Priest may be with them.</story>
@@ -6,8 +6,8 @@
   <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-07-church-aid" /></eligibility>
   <items>
     <item id="quest_battle_plans" name="Battle Plans" model="499" description="THIS ITEM IS PART OF THE LIST OF DENIAL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_church_epic_11_helm_of_the_observant" name="Helm of the Observant" model="64" description="THIS ITEM IS PART OF THE LIST OF DENIAL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_church_epic_11_bracer_of_the_stoic_defender" name="Bracer of the Stoic Defender" model="101" description="THIS ITEM IS PART OF THE LIST OF DENIAL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_church_epic_11_helm_of_the_observant" name="Helm of the Observant" model="64" />
+    <item id="albion_church_epic_11_bracer_of_the_stoic_defender" name="Bracer of the Stoic Defender" model="101" />
   </items>
   <on-accept><say npcId="f7732987-a055-4f00-a88e-7996baaba927">Two convert guards stole Camelot's battle plans and mean to escape through Castle Sauvage. Find them near the guard tower south of the keep. Recover the plans; any magical item they carry is yours to keep.</say></on-accept>
   <on-abandon><remove-item itemId="quest_battle_plans" count="1" /></on-abandon>
