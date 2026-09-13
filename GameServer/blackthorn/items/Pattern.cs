@@ -1197,6 +1197,11 @@ namespace DOL.GS
     /// these have to look like the other patterns rather than like their source. Emblem is the
     /// quietest field free on a pattern: it is only ever read for guild emblems on a worn cloak or
     /// shield, and unlike Effect nothing delves it or filters the market on it.
+    ///
+    /// It is read off the pattern's own unique template, never off the inventory row. The row keeps
+    /// its own copy of Emblem, and because a guild emblem must not follow an item to another guild,
+    /// a trade between players of different guilds zeroes it (and so does dyeing). The template
+    /// belongs to this one pattern and nothing else writes to it, so the appearance survives a trade.
     /// </summary>
     public class BlackthornPattern_ExtractedSkin : BlackthornPattern_Skin
     {
@@ -1205,8 +1210,19 @@ namespace DOL.GS
         public BlackthornPattern_ExtractedSkin(DbItemUnique template) : base(template) { }
         public BlackthornPattern_ExtractedSkin(DbInventoryItem item) : base(item) { }
 
+        /// <summary>What an Essence is called: this, then the name of the item it was cut from.</summary>
+        public const string NamePrefix = "Essence of ";
+
+        /// <summary>The item the appearance was cut from, as the pattern's name records it.</summary>
+        public string SourceItemName => Name?.StartsWith(NamePrefix, StringComparison.Ordinal) == true
+            ? Name.Substring(NamePrefix.Length)
+            : Name;
+
         /// <summary>The single appearance this pattern imparts.</summary>
-        public int CapturedModel => Emblem;
+        public int CapturedModel => Template.Emblem;
+
+        /// <summary>The armor extension the appearance was cut with, read the same way.</summary>
+        public byte CapturedExtension => Template.Extension;
 
         public override bool CanApplyToItem(DbInventoryItem targetItem, out string failureReason)
         {
@@ -1232,6 +1248,12 @@ namespace DOL.GS
                 return false;
             }
 
+            if (GetResultingAllowedClasses(targetItem) is string resulting && resulting.Length == 0)
+            {
+                failureReason = $"This appearance is restricted to classes that cannot use {targetItem.Name}.";
+                return false;
+            }
+
             return true;
         }
 
@@ -1248,22 +1270,92 @@ namespace DOL.GS
                 return false;
             }
 
-            if (string.IsNullOrEmpty(AllowedClasses))
-                return true;
+            HashSet<int> allowedClasses = ParseAllowedClasses(AllowedClasses);
 
-            foreach (string allowed in Util.SplitCSV(AllowedClasses, true))
-            {
-                if (int.TryParse(allowed, out int classId) && player.CharacterClass.ID == classId)
-                    return true;
-            }
+            if (allowedClasses.Count == 0 || allowedClasses.Contains(player.CharacterClass.ID))
+                return true;
 
             failureReason = "Your class cannot use this appearance.";
             return false;
         }
 
+        /// <summary>
+        /// The class list the reskinned item ends up wearing, or null to leave the target's own
+        /// alone. A restricted appearance restricts what wears it: an item with no list takes the
+        /// pattern's, and an item with a list of its own keeps only the classes the two share. A
+        /// share of nothing is refused up front by <see cref="CanApplyToItem"/> rather than
+        /// producing an item no class can equip.
+        /// </summary>
+        public string GetResultingAllowedClasses(DbInventoryItem targetItem)
+        {
+            HashSet<int> patternClasses = ParseAllowedClasses(AllowedClasses);
+
+            if (patternClasses.Count == 0)
+                return null;
+
+            HashSet<int> targetClasses = ParseAllowedClasses(targetItem?.AllowedClasses);
+
+            if (targetClasses.Count > 0)
+                patternClasses.IntersectWith(targetClasses);
+
+            return string.Join(";", patternClasses);
+        }
+
+        /// <summary>
+        /// The class restriction applying this pattern would put on the item, as class names, or
+        /// null when the item would end up no more restricted than it is. This is what the player
+        /// is asked to accept before the pattern goes on, whatever class they are themselves: a
+        /// Wizard reskinning an unrestricted robe still turns it into a robe only a Wizard can wear.
+        /// </summary>
+        public List<string> GetAddedClassRestriction(DbInventoryItem targetItem)
+        {
+            string resulting = GetResultingAllowedClasses(targetItem);
+
+            if (string.IsNullOrEmpty(resulting))
+                return null;
+
+            HashSet<int> resultingClasses = ParseAllowedClasses(resulting);
+            HashSet<int> currentClasses = ParseAllowedClasses(targetItem?.AllowedClasses);
+
+            if (currentClasses.Count > 0 && currentClasses.SetEquals(resultingClasses))
+                return null;
+
+            List<string> names = new(resultingClasses.Count);
+
+            foreach (int classId in resultingClasses)
+                names.Add(((eCharacterClass) classId).ToString());
+
+            return names;
+        }
+
+        /// <summary>
+        /// Class ids from an AllowedClasses list. The item database writes "0" for an item anyone
+        /// may use, and an empty list means the same, so neither yields an id.
+        /// </summary>
+        public static HashSet<int> ParseAllowedClasses(string allowedClasses)
+        {
+            HashSet<int> classes = new();
+
+            if (string.IsNullOrWhiteSpace(allowedClasses))
+                return classes;
+
+            foreach (string allowed in Util.SplitCSV(allowedClasses, true))
+            {
+                if (int.TryParse(allowed, out int classId) && classId > 0)
+                    classes.Add(classId);
+            }
+
+            return classes;
+        }
+
+        /// <summary>
+        /// Empty on purpose. An Essence has one appearance and the effect line already names it, so
+        /// a second sentence saying the same thing would only take room from the reason an item is
+        /// refused, which is the line a player actually needs to read.
+        /// </summary>
         public override string GetCompatibilityDescription()
         {
-            return $"Applies the appearance of {Name.Replace("Essence of ", string.Empty)} to a compatible item.";
+            return string.Empty;
         }
     }
 

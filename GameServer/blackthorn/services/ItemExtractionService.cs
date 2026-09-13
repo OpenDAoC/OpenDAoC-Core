@@ -45,7 +45,6 @@ namespace DOL.GS
         /// </summary>
         public const int PrimingBasePoints = 200;
 
-        private const string EssencePrefix = "Essence of ";
         private const string PatternPackageId = "BTPatterns";
         private const string ExtractedSkinClassType = "DOL.GS.BlackthornPattern_ExtractedSkin";
         private const int PatternPrice = 10000;
@@ -271,7 +270,7 @@ namespace DOL.GS
                 return false;
             }
 
-            DbItemData itemData = EnsureItemData(item);
+            DbItemData itemData = ItemAppearanceService.EnsureItemData(item);
             itemData.Primed = true;
             itemData.PrimingXP = 0;
             itemData.PrimedBy = player.Name;
@@ -513,7 +512,7 @@ namespace DOL.GS
                 return false;
             }
 
-            DbItemData itemData = EnsureItemData(item);
+            DbItemData itemData = ItemAppearanceService.EnsureItemData(item);
             itemData.Primed = false;
             itemData.PrimingXP = 0;
             itemData.PrimedBy = string.Empty;
@@ -556,14 +555,15 @@ namespace DOL.GS
         {
             DbItemUnique unique = new()
             {
-                Name = EssencePrefix + sourceItem.Name,
+                Name = BlackthornPattern_ExtractedSkin.NamePrefix + sourceItem.Name,
                 Model = PatternIconModel,
                 Emblem = sourceItem.Model,
                 Object_Type = sourceItem.Object_Type,
                 Item_Type = NormalizeSlot(sourceItem),
                 Type_Damage = sourceItem.Type_Damage,
                 Realm = sourceItem.Realm,
-                AllowedClasses = sourceItem.AllowedClasses,
+                // "0" is how the item database spells "anyone"; the pattern spells it as no list.
+                AllowedClasses = string.Join(";", BlackthornPattern_ExtractedSkin.ParseAllowedClasses(sourceItem.AllowedClasses)),
                 Extension = sourceItem.Extension,
                 ClassType = ExtractedSkinClassType,
                 PackageID = PatternPackageId,
@@ -610,23 +610,6 @@ namespace DOL.GS
         }
 
         #endregion
-
-        private static DbItemData EnsureItemData(DbInventoryItem item)
-        {
-            if (item.ItemData != null)
-                return item.ItemData;
-
-            DbItemData itemData = new()
-            {
-                ObjectId = item.ObjectId,
-                IsCrafted = item.IsCrafted,
-                CraftedBy = item.Creator,
-            };
-
-            item.ItemData = itemData;
-            itemData.Dirty = true;
-            return itemData;
-        }
     }
 
     /// <summary>

@@ -26,6 +26,7 @@ import { useListen } from "../../hooks/useListen";
 import { MessageType } from "../../websockets/MessageType";
 import { getCurrentWebviewWindow } from "../../runtime";
 import { getPatternObjectId } from "./patternWindowData";
+import ConfirmOverlay from "../components/ConfirmOverlay";
 
 const SIZE = {
   Width: 440,
@@ -45,6 +46,12 @@ const readMockMode = () => {
 
 const USE_PATTERN_MOCK_DATA = readMockMode();
 
+/** "Wizard", "Wizard and Sorcerer", "Wizard, Sorcerer and Cabalist". */
+const formatClassList = (classes: string[]) => {
+  if (classes.length <= 1) return classes[0] ?? "no class";
+  return `${classes.slice(0, -1).join(", ")} and ${classes[classes.length - 1]}`;
+};
+
 interface PatternPreviewItem {
   item: InventoryItem;
   canApply: boolean;
@@ -63,6 +70,8 @@ interface PatternPreview {
   applicationFailureCode?: string;
   applicationFailureReason?: string;
   requiresEmptyBackpackSlot?: boolean;
+  /** Class names the item would be limited to after this apply; absent when it would not narrow. */
+  addedClassRestriction?: string[] | null;
   skinOptions?: PatternSkinOption[];
   glowOptions?: PatternGlowOption[];
   items?: PatternPreviewItem[];
@@ -76,6 +85,8 @@ interface PatternSkinOption {
   objectType: number;
   itemType: number;
   damageType: number;
+  /** Set on an extracted skin, which carries the armor extension it was cut with. */
+  extension?: number | null;
 }
 
 interface PatternGlowOption {
@@ -280,11 +291,14 @@ function PatternsWindow() {
   const [isApplying, setIsApplying] = useState(false);
   const [usingMockData, setUsingMockData] = useState(false);
   const [message, setMessage] = useState("");
+  const [confirmingClassRestriction, setConfirmingClassRestriction] =
+    useState(false);
   const [applyResult, setApplyResult] = useState<PatternApplyResult | null>(
     null,
   );
   const consumedPatternObjectIdRef = useRef("");
   const hasActiveVisualPreviewRef = useRef(false);
+  const autoSelectedOptionKeyRef = useRef("");
   const { playerInfo } = usePlayerInfo();
   const { iconVersion } = useIconVersion();
 
@@ -517,9 +531,30 @@ function PatternsWindow() {
     setMessage(option.name);
     hasActiveVisualPreviewRef.current = true;
     if (!usingMockData) {
-      await previewPatternVisual(selectedObjectId, { modelId: option.model });
+      const result = await previewPatternVisual(selectedObjectId, {
+        modelId: option.model,
+        extension: option.extension ?? undefined,
+      });
+      if (result && result.success === false && result.error) {
+        setMessage(result.error);
+      }
     }
   };
+
+  // An extracted skin carries exactly one appearance, so there is nothing to
+  // choose: pick it as soon as the target is known, so Apply and the preview
+  // do not wait on a click at a lone tile. Once per target, so Reset sticks.
+  useEffect(() => {
+    const options = preview?.skinOptions;
+    if (!selectedObjectId || options?.length !== 1) return;
+
+    const key = `${patternObjectId}:${selectedObjectId}`;
+    if (autoSelectedOptionKeyRef.current === key) return;
+
+    autoSelectedOptionKeyRef.current = key;
+    void onSelectSkinOption(options[0]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preview?.skinOptions, selectedObjectId, patternObjectId]);
 
   const onSelectGlowOption = async (option: PatternGlowOption) => {
     if (!selectedObjectId || option.canApply === false) {
@@ -538,7 +573,18 @@ function PatternsWindow() {
     }
   };
 
-  const onApply = async () => {
+  const onApply = () => {
+    if (!selected?.canApply || !preview?.pattern) return;
+
+    if (preview.addedClassRestriction?.length) {
+      setConfirmingClassRestriction(true);
+      return;
+    }
+
+    void applyConfirmed();
+  };
+
+  const applyConfirmed = async () => {
     if (!selected?.canApply || !preview?.pattern) return;
 
     const appliedPatternObjectId = preview.pattern.objectId;
@@ -658,11 +704,15 @@ function PatternsWindow() {
                         {preview.upgradePreviewDescription}
                       </div>
                     )}
-                    <div className="mt-1 text-[13px] leading-3.5 text-neutral-400">
-                      {preview?.compatibilityDescription ||
-                        previewErrorMessage ||
-                        "Checking compatible items..."}
-                    </div>
+                    {/* A pattern whose effect line already says everything sends an empty
+                        compatibility line, and the room goes to the reason below instead. */}
+                    {(!preview || preview.compatibilityDescription) && (
+                      <div className="mt-1 text-[13px] leading-3.5 text-neutral-400">
+                        {preview?.compatibilityDescription ||
+                          previewErrorMessage ||
+                          "Checking compatible items..."}
+                      </div>
+                    )}
                     <div className="mt-1.5 flex items-center gap-2 text-[13px]">
                       <span className="rounded-sm border border-neutral-700/75 bg-black/25 px-1.5 py-0.5 text-neutral-300">
                         <span className="text-cyan-100">
@@ -680,18 +730,26 @@ function PatternsWindow() {
                           Requires: 1 free backpack slot
                         </span>
                       )}
-                      {!preview?.applicationReady &&
-                        preview?.applicationFailureReason && (
-                          <span className="truncate text-amber-200">
-                            {preview.applicationFailureReason}
-                          </span>
-                        )}
-                      {hasOptionPicker && needsOptionSelection && (
-                        <span className="truncate text-cyan-100/70">
-                          Choose an option to preview it.
-                        </span>
-                      )}
                     </div>
+                    {/* The reason an item is refused is the line a player has to be able
+                        to read in full, so it gets its own row and wraps rather than
+                        sharing the chip row and being cut off. */}
+                    {!preview?.applicationReady &&
+                      preview?.applicationFailureReason && (
+                        <div className="mt-1 text-[13px] leading-4 text-amber-200">
+                          {preview.applicationFailureReason}
+                        </div>
+                      )}
+                    {hasOptionPicker &&
+                      needsOptionSelection &&
+                      !(
+                        !preview?.applicationReady &&
+                        preview?.applicationFailureReason
+                      ) && (
+                        <div className="mt-1 text-[13px] leading-4 text-cyan-100/70">
+                          Choose an option to preview it.
+                        </div>
+                      )}
                   </div>
                 </div>
               </div>
@@ -858,6 +916,19 @@ function PatternsWindow() {
               </BTTextButton>
             </div>
           </div>
+
+          {confirmingClassRestriction && (
+            <ConfirmOverlay
+              title="Class Restriction"
+              body={`Applying ${preview?.pattern?.name ?? "this pattern"} will restrict ${selected?.item?.name ?? "this item"} to ${formatClassList(preview?.addedClassRestriction ?? [])}. No other class will be able to equip it afterwards. Do you wish to continue?`}
+              busy={isApplying}
+              onCancel={() => setConfirmingClassRestriction(false)}
+              onConfirm={() => {
+                setConfirmingClassRestriction(false);
+                void applyConfirmed();
+              }}
+            />
+          )}
 
           {applyResult && (
             <div className="absolute inset-0 z-[80] flex items-center justify-center bg-black/80 px-8 text-center">

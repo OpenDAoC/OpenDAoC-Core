@@ -66,7 +66,7 @@ namespace DOL.GS
                     if (player != null)
                     {
                         ownerId = player.AccountName;
-                        ownerName = InternalCommunityTicketsRouteHandler.GetAccountDisplayName(ownerId);
+                        ownerName = InternalCommunityTicketsRouteHandler.GetAccountDisplayNameOrFallback(ownerId);
                         ownerType = "game";
                     }
                 }
@@ -85,12 +85,12 @@ namespace DOL.GS
                     ownerType = "editor";
                 }
 
-                if (string.IsNullOrWhiteSpace(ownerId) || string.IsNullOrWhiteSpace(ownerName))
+                if (string.IsNullOrWhiteSpace(ownerId))
                 {
                     await c.Response.WriteAsJsonAsync(new
                     {
                         success = false,
-                        error = "Account name and display name are required"
+                        error = "Account name is required"
                     });
                     return;
                 }
