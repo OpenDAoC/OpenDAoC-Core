@@ -1764,6 +1764,31 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void NextQuestFallbackSelectsEligibleClassBranchWithSamePrerequisite()
+    {
+        QuestDirectorDefinition completed = QuestDirectorXmlLoader.Parse(Valid) with
+        {
+            NextQuestId = "runes"
+        };
+        QuestDirectorCondition prerequisite = new("quest-completed", "", completed.Id, 1, 0, false);
+        QuestDirectorDefinition runes = QuestDirectorXmlLoader.Parse(Valid.Replace("id=\"q\"", "id=\"runes\"")) with
+        {
+            Eligibility = [prerequisite]
+        };
+        QuestDirectorDefinition helen = QuestDirectorXmlLoader.Parse(Valid.Replace("id=\"q\"", "id=\"helen\"")) with
+        {
+            Eligibility = [prerequisite]
+        };
+
+        QuestDirectorDefinition next = QuestDirectorNpcBehaviorService.FindEligibleContinuation(
+            completed,
+            [runes, helen],
+            candidate => candidate.Id == helen.Id);
+
+        Assert.Same(helen, next);
+    }
+
+    [Fact]
     public void QuestDestinationUsesSpecificNamedAreaInsteadOfOverlappingBindArea()
     {
         DbBindPoint bindPoint = new()
