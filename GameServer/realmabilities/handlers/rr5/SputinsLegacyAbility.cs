@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using DOL.Database;
 using DOL.GS.Effects;
+using DOL.GS.PacketHandler;
 
 namespace DOL.GS.RealmAbilities
 {
@@ -19,9 +21,16 @@ namespace DOL.GS.RealmAbilities
 		/// <param name="living"></param>
 		public override void Execute(GameLiving living)
 		{
-			if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED)) return;
+			if (CheckPreconditions(living, DEAD | SITTING | MEZZED | STUNNED | INCOMBAT)) return;
 
 			GamePlayer player = living as GamePlayer;
+
+			if (player?.Group != null && player.Group.GetPlayersInTheGroup().Any(m => m.InCombat))
+			{
+				player.Out.SendMessage("You cannot use Sputin's Legacy while a member of your group is in combat.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+				return;
+			}
+
 			if (player != null)
 			{
 				SendCasterSpellEffectAndCastMessage(player, 7070, true);

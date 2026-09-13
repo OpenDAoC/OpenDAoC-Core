@@ -54,15 +54,6 @@ namespace DOL.GS
             if (Owner is not GameNPC charmNpc)
                 return;
 
-            foreach (ECSGameSpellEffect effect in charmNpc.effectListComponent.GetSpellEffects())
-            {
-                if (effect.EffectType is eEffect.Stun)
-                    continue;
-
-                if (effect.TriggersImmunity || effect is ECSImmunityEffect)
-                    effect.End();
-            }
-
             ControlledMobBrain oldBrain = SpellHandler.Caster.ControlledBrain as ControlledMobBrain;
             SpellHandler.Caster.RemoveControlledBrain(oldBrain);
             bool keepSongAlive = false;

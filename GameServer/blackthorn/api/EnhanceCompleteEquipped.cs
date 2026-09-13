@@ -135,11 +135,18 @@ namespace DOL.GS
             if (!ReferenceEquals(playerWithItemBeingEnhanced, enhancerPlayer))
             {
                 List<string> requestedItems = new();
+                int inFlightCount = 0;
                 foreach (string itemId in equippedItemIds)
                 {
                     DbInventoryItem dbItem = playerWithItemBeingEnhanced.Inventory.AllItems.FirstOrDefault(item => item.ObjectId == itemId);
                     if (dbItem == null)
                         continue;
+
+                    if (EnhanceComplete.IsItemBeingEnhanced(dbItem.ObjectId, out _))
+                    {
+                        inFlightCount++;
+                        continue;
+                    }
 
                     bool itemUsesDarknessFallsSeals = EnhanceGetPlayers.UsesDarknessFallsSeals(dbItem);
 
@@ -152,12 +159,20 @@ namespace DOL.GS
                     EnhancementRequestService.CreateOrRefresh(enhancerPlayer, playerWithItemBeingEnhanced, dbItem, selectedSkill, itemUsesDarknessFallsSeals);
                 }
 
+                if (inFlightCount > 0)
+                    enhancerPlayer.Out.SendMessage(
+                        $"{playerWithItemBeingEnhanced.Name} is already enhancing {inFlightCount} of those item{(inFlightCount == 1 ? string.Empty : "s")} right now, try again in a moment.",
+                        eChatType.CT_System,
+                        eChatLoc.CL_SystemWindow);
+
                 if (requestedItems.Count == 0)
                 {
                     await c.Response.WriteAsJsonAsync(new
                     {
                         success = false,
-                        error = "Target has no items currently eligible for enhancement"
+                        error = inFlightCount > 0
+                            ? $"{playerWithItemBeingEnhanced.Name} is already enhancing those items right now, try again in a moment."
+                            : "Target has no items currently eligible for enhancement"
                     });
                     return;
                 }

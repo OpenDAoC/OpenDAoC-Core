@@ -182,6 +182,7 @@ namespace DOL.GS
         StealthPrevention,
         StealthLore,
         StealthCrowdPenalty,
+        StealthExposed,
         SupplyLines,
 
 

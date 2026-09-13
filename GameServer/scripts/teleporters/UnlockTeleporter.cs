@@ -746,8 +746,9 @@ namespace DOL.GS.Scripts
                         case "Housing":
                             if (housingUnlocked)
                             {
+                                int housingCost = GetSilverCostForLocation(btPlayer, "entrance");
                                 btPlayer.Out.SendMessage(camelotUnlocked
-                                    ? "[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces. \n[Personal House]\nA private retreat, customized to reflect your style and store personal belongings.\n[Guild House]\nA shared space for guild members to meet, strategize, and strengthen bonds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                                    ? $"[Entrance] ({housingCost}s)\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces. \n[Personal House] ({housingCost}s)\nA private retreat, customized to reflect your style and store personal belongings.\n[Guild House] ({housingCost}s)\nA shared space for guild members to meet, strategize, and strengthen bonds.\n[Hearth] ({housingCost}s)\nA sacred Bindstone, anchoring you to your chosen home."
                                     : "The Camelot teleport location is currently locked. Would you like to port to [Camelot] to activate this location?", eChatType.CT_System, eChatLoc.CL_PopupWindow);
                             }
                             break;
@@ -921,8 +922,9 @@ namespace DOL.GS.Scripts
                         case "Housing":
                             if (housingUnlocked)
                             {
+                                int housingCost = GetSilverCostForLocation(btPlayer, "entrance");
                                 btPlayer.Out.SendMessage(jordUnlocked
-                                        ? "[Entrance]\nThe welcoming entryway to the housing districts in Midgard.\n[Personal House]\nA private retreat with the essence of Norse craftsmanship.\n[Guild House]\nA meeting place for the most honored guilds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                                        ? $"[Entrance] ({housingCost}s)\nThe welcoming entryway to the housing districts in Midgard.\n[Personal House] ({housingCost}s)\nA private retreat with the essence of Norse craftsmanship.\n[Guild House] ({housingCost}s)\nA meeting place for the most honored guilds.\n[Hearth] ({housingCost}s)\nA sacred Bindstone, anchoring you to your chosen home."
                                         : "The Jordheim teleport location is currently locked. Would you like to port to [Jordheim] to activate this location?",
                                     eChatType.CT_System, eChatLoc.CL_PopupWindow);
                             }
@@ -1097,9 +1099,10 @@ namespace DOL.GS.Scripts
                         case "Housing":
                             if (housingUnlocked)
                             {
+                                int housingCost = GetSilverCostForLocation(btPlayer, "entrance");
                                 btPlayer.Out.SendMessage(
                                     tnnUnlocked
-                                        ? "[Entrance]\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces.\n[Personal House]\nA retreat harmonized with nature's beauty.\n[Guild House]\nA meeting place for Hibernian guilds.\n[Hearth]\nA sacred Bindstone, anchoring you to your chosen home."
+                                        ? $"[Entrance] ({housingCost}s)\nThe welcoming entryway to the housing districts, connecting adventurers to their personal and guild spaces.\n[Personal House] ({housingCost}s)\nA retreat harmonized with nature's beauty.\n[Guild House] ({housingCost}s)\nA meeting place for Hibernian guilds.\n[Hearth] ({housingCost}s)\nA sacred Bindstone, anchoring you to your chosen home."
                                         : "The Tir na Nog teleport location is currently locked. Would you like to port to [Tir na Nog] to activate this location?",
                                     eChatType.CT_System, eChatLoc.CL_PopupWindow);
                             }
@@ -1425,7 +1428,8 @@ namespace DOL.GS.Scripts
         
         private static bool IsMainTown(string location)
         {
-            return location.Equals("Cotswold Village") || location.Equals("Mag Mell") || location.Equals("Mularn");
+            return location.Equals("Cotswold Village") || location.Equals("Mag Mell") || location.Equals("Mularn") ||
+                   location.Equals("entrance") || location.Equals("personal") || location.Equals("guild") || location.Equals("hearth");
         }
 
         /// <summary>

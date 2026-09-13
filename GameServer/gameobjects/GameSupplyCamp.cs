@@ -547,6 +547,8 @@ namespace DOL.GS
                     defender.Inventory = ClothingMgr.Hibernia_Fighter.CloneTemplate();
                     break;
             }
+
+            defender.InitializeActiveWeaponFromInventory();
         }
 
         private class DefenderRespawnTimer : ECSGameTimerWrapperBase

@@ -27,6 +27,9 @@ namespace DOL.GS
         public string targetObjectId { get; set; }
         public int modelId { get; set; }
         public int effectId { get; set; }
+
+        /// <summary>Armor extension to preview with the model; null leaves the item's own in place.</summary>
+        public byte? extension { get; set; }
     }
 
     public class PatternGlowOptionDto
@@ -126,8 +129,8 @@ namespace DOL.GS
             if (pattern is BlackthornPattern_Speed)
                 return "Changes a compatible weapon or shield speed to the value carried by this pattern.";
 
-            if (pattern is BlackthornPattern_ExtractedSkin)
-                return "Applies the extracted appearance to a compatible item while preserving the target item's stats.";
+            if (pattern is BlackthornPattern_ExtractedSkin extractedSkin)
+                return $"Applies the appearance of {extractedSkin.SourceItemName} to a compatible item while preserving that item's stats.";
 
             if (pattern is BlackthornPattern_Skin)
                 return "Applies this visual skin to a compatible item while preserving the target item's stats.";
@@ -616,7 +619,10 @@ namespace DOL.GS
                             rarity = option.Price,
                             objectType = option.ObjectType,
                             itemType = option.ItemType,
-                            damageType = option.DamageType
+                            damageType = option.DamageType,
+                            // Only an extracted skin brings an extension with it; a catalog skin
+                            // previews and applies with the target's own.
+                            extension = pattern is BlackthornPattern_ExtractedSkin extractedSkin ? extractedSkin.CapturedExtension : (byte?) null
                         })
                         .ToList()
                     : null;
@@ -633,6 +639,13 @@ namespace DOL.GS
                 if (!usableByPlayer)
                     applicationFailureReason ??= usageFailureReason;
 
+                // The class lock an extracted skin would leave on the item. The window asks the
+                // player to accept it before applying, since it is easy to miss that a reskin
+                // narrows who can wear the result.
+                List<string> addedClassRestriction = compatible && pattern is BlackthornPattern_ExtractedSkin extractedSkinPattern
+                    ? extractedSkinPattern.GetAddedClassRestriction(selectedTarget)
+                    : null;
+
                 responseCompletionSource.SetResult(new
                 {
                     success = true,
@@ -648,6 +661,7 @@ namespace DOL.GS
                     applicationFailureCode,
                     applicationFailureReason,
                     requiresEmptyBackpackSlot = selectedTarget != null && PatternApplicationPreflight.RequiresEmptyBackpackSlot(pattern, selectedTarget),
+                    addedClassRestriction,
                     skinOptions,
                     glowOptions,
                     items = itemCompatibility.Select(item => new
@@ -672,7 +686,7 @@ namespace DOL.GS
         /// to bring its extension along or it lands as the wrong variant of the right model. A
         /// catalog skin has no extension of its own and leaves the target's alone, as it always has.
         /// </summary>
-        private static DbInventoryItem CreateSkinnedItem(DbInventoryItem sourceItem, int modelId, byte? extension = null)
+        private static DbInventoryItem CreateSkinnedItem(DbInventoryItem sourceItem, int modelId, byte? extension = null, string allowedClasses = null)
         {
             DbItemUnique unique = new DbItemUnique(sourceItem.Template);
             BlackthornPatternItemCopyHelper.CopyItemProperties(sourceItem, unique);
@@ -681,12 +695,18 @@ namespace DOL.GS
             if (extension.HasValue)
                 unique.Extension = extension.Value;
 
+            // A restricted appearance restricts the item it lands on, so the reskin cannot be a way
+            // around a class lock the original wearer was held to.
+            if (allowedClasses != null)
+                unique.AllowedClasses = allowedClasses;
+
             DbInventoryItem newInventoryItem = GameInventoryItem.Create(unique);
             newInventoryItem.IsCrafted = sourceItem.IsCrafted;
             newInventoryItem.Creator = sourceItem.Creator;
             newInventoryItem.Color = sourceItem.Color;
             newInventoryItem.Count = 1;
             BlackthornPatternItemCopyHelper.CopyProgressionData(sourceItem, newInventoryItem);
+            ItemAppearanceService.RecordOriginalAppearance(sourceItem, newInventoryItem);
             return newInventoryItem;
         }
 
@@ -702,6 +722,7 @@ namespace DOL.GS
             newInventoryItem.Color = sourceItem.Color;
             newInventoryItem.Count = 1;
             BlackthornPatternItemCopyHelper.CopyProgressionData(sourceItem, newInventoryItem);
+            ItemAppearanceService.RecordOriginalAppearance(sourceItem, newInventoryItem);
             return newInventoryItem;
         }
 
@@ -737,10 +758,12 @@ namespace DOL.GS
                 return false;
             }
 
+            BlackthornPattern_ExtractedSkin extractedSkin = pattern as BlackthornPattern_ExtractedSkin;
             DbInventoryItem newInventoryItem = CreateSkinnedItem(
                 targetItem,
                 selectedOption.ModelID,
-                pattern is BlackthornPattern_ExtractedSkin ? pattern.Extension : (byte?) null);
+                extractedSkin?.CapturedExtension,
+                extractedSkin?.GetResultingAllowedClasses(targetItem));
             player.Inventory.RemoveItem(targetItem);
             player.Inventory.RemoveItem(pattern);
             player.Inventory.AddItem(replacementSlot, newInventoryItem);
@@ -947,7 +970,7 @@ namespace DOL.GS
             var responseCompletionSource = new TaskCompletionSource<object>();
             GameLoopService.Instance.Post(static state =>
             {
-                var (player, responseCompletionSource, targetObjectId, modelId, effectId) = state;
+                var (player, responseCompletionSource, targetObjectId, modelId, effectId, extension) = state;
                 DbInventoryItem targetItem = PatternInventoryHelper.GetPatternTargetItems(player)
                     .FirstOrDefault(item => item.ObjectId == targetObjectId);
 
@@ -958,17 +981,31 @@ namespace DOL.GS
                 }
 
                 eInventorySlot visualSlot = PatternInventoryHelper.GetVisualPreviewSlot(targetItem);
+
+                // The override is drawn over whatever is worn in that slot, so with the slot empty
+                // there is nothing for it to show and the player would be left wondering.
+                if (player.Inventory.GetItem(visualSlot) == null)
+                {
+                    responseCompletionSource.SetResult(new
+                    {
+                        success = false,
+                        error = $"Equip something in the {GlobalConstants.SlotToName((int) visualSlot)} slot to see this preview on your character.",
+                    });
+                    return;
+                }
+
                 player.TempProperties.SetProperty($"visual_item_{(int)visualSlot}", new PatternVisualOverride
                 {
                     ModelId = modelId,
                     EffectId = effectId,
+                    Extension = extension,
                 });
                 player.Out.SendInventorySlotsUpdate([visualSlot]);
                 player.Out.SendUpdateWeaponAndArmorStats();
                 player.BroadcastLivingEquipmentUpdate();
 
                 responseCompletionSource.SetResult(new { success = true });
-            }, (Player, responseCompletionSource, dto.targetObjectId, dto.modelId, dto.effectId));
+            }, (Player, responseCompletionSource, dto.targetObjectId, dto.modelId, dto.effectId, dto.extension));
 
             await c.Response.WriteAsJsonAsync(await responseCompletionSource.Task);
             taskCompletionSource.SetResult();

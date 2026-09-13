@@ -39,8 +39,6 @@ namespace DOL.GS
         public bool AwaitingSequenceInput = false;
         public int SequenceBindingNumber = 0;
         public Dictionary<int, DoublebindEntry> CastSequences = new();
-        private DoublebindEntry _pendingDoublebind;
-        private long _pendingDoublebindTick;
 
         protected CastingComponent(GameLiving owner)
         {
@@ -78,16 +76,6 @@ namespace DOL.GS
 
             SpellHandler?.Tick();
 
-            if (_pendingDoublebindTick != 0 && GameLoop.GameLoopTime >= _pendingDoublebindTick)
-            {
-                var pending = _pendingDoublebind;
-                _pendingDoublebind = null;
-                _pendingDoublebindTick = 0;
-
-                if (pending?.Spell2 != null)
-                    RequestCastSpell(pending.Spell2, pending.Line2);
-            }
-
             if (SpellHandler != null)
             {
                 SpellHandler.Tick();
@@ -96,7 +84,8 @@ namespace DOL.GS
                     StartDuringCastLosCheck();
             }
 
-            if (SpellHandler == null && QueuedSpellHandler == null && _startSkillRequests.Count == 0 && _pendingDoublebindTick == 0)                Stop();
+            if (SpellHandler == null && QueuedSpellHandler == null && _startSkillRequests.Count == 0)
+                Stop();
         }
 
         public void HandleBinding(Skill skill, Skill skillLine)
@@ -350,11 +339,7 @@ namespace DOL.GS
                 RequestCastSpell(entry.Spell1, entry.Line1);
 
             if (entry.Spell2 != null)
-            {
-                _pendingDoublebind = entry;
-                _pendingDoublebindTick = GameLoop.GameLoopTime + 1;
-                ServiceObjectStore.Add(this);
-            }
+                RequestCastSpell(entry.Spell2, entry.Line2);
         }
 
         private void QueueAppropriateDoublebindSpell(GamePlayer player, DoublebindEntry entry)

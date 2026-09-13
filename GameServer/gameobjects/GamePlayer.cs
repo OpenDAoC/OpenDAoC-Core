@@ -13569,8 +13569,8 @@ namespace DOL.GS
                 {
                     GamePlayer enemyPlayer = enemy as GamePlayer;
 
-                    // Own group is always visible.
-                    if (enemyPlayer.Group != null && Group != null && enemyPlayer.Group == Group)
+                    // Own group is visible, but only at close range.
+                    if (enemyPlayer.Group != null && Group != null && enemyPlayer.Group == Group && IsWithinRadius(enemy, 1500))
                         return true;
 
                     // Why is this still using the old effect list and vanish effect?

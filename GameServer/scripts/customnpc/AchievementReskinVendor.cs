@@ -378,6 +378,7 @@ public class AchievementReskinVendor : GameNPC
                 newInventoryItem.Creator = item.Creator;
             newInventoryItem.Count = 1;
             BlackthornPatternItemCopyHelper.CopyProgressionData(item, newInventoryItem);
+            ItemAppearanceService.RecordOriginalAppearance(item, newInventoryItem);
 
             player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, newInventoryItem);
             player.Out.SendInventoryItemsUpdate([newInventoryItem]);
