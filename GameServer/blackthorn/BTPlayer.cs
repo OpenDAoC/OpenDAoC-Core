@@ -643,6 +643,24 @@ namespace DOL.GS
                 WebSocket?.SendActiveWeaponSlot(ActiveWeaponSlot);
         }
 
+        // The four-argument TakeDamage is the funnel every damage source ends in, but
+        // only the AttackData overload knows whether it was a swing, a spell or a tick.
+        private FloatingUiDamageSource _pendingDamageSource;
+
+        public override void TakeDamage(AttackData ad)
+        {
+            _pendingDamageSource = FloatingUiDamageSources.FromAttackData(ad);
+
+            try
+            {
+                base.TakeDamage(ad);
+            }
+            finally
+            {
+                _pendingDamageSource = FloatingUiDamageSource.Unknown;
+            }
+        }
+
         public override void TakeDamage(GameObject source, eDamageType damageType, int damageAmount, int criticalAmount)
         {
             if (BTPlayerType == BTPlayerType.LoadTestWizard) return;
@@ -652,7 +670,11 @@ namespace DOL.GS
             long totalDamage = (long)damageAmount + criticalAmount;
             if (totalDamage > 0)
             {
-                WebSocket?.SendFloatingUiEvent(FloatingUiEventType.DamageTaken, totalDamage, criticalAmount > 0);
+                WebSocket?.SendFloatingUiEvent(
+                    FloatingUiEventType.DamageTaken,
+                    totalDamage,
+                    criticalAmount > 0,
+                    source: _pendingDamageSource);
             }
         }
 

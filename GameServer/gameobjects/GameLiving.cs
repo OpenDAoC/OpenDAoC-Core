@@ -1790,7 +1790,8 @@ namespace DOL.GS
                                     btPlayer.WebSocket?.SendFloatingUiEvent(
                                         FloatingUiEventType.DamageDone,
                                         ad.CriticalDamage > 0 ? ad.Damage + ad.CriticalDamage : ad.Damage,
-                                        ad.CriticalDamage > 0);
+                                        ad.CriticalDamage > 0,
+                                        source: FloatingUiDamageSources.FromAttackData(ad));
                                 }
 
 								if (ad.CriticalDamage > 0)
