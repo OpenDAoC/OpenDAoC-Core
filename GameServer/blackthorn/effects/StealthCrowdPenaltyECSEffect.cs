@@ -16,7 +16,8 @@ namespace DOL.GS
 		public override ushort Icon => IconId;
 		public override ushort TooltipId => TooltipIdValue;
 		public override string Name => "Conspicuous";
-		public override bool HasPositiveEffect => false;
+		public override bool HasPositiveEffect => true;
+		public override bool CanBePlayerCanceled => false;
 
 		public int CurrentPenalty { get; set; }
 		public int NearbyStealtherCount { get; set; }
