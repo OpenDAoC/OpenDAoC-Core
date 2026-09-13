@@ -1,4 +1,4 @@
-﻿using DOL.Database;
+using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 
@@ -20,27 +20,7 @@ namespace DOL.GS
             if (!CanSwapItems(itemBeingEquipped, itemBeingReplaced))
                 return false;
 
-            base.SwapItems(fromSlot, toSlot);
-
-            if (IsWeaponSlot(toSlot))
-                ClearPoison(itemBeingEquipped);
-            if (IsWeaponSlot(fromSlot))
-                ClearPoison(itemBeingReplaced);
-
-            return true;
-        }
-
-        private static bool IsWeaponSlot(eInventorySlot slot)
-        {
-            return slot >= eInventorySlot.RightHandWeapon && slot <= eInventorySlot.DistanceWeapon;
-        }
-
-        private static void ClearPoison(DbInventoryItem item)
-        {
-            if (item == null) return;
-            item.PoisonSpellID = 0;
-            item.PoisonCharges = 0;
-            item.PoisonMaxCharges = 0;
+            return base.SwapItems(fromSlot, toSlot);
         }
 
         private bool IsSwappingToShield(DbInventoryItem currentLeftHand, DbInventoryItem targetLeftHand)
