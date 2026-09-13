@@ -40,6 +40,7 @@ public static class NpcDirectorRegistry
             Dictionary<string, NpcDirectorDefinition> loadedById = new(StringComparer.OrdinalIgnoreCase);
             List<string> errors = new();
             List<DirectorLoadIssue> issues = new();
+            IReadOnlyDictionary<string, string> overloads = DirectorOverloadStore.Load();
             if (!string.IsNullOrWhiteSpace(_directory) && Directory.Exists(_directory))
             {
                 foreach (string path in Directory.EnumerateFiles(_directory, "*.npc.xml", SearchOption.AllDirectories))
@@ -47,7 +48,7 @@ public static class NpcDirectorRegistry
                     NpcDirectorDefinition definition = null;
                     try
                     {
-                        definition = NpcDirectorXmlLoader.LoadFile(path);
+                        definition = LoadDefinition(path, overloads);
                         ValidateDatabaseReferences(definition, path);
                         _ = definition.EventIndex;
                         if (!loadedById.TryAdd(definition.Id, definition))
@@ -92,6 +93,14 @@ public static class NpcDirectorRegistry
             Log.Error(message, exception);
             return false;
         }
+    }
+
+    private static NpcDirectorDefinition LoadDefinition(string path, IReadOnlyDictionary<string, string> overloads)
+    {
+        if (DirectorOverloadStore.TryGet(overloads, path, _directory, out string contents))
+            return NpcDirectorXmlLoader.Parse(contents, path);
+
+        return NpcDirectorXmlLoader.LoadFile(path);
     }
 
     public static bool ReloadAndRebind(out string message)
