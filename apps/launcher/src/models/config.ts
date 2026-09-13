@@ -219,6 +219,10 @@ export interface BtuiRendererOptions {
   >;
   floatingUiEnabled?: boolean;
   floatingUiStaggerMs?: number;
+  /** Spread combat text over three lanes instead of one. */
+  floatingUiMultiLane?: boolean;
+  /** Nudge each message a random distance sideways within its lane. */
+  floatingUiRandomOffset?: boolean;
   floatingUiAppearance?: Record<
     string,
     {

@@ -1785,15 +1785,6 @@ namespace DOL.GS
 									ad.Attacker.Name, attackTypeMsg, ad.Target.GetName(0, false), ad.Damage, modMessage),
 									eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
 
-                                if (player is BTPlayer btPlayer)
-                                {
-                                    btPlayer.WebSocket?.SendFloatingUiEvent(
-                                        FloatingUiEventType.DamageDone,
-                                        ad.CriticalDamage > 0 ? ad.Damage + ad.CriticalDamage : ad.Damage,
-                                        ad.CriticalDamage > 0,
-                                        source: FloatingUiDamageSources.FromAttackData(ad));
-                                }
-
 								if (ad.CriticalDamage > 0)
 								{
 									player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourCriticallyHits"),

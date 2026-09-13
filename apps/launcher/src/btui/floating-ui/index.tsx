@@ -12,6 +12,8 @@ import { useListen } from "../../hooks/useListen";
 import { useBTStore } from "../hooks/useBTStore";
 import { readWindowExtraData } from "../windowExtraData";
 import {
+  DEFAULT_FLOATING_UI_MULTI_LANE,
+  DEFAULT_FLOATING_UI_RANDOM_OFFSET,
   DEFAULT_FLOATING_UI_STAGGER_MS,
   FLOATING_UI_STORE_KEYS,
   getFloatingUiFontFamilyCss,
@@ -28,6 +30,15 @@ import {
   type FloatingUiPosition,
 } from "./settings";
 import { setCurrentBTUIWindowPosition } from "../runtime/windowControl";
+import {
+  estimateTextWidthPx,
+  LANE_OFFSET_PX,
+  LanePlanner,
+  MESSAGE_LIFETIME_MS,
+  randomLaneOffsetPx,
+  type FloatingLane,
+  type LanePlacementInput,
+} from "./lanes";
 
 const SIZE = {
   Width: FLOATING_UI_SIZE.width,
@@ -98,40 +109,19 @@ type FloatingMessageStyle = {
   bold: boolean;
   allowWrap?: boolean;
   maxWidth?: number;
-  // Weapon swings and their outcomes (block, parry, miss...) get first claim on
-  // the center lane; everything else yields it while swings are landing.
-  weaponFamily: boolean;
-};
+} & LanePlacementInput;
 
 type FloatingMessage = FloatingMessageStyle & {
   id: number;
   delayMs: number;
   createdAt: number;
   lane: FloatingLane;
+  offsetX: number;
 };
 
-// Three lanes per direction: -1 left, 0 center, 1 right.
-type FloatingLane = -1 | 0 | 1;
-const CENTER_LANE: FloatingLane = 0;
-const SIDE_LANES: readonly FloatingLane[] = [-1, 1];
-const LANE_OFFSET_PX = 90;
-
-type LaneState = {
-  nextFree: number;
-  lastStart: number;
-  lastWeaponStart: number;
-};
-
-const MESSAGE_LIFETIME_MS = 1600;
 const MESSAGE_START_OFFSET_Y = 100;
 const MESSAGE_END_OFFSET_Y = 0;
 const MAX_ACTIVE_MESSAGES = 1000;
-const MAX_FLOATING_UI_QUEUE_DELAY_MS = 180;
-// How many staggers deep a lane may queue before it is treated as overloaded.
-const MAX_FLOATING_UI_QUEUE_STAGGERS = 3;
-const OVERLOADED_FLOATING_UI_STAGGER_MS = 50;
-// How long after a weapon hit the center lane stays reserved for weapon damage.
-const WEAPON_LANE_RESERVE_MS = 1600;
 const DAMAGE_DONE_COLOR = "#FFA500";
 const DAMAGE_TAKEN_COLOR = "#FF0000";
 const HEALING_DONE_COLOR = "#32CD32";
@@ -325,13 +315,14 @@ function buildFloatingMessage(
       style.queueKey,
       toFiniteNumber(payload.source),
     ),
+    centerOnly: style.queueKey === "QuestStepProgress",
   };
 }
 
 function buildFloatingMessageStyle(
   payload: FloatingUiPayload,
   appearance: FloatingUiAppearanceMap,
-): Omit<FloatingMessageStyle, "weaponFamily"> | null {
+): Omit<FloatingMessageStyle, "weaponFamily" | "centerOnly"> | null {
   const eventType = resolveEventType(payload.type);
   if (eventType === null) {
     return null;
@@ -586,14 +577,34 @@ function FloatingUi() {
       ? clampFloatingUiStaggerMs(storedStaggerMs)
       : DEFAULT_FLOATING_UI_STAGGER_MS;
   const staggerMsRef = useRef(staggerMs);
-
-  useEffect(() => {
-    messagesRef.current = messages;
-  }, [messages]);
+  const storedMultiLane = useBTStore(
+    (state) => state[FLOATING_UI_STORE_KEYS.multiLane],
+  );
+  const multiLane =
+    typeof storedMultiLane === "boolean"
+      ? storedMultiLane
+      : DEFAULT_FLOATING_UI_MULTI_LANE;
+  const multiLaneRef = useRef(multiLane);
+  const storedRandomOffset = useBTStore(
+    (state) => state[FLOATING_UI_STORE_KEYS.randomOffset],
+  );
+  const randomOffset =
+    typeof storedRandomOffset === "boolean"
+      ? storedRandomOffset
+      : DEFAULT_FLOATING_UI_RANDOM_OFFSET;
+  const randomOffsetRef = useRef(randomOffset);
 
   useEffect(() => {
     staggerMsRef.current = staggerMs;
   }, [staggerMs]);
+
+  useEffect(() => {
+    multiLaneRef.current = multiLane;
+  }, [multiLane]);
+
+  useEffect(() => {
+    randomOffsetRef.current = randomOffset;
+  }, [randomOffset]);
 
   useEffect(() => {
     appearanceRef.current = appearance;
@@ -665,100 +676,25 @@ function FloatingUi() {
     }
 
     const now = Date.now();
-    const staggerMs = staggerMsRef.current;
-    // Do not let a burst of combat events build a multi-second queue. Once a
-    // lane is backed up, spill to another lane (or, failing that, show the
-    // event promptly with a short spacing) instead of displaying stale damage
-    // long after it happened. The cap scales with the configured stagger so a
-    // normal two- or three-hit sequence is never mistaken for a burst.
-    const maxQueueDelayMs = Math.max(
-      MAX_FLOATING_UI_QUEUE_DELAY_MS,
-      staggerMs * MAX_FLOATING_UI_QUEUE_STAGGERS,
+    const planner = new LanePlanner(
+      now,
+      staggerMsRef.current,
+      messagesRef.current,
+      laneWeaponStartRef.current,
+      multiLaneRef.current,
     );
-    const lanes = new Map<string, LaneState>();
-    const getLane = (direction: "up" | "down", lane: FloatingLane) => {
-      const key = `${direction}:${lane}`;
-      let state = lanes.get(key);
-      if (!state) {
-        state = {
-          nextFree: now,
-          lastStart: -Infinity,
-          // Read from the ref rather than the visible messages: the reservation
-          // must be able to outlive the message that created it, otherwise it
-          // is silently capped at MESSAGE_LIFETIME_MS.
-          lastWeaponStart: laneWeaponStartRef.current.get(key) ?? -Infinity,
-        };
-        lanes.set(key, state);
-      }
-      return state;
-    };
-
-    // A message keeps occupying its lane until its animation ends, so every
-    // still-visible message (not just ones that haven't started yet) pushes the
-    // lane's next free slot to at least one stagger after its start. Without
-    // this, a crit that lands a beat after the base hit has already begun
-    // animating gets delay 0 and stacks on top of it.
-    for (const message of messagesRef.current) {
-      const startAt = message.createdAt + message.delayMs;
-      if (startAt + MESSAGE_LIFETIME_MS <= now) {
-        continue;
-      }
-
-      const lane = getLane(message.direction, message.lane);
-      lane.nextFree = Math.max(lane.nextFree, startAt + staggerMs);
-      lane.lastStart = Math.max(lane.lastStart, startAt);
-    }
-
-    const pickLane = (
-      message: FloatingMessageStyle,
-    ): { lane: FloatingLane; delayMs: number; overloaded: boolean } => {
-      const direction = message.direction;
-      const center = getLane(direction, CENTER_LANE);
-      // Prefer the side lane that has gone longest without a message.
-      const sides = [...SIDE_LANES].sort(
-        (a, b) =>
-          getLane(direction, a).lastStart - getLane(direction, b).lastStart,
-      );
-      const centerReserved =
-        !message.weaponFamily &&
-        now - center.lastWeaponStart < WEAPON_LANE_RESERVE_MS;
-      const candidates = centerReserved ? sides : [CENTER_LANE, ...sides];
-
-      for (const lane of candidates) {
-        const delayMs = Math.max(getLane(direction, lane).nextFree - now, 0);
-        if (delayMs <= maxQueueDelayMs) {
-          return { lane, delayMs, overloaded: false };
-        }
-      }
-
-      // Every candidate is backed up: drop into whichever holds the oldest
-      // message and show immediately.
-      let fallback = candidates[0];
-      for (const lane of candidates) {
-        if (
-          getLane(direction, lane).lastStart <
-          getLane(direction, fallback).lastStart
-        ) {
-          fallback = lane;
-        }
-      }
-      return { lane: fallback, delayMs: 0, overloaded: true };
-    };
 
     const createdMessages = nextMessages.map((message) => {
-      const { lane, delayMs, overloaded } = pickLane(message);
-      const startAt = now + delayMs;
-      const state = getLane(message.direction, lane);
-      state.nextFree =
-        startAt + (overloaded ? OVERLOADED_FLOATING_UI_STAGGER_MS : staggerMs);
-      state.lastStart = Math.max(state.lastStart, startAt);
-      if (message.weaponFamily) {
-        state.lastWeaponStart = Math.max(state.lastWeaponStart, startAt);
-        laneWeaponStartRef.current.set(
-          `${message.direction}:${lane}`,
-          state.lastWeaponStart,
-        );
-      }
+      const { lane, delayMs } = planner.place(message);
+      const offsetX = randomOffsetRef.current
+        ? randomLaneOffsetPx(
+            estimateTextWidthPx(
+              message.text,
+              message.startFontSize,
+              message.popScale,
+            ),
+          )
+        : 0;
 
       return {
         ...message,
@@ -766,24 +702,26 @@ function FloatingUi() {
         delayMs,
         createdAt: now,
         lane,
+        offsetX,
       };
     });
 
-    // Keep the ref in sync synchronously so a second appendMessages call in the
-    // same tick (e.g. dual-wield hits arriving as separate events) sees these as
-    // pending and staggers around them instead of stacking on top.
+    // The ref is the source of truth for lane planning and is updated
+    // synchronously here and in the removal timers; React state only mirrors
+    // it for rendering. It must never be written back from state: a passive
+    // effect can flush late and regress the ref to a list missing the newest
+    // message, which then lets the next event land on top of it.
     messagesRef.current = [...messagesRef.current, ...createdMessages].slice(
       -MAX_ACTIVE_MESSAGES,
     );
-    setMessages((current) =>
-      [...current, ...createdMessages].slice(-MAX_ACTIVE_MESSAGES),
-    );
+    setMessages(messagesRef.current);
 
     for (const message of createdMessages) {
       const removalTimer = window.setTimeout(() => {
-        setMessages((current) =>
-          current.filter((entry) => entry.id !== message.id),
+        messagesRef.current = messagesRef.current.filter(
+          (entry) => entry.id !== message.id,
         );
+        setMessages(messagesRef.current);
         removalTimersRef.current = removalTimersRef.current.filter(
           (timerId) => timerId !== removalTimer,
         );
@@ -1019,7 +957,7 @@ function FloatingUi() {
                       : "whitespace-nowrap"
                   }`}
                   style={{
-                    left: `${message.lane * LANE_OFFSET_PX}px`,
+                    left: `${message.lane * LANE_OFFSET_PX + message.offsetX}px`,
                     animation: `floating-ui-pop ${MESSAGE_LIFETIME_MS}ms linear both`,
                     animationDelay: `${message.delayMs}ms`,
                     zIndex: message.id,

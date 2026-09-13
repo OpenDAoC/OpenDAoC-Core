@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using DOL.AI.Brain;
 using DOL.Database;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
@@ -548,6 +549,10 @@ namespace DOL.GS
                     HandleDamageShields(attackData);
                 }
 
+                // Sent here rather than with the chat messages so both sides see one
+                // number that includes every damage add that fired on this swing.
+                SendFloatingUiDamageEvents(_owner, attackData);
+
                 target.OnArmorHit(attackData, target.Inventory?.GetItem((eInventorySlot) attackData.ArmorHitLocation));
 
                 if (RangedAttackType is eRangedAttackType.Critical or eRangedAttackType.Volley)
@@ -564,6 +569,40 @@ namespace DOL.GS
                 target.OnArmorHit(attackData, target.ActiveLeftWeapon);
 
             HandleReflexAttack(_owner, target, attackData.AttackResult);
+        }
+
+        private static void SendFloatingUiDamageEvents(GameLiving owner, AttackData ad)
+        {
+            long total = (long) ad.Damage + ad.CriticalDamage + ad.DamageAddDamage;
+
+            if (total <= 0)
+                return;
+
+            bool crit = ad.CriticalDamage > 0;
+            API.Realtime.FloatingUiDamageSource source = FloatingUiDamageSources.FromAttackData(ad);
+            GamePlayer player = owner as GamePlayer;
+
+            if (player == null && owner is GameNPC npc && npc.Brain is IControlledBrain brain)
+                player = brain.GetPlayerOwner();
+
+            if (player is BTPlayer attacker)
+            {
+                attacker.WebSocket?.SendFloatingUiEvent(
+                    API.Realtime.FloatingUiEventType.DamageDone,
+                    total,
+                    crit,
+                    source: source);
+            }
+
+            // BTPlayer.TakeDamage leaves weapon and damage add hits to this call.
+            if (ad.Target is BTPlayer defender)
+            {
+                defender.WebSocket?.SendFloatingUiEvent(
+                    API.Realtime.FloatingUiEventType.DamageTaken,
+                    total,
+                    crit,
+                    source: source);
+            }
         }
 
         private static void HandleDamageAdd(GameLiving owner, AttackData ad)

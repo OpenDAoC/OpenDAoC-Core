@@ -12,17 +12,21 @@ export const DEFAULT_FLOATING_UI_CRIT_FONT_SIZE = 32;
 const MIN_FLOATING_UI_FONT_SIZE = 0;
 const MAX_FLOATING_UI_FONT_SIZE = 48;
 
-// Combat text should be rendered as soon as the event arrives. Players can
-// still opt into spacing in the Floating UI editor, but the default must not
-// make damage numbers wait behind an artificial queue.
-export const DEFAULT_FLOATING_UI_STAGGER_MS = 0;
+// Spacing between messages that share a lane. Small enough that a hit never
+// feels late, large enough that a dual-wield pair or hit + crit reads as two
+// separate numbers rather than one smeared one.
+export const DEFAULT_FLOATING_UI_STAGGER_MS = 350;
 export const MIN_FLOATING_UI_STAGGER_MS = 0;
 export const MAX_FLOATING_UI_STAGGER_MS = 1000;
+export const DEFAULT_FLOATING_UI_MULTI_LANE = true;
+export const DEFAULT_FLOATING_UI_RANDOM_OFFSET = false;
 const DEFAULT_FONT = "Ysabeau Office";
 export const FLOATING_UI_STORE_KEYS = {
   enabled: "floatingUiEnabled",
   appearance: "floatingUiAppearance",
   staggerMs: "floatingUiStaggerMs",
+  multiLane: "floatingUiMultiLane",
+  randomOffset: "floatingUiRandomOffset",
   position: "floatingUiPosition",
 } as const;
 
@@ -712,6 +716,26 @@ export function writeFloatingUiStaggerMs(value: number): number {
   setBTStoreState({ [FLOATING_UI_STORE_KEYS.staggerMs]: clamped });
 
   return clamped;
+}
+
+export function readFloatingUiMultiLane(): boolean {
+  const raw = getBTStoreState()[FLOATING_UI_STORE_KEYS.multiLane];
+  return typeof raw === "boolean" ? raw : DEFAULT_FLOATING_UI_MULTI_LANE;
+}
+
+export function writeFloatingUiMultiLane(enabled: boolean): boolean {
+  setBTStoreState({ [FLOATING_UI_STORE_KEYS.multiLane]: enabled });
+  return enabled;
+}
+
+export function readFloatingUiRandomOffset(): boolean {
+  const raw = getBTStoreState()[FLOATING_UI_STORE_KEYS.randomOffset];
+  return typeof raw === "boolean" ? raw : DEFAULT_FLOATING_UI_RANDOM_OFFSET;
+}
+
+export function writeFloatingUiRandomOffset(enabled: boolean): boolean {
+  setBTStoreState({ [FLOATING_UI_STORE_KEYS.randomOffset]: enabled });
+  return enabled;
 }
 
 export function writeFloatingUiAppearanceSettings(
