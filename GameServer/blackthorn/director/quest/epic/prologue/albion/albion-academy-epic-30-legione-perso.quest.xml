@@ -1,5 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-30-legione-perso" version="3" name="Epic - Legione Perso" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="30" maxLevel="50" repeatLimit="1">
+﻿<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-academy-epic-30-legione-perso" version="4" name="Epic - Legione Perso" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="30" maxLevel="50" repeatLimit="1">
   <summary>Carry Master Vismer's spell components to the crumbled monastery in Llyn Barfog, confront Lunaris Primus Pilus within its walls, and survive Morgana's intervention.</summary>
   <story>The Academy has chosen the final subject for its Roman summoning spell. Lunaris Primus Pilus died leading a force against Barfog and rested for a century before the rising dead disturbed his tomb. Master Vismer sends you to the crumbled monastery in Llyn Barfog to put the commander to rest and expose the power raising Albion's dead.</story>
   <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed questId="albion-academy-epic-25-animare-il-morti" /></eligibility>
@@ -17,13 +17,15 @@
   <steps>
     <step id="find-lunaris">
       <title>The Crumbled Monastery</title>
-      <description>Travel to Llyn Barfog. Pass the guard tower, continue north to the crumbled monastery, and find Lunaris Primus Pilus within its walls.</description>
+      <description>The journey now draws you toward the revelation promised by The Crumbled Monastery. Travel to Llyn Barfog. Pass the guard tower, continue north to the crumbled monastery, and find Lunaris Primus Pilus within its walls.</description>
+      <goal>Speak with the contact for The Crumbled Monastery.</goal>
       <objectives><interact-npc npcId="epic-albion-lunaris-primus-pilus" /></objectives>
       <on-complete><message>Lunaris Primus Pilus stirs behind the monastery wall. The Lunaris Spell Components pulse with the five words used before.</message></on-complete>
     </step>
     <step id="speak-the-spell">
       <title>The Final Subject</title>
-      <description>Remain inside the crumbled monastery and speak [abeo decido animus exspecto terra] to Lunaris Primus Pilus. You need not defeat him yourself; be ready for Morgana's intervention.</description>
+      <description>The Final Subject leaves a question whose answer may change the course of name="Epic - Legione Perso". Remain inside the crumbled monastery and speak [abeo decido animus exspecto terra] to Lunaris Primus Pilus. You need not defeat him yourself; be ready for Morgana's intervention.</description>
+      <goal>Ask about The Final Subject.</goal>
       <npc-behaviors>
         <npc npcId="epic-albion-lunaris-primus-pilus">
           <on-interact><actions><say-to-player target="event-player">The Roman commander fixes his dead gaze upon you. Master Vismer said the spell is unchanged: [abeo decido animus exspecto terra].</say-to-player></actions></on-interact>
@@ -35,7 +37,8 @@
     </step>
     <step id="return-to-master-vismer">
       <title>Run to Master Vismer</title>
-      <description>Escape Llyn Barfog and return to Master Vismer in the Academy in Camelot. Tell him that Morgana destroyed the Academy's only source of information.</description>
+      <description>The journey now draws you toward the revelation promised by Run to Master Vismer. Escape Llyn Barfog and return to Master Vismer in the Academy in Camelot. Tell him that Morgana destroyed the Academy's only source of information.</description>
+      <goal>Speak with the contact for Run to Master Vismer.</goal>
       <objectives><interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" /></objectives>
       <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Morgana revealed herself at last. Though she took Lunaris from us, you have exposed the power raising Albion's dead. The Academy will not forget your courage.</say><complete-quest>You report Morgana's intervention and complete Legione Perso.</complete-quest></on-complete>
     </step>

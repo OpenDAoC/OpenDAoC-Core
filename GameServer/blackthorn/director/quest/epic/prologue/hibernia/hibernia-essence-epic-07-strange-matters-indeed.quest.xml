@@ -1,49 +1,55 @@
-<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-07-strange-matters-indeed" version="3" name="Epic - Strange Matters Indeed" startNpcId="24738032-094b-409d-aa75-d4b965c31b99" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-11-roane-skin">
-  <summary>Listen to the Mad Sprite&apos;s prophecy beside the dead oak south of Tir na Nog, then carry his bark-scroll warning to Fagan in Mag Mell.</summary>
-  <story>A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and falling seas. The elders of the Path of Essence suspect that madness has made an oracle of him. Blathnaid asks you to listen without dismissing what you cannot yet understand. The sprite&apos;s broken phrases lead beyond one tree and one pond: he remembers an older Veil, a time when worlds touched, and a warning that Fagan may be able to read.</story>
-  <items><item id="hibernia_essence_epic_07_fagans_message" name="Fagan&apos;s Message" model="498" description="THIS ITEM IS PART OF THE STRANGE MATTERS INDEED EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
+﻿<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-essence-epic-07-strange-matters-indeed" version="4" name="Epic - Strange Matters Indeed" startNpcId="24738032-094b-409d-aa75-d4b965c31b99" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-11-roane-skin">
+  <summary>Listen to the Mad Sprite's prophecy beside the dead oak south of Tir na Nog, then carry his bark-scroll warning to Fagan in Mag Mell.</summary>
+  <story>A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and falling seas. The elders of the Path of Essence suspect that madness has made an oracle of him. Blathnaid asks you to listen without dismissing what you cannot yet understand. The sprite's broken phrases lead beyond one tree and one pond: he remembers an older Veil, a time when worlds touched, and a warning that Fagan may be able to read.</story>
+  <items><item id="hibernia_essence_epic_07_fagans_message" name="Fagan's Message" model="498" description="THIS ITEM IS PART OF THE STRANGE MATTERS INDEED EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Hibernia" /><class-any value="48, 45, 41, 49" /></eligibility>
   <on-accept><say npcId="24738032-094b-409d-aa75-d4b965c31b99">I have not trained you long, but already I see promise. Are you familiar with the [dead oak among the trees] that circle the pond deep in the forest beyond Tir na mBeo?</say></on-accept>
   <on-abandon><remove-item itemId="hibernia_essence_epic_07_fagans_message" count="1" /></on-abandon>
   <steps>
     <step id="ask-about-the-dead-oak">
       <title>The Oak That Dies and Grows</title>
-      <description>Ask Blathnaid inside Tir na Nog about the [dead oak among the trees] beyond Tir na mBeo.</description>
+      <description>The Oak That Dies and Grows leaves a question whose answer may change the course of name="Epic - Strange Matters Indeed".</description>
+      <goal>Ask Blathnaid inside Tir na Nog about the [dead oak among the trees] beyond Tir na mBeo.</goal>
       <npc-behaviors><npc npcId="24738032-094b-409d-aa75-d4b965c31b99"><on-interact><actions><say-to-player target="event-player">Have you heard of the [dead oak among the trees] beside the forest pond?</say-to-player></actions></on-interact><on-whisper phrase="dead oak among the trees"><actions><say-to-player target="event-player">It has stood at the centre of songs for years. It is dead, but still grows. A creature called Mad Sprite now circles it from midnight to midday reciting [nonsensical phrases].</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="24738032-094b-409d-aa75-d4b965c31b99" phrase="dead oak among the trees" prompt="Blathnaid asks whether you know the [dead oak among the trees] beyond Tir na mBeo." /></objectives>
     </step>
     <step id="seek-the-mad-sprite">
       <title>An Oracle Without Sense</title>
-      <description>Ask Blathnaid what meaning may hide within the Mad Sprite&apos;s [nonsensical phrases].</description>
-      <npc-behaviors><npc npcId="24738032-094b-409d-aa75-d4b965c31b99"><on-interact><actions><say-to-player target="event-player">The elders believe the sprite&apos;s [nonsensical phrases] may conceal a warning.</say-to-player></actions></on-interact><on-whisper phrase="nonsensical phrases"><actions><say-to-player target="event-player">The elders of every class upon our Path believe Mad Sprite is an oracle—an insane one, perhaps, but his message must be discovered. Find him south of Tir na Nog&apos;s east gate, at the woods beside the hill, and learn what you can.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <description>An Oracle Without Sense leaves a question whose answer may change the course of name="Epic - Strange Matters Indeed".</description>
+      <goal>Ask Blathnaid what meaning may hide within the Mad Sprite's [nonsensical phrases].</goal>
+      <npc-behaviors><npc npcId="24738032-094b-409d-aa75-d4b965c31b99"><on-interact><actions><say-to-player target="event-player">The elders believe the sprite's [nonsensical phrases] may conceal a warning.</say-to-player></actions></on-interact><on-whisper phrase="nonsensical phrases"><actions><say-to-player target="event-player">The elders of every class upon our Path believe Mad Sprite is an oracle—an insane one, perhaps, but his message must be discovered. Find him south of Tir na Nog's east gate, at the woods beside the hill, and learn what you can.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="24738032-094b-409d-aa75-d4b965c31b99" phrase="nonsensical phrases" prompt="The Mad Sprite may be an oracle despite his [nonsensical phrases]." /></objectives>
     </step>
     <step id="ask-why-the-ocean-falls">
       <title>The Falling Ocean</title>
-      <description>Find Mad Sprite south of Tir na Nog&apos;s east gate, at the edge of the Lough Derg woods beside the hill. Ask why the [ocean is falling].</description>
+      <description>The Falling Ocean leaves a question whose answer may change the course of name="Epic - Strange Matters Indeed". Find Mad Sprite south of Tir na Nog's east gate, at the edge of the Lough Derg woods beside the hill.</description>
+      <goal>Ask why the [ocean is falling].</goal>
       <npc-behaviors><npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"><on-interact><actions><say-to-player target="event-player">The oceans are falling. The seas are spinning. The land is sinking. What do you want? The [ocean is falling]. I must swim away.</say-to-player></actions></on-interact><on-whisper phrase="ocean is falling"><actions><say-to-player target="event-player">Not yet. The Veil is coming and the ocean will fall through it, just like [before the worlds were one].</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93" phrase="ocean is falling" prompt="Mad Sprite insists that the [ocean is falling]." /></objectives>
     </step>
     <step id="ask-of-the-first-veil">
       <title>Before the Worlds Were One</title>
-      <description>Continue listening to Mad Sprite. Ask what happened [before the worlds were one].</description>
+      <description>Before the Worlds Were One leaves a question whose answer may change the course of name="Epic - Strange Matters Indeed". Continue listening to Mad Sprite.</description>
+      <goal>Ask what happened [before the worlds were one].</goal>
       <npc-behaviors><npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"><on-interact><actions><say-to-player target="event-player">The Veil is slipping. The Veil is dipping. Remember [before the worlds were one].</say-to-player></actions></on-interact><on-whisper phrase="before the worlds were one"><actions><say-to-player target="event-player">Tell that to old Lug Lamfhota. He will know about the ocean falling. You think this is the first Veil—and [the only Veil]? Oh, too rich!</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93" phrase="before the worlds were one" prompt="The sprite remembers a time [before the worlds were one]." /></objectives>
     </step>
     <step id="take-the-sprites-warning">
       <title>Not the Only Veil</title>
-      <description>Ask Mad Sprite whether this is [the only Veil].</description>
+      <description>Not the Only Veil leaves a question whose answer may change the course of name="Epic - Strange Matters Indeed".</description>
+      <goal>Ask Mad Sprite whether this is [the only Veil].</goal>
       <npc-behaviors><npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"><on-interact><actions><say-to-player target="event-player">You still believe this is [the only Veil]?</say-to-player></actions></on-interact><on-whisper phrase="the only Veil"><actions><say-to-player target="event-player">Ah, ah, ah! I know what you want. Here—take it and go now. Go now!</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93" phrase="the only Veil" prompt="Mad Sprite laughs at the belief that this is [the only Veil]." /></objectives>
-      <on-complete><give-item itemId="hibernia_essence_epic_07_fagans_message" count="1" /><message>You receive Fagan&apos;s Message from Mad Sprite.</message></on-complete>
+      <on-complete><give-item itemId="hibernia_essence_epic_07_fagans_message" count="1" /><message>You receive Fagan's Message from Mad Sprite.</message></on-complete>
     </step>
     <step id="deliver-fagans-message">
       <title>The Bark Scroll in Mag Mell</title>
-      <description>Take Fagan&apos;s Message to Fagan inside the largest building in Mag Mell.</description>
+      <description>What you carry now bears the weight of The Bark Scroll in Mag Mell.</description>
+      <goal>Take Fagan's Message to Fagan inside the largest building in Mag Mell.</goal>
       <npc-behaviors><npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"><on-interact><actions><say-to-player target="event-player">Is there something I can do for you? You must have a reason to be here, else you would be helping defend Hibernia.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><deliver-item npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" itemId="hibernia_essence_epic_07_fagans_message" /></objectives>
-      <on-complete><remove-item itemId="hibernia_essence_epic_07_fagans_message" count="1" /><say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">What is this? It is written in—oh, the smell—never mind. This is interesting. I must inform Lug Lamfhota himself. Here; I hope you never need to know what this message foretells.</say><complete-quest>Fagan accepts the Mad Sprite&apos;s warning and prepares to inform Lug Lamfhota. At level 11, return to your Path of Essence trainer in Tir na Nog for Roane Skin.</complete-quest></on-complete>
+      <on-complete><remove-item itemId="hibernia_essence_epic_07_fagans_message" count="1" /><say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">What is this? It is written in—oh, the smell—never mind. This is interesting. I must inform Lug Lamfhota himself. Here; I hope you never need to know what this message foretells.</say><complete-quest>Fagan accepts the Mad Sprite's warning and prepares to inform Lug Lamfhota. At level 11, return to your Path of Essence trainer in Tir na Nog for Roane Skin.</complete-quest></on-complete>
     </step>
   </steps>
   <rewards experience="9600" money="0" realmPoints="0" bountyPoints="0">

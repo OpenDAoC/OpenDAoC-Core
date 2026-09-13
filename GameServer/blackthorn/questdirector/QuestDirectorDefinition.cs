@@ -36,6 +36,9 @@ public sealed record QuestDirectorStep(
     IReadOnlyList<QuestDirectorNpcBehavior> NpcBehaviors,
     IReadOnlyList<QuestDirectorTransition> Transitions)
 {
+    /// <summary>Short, action-oriented objective shown on the native Goal line.</summary>
+    public string Goal { get; init; } = string.Empty;
+
     /// <summary>Number of distinct objectives required to finish this step. Defaults to every objective.</summary>
     public int RequiredObjectives { get; init; } = Objectives?.Count ?? 0;
 }

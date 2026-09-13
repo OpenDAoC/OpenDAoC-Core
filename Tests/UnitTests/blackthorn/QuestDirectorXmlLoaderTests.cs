@@ -182,7 +182,7 @@ public sealed class QuestDirectorXmlLoaderTests
             <quest id="native-offer" version="3" name="Dwarf Raid" startNpcId="marshal_edric" minLevel="7" maxLevel="10">
               <summary>Advance the defenders.</summary>
               <story>Trace the lake, the lost hands, and the weapon.</story>
-              <steps><step id="whisper"><title>Follow the trail</title><description>Whisper the marshal.</description><objectives><whisper-npc npcId="marshal_edric" phrase="trail" /></objectives><on-complete><dialogue>The marshal answers.</dialogue></on-complete></step></steps>
+              <steps><step id="whisper"><title>Follow the trail</title><description>The marshal holds the first clue in the defenders' search.</description><goal>Whisper to the marshal about the trail.</goal><objectives><whisper-npc npcId="marshal_edric" phrase="trail" /></objectives><on-complete><dialogue>The marshal answers.</dialogue></on-complete></step></steps>
               <rewards experience="125" money="42" />
             </quest>
             """;
@@ -192,10 +192,21 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("Dwarf Raid", offer.Name);
         Assert.Equal("Trace the lake, the lost hands, and the weapon.", offer.Story);
         Assert.DoesNotContain("Quest journey:", offer.Story);
-        Assert.Equal("Whisper the marshal.", Assert.Single(offer.Goals).Description);
+        Assert.Equal("Whisper to the marshal about the trail.", Assert.Single(offer.Goals).Description);
         Assert.Equal(125, offer.RewardXP);
         Assert.Equal(42, offer.RewardMoney);
         Assert.Equal("QuestDirectorOffer", offer.DBDataQuest.Creator);
+    }
+
+    [Fact]
+    public void StepGoalIsLimitedToOneHundredCharacters()
+    {
+        string goal = new('x', 101);
+        Assert.Throws<QuestDirectorLoadException>(() => QuestDirectorXmlLoader.Parse($"""
+            <quest id="long-goal" name="Long Goal" startNpcId="giver">
+              <steps><step id="step"><description>A story.</description><goal>{goal}</goal><objectives><kill target="mob" /></objectives></step></steps>
+            </quest>
+            """));
     }
 
     [Fact]
@@ -242,12 +253,13 @@ public sealed class QuestDirectorXmlLoaderTests
     {
         string longText = new('x', 298);
         string safeGoal = DOL.GS.PacketHandler.PacketLib1124.TruncateToByteLimit(longText + "\r", byte.MaxValue);
+        string authoredGoal = new('g', 100);
 
         Assert.Equal(255, DOL.Network.BaseServer.DefaultEncoding.GetByteCount(safeGoal));
-        Assert.Equal(longText, QuestDirectorOfferService.BuildNativeOffer(null, QuestDirectorXmlLoader.Parse($"""
+        Assert.Equal(authoredGoal, QuestDirectorOfferService.BuildNativeOffer(null, QuestDirectorXmlLoader.Parse($"""
             <quest id="long-offer" name="Long Offer" startNpcId="giver" minLevel="1" maxLevel="50">
               <story>Only the narrative belongs in the offer window.</story>
-              <steps><step id="long"><title>Long objective</title><description>{longText}</description><objectives><kill target="missing-mob" count="1" /></objectives></step></steps>
+              <steps><step id="long"><title>Long objective</title><description>{longText}</description><goal>{authoredGoal}</goal><objectives><kill target="missing-mob" count="1" /></objectives></step></steps>
             </quest>
             """)).Goals[0].Description);
     }
@@ -2368,6 +2380,9 @@ public sealed class QuestDirectorXmlLoaderTests
             {
                 Assert.False(string.IsNullOrWhiteSpace(step.Title), $"{path} step '{step.Id}' has no title.");
                 Assert.False(string.IsNullOrWhiteSpace(step.Description), $"{path} step '{step.Id}' has no description.");
+                Assert.False(string.IsNullOrWhiteSpace(step.Goal), $"{path} step '{step.Id}' has no short goal.");
+                Assert.True(step.Goal.Length <= 100, $"{path} step '{step.Id}' has a goal longer than 100 characters.");
+                Assert.DoesNotContain(step.Goal.Trim(), step.Description, StringComparison.OrdinalIgnoreCase);
             });
 
             XDocument document = XDocument.Load(path);

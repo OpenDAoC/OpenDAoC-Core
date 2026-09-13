@@ -1,10 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-11-entry-into-tomorrow" version="3" name="Epic - Entry Into Tomorrow" startNpcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-15-rebellion-accepted">
+﻿<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-shadows-epic-11-entry-into-tomorrow" version="4" name="Epic - Entry Into Tomorrow" startNpcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-15-rebellion-accepted">
   <summary>Recover the stolen Crediac stones, have Omis cut them, and hunt the undead Brodic in the southern Black Mountains.</summary>
-  <story>Something undead stalks the wooded hills beyond Ludlow. Captain Dillon has learned its name—Brodic—and knows that ordinary steel will not end it. Only a Crediac can break the creature&apos;s hold on the land, but the two rough stones needed to make one were stolen by Frund and Agisthil. Recovering them means entering the thieves&apos; camp, trusting a distant gemcutter with the realm&apos;s only weapon, and returning to the forest where the finished stone will warn you that Brodic is close.</story>
+  <story>Something undead stalks the wooded hills beyond Ludlow. Captain Dillon has learned its name—Brodic—and knows that ordinary steel will not end it. Only a Crediac can break the creature's hold on the land, but the two rough stones needed to make one were stolen by Frund and Agisthil. Recovering them means entering the thieves' camp, trusting a distant gemcutter with the realm's only weapon, and returning to the forest where the finished stone will warn you that Brodic is close.</story>
   <items>
-    <item id="albion_shadows_epic_11_frunds_rough_stone" name="Frund&apos;s Rough Crediac Stone" model="110" description="THIS ITEM IS PART OF THE ENTRY INTO TOMORROW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_shadows_epic_11_agisthils_rough_stone" name="Agisthil&apos;s Rough Crediac Stone" model="110" description="THIS ITEM IS PART OF THE ENTRY INTO TOMORROW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_shadows_epic_11_frunds_rough_stone" name="Frund's Rough Crediac Stone" model="110" description="THIS ITEM IS PART OF THE ENTRY INTO TOMORROW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_shadows_epic_11_agisthils_rough_stone" name="Agisthil's Rough Crediac Stone" model="110" description="THIS ITEM IS PART OF THE ENTRY INTO TOMORROW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="albion_shadows_epic_11_crediac" name="Crediac" model="110" description="THIS ITEM IS PART OF THE ENTRY INTO TOMORROW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
   </items>
   <eligibility><realm value="Albion" /><class-any value="13, 9, 11, 12, 19, 33" /><quest-completed questId="albion-shadows-epic-07-supply-run" /></eligibility>
@@ -12,39 +12,45 @@
   <on-abandon><remove-item itemId="albion_shadows_epic_11_frunds_rough_stone" count="1" /><remove-item itemId="albion_shadows_epic_11_agisthils_rough_stone" count="1" /><remove-item itemId="albion_shadows_epic_11_crediac" count="1" /></on-abandon>
   <steps>
     <step id="recover-frunds-stone">
-      <title>Frund&apos;s Stolen Stone</title>
-      <description>Find Frund in the thieves&apos; camp northeast of the twin guard towers outside Ludlow, on the southern side of the road. Defeat him and recover his rough Crediac stone.</description>
+      <title>Frund's Stolen Stone</title>
+      <description>The conflict at the heart of Frund's Stolen Stone can no longer be avoided. Find Frund in the thieves' camp northeast of the twin guard towers outside Ludlow, on the southern side of the road.</description>
+      <goal>Defeat him and recover his rough Crediac stone.</goal>
       <objectives><kill mobId="3ce2271f-b9f6-4504-b55a-250da35504ba" /></objectives>
       <on-complete><give-item itemId="albion_shadows_epic_11_frunds_rough_stone" count="1" /><message>You recover one rough Crediac stone from Frund.</message></on-complete>
     </step>
     <step id="recover-agisthils-stone">
-      <title>Agisthil&apos;s Stolen Stone</title>
-      <description>Find Agisthil at the thieves&apos; camp east of the bridge in the southern Black Mountains. Defeat him and recover the second rough Crediac stone.</description>
+      <title>Agisthil's Stolen Stone</title>
+      <description>The conflict at the heart of Agisthil's Stolen Stone can no longer be avoided. Find Agisthil at the thieves' camp east of the bridge in the southern Black Mountains.</description>
+      <goal>Defeat him and recover the second rough Crediac stone.</goal>
       <objectives><kill mobId="23288262-3dde-40ea-9b58-6e2ab612f326" /></objectives>
       <on-complete><give-item itemId="albion_shadows_epic_11_agisthils_rough_stone" count="1" /><message>You recover the second rough Crediac stone from Agisthil.</message></on-complete>
     </step>
     <step id="take-stones-to-omis">
       <title>The Gemcutter at Swanton Keep</title>
-      <description>Take both rough stones to Omis at Swanton Keep, on the road toward Snowdonia Fortress. Give him Frund&apos;s Rough Crediac Stone first.</description>
-      <npc-behaviors><npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750"><on-interact><actions><say-to-player target="event-player">Captain Dillon sent you, did he? Let me see the rough stones. Give me Frund&apos;s stone first, then Agisthil&apos;s, and I will cut them into a single Crediac.</say-to-player></actions></on-interact></npc></npc-behaviors>
+      <description>What you carry now bears the weight of The Gemcutter at Swanton Keep. Give him Frund's Rough Crediac Stone first.</description>
+      <goal>Take both rough stones to Omis at Swanton Keep, on the road toward Snowdonia Fortress.</goal>
+      <npc-behaviors><npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750"><on-interact><actions><say-to-player target="event-player">Captain Dillon sent you, did he? Let me see the rough stones. Give me Frund's stone first, then Agisthil's, and I will cut them into a single Crediac.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><deliver-item npcId="5eddf464-2886-4084-8607-5a7c5aaff750" itemId="albion_shadows_epic_11_frunds_rough_stone" /></objectives>
       <on-complete><remove-item itemId="albion_shadows_epic_11_frunds_rough_stone" count="1" /></on-complete>
     </step>
     <step id="finish-the-crediac">
       <title>Cut and Polish</title>
-      <description>Give Agisthil&apos;s Rough Crediac Stone to Omis at Swanton Keep so he can finish the Crediac.</description>
+      <description>What you carry now bears the weight of Cut and Polish.</description>
+      <goal>Give Agisthil's Rough Crediac Stone to Omis at Swanton Keep so he can finish the Crediac.</goal>
       <objectives><deliver-item npcId="5eddf464-2886-4084-8607-5a7c5aaff750" itemId="albion_shadows_epic_11_agisthils_rough_stone" /></objectives>
       <on-complete><remove-item itemId="albion_shadows_epic_11_agisthils_rough_stone" count="1" /><give-item itemId="albion_shadows_epic_11_crediac" count="1" /><say npcId="5eddf464-2886-4084-8607-5a7c5aaff750">There. Cut, polished, and whole. Carry the Crediac back toward the twin towers north of Ludlow. Its pouch will glow with warmth and light when Brodic is close.</say></on-complete>
     </step>
     <step id="slay-brodic">
       <title>Where the Crediac Glows</title>
-      <description>Carry the Crediac into the patch of forest north of the twin guard towers outside Ludlow. When its pouch glows, find and defeat the wandering undead Brodic.</description>
+      <description>The conflict at the heart of Where the Crediac Glows can no longer be avoided. Carry the Crediac into the patch of forest north of the twin guard towers outside Ludlow. When its pouch glows, find and defeat the wandering undead Brodic.</description>
+      <goal>Defeat the target in Where the Crediac Glows.</goal>
       <objectives><kill mobId="dab4b582-ce93-4f91-ae77-26b8536f652b" /></objectives>
       <on-complete><remove-item itemId="albion_shadows_epic_11_crediac" count="1" /><play-effect effectId="7011" /><message>The Crediac shatters as Brodic is slain.</message></on-complete>
     </step>
     <step id="return-to-captain-dillon">
       <title>A Safer Road</title>
-      <description>Return to Captain Dillon at the guard tower southeast of Ludlow in the southern Black Mountains.</description>
+      <description>The journey now draws you toward the revelation promised by A Safer Road.</description>
+      <goal>Return to Captain Dillon at the guard tower southeast of Ludlow in the southern Black Mountains.</goal>
       <objectives><interact-npc npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c" /></objectives>
       <on-complete><say npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c">Thank you. You have slain the evil Brodic and made the land a little safer. Here is a small token of my appreciation. I will send word to Camelot of the outstanding service you have done.</say><complete-quest>Captain Dillon sends word of your service to Camelot. At level 15, seek Captain Rhodri at Snowdonia Fortress to begin Rebellion Accepted.</complete-quest></on-complete>
     </step>
