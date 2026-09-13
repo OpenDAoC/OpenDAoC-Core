@@ -12,7 +12,8 @@ namespace DOL.GS
 
 		public override ushort Icon => 3209;
 		public override string Name => "Revealed";
-		public override bool HasPositiveEffect => false;
+		public override bool HasPositiveEffect => true;
+		public override bool CanBePlayerCanceled => false;
 
 		public override List<string> DelveInfo()
 		{
