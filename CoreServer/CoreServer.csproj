@@ -71,6 +71,9 @@
         <PublishSpellDirectorFiles Include="..\spell-director\**\*.spell.xml" />
     </ItemGroup>
     <Target Name="PopulatePublishRuntimeDirectories" AfterTargets="Publish">
+        <RemoveDir Directories="$(PublishDir)npc-director" Condition="Exists('$(PublishDir)npc-director')" />
+        <RemoveDir Directories="$(PublishDir)quest-director" Condition="Exists('$(PublishDir)quest-director')" />
+        <RemoveDir Directories="$(PublishDir)spell-director" Condition="Exists('$(PublishDir)spell-director')" />
         <MakeDir Directories="$(PublishDir)languages" />
         <MakeDir Directories="$(PublishDir)lib" />
         <MakeDir Directories="$(PublishDir)npc-director" />
