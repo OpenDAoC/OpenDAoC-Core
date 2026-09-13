@@ -14,7 +14,7 @@
   <steps>
     <step id="hear-verins-tale">
       <title>The Tome of Legends</title>
-      <description>The Tome of Legends leaves a question whose answer may change the course of name=&quot;Epic - Barbaric Tales&quot;. Find Sir Verin at the entrance to Swanton Keep in Black Mountains North and ask about the [barbaric tales].ee</description>
+      <description>The Tome of Legends leaves a question whose answer may change the course of name=&quot;Epic - Barbaric Tales&quot;. Find Sir Verin at the entrance to Swanton Keep in Black Mountains North and ask about the [barbaric tales].</description>
       <npc-behaviors>
         <npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d">
           <on-interact>
