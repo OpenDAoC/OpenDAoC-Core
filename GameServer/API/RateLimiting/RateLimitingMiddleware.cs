@@ -26,12 +26,6 @@ namespace DOL.GS.API.RateLimiting
 
         public async Task InvokeAsync(HttpContext context)
         {
-            if (ShouldBypassRateLimiting(context))
-            {
-                await _next(context);
-                return;
-            }
-
             // Skip rate limiting for excluded paths
             string path = context.Request.Path.Value.ToLowerInvariant();
             if (ShouldSkipRateLimiting(path))
@@ -88,26 +82,6 @@ namespace DOL.GS.API.RateLimiting
             return false;
         }
 
-        private static bool ShouldBypassRateLimiting(HttpContext context)
-        {
-            if (!HasValidApiKey(context))
-            {
-                return false;
-            }
-
-            // The website uses the server-only API key for account-session
-            // validation and password login. Those are trusted internal
-            // calls; applying the public browser-IP login bucket to them
-            // makes normal page loads consume the user's login attempts.
-            if (string.Equals(context.Request.Path.Value, "/login", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            return context.Request.Headers.TryGetValue("X-Blackthorn-Load-Test", out var loadTest)
-                && string.Equals(loadTest, "true", StringComparison.OrdinalIgnoreCase);
-        }
-
         private string GetClientIdentifier(HttpContext context, string path)
         {
             // Login and account creation can be proxied by the website. For
@@ -127,7 +101,10 @@ namespace DOL.GS.API.RateLimiting
             if (context.Request.Headers.TryGetValue("BTAPI_KEY", out var btApiKey))
             {
                 if (!string.IsNullOrEmpty(btApiKey) && btApiKey == ServerProperties.Properties.BTAPI_KEY) {
-                    return $"apikey:{btApiKey}";
+                    // Do not put the secret itself in logs or dictionary keys.
+                    // Internal requests still receive the configured endpoint
+                    // limit; the API key is only an authentication factor.
+                    return "apikey:internal";
                 }
             }
             // Try to get account from JWT claims if authenticated
