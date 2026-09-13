@@ -1,9 +1,6 @@
 using System;
-using System.Collections.Concurrent;
-using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
-using log4net;
 using System.Net;
 using Newtonsoft.Json;
 using DOL.GS.Metrics.Meters;
@@ -93,11 +90,18 @@ namespace DOL.GS.API.RateLimiting
 
         private static bool ShouldBypassRateLimiting(HttpContext context)
         {
-            if (!context.Request.Headers.TryGetValue("BTAPI_KEY", out var btApiKey)
-                || string.IsNullOrEmpty(btApiKey)
-                || btApiKey != ServerProperties.Properties.BTAPI_KEY)
+            if (!HasValidApiKey(context))
             {
                 return false;
+            }
+
+            // The website uses the server-only API key for account-session
+            // validation and password login. Those are trusted internal
+            // calls; applying the public browser-IP login bucket to them
+            // makes normal page loads consume the user's login attempts.
+            if (string.Equals(context.Request.Path.Value, "/login", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
             }
 
             return context.Request.Headers.TryGetValue("X-Blackthorn-Load-Test", out var loadTest)
