@@ -220,9 +220,17 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
             m_questPlayer.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
     }
 
-    internal void CompleteFromDirector() => CompleteQuestLifecycle();
+    internal void CompleteFromDirector()
+    {
+        CompleteQuestLifecycle();
+        if (m_questPlayer is BTPlayer player) player.OnQuestsChanged();
+    }
 
-    internal void AbandonFromDirector() => AbortQuestLifecycle();
+    internal void AbandonFromDirector()
+    {
+        AbortQuestLifecycle();
+        if (m_questPlayer is BTPlayer player) player.OnQuestsChanged();
+    }
 
     private int IndexOfCurrentStep()
     {
