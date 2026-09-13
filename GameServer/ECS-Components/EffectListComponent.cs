@@ -17,8 +17,8 @@ namespace DOL.GS
 
         // Array of pulse spell groups allowed to exist with others.
         // Used to allow players to have more than one pulse spell refreshing itself automatically.
-        // 30 = Focus damage shields, 4211 = mentalist charm, 1081 = paladin chants.
-        private static readonly HashSet<int> _pulseSpellGroupsIgnoringOtherPulseSpells = [30, 4211, 1081];
+        // 30 = Focus damage shields, 4211 = mentalist charm, 1081 = paladin chants, 1151 = minstrel charm.
+        private static readonly HashSet<int> _pulseSpellGroupsIgnoringOtherPulseSpells = [30, 4211, 1081, 1151];
         private static Comparison<ECSGameEffect> _effectSortComparison = static (e1, e2) =>
         {
             int tickCompare = e1.StartTick.CompareTo(e2.StartTick);

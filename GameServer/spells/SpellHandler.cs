@@ -2461,7 +2461,20 @@ namespace DOL.GS.Spells
 			if (!target.IsAlive || target.effectListComponent == null)
 				return;
 
-			ECSGameSpellEffect effect = CreateECSEffect(new(target, CalculateEffectDuration(target), CalculateBuffDebuffEffectiveness(), this));
+			int duration = CalculateEffectDuration(target);
+
+			if (HasPositiveEffect &&
+				!Spell.IsConcentration &&
+				duration > 0 &&
+				AbstractServerRules.TryGetPlayerOwner(Caster, out GamePlayer casterPlayer) &&
+				target is GamePlayer targetPlayer &&
+				targetPlayer != casterPlayer &&
+				(casterPlayer.Group == null || !casterPlayer.Group.IsInTheGroup(target)))
+			{
+				duration = Math.Min(duration, Properties.NON_GROUP_BUFF_DURATION_CAP);
+			}
+
+			ECSGameSpellEffect effect = CreateECSEffect(new(target, duration, CalculateBuffDebuffEffectiveness(), this));
 
 			if (PulseEffect != null)
 				PulseEffect.ChildEffects[target] = effect;

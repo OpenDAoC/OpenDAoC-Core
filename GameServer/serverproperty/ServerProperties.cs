@@ -1017,6 +1017,12 @@ namespace DOL.GS.ServerProperties
 		public static double BP_RATE;
 
 		/// <summary>
+		/// Extra armor factor granted to players per level when calculating incoming melee damage
+		/// </summary>
+		[ServerProperty("rates", "player_extra_af_per_level", "Extra armor factor added to players per level when they are hit by melee attacks. 0.4 matches the Camelot Herald formula, Phoenix used 0.9.", 0.55)]
+		public static double PLAYER_EXTRA_AF_PER_LEVEL;
+
+		/// <summary>
 		/// The damage players do against monsters with melee
 		/// </summary>
 		[ServerProperty("rates", "pve_melee_damage", "The PvE Melee Damage Modifier - Edit this to change the amount of melee damage done when fighting mobs e.g 1.5 is 50% more damage 2.0 is twice the damage (100%) 0.5 is half the damage (50%)", 1.0)]
@@ -1615,7 +1621,7 @@ namespace DOL.GS.ServerProperties
 		/// <summary>
 		/// Stealth spec detection penalty per additional nearby same-realm stealth-spec'd player.
 		/// </summary>
-		[ServerProperty("pvp", "stealth_crowd_penalty_per_stealther", "Stealth spec detection penalty per additional same-realm stealth-spec'd player within 2000 units of a stealthed player (suppressed near keeps); also the per-tick ramp step", 5)]
+		[ServerProperty("pvp", "stealth_crowd_penalty_per_stealther", "Stealth spec detection penalty per additional same-realm stealth-spec'd player within 2000 units of a stealthed player. Applies only once the cluster reaches 4 players (3 nearby allies) and stays together for a 90 second grace period, and is suppressed near keeps; also the per-tick ramp step", 5)]
 		public static int STEALTH_CROWD_PENALTY_PER_STEALTHER;
         
         #region Unlock Teleport
@@ -2796,6 +2802,9 @@ namespace DOL.GS.ServerProperties
 
         [ServerProperty("spells", "stacking_potion_duration_cap", "The maximum amount of time a player can stack potions to, in milliseconds.", 1800000)]
         public static int POTION_STACKING_DURATION_CAP;
+
+        [ServerProperty("spells", "non_group_buff_duration_cap", "Maximum duration in milliseconds for timed buffs cast on players outside the caster's group", 600000)]
+        public static int NON_GROUP_BUFF_DURATION_CAP;
 
         #endregion
 

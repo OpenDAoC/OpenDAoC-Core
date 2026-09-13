@@ -436,6 +436,22 @@ namespace DOL.GS
                     }
                 }
 
+                List<ECSGameSpellEffect> resistBuffs = new();
+
+                foreach (ECSGameSpellEffect spellEffect in player.effectListComponent.GetSpellEffects())
+                {
+                    if (spellEffect.SpellHandler is not DOL.GS.Spells.AbstractResistBuff)
+                        continue;
+
+                    if (!ServerRules.AbstractServerRules.TryGetPlayerOwner(spellEffect.SpellHandler.Caster, out GamePlayer buffCaster) || buffCaster == player)
+                        continue;
+
+                    resistBuffs.Add(spellEffect);
+                }
+
+                foreach (ECSGameSpellEffect resistBuff in resistBuffs)
+                    _ = resistBuff.End();
+
                 // Part of the hack to make friendly pets untargetable (or targetable again) with TAB on a PvP server.
                 // We could also check for non controlled pets (turrets for example) around the player, but it isn't very important.
                 if (GameServer.Instance.Configuration.ServerType is EGameServerType.GST_PvP)

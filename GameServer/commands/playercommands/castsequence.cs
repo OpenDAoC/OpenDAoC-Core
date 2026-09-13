@@ -93,9 +93,6 @@ namespace DOL.GS.Commands
                     try
                     {
                         int sequenceNumber = Convert.ToInt32(args[1]);
-                        if (IsSpammingCommand(client.Player, $"doublebind{sequenceNumber}", 200))
-                            return;
-
                         if (!client.Player.castingComponent.CastSequences.ContainsKey(sequenceNumber))
                         {
                             client.Out.SendMessage("No doublebind is bound to that number.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);

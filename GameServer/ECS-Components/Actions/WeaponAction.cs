@@ -573,10 +573,15 @@ namespace DOL.GS
             if (damageAddEffects == null || damageAddEffects.Count == 0)
                 return;
 
+            ApplyStackedDamageAdds(owner, damageAddEffects, ad);
+        }
+
+        private static void ApplyStackedDamageAdds(GameLiving owner, List<ECSGameSpellEffect> effects, AttackData ad)
+        {
             List<ECSGameSpellEffect> unaffectedDamageAdds = null;
             List<ECSGameSpellEffect> regularDamageAdds = null;
 
-            foreach (ECSGameSpellEffect effect in damageAddEffects)
+            foreach (ECSGameSpellEffect effect in effects)
             {
                 if (!effect.IsActive)
                     continue;
@@ -596,15 +601,15 @@ namespace DOL.GS
             if (unaffectedDamageAdds != null)
             {
                 foreach (ECSGameSpellEffect damageAdd in unaffectedDamageAdds)
-                   (damageAdd.SpellHandler as DamageAddSpellHandler).Handle(ad, 1.0);
+                   (damageAdd.SpellHandler as AbstractDamageAddSpellHandler).Handle(ad, 1.0);
             }
 
             if (regularDamageAdds != null)
             {
                 regularDamageAdds.Sort((a, b) =>
                 {
-                    double aDamage = a.Effectiveness * (a.SpellHandler as DamageAddSpellHandler).GetSortDamage(owner);
-                    double bDamage = b.Effectiveness * (b.SpellHandler as DamageAddSpellHandler).GetSortDamage(owner);
+                    double aDamage = a.Effectiveness * (a.SpellHandler as AbstractDamageAddSpellHandler).GetSortDamage(owner);
+                    double bDamage = b.Effectiveness * (b.SpellHandler as AbstractDamageAddSpellHandler).GetSortDamage(owner);
                     return bDamage.CompareTo(aDamage);
                 });
                 int numRegularDmgAddsApplied = 0;
@@ -612,7 +617,7 @@ namespace DOL.GS
                 foreach (ECSGameSpellEffect damageAdd in regularDamageAdds)
                 {
                     double effectiveness = damageAdd.Effectiveness * Math.ScaleB(1.0, -numRegularDmgAddsApplied);
-                    (damageAdd.SpellHandler as DamageAddSpellHandler).Handle(ad, effectiveness);
+                    (damageAdd.SpellHandler as AbstractDamageAddSpellHandler).Handle(ad, effectiveness);
                     numRegularDmgAddsApplied++;
                 }
             }
@@ -622,17 +627,10 @@ namespace DOL.GS
         {
             List<ECSGameSpellEffect> damageShieldEffects = ad.Target.effectListComponent.GetSpellEffects(eEffect.FocusShield);
 
-            if (damageShieldEffects == null)
+            if (damageShieldEffects == null || damageShieldEffects.Count == 0)
                 return;
 
-            foreach (ECSGameSpellEffect damageShield in damageShieldEffects)
-            {
-                if (!damageShield.IsActive)
-                    continue;
-
-                double effectiveness = damageShield.Effectiveness;
-                (damageShield.SpellHandler as DamageShieldSpellHandler).Handle(ad, effectiveness);
-            }
+            ApplyStackedDamageAdds(ad.Target, damageShieldEffects, ad);
         }
 
         private static void HandleReflexAttack(GameLiving attacker, GameLiving target, eAttackResult attackResult)
