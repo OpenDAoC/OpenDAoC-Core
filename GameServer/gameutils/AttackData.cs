@@ -18,6 +18,7 @@ namespace DOL.GS
         public int StyleDamage { get; set; } // This is for display purpose, it's already added to Damage.
         public double BaseDamageCap { get; set; } // For damage adds and shields.
         public int CriticalDamage { get; set; }
+        public int DamageAddDamage { get; set; } // Sum of every damage add this swing triggered. Display only, dealt separately.
         public int CriticalChance { get; set; }
         public DbInventoryItem Weapon { get; set; }
         public int Interval { get; set; }

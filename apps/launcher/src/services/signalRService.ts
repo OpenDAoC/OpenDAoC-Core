@@ -45,6 +45,7 @@ type FloatingUiEventData = {
   type?: number | string;
   amount?: number;
   crit?: boolean;
+  source?: number;
   goalType?: number | string;
   current?: number;
   target?: number;
@@ -1551,6 +1552,7 @@ export class SignalRService {
         type?: number | string;
         amount?: number;
         crit?: boolean;
+        source?: number | string;
         goalType?: number | string;
         current?: number;
         target?: number;
@@ -1559,6 +1561,7 @@ export class SignalRService {
         Type?: number | string;
         Amount?: number;
         Crit?: boolean;
+        Source?: number | string;
         GoalType?: number | string;
         Current?: number;
         Target?: number;
@@ -1574,6 +1577,7 @@ export class SignalRService {
               : typeof message.Crit === "boolean"
                 ? message.Crit
                 : undefined,
+          source: parseFloatingUiNumber(message.source ?? message.Source),
           goalType: message.goalType ?? message.GoalType,
           current: parseFloatingUiNumber(message.current ?? message.Current),
           target: parseFloatingUiNumber(message.target ?? message.Target),

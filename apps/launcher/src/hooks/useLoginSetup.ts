@@ -13,10 +13,14 @@ import {
 } from "../models/config";
 import {
   DEFAULT_FLOATING_UI_APPEARANCE,
+  DEFAULT_FLOATING_UI_MULTI_LANE,
+  DEFAULT_FLOATING_UI_RANDOM_OFFSET,
   DEFAULT_FLOATING_UI_STAGGER_MS,
   normalizeFloatingUiAppearanceMap,
   writeFloatingUiAppearanceSettings,
   writeFloatingUiEnabled,
+  writeFloatingUiMultiLane,
+  writeFloatingUiRandomOffset,
   writeFloatingUiPosition,
   writeFloatingUiStaggerMs,
 } from "../btui/floating-ui/settings";
@@ -256,6 +260,13 @@ export function useLoginSetup({ setState, setDetails }: UseLoginSetupParams) {
     writeFloatingUiEnabled(conf.uiOptions.floatingUiEnabled ?? false);
     writeFloatingUiStaggerMs(
       conf.uiOptions.floatingUiStaggerMs ?? DEFAULT_FLOATING_UI_STAGGER_MS,
+    );
+    writeFloatingUiMultiLane(
+      conf.uiOptions.floatingUiMultiLane ?? DEFAULT_FLOATING_UI_MULTI_LANE,
+    );
+    writeFloatingUiRandomOffset(
+      conf.uiOptions.floatingUiRandomOffset ??
+        DEFAULT_FLOATING_UI_RANDOM_OFFSET,
     );
     writeFloatingUiPosition(conf.uiOptions.floatingUiPosition);
     setConfigLoaded(true);

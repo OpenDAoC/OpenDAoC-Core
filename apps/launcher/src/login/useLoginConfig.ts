@@ -13,10 +13,14 @@ import { isTauri, setLauncherBtuiPresentation } from "../http/http";
 import * as path from "../runtime/path";
 import {
   DEFAULT_FLOATING_UI_APPEARANCE,
+  DEFAULT_FLOATING_UI_MULTI_LANE,
+  DEFAULT_FLOATING_UI_RANDOM_OFFSET,
   DEFAULT_FLOATING_UI_STAGGER_MS,
   normalizeFloatingUiAppearanceMap,
   writeFloatingUiEnabled,
   writeFloatingUiAppearanceSettings,
+  writeFloatingUiMultiLane,
+  writeFloatingUiRandomOffset,
   writeFloatingUiPosition,
   writeFloatingUiStaggerMs,
 } from "../btui/floating-ui/settings";
@@ -349,6 +353,13 @@ export function useLoginConfig() {
     writeFloatingUiEnabled(conf.uiOptions.floatingUiEnabled ?? false);
     writeFloatingUiStaggerMs(
       conf.uiOptions.floatingUiStaggerMs ?? DEFAULT_FLOATING_UI_STAGGER_MS,
+    );
+    writeFloatingUiMultiLane(
+      conf.uiOptions.floatingUiMultiLane ?? DEFAULT_FLOATING_UI_MULTI_LANE,
+    );
+    writeFloatingUiRandomOffset(
+      conf.uiOptions.floatingUiRandomOffset ??
+        DEFAULT_FLOATING_UI_RANDOM_OFFSET,
     );
     writeFloatingUiPosition(conf.uiOptions.floatingUiPosition);
     await saveConfig(conf);

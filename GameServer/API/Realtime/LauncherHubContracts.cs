@@ -184,11 +184,26 @@ namespace DOL.GS.API.Realtime
         SpellImmune = 18,
     }
 
+    // Serialized as a small integer so the launcher can tell weapon swings apart
+    // from spells, DoT ticks and procs without any extra payload.
+    public enum FloatingUiDamageSource
+    {
+        Unknown = 0,
+        Weapon = 1,
+        Spell = 2,
+        DamageOverTime = 3,
+        DamageAdd = 4,
+        DamageShield = 5,
+        Proc = 6,
+        Siege = 7,
+    }
+
     public sealed class FloatingUiEventMessage
     {
         public FloatingUiEventType Type { get; set; }
         public long Amount { get; set; }
         public bool Crit { get; set; }
+        public FloatingUiDamageSource Source { get; set; }
         public int GoalType { get; set; }
         public int Current { get; set; }
         public int Target { get; set; }
