@@ -1,5 +1,5 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-07-destructive-forces" version="5" name="Epic - Destructive Forces" startNpcId="755b787d-73ce-4b38-86de-b2775642247e" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-11-connla-s-well">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-focus-epic-07-destructive-forces" version="6" name="Epic - Destructive Forces" startNpcId="755b787d-73ce-4b38-86de-b2775642247e" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-11-connla-s-well">
   <summary>Investigate the abandoned grove west of the Ardee road, defeat Windaille and the beings awakened at his death, then take Bas' Gem to Cathbad in Howth.</summary>
   <story>The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. An abandoned camp lies in a forgotten grove west of the road between Ardee and Mag Mell. Windaille, a wind ghoul, keeps watch there; when he falls, the grove itself answers through Fearg, Bas, and a long-silent Empyrean witness.</story>
   <offer-npcs><npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb" class="40" /><npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648" class="44" /><npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" class="50" /><npc npcId="755b787d-73ce-4b38-86de-b2775642247e" class="46" /></offer-npcs>
@@ -83,5 +83,5 @@
       <on-complete><remove-item itemId="hibernia_focus_epic_07_bas_gem" count="1" /><complete-quest>Cathbad accepts Bas' Gem and preserves the abandoned grove's history. At level 11, speak with Labhras in Tir na Nog to begin Connla's Well.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="15000" money="0" realmPoints="0" bountyPoints="0"><item itemId="dbe_849498" count="1" class="40" /><item itemId="dbe_209758" count="1" class="44" /><item itemId="dbe_931759" count="1" class="50" /><item itemId="dbe_688521" count="1" class="46" /></rewards>
+  <rewards experience="15000" money="500" realmPoints="0" bountyPoints="0"><item itemId="dbe_849498" count="1" class="40" /><item itemId="dbe_209758" count="1" class="44" /><item itemId="dbe_931759" count="1" class="50" /><item itemId="dbe_688521" count="1" class="46" /></rewards>
 </quest>

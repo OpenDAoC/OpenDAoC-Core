@@ -1,5 +1,5 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-15-wizard-lost" version="2" name="Epic - Wizard Lost" startNpcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" minLevel="15" maxLevel="50" repeatLimit="1">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-defenders-epic-15-wizard-lost" version="3" name="Epic - Wizard Lost" startNpcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" minLevel="15" maxLevel="50" repeatLimit="1">
   <summary>Follow the surviving trail of Merlin to Magess Islia and confront the Green Witch who appears at night in Salisbury Plains.</summary>
   <story>Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. Magess Islia has traced one of Morgana's secrets to a Green Witch who walks Salisbury Plains after nightfall. What the witch knows—or guards—may preserve the Wisdom of Legends.</story>
   <items><item id="albion_defenders_epic_15_green_witch_box" name="Green Witch's Locked Box" model="602" description="THIS ITEM IS PART OF THE WIZARD LOST EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
@@ -15,5 +15,5 @@
     <step id="return-the-box"><title>The Wisdom Preserved</title><description>What you carry now bears the weight of The Wisdom Preserved.</description>
       <goal>Deliver the Green Witch's Locked Box to Magess Islia at Merlin's Tower in Camelot.</goal><objectives><deliver-item npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8" itemId="albion_defenders_epic_15_green_witch_box" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_15_green_witch_box" count="1" /><complete-quest>Magess Islia secures the box. “Its wards are Morgana's work. Breaking them will take time, but what lies inside may yet return Merlin's wisdom to Albion.” You complete Wizard Lost.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0" />
+  <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0" />
 </quest>

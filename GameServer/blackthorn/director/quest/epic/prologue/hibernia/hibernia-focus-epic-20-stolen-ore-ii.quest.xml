@@ -1,5 +1,5 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-20-stolen-ore-ii" version="4" name="Epic - Stolen Ore II" startNpcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-25-secret-of-nuada-s-silver-i">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-focus-epic-20-stolen-ore-ii" version="5" name="Epic - Stolen Ore II" startNpcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-25-secret-of-nuada-s-silver-i">
   <summary>Gather a silver-tipped Sheevra arrow and hill hound pelt, trade a merman or merrow skin to Slevin for his powder, and return all three materials to Dera.</summary>
   <story>Dera's first tests suggest that Cucugar's ore is akin to the silver once worked into Nuada's hand, but one sample cannot reveal how the Sheevra altered it. She needs three reagents from the country between Howth and Connla: a silver-tipped arrow, a hill hound's pelt, and the rare powder Slevin keeps at his roadside tower.</story>
   <items>
@@ -7,6 +7,10 @@
     <item id="hibernia_focus_epic_20_hill_hound_pelt" name="Hill Hound Pelt" model="100" description="THIS ITEM IS PART OF THE STOLEN ORE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="hibernia_focus_epic_20_sea_skin" name="Merman or Merrow Skin" model="100" description="THIS ITEM IS PART OF THE STOLEN ORE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="hibernia_focus_epic_20_slevins_powder" name="Slevin's Powder" model="541" description="THIS ITEM IS PART OF THE STOLEN ORE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+
+    <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_40" name="Woven Sash" model="597" templateId="BT_Whispering_Girdle201" />
+    <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_50" name="Ire Boots" model="427" templateId="Runic_Spraggon_Boots" />
+    <item id="hibernia_focus_epic_20_stolen_ore_ii_usable_46" name="Ire Shield" model="61" templateId="Adroit Tower Shield" />
   </items>
   <eligibility><realm value="Hibernia" /><class-any value="40, 44, 50, 46" /><quest-completed questId="hibernia-focus-epic-15-stolen-ore-i" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_focus_epic_20_silver_tipped_arrow" count="1" /><remove-item itemId="hibernia_focus_epic_20_hill_hound_pelt" count="1" /><remove-item itemId="hibernia_focus_epic_20_sea_skin" count="1" /><remove-item itemId="hibernia_focus_epic_20_slevins_powder" count="1" /></on-abandon>
@@ -79,5 +83,5 @@
       <on-complete><remove-item itemId="hibernia_focus_epic_20_slevins_powder" count="1" /><complete-quest>Dera's three tests identify the ore as the silver once used to fashion Nuada's hand. At level 25, find Bran the Giant among the standing stones southeast of Innis Carthaig in the Cliffs of Moher and ask about his geas.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="1500000" money="0" realmPoints="0" bountyPoints="0"><item itemId="dbe_30639" count="1" class="40" /><item itemId="dbe_214285" count="1" class="50" /><item itemId="dbe_574076" count="1" class="44" /><item itemId="dbe_381899" count="1" class="46" /></rewards>
+  <rewards experience="3229620" money="6000" realmPoints="0" bountyPoints="0"><item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_40" count="1" class="40" /><item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_50" count="1" class="50" /><item itemId="dbe_574076" count="1" class="44" /><item itemId="hibernia_focus_epic_20_stolen_ore_ii_usable_46" count="1" class="46" /></rewards>
 </quest>

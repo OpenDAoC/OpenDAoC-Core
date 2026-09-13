@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-07-dwarf-raid" version="4" name="Epic - Dwarf Raid" startNpcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-11-fortune-of-few">
+<quest visibility="live" id="albion-defenders-epic-07-dwarf-raid" version="6" name="Epic - Dwarf Raid" startNpcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-11-fortune-of-few">
   <summary>Answer Lieutenant Jursen's call at the guard tower, repel two dwarf raiders, and carry his recommendation to Captain Ryder in Humberton.</summary>
   <story>A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. Lieutenant Jursen has too few soldiers to hold the road alone. Report to him in the name of the Defenders of Albion, stand fast when the raiders charge, and prove that Humberton's roads remain under Camelot's protection.</story>
   <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /></eligibility>
@@ -9,6 +9,9 @@
     <item id="dbe_529361" name="Ring of Flight" model="103" />
     <item id="dbe_730883" name="Girdle of Stalwart Spirit" model="597" />
     <item id="dbe_163" name="Armsman Sleeves" model="410" />
+
+    <item id="albion_defenders_epic_07_dwarf_raid_usable_5" name="Cap of the Quickthinker" model="822" templateId="BT_Whispering_Grove183" />
+    <item id="albion_defenders_epic_07_dwarf_raid_usable_3" name="Ring of Flight" model="103" templateId="BT_Whispering_Vow289" />
   </items>
   <on-abandon><remove-item itemId="albion_defenders_epic_07_recommendation" count="1" /></on-abandon>
   <steps>
@@ -43,9 +46,9 @@
       <on-complete><message>Captain Ryder mulls over the recommendation from Lieutenant Jursen.</message><say npcId="6698c218-a664-4151-8975-8c9537d344ed">Well done then! I am proud of you. You are a credit to Camelot and to the Defenders of Albion. Here, wear this with honor!</say><complete-quest>You deliver Lieutenant Jursen's recommendation and complete Dwarf Raid. Your next Defenders of Albion epic begins at level 11.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
-    <item itemId="dbe_473449" count="1" class="5" />
-    <item itemId="dbe_529361" count="1" class="3" />
+  <rewards experience="4600" money="300" realmPoints="0" bountyPoints="0">
+    <item itemId="albion_defenders_epic_07_dwarf_raid_usable_5" count="1" class="5" />
+    <item itemId="albion_defenders_epic_07_dwarf_raid_usable_3" count="1" class="3" />
     <item itemId="dbe_730883" count="1" class="10" />
     <item itemId="dbe_163" count="1" class="2" />
   </rewards>

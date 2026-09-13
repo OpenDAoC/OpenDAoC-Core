@@ -1,8 +1,10 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-rogue-epic-30-a-war-of-old-iv" version="4" name="Epic - A War of Old IV: Pellinistra" startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" minLevel="30" maxLevel="50" repeatLimit="1">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-rogue-epic-30-a-war-of-old-iv" version="5" name="Epic - A War of Old IV: Pellinistra" startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" minLevel="30" maxLevel="50" repeatLimit="1">
   <summary>Learn the history hidden in Merlin's treatise, hunt Pellinistra in Skona Ravine, and bring proof of the ancient witch's defeat to Masrim and Morlin Caan.</summary>
   <story>The Witch's final warning named Pellinistra. Masrim's ancestors remember that name from Arthur's age: a dark witch driven out of Midgard after a ruined harvest, allied with the demon-wizard Merlin, and transformed by centuries of unnatural magic. If she commands the remnants of Arthur's army, the war will not end until she falls.</story>
-  <items><item id="midgard_rogue_epic_30_pellinistras_wand" name="Pellinistra's Wand" model="510" description="THIS ITEM IS PART OF THE A WAR OF OLD IV: PELLINISTRA EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
+  <items><item id="midgard_rogue_epic_30_pellinistras_wand" name="Pellinistra's Wand" model="510" description="THIS ITEM IS PART OF THE A WAR OF OLD IV: PELLINISTRA EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="midgard_rogue_epic_30_a_war_of_old_iv_reward_25" name="Rogue Champion's Cloak (Hunter)" model="57" templateId="Boogieman_Mantle" />
+  </items>
   <eligibility><realm value="Midgard" /><class-any value="25, 23" /><quest-completed questId="midgard-rogue-epic-25-a-war-of-old-iii" /></eligibility>
   <on-abandon><remove-item itemId="midgard_rogue_epic_30_pellinistras_wand" count="1" /></on-abandon>
   <steps>
@@ -25,5 +27,7 @@
     <step id="report-to-morlin"><title>The Old War Broken</title><description>The journey now draws you toward the revelation promised by The Old War Broken.</description>
       <goal>Return to Morlin Caan at the forge beside the temple in Jordheim.</goal><objectives><interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" /></objectives><on-complete><complete-quest>Morlin receives Masrim's report with relief. You have broken Pellinistra's command and ended this chapter of Arthur's old invasion. You complete A War of Old IV.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="6502402" money="0" realmPoints="0" bountyPoints="0"><item itemId="dbe_94594" count="1" class="23" /></rewards>
+  <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0"><item itemId="dbe_94594" count="1" class="23" />
+    <item itemId="midgard_rogue_epic_30_a_war_of_old_iv_reward_25" count="1" class="25" />
+  </rewards>
 </quest>

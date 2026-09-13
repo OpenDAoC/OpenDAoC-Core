@@ -1,5 +1,5 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-viking-epic-07-traveler-s-way" version="4" name="Epic - Traveler's Way" startNpcId="a72c50f4-a318-4a65-9d35-2f0ec385b4a3" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="midgard-viking-epic-11-dark-essence">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-viking-epic-07-traveler-s-way" version="5" name="Epic - Traveler's Way" startNpcId="a72c50f4-a318-4a65-9d35-2f0ec385b4a3" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="midgard-viking-epic-11-dark-essence">
   <summary>Carry the House of Modi's goodwill beyond Jordheim, help the guards make the road to Audliten safe, and receive the town's thanks.</summary>
   <story>Your training has prepared you to serve more than your guild. Travelers on the road through East Svealand are being harried by sveawolf prowlers, and Adriane at the guard tower west of Mularn has asked the House of Modi for aid. Helping her guards will show the settlements beyond Jordheim what Midgard's warriors stand for.</story>
   <offer-npcs><npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" class="22" /><npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d" class="24" /><npc npcId="096204f0-1191-4141-a3e1-ca0c47118197" class="21" /><npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26" class="32" /></offer-npcs>
@@ -21,5 +21,5 @@
     <step id="receive-audlitens-thanks"><title>Audliten's Gratitude</title><description>The journey now draws you toward the revelation promised by Audliten's Gratitude.</description>
       <goal>Speak with the merchant Pireda in Audliten, across the bridge from Sveck's guard tower.</goal><objectives><interact-npc npcId="59f7f473-64c5-44cd-a676-fe088d07f814" /></objectives><on-complete><complete-quest>Pireda says, “The whole town is in your debt. I fashioned this for you on behalf of all Audliten, and on behalf of all Audliten, I thank you. Return to your trainer at level 11 for your next trial.” You complete Traveler's Way.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0"><item itemId="dbe_140792" count="1" /></rewards>
+  <rewards experience="1150" money="300" realmPoints="0" bountyPoints="0"><item itemId="dbe_140792" count="1" /></rewards>
 </quest>

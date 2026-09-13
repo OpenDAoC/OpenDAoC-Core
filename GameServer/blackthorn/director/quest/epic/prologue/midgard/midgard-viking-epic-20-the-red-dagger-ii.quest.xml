@@ -1,8 +1,14 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-viking-epic-20-the-red-dagger-ii" version="4" name="Epic - The Red Dagger II" startNpcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="midgard-viking-epic-25-the-red-dagger-iii">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-viking-epic-20-the-red-dagger-ii" version="5" name="Epic - The Red Dagger II" startNpcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="midgard-viking-epic-25-the-red-dagger-iii">
   <summary>Hunt the Red Daggers' stolen seithkona power, carry Korban's scroll to the Gythja of Bragi, and learn why Lynnleigh fears the name Thane's Blood.</summary>
   <story>Genlu Edrill has learned that the Red Daggers count a seithkona among their number. Korban's clan stole its power through blood rites dating to Midgard's youth, and the old magic now runs dangerously strong in her line. Find Korban where the seithkona gather beneath the moon, recover the lore she carries, and place it before the priests of Bragi before the Daggers can turn it to vengeance.</story>
-  <items><item id="midgard_viking_epic_20_scroll_of_the_seithkona" name="Scroll of the Seithkona" model="498" description="THIS ITEM IS PART OF THE THE RED DAGGER II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
+  <items><item id="midgard_viking_epic_20_scroll_of_the_seithkona" name="Scroll of the Seithkona" model="498" description="THIS ITEM IS PART OF THE THE RED DAGGER II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="midgard_viking_epic_20_the_red_dagger_ii_reward_22" name="Viking Defender's Cloak (Warrior)" model="560" templateId="dbe_955425" />
+    <item id="midgard_viking_epic_20_the_red_dagger_ii_reward_31" name="Viking Defender's Cloak (Berserker)" model="560" templateId="dbe_955425" />
+    <item id="midgard_viking_epic_20_the_red_dagger_ii_reward_24" name="Viking Defender's Cloak (Skald)" model="560" templateId="BT_Frostbound_Shroud459" />
+    <item id="midgard_viking_epic_20_the_red_dagger_ii_reward_21" name="Viking Defender's Cloak (Thane)" model="560" templateId="BT_Frostbound_Shroud459" />
+    <item id="midgard_viking_epic_20_the_red_dagger_ii_reward_32" name="Viking Defender's Cloak (Savage)" model="560" templateId="dbe_955425" />
+  </items>
   <eligibility><realm value="Midgard" /><class-any value="22, 31, 24, 21, 32" /><quest-completed questId="midgard-viking-epic-15-the-red-dagger-i" /></eligibility>
   <on-abandon><remove-item itemId="midgard_viking_epic_20_scroll_of_the_seithkona" count="1" /></on-abandon>
   <steps>
@@ -43,5 +49,11 @@
       <on-complete><complete-quest>Lynnleigh promises to reveal what she knows, but not until you are strong enough to face Thane's Blood and survive. Return to Lynnleigh on her tiny island outside Vasudheim when you reach level 25.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0" />
+  <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0">
+    <item itemId="midgard_viking_epic_20_the_red_dagger_ii_reward_22" count="1" class="22" />
+    <item itemId="midgard_viking_epic_20_the_red_dagger_ii_reward_31" count="1" class="31" />
+    <item itemId="midgard_viking_epic_20_the_red_dagger_ii_reward_24" count="1" class="24" />
+    <item itemId="midgard_viking_epic_20_the_red_dagger_ii_reward_21" count="1" class="21" />
+    <item itemId="midgard_viking_epic_20_the_red_dagger_ii_reward_32" count="1" class="32" />
+  </rewards>
 </quest>

@@ -1,10 +1,12 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-20-path-of-the-renegade" version="6" name="Epic - Path of the Renegade" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-25-regal-nobility-i">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-shadows-epic-20-path-of-the-renegade" version="7" name="Epic - Path of the Renegade" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-25-regal-nobility-i">
   <summary>Infiltrate Sir Dillus's tower, seize a guard's diary, intercept the Arawnite messenger, and have Omis decipher the stolen orders.</summary>
   <story>Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The renegades leave Llyn Barfog's people to hobgoblin raids while sealing the valley against anyone who might help. Under cover of darkness, you must take evidence from the tower itself. The diary you find reveals a second danger: an Arawnite messenger is carrying secret orders through the mountain pass. Those orders may prove whether Dillus is merely neglectful—or being paid to betray the realm.</story>
   <items>
     <item id="albion_shadows_epic_20_guards_diary" name="Guard's Diary" model="498" description="THIS ITEM IS PART OF THE PATH OF THE RENEGADE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="albion_shadows_epic_20_arawnite_orders" name="Arawnite Orders" model="499" description="THIS ITEM IS PART OF THE PATH OF THE RENEGADE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+
+    <item id="albion_shadows_epic_20_path_of_the_renegade_reward_33" name="Shadows Defender's Cloak (Heretic)" model="57" templateId="BT_Crystaline_Furs613" />
   </items>
   <eligibility><realm value="Albion" /><class-any value="13, 9, 11, 12, 19, 33" /><quest-completed questId="albion-shadows-epic-15-rebellion-accepted" /></eligibility>
   <on-accept><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">Hail! We are glad you have returned. The locals complain of hobgoblins who [terrorize] their homes and lands.</say></on-accept>
@@ -105,11 +107,13 @@
       <on-complete><remove-item itemId="albion_shadows_epic_20_arawnite_orders" count="1" /><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">This is grave news indeed. I will pass it to Sir Bors immediately. Continue your training; at level 25, return here and we will finish this matter with the renegades.</say><complete-quest>Captain Rhodri accepts Omis's translation as proof that Sir Dillus sold Llyn Barfog's safety. At level 25, return to Rhodri at Snowdonia Fortress for Regal Nobility.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="3557893" money="0" realmPoints="0" bountyPoints="0">
+  <rewards experience="3557893" money="6000" realmPoints="0" bountyPoints="0">
     <item itemId="dbe_97437" count="1" class="13" />
     <item itemId="dbe_820909" count="1" class="11" />
     <item itemId="dbe_604497" count="1" class="9" />
     <item itemId="dbe_40474" count="1" class="12" />
     <item itemId="dbe_910456" count="1" class="19" />
+
+    <item itemId="albion_shadows_epic_20_path_of_the_renegade_reward_33" count="1" class="33" />
   </rewards>
 </quest>

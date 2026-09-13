@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-seer-epic-07-traveler-s-way" version="7" name="Epic - Traveler's Way" startNpcId="947e56ad-4e01-46ad-b074-776e93b71b7a" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-11-darksong-s-dirge">
+<quest visibility="live" id="midgard-seer-epic-07-traveler-s-way" version="9" name="Epic - Traveler's Way" startNpcId="947e56ad-4e01-46ad-b074-776e93b71b7a" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-11-darksong-s-dirge">
   <summary>Carry your guild's goodwill beyond Jordheim, aid Val against the army ants near Dvalin, and carry Lalida's greeting to Ruk in Fort Atla.</summary>
   <story>Your guild trainer sends you beyond Jordheim to show the people of Midgard your house's goodwill. Val guards the road through East Svealand and needs help with army ant workers. Once the road is safer, your journey will continue to Lalida and Ruk in Fort Atla.</story>
   <offer-npcs><npc npcId="947e56ad-4e01-46ad-b074-776e93b71b7a" class="26" /><npc npcId="3f3fa60a-4522-47e6-810a-495ab86f25c3" class="28" /></offer-npcs>
@@ -7,6 +7,9 @@
     <item id="midgard_seer_epic_07_army_ant_worker_legs" name="Army Ant Worker Legs" model="488" description="THIS ITEM IS PART OF THE TRAVELER'S WAY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="midgard_seer_epic_07_ring_of_health_26" name="Ring of Health (Healer)" model="119" templateId="BT_Crustal_Talon354" />
     <item id="midgard_seer_epic_07_ring_of_health_28" name="Ring of Health (Shaman)" model="119" templateId="BT_Crustal_Talon354" />
+
+    <item id="midgard_seer_epic_07_traveler_s_way_reward_26" name="Seer Initiate's Jewel (Healer)" model="119" templateId="BT_Crustal_Talon354" />
+    <item id="midgard_seer_epic_07_traveler_s_way_reward_28" name="Seer Initiate's Jewel (Shaman)" model="119" templateId="BT_Crustal_Talon354" />
   </items>
   <eligibility><realm value="Midgard" /><class-any value="26, 28" /></eligibility>
   <on-accept><dialogue>Your trainer says, “Well then, if you wish to journey these lands, I shall send you to Val. He can be found in the guard tower on the road to East Svealand. Do explore!”</dialogue></on-accept>
@@ -28,5 +31,5 @@
       <goal>Tell Ruk that [Lalida says hello].</goal>
       <npc-behaviors><npc npcId="ce79e96a-598c-421b-89cb-57286f8cb566"><on-interact><actions><say-to-player target="event-player">Hello traveler. Can I help you?</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><whisper-npc npcId="ce79e96a-598c-421b-89cb-57286f8cb566" phrase="Lalida says hello" prompt="Tell Ruk that [Lalida says hello]." /></objectives><on-complete><complete-quest>Ruk says, “Well! I am glad. Here, now don't be telling all your friends I've give you this now.” You complete Traveler's Way.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="2600" money="0" realmPoints="0" bountyPoints="0"><item itemId="midgard_seer_epic_07_ring_of_health_26" count="1" class="26" /><item itemId="midgard_seer_epic_07_ring_of_health_28" count="1" class="28" /></rewards>
+  <rewards experience="4600" money="300" realmPoints="0" bountyPoints="0"><item itemId="midgard_seer_epic_07_ring_of_health_26" count="1" class="26" /><item itemId="midgard_seer_epic_07_ring_of_health_28" count="1" class="28" /></rewards>
 </quest>

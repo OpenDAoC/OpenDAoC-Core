@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-15-abolishment-of-sacrifice" version="4" name="Epic - Abolishment of Sacrifice" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-20-deserter-amano">
+<quest visibility="live" id="albion-church-epic-15-abolishment-of-sacrifice" version="6" name="Epic - Abolishment of Sacrifice" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-20-deserter-amano">
   <summary>Answer Humberton's appeal, ask a guard at the twin towers where Harish hides, destroy Sacrificer Harish and his shade, then carry Humberton's Tithe back to the Church.</summary>
   <story>A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The council in Castle Humberton has asked the Church for aid. Harish hides among filidhs on the high ground north of the twin towers; killing his mortal body will only reveal the shade sustaining his hold over them.</story>
   <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
@@ -56,7 +56,7 @@
       <on-complete><remove-item itemId="quest_humberton_tithe" count="1" /><say npcId="f7732987-a055-4f00-a88e-7996baaba927">Humberton is free, and its tithe has returned with you. The Church will remember the faith and courage that ended Harish's sacrifice.</say><complete-quest>You deliver the Humberton Tithe and complete Abolishment of Sacrifice.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
+  <rewards experience="367680" money="3000" realmPoints="0" bountyPoints="0">
     <item itemId="dbe_135916" count="1" class="1" />
     <item itemId="dbe_716348" count="1" class="6" />
   </rewards>

@@ -1,9 +1,11 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-rogue-epic-15-a-war-of-old-i" version="4" name="Epic - A War of Old I: Scout Argyle" startNpcId="77015216-843b-4855-8746-06af6d2a1d66" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-20-a-war-of-old-ii">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-rogue-epic-15-a-war-of-old-i" version="5" name="Epic - A War of Old I: Scout Argyle" startNpcId="77015216-843b-4855-8746-06af6d2a1d66" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-20-a-war-of-old-ii">
   <summary>Learn why Arthur's dead still march in Midgard, carry Morlin Caan's ring to Masrim, and destroy Scout Argyle's undead patrol below Vindsaul Faste.</summary>
   <story>Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. The victors buried the fallen, yet scraps of that army now walk again—silent, disciplined, and still obeying old orders. Morlin Caan and the shaman Masrim need someone who can follow an enemy that no longer breathes.</story>
   <offer-npcs><npc npcId="ea745aa6-7576-454f-89ba-cefb1e34ecab" class="25" /><npc npcId="99582027-5af0-4f1b-bef5-17b92f0aaf72" class="23" /><npc npcId="72f08ba3-7887-4bf7-81cd-a3f51c6e60b1" class="23" /></offer-npcs>
-  <items><item id="midgard_rogue_epic_15_morlin_ring" name="Morlin Caan's Ring" model="103" description="THIS ITEM IS PART OF THE A WAR OF OLD I: SCOUT ARGYLE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
+  <items><item id="midgard_rogue_epic_15_morlin_ring" name="Morlin Caan's Ring" model="103" description="THIS ITEM IS PART OF THE A WAR OF OLD I: SCOUT ARGYLE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="midgard_rogue_epic_15_a_war_of_old_i_reward_25" name="Rogue Adept's Ring (Hunter)" model="103" templateId="Ring_of_the_Stalwart_Soul" />
+  </items>
   <eligibility><realm value="Midgard" /><class-any value="25, 23" /><quest-completed questId="midgard-rogue-epic-11-masrim-s-spell" /></eligibility>
   <on-abandon><remove-item itemId="midgard_rogue_epic_15_morlin_ring" count="1" /></on-abandon>
   <steps>
@@ -51,5 +53,7 @@
       <on-complete><complete-quest>Morlin has received Masrim's account. He asks you to return at level 20, when her ancestors may have found another part of the undead army.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="860160" money="0" realmPoints="0" bountyPoints="0"><item itemId="dbe_101919" count="1" class="23" /></rewards>
+  <rewards experience="860160" money="3000" realmPoints="0" bountyPoints="0"><item itemId="dbe_101919" count="1" class="23" />
+    <item itemId="midgard_rogue_epic_15_a_war_of_old_i_reward_25" count="1" class="25" />
+  </rewards>
 </quest>

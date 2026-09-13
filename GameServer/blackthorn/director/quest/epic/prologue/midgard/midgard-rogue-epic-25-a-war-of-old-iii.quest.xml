@@ -1,8 +1,11 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-rogue-epic-25-a-war-of-old-iii" version="4" name="Epic - A War of Old III: The Witch" startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-30-a-war-of-old-iv">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-rogue-epic-25-a-war-of-old-iii" version="5" name="Epic - A War of Old III: The Witch" startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-30-a-war-of-old-iv">
   <summary>Discover who controls Arthur's restless soldiers, hunt the Witch in northern Myrkwood, and recover her stolen treatise.</summary>
   <story>Lieutenant Salurn is destroyed, yet Arthur's dead still march. Morlin Caan believes that finding the hand which commands them matters more than cutting down another rank of soldiers. Keapi has heard of a Seithkona haunting northern Myrkwood—a witch whose secret may expose the power behind the old invasion.</story>
-  <items><item id="midgard_rogue_epic_25_merlins_treatise" name="Merlin's Treatise on Undead Control" model="498" description="THIS ITEM IS PART OF THE A WAR OF OLD III: THE WITCH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
+  <items><item id="midgard_rogue_epic_25_merlins_treatise" name="Merlin's Treatise on Undead Control" model="498" description="THIS ITEM IS PART OF THE A WAR OF OLD III: THE WITCH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="midgard_rogue_epic_25_a_war_of_old_iii_reward_25" name="Rogue Exemplar's Necklace (Hunter)" model="101" templateId="dbe_615057" />
+    <item id="midgard_rogue_epic_25_a_war_of_old_iii_reward_23" name="Rogue Exemplar's Necklace (Shadowblade)" model="101" templateId="dbe_615057" />
+  </items>
   <eligibility><realm value="Midgard" /><class-any value="25, 23" /><quest-completed questId="midgard-rogue-epic-20-a-war-of-old-ii" /></eligibility>
   <on-abandon><remove-item itemId="midgard_rogue_epic_25_merlins_treatise" count="1" /></on-abandon>
   <steps>
@@ -19,5 +22,8 @@
     <step id="deliver-the-treatise"><title>Merlin's Treatise</title><description>What you carry now bears the weight of Merlin's Treatise.</description>
       <goal>Deliver Merlin's Treatise on Undead Control to Masrim inside Fort Atla in Gotar.</goal><objectives><deliver-item npcId="b987e934-353e-4632-9308-da71af199f00" itemId="midgard_rogue_epic_25_merlins_treatise" /></objectives><on-complete><remove-item itemId="midgard_rogue_epic_25_merlins_treatise" count="1" /><complete-quest>Masrim accepts the treatise and recognizes a darker name behind its magic: Pellinistra. At level 30, return to Morlin Caan in Jordheim; by then Masrim may know where the ancient witch hides. You complete A War of Old III.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="2064514" money="0" realmPoints="0" bountyPoints="0" />
+  <rewards experience="10597216" money="10000" realmPoints="0" bountyPoints="0">
+    <item itemId="midgard_rogue_epic_25_a_war_of_old_iii_reward_25" count="1" class="25" />
+    <item itemId="midgard_rogue_epic_25_a_war_of_old_iii_reward_23" count="1" class="23" />
+  </rewards>
 </quest>

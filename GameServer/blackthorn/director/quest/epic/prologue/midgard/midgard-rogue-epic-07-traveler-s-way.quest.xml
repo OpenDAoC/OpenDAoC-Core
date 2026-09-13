@@ -1,5 +1,5 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-rogue-epic-07-traveler-s-way" version="4" name="Epic - Traveler's Way" startNpcId="ea745aa6-7576-454f-89ba-cefb1e34ecab" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-11-masrim-s-spell">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-rogue-epic-07-traveler-s-way" version="5" name="Epic - Traveler's Way" startNpcId="ea745aa6-7576-454f-89ba-cefb1e34ecab" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-11-masrim-s-spell">
   <summary>Carry your guild's goodwill beyond Jordheim, clear the road to Audliten, and receive the town's thanks.</summary>
   <story>Your trainer says that skill means little unless it serves Midgard. Sveawolf prowlers have made the road through East Svealand dangerous, and Adriane at the second guard tower west of Mularn needs help. Aid her guards openly; the settlements beyond Jordheim should know your house by its deeds.</story>
   <offer-npcs><npc npcId="ea745aa6-7576-454f-89ba-cefb1e34ecab" class="25" /><npc npcId="99582027-5af0-4f1b-bef5-17b92f0aaf72" class="23" /><npc npcId="72f08ba3-7887-4bf7-81cd-a3f51c6e60b1" class="23" /></offer-npcs>
@@ -21,5 +21,5 @@
     <step id="receive-audlitens-thanks"><title>Audliten's Gratitude</title><description>The journey now draws you toward the revelation promised by Audliten's Gratitude.</description>
       <goal>Speak with the merchant Pireda in Audliten, across the bridge from Sveck's guard tower.</goal><objectives><interact-npc npcId="59f7f473-64c5-44cd-a676-fe088d07f814" /></objectives><on-complete><complete-quest>Pireda says, “The whole town is in your debt. I fashioned this for you on behalf of all Audliten, and on behalf of all Audliten, I thank you. Return to a class trainer at level 11 for your next trial.” You complete Traveler's Way.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0"><item itemId="dbe_88835" count="1" class="25" /><item itemId="dbe_428866" count="1" class="23" /></rewards>
+  <rewards experience="1150" money="300" realmPoints="0" bountyPoints="0"><item itemId="dbe_88835" count="1" class="25" /><item itemId="dbe_428866" count="1" class="23" /></rewards>
 </quest>

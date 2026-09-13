@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-07-church-aid" version="6" name="Epic - Traveler's Way — Church Aid" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-11-list-of-denial">
+<quest visibility="live" id="albion-church-epic-07-church-aid" version="8" name="Epic - Traveler's Way — Church Aid" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-11-list-of-denial">
   <summary>Carry your trainer's Church Letter to Captain Ryder in Humberton, then help Cemmeth Budgwold by bringing him three River Sprite Toes.</summary>
   <story>At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. Ryder sends you onward to Cemmeth Budgwold, the guard beside Cotswold's drawbridge. River Sprites—not the smaller River Spritelings—plague the nearby banks, and Cemmeth requires three of their toes as proof that the threat has been driven back.</story>
   <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
@@ -7,8 +7,8 @@
   <items>
     <item id="quest_church_letter" name="Church Letter" model="499" description="THIS ITEM IS PART OF THE TRAVELER'S WAY — CHURCH AID EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="quest_river_sprite_toe" name="River Sprite Toe" model="508" description="THIS ITEM IS PART OF THE TRAVELER'S WAY — CHURCH AID EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_church_epic_07_blessed_pendant" name="Blessed Pendant" model="101" />
-    <item id="albion_church_epic_07_ring_of_rejuvenation" name="Ring of Rejuvenation" model="103" />
+    <item id="albion_church_epic_07_blessed_pendant" name="Blessed Pendant" model="101" templateId="BT_Shadowfire_Amulet500" />
+    <item id="albion_church_epic_07_ring_of_rejuvenation" name="Ring of Rejuvenation" model="103" templateId="BT_Whispering_Vow289" />
   </items>
   <on-accept><give-item itemId="quest_church_letter" count="1" /><message>Your trainer gives you a Church Letter for Captain Ryder in the middle of Humberton.</message></on-accept>
   <on-abandon><remove-item itemId="quest_church_letter" count="1" /><remove-item itemId="quest_river_sprite_toe" count="3" /></on-abandon>
@@ -70,7 +70,7 @@
       <on-complete><remove-item itemId="quest_river_sprite_toe" count="1" /><say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Ah, thank you. You are part of the light that makes Camelot shine so brightly to the savage lands that border us! Take this, as tribute.</say><complete-quest>You give Cemmeth the final toe and complete Church Aid.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="4032" money="110" realmPoints="0" bountyPoints="0">
+  <rewards experience="4600" money="500" realmPoints="0" bountyPoints="0">
     <item itemId="albion_church_epic_07_blessed_pendant" count="1" class="1" />
     <item itemId="albion_church_epic_07_ring_of_rejuvenation" count="1" class="6" />
   </rewards>

@@ -1,5 +1,5 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-15-barbaric-tales" version="2" name="Epic - Barbaric Tales" startNpcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" minLevel="15" maxLevel="50" repeatLimit="1">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-defenders-epic-15-barbaric-tales" version="3" name="Epic - Barbaric Tales" startNpcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" minLevel="15" maxLevel="50" repeatLimit="1">
   <summary>Recover two goblin tomes for Sir Verin from Mystic Ulfwag and Grilk.</summary>
   <story>Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Two goblin mystics carry complementary tomes: Mystic Ulfwag among the goblins of Black Mountains North, and Grilk near Tepok's Mine in Black Mountains South. Together their barbaric tales may reconstruct the Tome of Legends.</story>
   <items><item id="albion_defenders_epic_15_ulfwag_tome" name="Ulfwag's Goblin Tome" model="499" description="THIS ITEM IS PART OF THE BARBARIC TALES EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /><item id="albion_defenders_epic_15_grilk_tome" name="Grilk's Goblin Tome" model="499" description="THIS ITEM IS PART OF THE BARBARIC TALES EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
@@ -17,5 +17,5 @@
     <step id="return-grilks-tome"><title>The Completed Tome</title><description>What you carry now bears the weight of The Completed Tome.</description>
       <goal>Deliver Grilk's Goblin Tome to Sir Verin at Swanton Keep.</goal><objectives><deliver-item npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" itemId="albion_defenders_epic_15_grilk_tome" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_15_grilk_tome" count="1" /><complete-quest>Sir Verin aligns the two goblin texts. “Their errors oppose one another. Between them, the true Tome of Legends can be reconstructed.” You complete Barbaric Tales.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0" />
+  <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0" />
 </quest>

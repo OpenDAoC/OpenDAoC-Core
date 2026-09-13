@@ -1,5 +1,5 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-mystic-epic-15-sivs-spirit" version="2" name="Epic - Siv's Spirit" startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" minLevel="15" maxLevel="50" repeatLimit="1">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-mystic-epic-15-sivs-spirit" version="3" name="Epic - Siv's Spirit" startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" minLevel="15" maxLevel="50" repeatLimit="1">
   <summary>Find Siv Alfevson's spirit, confront his dead wife Ulga, and return the first piece of the Grenlock Crest to Anrid.</summary>
   <story>Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. Even in death he watches over their descendants. The crest fragment entrusted to him passed to his wife, Ulga, whose suspicious spirit refuses to surrender it willingly.</story>
   <items><item id="midgard_mystic_epic_15_grenlock_crest_piece" name="Grenlock Crest Piece" model="507" description="THIS ITEM IS PART OF THE SIV'S SPIRIT EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
@@ -15,5 +15,5 @@
     <step id="return-the-piece"><title>The First Piece Recovered</title><description>What you carry now bears the weight of The First Piece Recovered.</description>
       <goal>Deliver the Grenlock Crest Piece to Anrid inside the tavern beside Jordheim's north gate.</goal><objectives><deliver-item npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" itemId="midgard_mystic_epic_15_grenlock_crest_piece" /></objectives><on-complete><remove-item itemId="midgard_mystic_epic_15_grenlock_crest_piece" count="1" /><complete-quest>Anrid says, “I see you have met Siv. He was kind to his people and always wished the best for his family. Perhaps one day the Grenlock Clan name will be restored. Safe journey.” You complete Siv's Spirit.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0"><item itemId="dbe_135415" count="1" class="29" /><item itemId="dbe_296707" count="1" class="27" /><item itemId="dbe_296707" count="1" class="30" /></rewards>
+  <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0"><item itemId="dbe_135415" count="1" class="29" /><item itemId="dbe_296707" count="1" class="27" /><item itemId="dbe_296707" count="1" class="30" /></rewards>
 </quest>

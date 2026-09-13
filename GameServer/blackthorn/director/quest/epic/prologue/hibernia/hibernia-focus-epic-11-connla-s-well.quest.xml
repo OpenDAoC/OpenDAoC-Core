@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-11-connla-s-well" version="4" name="Epic - Connla's Well" startNpcId="755b787d-73ce-4b38-86de-b2775642247e" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-15-stolen-ore-i">
+<quest visibility="live" id="hibernia-focus-epic-11-connla-s-well" version="6" name="Epic - Connla's Well" startNpcId="755b787d-73ce-4b38-86de-b2775642247e" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-15-stolen-ore-i">
   <summary>Follow the tale of Caora from Labhras to Slevin, trade Slevin's rare powder to Herbalist Etain in Moonstone Camp, and carry the Empyrean Formula to Maeve near Ardee.</summary>
   <story>Stories claim that Caora, one of the feared Caoranachs, has taken Connla's Well and guards a treasure within its heart. Labhras sends you to Slevin, who has watched years of treasure-seekers chase that legend. Slevin doubts the old tale, but he knows of a real prize: an Empyrean formula capable of shaping a magical charm.</story>
   <items>
     <item id="hibernia_focus_epic_11_powder" name="Powder" model="490" description="THIS ITEM IS PART OF THE CONNLA'S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="hibernia_focus_epic_11_empyrean_formula" name="Empyrean Formula" model="498" description="THIS ITEM IS PART OF THE CONNLA'S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_focus_epic_11_eldritch_charm" name="Eldritch Charm" model="101" />
-    <item id="hibernia_focus_epic_11_hero_charm" name="Hero Charm" model="101" />
-    <item id="hibernia_focus_epic_11_ranger_charm" name="Ranger Charm" model="101" />
-    <item id="hibernia_focus_epic_11_warden_charm" name="Warden Charm" model="101" />
+    <item id="hibernia_focus_epic_11_eldritch_charm" name="Eldritch Charm" model="101" templateId="BT_Nocks_Luminary Pendant163" />
+    <item id="hibernia_focus_epic_11_hero_charm" name="Hero Charm" model="101" templateId="BT_Nocks_Luminary Pendant163" />
+    <item id="hibernia_focus_epic_11_ranger_charm" name="Ranger Charm" model="101" templateId="BT_Nocks_Luminary Pendant163" />
+    <item id="hibernia_focus_epic_11_warden_charm" name="Warden Charm" model="101" templateId="BT_Nocks_Luminary Pendant163" />
   </items>
   <eligibility><realm value="Hibernia" /><class-any value="40, 44, 50, 46" /><quest-completed questId="hibernia-focus-epic-07-destructive-forces" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_focus_epic_11_powder" count="1" /><remove-item itemId="hibernia_focus_epic_11_empyrean_formula" count="1" /></on-abandon>
@@ -73,5 +73,5 @@
       <on-complete><remove-item itemId="hibernia_focus_epic_11_empyrean_formula" count="1" /><dialogue>Maeve studies the formula and closes her eyes, muttering incomprehensibly over a piece of jewellery.</dialogue><complete-quest>Maeve reads the Empyrean Formula and fashions its magic into a charm. At level 15, return to your Path of Focus trainer in Tir na Nog to begin Stolen Ore I.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="41778" money="0" realmPoints="0" bountyPoints="0"><item itemId="hibernia_focus_epic_11_eldritch_charm" count="1" class="40" /><item itemId="hibernia_focus_epic_11_hero_charm" count="1" class="44" /><item itemId="hibernia_focus_epic_11_ranger_charm" count="1" class="50" /><item itemId="hibernia_focus_epic_11_warden_charm" count="1" class="46" /></rewards>
+  <rewards experience="76000" money="1500" realmPoints="0" bountyPoints="0"><item itemId="hibernia_focus_epic_11_eldritch_charm" count="1" class="40" /><item itemId="hibernia_focus_epic_11_hero_charm" count="1" class="44" /><item itemId="hibernia_focus_epic_11_ranger_charm" count="1" class="50" /><item itemId="hibernia_focus_epic_11_warden_charm" count="1" class="46" /></rewards>
 </quest>

@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-30-seek-the-moonstone-iv" version="4" name="Epic - Seek the Moonstone IV" startNpcId="epic-hibernia-moonstone-exile" minLevel="30" maxLevel="50" repeatLimit="1">
+<quest visibility="live" id="hibernia-essence-epic-30-seek-the-moonstone-iv" version="6" name="Epic - Seek the Moonstone IV" startNpcId="epic-hibernia-moonstone-exile" minLevel="30" maxLevel="50" repeatLimit="1">
   <summary>Find Exile Cian at the exile camp west of Innis Carthaig, learn why he stole the Moonstone, and carry the Radiant Moonstone to Fagan in Mag Mell.</summary>
   <story>Kern's cursed translation has named the Unnamed One at last. Exile Cian is hiding at a rough camp in Lough Gur, west of Innis Carthaig, dying from his pursuit of the Moonstone. Fagan wants the stone because it can preserve the enchantment binding Caithor, but Exile Cian knows its power reaches deeper than Fagan has admitted: the Moonstone is made from the very substance of the Veil.</story>
   <items>
     <item id="hibernia_essence_epic_30_radiant_moonstone" name="Radiant Moonstone" model="110" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_essence_epic_30_fagans_helm_of_honor" name="Fagan's Helm of Honor" model="1292" />
-    <item id="hibernia_essence_epic_30_fagans_gloves_of_poison" name="Fagan's Gloves of Poison" model="154" />
-    <item id="hibernia_essence_epic_30_fagans_staff" name="Fagan's Staff" model="19" />
-    <item id="hibernia_essence_epic_30_twilight_vest" name="Twilight Vest" model="156" />
+    <item id="hibernia_essence_epic_30_fagans_helm_of_honor" name="Fagan's Helm of Honor" model="1292" templateId="BT_Swiftscale_Mien835" />
+    <item id="hibernia_essence_epic_30_fagans_gloves_of_poison" name="Fagan's Gloves of Poison" model="154" templateId="BT_Churlfilcher_Cuff595" />
+    <item id="hibernia_essence_epic_30_fagans_staff" name="Fagan's Staff" model="19" templateId="BT_Meruchas_Emberstaff655" />
+    <item id="hibernia_essence_epic_30_twilight_vest" name="Twilight Vest" model="156" templateId="Spectral_Tunic" />
   </items>
   <eligibility><realm value="Hibernia" /><class-any value="48, 45, 41, 49" /><quest-completed questId="hibernia-essence-epic-25-seek-the-moonstone-iii" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_essence_epic_30_radiant_moonstone" count="1" /></on-abandon>
@@ -50,5 +50,5 @@
       <on-complete><remove-item itemId="hibernia_essence_epic_30_radiant_moonstone" count="1" /><complete-quest>Fagan accepts the Radiant Moonstone and rewards you. Exile Cian's warning remains: the stone is made from the Veil itself, and Fagan may not have told the whole truth about its power.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="16478656" money="0" realmPoints="0" bountyPoints="0"><item itemId="hibernia_essence_epic_30_twilight_vest" count="1" class="48" /><item itemId="hibernia_essence_epic_30_fagans_helm_of_honor" count="1" class="45" /><item itemId="hibernia_essence_epic_30_fagans_staff" count="1" class="41" /><item itemId="hibernia_essence_epic_30_fagans_gloves_of_poison" count="1" class="49" /></rewards>
+  <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0"><item itemId="hibernia_essence_epic_30_twilight_vest" count="1" class="48" /><item itemId="hibernia_essence_epic_30_fagans_helm_of_honor" count="1" class="45" /><item itemId="hibernia_essence_epic_30_fagans_staff" count="1" class="41" /><item itemId="hibernia_essence_epic_30_fagans_gloves_of_poison" count="1" class="49" /></rewards>
 </quest>

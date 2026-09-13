@@ -1,5 +1,5 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-seer-epic-20-visions-of-darkness" version="5" name="Epic - Visions of Darkness" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-25-decoding-the-map">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-seer-epic-20-visions-of-darkness" version="6" name="Epic - Visions of Darkness" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-25-decoding-the-map">
   <summary>Help Inaksha interpret the Rod of Mimir by consulting Corath in Huginfell, then confront Fressen and the drifting spirits at the shipwreck near Nalliten.</summary>
   <story>Inaksha's meditation upon the Rod of Mimir has darkened her visions. Before searching for the relic itself, she must learn what dangers guard it and why the ancient Thul still cast shadows across Midgard. Corath, a young shaman who studies the Thul, may hold the first answer—but another figure waits within the vision beside a broken ship.</story>
   <items><item id="midgard_seer_epic_20_fressens_journal" name="Fressen's Journal" model="498" description="THIS ITEM IS PART OF THE VISIONS OF DARKNESS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
@@ -18,5 +18,5 @@
     <step id="deliver-fressens-journal"><title>The Darkness Given Words</title><description>What you carry now bears the weight of The Darkness Given Words.</description>
       <goal>Deliver Fressen's Journal to Inaksha north of Mularn.</goal><npc-behaviors><npc npcId="04023759-fe1c-4662-9366-c515c8520467"><on-interact><actions><say-to-player target="event-player">That journal may turn a vision into a trail. Give it to me, and I shall study every mark Fressen left behind.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467" itemId="midgard_seer_epic_20_fressens_journal" /></objectives><on-complete><remove-item itemId="midgard_seer_epic_20_fressens_journal" count="1" /><complete-quest>Inaksha says, “Fressen's journal contains a map, but its writing is deliberately obscured. At level 25, return to me. We shall find someone who can decode it.” You complete Visions of Darkness.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0"><item itemId="dbe_39328" count="1" class="26" /><item itemId="dbe_974018" count="1" class="28" /></rewards>
+  <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0"><item itemId="dbe_39328" count="1" class="26" /><item itemId="dbe_974018" count="1" class="28" /></rewards>
 </quest>

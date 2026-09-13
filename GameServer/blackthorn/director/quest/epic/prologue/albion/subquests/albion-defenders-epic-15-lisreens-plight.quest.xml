@@ -1,5 +1,5 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-15-lisreens-plight" version="2" name="Epic - Lisreen's Plight" startNpcId="90d43f9e-a9b0-43bb-92a4-bd0ec354f46a" minLevel="15" maxLevel="50" repeatLimit="1">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-defenders-epic-15-lisreens-plight" version="3" name="Epic - Lisreen's Plight" startNpcId="90d43f9e-a9b0-43bb-92a4-bd0ec354f46a" minLevel="15" maxLevel="50" repeatLimit="1">
   <summary>Recover Lady Nimue's dagger Lisreen from the Salisbury Plains slave camp.</summary>
   <story>Lady Nimue's dagger Lisreen lies hidden among scores of stolen blades in the Salisbury slave camp. Archibald Oakheart knows how to find it: an ebony fellwood heart pulses in the dagger's presence. The original fellwoods are gone, but the druid seers who inherited their rites still carry those dark wooden hearts.</story>
   <items><item id="albion_defenders_epic_15_fellwood_heart" name="Ebony Fellwood Heart" model="488" description="THIS ITEM IS PART OF THE LISREEN'S PLIGHT EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /><item id="albion_defenders_epic_15_lisreen" name="Lisreen" model="94" description="THIS ITEM IS PART OF THE LISREEN'S PLIGHT EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
@@ -17,5 +17,5 @@
     <step id="return-lisreen"><title>Return Nimue's Dagger</title><description>What you carry now bears the weight of Return Nimue's Dagger.</description>
       <goal>Deliver Lisreen to Lady Nimue in Avalon Marsh.</goal><objectives><deliver-item npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" itemId="albion_defenders_epic_15_lisreen" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_15_lisreen" count="1" /><complete-quest>Lady Nimue accepts Lisreen with both hands. “A blade remembers every oath sworn over it. You have returned more than a weapon.” You complete Lisreen's Plight.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="0" money="15" realmPoints="0" bountyPoints="0" />
+  <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0" />
 </quest>

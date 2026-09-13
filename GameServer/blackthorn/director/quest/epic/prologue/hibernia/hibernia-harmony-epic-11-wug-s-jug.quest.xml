@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-harmony-epic-11-wug-s-jug" version="5" name="Epic - Wug's Jug" startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-harmony-epic-15-cad-goddeau-i">
+<quest visibility="live" id="hibernia-harmony-epic-11-wug-s-jug" version="7" name="Epic - Wug's Jug" startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-harmony-epic-15-cad-goddeau-i">
   <summary>Help Anrai recover a stolen clay jug by finding Wug south-west of Tir na mBeo and returning the lucky rabbit's foot that a badger swallowed.</summary>
   <story>A careless lucradan named Wug stole a merchant's clay jug from Tir na mBeo, then lost the one possession he values more: his lucky rabbit's foot. Anrai believes Wug will surrender the jug if his luck is restored, but the badgers on the hill have scattered every clue.</story>
   <offer-npcs><npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" class="43" /><npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0" class="47" /><npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" class="42" /><npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" class="55" /><npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6" class="56" /></offer-npcs>
@@ -66,5 +66,5 @@
       <on-complete><remove-item itemId="hibernia_harmony_epic_11_clay_jug" count="1" /><complete-quest>Anrai returns the clay jug to its owner. At level 15, speak with your Path of Harmony trainer in Tir na Nog to begin Cad Goddeau.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="30000" money="0" realmPoints="0" bountyPoints="0"><item itemId="hibernia_harmony_epic_11_gloves_sure_grip" count="1" class="43" /><item itemId="hibernia_harmony_epic_11_idol_nature" count="1" class="47" /><item itemId="hibernia_harmony_epic_11_mentalist_charm" count="1" class="42" /><item itemId="hibernia_harmony_epic_11_cap_summer_brilliance" count="1" class="55" /><item itemId="hibernia_harmony_epic_11_cap_winter_solitude" count="1" class="56" /></rewards>
+  <rewards experience="76000" money="1500" realmPoints="0" bountyPoints="0"><item itemId="hibernia_harmony_epic_11_gloves_sure_grip" count="1" class="43" /><item itemId="hibernia_harmony_epic_11_idol_nature" count="1" class="47" /><item itemId="hibernia_harmony_epic_11_mentalist_charm" count="1" class="42" /><item itemId="hibernia_harmony_epic_11_cap_summer_brilliance" count="1" class="55" /><item itemId="hibernia_harmony_epic_11_cap_winter_solitude" count="1" class="56" /></rewards>
 </quest>

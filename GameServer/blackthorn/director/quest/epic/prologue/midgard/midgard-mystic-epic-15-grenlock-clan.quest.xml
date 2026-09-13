@@ -1,9 +1,14 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-mystic-epic-15-grenlock-clan" version="4" name="Epic - Grenlock Clan" startNpcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-20-coplin-s-spirit">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-mystic-epic-15-grenlock-clan" version="5" name="Epic - Grenlock Clan" startNpcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-20-coplin-s-spirit">
   <summary>Learn the tragedy of the Grenlock Clan from Anrid in Jordheim, then recover the first fragment of its shattered crest through Siv's Spirit.</summary>
   <story>During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. He kept one and entrusted the others to his sons before the ice swallowed the clan's northern homeland. Anrid believes those divided spirits can finally be reunited, beginning with Siv Alfevson and the crest fragment guarded by his dead wife, Ulga.</story>
   <offer-npcs><npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d" class="29" /></offer-npcs>
   <eligibility><realm value="Midgard" /><class-any value="29, 27, 30" /><quest-completed-any value="midgard-mystic-epic-11-runes-of-darkness, midgard-mystic-epic-11-prove-kobold-helens-innocence" /></eligibility>
+  <items>
+    <item id="midgard_mystic_epic_15_grenlock_clan_reward_29" name="Mystic Adept's Ring (Runemaster)" model="103" templateId="BT_Petors_Geode270" />
+    <item id="midgard_mystic_epic_15_grenlock_clan_reward_27" name="Mystic Adept's Ring (Spiritmaster)" model="103" templateId="BT_Petors_Geode270" />
+    <item id="midgard_mystic_epic_15_grenlock_clan_reward_30" name="Mystic Adept's Ring (Bonedancer)" model="103" templateId="BT_Petors_Geode270" />
+  </items>
   <steps>
     <step id="hear-anrids-tale">
       <title>The Tale of Urfenlong</title>
@@ -43,5 +48,9 @@
       <on-complete><complete-quest>The first fragment of the Grenlock Crest is safe with Anrid. She will call upon you again at level 20 to seek the spirit of Siv's brother Coplin.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0" />
+  <rewards experience="275760" money="2700" realmPoints="0" bountyPoints="0">
+    <item itemId="midgard_mystic_epic_15_grenlock_clan_reward_29" count="1" class="29" />
+    <item itemId="midgard_mystic_epic_15_grenlock_clan_reward_27" count="1" class="27" />
+    <item itemId="midgard_mystic_epic_15_grenlock_clan_reward_30" count="1" class="30" />
+  </rewards>
 </quest>

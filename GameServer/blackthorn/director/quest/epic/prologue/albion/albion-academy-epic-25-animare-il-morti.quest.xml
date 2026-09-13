@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-25-animare-il-morti" version="5" name="Epic - Animare Il Morti" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-30-legione-perso">
+<quest visibility="live" id="albion-academy-epic-25-animare-il-morti" version="7" name="Epic - Animare Il Morti" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-30-legione-perso">
   <summary>Take Master Vismer's Summoning Spell Components to Cornwall, slay Centurion Favius, return to the summoning circle, and speak the five words that call forth a Roman Burning Knight.</summary>
   <story>Master Vismer's work on the Roman undead continues. He gives you Summoning Spell Components and sends you against Centurion Favius at the Roman camp in Cornwall. Once Favius has fallen, you must return to the summoning circle used during Scura Tragedia and speak the five words taught by Master Ferowl: abeo decido animus exspecto terra.</story>
   <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed questId="albion-academy-epic-20-la-morti-parla" /></eligibility>
   <items>
     <item id="quest_summoning_spell_components" name="Summoning Spell Components" model="490" description="THIS ITEM IS PART OF THE ANIMARE IL MORTI EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_academy_epic_25_thought_threaded_cloak" name="Thought Threaded Cloak" model="57" />
-    <item id="albion_academy_epic_25_fire_threaded_cloak" name="Fire Threaded Cloak" model="57" />
-    <item id="albion_academy_epic_25_chain_shirt_of_comfort" name="Chain Shirt of Comfort" model="46" />
+    <item id="albion_academy_epic_25_thought_threaded_cloak" name="Thought Threaded Cloak" model="57" templateId="Glimmering_Mantle" />
+    <item id="albion_academy_epic_25_fire_threaded_cloak" name="Fire Threaded Cloak" model="57" templateId="Glimmering_Mantle" />
+    <item id="albion_academy_epic_25_chain_shirt_of_comfort" name="Chain Shirt of Comfort" model="46" templateId="BT_Druidic_Tunic182" />
   </items>
   <on-accept><give-item itemId="quest_summoning_spell_components" count="1" /><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Take these Summoning Spell Components to the old Roman camp in Cornwall. Slay Centurion Favius, then return to the summoning circle where the Spirit of the Unspoken appeared.</say></on-accept>
   <on-abandon><remove-item itemId="quest_summoning_spell_components" count="1" /></on-abandon>
@@ -40,7 +40,7 @@
       <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Favius is defeated and the five words awakened the circle. You have completed Animare Il Morti.</say><complete-quest>You report the appearance of the Roman Burning Knight and complete Animare Il Morti.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="6000000" money="0" realmPoints="0" bountyPoints="0">
+  <rewards experience="10597216" money="10000" realmPoints="0" bountyPoints="0">
     <item itemId="albion_academy_epic_25_thought_threaded_cloak" count="1" class="8" />
     <item itemId="albion_academy_epic_25_fire_threaded_cloak" count="1" class="7" />
     <item itemId="albion_academy_epic_25_chain_shirt_of_comfort" count="1" class="4" />

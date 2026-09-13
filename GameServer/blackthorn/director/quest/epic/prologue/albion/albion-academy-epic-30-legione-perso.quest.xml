@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-30-legione-perso" version="4" name="Epic - Legione Perso" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="30" maxLevel="50" repeatLimit="1">
+<quest visibility="live" id="albion-academy-epic-30-legione-perso" version="6" name="Epic - Legione Perso" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="30" maxLevel="50" repeatLimit="1">
   <summary>Carry Master Vismer's spell components to the crumbled monastery in Llyn Barfog, confront Lunaris Primus Pilus within its walls, and survive Morgana's intervention.</summary>
   <story>The Academy has chosen the final subject for its Roman summoning spell. Lunaris Primus Pilus died leading a force against Barfog and rested for a century before the rising dead disturbed his tomb. Master Vismer sends you to the crumbled monastery in Llyn Barfog to put the commander to rest and expose the power raising Albion's dead.</story>
   <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed questId="albion-academy-epic-25-animare-il-morti" /></eligibility>
   <items>
     <item id="quest_lunaris_spell_components" name="Lunaris Spell Components" model="490" description="THIS ITEM IS PART OF THE LEGIONE PERSO EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest" name="Glowing Adamantium Staff of the Fire Tempest" model="29" />
-    <item id="albion_academy_epic_30_staff_of_compliance" name="Staff of Compliance" model="19" />
-    <item id="albion_academy_epic_30_shield_of_swirling_notes" name="Shield of Swirling Notes" model="60" />
+    <item id="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest" name="Glowing Adamantium Staff of the Fire Tempest" model="29" templateId="Tribunus_Staff_of_the_Damned" />
+    <item id="albion_academy_epic_30_staff_of_compliance" name="Staff of Compliance" model="19" templateId="Tribunus_Staff_of_the_Damned" />
+    <item id="albion_academy_epic_30_shield_of_swirling_notes" name="Shield of Swirling Notes" model="60" templateId="Decaying_Legions_Shield" />
   </items>
   <on-accept>
     <give-item itemId="quest_lunaris_spell_components" count="1" />
@@ -43,7 +43,7 @@
       <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Morgana revealed herself at last. Though she took Lunaris from us, you have exposed the power raising Albion's dead. The Academy will not forget your courage.</say><complete-quest>You report Morgana's intervention and complete Legione Perso.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="25000000" money="18000" realmPoints="0" bountyPoints="0">
+  <rewards experience="76562168" money="20000" realmPoints="0" bountyPoints="0">
     <item itemId="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest" count="1" class="7" />
     <item itemId="albion_academy_epic_30_staff_of_compliance" count="1" class="8" />
     <item itemId="albion_academy_epic_30_shield_of_swirling_notes" count="1" class="4" />

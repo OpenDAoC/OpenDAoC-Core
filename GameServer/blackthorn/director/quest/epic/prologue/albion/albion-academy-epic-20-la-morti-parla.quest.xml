@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-20-la-morti-parla" version="4" name="Epic - La Morti Parla" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-25-animare-il-morti">
+<quest visibility="live" id="albion-academy-epic-20-la-morti-parla" version="6" name="Epic - La Morti Parla" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-25-animare-il-morti">
   <summary>Recover Roman Skeleton Dust from a skeletal legionnaire in Cornwall, bring Master Vismer an eye from a Filidh near West Downs, consult Master Ferowl in Cotswold, and return to Vismer.</summary>
   <story>After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. He needs dust from a skeletal legionnaire in Cornwall and an eye from one of the Filidhs near West Downs. When both have been delivered, Master Ferowl—upstairs in Cotswold's northwestern tavern—must be consulted before Vismer can conclude this chapter.</story>
   <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed questId="albion-academy-epic-15-scura-tragedia" /></eligibility>
   <items>
     <item id="quest_roman_skeleton_dust" name="Roman Skeleton Dust" model="541" description="THIS ITEM IS PART OF THE LA MORTI PARLA EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="quest_druids_eye" name="Druid Eye" model="496" description="THIS ITEM IS PART OF THE LA MORTI PARLA EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_academy_epic_20_leggings_of_comfort" name="Leggings of Comfort" model="32" />
-    <item id="albion_academy_epic_20_invokers_robes" name="Invoker's Robes" model="143" />
-    <item id="albion_academy_epic_20_robes_of_scintillation" name="Robes of Scintillation" model="143" />
+    <item id="albion_academy_epic_20_leggings_of_comfort" name="Leggings of Comfort" model="32" templateId="BT_Thornweave_Greaves375" />
+    <item id="albion_academy_epic_20_invokers_robes" name="Invoker's Robes" model="143" templateId="BT_Abyssal_Shroud695" />
+    <item id="albion_academy_epic_20_robes_of_scintillation" name="Robes of Scintillation" model="143" templateId="BT_Abyssal_Shroud695" />
   </items>
   <on-accept><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Begin in Cornwall. Follow the road guarded by skeletal centurions until you reach the undead camp, then kill a skeletal legionnaire and bring me its Roman Skeleton Dust.</say></on-accept>
   <on-abandon><remove-item itemId="quest_roman_skeleton_dust" count="1" /><remove-item itemId="quest_druids_eye" count="1" /></on-abandon>
@@ -56,7 +56,7 @@
       <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">You have done everything asked of you. La Morti Parla is complete.</say><complete-quest>You return from Master Ferowl and complete La Morti Parla.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="1500000" money="5000" realmPoints="0" bountyPoints="0">
+  <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0">
     <item itemId="albion_academy_epic_20_leggings_of_comfort" count="1" class="4" />
     <item itemId="albion_academy_epic_20_invokers_robes" count="1" class="7" />
     <item itemId="albion_academy_epic_20_robes_of_scintillation" count="1" class="8" />

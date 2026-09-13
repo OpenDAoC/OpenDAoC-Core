@@ -1,10 +1,17 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-25-regal-nobility-i" version="6" name="Epic - Regal Nobility" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-30-regal-nobility-ii">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-shadows-epic-25-regal-nobility-i" version="7" name="Epic - Regal Nobility" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-30-regal-nobility-ii">
   <summary>Bring Sir Dillus to justice, prove his betrayal to Twr ap Alsig, and win Llyn Barfog's support by defeating a bwgan hunter.</summary>
   <story>Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Sir Bors cannot repair the betrayal merely by replacing one garrison with another; the people who were abandoned must choose to trust Camelot again. Captain Rhodri sends you to end Dillus's command and carry the translated orders to Twr ap Alsig at the local outpost. Twr will hear the evidence, but the locals will judge your loyalty by what you do against the hobgoblins across their lake.</story>
   <items>
     <item id="albion_shadows_epic_25_arawnite_orders" name="Arawnite Orders" model="499" description="THIS ITEM IS PART OF THE REGAL NOBILITY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="albion_shadows_epic_25_bwgan_rib_piercer" name="Bwgan Rib-Piercer" model="3" description="THIS ITEM IS PART OF THE REGAL NOBILITY EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+
+    <item id="albion_shadows_epic_25_regal_nobility_i_reward_13" name="Shadows Exemplar's Necklace (Cabalist)" model="101" templateId="dbe_615057" />
+    <item id="albion_shadows_epic_25_regal_nobility_i_reward_9" name="Shadows Exemplar's Necklace (Infiltrator)" model="101" templateId="dbe_615057" />
+    <item id="albion_shadows_epic_25_regal_nobility_i_reward_11" name="Shadows Exemplar's Necklace (Mercenary)" model="101" templateId="dbe_615057" />
+    <item id="albion_shadows_epic_25_regal_nobility_i_reward_12" name="Shadows Exemplar's Necklace (Necromancer)" model="101" templateId="dbe_615057" />
+    <item id="albion_shadows_epic_25_regal_nobility_i_reward_19" name="Shadows Exemplar's Necklace (Reaver)" model="101" templateId="dbe_615057" />
+    <item id="albion_shadows_epic_25_regal_nobility_i_reward_33" name="Shadows Exemplar's Necklace (Heretic)" model="101" templateId="dbe_615057" />
   </items>
   <eligibility><realm value="Albion" /><class-any value="13, 9, 11, 12, 19, 33" /><quest-completed questId="albion-shadows-epic-20-path-of-the-renegade" /></eligibility>
   <on-accept><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">It is good to see you alive and in good health. Sir Bors has asked me to ensure this [matter] with the renegades is finished once and for all.</say></on-accept>
@@ -83,5 +90,12 @@
       <on-complete><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You have done well and strengthened the defence of our realm. Twr ap Alsig has already bestowed his trust. I shall report your deeds to Sir Bors and take this matter before the Court of Camelot.</say><complete-quest>Captain Rhodri rewards the alliance you earned rather than merely the enemy you killed. At level 30, return to him at Snowdonia Fortress for the final chapter before Albion's paths converge.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="23719272" money="20000" realmPoints="0" bountyPoints="0" />
+  <rewards experience="23719272" money="20000" realmPoints="0" bountyPoints="0">
+    <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_13" count="1" class="13" />
+    <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_9" count="1" class="9" />
+    <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_11" count="1" class="11" />
+    <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_12" count="1" class="12" />
+    <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_19" count="1" class="19" />
+    <item itemId="albion_shadows_epic_25_regal_nobility_i_reward_33" count="1" class="33" />
+  </rewards>
 </quest>

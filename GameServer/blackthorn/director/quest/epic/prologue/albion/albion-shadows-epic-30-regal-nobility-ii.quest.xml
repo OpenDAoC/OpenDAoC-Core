@@ -1,8 +1,15 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-30-regal-nobility-ii" version="6" name="Epic - Regal Nobility: The Assassin's Mark" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="30" maxLevel="50" repeatLimit="1">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-shadows-epic-30-regal-nobility-ii" version="7" name="Epic - Regal Nobility: The Assassin's Mark" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="30" maxLevel="50" repeatLimit="1">
   <summary>Carry Rhodri's case to Scribe Veral in Camelot, race back to Snowdonia Fortress, and survive the Arawnite assassin waiting for you.</summary>
   <story>Sir Dillus is dead, Llyn Barfog has chosen alliance, and Captain Rhodri is ready to take the case before Camelot's court. You must carry his written intentions to Scribe Veral while Rhodri and Sir Bors prepare to follow. Yet a local report has already reached the scribe: the Arawnites have marked someone for assassination. The warning names Bors as the likely target, but the enemy has watched every step of your investigation—and may value the agent who exposed them more than the knight who commands from safety.</story>
-  <items><item id="albion_shadows_epic_30_document_for_veral" name="Document for Scribe Veral" model="498" description="THIS ITEM IS PART OF THE REGAL NOBILITY: THE ASSASSIN'S MARK EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
+  <items><item id="albion_shadows_epic_30_document_for_veral" name="Document for Scribe Veral" model="498" description="THIS ITEM IS PART OF THE REGAL NOBILITY: THE ASSASSIN'S MARK EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+    <item id="albion_shadows_epic_30_regal_nobility_ii_reward_13" name="Shadows Champion's Cloak (Cabalist)" model="57" templateId="dbe_350767" />
+    <item id="albion_shadows_epic_30_regal_nobility_ii_reward_9" name="Shadows Champion's Cloak (Infiltrator)" model="57" templateId="Boogieman_Mantle" />
+    <item id="albion_shadows_epic_30_regal_nobility_ii_reward_11" name="Shadows Champion's Cloak (Mercenary)" model="57" templateId="Boogieman_Mantle" />
+    <item id="albion_shadows_epic_30_regal_nobility_ii_reward_12" name="Shadows Champion's Cloak (Necromancer)" model="57" templateId="dbe_350767" />
+    <item id="albion_shadows_epic_30_regal_nobility_ii_reward_19" name="Shadows Champion's Cloak (Reaver)" model="57" templateId="Boogieman_Mantle" />
+    <item id="albion_shadows_epic_30_regal_nobility_ii_reward_33" name="Shadows Champion's Cloak (Heretic)" model="559" templateId="BT_Cryptic_Shroud636" />
+  </items>
   <eligibility><realm value="Albion" /><class-any value="13, 9, 11, 12, 19, 33" /><quest-completed questId="albion-shadows-epic-25-regal-nobility-i" /></eligibility>
   <on-accept><give-item itemId="albion_shadows_epic_30_document_for_veral" count="1" /><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You have returned just in time. We have prepared our case for Camelot. Take this document to Scribe Veral and inform him of our wish to support Barfog. Sir Bors and I will follow shortly.</say></on-accept>
   <on-abandon><remove-item itemId="albion_shadows_epic_30_document_for_veral" count="1" /></on-abandon>
@@ -44,5 +51,12 @@
       <on-complete><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You have done us the greatest of services. These Arawnites have caused nothing but trouble since you dispatched Sir Dillus. Sir Bors can offer nothing that would fully repay the debt you fashioned this day. Let this be the beginning of what we owe.</say><complete-quest>Captain Rhodri closes the case against Sir Dillus and honours the agent who survived its final trap.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="136925760" money="10000" realmPoints="0" bountyPoints="0" />
+  <rewards experience="136925760" money="20000" realmPoints="0" bountyPoints="0">
+    <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_13" count="1" class="13" />
+    <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_9" count="1" class="9" />
+    <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_11" count="1" class="11" />
+    <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_12" count="1" class="12" />
+    <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_19" count="1" class="19" />
+    <item itemId="albion_shadows_epic_30_regal_nobility_ii_reward_33" count="1" class="33" />
+  </rewards>
 </quest>

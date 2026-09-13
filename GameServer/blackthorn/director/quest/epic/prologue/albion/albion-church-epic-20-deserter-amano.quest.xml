@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-20-deserter-amano" version="5" name="Epic - Deserter Amano" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-25-point-of-reason">
+<quest visibility="live" id="albion-church-epic-20-deserter-amano" version="7" name="Epic - Deserter Amano" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-25-point-of-reason">
   <summary>Assist Lord Adribard, defeat the deserter Amano outside Tepok's Mine, report his death, and carry the news to Magus Crystolos at the Lethantis Association.</summary>
   <story>Amano abandoned the Church's teachings and joined the goblins raiding Albion's people. Lord Adribard needs aid against the deserter, who shelters at a ruined house beside Tepok's Mine. Amano can mesmerize attackers while a goblin warrior and shaman protect him, so approach the house prepared.</story>
   <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
@@ -7,6 +7,8 @@
   <items>
     <item id="dbe_367664" name="Vest of the Valiant" model="181" />
     <item id="dbe_651830" name="Vambraces of the Defender" model="1274" />
+
+    <item id="albion_church_epic_20_vambraces_of_the_defender" name="Vambraces of the Defender" model="1274" templateId="Incorporeal_Sleeves" />
   </items>
   <on-accept><message>Your trainer asks you to assist Lord Adribard at Adribard's Retreat in Avalon Marsh.</message></on-accept>
   <steps>
@@ -47,8 +49,8 @@
       <on-complete><complete-quest>You report Amano's death to Magus Crystolos and complete Deserter Amano.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="1500000" money="5000" realmPoints="0" bountyPoints="0">
+  <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0">
     <item itemId="dbe_367664" count="1" class="1" />
-    <item itemId="dbe_651830" count="1" class="6" />
+    <item itemId="albion_church_epic_20_vambraces_of_the_defender" count="1" class="6" />
   </rewards>
 </quest>

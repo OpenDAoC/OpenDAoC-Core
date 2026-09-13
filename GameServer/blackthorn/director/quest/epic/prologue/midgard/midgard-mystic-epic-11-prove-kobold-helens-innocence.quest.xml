@@ -1,5 +1,5 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-mystic-epic-11-prove-kobold-helens-innocence" version="2" name="Epic - Prove Kobold Helen's Innocence" startNpcId="90d56969-7c20-4b74-838c-ab51db887c03" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-15-grenlock-clan">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-mystic-epic-11-prove-kobold-helens-innocence" version="3" name="Epic - Prove Kobold Helen's Innocence" startNpcId="90d56969-7c20-4b74-838c-ab51db887c03" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-15-grenlock-clan">
   <summary>Answer Sarry's plea, investigate the creature masquerading as Kobold Helen, and bring proof to the sentries before Helen is executed.</summary>
   <story>Sarry's niece, Kobold Helen, has been condemned for attacking travelers by night. Helen insists that a creature wearing her likeness stalks the two southern roads. Sentry Litenberg has allowed only until morning for someone to prove her innocence.</story>
   <items><item id="midgard_mystic_epic_11_tattered_dirge_flesh" name="Tattered Dirge Flesh" model="100" description="THIS ITEM IS PART OF THE PROVE KOBOLD HELEN'S INNOCENCE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
@@ -19,5 +19,5 @@
     <step id="receive-helens-thanks"><title>Helen Freed</title><description>The journey now draws you toward the revelation promised by Helen Freed.</description>
       <goal>Speak with Kobold Helen once more at the guard tower near Dvalin.</goal><objectives><interact-npc npcId="epic-midgard-kobold-helen" /></objectives><on-complete><complete-quest>Kobold Helen says, “My thanks! Now I am free! At level 15, return to your trainer in Jordheim; Anrid has an older mystery for you.” You complete Prove Kobold Helen's Innocence.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="67584" money="0" realmPoints="0" bountyPoints="0"><item itemId="dbe_552010" count="1" class="27" /></rewards>
+  <rewards experience="76000" money="1500" realmPoints="0" bountyPoints="0"><item itemId="dbe_552010" count="1" class="27" /></rewards>
 </quest>

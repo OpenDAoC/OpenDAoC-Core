@@ -1,9 +1,17 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-15-rebellion-accepted" version="4" name="Epic - Rebellion Accepted" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-20-path-of-the-renegade">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-shadows-epic-15-rebellion-accepted" version="5" name="Epic - Rebellion Accepted" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-20-path-of-the-renegade">
   <summary>Trace rumours from Snowdonia Station to a Camelot tavern and uncover Sir Dillus's renegade garrison in Llyn Barfog.</summary>
   <story>Reports from Llyn Barfog no longer agree. The local people speak of abandonment, while the guards assigned to protect them prevent outsiders from entering. Captain Rhodri cannot accuse one of Albion's own officers on rumour alone. He sends you first to Elrigh, a traveller who hears what soldiers dismiss, and then to Andri in Camelot's taverns. If their accounts meet at the same name, the realm will have the beginning of a case against Sir Dillus—and you will have accepted work that cannot be done in uniform.</story>
   <eligibility><realm value="Albion" /><class-any value="13, 9, 11, 12, 19, 33" /><quest-completed questId="albion-shadows-epic-11-entry-into-tomorrow" /></eligibility>
   <on-accept><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">We need truth from Llyn Barfog before we can move against Albion's own guards. Seek Elrigh upstairs at Snowdonia Station and ask what the locals have told him.</say></on-accept>
+  <items>
+    <item id="albion_shadows_epic_15_rebellion_accepted_reward_13" name="Shadows Adept's Ring (Cabalist)" model="103" templateId="BT_Cubs_Embrace913" />
+    <item id="albion_shadows_epic_15_rebellion_accepted_reward_9" name="Shadows Adept's Ring (Infiltrator)" model="103" templateId="BT_Cubs_Embrace913" />
+    <item id="albion_shadows_epic_15_rebellion_accepted_reward_11" name="Shadows Adept's Ring (Mercenary)" model="103" templateId="BT_Cubs_Embrace913" />
+    <item id="albion_shadows_epic_15_rebellion_accepted_reward_12" name="Shadows Adept's Ring (Necromancer)" model="103" templateId="BT_Cubs_Embrace913" />
+    <item id="albion_shadows_epic_15_rebellion_accepted_reward_19" name="Shadows Adept's Ring (Reaver)" model="103" templateId="BT_Cubs_Embrace913" />
+    <item id="albion_shadows_epic_15_rebellion_accepted_reward_33" name="Shadows Adept's Ring (Heretic)" model="103" templateId="BT_Cubs_Embrace913" />
+  </items>
   <steps>
     <step id="question-elrigh">
       <title>What the Locals Say</title>
@@ -42,5 +50,12 @@
       <on-complete><complete-quest>Captain Rhodri accepts the witnesses' account and begins a case against Sir Dillus. At level 20, return to Captain Rhodri at Snowdonia Fortress for Path of the Renegade.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0" />
+  <rewards experience="367680" money="3000" realmPoints="0" bountyPoints="0">
+    <item itemId="albion_shadows_epic_15_rebellion_accepted_reward_13" count="1" class="13" />
+    <item itemId="albion_shadows_epic_15_rebellion_accepted_reward_9" count="1" class="9" />
+    <item itemId="albion_shadows_epic_15_rebellion_accepted_reward_11" count="1" class="11" />
+    <item itemId="albion_shadows_epic_15_rebellion_accepted_reward_12" count="1" class="12" />
+    <item itemId="albion_shadows_epic_15_rebellion_accepted_reward_19" count="1" class="19" />
+    <item itemId="albion_shadows_epic_15_rebellion_accepted_reward_33" count="1" class="33" />
+  </rewards>
 </quest>

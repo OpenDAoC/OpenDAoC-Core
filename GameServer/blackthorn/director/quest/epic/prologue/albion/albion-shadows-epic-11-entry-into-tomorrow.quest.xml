@@ -1,11 +1,16 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-11-entry-into-tomorrow" version="4" name="Epic - Entry Into Tomorrow" startNpcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-15-rebellion-accepted">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-shadows-epic-11-entry-into-tomorrow" version="5" name="Epic - Entry Into Tomorrow" startNpcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-15-rebellion-accepted">
   <summary>Recover the stolen Crediac stones, have Omis cut them, and hunt the undead Brodic in the southern Black Mountains.</summary>
   <story>Something undead stalks the wooded hills beyond Ludlow. Captain Dillon has learned its name—Brodic—and knows that ordinary steel will not end it. Only a Crediac can break the creature's hold on the land, but the two rough stones needed to make one were stolen by Frund and Agisthil. Recovering them means entering the thieves' camp, trusting a distant gemcutter with the realm's only weapon, and returning to the forest where the finished stone will warn you that Brodic is close.</story>
   <items>
     <item id="albion_shadows_epic_11_frunds_rough_stone" name="Frund's Rough Crediac Stone" model="110" description="THIS ITEM IS PART OF THE ENTRY INTO TOMORROW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="albion_shadows_epic_11_agisthils_rough_stone" name="Agisthil's Rough Crediac Stone" model="110" description="THIS ITEM IS PART OF THE ENTRY INTO TOMORROW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="albion_shadows_epic_11_crediac" name="Crediac" model="110" description="THIS ITEM IS PART OF THE ENTRY INTO TOMORROW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+
+    <item id="albion_shadows_epic_11_entry_into_tomorrow_reward_9" name="Shadows Envoy's Bracer (Infiltrator)" model="598" templateId="BT_Spectral_Bracer709" />
+    <item id="albion_shadows_epic_11_entry_into_tomorrow_reward_33" name="Shadows Envoy's Bracer (Heretic)" model="598" templateId="BT_Spectral_Bracer709" />
+    <item id="albion_shadows_epic_11_entry_into_tomorrow_usable_13" name="Bookworm's Ring" model="103" templateId="BT_Grimshadow_Band25" />
+    <item id="albion_shadows_epic_11_entry_into_tomorrow_usable_12" name="Flayed Skin Necklace" model="101" templateId="WispHeartAmulet" />
   </items>
   <eligibility><realm value="Albion" /><class-any value="13, 9, 11, 12, 19, 33" /><quest-completed questId="albion-shadows-epic-07-supply-run" /></eligibility>
   <on-accept><say npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c">Brodic has been terrorising these hills, and no common blade can finish him. Only a Crediac will do that—but thieves named Frund and Agisthil stole the rough stones from which one must be cut.</say></on-accept>
@@ -55,10 +60,13 @@
       <on-complete><say npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c">Thank you. You have slain the evil Brodic and made the land a little safer. Here is a small token of my appreciation. I will send word to Camelot of the outstanding service you have done.</say><complete-quest>Captain Dillon sends word of your service to Camelot. At level 15, seek Captain Rhodri at Snowdonia Fortress to begin Rebellion Accepted.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
-    <item itemId="dbe_544043" count="1" class="13" />
+  <rewards experience="76000" money="1500" realmPoints="0" bountyPoints="0">
+    <item itemId="albion_shadows_epic_11_entry_into_tomorrow_usable_13" count="1" class="13" />
     <item itemId="dbe_886189" count="1" class="11" />
     <item itemId="dbe_515737" count="1" class="19" />
-    <item itemId="dbe_980587" count="1" class="12" />
+    <item itemId="albion_shadows_epic_11_entry_into_tomorrow_usable_12" count="1" class="12" />
+
+    <item itemId="albion_shadows_epic_11_entry_into_tomorrow_reward_9" count="1" class="9" />
+    <item itemId="albion_shadows_epic_11_entry_into_tomorrow_reward_33" count="1" class="33" />
   </rewards>
 </quest>

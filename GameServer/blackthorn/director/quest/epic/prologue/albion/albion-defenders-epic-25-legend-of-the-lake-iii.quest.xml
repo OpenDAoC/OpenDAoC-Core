@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-25-legend-of-the-lake-iii" version="5" name="Epic - Legend of the Lake III" startNpcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-30-hands-of-fate">
+<quest visibility="live" id="albion-defenders-epic-25-legend-of-the-lake-iii" version="7" name="Epic - Legend of the Lake III" startNpcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-30-hands-of-fate">
   <summary>Revisit Magess Islia and Sir Verin, recover the Scrolls of Fate and Tome of the Dead, then take all three relics to Lady Nimue.</summary>
   <story>The people you aided while searching for Excalibur have finished studying the strange objects recovered during that journey. Magess Islia has broken the spell upon the sealed box, while Sir Verin's friars have translated the dead man's tome. Together with Shaman Aslis's Ebony Collar, these relics may finally reveal the path fate has prepared for you.</story>
   <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-completed questId="albion-defenders-epic-20-legend-of-the-lake-ii" /></eligibility>
   <items>
     <item id="albion_defenders_epic_25_scrolls_of_fate" name="Scrolls of Fate" model="499" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="albion_defenders_epic_25_tome_of_the_dead" name="Tome of the Dead" model="499" description="THIS ITEM IS PART OF THE LEGEND OF THE LAKE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_defenders_epic_25_zealots_staff_of_the_pious" name="Zealot's Staff of the Pious" model="19" />
-    <item id="albion_defenders_epic_25_wind_threaded_cloak" name="Wind Threaded Cloak" model="57" />
-    <item id="albion_defenders_epic_25_shadow_oak_longbow" name="Shadow-oak Longbow" model="471" />
-    <item id="albion_defenders_epic_25_master_of_arms_platemail" name="Master of Arms Platemail" model="46" />
+    <item id="albion_defenders_epic_25_zealots_staff_of_the_pious" name="Zealot's Staff of the Pious" model="19" templateId="dbe_435536" />
+    <item id="albion_defenders_epic_25_wind_threaded_cloak" name="Wind Threaded Cloak" model="57" templateId="Glimmering_Mantle" />
+    <item id="albion_defenders_epic_25_shadow_oak_longbow" name="Shadow-oak Longbow" model="471" templateId="BT_Thornwood_Arc Longbow594" />
+    <item id="albion_defenders_epic_25_master_of_arms_platemail" name="Master of Arms Platemail" model="46" templateId="Ancient_Breastplate" />
   </items>
   <on-abandon><remove-item itemId="albion_defenders_epic_25_scrolls_of_fate" count="1" /><remove-item itemId="albion_defenders_epic_25_tome_of_the_dead" count="1" /></on-abandon>
   <steps>
@@ -44,7 +44,7 @@
       <on-complete><dialogue>Lady Nimue says, “Your path has shown itself! The legends you must seek will come from the pages of the tome you hold. The wisdom of your fate will rise from the scrolls. The key to your understanding lies in the polished metal of the shaman collar. Seek out one known as Alain. He can read the tome and reveal the wisdom contained in the scrolls. He is within the walls of The Academy in Camelot. Evil comes on the heels of those who tarry!”</dialogue><complete-quest>You complete Legend of the Lake III. Keep the Ebony Collar of the Dead, Scrolls of Fate, and Tome of the Dead. At level 30, take all three to Loremaster Alain in The Academy in Camelot to begin Hands of Fate.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="17976711" money="7600" realmPoints="0" bountyPoints="0">
+  <rewards experience="17976711" money="10000" realmPoints="0" bountyPoints="0">
     <item itemId="albion_defenders_epic_25_zealots_staff_of_the_pious" count="1" class="10" />
     <item itemId="albion_defenders_epic_25_wind_threaded_cloak" count="1" class="5" />
     <item itemId="albion_defenders_epic_25_shadow_oak_longbow" count="1" class="3" />

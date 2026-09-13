@@ -1,5 +1,5 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-07-strange-matters-indeed" version="4" name="Epic - Strange Matters Indeed" startNpcId="24738032-094b-409d-aa75-d4b965c31b99" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-11-roane-skin">
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-essence-epic-07-strange-matters-indeed" version="5" name="Epic - Strange Matters Indeed" startNpcId="24738032-094b-409d-aa75-d4b965c31b99" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-11-roane-skin">
   <summary>Listen to the Mad Sprite's prophecy beside the dead oak south of Tir na Nog, then carry his bark-scroll warning to Fagan in Mag Mell.</summary>
   <story>A dead oak still grows beside the pond beyond Tir na mBeo, and a sprite circles it from midnight to midday speaking nonsense about sinking lands and falling seas. The elders of the Path of Essence suspect that madness has made an oracle of him. Blathnaid asks you to listen without dismissing what you cannot yet understand. The sprite's broken phrases lead beyond one tree and one pond: he remembers an older Veil, a time when worlds touched, and a warning that Fagan may be able to read.</story>
   <items><item id="hibernia_essence_epic_07_fagans_message" name="Fagan's Message" model="498" description="THIS ITEM IS PART OF THE STRANGE MATTERS INDEED EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
@@ -52,7 +52,7 @@
       <on-complete><remove-item itemId="hibernia_essence_epic_07_fagans_message" count="1" /><say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">What is this? It is written in—oh, the smell—never mind. This is interesting. I must inform Lug Lamfhota himself. Here; I hope you never need to know what this message foretells.</say><complete-quest>Fagan accepts the Mad Sprite's warning and prepares to inform Lug Lamfhota. At level 11, return to your Path of Essence trainer in Tir na Nog for Roane Skin.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="9600" money="0" realmPoints="0" bountyPoints="0">
+  <rewards experience="9600" money="500" realmPoints="0" bountyPoints="0">
     <item itemId="dbe_148087" count="1" class="48" />
     <item itemId="dbe_242811" count="1" class="45" />
     <item itemId="dbe_984804" count="1" class="41" />

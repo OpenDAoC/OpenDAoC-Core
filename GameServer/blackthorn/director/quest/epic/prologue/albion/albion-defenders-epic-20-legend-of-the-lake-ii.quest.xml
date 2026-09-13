@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-20-legend-of-the-lake-ii" version="5" name="Epic - Legend of the Lake II" startNpcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-25-legend-of-the-lake-iii">
+<quest visibility="live" id="albion-defenders-epic-20-legend-of-the-lake-ii" version="7" name="Epic - Legend of the Lake II" startNpcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-25-legend-of-the-lake-iii">
   <summary>Follow Lady Nimue's search for a way to speak with the dead, confront Shaman Aslis in Black Mountains South, and keep her Ebony Collar for the fate still ahead.</summary>
   <story>Lady Nimue believes Albion cannot wait for scholars to recover every forgotten history. To learn what happened to Excalibur, you must question those long dead. Shaman Aslis, held among the dwarves of Black Mountains South, claims she alone can cross the boundary between death and life. Learn her secret—but expect her to defend it with the dead themselves.</story>
   <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-completed questId="albion-defenders-epic-15-legend-of-the-lake-i" /></eligibility>
@@ -55,7 +55,7 @@
       <on-complete><dialogue>Lady Nimue says, “It soon shall be time for you to continue your journey alone. Those you have helped will in time help you as well. They shall deliver unto you the tools required to unlock your fate. Return when you have reached level 25. Until that time, keep your shaman prize safe and do not lose it!”</dialogue><complete-quest>You complete Legend of the Lake II. Keep the Ebony Collar of the Dead for Legend of the Lake III at level 25.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="5055954" money="0" realmPoints="0" bountyPoints="0">
+  <rewards experience="5055954" money="6000" realmPoints="0" bountyPoints="0">
     <item itemId="dbe_791394" count="1" class="5" />
     <item itemId="dbe_169653" count="1" class="10" />
     <item itemId="dbe_39115" count="1" class="3" />
