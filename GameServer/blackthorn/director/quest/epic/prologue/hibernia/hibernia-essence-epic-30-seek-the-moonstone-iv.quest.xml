@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-30-seek-the-moonstone-iv" version="9" name="Epic - Seek the Moonstone IV" startNpcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-40-ilisas-trade">
+<quest visibility="live" id="hibernia-essence-epic-30-seek-the-moonstone-iv" version="10" name="Epic - Seek the Moonstone IV" startNpcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-40-ilisas-trade">
   <summary>Find Rory among Keeper Rasa's Empyreans, learn why he stole the Moonstone, and carry the Radiant Moonstone to Fagan in Mag Mell.</summary>
   <story>Kern's cursed translation has named the Unnamed One at last. Rory is hiding among Keeper Rasa's Empyreans in the Valley of Bri Leith, dying from his pursuit of the Moonstone. Fagan wants the stone because it can preserve the enchantment binding Caithor, but Rory knows its power reaches deeper than Fagan has admitted: the Moonstone is made from the very substance of the Veil.</story>
   <items>
     <item id="hibernia_essence_epic_30_radiant_moonstone" name="Radiant Moonstone" model="110" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE IV EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="hibernia_essence_epic_30_fagans_helm_of_honor" name="Fagan's Helm of Honor" model="1292" templateId="BT_Swiftscale_Mien835" />
-    <item id="hibernia_essence_epic_30_fagans_gloves_of_poison" name="Fagan's Gloves of Poison" model="154" templateId="BT_Churlfilcher_Cuff595" />
+    <item id="hibernia_essence_epic_30_fagans_helm_of_honor" name="Fagan's Helm of Honor" model="839" templateId="BT_Swiftscale_Mien835" />
+    <item id="hibernia_essence_epic_30_fagans_gloves_of_poison" name="Fagan's Gloves of Poison" model="376" templateId="BT_Churlfilcher_Cuff595" />
     <item id="hibernia_essence_epic_30_fagans_staff" name="Fagan's Staff" model="19" templateId="BT_Meruchas_Emberstaff655" />
-    <item id="hibernia_essence_epic_30_twilight_vest" name="Twilight Vest" model="156" templateId="Spectral_Tunic" />
+    <item id="hibernia_essence_epic_30_twilight_vest" name="Twilight Vest" model="423" templateId="Spectral_Tunic" />
   </items>
   <eligibility><realm value="Hibernia" /><class-any value="48, 45, 41, 49" /><quest-completed questId="hibernia-essence-epic-25-seek-the-moonstone-iii" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_essence_epic_30_radiant_moonstone" count="1" /></on-abandon>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-30-chains-of-death" version="9" name="Epic - Chains of Death" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-40-departed-fellowship">
+<quest visibility="live" id="albion-church-epic-30-chains-of-death" version="10" name="Epic - Chains of Death" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-40-departed-fellowship">
   <summary>Learn the purpose of Aricoer's bone figurine, find the woman who wears the honored sacrificial dagger, and turn the Church's blessed gift against her.</summary>
   <story>The Academy has broken the spells on Aricoer's box. Its gold and silver have gone to the Church, but a small bone figurine remained, bound inside a scroll. The scroll promises sanctuary to whoever delivers it to the wearer of an honored sacrificial dagger. Loremaster Alain may recognize the carving; afterward, the Church's trainers must help you find its intended master.</story>
   <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
@@ -8,7 +8,7 @@
     <item id="albion_church_epic_30_bone_figurine" name="Bone Figurine" model="593" description="THIS ITEM IS PART OF THE CHAINS OF DEATH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="quest_blessed_figurine" name="Blessed Figurine" model="593" description="THIS ITEM IS PART OF THE CHAINS OF DEATH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="albion_church_epic_30_symbol_of_faith" name="Symbol of Faith" model="59" templateId="Decaying_Legions_Shield" />
-    <item id="albion_church_epic_30_blessed_vindicators" name="Blessed Vindicators" model="1290" templateId="BT_Bloodforged_Gauntlets332" />
+    <item id="albion_church_epic_30_blessed_vindicators" name="Blessed Vindicators" model="49" templateId="BT_Bloodforged_Gauntlets332" />
   </items>
   <on-accept><give-item itemId="albion_church_epic_30_bone_figurine" count="1" /><dialogue>Lady Winchell says, “Welcome! It is good that you have returned. Since we last spoke, the wizards were able to break what spells were placed upon Aricoer's box. We found within a wealth of gold and silver, much of which has been donated to the Church. We also found within a small figurine bound inside a scroll.”</dialogue><message>The scroll says its owner should deliver the figurine to the one who wears the honored sacrificial dagger. Begin your journey with Loremaster Alain on the second floor of The Academy in Camelot.</message></on-accept>
   <on-abandon><remove-item itemId="albion_church_epic_30_bone_figurine" count="1" /><remove-item itemId="quest_blessed_figurine" count="1" /></on-abandon>

@@ -11,6 +11,37 @@ namespace Blackthorn.UnitTests;
 
 public sealed class EpicQuestRewardTests
 {
+    private static readonly IReadOnlyDictionary<string, int> ArmorTemplateModels =
+        new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["BT_Arachnids_Embrace46"] = 32,
+            ["BT_Thornweave_Greaves375"] = 1252,
+            ["BT_Abyssal_Shroud695"] = 66,
+            ["BT_Druidic_Tunic182"] = 41,
+            ["BT_Arachnid_Veil693"] = 1236,
+            ["Incorporeal_Sleeves"] = 183,
+            ["BT_Bloodforged_Gauntlets332"] = 49,
+            ["BT_Whispering_Grove183"] = 822,
+            ["Ancient_Breastplate"] = 86,
+            ["BT_Arachnid_Grasp809"] = 33,
+            ["BT_Swiftscale_Mien835"] = 839,
+            ["BT_Churlfilcher_Cuff595"] = 376,
+            ["Spectral_Tunic"] = 423,
+            ["Runic_Spraggon_Boots"] = 427,
+            ["Adroit Cailiocht Gauntlets"] = 426,
+            ["Imbued_Gloves"] = 406,
+            ["Goosedown_Cap"] = 826,
+            ["BT_Shadowweave_Crown462"] = 826,
+            ["BT_Guardians_Treads178"] = 387,
+            ["Insightful_Dress_Robe"] = 378,
+            ["dbe_102823"] = 98,
+            ["BT_Quillans_Emberheart581"] = 403,
+            ["Fathomless_Deepscale_Gauntlets"] = 431,
+            ["dbe_206280"] = 826,
+            ["dbe_164933"] = 826,
+            ["dbe_599792"] = 826
+        };
+
     private static string Root
     {
         get
@@ -78,6 +109,12 @@ public sealed class EpicQuestRewardTests
                 if (Number("Object_Type") is >= 1 and <= 28)
                     Assert.InRange(Number("SPD_ABS"), 21, 61);
                 int armorTier = Number("Object_Type") switch { 32 => 0, 33 => 1, 34 or 37 => 2, 35 or 38 => 3, 36 => 4, _ => -1 };
+                if (armorTier >= 0 && local is { TemplateId.Length: > 0 })
+                {
+                    Assert.True(ArmorTemplateModels.TryGetValue(local.TemplateId, out int expectedModel),
+                        $"{definition.Id}: armor template {local.TemplateId} has no verified appearance model");
+                    Assert.Equal(expectedModel, local.Model);
+                }
                 int classArmor = int.Parse(classId) switch
                 {
                     1 or 2 => 4,
