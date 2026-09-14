@@ -693,11 +693,11 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "epic-hibernia-essence-creeper");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "391f642e-4790-47e6-91be-6b7f5a01fda4" && objective.ItemId == "hibernia_essence_epic_20_silver_crown");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "391f642e-4790-47e6-91be-6b7f5a01fda4" && objective.Phrase == "Fagan's Signet");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-hibernia-moonstone-scout" && objective.Phrase == "black stone");
-        Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "epic-hibernia-moonstone-watcher");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-hibernia-moonstone-scholar" && objective.Phrase == "Criostoin's Promise");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-hibernia-moonstone-scholar" && objective.Phrase == "the wand");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-hibernia-moonstone-scholar" && objective.Phrase == "find this");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "7fdb6833-9101-4ae9-a43b-bab344636b85" && objective.Phrase == "black stone");
+        Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "100030893");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "1572ff47-2ab2-4038-ab07-282a8452554a" && objective.Phrase == "Criostoin's Promise");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "1572ff47-2ab2-4038-ab07-282a8452554a" && objective.Phrase == "the wand");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "1572ff47-2ab2-4038-ab07-282a8452554a" && objective.Phrase == "find this");
         QuestDirectorStep ainrebh = Assert.Single(definition.Steps, step => step.Id == "deliver-the-promise-to-ainrebh");
         Assert.Contains(ainrebh.OnComplete, action => action.Type == "grant-experience" && action.Amount == 2048130);
         Assert.Contains(ainrebh.OnComplete, action => action.Type == "grant-money" && action.Amount == 700);
@@ -763,10 +763,10 @@ public sealed class QuestDirectorXmlLoaderTests
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-essence-epic-30-seek-the-moonstone-iv.quest.xml"));
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
 
-        Assert.Equal("epic-hibernia-moonstone-exile", definition.StartNpcId);
-        Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "epic-hibernia-moonstone-exile");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-hibernia-moonstone-exile" && objective.Phrase == "Fagan's Signet");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-hibernia-moonstone-exile" && objective.Phrase == "too powerful");
+        Assert.Equal("0e464505-384d-43d0-9fc0-0ee78b2fe7c7", definition.StartNpcId);
+        Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "0e464505-384d-43d0-9fc0-0ee78b2fe7c7");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "0e464505-384d-43d0-9fc0-0ee78b2fe7c7" && objective.Phrase == "Fagan's Signet");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "0e464505-384d-43d0-9fc0-0ee78b2fe7c7" && objective.Phrase == "too powerful");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "437986ac-42e0-4f2d-8c66-1bf91b9569d9" && objective.Phrase == "found the unnamed one");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "437986ac-42e0-4f2d-8c66-1bf91b9569d9" && objective.ItemId == "hibernia_essence_epic_30_radiant_moonstone");
         Assert.Contains(definition.Items, item => item.Name == "Radiant Moonstone");
@@ -776,7 +776,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_30_fagans_staff" && reward.ClassName == "41");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_essence_epic_30_fagans_gloves_of_poison" && reward.ClassName == "49");
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
-        Assert.Contains("Lough Gur", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Valley of Bri Leith", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Mag Mell", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Keeper Siofra", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Danderpaw", playerText, StringComparison.OrdinalIgnoreCase);
@@ -835,9 +835,9 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "755b787d-73ce-4b38-86de-b2775642247e" && objective.Phrase == "Connla's Well");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "famed Caora");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "interested in hearing");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "powder to take to Moonstone Camp");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-hibernia-moonstone-herbalist" && objective.Phrase == "the powder");
-        Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "epic-hibernia-moonstone-herbalist" && objective.ItemId == "hibernia_focus_epic_11_powder");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "powder to take to Caille");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "109f2fb1-67ee-40f9-8f9f-5042be973567" && objective.Phrase == "the powder");
+        Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "109f2fb1-67ee-40f9-8f9f-5042be973567" && objective.ItemId == "hibernia_focus_epic_11_powder");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "391f642e-4790-47e6-91be-6b7f5a01fda4" && objective.Phrase == "a long journey");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "391f642e-4790-47e6-91be-6b7f5a01fda4" && objective.ItemId == "hibernia_focus_epic_11_empyrean_formula");
         Assert.True(definition.Rewards.Experience >= 41778);
@@ -846,7 +846,9 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_focus_epic_11_ranger_charm" && reward.ClassName == "50");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_focus_epic_11_warden_charm" && reward.ClassName == "46");
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
-        Assert.Contains("Moonstone Camp", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Caille", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Viola", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Herbalist Etain", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Ardee", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Morty", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Challenge Sigil", playerText, StringComparison.OrdinalIgnoreCase);
@@ -877,7 +879,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_341324" && reward.ClassName == "50");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_178010" && reward.ClassName == "46");
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
-        Assert.Contains("Silvermine Mountains", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("hills southeast of Howth", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Howth", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Mag Mell", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Boglach", playerText, StringComparison.OrdinalIgnoreCase);
@@ -939,7 +941,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "ad7cac42-4af5-4ed4-a24d-ea78f9240d65" && objective.ItemId == "hibernia_focus_epic_25_first_map_half");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "9e0c36f8-695b-4638-a9c3-b352fb75273f" && objective.ItemId == "hibernia_focus_epic_25_first_map_half");
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "8bfa0b83-963c-4dcc-ad5a-71e5d21f59f6");
-        Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "epic-hibernia-silver-cartographer" && objective.ItemId == "hibernia_focus_epic_25_second_map_half");
+        Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "79852723-5344-4b1f-89d3-22cd5227c53d" && objective.ItemId == "hibernia_focus_epic_25_second_map_half");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "4313692f-df05-46a7-a3a7-b9d777d8403b" && objective.Phrase == "There's an enchantment that guards the entrance and I know where Nuada's Silver Wrist is");
         Assert.True(definition.Rewards.Experience >= 5000000);
         Assert.True(definition.Rewards.Money > 0);
@@ -948,8 +950,8 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_337037" && reward.ClassName == "44");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_132666" && reward.ClassName == "50");
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
-        Assert.Contains("Cliffs of Moher", playerText, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Moonstone Camp", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Innis Carthaig", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Valley of Bri Leith", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Sargoth", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Consecrated Ward", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Shrouded Isles", playerText, StringComparison.OrdinalIgnoreCase);
@@ -3227,3 +3229,4 @@ public sealed class QuestDirectorXmlLoaderTests
         }
     }
 }
+        Assert.Contains(ainrebh.Objectives, objective => objective.Type == "deliver-item" && objective.Target == "7a12324f-6ea6-42ac-80e6-a403be684b90" && objective.ItemId == "hibernia_essence_epic_20_criostoins_promise");

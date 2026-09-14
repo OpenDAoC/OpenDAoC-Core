@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live" id="hibernia-focus-epic-11-connla-s-well" version="6" name="Epic - Connla's Well" startNpcId="755b787d-73ce-4b38-86de-b2775642247e" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-15-stolen-ore-i">
-  <summary>Follow the tale of Caora from Labhras to Slevin, trade Slevin's rare powder to Herbalist Etain in Moonstone Camp, and carry the Empyrean Formula to Maeve near Ardee.</summary>
+  <summary>Follow the tale of Caora from Labhras to Slevin, trade Slevin's rare powder to Viola in Caille, and carry the Empyrean Formula to Maeve near Ardee.</summary>
   <story>Stories claim that Caora, one of the feared Caoranachs, has taken Connla's Well and guards a treasure within its heart. Labhras sends you to Slevin, who has watched years of treasure-seekers chase that legend. Slevin doubts the old tale, but he knows of a real prize: an Empyrean formula capable of shaping a magical charm.</story>
   <items>
     <item id="hibernia_focus_epic_11_powder" name="Powder" model="490" description="THIS ITEM IS PART OF THE CONNLA'S WELL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
@@ -31,37 +31,37 @@
       <title>The Empyrean Formula</title>
       <description>The Empyrean Formula leaves a question whose answer may change the course of name="Epic - Connla's Well".</description>
       <goal>Tell Slevin at the guard tower that you are [interested in hearing] what is truly worth your time.</goal>
-      <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">The heart of the well is a treasure-seeker's tale. I know of something real, if you're [interested in hearing] it.</say-to-player></actions></on-interact><on-whisper phrase="interested in hearing"><actions><say-to-player target="event-player">The Empyreans have a formula to make a magical charm of sorts. Funny creatures, aren't they? They do not often give the formula out, but I have a powder they have a hard time finding. If you want, I'll give you the [powder to take to Moonstone Camp], and you can trade it for the formula. The town Moonstone Camp is in Lough Gur.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">The heart of the well is a treasure-seeker's tale. I know of something real, if you're [interested in hearing] it.</say-to-player></actions></on-interact><on-whisper phrase="interested in hearing"><actions><say-to-player target="event-player">The Empyreans have a formula to make a magical charm of sorts. Funny creatures, aren't they? They do not often give the formula out, but I have a powder they have a hard time finding. If you want, I'll give you the [powder to take to Caille], and you can trade it for the formula. The town Caille is in Bri Leith.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="interested in hearing" prompt="Slevin will tell you what is truly worthwhile if you are [interested in hearing] it." /></objectives>
     </step>
     <step id="accept-the-powder">
       <title>Powder for Moonstone Camp</title>
       <description>Powder for Moonstone Camp leaves a question whose answer may change the course of name="Epic - Connla's Well".</description>
       <goal>Ask Slevin at the guard tower for the [powder to take to Moonstone Camp].</goal>
-      <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">Say the word and I will give you the [powder to take to Moonstone Camp].</say-to-player></actions></on-interact><on-whisper phrase="powder to take to Moonstone Camp"><actions><say-to-player target="event-player">Look for Herbalist Etain when you get there. Give her the powder, she'll give you the formula, and she'll tell you who to take it to.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">Say the word and I will give you the [powder to take to Caille].</say-to-player></actions></on-interact><on-whisper phrase="powder to take to Caille"><actions><say-to-player target="event-player">Look for Viola when you get there. Give her the powder, she'll give you the formula, and she'll tell you who to take it to.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="powder to take to Moonstone Camp" prompt="Slevin offers you the [powder to take to Moonstone Camp]." /></objectives>
       <on-complete><give-item itemId="hibernia_focus_epic_11_powder" count="1" /><message>You receive the Powder from Slevin.</message></on-complete>
     </step>
     <step id="offer-viola-the-powder">
-      <title>Herbalist Etain of Moonstone Camp</title>
-      <description>Herbalist Etain of Moonstone Camp leaves a question whose answer may change the course of name="Epic - Connla's Well". Find Herbalist Etain in the Empyrean town of Moonstone Camp in the Lough Gur. Follow the northeastern shoreline beyond Mag Mell; enter the wooded valley near the dock before the Connacht passage.</description>
-      <goal>Tell Herbalist Etain you have [the powder].</goal>
-      <npc-behaviors><npc npcId="epic-hibernia-moonstone-herbalist"><on-interact><actions><say-to-player target="event-player">What brings you here? Have you [the powder]?</say-to-player></actions></on-interact><on-whisper phrase="the powder"><actions><say-to-player target="event-player">Give it to me. Then I'll give you the formula.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="epic-hibernia-moonstone-herbalist" phrase="the powder" prompt="Herbalist Etain asks whether you have [the powder]." /></objectives>
+      <title>Viola of Caille</title>
+      <description>Viola of Caille leaves a question whose answer may change the course of name="Epic - Connla's Well". Find Viola in Caille in the Valley of Bri Leith.</description>
+      <goal>Tell Viola in Caille you have [the powder].</goal>
+      <npc-behaviors><npc npcId="109f2fb1-67ee-40f9-8f9f-5042be973567"><on-interact><actions><say-to-player target="event-player">What brings you here? Have you [the powder]?</say-to-player></actions></on-interact><on-whisper phrase="the powder"><actions><say-to-player target="event-player">Give it to me. Then I'll give you the formula.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="109f2fb1-67ee-40f9-8f9f-5042be973567" phrase="the powder" prompt="Viola asks whether you have [the powder]." /></objectives>
     </step>
     <step id="trade-the-powder">
       <title>The Empyrean Trade</title>
       <description>What you carry now bears the weight of The Empyrean Trade.</description>
-      <goal>Give the Powder to Herbalist Etain in Moonstone Camp in the Lough Gur.</goal>
-      <npc-behaviors><npc npcId="epic-hibernia-moonstone-herbalist"><on-interact><actions><say-to-player target="event-player">Give me Slevin's powder and the formula is yours.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_focus_epic_11_powder"><actions><say-to-player target="event-player">Good. Now take this formula to Maeve, the Old Crone, near Ardee.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
-      <objectives><deliver-item npcId="epic-hibernia-moonstone-herbalist" itemId="hibernia_focus_epic_11_powder" count="1" /></objectives>
-      <on-complete><remove-item itemId="hibernia_focus_epic_11_powder" count="1" /><give-item itemId="hibernia_focus_epic_11_empyrean_formula" count="1" /><message>You receive the Empyrean Formula from Herbalist Etain.</message></on-complete>
+      <goal>Give the Powder to Viola in Caille in the Valley of Bri Leith.</goal>
+      <npc-behaviors><npc npcId="109f2fb1-67ee-40f9-8f9f-5042be973567"><on-interact><actions><say-to-player target="event-player">Give me Slevin's powder and the formula is yours.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_focus_epic_11_powder"><actions><say-to-player target="event-player">Good. Now take this formula to Maeve, the Old Crone, near Ardee.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
+      <objectives><deliver-item npcId="109f2fb1-67ee-40f9-8f9f-5042be973567" itemId="hibernia_focus_epic_11_powder" count="1" /></objectives>
+      <on-complete><remove-item itemId="hibernia_focus_epic_11_powder" count="1" /><give-item itemId="hibernia_focus_epic_11_empyrean_formula" count="1" /><message>You receive the Empyrean Formula from Viola.</message></on-complete>
     </step>
     <step id="speak-with-maeve">
       <title>Maeve, the Crone</title>
       <description>Maeve, the Crone leaves a question whose answer may change the course of name="Epic - Connla's Well". Find Maeve, the Crone, near Ardee in Connacht.</description>
       <goal>Tell her you have returned from [a long journey].</goal>
-      <npc-behaviors><npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4"><on-interact><actions><say-to-player target="event-player">It looks like you've just returned from [a long journey].</say-to-player></actions></on-interact><on-whisper phrase="a long journey"><actions><say-to-player target="event-player">From Lough Gur, perhaps? Well, if that's where you've been, then I know what you want. Hand it over and I'll see what I can fashion you.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4"><on-interact><actions><say-to-player target="event-player">It looks like you've just returned from [a long journey].</say-to-player></actions></on-interact><on-whisper phrase="a long journey"><actions><say-to-player target="event-player">From Bri Leith, perhaps? Well, if that's where you've been, then I know what you want. Hand it over and I'll see what I can fashion you.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4" phrase="a long journey" prompt="Maeve says you look as though you have returned from [a long journey]." /></objectives>
     </step>
     <step id="give-maeve-the-formula">
