@@ -392,7 +392,8 @@ namespace DOL.GS
 
         // Index equals rank. Entry 0 is the unranked placeholder so a rank can index this directly.
         // The thresholds are paced against the daily cap of 10 points, so a player who earns the cap
-        // every day reaches rank 1 in 5 days, rank 4 in 34, and rank 8 in 90.
+        // every day reaches rank 1 in 5 days, rank 4 in 34, and rank 8 in 90. These are the launch
+        // numbers and are ignored entirely while BetaRankPacing below is set.
         private static readonly StandingRankDefinition[] Ranks =
         {
             new StandingRankDefinition(0, "Unproven", 0, NoGrants, NoGrants),
@@ -496,10 +497,24 @@ namespace DOL.GS
             return Ranks[rank];
         }
 
+        /// <summary>
+        /// Beta pacing. While this is true every rank costs one earning day at the daily cap of 10
+        /// instead of the launch ladder's ninety days, so a tester can walk the whole ladder in a
+        /// week and a half. Set it to false to restore the CumulativePoints written on each rank
+        /// above; nothing else has to change, and no other number is duplicated here.
+        /// </summary>
+        public const bool BetaRankPacing = true;
+
+        /// <summary>Index equals rank, ten points a rank, used only while <see cref="BetaRankPacing"/> is set.</summary>
+        private static readonly int[] BetaThresholds = { 0, 10, 20, 30, 40, 50, 60, 70, 80 };
+
         /// <summary>Running point total that reaches the given rank.</summary>
         public static int GetThreshold(int rank)
         {
-            return GetRank(rank).CumulativePoints;
+            if (!BetaRankPacing)
+                return GetRank(rank).CumulativePoints;
+
+            return BetaThresholds[Math.Clamp(rank, 0, MaxRank)];
         }
 
         public static string GetRankName(int rank)
@@ -539,7 +554,7 @@ namespace DOL.GS
 
             for (int index = 1; index <= MaxRank; index++)
             {
-                if (points < Ranks[index].CumulativePoints)
+                if (points < GetThreshold(index))
                     break;
 
                 rank = index;
