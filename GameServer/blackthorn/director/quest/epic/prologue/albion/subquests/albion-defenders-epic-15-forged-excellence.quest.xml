@@ -14,8 +14,7 @@
   <steps>
     <step id="ask-about-sequence">
       <title>The Shattered Relic</title>
-       <description>Rumours claim the mud golems possess one of [Sequence]'s shards.</description>
-       <goal>Say [Sequence] to Erstal Furlan in Avalon Marsh.</goal>
+      <description>Rumours claim the mud golems possess one of [Sequence]'s shards.</description>
       <npc-behaviors>
         <npc npcId="868b7a51-f91f-4602-8798-6f886e464f05">
           <on-interact>
@@ -40,8 +39,7 @@
     </step>
     <step id="recover-shard">
       <title>Dooben's Shard</title>
-       <description>Locate Dooben north of the slave camp along the Salisbury Plains river and recover the Shard of Sequence.</description>
-       <goal>Defeat Dooben in Avalon Marsh.</goal>
+      <description>Locate Dooben north of the slave camp along the Salisbury Plains river and recover the Shard of Sequence.</description>
       <objectives>
         <kill mobId="00700e0c-a57a-47f9-a3ba-5ed3c5226dd9" />
       </objectives>
@@ -56,13 +54,12 @@
     </step>
     <step id="return-to-erstal">
       <title>A Second Fragment</title>
-       <description>You recover the Shard of Sequence from Dooben.</description>
-       <goal>Speak with Erstal Furlan in Avalon Marsh.</goal>
+      <description>You recover the Shard of Sequence from Dooben.</description>
       <objectives>
         <interact-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05" />
       </objectives>
       <on-complete>
-        <dialogue>Erstal Furlan says, “By Arthur's light, the shard is real! Another fragment passed into the hands of Vagdush, an ogre seer south of the slave camp by the river. Recover his medallion, and the forge may reunite them.”</dialogue>
+        <dialogue>Erstal Furlan says, “By Arthur's light, the shard is real! Another fragment passed into the hands of Vagdush, an ogre west of Caer Witrin. Recover his medallion, and the forge may reunite them.”</dialogue>
       </on-complete>
       <transitions>
         <transition to="recover-medallion">
@@ -71,8 +68,7 @@
     </step>
     <step id="recover-medallion">
       <title>Vagdush's Medallion</title>
-       <description>Erstal Furlan recognizes the shard as genuine. Its matching fragment passed to Vagdush, an ogre seer south of the slave camp.</description>
-       <goal>Defeat Vagdush in Avalon Marsh.</goal>
+      <description>Erstal Furlan recognizes the shard as genuine. Its matching fragment passed to Vagdush, an ogre seer south of the slave camp.</description>
       <objectives>
         <kill mobId="f5acfa30-1779-4219-9233-b3680926e3f8" />
       </objectives>
@@ -87,8 +83,7 @@
     </step>
     <step id="reforge-sequence">
       <title>Forged Excellence</title>
-       <description>You recover Vagdush's Sequence Medallion.</description>
-       <goal>Enter the forge area at Cornwall Station.</goal>
+      <description>You recover Vagdush's Sequence Medallion.</description>
       <objectives>
         <enter-area areaId="734ed8e4-a363-4da6-bb1a-87c09adfbede" />
       </objectives>
