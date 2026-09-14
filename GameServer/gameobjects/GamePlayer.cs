@@ -13482,7 +13482,7 @@ namespace DOL.GS
                         continue;
 
                     double npcLevel = Math.Max(npc.LevelToUse, 1.0);
-                    double stealthLevel = Math.Max(0, player.GetModifiedSpecLevel(Specs.Stealth) - StealthCrowdPenaltyECSEffect.GetPenalty(player));
+                    double stealthLevel = Math.Max(0, player.GetModifiedSpecLevel(Specs.Stealth));
                     double detectRadius = 125.0 + ((npcLevel - stealthLevel) * 20.0);
 
                     // we have detect hidden and enemy don't = higher range
@@ -13569,10 +13569,6 @@ namespace DOL.GS
                 {
                     GamePlayer enemyPlayer = enemy as GamePlayer;
 
-                    // Own group is visible, but only at close range.
-                    if (enemyPlayer.Group != null && Group != null && enemyPlayer.Group == Group && IsWithinRadius(enemy, 1500))
-                        return true;
-
                     // Why is this still using the old effect list and vanish effect?
                     if (enemyPlayer.EffectList.GetOfType<VanishEffect>() != null || enemyPlayer.Client.Account.PrivLevel > 1)
                         return false;
@@ -13590,9 +13586,9 @@ namespace DOL.GS
                      * -See Hidden range = 2700 - (38 * your stealth spec)
                      */
 
-                    int enemyStealthLevel = Math.Min(50, Math.Max(0, enemyPlayer.GetModifiedSpecLevel(Specs.Stealth) - StealthCrowdPenaltyECSEffect.GetPenalty(enemyPlayer)));
-                    int levelDiff = Math.Max(0, LevelToUse - enemyStealthLevel);
-                    int range = 0;
+                    int enemyStealthLevel = Math.Min(50, Math.Max(0, enemyPlayer.GetModifiedSpecLevel(Specs.Stealth)));
+                     int levelDiff = Math.Max(0, LevelToUse - enemyStealthLevel);
+                     int range = 0;
 
                     // Detect Hidden works only if the enemy doesn't have it or camouflage or vanish.
                     // According to https://disorder.dk/daoc/stealth/, it's possible that the range per level difference is supposed to be 50 even when Detect Hidden is cancelled out.
