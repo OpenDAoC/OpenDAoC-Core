@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-focus-epic-45-unnatural-powers-ii" version="1" name="Epic - Unnatural Powers (Level 45)" startNpcId="4313692f-df05-46a7-a3a7-b9d777d8403b" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-47-unnatural-powers-iii">
+  <summary>Find the people taken from Bran Llyr and expose the unnatural power gathering behind their disappearance.</summary>
+  <story>The missing townsfolk are the first sign of a deeper corruption. Testimony from survivors and guardians leads from Bran Llyr toward magic that changes living beings, enslaves wills, and threatens to spread beyond the hidden hands that first shaped it.</story>
+  <notes>Primary source index: https://camelot.allakhazam.com/Epic_List2.html. Allakhazam lists this quest but provides no linked walkthrough. Only the verified existing chain trainer is used until an authoritative walkthrough is available.
+
+Supplemental dialogue source: local Epic Quests archive, Hibernia/Path of Focus and its Ranger epic packet logs.</notes>
+  <offer-npcs>
+    <npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Hibernia" />
+    <class-any value="40, 44, 50, 46" />
+    <quest-completed questId="hibernia-focus-epic-43-unnatural-powers-i" />
+  </eligibility>
+  <steps>
+    <step id="01-the-verified-chain-trainer">
+      <title>Speak with the verified chain trainer</title>
+      <description>the verified chain trainer knows a part of the unnatural power behind the disappearances that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with the verified chain trainer.</goal>
+      <objectives>
+        <interact-npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Unnatural Powers (level 45).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1000000000" money="800000" realmPoints="0" bountyPoints="0" />
+</quest>

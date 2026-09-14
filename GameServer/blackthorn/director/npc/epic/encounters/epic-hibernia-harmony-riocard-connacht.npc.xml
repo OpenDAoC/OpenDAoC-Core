@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-harmony-riocard-connacht" version="1" name="Riocard" model="308" level="30" size="50" realm="0" speed="200" guild="Dark Druid of Cad Goddeau">
+<npc visibility="live" id="epic-hibernia-harmony-riocard-connacht" version="1" name="Riocard" model="308" level="30" size="50" realm="0" speed="200" respawnInterval="5m" guild="Dark Druid of Cad Goddeau">
   <spawn regionId="241" x="314250" y="425180" z="5248" heading="3072" />
   <behaviors><passive /></behaviors>
 </npc>

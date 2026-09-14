@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-albion-bechard" version="1" name="Bechard" model="606" level="63" size="50" realm="0" speed="210" guild="the Ashen Twin" thinkInterval="250">
+<npc visibility="live" id="epic-albion-bechard" version="1" name="Bechard" model="606" level="63" size="50" realm="0" speed="210" respawnInterval="5m" guild="the Ashen Twin" thinkInterval="250">
   <spawn regionId="239" x="306025" y="670473" z="2863" heading="3754" />
   <spells>
     <spell key="bechard-ashen-brand" name="Ashen Brand" type="DamageOverTime" target="Enemy" level="50" range="1500" damage="42" damageType="15" duration="18" frequency="30" clientEffect="556" icon="556" power="0" costPower="false" isDynamic="true" />

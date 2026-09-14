@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-academy-epic-40-arc-of-ages" version="1" name="Epic - Arc of Ages" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-43-symbol-of-the-broken-i">
+  <summary>Oppose Morgana's necromantic design and recover the knowledge the Academy needs to break her hold over Albion.</summary>
+  <story>Morgana has turned the dead, forgotten Roman lore, and corrupted ritual sites into instruments against Camelot. Each victory exposes another part of her design, drawing the Academy from the Arc of Ages toward a final reckoning at the fallen tower.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=199. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+This is the level 40 Academy Epic Quest.
+It starts off at your trainer, who tells you that Master Vismer is in need of you again.
+When you go to talk to Master Vismer he gives you a scroll and asks you to find a tower in Camp Forest. The tower is that of the Lethanis Association and when you step onto the East Platform (North Platform has been mentioned as well.), you are teleported to Snowdonia, a few paces from where Lady Nimue spawns.
+Give the scroll you received from Vismer and Lady Nimue tells you that your next step is to retrieve the Staff of Enlightenment from Cornwall where is resides in the hands of a long lost emperor.
+Travel to Cornwall and the Catacombs and work your way down to the Forgotten Emperor (near /loc 25069, 27129.) When you kill him you receive the Staff of Enlightenment.
+In order to proceed you must wield the Staff, whereupon it tells you to go to Lethanis to find out what comes next. When you get to Lethanis, stand on the North Platform and the Staff tells you to travel to the Teleport Platform in Forest Sauvage.
+Traveling there gets the Staff to tell you that the Arc of Ages you are looking for is in Hadrianï¿½s Wall guarded by undead Roman Centurions. Or you stand on the north platform with the scroll and the east with the staff. We have gotten reports of both ways.  Could be different for each class.
+Travel to Hadrianï¿½s Wall and along the road is the fallen aqueduct ( NEW FRONTIERS  loc=32k,13k). One of the fallen pieces looks like a perfect Arc. Around it will be 5 undead Centurions. There is no need to fight them. If you can survive for 5 seconds, standing underneath the Arc will kill the Cents. After they are dead the Staff will be replaced by a Tome of Summoning. Take the Tome to Master Vismer and he rewards you with a Weapon of your choosing.
+For Minstrels, we had a choice between a Thrusting or a Slashing weapon. The Slashing weapon is known as Deathtale.
+Rewards:
+Mistrel-- Deathtale
+Sorceror -- Staff of Body Manipulation, Staff of Matter Manipulation, Staff of Mind Manipulation
+Wizard -- Staff of Earthen Delight, Staff of Frozen Tears, Lusterous Staff of the Leaping Flame
+Rewards :
+Deathtale
+Staff of the Leaping Flame
+Staff of Frozen Tears
+Staff of Earthen Delight
+Staff of Mind Manipulation
+Staff of Matter Manipulation
+Staff of Body Manipulation
+Songsworn
+\n
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Academy and surviving Academy quest records.</notes>
+  <offer-npcs>
+    <npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="4, 8, 7" />
+    <quest-completed questId="albion-academy-epic-30-legione-perso" />
+  </eligibility>
+  <steps>
+    <step id="01-lady-nimue">
+      <title>Speak with Lady Nimue</title>
+      <description>Lady Nimue knows a part of Morgana's necromantic design that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Lady Nimue.</goal>
+      <objectives>
+        <interact-npc npcId="99992215" />
+      </objectives>
+      <on-complete>
+        <dialogue>The Academy now holds another fragment of Morgana&apos;s design, and the necromantic trail leads deeper into danger.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-forgotten-emperor">
+      <title>Defeat Forgotten Emperor</title>
+      <description>The trail of Morgana's necromantic design has reached Forgotten Emperor. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Forgotten Emperor.</goal>
+      <objectives>
+        <kill mobId="b692c138-9d49-4596-aede-4911fd9988c7" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Arc of Ages (level 40).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="400000000" money="600000" realmPoints="0" bountyPoints="0" />
+</quest>

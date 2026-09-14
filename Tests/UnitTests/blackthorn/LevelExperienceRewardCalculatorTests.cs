@@ -6,6 +6,30 @@ namespace UnitTests.Blackthorn;
 public sealed class LevelExperienceRewardCalculatorTests
 {
     [Fact]
+    public void ApplyUncappedTaper_ReturnsFullRewardBeforeHalfOfLevelExperience()
+    {
+        long reward = LevelExperienceRewardCalculator.ApplyUncappedTaper(100, 1000, 499);
+
+        Assert.Equal(100, reward);
+    }
+
+    [Fact]
+    public void ApplyUncappedTaper_TapersAfterHalfOfLevelExperience()
+    {
+        long reward = LevelExperienceRewardCalculator.ApplyUncappedTaper(100, 1000, 750);
+
+        Assert.Equal(80, reward);
+    }
+
+    [Fact]
+    public void ApplyUncappedTaper_HoldsAtMinimumMultiplierWithoutCapping()
+    {
+        long reward = LevelExperienceRewardCalculator.ApplyUncappedTaper(100, 1000, 1500);
+
+        Assert.Equal(60, reward);
+    }
+
+    [Fact]
     public void Apply_ReturnsFullRewardBeforeTaperStarts()
     {
         long reward = LevelExperienceRewardCalculator.Apply(100, 1000, 249, out bool capReached);

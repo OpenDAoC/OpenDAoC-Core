@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-academy-epic-45-symbol-of-the-broken-ii" version="1" name="Epic - Symbol of the Broken (Level 45)" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-48-symbol-of-the-broken-iii">
+  <summary>Oppose Morgana's necromantic design and recover the knowledge the Academy needs to break her hold over Albion.</summary>
+  <story>Morgana has turned the dead, forgotten Roman lore, and corrupted ritual sites into instruments against Camelot. Each victory exposes another part of her design, drawing the Academy from the Arc of Ages toward a final reckoning at the fallen tower.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=459. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Speak to your class trainer in Camelot.  He will send you to kill Dathmul, a named Hollow Man in Snowdonia. He can be found at night near loc= 8k,30k also 9k, 30k in Snowdonia. He drops dust that you need to give to Loremaster Alain in Camelot.
+You will then be asked to kill the Shade of Uther Pendragon in Stonehenge Barrows, conned oj/red to a 50. (near loc=19k, 23.5k)
+Return to your Trainer for your reward.
+1,970,786,560 Exp received at lvl 49.
+Rewards:
+Bernor's Well-Used Cloak -- Wizard
+Cloak of Mental Acuity -- Sorceror
+Cape of Corrusating Harmony -- Minstrel
+Rewards :
+Bernor's Well-Used Cloak
+Cape of Coruscating Harmony
+Cloak of Mental Acuity
+\n
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Academy and surviving Academy quest records.</notes>
+  <offer-npcs>
+    <npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="4, 8, 7" />
+    <quest-completed questId="albion-academy-epic-43-symbol-of-the-broken-i" />
+  </eligibility>
+  <steps>
+    <step id="01-dathmul">
+      <title>Defeat Dathmul</title>
+      <description>Dathmul stands upon the path of Morgana's necromantic design. Overcome this foe before her servants can strengthen their hold over Albion.</description>
+      <goal>Defeat Dathmul.</goal>
+      <objectives>
+        <kill mobId="60a6b1e0-1725-42fd-8ba4-9798972d1e0a" />
+      </objectives>
+      <on-complete>
+        <dialogue>The Academy now holds another fragment of Morgana&apos;s design, and the necromantic trail leads deeper into danger.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-loremaster-alain">
+      <title>Speak with Loremaster Alain</title>
+      <description>The trail now leads to Loremaster Alain, whose testimony may separate truth from the lies surrounding Morgana's necromantic design.</description>
+      <goal>Speak with Loremaster Alain.</goal>
+      <objectives>
+        <interact-npc npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22" />
+      </objectives>
+      <on-complete>
+        <dialogue>The Academy now holds another fragment of Morgana&apos;s design, and the necromantic trail leads deeper into danger.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-shade-of-uther-pendragon">
+      <title>Defeat Shade of Uther Pendragon</title>
+      <description>Shade of Uther Pendragon now bars the way forward. Face this threat so the truth behind Morgana's necromantic design cannot remain hidden.</description>
+      <goal>Defeat Shade of Uther Pendragon.</goal>
+      <objectives>
+        <kill mobId="a59da764-aee8-4ca4-bf52-930a8b9547e3" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Symbol of the Broken (level 45).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1000000000" money="800000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-essence-epic-47-the-moonstone-twin-iii" version="1" name="Epic - The Moonstone Twin (Level 47)" startNpcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" minLevel="47" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-50-the-moonstone-twin-iv">
+  <summary>Guard the Moonstone's legacy and learn why its twin has awakened old enemies across Hibernia.</summary>
+  <story>The Moonstone is no simple jewel: its power touches the Veil and binds together Fagan, Caithor, and those who covet its reflection. Ilisa's bargains and the trail of the Moonstone Twin reveal how many lives have already been bent around that power.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=341. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Next Brigit sends you to kill a banshee named Rioldna who roams in the water northwest of Alainn Binn. After you kill her and get the first stone, the Faerie Queen appears momentarily and sends you to the healer in Alainn Binn (Ceri), who says you must kill the Faerie Queen in Cursed Forest (night only, east side of the river at 50k/25k). Kill the three maidens to get the Queen to spawn. Kill her maidens first, then kill her to get the second stone. Before she dies, she sends you to free the steed that is being held captive by the far dorochas.
+To Find Banshee Rioldna, head to Alainn Binn in far South-East corner of Bog of Cullen and go West-SouthWest to /loc= 44200,52400
+I believe it is a night time only spawn. Mentioned in another posting is midnight - 6:00am, I found her at 2:30am
+Once you see the apparition of the Faerie Queen, head back into Alainn Binn the north hut and see the healer Ceri.
+Target Healer Ceri and type "/say Apparition" and then "/say Faerie Queen".
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Rioldna, Brigit.
+
+Supplemental dialogue source: local Epic Quests archive, Hibernia/Path of Essence, including the Champion packet log and Moonstone Twin record.</notes>
+  <offer-npcs>
+    <npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Hibernia" />
+    <class-any value="48, 45, 41, 49" />
+    <quest-completed questId="hibernia-essence-epic-45-the-moonstone-twin-ii" />
+  </eligibility>
+  <steps>
+    <step id="01-faerie-queen">
+      <title>Defeat Faerie Queen</title>
+      <description>Faerie Queen stands upon the path of the Moonstone Twin and the power of the Veil. Overcome this foe before the Moonstone's power falls to those who would twist it.</description>
+      <goal>Defeat Faerie Queen.</goal>
+      <objectives>
+        <kill mobId="100030790" />
+      </objectives>
+      <on-complete>
+        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-ceri">
+      <title>Speak with Ceri</title>
+      <description>The trail now leads to Ceri, whose testimony may separate truth from the lies surrounding the Moonstone Twin and the power of the Veil.</description>
+      <goal>Speak with Ceri.</goal>
+      <objectives>
+        <interact-npc npcId="4178cef0-0559-4820-b3e2-022c5b4f2a4a" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete The Moonstone Twin (level 47).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1300000000" money="900000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-focus-epic-50-unnatural-powers-iv" version="1" name="Epic - Unnatural Powers (Level 50)" startNpcId="4313692f-df05-46a7-a3a7-b9d777d8403b" minLevel="50" maxLevel="50" repeatLimit="1">
+  <summary>Find the people taken from Bran Llyr and expose the unnatural power gathering behind their disappearance.</summary>
+  <story>The missing townsfolk are the first sign of a deeper corruption. Testimony from survivors and guardians leads from Bran Llyr toward magic that changes living beings, enslaves wills, and threatens to spread beyond the hidden hands that first shaped it.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=650. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+You will be sent to kill Green Maw location 42k, 35k. in Cursed Forest. This is like all other level 50 epics, bring a group. Upon the death of the Green Maw you will receive a key.  Return the key to Ainrebh in Caille for your goodies!
+Rewards:
+Mist Shrouded -- Ranger
+Misted -- Hero
+Mist Woven -- Eldritch
+Mystical -- Warden
+Rewards :
+Mist Shrouded Helm
+Mist Shrouded Hauberk
+Mist Shrouded Sleeves
+Mist Shrouded Gloves
+Mist Shrouded Legs
+Mist Shrouded Boots
+Misted Boots
+Misted Coif
+Misted Gloves
+Misted Hauberk
+Misted Legs
+Misted Sleeves
+Mistwoven Boots
+Mistwoven Cap
+Mistwoven Gloves
+Mistwoven Pants
+Mistwoven Sleeves
+Mistwoven Vest
+Mystical Coif
+Mystical Gloves
+Mystical Arms
+Mystical Legs
+Mystical Hauberk
+Mystical Boots
+Mistwoven Robe
+\n
+
+Excluded Shrouded Isles route: source steps that require travel to an excluded expansion location are retained in these notes but omitted from runtime objectives.
+
+Excluded Shrouded Isles runtime anchor: one or more source steps use an NPC located in the excluded Shrouded Isles area; those steps are retained above as source notes only.
+
+Supplemental dialogue source: local Epic Quests archive, Hibernia/Path of Focus and its Ranger epic packet logs.</notes>
+  <offer-npcs>
+    <npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Hibernia" />
+    <class-any value="40, 44, 50, 46" />
+    <quest-completed questId="hibernia-focus-epic-47-unnatural-powers-iii" />
+  </eligibility>
+  <steps>
+    <step id="01-report-to-the-chain-trainer">
+      <title>Report to the Chain Trainer</title>
+      <description>Your guild must hear what has been learned of the unnatural power behind the disappearances. Return to its chosen trainer and give a faithful account.</description>
+      <goal>Report to your chain trainer.</goal>
+      <objectives>
+        <interact-npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete this chapter of the epic chain.</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1700000000" money="1000000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-shadows-epic-40-hidden-insurrection" version="1" name="Epic - Hidden Insurrection" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-43-lord-of-deceit-i">
+  <summary>Trace a web of false dispatches and divided loyalties before its architect turns Albion against itself.</summary>
+  <story>Orders bearing trusted names have sent soldiers and spies toward the wrong enemies. The Guild of Shadows must follow the deception through border agents, stolen intelligence, and the servants of a lord who prospers whenever allies mistrust one another.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=497. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Performed under version 1.52
+I arrived at the Guild of Shadows in Camelot where Master Eadig (for Mercs it wll be Master Arenis) greeted me with a task in which I was, of course,  [interested] .  Eadig continued to
+explain that there was again trouble in Snowdonia.  Routine sounding but
+Eadig had his  [doubts] .  Eadig declined further comment and sent me off to Snowdonia.
+HIDDEN INSURRECTION
+[Step #1] Seek out Captain Rhodri at the Snowdonia Border keep.
+Rhodri and I quickly got  [down to business] .  We spoke of the  [Arawnites]  and border at Sauvage.  Rhodri gave me a Note and told me to  [speak with Lieutenant Kuebler]  in Castle Sauvage.
+[Step #2] Deliver Rhodri's letter to Lieutenant Kuebler. He can be found at
+Castle Sauvage on second floor from Rhodri.
+Kuebler called me a lackey and told me to return to Snowdonia.  How long
+must I suffer this?
+[Step #3] Return to Captain Rhodri at the Snowdonia border keep.
+Rhodri grumbled and gave me a Chest for  [Twr ap Alsig]  of Barfog. Loc 35k, 30k. Apparently he mistook me for a minstrel.
+[Step #4] Speak to Twr ap Alsig of Barfog about the [goblin] uprising. Deliver to him Sir Bor's chest filled with riches.
+Handing the chest to Twr ap Alsig netted me 52,428,800 experience points.  When I mentioned a  [goblin]  uprising, Alsig said their new order was the result of an  [outside influence] .  Alsig suspected a tunnel in Tepok's Mine provided a  [link to the borderlands]  that allowed dwarves to spread their foul word to the goblin hordes.  Alsig suggested that I find a Savant goblin.  Of course, I knew what I was to do. Loc for Tepok's 5k, 3k
+[Step #5] Locate the mine controlled by goblins within the Black Mountains. Seek out a Savant within the mine and learn what you can of the passageways.  You may be forced to slay the goblin and search his belongings.
+As I glided past the oblivious fisher hatchlings, I felt a warm breeze blow
+past and I was awarded 53,428,800 exp.  Finally, some appreciation.  At
+every intersection, I took a right turn until I came upon Goblin Monitors, Cleaners, and Directors.  There the Savant wandered, accompanied by his pet.
+As I perforated the Savant's arteries, he shrieked "My pets shall put you in your place!"  The Savant fell quickly and I was able to scoop up a dwarven dispatch from the Savant's belongings before I was overwhelmed by blue cons.
+[Step #6] The dispatch speaks of an attack to be carried out upon the locals within Barfog!  Carry this dispatch to Twr ap Alsig within Barfog to warn him of this impending danger.
+Binding close to Barfog is advisable.  When I handed the dispatch to Twr ap
+Alsig, he quickly composed a document for Sir Bors and send me off with
+another 52,428,800 experience.  I was able to hitch a ride off a very kind
+minstrel who sped me to Snowdonia.
+[Step #7] Return to Captain Rhodri at the Snowdonia border keep.
+Rhodri greeted me: "This is a great day Adashar! I shall travel to meet with
+Twr ap Alsig and his people. Perhaps between us we can once and forever be
+united as one realm. Well, we can at least hope. You have done well and Sir
+Bors would see that you are rewarded. What reward do you desire?  [Death's
+Touch] , a thrusting weapon?  [Death Dancer]  a slashing weapon?  [Spark of Midnight] , a left-handed slashing weapon?  [Crackling Impaler] , a left-handed
+thrusting weapon?"
+I received another 52,428,800 exp and I took the Death's Touch. Cons orange at level 40
+Being a fan of slightly faster weapons, I handed it right back to Rhodri,
+getting the same options as before.  This time I chose the Crackling
+Impaler, also cons orange at level 40
+Rhodri would not take the Crackling Impaler; I surmise the trade is a one
+time thing.
+For this quest I got 76,098,236 per section. I received that on exiting
+the dungeons with a message "You feel like your being watched" So in total I received 380,491,180 of XP and a staff.
+Rewards:
+Crackling Impaler -- Infiltrator and Mercenary  Death's Touch --   Glitter, Spark, and Dazzle -- Mercenary  Staff of: Cursed Bondage; Clouded Vision; or Ceaseless Agony -- Necromancer  Blood Encrusted Whip, Kiss of Death, Sap of Lost Will, Bloodletter and Flail of Fallen Grace -- Reaver  Staff of: Eternal Lifeforce; Earth Channeling; or Spirit Consumption -- Cabalist  Sap of Lost Will -- Reaver  Bloodletter -- Reaver
+Arcing Bludgeoner -- Mercenary  Barbed Whip of Heresy -- Heretic  War Chain of Heresy -- Heretic  War Hammer of Heresy -- Heretic
+Rewards :
+Death's Touch
+Crackling Impaler
+Glitter
+Staff of Cursed Bondage
+Staff of Clouded Vision
+Staff of Ceaseless Agony
+Blood Encrusted Whip
+Staff of Eternal Lifeforce
+Staff of Earth Channeling
+Staff of Spirit Consumption
+Spark
+Spark of Midnight
+Death Dancer
+Dazzle
+Flail of Fallen Graces
+Sap of Lost Will
+Lustrous Staff of Eternal Channeling
+Bloodletter
+Arcing Bludgeoner
+Barbed Whip of Heresy
+War Chain of Heresy
+War Hammer of Heresy
+Blood Encrusted Flail
+\n
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Shadows, including the surviving Shadows logs and Lord of Deceit record.</notes>
+  <offer-npcs>
+    <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="13, 9, 11, 12, 19, 33" />
+    <quest-completed questId="albion-shadows-epic-30-regal-nobility-ii" />
+  </eligibility>
+  <steps>
+    <step id="01-master-eadig">
+      <title>Speak with Master Eadig</title>
+      <description>Master Eadig knows a part of the deception spreading through Albion's ranks that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Master Eadig.</goal>
+      <objectives>
+        <interact-npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" />
+      </objectives>
+      <on-complete>
+        <dialogue>A layer of the deception falls away, leaving another name and another false allegiance to pursue.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-captain-rhodri">
+      <title>Speak with Captain Rhodri</title>
+      <description>The trail now leads to Captain Rhodri, whose testimony may separate truth from the lies surrounding the deception spreading through Albion's ranks.</description>
+      <goal>Speak with Captain Rhodri.</goal>
+      <objectives>
+        <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+      </objectives>
+      <on-complete>
+        <dialogue>A layer of the deception falls away, leaving another name and another false allegiance to pursue.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-lieutenant-kuebler">
+      <title>Speak with Lieutenant Kuebler</title>
+      <description>Lieutenant Kuebler has been drawn into the deception spreading through Albion's ranks. Seek their counsel and learn where the danger turns next.</description>
+      <goal>Speak with Lieutenant Kuebler.</goal>
+      <objectives>
+        <interact-npc npcId="6fe0cc46-82e9-45f8-9182-359730296e97" />
+      </objectives>
+      <on-complete>
+        <dialogue>A layer of the deception falls away, leaving another name and another false allegiance to pursue.</dialogue>
+      </on-complete>
+    </step>
+    <step id="04-twr-ap-alsig">
+      <title>Speak with Twr ap Alsig</title>
+      <description>Twr ap Alsig knows a part of the deception spreading through Albion's ranks that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Twr ap Alsig.</goal>
+      <objectives>
+        <interact-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" />
+      </objectives>
+      <on-complete>
+        <dialogue>A layer of the deception falls away, leaving another name and another false allegiance to pursue.</dialogue>
+      </on-complete>
+    </step>
+    <step id="05-savant">
+      <title>Defeat Savant</title>
+      <description>The trail of the deception spreading through Albion's ranks has reached Savant. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Savant.</goal>
+      <objectives>
+        <kill mobId="16b9cbae-7a18-45b8-a653-c33c6ca39adb" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Hidden Insurrection (level 40).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="400000000" money="600000" realmPoints="0" bountyPoints="0" />
+</quest>

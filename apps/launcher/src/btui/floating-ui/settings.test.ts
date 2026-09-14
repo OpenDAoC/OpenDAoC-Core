@@ -6,8 +6,10 @@ import {
   FLOATING_UI_SIZE,
   getDefaultFloatingUiPosition,
   normalizeFloatingUiPosition,
+  readFloatingUiMultiLane,
   readFloatingUiPosition,
   readFloatingUiStaggerMs,
+  writeFloatingUiMultiLane,
   writeFloatingUiPosition,
 } from "./settings";
 
@@ -40,9 +42,15 @@ describe("where the floating combat text is drawn", () => {
     replaceBTStoreState({});
   });
 
-  it("does not add a default delay before combat text appears", () => {
-    expect(DEFAULT_FLOATING_UI_STAGGER_MS).toBe(0);
-    expect(readFloatingUiStaggerMs()).toBe(0);
+  it("spaces same-lane combat text by default", () => {
+    expect(DEFAULT_FLOATING_UI_STAGGER_MS).toBe(350);
+    expect(readFloatingUiStaggerMs()).toBe(350);
+  });
+
+  it("spreads combat text over three lanes by default", () => {
+    expect(readFloatingUiMultiLane()).toBe(true);
+    writeFloatingUiMultiLane(false);
+    expect(readFloatingUiMultiLane()).toBe(false);
   });
 
   // Nothing has been chosen until the player drags the box, and combat text

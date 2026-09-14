@@ -63,18 +63,21 @@ namespace DOL.GS
         
         public override bool IsBetterThan(ECSGameEffect effect)
         {
-            // A non-potion Endurance buff will only be better (and disable) the potion buff if the Endurance buff has a higher value than the potion buff.
-            // If they are equal then the potion buff will be considered better due to the potential to have Long Wind.
+            // Endurance buffs are ranked on value, then sprint cost reduction (Damage), then level. Ties keep the existing effect.
             if (EffectType is eEffect.EnduranceRegenBuff)
             {
-                if (effect.SpellHandler.Spell.Value < SpellHandler.Spell.Value)
-                    return true;
+                Spell mine = SpellHandler.Spell;
+                Spell theirs = effect.SpellHandler.Spell;
 
-                // make equal endo but higher level (more longwind) potions stronger
-                if (effect.SpellHandler.Spell.Value == SpellHandler.Spell.Value && effect.SpellHandler.Spell.Level < SpellHandler.Spell.Level)
-                    return true;
+                if (mine.Value != theirs.Value)
+                    return mine.Value > theirs.Value;
+
+                if (mine.Damage != theirs.Damage)
+                    return mine.Damage > theirs.Damage;
+
+                return mine.Level > theirs.Level;
             }
-            
+
             return base.IsBetterThan(effect);
         }
     }

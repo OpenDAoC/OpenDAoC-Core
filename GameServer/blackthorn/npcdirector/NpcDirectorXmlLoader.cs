@@ -73,6 +73,7 @@ public static class NpcDirectorXmlLoader
         byte realm = (byte)OptionalInt(root, "realm", 0, sourcePath, 0, 3);
         short speed = (short)OptionalInt(root, "speed", 200, sourcePath, 0, short.MaxValue);
         string guildName = Optional(root, "guild", string.Empty);
+        int respawnInterval = OptionalDuration(root, "respawnInterval", -1, sourcePath);
         NpcDirectorSpawnDefinition spawn = ParseSpawn(root.Element("spawn"), sourcePath);
         int thinkInterval = OptionalInt(root, "thinkInterval", 500, sourcePath, 100, 60000);
 
@@ -132,6 +133,7 @@ public static class NpcDirectorXmlLoader
             Realm = realm,
             Speed = speed,
             GuildName = guildName,
+            RespawnInterval = respawnInterval,
             Spawn = spawn,
             ThinkInterval = thinkInterval,
             Passive = passive,

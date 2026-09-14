@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-harmony-epic-50-last-heir-iv" version="1" name="Epic - Last Heir (Level 50)" startNpcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" minLevel="50" maxLevel="50" repeatLimit="1">
+  <summary>Follow Morven's return and defend the last heir whose blood binds an old promise to Hibernia's future.</summary>
+  <story>Morven's return reopens a history of divided kin, broken guardianship, and an heir pursued by powers that remember older claims. The Path of Harmony must learn which voices still speak truly before the last branch of the line is cut away.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=654. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Quick run down:
+Kill Cailean in the Cursed Forest at 25k, 25k.
+Turn in the horn, then talk to the stable boy Revelin before visiting the Chieftess to get a ring with 30 hits and 10% to 2 resists.
+Visit Chieftess Niamh in Innis Carthaig who give you your Armor order to give to take back to Innis.
+Rewards:
+Sidhe Woven -- Mentalist
+Brightly Woven -- Animist
+Sidhe Scale -- Druid
+Misty Glade -- Valewalker
+Sidhe Studded -- Blademaster
+Archfiend Etched -- Vampiir
+Keening Spirit -- Bainshee
+Rewards :
+Sidhe Woven Boots
+Sidhe Woven Cap
+Sidhe Woven Gloves
+Sidhe Woven Pants
+Sidhe Woven Sleeves
+Sidhe Woven Vest (nld)
+Brightly Woven Robe
+Brightly Woven Sleeves
+Brightly Woven Pants
+Brightly Woven Cap
+Brightly Woven Gloves
+Brightly Woven Boots
+Sidhe Scale Breastplate
+Sidhe Scale Sleeves
+Sidhe Scale Legs
+Sidhe Scale Boots
+Sidhe Scale Coif
+Sidhe Scale Gloves
+Robe of the Misty Glade
+Sleeves of the Misty Glade
+Pants of the Misty Glade
+Cap of the Misty Glade
+Gloves of the Misty Glade
+Boots of the Misty Glade
+Sidhe Studded Helm
+Sidhe Studded Gloves
+Sidhe Studded Hauberk
+Sidhe Studded Boots
+Sidhe Studded Sleeves
+Sidhe Studded Legs
+Revelin's Ring
+Archfiend Etched Boots
+Archfiend Etched Gloves
+Archfiend Etched Helm
+Archfiend Etched Leggings
+Archfiend Etched Sleeves
+Archfiend Etched Vest
+Boots of the Keening Spirit
+Gloves of the Keening Spirit
+Pants of the Keening Spirit
+Robe of the Keening Spirit
+Sleeves of the Keening Spirit
+Wreath of the Keening Spirit
+Sidhe Woven Robe
+\n
+
+Supplemental dialogue source: local Epic Quests archive, Hibernia/Path of Harmony and the Mentalist and Valewalker packet logs.</notes>
+  <offer-npcs>
+    <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Hibernia" />
+    <class-any value="43, 47, 42, 55, 56" />
+    <quest-completed questId="hibernia-harmony-epic-47-last-heir-iii" />
+  </eligibility>
+  <steps>
+    <step id="01-cailean">
+      <title>Defeat Cailean</title>
+      <description>Cailean stands upon the path of Morven's return and the fate of the last heir. Overcome this foe before the last heir is lost to the powers hunting the bloodline.</description>
+      <goal>Defeat Cailean.</goal>
+      <objectives>
+        <kill mobId="Cailean" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>One voice in the old bloodline has answered, and the fate of the last heir turns upon what follows.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-chieftess-niamh">
+      <title>Speak with Chieftess Niamh</title>
+      <description>The trail now leads to Chieftess Niamh, whose testimony may separate truth from the lies surrounding Morven's return and the fate of the last heir.</description>
+      <goal>Speak with Chieftess Niamh.</goal>
+      <objectives>
+        <interact-npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Last Heir (level 50).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1700000000" money="1000000" realmPoints="0" bountyPoints="0" />
+</quest>

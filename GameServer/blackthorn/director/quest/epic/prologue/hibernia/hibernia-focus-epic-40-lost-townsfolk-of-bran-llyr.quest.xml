@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-focus-epic-40-lost-townsfolk-of-bran-llyr" version="1" name="Epic - Lost Townsfolk of Bran Llyr" startNpcId="4313692f-df05-46a7-a3a7-b9d777d8403b" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-43-unnatural-powers-i">
+  <summary>Find the people taken from Bran Llyr and expose the unnatural power gathering behind their disappearance.</summary>
+  <story>The missing townsfolk are the first sign of a deeper corruption. Testimony from survivors and guardians leads from Bran Llyr toward magic that changes living beings, enslaves wills, and threatens to spread beyond the hidden hands that first shaped it.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=416. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Per Patch 1.53:
+Lost Townsfolk of Bran Llyr - Clodagh and Enan will now respond correctly and transport players on the quest.
+Do not be grouped while waiting on transport or you will not be transported.
+NOTE: Your steps and tasks may vary.
+This one I got from Mavelle Master Ranger Trainer in TnN, when I trained there at level 40 and is unfinished from lack of info.
+Step 1). Go see the chief in Culraid.(on Europe servers he is found in the Palace of Tir Na Nog)
+Step 2). Go see the smith in Connla.(on Europe servers the Smith is in Alain Binn)
+(option #2:Warden: Step #2- Speak with the smith Dalladra in Alainn Binn.
+(option #3:Hero: Step #2- Speak with the smith Siobahn in Innis Carthaig.
+Step 3). Talk to Siabra Gurite Tiomoid in Lough Ger.
+(option #2:Warden: Step #3- Speak with Tiomoid (loc 5/55 in Lough Gur).)
+(option #3:Hero: Step #3- Speak with Enan (loc 30/10 in Bog of Cullen).
+Step 4) (option #1:Warden: Step #4- Kill 3 curmudgeon puggards in Cruachon Gorge (loc=20400, 16000, NF Puggard is in Mount Coloroy at about 60K, 21K.  It’s the far East side in a Curmudgeon Camp.  Also with Scrappars.(Also seen ar 55k,18k Mt Collory) return their heads to Tiomoid.
+(option #2:Hero: Step #4- Kill 3 curmudgeon scrappers in Mount Collory and return their heads to Enan.)
+I found him (Tiomoid) near the extreme South-West courner of Lough Gur. Simply travel south along the western zone line until you see a couple glowing-mushroom camps, Tio is at the southern part.
+If for some reason Tiomid doesn't seem to want to tell you anything, /say sympathy, and he will respond.
+Tio asks for 3 noses from Curmudgeon Puggards. These are found in the Crauchan Gorge at loc 34800, 52620, basically North East from Drum Ligen. Conned Yellow to me at lvl 41.
+Bring these 3 noses back to Tio and he offers to help you or help you help yourself. I selected the  [Get me there]  option and he teleported me to a point just east of Innis. (free ride out of there, I suggest this option)
+Now you need to only get 1 of 4 things to prove to Chief Bran Llyr The easiest way I found is to go to Coruscating Mines and kill a Silvermine Sentry for his ear. Bring this ear back to Chief Bran Llyr in Culraid and the rest of the quest is simple enough.
+The keyword for german server is not "may get proof" anymore. The
+keyword is now "selber überzeugen".
+I found those puggards in Mount Collory at 60.000, 23065 ( NEW FRONTIERS  loc=57.6 15.6 in Mt Collory). Leave DC and follow the zone wall to your right for a while
+Rewards:
+Manganese Dagger
+Druidic Oaken Recurve Bow  Balor's Gift -- Eldritch   Druidic Oaken Spear -- Hero  Blade Ward -- Hero, Champion, Blademaster and Warden  Sol Protector -- Hero
+Rewards :
+Druidic Oaken Recurve Bow
+Balor's Gift
+Manganese Dagger
+Chieftain's Blade
+Blade Ward
+Druidic Oaken Spear
+Fomorian's Betrayal
+Sol Protector
+Boned Greatsword
+\n
+
+Supplemental dialogue source: local Epic Quests archive, Hibernia/Path of Focus and its Ranger epic packet logs.</notes>
+  <offer-npcs>
+    <npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Hibernia" />
+    <class-any value="40, 44, 50, 46" />
+    <quest-completed questId="hibernia-focus-epic-30-secret-of-nuada-s-silver-ii" />
+  </eligibility>
+  <steps>
+    <step id="01-clodagh">
+      <title>Defeat Clodagh</title>
+      <description>Clodagh stands upon the path of the unnatural power behind the disappearances. Overcome this foe before its corruption spreads to more of Hibernia's people.</description>
+      <goal>Defeat Clodagh.</goal>
+      <objectives>
+        <kill mobId="6cd0e50f-8b66-46a1-a116-03e63b47aad2" />
+      </objectives>
+      <on-complete>
+        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-enan">
+      <title>Defeat Enan</title>
+      <description>The trail of the unnatural power behind the disappearances has reached Enan. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Enan.</goal>
+      <objectives>
+        <kill mobId="3e288b53-0b96-4f2f-b0e8-575a221d753f" />
+      </objectives>
+      <on-complete>
+        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-mavelle">
+      <title>Speak with Mavelle</title>
+      <description>Mavelle has been drawn into the unnatural power behind the disappearances. Seek their counsel and learn where the danger turns next.</description>
+      <goal>Speak with Mavelle.</goal>
+      <objectives>
+        <interact-npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" />
+      </objectives>
+      <on-complete>
+        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
+      </on-complete>
+    </step>
+    <step id="04-tiomoid">
+      <title>Defeat Tiomoid</title>
+      <description>Tiomoid stands upon the path of the unnatural power behind the disappearances. Overcome this foe before its corruption spreads to more of Hibernia's people.</description>
+      <goal>Defeat Tiomoid.</goal>
+      <objectives>
+        <kill mobId="93103d72-a6a7-4923-846f-64a33b5cf0a9" />
+      </objectives>
+      <on-complete>
+        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
+      </on-complete>
+    </step>
+    <step id="05-curmudgeon-puggard">
+      <title>Defeat Curmudgeon Puggard</title>
+      <description>The trail of the unnatural power behind the disappearances has reached Curmudgeon Puggard. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Curmudgeon Puggard.</goal>
+      <objectives>
+        <kill mobId="Curmudgeon Puggard" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
+      </on-complete>
+    </step>
+    <step id="06-curmudgeon-scrapper">
+      <title>Defeat Curmudgeon Scrapper</title>
+      <description>Curmudgeon Scrapper now bars the way forward. Face this threat so the truth behind the unnatural power behind the disappearances cannot remain hidden.</description>
+      <goal>Defeat Curmudgeon Scrapper.</goal>
+      <objectives>
+        <kill mobId="Curmudgeon Scrapper" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
+      </on-complete>
+    </step>
+    <step id="07-chief-bran-llyr">
+      <title>Speak with Chief Bran Llyr</title>
+      <description>Chief Bran Llyr knows a part of the unnatural power behind the disappearances that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Chief Bran Llyr.</goal>
+      <objectives>
+        <interact-npc npcId="63844cab-34b0-4d60-b409-a96600e4d064" />
+      </objectives>
+      <on-complete>
+        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
+      </on-complete>
+    </step>
+    <step id="08-siabra-raider">
+      <title>Defeat Siabra Raider</title>
+      <description>The trail of the unnatural power behind the disappearances has reached Siabra Raider. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Siabra Raider.</goal>
+      <objectives>
+        <kill mobId="Siabra Raider" match="name" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Lost Townsfolk of Bran Llyr (level 40).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="400000000" money="600000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -1321,7 +1321,7 @@ namespace DOL.GS
 				return new EnhancementError(eEnhancementError.AlreadyEnhanced);
             }
 
-            if (item.Description.Contains($"Cannot Be Upgraded"))
+            if (item.Description?.Contains("Cannot Be Upgraded", StringComparison.Ordinal) == true)
             {
 				return new EnhancementError(eEnhancementError.CanNotBeEnhanced);
             }

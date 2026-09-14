@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-shadows-epic-50-lord-of-deceit-iv" version="1" name="Epic - Lord of Deceit (Level 50)" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="50" maxLevel="50" repeatLimit="1">
+  <summary>Trace a web of false dispatches and divided loyalties before its architect turns Albion against itself.</summary>
+  <story>Orders bearing trusted names have sent soldiers and spies toward the wrong enemies. The Guild of Shadows must follow the deception through border agents, stolen intelligence, and the servants of a lord who prospers whenever allies mistrust one another.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=466. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Make sure the main group has at least 2 rejuv clerics and keep the main character alive (I died several times trying to get mine)
+The most common is to have 2 groups camp N of the Ellyll ruins. Have a scout go to the E of the ruins on the hill and target the Lord. Then the scout needs to sprint back to the 2 groups. Have one group take down adds (there will be guards, possibly a couple seers and some windchasers). Above all else, make sure the main group gets on the Lord ALONE. We spent a couple hours doing mine because of two things: 1. The other group ended up getting the kill on the Lord by AE, etc. or 2. I died (see suggestion on clerics above). In fact, when I finally got mine, i was sitting off in the boonies and let the others kill it for me because I kept getting owned.
+The other way to do it is full frontal assault. Just clear enough of the ruins out to get a scout in to pull the Lord and voila. After this point, the killing strategy is much the same as above. You need more people for this one though unless you have some pretty powerful casters with you, including a couple high mind spec Sorcs (of which there are none anymore)
+Note:
+This was sent to me in e-mail but the sender did say he copied it from a message board.
+Rewards:
+Shadowy Embers -- Mercenary
+Shadow-Woven -- Infiltrator
+Forbidden Rites -- Necromancer
+Construct -- Cabalist
+Murky Secrets -- Reaver
+Zealous Renegade -- Heretic
+Rewards :
+Sleeves of the Shadowy Embers
+Hauberk of the Shadowy Embers
+Coif of the Shadowy Embers
+Gauntlets of the Shadowy Embers
+Boots of the Shadowy Embers
+Chausses of the Shadowy Embers
+Shadow-Woven Boots
+Shadow-Woven Gloves
+Shadow-Woven Helm
+Shadow-Woven Jerkin
+Shadow-Woven Leggings
+Shadow-Woven Sleeves
+Robe of Forbibben Rites
+Sleeves of Forbidden Rites
+Leggings of Forbidden Rites
+Cap of Forbidden Rites
+Gloves of Forbidden Rites
+Boots of Forbidden Rites
+Chausses of Murky Secrets
+Coif of Murky Secrets
+Gauntlets of Murky Secrets
+Hauberk of Murky Secrets
+Boots of Murky Secrets
+Sleeves of Murky Secrets
+Warm Robe of the Construct
+Warm Sleeves of the Construct
+Warm Leggings of the Construct
+Warm Cap of the Construct
+Warm Gloves of the Construct
+Warm Boots of the Construct
+Robe of the Zealous Renegade
+Sleeves of the Zealous Renegade
+Pants of the Zealous Renegade
+Boots of the Zealous Renegade
+Gloves of the Zealous Renegade
+Cap of the Zealous Renegade
+Robe of Forbidden Rites
+\n
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Shadows, including the surviving Shadows logs and Lord of Deceit record.</notes>
+  <offer-npcs>
+    <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="13, 9, 11, 12, 19, 33" />
+    <quest-completed questId="albion-shadows-epic-48-lord-of-deceit-iii" />
+  </eligibility>
+  <steps>
+    <step id="01-the-verified-chain-trainer">
+      <title>Speak with the verified chain trainer</title>
+      <description>the verified chain trainer knows a part of the deception spreading through Albion's ranks that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with the verified chain trainer.</goal>
+      <objectives>
+        <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Lord of Deceit (level 50).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1700000000" money="1000000" realmPoints="0" bountyPoints="0" />
+</quest>

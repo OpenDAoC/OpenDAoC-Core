@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-midgard-morvalt-ungdom-nalliten" version="1" name="morvalt ungdom" model="606" level="12" size="50" realm="0" speed="180">
+<npc visibility="live" id="epic-midgard-morvalt-ungdom-nalliten" version="1" name="morvalt ungdom" model="606" level="12" size="50" realm="0" speed="180" respawnInterval="5m">
   <spawn regionId="240" x="773696" y="834377" z="4365" heading="1024" />
 </npc>

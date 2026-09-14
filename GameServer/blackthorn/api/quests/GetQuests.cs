@@ -962,7 +962,7 @@ namespace DOL.GS
             {
                 ID = quest.ID,
                 Name = quest.Name,
-                Description = quest.Story,
+                Description = quest.QuestLogDescription,
                 Steps = EmptySteps,
                 CurrentStepId = -1,
                 ActiveStepIds = EmptyActiveStepIds,
@@ -1084,7 +1084,7 @@ namespace DOL.GS
             HashSet<int> activeGoalIds = GetActiveGoalIdsForRead(quest);
             ID = quest.ID;
             Name = quest.Name;
-            Description = quest.Story;
+            Description = quest.QuestLogDescription;
             Steps = new List<BTUIQuestStep>();
             CurrentStepId = quest.CurrentGoal == null ? -1 :  quest.CurrentGoal.ID;
             ActiveStepIds = new List<int>(activeGoalIds.Count);

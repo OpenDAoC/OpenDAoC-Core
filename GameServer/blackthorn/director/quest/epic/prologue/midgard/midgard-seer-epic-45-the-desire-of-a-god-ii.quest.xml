@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-seer-epic-45-the-desire-of-a-god-ii" version="1" name="Epic - The Desire of a God (Level 45)" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-48-the-desire-of-a-god-iii">
+  <summary>Recover Mimir's protection and confront those exploiting a god's desire for mortal ends.</summary>
+  <story>Visions once dismissed as fragments now point toward a struggle over divine knowledge. Mimir's protection can shield Midgard only if the seers distinguish true warning from mortal ambition and deny the god's enemies the sacrifices they seek.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=717. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+As of patch 1.79 this quest is no longer being given out, only those with this quest in their journals prior to the 1.79 patch can complete this quest. This quest has been replaced with  Let Sleeping Serpents Lie (Epic 9) .
+#11 Return to Inaksha. She wants you to travel to Vasudheim and seek out
+Jana.
+Ask her bout  [Fjall]  and the fenir.
+#12 Search out Fjall and his fellows in Yggdra Forest. You find Fjall near the fenrir fort or along the way to vindsaul faste. Usually he is in the fort and runs sometimes to the gate.	I saw him once passing the Loc 36k, 52k, 5.7k ( New Frontiers  loc=43000,10400 Yggdra)	He conned purp to me and his fellows blue and yellow (at 45)
+#13 Return to Inaksha in Haggerfel
+#14 Give her the dancing flame you received from fjall.
+#15 Return to Inaksha when you are 48
+Reward :
+Jewelry (Healing Hand Pin)
+World Engraved Pin -- Shaman
+Rewards :
+World Engraved Pin
+Healing Hand Pin
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Fjall.
+
+Supplemental dialogue source: local Epic Quests archive, Midgard/Seer and the surviving Shaman epic packet log.</notes>
+  <offer-npcs>
+    <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Midgard" />
+    <class-any value="26, 28" />
+    <quest-completed questId="midgard-seer-epic-43-the-desire-of-a-god-i" />
+  </eligibility>
+  <steps>
+    <step id="01-the-verified-chain-trainer">
+      <title>Speak with the verified chain trainer</title>
+      <description>the verified chain trainer knows a part of Mimir's protection and the god's desire that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with the verified chain trainer.</goal>
+      <objectives>
+        <interact-npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete The Desire of a God (level 45).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1000000000" money="800000" realmPoints="0" bountyPoints="0" />
+</quest>

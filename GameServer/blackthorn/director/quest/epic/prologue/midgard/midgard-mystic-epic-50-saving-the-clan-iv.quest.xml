@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-mystic-epic-50-saving-the-clan-iv" version="1" name="Epic - Saving the Clan (Level 50)" startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" minLevel="50" maxLevel="50" repeatLimit="1">
+  <summary>Reunite the scattered knowledge of three sisters and save a clan threatened by treachery and hostile magic.</summary>
+  <story>The three sisters carry separate pieces of a warning that reaches into the fate of an endangered clan. Their knowledge leads through runes, spirits, and enemies determined to sever the clan from every ally who might answer its call.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=655. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Quick run down:
+Talk Danica in Mularn, she's in the building second from Bollo.
+Kill Kelic in Raumarik 33k, 9k. He's BAF
+Return to Danica for your reward.
+Rewards:
+Spirit Touched -- Spiritmaster
+Raven-Rune -- Runemaster
+Raven-Boned (&amp; Bone-rune)-- Bonedancer
+Bewitched Soothsayer -- Warlock
+Rewards :
+Raven-Rune Vest
+Raven-Rune Boots
+Raven-Rune Cap
+Raven-Rune Gloves
+Raven-Rune Pants
+Raven-Rune Sleeves
+Spirit Touched Boots
+Spirit Touched Cap
+Spirit Touched Gloves
+Spirit Touched Pants
+Spirit Touched Sleeves
+Spirit Touched Vest
+Raven-Boned Gloves
+Raven-Boned Boots
+Bone-rune Vest
+Raven-Boned Sleeves
+Raven-Boned Pants
+Raven-Boned Cap
+Bewitched Soothsayer Boots
+Bewitched Soothsayer Cap
+Bewitched Soothsayer Gloves
+Bewitched Soothsayer Pants
+Bewitched Soothsayer Sleeves
+Bewitched Soothsayer Vest
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Danica, Kelic.
+
+Supplemental dialogue source: local Epic Quests archive, Midgard/Mystic and its Spiritmaster and Runemaster epic packet logs.</notes>
+  <offer-npcs>
+    <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Midgard" />
+    <class-any value="29, 27, 30" />
+    <quest-completed questId="midgard-mystic-epic-48-saving-the-clan-iii" />
+  </eligibility>
+  <steps>
+    <step id="01-the-verified-chain-trainer">
+      <title>Speak with the verified chain trainer</title>
+      <description>the verified chain trainer knows a part of the sisters' warning and the threatened clan that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with the verified chain trainer.</goal>
+      <objectives>
+        <interact-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Saving the Clan (level 50).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1700000000" money="1000000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-seer-epic-40-mimirs-protection" version="1" name="Epic - Mimir's Protection" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-43-the-desire-of-a-god-i">
+  <summary>Recover Mimir's protection and confront those exploiting a god's desire for mortal ends.</summary>
+  <story>Visions once dismissed as fragments now point toward a struggle over divine knowledge. Mimir's protection can shield Midgard only if the seers distinguish true warning from mortal ambition and deny the god's enemies the sacrifices they seek.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=700. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+The Healer trainer, Per in Jordheim, tells you to go to Inaskha in Haggerfell
+to start the quest.
+Step # 1 Inaksha tells you to speak with Miri in Jordheim (she stands
+next to Per)
+Step # 2 Miri tells you to get the eye of a nordic yeti. Seen at loc=33200 23200 and  loc=loc 32k, 23k in Uppland, near relic gate (cons blue to lvl 40) Another kill task may be to kill a Giant Snowcrab.  I found many of
+them on the mountain, immediately to the right of Svasud Faste. They conned
+green/blue to me at lvl 43.
+My task was to kill an alpine cockatrice. Found one at 63k 35k in upland.
+Step # 3-5 Return to Miri, give her the eye and talk to her.
+Step # 6 Seek out Leildolf in Skona, Loc 7k, 13, 1.6k we walks N-S at the beach.   Talk to him and kill him, you receive Odinï¿½s eye. cons blue to lvl 41 (Another option you may be given is to kill Snofrid in Yggdra Forest, seen around  New Frontiers  loc=20,39 along the river just East of Arvakr Tower 3)
+Change or substitute step: step 6 you need to find Rognvald, he walks the shore beside Fort Atla, no need to talk to him, just kill and he drops the eye of Miri. cons blue to lvl 41.
+Yet another change or substitute step: Had to kill Snofrid in Yggdra Forest.  Found her at roaming from 32k,50k to... 19k,56k.
+Step # 7,8 Return the eye to Miri and talk to her.
+Step # 9  You get an eye back from Miri that you have to wear all the time during the following steps !!!
+Go to Spindelhalla and kill an arachite tunnelhost (cons blue and yellow to lvl 41) Or step 9, go to varulvhamn and kill a Wolfavr Quixot, blue to lvl 46.
+Step # 10 Kill a sidhe gaoite in Skona Ravine, 5549,31865,1764 dir=214(cons blue to lvl 41)
+Step # 11 Kill a small black orm in Vanern Swamp, Loc 51k, 28k, 1.6k (blue to lvl 41)
+Step # 12-16 Return to Miri and give her the eye and the three words.
+Step # 17 Return to Inaskha and you will receive your reward
+Rewards to chose for a healer : Staff, Hammer or Shield
+lvl 50 received:
+Turning in the eye 120,449,755 xp and 60 champ xp,
+1st word 120,449,755 xp and 60 champ xp,
+2nd word 120,449,755 xp and 60 champ xp,
+3rd word 120, 449,755 xp and 60 champ xp,
+turning the scroll in to Inaksha 240,899,510 xp and 120 champion xp.
+Rewards :
+Mimir's Large Hammer of Wisdom
+Mimir's Staff of Wisdom
+Gridelin Guard
+Mimir's Hammer of Wisdom
+\n
+
+Supplemental dialogue source: local Epic Quests archive, Midgard/Seer and the surviving Shaman epic packet log.</notes>
+  <offer-npcs>
+    <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Midgard" />
+    <class-any value="26, 28" />
+    <quest-completed questId="midgard-seer-epic-30-gashir" />
+  </eligibility>
+  <steps>
+    <step id="01-per">
+      <title>Speak with Per</title>
+      <description>Per knows a part of Mimir's protection and the god's desire that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Per.</goal>
+      <objectives>
+        <interact-npc npcId="f4543822-f778-45a6-ba26-fdf8384730cd" />
+      </objectives>
+      <on-complete>
+        <dialogue>The vision steadies: Mimir&apos;s protection and the god&apos;s desire are bound more closely than they first appeared.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-inaksha">
+      <title>Speak with Inaksha</title>
+      <description>The trail now leads to Inaksha, whose testimony may separate truth from the lies surrounding Mimir's protection and the god's desire.</description>
+      <goal>Speak with Inaksha.</goal>
+      <objectives>
+        <interact-npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+      </objectives>
+      <on-complete>
+        <dialogue>The vision steadies: Mimir&apos;s protection and the god&apos;s desire are bound more closely than they first appeared.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-miri">
+      <title>Speak with Miri</title>
+      <description>Miri has been drawn into Mimir's protection and the god's desire. Seek their counsel and learn where the danger turns next.</description>
+      <goal>Speak with Miri.</goal>
+      <objectives>
+        <interact-npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" />
+      </objectives>
+      <on-complete>
+        <dialogue>The vision steadies: Mimir&apos;s protection and the god&apos;s desire are bound more closely than they first appeared.</dialogue>
+      </on-complete>
+    </step>
+    <step id="04-nordic-yeti">
+      <title>Defeat Nordic Yeti</title>
+      <description>Nordic Yeti stands upon the path of Mimir's protection and the god's desire. Overcome this foe before sacred knowledge is turned against Midgard.</description>
+      <goal>Defeat Nordic Yeti.</goal>
+      <objectives>
+        <kill mobId="Nordic Yeti" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>The vision steadies: Mimir&apos;s protection and the god&apos;s desire are bound more closely than they first appeared.</dialogue>
+      </on-complete>
+    </step>
+    <step id="05-giant-snowcrab">
+      <title>Defeat Giant Snowcrab</title>
+      <description>The trail of Mimir's protection and the god's desire has reached Giant Snowcrab. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Giant Snowcrab.</goal>
+      <objectives>
+        <kill mobId="Giant Snowcrab" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>The vision steadies: Mimir&apos;s protection and the god&apos;s desire are bound more closely than they first appeared.</dialogue>
+      </on-complete>
+    </step>
+    <step id="06-leildolf">
+      <title>Defeat Leildolf</title>
+      <description>Leildolf now bars the way forward. Face this threat so the truth behind Mimir's protection and the god's desire cannot remain hidden.</description>
+      <goal>Defeat Leildolf.</goal>
+      <objectives>
+        <kill mobId="97535587-5d31-492c-abdd-06ecbc9d8714" />
+      </objectives>
+      <on-complete>
+        <dialogue>The vision steadies: Mimir&apos;s protection and the god&apos;s desire are bound more closely than they first appeared.</dialogue>
+      </on-complete>
+    </step>
+    <step id="07-arachite-tunnelhost">
+      <title>Defeat Arachite Tunnelhost</title>
+      <description>Arachite Tunnelhost stands upon the path of Mimir's protection and the god's desire. Overcome this foe before sacred knowledge is turned against Midgard.</description>
+      <goal>Defeat Arachite Tunnelhost.</goal>
+      <objectives>
+        <kill mobId="Arachite Tunnelhost" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>The vision steadies: Mimir&apos;s protection and the god&apos;s desire are bound more closely than they first appeared.</dialogue>
+      </on-complete>
+    </step>
+    <step id="08-sidhe-gaoite">
+      <title>Defeat Sidhe Gaoite</title>
+      <description>The trail of Mimir's protection and the god's desire has reached Sidhe Gaoite. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Sidhe Gaoite.</goal>
+      <objectives>
+        <kill mobId="Sidhe Gaoite" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>The vision steadies: Mimir&apos;s protection and the god&apos;s desire are bound more closely than they first appeared.</dialogue>
+      </on-complete>
+    </step>
+    <step id="09-small-black-orm">
+      <title>Defeat Small Black Orm</title>
+      <description>Small Black Orm now bars the way forward. Face this threat so the truth behind Mimir's protection and the god's desire cannot remain hidden.</description>
+      <goal>Defeat Small Black Orm.</goal>
+      <objectives>
+        <kill mobId="Small Black Orm" match="name" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Mimir's Protection (level 40).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="400000000" money="600000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-moonstone-exile" version="1" name="Exile Cian" model="292" level="30" size="50" realm="3" speed="180" guild="Moonstone Exile">
-  <spawn regionId="241" x="347450" y="700000" z="6730" heading="2048" />
-  <behaviors><passive /></behaviors>
-</npc>

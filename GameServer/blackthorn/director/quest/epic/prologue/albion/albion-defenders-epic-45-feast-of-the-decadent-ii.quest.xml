@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-defenders-epic-45-feast-of-the-decadent-ii" version="1" name="Epic - Feast of the Decadent (Level 45)" startNpcId="epic-albion-defenders-marshal" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-48-feast-of-the-decadent-iii">
+  <summary>Uncover the alliance preying upon Albion and break the powers sustaining its campaign.</summary>
+  <story>Reports from the frontier reveal that old enemies are exchanging favors, magic, and blood in preparation for a wider assault. The Defenders must trace those bargains from their lesser agents to the decadent power directing them.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=467. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Here is a guide to the Defenders' of Albion epic quest Feast of the Decadent Part 2 for those who reach Level 45.
+1. Return to Elvinia Dareal at Caer Witrin. She asks you to kill two foci that are disrupting the bwcas and gives you a scroll to take to a female NPC in Snowdonia Fortress after you have killed the first focus.
+The first focus is named Dathmul (Loc=49k,25k in Snowdonia,  New Frontiers  loc=7916,3083,7872 also Loc=8841, 31144, and 8011 29930 dir=165 all in Snowdonia, in a stone circle that is due SW from the second mile gate.).  He is a named hollow man that spawns north by northeast of Caer Hurbury in Snowdonia. He was a red con at 45 so bring a friend or two. There were no adds even though I had two level 50 guildmates grouped with me. He was already there, so if he is not killing hollow men will probably not make him spawn.
+2. Return to Snowdonia Fortress and give the scroll to the Vera Astyrian. She reads from the scroll and determines the second focus is the Wizard Lichas in Stonehenge Barrows. You are asked to seek and destroy him and then see Arly Camden in Castle Sauvage.
+3. Once you enter Barrows head west past the decayed zombies. Continue down the hallway until you must turn right (north), and then turn left(west) into the room with the phantoms in it. Turn right (north) immediately while staying close to the wall to avoid aggro. Go straight north into the corridor.  You will be looking into the room where Lichas spawns. He spawns on top of the big boulder or whatever in the middle of the room. He was orange con to 45 and casts some mean fireballs. With two level 50's in group we got one add.
+4. Next see Arly Camden at Castle Sauvage. He praises you and deems you worthy of a reward. He gives you a level 47 magical cloak based on your class and asks you to return later (Level 48). At 45 I was rewarded with a bubble of experience along with the cloak.
+Rewards:
+Cloak of the Stalwart Arm -- Armsman
+Cape of Vigilant Defense -- Scout
+Shielding Dweomer -- Theurgist
+Prayer Bound Vestments -- Friar
+Rewards :
+Cloak of the Stalwart Arm
+Shielding Dweomer
+Prayer-bound Vestments
+Cape of Vigilant Defense
+\n
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Defenders, especially Craft of Retribution and Feast of the Decadent.</notes>
+  <offer-npcs>
+    <npc npcId="epic-albion-defenders-marshal" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="2, 10, 3, 5" />
+    <quest-completed questId="albion-defenders-epic-43-feast-of-the-decadent-i" />
+  </eligibility>
+  <steps>
+    <step id="01-elvinia-dareal">
+      <title>Speak with Elvinia Dareal</title>
+      <description>Elvinia Dareal knows a part of the alliance gathering against Albion that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Elvinia Dareal.</goal>
+      <objectives>
+        <interact-npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-dathmul">
+      <title>Defeat Dathmul</title>
+      <description>The trail of the alliance gathering against Albion has reached Dathmul. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Dathmul.</goal>
+      <objectives>
+        <kill mobId="60a6b1e0-1725-42fd-8ba4-9798972d1e0a" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-arly-camden">
+      <title>Speak with Arly Camden</title>
+      <description>Arly Camden has been drawn into the alliance gathering against Albion. Seek their counsel and learn where the danger turns next.</description>
+      <goal>Speak with Arly Camden.</goal>
+      <objectives>
+        <interact-npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Feast of the Decadent (level 45).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1000000000" money="800000" realmPoints="0" bountyPoints="0" />
+</quest>

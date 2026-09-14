@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-rogue-epic-50-war-concluded-iv" version="1" name="Epic - War Concluded (Level 50)" startNpcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" minLevel="50" maxLevel="50" repeatLimit="1">
+  <summary>Finish the hidden war whose agents have carried foreign bargains and bloodshed into Midgard.</summary>
+  <story>What began as an old feud has become a covert war fought through scouts, assassins, and alliances no loyal Midgardian would admit openly. The rogue guilds must follow that war to its architects and end the threat before it disappears into shadow again.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=653. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Talk to Masrim in Fort Atla again to initiate the final part of your epic... you're almost there!
+Final: (Raumarik) the quest instructions on how to get there are pretty good, there isn't alot to it. When you get into Raumarik, go west to the river and follow the river south. Keep following it a long ways, after the bend to the west, after the bears (watch agro), and when you get to savage winter wolves you're there, you'll see this is the spot were all rivers merge (like quest says) to the North-west you will see a little peninsula of land that come to a point at the intersection. That's were Oona is. Oona is purple to 50 and has 5-7 yellow to orange buddies that come with her. Stay on the opposite side of the river, I found out if another member of your group go an pull the little oranges an yellows you can get them 1 to 2 at a time and easy to kill. However if you step into the river you will hear Oona yell something and her and all her minions streamline right for you, and Oona stops to nuke you for about 300-400 damage so when you do pull her, keep the arrows flying.
+When you finally kill her, you receive Oona's head, run it to Masrim (who gives you exp "Yay exp at 50"), and gives you a note to give to Morlin Caan, return to Morlin in jordheim for a reward of 6 pieces of 100AF 100 QUA 35% bonus armor. It looks REALLY cool; the only bad thing is that the helm is bright neon green and un-dyable. But other then that it's awesome :)
+Rewards:
+Call of the Hunt --  Hunter
+Shadow Shrouded -- Shadowblade
+Rewards :
+Call of the Hunt Boots
+Call of the Hunt Helm
+Call of the Hunt Gloves
+Call of the Hunt Jerkin
+Call of the Hunt Legs
+Call of the Hunt Sleeves
+Shadow Shrouded Sleeves
+Shadow Shrouded Boots
+Shadow Shrouded Gloves
+Shadow Shrouded Helm
+Shadow Shrouded Jerkin
+Shadow Shrouded Legs
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Masrim.
+
+Supplemental dialogue source: local Epic Quests archive, Midgard/Rogue and the surviving Shadowblade epic packet logs.</notes>
+  <offer-npcs>
+    <npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Midgard" />
+    <class-any value="25, 23" />
+    <quest-completed questId="midgard-rogue-epic-48-war-concluded-iii" />
+  </eligibility>
+  <steps>
+    <step id="01-oona">
+      <title>Defeat Oona</title>
+      <description>Oona stands upon the path of the hidden war against Midgard. Overcome this foe before its agents vanish and begin the conflict anew.</description>
+      <goal>Defeat Oona.</goal>
+      <objectives>
+        <kill mobId="100005239" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another agent of the hidden war is unmasked, narrowing the path toward those who command it.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-morlin-caan">
+      <title>Speak with Morlin Caan</title>
+      <description>The trail now leads to Morlin Caan, whose testimony may separate truth from the lies surrounding the hidden war against Midgard.</description>
+      <goal>Speak with Morlin Caan.</goal>
+      <objectives>
+        <interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete War Concluded (level 50).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1700000000" money="1000000" realmPoints="0" bountyPoints="0" />
+</quest>

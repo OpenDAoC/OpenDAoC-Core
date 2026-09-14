@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-church-epic-48-passage-to-eternity-iii" version="1" name="Epic - Passage to Eternity (Level 48)" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-50-passage-to-eternity-iv">
+  <summary>Follow the Church's struggle against corrupted faith, restless spirits, and the servants of Arawn.</summary>
+  <story>A fellowship once charged with guarding Albion's dead has been broken by pride and forbidden bargains. Its scattered witnesses lead through Cadwallen's betrayal and onward to a contest over souls claimed in Arawn's name.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=427. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+See your trainer in Camelot.
+(step #11-#13 here ? only running and talking so you can write that you will have to travel a bit: Camelot, CS, Snowdonia only I think... )
+step #14. See Bertie Dracon in Swanton Keep.
+step #15. Go to Mistress Ainsliee in Snowdonia Fortress.
+step #16. Find Eye of Arawn in Snowdonia. This is an easy cyclop - I think it was yellow to 49. It is located at 57, 15. ( New Frontiers  loc is 48.7k, 42.3k SE of Caer Hurb)
+step #17. Return to Mistress Ainsliee in Snowdonia Fortress.
+step #18. Travel to Magess Axton in Lethantis Association in Camp.Forest
+step #19. See Aclee Marlow at the top of tower in Cear Ulfwych in Camp.Forest - you will get ring.
+step #20. Give Aclee's ring to Gram Nechten in Castle Sauvage.
+step #21. Kill Blue Man and search for glyph in his tower-like cave. It is giant located south of Caer Berkstead at 20, 45 in Pennine Mts. Orange con at level 50. You will have to kill his giant companion inside the room as well. Enter the room and stay inside. You will continue to receive "searching" messages until you eventually receive the Glyph. This will take several minutes, so be patient; you will eventually receive the Glyph in your inventory. It's likely that the giant and Blue Man will respawn since you will have to stay inside the cave for a long time. Simply continue to kill them and stay inside the cave to search. A group of 3-4 players will have no trouble with this step.
+step #22. Give glyph to Gram Nechten in Castle Sauvage. You will be rewarded with some experience (730mln = 0.3 bubble at 49)
+step #23. See Master Eadberth in Caer Witrin - you will be given a message.
+step #24. Take the message to Roben Fraomar in Cornwall Station. She is on the floor in a room. You will get nice experience (1533mln = 0.7 bubble at 49). It will be around 1 bubble total exp for this quest at 49.
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Roben Fraomar.
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Church, including the Departed Fellowship and Passage of Eternity records.</notes>
+  <offer-npcs>
+    <npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="6, 1" />
+    <quest-completed questId="albion-church-epic-45-passage-to-eternity-ii" />
+  </eligibility>
+  <steps>
+    <step id="01-bertie-dracon">
+      <title>Speak with Bertie Dracon</title>
+      <description>Bertie Dracon knows a part of the broken fellowship and Arawn's designs that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Bertie Dracon.</goal>
+      <objectives>
+        <interact-npc npcId="59a35560-fd55-4686-bbe3-df0bd31021e4" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-mistress-ainsliee">
+      <title>Speak with Mistress Ainsliee</title>
+      <description>The trail now leads to Mistress Ainsliee, whose testimony may separate truth from the lies surrounding the broken fellowship and Arawn's designs.</description>
+      <goal>Speak with Mistress Ainsliee.</goal>
+      <objectives>
+        <interact-npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-eye-of-arawn">
+      <title>Defeat Eye of Arawn</title>
+      <description>Eye of Arawn now bars the way forward. Face this threat so the truth behind the broken fellowship and Arawn's designs cannot remain hidden.</description>
+      <goal>Defeat Eye of Arawn.</goal>
+      <objectives>
+        <kill mobId="c78dd703-d391-42b9-b510-284f204efaeb" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="04-magess-axton">
+      <title>Speak with Magess Axton</title>
+      <description>Magess Axton knows a part of the broken fellowship and Arawn's designs that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Magess Axton.</goal>
+      <objectives>
+        <interact-npc npcId="f0cb399d-06dc-4c83-93a4-e9fee8b4574b" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="05-aclee-marlow">
+      <title>Speak with Aclee Marlow</title>
+      <description>The trail now leads to Aclee Marlow, whose testimony may separate truth from the lies surrounding the broken fellowship and Arawn's designs.</description>
+      <goal>Speak with Aclee Marlow.</goal>
+      <objectives>
+        <interact-npc npcId="3220c2ad-b111-4afa-8063-6e581755ffe7" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="06-gram-nechten">
+      <title>Speak with Gram Nechten</title>
+      <description>Gram Nechten has been drawn into the broken fellowship and Arawn's designs. Seek their counsel and learn where the danger turns next.</description>
+      <goal>Speak with Gram Nechten.</goal>
+      <objectives>
+        <interact-npc npcId="c2ce5321-41a7-4c2f-acc0-ae18d7a8602e" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="07-blue-man">
+      <title>Defeat Blue Man</title>
+      <description>Blue Man stands upon the path of the broken fellowship and Arawn's designs. Overcome this foe before more of Albion's dead are drawn into Arawn's keeping.</description>
+      <goal>Defeat Blue Man.</goal>
+      <objectives>
+        <kill mobId="add83339-d01b-46f3-a3c4-6c9de5b93907" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="08-master-eadberth">
+      <title>Speak with Master Eadberth</title>
+      <description>The trail now leads to Master Eadberth, whose testimony may separate truth from the lies surrounding the broken fellowship and Arawn's designs.</description>
+      <goal>Speak with Master Eadberth.</goal>
+      <objectives>
+        <interact-npc npcId="4fbc7d92-332d-4f56-9f4a-7b57312af933" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Passage to Eternity (level 48).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1500000000" money="900000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-viking-epic-48-an-end-to-the-daggers-iii" version="1" name="Epic - An End to the Daggers (Level 48)" startNpcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="midgard-viking-epic-50-an-end-to-the-daggers-iv">
+  <summary>Hunt the Red Daggers, recover the stolen Tome of Enchantment, and end the brotherhood's threat to Midgard.</summary>
+  <story>The Red Daggers have stolen the Tome of Enchantment and intend to sell Midgard's secrets to its enemies. Lynnleigh's knowledge of Joseph, Geyra's runed amulet, and Audun's divided loyalty open a path toward the brotherhood and the seithkona who profit from it.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=1804. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Step 19:  Find Hagall and the camp of Red Daggers in Raumarik. Cross the river, then head south. You will find the camp near the end of the long mountains.
+Go to the end of the long mountain around where the river curves from south to west. Then go to the next hill after the long one. The Red Daggers and Hagall will agro on you. Kill "Hagall the Red Dagger" and his 4 "Red Dagger" BAF.
+Step 20: Return to Audun in Jordheim.
+Got 1,363,657,152 experience.
+Step 21: (Random Talking from Audun)
+Step 22: Seek out the Albions waiting for the Red Daggers and remove them from the realm. They can be found northwest of Nottmore Faste in Jamtland Mountains. (Note:Step 22 has changed with New Frontiers. The Albions can now be found at in the Jamtland Mountains. Just go straight east from the river at the north edge of the zone and past the Fensalir Spire. The Albions are in the campsite at the loc 44111, 2244.)
+Loc - 9000, 12000 in Jamtland Mountains The Albion leader conned purple, and his sidekicks conned yellow. Albion leader roams in camp with 3-4 albion minions.  There is also one in camp which is stationary. You must kill him also, although he doesn't join in group aggro to you.
+Step 23: Return to Audun in Jordheim
+Gain Experience: 1,363,000,000
+Step 24: (Random talking from Audun')
+Step 25: Return to Lynnleigh on the Island near Vasudheim. She is only there at night.
+Step 26: (Random talking from Lynnleigh)
+Gain experience: 734,000,000
+Step 27: (Random Talking from Lynnleigh)
+This is the last step you can complete at level 48. Have to come back at level 50.
+I got no item from this quest.
+
+Supplemental dialogue source: local Epic Quests archive, Midgard/Viking, especially EpicThaneBlessedEnchantments40.log and EpicThaneAnEndToTheDaggers.log.</notes>
+  <offer-npcs>
+    <npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Midgard" />
+    <class-any value="22, 31, 24, 21, 32" />
+    <quest-completed questId="midgard-viking-epic-45-an-end-to-the-daggers-ii" />
+  </eligibility>
+  <steps>
+    <step id="01-red-dagger">
+      <title>Defeat Red Dagger</title>
+      <description>Red Dagger stands upon the path of the Red Daggers' theft of the Tome of Enchantment. Overcome this foe before Midgard's enemies learn the secrets of its enchanted arms.</description>
+      <goal>Defeat Red Dagger.</goal>
+      <objectives>
+        <kill mobId="Red Dagger" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>The Red Daggers lose another advantage, and the trail of the stolen Tome remains open.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-hagall-the-red-dagger">
+      <title>Defeat the Red Dagger leader</title>
+      <description>The trail of the Red Daggers' theft of the Tome of Enchantment has reached the Red Dagger leader. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat the Red Dagger leader.</goal>
+      <objectives>
+        <kill mobId="312eb67e-7f07-406f-9f81-eb2e9a83ce5d" />
+      </objectives>
+      <on-complete>
+        <dialogue>The Red Daggers lose another advantage, and the trail of the stolen Tome remains open.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-audun">
+      <title>Speak with Audun</title>
+      <description>Audun has been drawn into the Red Daggers' theft of the Tome of Enchantment. Seek their counsel and learn where the danger turns next.</description>
+      <goal>Speak with Audun.</goal>
+      <objectives>
+        <interact-npc npcId="cd5deeb7-3dd2-4ca8-a557-1553e96f5b1c" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete An End to the Daggers (level 48).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1500000000" money="900000" realmPoints="0" bountyPoints="0" />
+</quest>

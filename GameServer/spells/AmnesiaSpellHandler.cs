@@ -63,57 +63,5 @@ namespace DOL.GS.Spells
             if (Spell.CastTime == 0)
                 target.StartInterruptTimer(target.SpellInterruptDuration, AttackData.eAttackType.Spell, Caster);
         }
-
-        public override void ApplyEffectOnTarget(GameLiving target)
-        {
-            // When the caster's group is more than twice the size of the target's group,
-            // amnesia should not put the smaller group into combat (they keep their speed buffs).
-            // Necromancer pets count as a group member of their owner for this calculation.
-            if (Caster is GamePlayer casterPlayer)
-            {
-                GamePlayer targetPlayer = target as GamePlayer;
-
-                // If the target is a necromancer pet, treat its owner as the target player.
-                if (targetPlayer == null && target is NecromancerPet necroPet)
-                    targetPlayer = (necroPet.Brain as IControlledBrain)?.Owner as GamePlayer;
-
-                if (targetPlayer != null)
-                {
-                    int casterGroupSize = casterPlayer.Group?.MemberCount ?? 1;
-                    int targetGroupSize = targetPlayer.Group?.MemberCount ?? 1;
-
-                    if (targetGroupSize < casterGroupSize / 2.0)
-                    {
-                        if ((Spell.Duration > 0 && Spell.Target is not eSpellTarget.AREA) || Spell.Concentration > 0)
-                            OnDurationEffectApply(target);
-                        else
-                            OnDirectEffect(target);
-
-                        AttackData ad = new()
-                        {
-                            Attacker = Caster,
-                            Target = target,
-                            AttackType = AttackData.eAttackType.Spell,
-                            SpellHandler = this,
-                            AttackResult = eAttackResult.HitUnstyled,
-                            IsSpellResisted = false,
-                            Damage = (int) Spell.Damage,
-                            DamageType = Spell.DamageType,
-                            CausesCombat = false
-                        };
-
-                        m_lastAttackData = ad;
-                        Caster.OnAttackEnemy(ad);
-
-                        if (ad.Damage == 0)
-                            target.OnAttackedByEnemy(ad);
-
-                        return;
-                    }
-                }
-            }
-
-            base.ApplyEffectOnTarget(target);
-        }
     }
 }

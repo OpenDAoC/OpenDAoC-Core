@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-seer-epic-50-the-desire-of-a-god-iv" version="1" name="Epic - The Desire of a God (Level 50)" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="50" maxLevel="50" repeatLimit="1">
+  <summary>Recover Mimir's protection and confront those exploiting a god's desire for mortal ends.</summary>
+  <story>Visions once dismissed as fragments now point toward a struggle over divine knowledge. Mimir's protection can shield Midgard only if the seers distinguish true warning from mortal ambition and deny the god's enemies the sacrifices they seek.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=652. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+#25 talk to inaksha
+#26 seek out loken in raumarik Loc 47k, 25k, 4k, and kill him
+purp and 2 blue adds
+#27 return to inaksha
+#28 give her the ball of flame
+#29 talk with inaksha about loken’s demise
+#30 go to miri in jordheim
+#31 give her the sealed pouch
+#32 you get your epiq armor as a reward
+;-)
+Rewards:
+Valhalla Touched -- Healer
+Subterranean -- Shaman
+Rewards :
+Valhalla Touched Gloves
+Valhalla Touched Legs
+Valhalla Touched Boots
+Valhalla Touched Sleeves
+Valhalla Touched Coif
+Valhalla Touched Hauberk
+Subterranean Hauberk
+Subterranean Sleeves
+Subterranean Legs
+Subterranean Boots
+Subterranean Gloves
+Subterranean Coif
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Loken.
+
+Supplemental dialogue source: local Epic Quests archive, Midgard/Seer and the surviving Shaman epic packet log.</notes>
+  <offer-npcs>
+    <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Midgard" />
+    <class-any value="26, 28" />
+    <quest-completed questId="midgard-seer-epic-48-the-desire-of-a-god-iii" />
+  </eligibility>
+  <steps>
+    <step id="01-miri">
+      <title>Speak with Miri</title>
+      <description>Miri knows a part of Mimir's protection and the god's desire that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Miri.</goal>
+      <objectives>
+        <interact-npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete The Desire of a God (level 50).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1700000000" money="1000000" realmPoints="0" bountyPoints="0" />
+</quest>

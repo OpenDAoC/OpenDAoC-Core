@@ -3246,7 +3246,7 @@ namespace DOL.GS
                 return;
             }
 
-            if (item.Description.Contains(line, StringComparison.OrdinalIgnoreCase))
+            if (item.Description?.Contains(line, StringComparison.OrdinalIgnoreCase) == true)
                 return;
 
             item.Description = $"{line}\n{item.Description}";
@@ -3341,8 +3341,7 @@ namespace DOL.GS
                 && item.Creator.StartsWith(KeepReforgeCreatorPrefix, StringComparison.OrdinalIgnoreCase))
                 return true;
 
-            return !string.IsNullOrWhiteSpace(item.Description)
-                && item.Description.Contains(KeepReforgeDescriptionPrefix, StringComparison.OrdinalIgnoreCase);
+            return item.Description?.Contains(KeepReforgeDescriptionPrefix, StringComparison.OrdinalIgnoreCase) == true;
         }
 
         private static void ApplyReforgeProcUpgrade(DbInventoryItem item, bool alreadyApplied)

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-church-epic-45-passage-to-eternity-ii" version="1" name="Epic - Passage to Eternity (Level 45)" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-48-passage-to-eternity-iii">
+  <summary>Follow the Church's struggle against corrupted faith, restless spirits, and the servants of Arawn.</summary>
+  <story>A fellowship once charged with guarding Albion's dead has been broken by pride and forbidden bargains. Its scattered witnesses lead through Cadwallen's betrayal and onward to a contest over souls claimed in Arawn's name.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=279. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Get this quest form your trainer.
+[Step #8] The Church believes the cyhreath of the Pennie Mountains may be involved with the evil that led members away from the light of Camelot. Seek out these cyhreath and slay one. Do not tarry as the Church has yet another task for you to perform.
+Kill one Cyhreath at Pennie Mountains ( New Frontiers  Cyhraeth can be found northeast of Caer Hurbury at loc 53.8K, 22.5K)
+[Step #9] Speak to Mistress Ainsliee at the Snowdonia border keep.
+[Step #10] Find and slay the Sockburn worm. Sightings of the worm have been located just north and east of Caer Berkstead within the Pennie Mountains.
+Sockburn worm at 29k, 27k ( near 30k 26k you get a meassage of "the ground below you shifts slightly")( New Frontiers  loc=16k / 46k in Pennine). Kill it. It pop at afternoon, about 55 level. You will get a wormtooth. It was purple to me at 47, and there were no adds, though you might want to be sure to pull back far enough so you don't get jumped by any worms that wander by.
+[Step #11] Return the wormtooth to your trainer in Camelot.  I got 1,881,701,916 experience when I turned in the wormtooth to my trainer in Camelot, about one full bub at level 47.
+You will get a lot of XP(0.8 at lvl 47) and a level 47 cloak, "Cloak of Defiant Soul" for cleric.
+Rewards :
+Cloak of Defiant Soul
+Cape of the Iron Will
+\n
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Church, including the Departed Fellowship and Passage of Eternity records.</notes>
+  <offer-npcs>
+    <npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="6, 1" />
+    <quest-completed questId="albion-church-epic-43-passage-to-eternity-i" />
+  </eligibility>
+  <steps>
+    <step id="01-cyhraeth">
+      <title>Defeat Cyhraeth</title>
+      <description>Cyhraeth stands upon the path of the broken fellowship and Arawn's designs. Overcome this foe before more of Albion's dead are drawn into Arawn's keeping.</description>
+      <goal>Defeat Cyhraeth.</goal>
+      <objectives>
+        <kill mobId="Cyhraeth" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-mistress-ainsliee">
+      <title>Speak with Mistress Ainsliee</title>
+      <description>The trail now leads to Mistress Ainsliee, whose testimony may separate truth from the lies surrounding the broken fellowship and Arawn's designs.</description>
+      <goal>Speak with Mistress Ainsliee.</goal>
+      <objectives>
+        <interact-npc npcId="f2006e5b-2d6d-4282-9878-6cb72b759471" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-sockburn-worm">
+      <title>Defeat Sockburn worm</title>
+      <description>Sockburn worm now bars the way forward. Face this threat so the truth behind the broken fellowship and Arawn's designs cannot remain hidden.</description>
+      <goal>Defeat Sockburn worm.</goal>
+      <objectives>
+        <kill mobId="beb8e56e-ae5b-4497-b39b-65f1498fccb8" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Passage to Eternity (level 45).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1000000000" money="800000" realmPoints="0" bountyPoints="0" />
+</quest>

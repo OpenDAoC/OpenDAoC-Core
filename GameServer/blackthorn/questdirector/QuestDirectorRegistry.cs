@@ -83,7 +83,7 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
                         throw new InvalidOperationException($"Could not find base item template '{definition.TemplateId}' for quest item '{definition.Id}'.");
                 }
 
-                bool descriptionChanged = definition.Description != null && item.Description != definition.Description;
+                bool descriptionChanged = item.Description != definition.Description;
                 if (item.Name == definition.Name && item.Model == definition.Model && !needsBaseTemplate && !descriptionChanged) continue;
                 item.AllowUpdate = true;
                 try
@@ -91,7 +91,7 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
                     if (needsBaseTemplate) CopyTemplateProperties(item, template);
                     item.Name = definition.Name;
                     item.Model = definition.Model;
-                    if (definition.Description != null) item.Description = definition.Description;
+                    item.Description = definition.Description;
                     if (!GameServer.Database.SaveObject(item)) throw new InvalidOperationException($"Could not update quest item template '{definition.Id}'.");
                 }
                 finally

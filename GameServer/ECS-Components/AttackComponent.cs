@@ -2005,14 +2005,6 @@ namespace DOL.GS
                         modMessage);
                 }
 
-                if (player is BTPlayer btPlayer)
-                {
-                    btPlayer.WebSocket?.SendFloatingUiEvent(
-                        API.Realtime.FloatingUiEventType.DamageDone,
-                        ad.CriticalDamage > 0 ? ad.Damage + ad.CriticalDamage : ad.Damage,
-                        ad.CriticalDamage > 0);
-                }
-
                 // Send critical hit message if applicable.
                 if (ad.CriticalDamage > 0)
                 {

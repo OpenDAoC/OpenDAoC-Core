@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-defenders-epic-50-feast-of-the-decadent-iv" version="1" name="Epic - Feast of the Decadent (Level 50)" startNpcId="epic-albion-defenders-marshal" minLevel="50" maxLevel="50" repeatLimit="1">
+  <summary>Uncover the alliance preying upon Albion and break the powers sustaining its campaign.</summary>
+  <story>Reports from the frontier reveal that old enemies are exchanging favors, magic, and blood in preparation for a wider assault. The Defenders must trace those bargains from their lesser agents to the decadent power directing them.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=504. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+1. Return to Lidmann Halsey at the tower guarding Adribard's Retreat. He tells you to once again seek out Elvinia Dareal at Caer Witrin.
+2. Elvinia speaks of the cailleach sisterhood of paladins in Lyonesse and the named Cailleach Uragaig who is their leader.  She instructs you to slay her in order to end their threat to Albion.
+3. For those who have never been to Lyonesse, here is how to find her. Follow the road southwest into Lyonesse past the lesser telamon.  Keep going until you pass the two houses with the pikemen and pygmy goblins.
+There is a clearing straight west where you see ruins of pillars.  The cailleach sisterhood calls those ruins home.  This epic will take at
+least 1 full group of skilled players.
+First, pull all the single guards.  Then go up to the pillars and pull the guards from one side and then the other; they come 3-4 at a time.  Next, pull the guards and priests from behind her.  Then have one of the people in the main group aggro her because she cannot be pulled.  To
+ensure that the person(s) you are doing the epic for gets it, only the main group should even touch her while the other groups kill any
+respawns and rez if needed.
+4. In your journal it says you are now to return to your trainer in Camelot. Your trainer praises you and tells you to seek out master smith Kalea Tait in Castle Sauvage for your reward.
+5. Kalea is found in the same room as the vault keeper in Castle Sauvage.  You must have 6 spaces available in you backpack to receive your epic armor.
+I received 1.9 billion points of experience from my trainer for some pointless reason.  It is best to get as many people who need to do this epic together as possible and put them in the main group because of the
+amount of people you need.  We had 3 Armsmen, including me, who needed this quest when I did it.
+Rewards:
+Prayer Bound -- Friar
+Stalward Arm -- Armsman
+Brigandine _____ of Vigilant Defense -- Scout
+Shielding Power -- Theurgist
+Rewards :
+Armet of the Stalwart Arm
+Curiass of the Stalwart Arm
+Gauntlets of the Stalwart Arm
+Greaves of the Stalwart Arm
+Sabaton of the Stalwart Arm
+Vambraces of the Stalwart Arm
+Prayer-bound Boots
+Prayer-bound Cap
+Prayer-bound Gloves
+Prayer-bound Leggings
+Prayer-bound Robe
+Prayer-bound Sleeves
+Brigandine Sleeves of Vigilant Defense
+Brigandine Boots of Vigilant Defense
+Brigandine Gloves of Vigilant Defense
+Brigandine Helm of Vigilant Defense
+Brigandine Leggings of Vigilant Defense
+Brigandine Vest of Vigilant Defense
+Boots of Shielding Power
+Cap of Shielding Power
+Gloves of Shielding Power
+Pants of Shielding Power
+Robe of Shielding Power
+Sleeves of Shielding Power
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Lidman Halsey.
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Defenders, especially Craft of Retribution and Feast of the Decadent.</notes>
+  <offer-npcs>
+    <npc npcId="epic-albion-defenders-marshal" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="2, 10, 3, 5" />
+    <quest-completed questId="albion-defenders-epic-48-feast-of-the-decadent-iii" />
+  </eligibility>
+  <steps>
+    <step id="01-elvinia-dareal">
+      <title>Speak with Elvinia Dareal</title>
+      <description>Elvinia Dareal knows a part of the alliance gathering against Albion that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Elvinia Dareal.</goal>
+      <objectives>
+        <interact-npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-kalea-tait">
+      <title>Speak with Kalea Tait</title>
+      <description>The trail now leads to Kalea Tait, whose testimony may separate truth from the lies surrounding the alliance gathering against Albion.</description>
+      <goal>Speak with Kalea Tait.</goal>
+      <objectives>
+        <interact-npc npcId="11e67934-933a-41e1-a496-375cdb7c3c54" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Feast of the Decadent (level 50).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1700000000" money="1000000" realmPoints="0" bountyPoints="0" />
+</quest>

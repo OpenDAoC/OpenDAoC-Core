@@ -49,7 +49,7 @@ namespace DOL.GS.RealmAbilities
             tmpSpell.EffectGroup = 0;
             tmpSpell.Range = 0;
             tmpSpell.Frequency = 500;
-            tmpSpell.Description = "Creates a 1000HP buffer that is distributed to groupmembers within 1500 units as healing. Healing priority matches spreadheal.";
+            tmpSpell.Description = "Creates a 1000HP buffer that is distributed to group members within 1500 units as healing. Healing priority matches spreadheal.";
             SpellLine spellLine = GlobalSpellsLines.RealmSpellsSpellLine;
             return ScriptMgr.CreateSpellHandler(owner, new Spell(tmpSpell, 0) , spellLine) as SpellHandler;
         }
@@ -59,7 +59,7 @@ namespace DOL.GS.RealmAbilities
             get
             {
                 var delveInfoList = new List<string>();
-                delveInfoList.Add("Creates a 1000HP buffer that is distributed to groupmembers within 1500 units as healing. Healing priority matches spreadheal.");
+                delveInfoList.Add("Creates a 1000HP buffer that is distributed to group members within 1500 units as healing. Healing priority matches spreadheal.");
                 delveInfoList.Add("Casting time: instant");
 
                 return delveInfoList;

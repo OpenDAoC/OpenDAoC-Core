@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-defenders-epic-40-the-craft-of-retribution" version="1" name="Epic - The Craft of Retribution" startNpcId="epic-albion-defenders-marshal" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-43-feast-of-the-decadent-i">
+  <summary>Uncover the alliance preying upon Albion and break the powers sustaining its campaign.</summary>
+  <story>Reports from the frontier reveal that old enemies are exchanging favors, magic, and blood in preparation for a wider assault. The Defenders must trace those bargains from their lesser agents to the decadent power directing them.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=187. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+This is Part VI in a series of quests:
+Part V is Hands of Fate
+The Craft of Retribution
+All throughout the quest, there is a lot of talk about how we need to stop
+Morgana and that she might be making undead from other realms.
+...and get ready to get saddle sore.
+1) Talk with your (insert class) trainer. He will ask you to seek out
+Lieutenant Kuebler in Castle Sauvage.
+2) Go to Castle Sauvage and talk with Lieutenant Kuebler. He will ask you to see Captain Leri in Snowdonia Fortress.
+3) Go to Snowdonia Fortress and speak with Captain Leri. She wants you to secure the Arawnite shaman knowledge on death through force.
+4) From the fortress go out into the frontier and find an Arawnite shamaness near the fortress to the north. Kill her and she will provide you a tome.
+The shamaness was yellow at level 40, but there are many shamanesses around some also con blue. Just killed the first one I found.  Return the tome to Captain Leri.
+5) After reading the tome Captain Leri discovers the Arawnites are interested in an undead minion that Morgana focuses her power through. In
+order to find the undead you must retrieve an amulet from the Catacombs and return it to her.  Read what she says...  she does tell you exactly what to do in the next step.
+6) Travel to the catacombs and proceed straight from the entrance until it enters a round room that has 4 named undead romans.  Kill all four.  They all conned blue.  Each will drop an item: 1 amulet, 1 bracelet, 1 ring, and 1 belt. Once you have all 4 items, wear them and stand in the center of the room for a few seconds. You will see a brief message and in your inventory you will have the Amulet of Fasius Previlus. Once you have the amulet return to Snowdonia. (some stealthers have found to get Fasius Previlus to show you must be unstealthed)
+7) Captain Leri will ask for proof.  Hand her the amulet and she hands it
+back.  She then says to that you show the amulet to Cynwik the Wizard who is
+also in the fortress.
+8) Cynwik the Wizard will ask what you want.  Hand him the amulet. He
+babbles a bit but finally tells you that the amulet longs to be with it's
+owner who roams the ruins of a roman temple near the northwest pass of
+Hadrian's Wall (loc=10k , 42k).  And he gives the Amulet back.
+9) Travel from Snowdonia east to Pennine Mountains.  Keep going NE towards Hadrian's Wall.  The pass is at approx 40k,0 (This /loc will not be the same in New Frontiers).  Once in HW follow the path, then make a left at the aqueduct ruins and follow path which will take you to the northwest. You will eventually come to some pillars (kind of in a circle or oval) this is where Fasius Previlus will be found (loc=loc=40994,29306 in Hadrians) Wait a few moments.  There is some text about the amulet glowing because near it's
+owner.  Then the amulet will break (NOTE: the item name of the amulet does
+not change to 'broken amulet' or such.  Name stays just as it was named
+before).  Wait a bit longer, until a series of lightning flashes occur. Then
+Fasius will appear standing on top of a rock. Kill him.  And your quest log
+will tell you to return to Snowdonia.  (NOTE: he spawned as orange con to
+level 40.  Was soloed by a level 40 friar who got REAL lucky with a string
+of 3 consecutive evades...  take a friend.)
+10) Captain Leri will ask for proof.  Hand her the amulet.  She will then
+ask for your choice of rewards.
+Rewards:
+Armsman:
+Bardiche of Retribution
+Cerulean Rime
+Longsword of Retribution
+Cobalt Void-rifter
+Mace of Retribution
+Fiery Impaler
+Lustrous Great Axe of Retribution
+Ivy Avenger
+Friar:
+Staff of Enhancements
+Staff of Rejuvination
+Scout:
+Shadow Cutter
+Shadow Piercer
+Theurgist:
+Staff of the Maelstrom
+Staff of Artic Elderwood
+Staff of Earthen Fury
+Don't have rewards for all classes.
+Rewards :
+Mace of Retribution
+Lustrous Bardiche of Retribution
+Staff of Rejuvenation
+Cobalt Void-rifter
+Ivy Avenger
+Staff of the Maelstrom
+Staff of Arctic Elderwood
+Staff of Earthen Fury
+Staff of Enhancements
+Cerulean Rime
+Lustrous Longsword of Retribution
+Shadow Cutter
+Shadow Piercer
+Fiery Impaler
+Lustrous Great Axe of Retribution
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Aquilifier, Imaginifier.
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Defenders, especially Craft of Retribution and Feast of the Decadent.</notes>
+  <offer-npcs>
+    <npc npcId="epic-albion-defenders-marshal" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="2, 10, 3, 5" />
+    <quest-completed questId="albion-defenders-epic-30-hands-of-fate" />
+  </eligibility>
+  <steps>
+    <step id="01-lieutenant-kuebler">
+      <title>Speak with Lieutenant Kuebler</title>
+      <description>Lieutenant Kuebler knows a part of the alliance gathering against Albion that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Lieutenant Kuebler.</goal>
+      <objectives>
+        <interact-npc npcId="6fe0cc46-82e9-45f8-9182-359730296e97" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-captain-leri">
+      <title>Speak with Captain Leri</title>
+      <description>The trail now leads to Captain Leri, whose testimony may separate truth from the lies surrounding the alliance gathering against Albion.</description>
+      <goal>Speak with Captain Leri.</goal>
+      <objectives>
+        <interact-npc npcId="a69cefd1-b9d1-4644-a992-a17baaf7ab2d" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-arawnite-shamaness">
+      <title>Defeat Arawnite Shamaness</title>
+      <description>Arawnite Shamaness now bars the way forward. Face this threat so the truth behind the alliance gathering against Albion cannot remain hidden.</description>
+      <goal>Defeat Arawnite Shamaness.</goal>
+      <objectives>
+        <kill mobId="Arawnite Shamaness" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="04-fasius-previlus">
+      <title>Defeat Fasius Previlus</title>
+      <description>Fasius Previlus stands upon the path of the alliance gathering against Albion. Overcome this foe before its hidden partners can complete their preparations.</description>
+      <goal>Defeat Fasius Previlus.</goal>
+      <objectives>
+        <kill mobId="fcdc05be-5d77-4273-8945-1802be1a19b5" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="05-cynwik-the-wizard">
+      <title>Speak with Cynwik the Wizard</title>
+      <description>The trail now leads to Cynwik the Wizard, whose testimony may separate truth from the lies surrounding the alliance gathering against Albion.</description>
+      <goal>Speak with Cynwik the Wizard.</goal>
+      <objectives>
+        <interact-npc npcId="829c7123-4cbf-4656-b4d0-b317d8c6aa16" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="06-draconarius">
+      <title>Defeat Draconarius</title>
+      <description>Draconarius now bars the way forward. Face this threat so the truth behind the alliance gathering against Albion cannot remain hidden.</description>
+      <goal>Defeat Draconarius.</goal>
+      <objectives>
+        <kill mobId="d2743119-0413-445e-8808-74e6550370f5" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="07-signifier">
+      <title>Defeat Signifier</title>
+      <description>Signifier stands upon the path of the alliance gathering against Albion. Overcome this foe before its hidden partners can complete their preparations.</description>
+      <goal>Defeat Signifier.</goal>
+      <objectives>
+        <kill mobId="8ab01d34-b87c-4896-91ae-49c2e54b8e39" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete The Craft of Retribution (level 40).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="400000000" money="600000" realmPoints="0" bountyPoints="0" />
+</quest>

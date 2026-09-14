@@ -609,7 +609,10 @@ namespace DOL.GS
                     ? targetItems.FirstOrDefault(item => item.ObjectId == patternRequestTargetObjectId)
                     : itemCompatibility.FirstOrDefault(item => item.canApply)?.sourceItem;
 
-                var skinOptions = pattern is BlackthornPattern_Skin skinPattern && selectedTarget != null && skinPattern.CanApplyToItem(selectedTarget, out _)
+                // No options for a pattern the player cannot use: an option is what the window
+                // previews on the character, and a look the player can never apply is not theirs
+                // to try on.
+                var skinOptions = usableByPlayer && pattern is BlackthornPattern_Skin skinPattern && selectedTarget != null && skinPattern.CanApplyToItem(selectedTarget, out _)
                     ? GetSkinOptions(player, skinPattern, selectedTarget)
                         .Select(option => new
                         {
@@ -626,7 +629,7 @@ namespace DOL.GS
                         })
                         .ToList()
                     : null;
-                var glowOptions = pattern is BlackthornPattern_Glow glowPattern && selectedTarget != null && glowPattern.CanApplyToItem(selectedTarget, out _)
+                var glowOptions = usableByPlayer && pattern is BlackthornPattern_Glow glowPattern && selectedTarget != null && glowPattern.CanApplyToItem(selectedTarget, out _)
                     ? GetGlowOptions(glowPattern, selectedTarget)
                     : null;
 
