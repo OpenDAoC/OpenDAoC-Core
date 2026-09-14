@@ -142,9 +142,7 @@ namespace DOL.GS
                 if (xp > 0 && player.Level < GamePlayer.MAX_LEVEL)
                 {
                     long currentLevelExp = player.ExperienceForNextLevel - player.ExperienceForCurrentLevel;
-                    xp = LevelExperienceRewardCalculator.Apply(xp, currentLevelExp, player.Settings.CraftExpThisLevel, out bool capReached);
-                    if (capReached)
-                        player.Out.SendMessage($"You have reached the maximum amount of experience you can gain from crafting for this level!", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
+                    xp = LevelExperienceRewardCalculator.ApplyUncappedTaper(xp, currentLevelExp, player.Settings.CraftExpThisLevel);
                 }
 
                 if (xp > 0)

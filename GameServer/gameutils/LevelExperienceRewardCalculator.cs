@@ -8,6 +8,22 @@ namespace DOL.GS
         public const double TaperStartFraction = 0.5;
         public const double MinimumTaperMultiplier = 0.3;
 
+        public static long ApplyUncappedTaper(long reward, long experienceForLevel, long rewardedThisLevel)
+        {
+            if (reward <= 0 || experienceForLevel <= 0)
+                return 0;
+
+            long alreadyRewarded = Math.Max(0, rewardedThisLevel);
+            long taperStartsAt = (long)(experienceForLevel * TaperStartFraction);
+            if (alreadyRewarded < taperStartsAt)
+                return reward;
+
+            long taperRange = Math.Max(1, experienceForLevel - taperStartsAt);
+            double taperProgress = Math.Clamp((double)(alreadyRewarded - taperStartsAt) / taperRange, 0, 1);
+            double multiplier = 1 - ((1 - MinimumTaperMultiplier) * taperProgress);
+            return Math.Max(1, (long)Math.Round(reward * multiplier));
+        }
+
         public static bool IsCapReached(long experienceForLevel, long rewardedThisLevel)
         {
             return experienceForLevel <= 0 || GetRemaining(experienceForLevel, rewardedThisLevel) <= 0;
