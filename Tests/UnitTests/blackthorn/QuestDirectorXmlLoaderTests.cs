@@ -815,6 +815,27 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "2a009ade-a575-490d-aebc-2cfd95efced6");
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "epic-hibernia-focus-fearg");
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "epic-hibernia-focus-bas");
+        QuestDirectorStep defeatWindaille = Assert.Single(definition.Steps, step => step.Id == "defeat-windaille");
+        IReadOnlyList<NpcDirectorActionDefinition> windailleDeathActions = defeatWindaille.NpcBehaviors
+            .SelectMany(behavior => behavior.Events)
+            .Where(@event => @event.Type == NpcDirectorEventType.Death)
+            .SelectMany(@event => @event.Actions)
+            .ToList();
+        Assert.Contains(windailleDeathActions, action => action.Type == NpcDirectorActionType.SpawnNpcDirector && action.Value == "epic-hibernia-focus-fearg");
+        Assert.DoesNotContain(windailleDeathActions, action => action.Type == NpcDirectorActionType.SpawnNpcDirector && action.Value == "epic-hibernia-focus-bas");
+        QuestDirectorStep defeatFearg = Assert.Single(definition.Steps, step => step.Id == "defeat-fearg");
+        Assert.Contains(defeatFearg.NpcBehaviors.SelectMany(behavior => behavior.Events).SelectMany(@event => @event.Actions),
+            action => action.Type == NpcDirectorActionType.SpawnNpcDirector && action.Value == "epic-hibernia-focus-bas");
+        QuestDirectorStep confrontBas = Assert.Single(definition.Steps, step => step.Id == "confront-bas");
+        QuestDirectorObjective confrontBasObjective = Assert.Single(confrontBas.Objectives);
+        Assert.Equal("interact-npc", confrontBasObjective.Type);
+        Assert.Equal("epic-hibernia-focus-bas", confrontBasObjective.Target);
+        Assert.Contains(confrontBas.NpcBehaviors.SelectMany(behavior => behavior.Events).SelectMany(@event => @event.Actions),
+            action => action.Type == NpcDirectorActionType.StartAttack && action.Target == "event-player");
+        QuestDirectorStep defeatBas = Assert.Single(definition.Steps, step => step.Id == "defeat-bas");
+        QuestDirectorObjective defeatBasObjective = Assert.Single(defeatBas.Objectives);
+        Assert.Equal("kill", defeatBasObjective.Type);
+        Assert.Equal("epic-hibernia-focus-bas", defeatBasObjective.Target);
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "epic-hibernia-focus-empyrean");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "cd649779-60b3-4e99-bb69-4fd66ded19be" && objective.Phrase == "ancient groves");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "cd649779-60b3-4e99-bb69-4fd66ded19be" && objective.Phrase == "guarding the grove");
@@ -825,6 +846,8 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_688521" && reward.ClassName == "46");
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
         Assert.Contains("Ardee", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Druim Ligen", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("between Ardee and Mag Mell", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Howth", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Nuada's Witness", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Sapper", playerText, StringComparison.OrdinalIgnoreCase);
