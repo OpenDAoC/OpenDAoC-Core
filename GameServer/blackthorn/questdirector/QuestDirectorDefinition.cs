@@ -315,34 +315,73 @@ public sealed class QuestDirectorRuntimeState
                 if (completedObjectives < step.RequiredObjectives)
                     return new(true, true, false, false, step.Id, step.Id, current, required, Array.Empty<QuestDirectorAction>());
 
-                List<QuestDirectorAction> actions = new(step.OnComplete);
-                ApplyInternalActions(actions);
-                int stepIndex = IndexOfStep(step.Id);
-                int nextStepIndex = ResolveNextStepIndex(step, stepIndex);
-                bool reachedEnd = Status == QuestDirectorRuntimeStatus.Completed ||
-                    (Status == QuestDirectorRuntimeStatus.Active && nextStepIndex < 0);
-                string previousStep = step.Id;
-                if (reachedEnd && (Status == QuestDirectorRuntimeStatus.Active || Status == QuestDirectorRuntimeStatus.Completed))
-                    BeginCompletion();
-                else if (Status == QuestDirectorRuntimeStatus.Active)
-                {
-                    CurrentStepId = BoundDefinition.Steps[nextStepIndex].Id;
-                    actions.AddRange(BoundDefinition.Steps[nextStepIndex].OnStart);
-                    ApplyInternalActions(BoundDefinition.Steps[nextStepIndex].OnStart);
-                }
-                return new(
-                    true,
-                    true,
-                    true,
-                    Status == QuestDirectorRuntimeStatus.Completed || Status == QuestDirectorRuntimeStatus.RewardsPending,
-                    previousStep,
-                    CurrentStepId,
-                    current,
-                    required,
-                    actions);
+                return CompleteCurrentStep(step, current, required);
             }
             return QuestDirectorProgressResult.NoMatch(step.Id);
         }
+    }
+
+    /// <summary>
+    /// Completes the active step without requiring its gameplay signals. Intended for privileged
+    /// diagnostic commands; it follows the same transition and action path as normal progression.
+    /// </summary>
+    public QuestDirectorProgressResult ForceCompleteCurrentStep()
+    {
+        using (Gate.Enter())
+        {
+            QuestDirectorStep step = FindCurrentStep();
+            if (Status != QuestDirectorRuntimeStatus.Active || step == null)
+                return QuestDirectorProgressResult.NoMatch(CurrentStepId);
+
+            QuestDirectorCompiledDefinition.Step compiledStep = _compiled.Steps[CurrentStepIndex];
+            int completedObjectives = 0;
+            for (int i = 0; i < step.Objectives.Count; i++)
+            {
+                int required = compiledStep.Required[i];
+                if (ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[i], out int progress) && progress >= required)
+                    completedObjectives++;
+            }
+
+            for (int i = 0; i < step.Objectives.Count && completedObjectives < step.RequiredObjectives; i++)
+            {
+                int required = compiledStep.Required[i];
+                string progressKey = compiledStep.ProgressKeys[i];
+                if (ObjectiveProgress.TryGetValue(progressKey, out int progress) && progress >= required) continue;
+                ObjectiveProgress[progressKey] = required;
+                completedObjectives++;
+            }
+
+            return CompleteCurrentStep(step, completedObjectives, step.RequiredObjectives);
+        }
+    }
+
+    private QuestDirectorProgressResult CompleteCurrentStep(QuestDirectorStep step, int progress, int required)
+    {
+        List<QuestDirectorAction> actions = new(step.OnComplete);
+        ApplyInternalActions(actions);
+        int stepIndex = IndexOfStep(step.Id);
+        int nextStepIndex = ResolveNextStepIndex(step, stepIndex);
+        bool reachedEnd = Status == QuestDirectorRuntimeStatus.Completed ||
+            (Status == QuestDirectorRuntimeStatus.Active && nextStepIndex < 0);
+        string previousStep = step.Id;
+        if (reachedEnd && (Status == QuestDirectorRuntimeStatus.Active || Status == QuestDirectorRuntimeStatus.Completed))
+            BeginCompletion();
+        else if (Status == QuestDirectorRuntimeStatus.Active)
+        {
+            CurrentStepId = BoundDefinition.Steps[nextStepIndex].Id;
+            actions.AddRange(BoundDefinition.Steps[nextStepIndex].OnStart);
+            ApplyInternalActions(BoundDefinition.Steps[nextStepIndex].OnStart);
+        }
+        return new(
+            true,
+            true,
+            true,
+            Status == QuestDirectorRuntimeStatus.Completed || Status == QuestDirectorRuntimeStatus.RewardsPending,
+            previousStep,
+            CurrentStepId,
+            progress,
+            required,
+            actions);
     }
 
     public bool Fail(string reason = null)

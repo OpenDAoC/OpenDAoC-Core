@@ -94,6 +94,21 @@ public sealed class DirectorPerformanceTests
         Assert.Equal(int.MaxValue, runtime.ApplyObjectiveSignal(new("kill", "wolf", Amount: int.MaxValue)).Progress);
     }
 
+    [Fact]
+    public void ForcedProgressCompletesCurrentStepThroughNormalTransitionPath()
+    {
+        QuestDirectorRuntimeState runtime = new(Quest("<kill mobId=\"wolf\" count=\"2\" /><kill mobId=\"boar\" />"));
+
+        QuestDirectorProgressResult result = runtime.ForceCompleteCurrentStep();
+
+        Assert.True(result.StepCompleted);
+        Assert.Equal("first", result.PreviousStepId);
+        Assert.Equal("second", result.CurrentStepId);
+        Assert.Equal("second", runtime.CurrentStepId);
+        Assert.Equal(2, runtime.ObjectiveProgress["first:0"]);
+        Assert.Equal(1, runtime.ObjectiveProgress["first:1"]);
+    }
+
     private static NpcDirectorRuntime Npc(params NpcDirectorActionDefinition[] delayed) => new(new()
     {
         Id = "test",
