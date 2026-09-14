@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-15-forged-excellence" version="5" name="Epic - Forged Excellence" startNpcId="868b7a51-f91f-4602-8798-6f886e464f05" minLevel="15" maxLevel="50" repeatLimit="1">
+<quest visibility="live" id="albion-defenders-epic-15-forged-excellence" version="5" name="Epic - Forged Excellence" startNpcId="868b7a51-f91f-4602-8798-6f886e464f05" minLevel="15" maxLevel="50" repeatLimit="1" category="Epic">
   <summary>Recover two pieces of the shattered relic Sequence and reforge them at Cornwall Station.</summary>
   <story>The relic called Sequence was broken and scattered across Albion. Erstal Furlan believes the mud golem Dooben carries one shard, while the ogre seer Vagdush possesses the medallion that binds it. Reuniting both pieces at a true forge will restore a small but potent fragment of Albion's inheritance.</story>
   <eligibility>
     <realm value="Albion" />
-    <class-any value="2, 10, 3, 5"/>
+    <class-any value="2, 10, 3, 5" />
     <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
   </eligibility>
   <items>
@@ -39,7 +39,7 @@
     </step>
     <step id="recover-shard">
       <title>Dooben's Shard</title>
-      <description>Locate Dooben north of the slave camp along the Salisbury Plains river and recover the Shard of Sequence.</description>
+      <description>Locate Dooben along the lake to the south of Caer Witrin in Avalon Marsh and recover the Shard of Sequence.</description>
       <objectives>
         <kill mobId="00700e0c-a57a-47f9-a3ba-5ed3c5226dd9" />
       </objectives>
