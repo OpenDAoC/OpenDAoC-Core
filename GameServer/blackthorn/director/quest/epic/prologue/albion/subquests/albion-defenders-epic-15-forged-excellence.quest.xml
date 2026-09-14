@@ -54,7 +54,8 @@
     </step>
     <step id="return-to-erstal">
       <title>A Second Fragment</title>
-      <description>You recover the Shard of Sequence from Dooben.</description>
+      <description>You recover the Shard of Sequence from Dooben. Return to Erstal Furlan in Avalon Marsh</description>
+      <goal>Return to Erstal Furlan in Avalon Marsh</goal>
       <objectives>
         <interact-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05" />
       </objectives>
@@ -69,6 +70,15 @@
     <step id="recover-medallion">
       <title>Vagdush's Medallion</title>
       <description>Erstal Furlan recognizes the shard as genuine. Its matching fragment passed to Vagdush, an ogre seer south of the slave camp.</description>
+      <npc-behaviors>
+        <npc npcId="">
+          <on-interact>
+            <actions>
+              <say-to-player target="event-player">How can I help you?</say-to-player>
+            </actions>
+          </on-interact>
+        </npc>
+      </npc-behaviors>
       <objectives>
         <kill mobId="f5acfa30-1779-4219-9233-b3680926e3f8" />
       </objectives>
