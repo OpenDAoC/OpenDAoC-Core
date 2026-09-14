@@ -87,8 +87,8 @@ namespace DOL.AI.Brain
 				{
 					if (player != null && player.IsAlive && player.Client.Account.PrivLevel == 1)
 					{
-						GS.Quests.Albion.Academy_50 quest = player.IsDoingQuest(typeof(GS.Quests.Albion.Academy_50)) as GS.Quests.Albion.Academy_50;
-						if (quest != null && quest.Step == 1)
+						Blackthorn.GS.Quest_TW_SymbolOfTheBrokenIV quest = player.IsDoingQuest(typeof(Blackthorn.GS.Quest_TW_SymbolOfTheBrokenIV)) as Blackthorn.GS.Quest_TW_SymbolOfTheBrokenIV;
+						if (quest?.CurrentGoal is Blackthorn.GS.Step_DefeatNamedDemons)
 						{
 							SpawnDemons = true;
 							player.Out.SendMessage("Ha, is this all the forces of Albion have to offer? I expected a whole army leaded by my brother Arthur, but what do they send a little group of adventurers lead by a poor " + player.CharacterClass.Name + "?",eChatType.CT_Say,eChatLoc.CL_ChatWindow);
