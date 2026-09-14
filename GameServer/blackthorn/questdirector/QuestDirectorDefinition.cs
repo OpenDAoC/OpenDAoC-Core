@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Blackthorn.GS.NpcDirector;
 using Blackthorn.GS.SpellDirector;
 using DOL.GS;
+using DOL.GS.Scripts;
 
 namespace Blackthorn.GS.QuestDirector;
 
@@ -570,21 +571,29 @@ public sealed class QuestDirectorRuntimeState
     {
         string count = required > 1 ? $" ({progress}/{required})" : string.Empty;
         string target = GetPlayerFacingTarget(objective.Target);
+        string item = GetPlayerFacingItem(objective.ItemId);
         return objective.Type.ToLowerInvariant() switch
         {
             "interact-npc" => $"Talk to {target}{count}.",
             "interact-object" => $"Interact with {target}{count}.",
             "whisper-npc" => $"Whisper ‘{objective.Phrase}’ to {target}{count}.",
             "kill" => string.IsNullOrWhiteSpace(objective.Target) ? $"Defeat {count} creatures." : $"Defeat {target}{count}.",
-            "collect-item" => $"Collect {objective.ItemId}{count}.",
-            "use-item" => $"Use {objective.ItemId}{count}.",
+            "collect-item" => $"Collect {item}{count}.",
+            "use-item" => $"Use {item}{count}.",
             "use-command" => $"Use /{objective.Target}{count}.",
-            "deliver-item" => $"Deliver {objective.ItemId} to {target}{count}.",
+            "deliver-item" => $"Deliver {item} to {target}{count}.",
             "enter-area" => $"Enter {objective.AreaId}.",
             "quest-completed" => $"Complete {target}{count}.",
             "timer" => $"Wait for the step timer ({TimeSpan.FromMilliseconds(Math.Min(progress, required)):g}/{TimeSpan.FromMilliseconds(required):g}).",
             _ => $"Complete {objective.Type}{count}."
         };
+    }
+
+    private static string GetPlayerFacingItem(string itemId)
+    {
+        if (string.IsNullOrWhiteSpace(itemId)) return "the quest item";
+        string name = StartDbCache.GetItemTemplate(itemId)?.Name;
+        return string.IsNullOrWhiteSpace(name) ? itemId : name;
     }
 
     private static string GetPlayerFacingTarget(string target)

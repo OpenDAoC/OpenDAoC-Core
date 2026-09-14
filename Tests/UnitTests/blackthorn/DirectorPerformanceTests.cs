@@ -286,6 +286,38 @@ public sealed class DirectorPerformanceTests
     }
 
     [Fact]
+    public void QuestStatusUsesCachedItemNamesForPlayerFacingObjectives()
+    {
+        Type type = typeof(StartDbCache);
+        string[] names = { "Items", "ItemsById", "ItemLookupsBuilt", "ObjectTypesByModelAndItemType", "ItemTemplateByModelAndItemType" };
+        object?[] old = new object?[names.Length];
+        for (int i = 0; i < names.Length; i++) old[i] = Field(type, names[i]).GetValue(null);
+        try
+        {
+            StartDbCache.Items = new() { new DbItemTemplate { Id_nb = "quest_skin", Name = "Merman or Merrow Skin" } };
+            Field(type, "ItemLookupsBuilt").SetValue(null, false);
+            const string xml = """
+                <quest id="item-status" version="1" name="Item Status" startNpcId="giver" minLevel="1" maxLevel="50">
+                  <summary>Summary</summary><story>Story</story>
+                  <steps><step id="items"><description>Handle the item.</description><objectives>
+                    <collect-item itemId="quest_skin" count="2" />
+                    <use-item itemId="quest_skin" />
+                    <deliver-item npcId="Slevin" itemId="quest_skin" />
+                  </objectives></step></steps>
+                </quest>
+                """;
+
+            string status = new QuestDirectorRuntimeState(QuestDirectorXmlLoader.Parse(xml)).GetPlayerStatusText();
+
+            Assert.Contains("Collect Merman or Merrow Skin (0/2).", status);
+            Assert.Contains("Use Merman or Merrow Skin.", status);
+            Assert.Contains("Deliver Merman or Merrow Skin to Slevin.", status);
+            Assert.DoesNotContain("quest_skin", status);
+        }
+        finally { for (int i = 0; i < names.Length; i++) Field(type, names[i]).SetValue(null, old[i]); }
+    }
+
+    [Fact]
     public void LeavingCancelsCallbacksAndOldCallbacksCannotRunAfterReconnect()
     {
         GamePlayer player = (GamePlayer)RuntimeHelpers.GetUninitializedObject(typeof(GamePlayer));
