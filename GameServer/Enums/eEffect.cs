@@ -181,8 +181,6 @@ namespace DOL.GS
         BattleYellTaunt,
         StealthPrevention,
         StealthLore,
-        StealthCrowdPenalty,
-        StealthExposed,
         SupplyLines,
 
 

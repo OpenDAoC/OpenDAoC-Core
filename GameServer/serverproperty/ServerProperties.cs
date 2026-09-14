@@ -1618,13 +1618,7 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("pvp", "enable_warmapmgr", "Shall we enable the WarMap manager ?", false)]
 		public static bool ENABLE_WARMAPMGR;
 
-		/// <summary>
-		/// Stealth spec detection penalty per additional nearby same-realm stealth-spec'd player.
-		/// </summary>
-		[ServerProperty("pvp", "stealth_crowd_penalty_per_stealther", "Stealth spec detection penalty per additional same-realm stealth-spec'd player within 2000 units of a stealthed player. Applies only once the cluster reaches 4 players (3 nearby allies) and stays together for a 90 second grace period, and is suppressed near keeps; also the per-tick ramp step", 5)]
-		public static int STEALTH_CROWD_PENALTY_PER_STEALTHER;
-        
-        #region Unlock Teleport
+		#region Unlock Teleport
         /// <summary>
         /// Enable Charge Ability to use a Target (Object)
         /// </summary>

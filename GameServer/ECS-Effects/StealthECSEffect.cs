@@ -17,7 +17,6 @@ namespace DOL.GS
 
         public override void OnStartEffect()
         {
-            StealthCrowdPenaltyService.Instance.RegisterStealthedPlayer(OwnerPlayer);
             OwnerPlayer.StartStealthUncoverAction();
 
             if (OwnerPlayer.ObjectState is GameObject.eObjectState.Active)
@@ -45,7 +44,6 @@ namespace DOL.GS
 
         public override void OnStopEffect()
         {
-            StealthCrowdPenaltyService.Instance.UnregisterStealthedPlayer(OwnerPlayer);
             OwnerPlayer.StopStealthUncoverAction();
 
             if (OwnerPlayer.ObjectState == GameObject.eObjectState.Active)
