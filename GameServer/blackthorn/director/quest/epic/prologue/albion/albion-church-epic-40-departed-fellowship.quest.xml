@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-church-epic-40-departed-fellowship" version="1" name="Epic - Departed Fellowship" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-43-passage-to-eternity-i">
+  <summary>Follow the Church's struggle against corrupted faith, restless spirits, and the servants of Arawn.</summary>
+  <story>A fellowship once charged with guarding Albion's dead has been broken by pride and forbidden bargains. Its scattered witnesses lead through Cadwallen's betrayal and onward to a contest over souls claimed in Arawn's name.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=206. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+You can get this quest from your trainer when you level to 40.
+[Step #1] Speak to Loremaster Alain at The Academy within Camelot.
+[Step #2] Speak with Sir Tilian at Castle Sauvage. He may have information detailing the practices of the [evil cult].
+There is no step 3, no idea why, after I talk to Tilian...
+[Step #4] Speak to Brother Onoloth at Adribard's Retreat in Avalon Marsh. Ask him of [druid place of learning].
+[Step #5] Brother Onoloth believes the druids practice their ritual underground somewhere within the Campacorentin forest. If this is true, you must locate this place, venture to the lowest levels and locate the central hall.
+Go to Keltoi Fogou, ant room, a NPC named Archdruid Cadwallen will pop, its blue, kill him, then you will have a slashing weapon in your bag, 'Cadwallen's sacrificial dagger' (Note: The "Ant Room" is the one with Muryan ambassadors, containing the Betrayers Den entrance. Cadwallan only pops (at 28700 25350) when you kill Meurig in the previous octagonal room.)(Note: for the Mordred server Cadwallen can be found out side the dungeon at loc=37000, 6000 Camp Forest)
+[Step #6] Return to Sir Tilian at Castle Sauvage. Hand to him Cadwallen's sacrificial danger.
+[Step #7] You must slay each of the folling fellwoods, Hornbeam, Silver oaken, Gold oaken, Knotted, and Gnarled. You shall receive from each a glowing branch. Ensure the sacrificial dannger is in your backpack at all times.
+The following locs and areas are given to help you, however the trees do seem to wander around a bit.
+For New Frontiers the locs are:
+Hornbeam, Silver Oaken and Golden Oaken are found together at Loc 54619, 53467 south of Castle Excalibur in Forest Sauvage.
+The Knotted Fellwood are just north of Caer Boldham (51K, 7k) in the Pennine Mountains.
+The Gnarled Fellwood are at (58k, 6k) in the Pennine Mountains.
+[Step #9] Slay the spirit that dwells far north near Hadrian's Wall at a tower now in disrepair. Cadwallen's dagger will guide you to the correct location. Keep it with you, as the dagger will assist in your battle against the spirit.
+Kill the NPC named Ceriallen (32k, 55k), will pop when you arrive the ruined tower in Hadrian's Wall. I con it orange. (for New Frontiers loc=Ceriallen is located at the aqueduct at 52767, 28779. The dagger jiggles at the right spot. There is no broken tower here.)
+[Step #10] Return to your trainer in Camelot.
+Rewards :
+Cobalt Void-rifter
+Hammer of Deliverance
+Hammer of Judgment
+Hammer of Faithful Might
+Mace of the Cherub
+Sword of the Seraph
+Sword of Eternal Faith
+Greatsword of Eternal Virtue
+Ivy Avenger
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Sir Tillian, Lady Winchell.
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Church, including the Departed Fellowship and Passage of Eternity records.</notes>
+  <offer-npcs>
+    <npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="6, 1" />
+    <quest-completed questId="albion-church-epic-30-chains-of-death" />
+  </eligibility>
+  <steps>
+    <step id="01-loremaster-alain">
+      <title>Speak with Loremaster Alain</title>
+      <description>Loremaster Alain knows a part of the broken fellowship and Arawn's designs that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Loremaster Alain.</goal>
+      <objectives>
+        <interact-npc npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-brother-onoloth">
+      <title>Speak with Brother Onoloth</title>
+      <description>The trail now leads to Brother Onoloth, whose testimony may separate truth from the lies surrounding the broken fellowship and Arawn's designs.</description>
+      <goal>Speak with Brother Onoloth.</goal>
+      <objectives>
+        <interact-npc npcId="a7e64705-1a9a-4ec0-8bbe-985367fdc09e" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-archdruid-cadwallen">
+      <title>Defeat Archdruid Cadwallen</title>
+      <description>Archdruid Cadwallen now bars the way forward. Face this threat so the truth behind the broken fellowship and Arawn's designs cannot remain hidden.</description>
+      <goal>Defeat Archdruid Cadwallen.</goal>
+      <objectives>
+        <kill mobId="b6fb8c2a-6877-4312-a5dc-7359e0e3319d" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="04-knotted-fellwood">
+      <title>Defeat Knotted Fellwood</title>
+      <description>Knotted Fellwood stands upon the path of the broken fellowship and Arawn's designs. Overcome this foe before more of Albion's dead are drawn into Arawn's keeping.</description>
+      <goal>Defeat Knotted Fellwood.</goal>
+      <objectives>
+        <kill mobId="Knotted Fellwood" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="05-gnarled-fellwood">
+      <title>Defeat Gnarled Fellwood</title>
+      <description>The trail of the broken fellowship and Arawn's designs has reached Gnarled Fellwood. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Gnarled Fellwood.</goal>
+      <objectives>
+        <kill mobId="Gnarled Fellwood" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="06-ceriallen">
+      <title>Defeat Ceriallen</title>
+      <description>Ceriallen now bars the way forward. Face this threat so the truth behind the broken fellowship and Arawn's designs cannot remain hidden.</description>
+      <goal>Defeat Ceriallen.</goal>
+      <objectives>
+        <kill mobId="7e04d2d2-c672-4b32-a957-efc1c1cf4b79" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="07-gold-oaken-fellwood">
+      <title>Defeat Gold Oaken Fellwood</title>
+      <description>Gold Oaken Fellwood stands upon the path of the broken fellowship and Arawn's designs. Overcome this foe before more of Albion's dead are drawn into Arawn's keeping.</description>
+      <goal>Defeat Gold Oaken Fellwood.</goal>
+      <objectives>
+        <kill mobId="Gold Oaken Fellwood" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="08-hornbeam-fellwood">
+      <title>Defeat Hornbeam Fellwood</title>
+      <description>The trail of the broken fellowship and Arawn's designs has reached Hornbeam Fellwood. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Hornbeam Fellwood.</goal>
+      <objectives>
+        <kill mobId="Hornbeam Fellwood" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="09-silver-oaken-fellwood">
+      <title>Defeat Silver Oaken Fellwood</title>
+      <description>Silver Oaken Fellwood now bars the way forward. Face this threat so the truth behind the broken fellowship and Arawn's designs cannot remain hidden.</description>
+      <goal>Defeat Silver Oaken Fellwood.</goal>
+      <objectives>
+        <kill mobId="Silver Oaken Fellwood" match="name" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Departed Fellowship (level 40).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="400000000" money="600000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -38,8 +38,8 @@ public static class QuestDirectorXmlLoader
         XElement root = doc.Root ?? throw new QuestDirectorLoadException(path, doc, "Missing <quest> root.");
         if (root.Name.LocalName != "quest") throw Error(path, root, "Root element must be <quest>.");
         foreach (XAttribute a in root.DescendantsAndSelf().Attributes()) if (RawMovement.Contains(a.Name.LocalName)) throw Error(path, a, $"Raw movement attribute '{a.Name.LocalName}' is forbidden; use a validated area/NPC anchor or <follow-db-path pathId=\"...\"/>.");
-        OnlyChildren(root, path, "summary", "story", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
-        AtMostOneEach(root, path, "summary", "story", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
+        OnlyChildren(root, path, "summary", "story", "notes", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
+        AtMostOneEach(root, path, "summary", "story", "notes", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
         DirectorVisibility visibility = ParseVisibility(root, path);
         string id = Required(root, "id", path), name = Required(root, "name", path), startNpc = Required(root, "startNpcId", path);
         XElement stepsNode = root.Element("steps") ?? throw Error(path, root, "A quest requires <steps>.");
@@ -86,6 +86,7 @@ public static class QuestDirectorXmlLoader
         return new(visibility, id, Int(root,"version",1,1,int.MaxValue,path), name, Text(root.Element("summary")), Text(root.Element("story")), Int(root,"minLevel",1,1,50,path), Int(root,"maxLevel",50,1,50,path), Int(root,"repeatLimit",1,0,int.MaxValue,path), startNpc, ParseItems(root.Element("items"),path), ParseConditions(root.Element("eligibility"),path), onAccept, onDecline, steps, ParseRewards(root.Element("rewards"),path), onAbandon, state, path, root.Element("spells") is XElement spells ? SpellDirectorXmlLoader.ParseContainer(spells, path) : SpellDirectorDefinitionExtensions.Empty)
         {
             Category = Optional(root, "category", "Epic").Trim(),
+            Notes = Text(root.Element("notes")),
             NextQuestId = Optional(root, "nextQuestId", string.Empty).Trim(),
             OfferNpcs = ParseOfferNpcs(root.Element("offer-npcs"), path)
         };

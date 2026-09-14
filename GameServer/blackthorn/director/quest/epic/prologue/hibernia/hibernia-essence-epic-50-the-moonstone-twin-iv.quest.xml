@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-essence-epic-50-the-moonstone-twin-iv" version="1" name="Epic - The Moonstone Twin (Level 50)" startNpcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" minLevel="50" maxLevel="50" repeatLimit="1">
+  <summary>Guard the Moonstone's legacy and learn why its twin has awakened old enemies across Hibernia.</summary>
+  <story>The Moonstone is no simple jewel: its power touches the Veil and binds together Fagan, Caithor, and those who covet its reflection. Ilisa's bargains and the trail of the Moonstone Twin reveal how many lives have already been bent around that power.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=299. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Per live patch first week in Oct:
+The Moonstone Twin: Giant Caithor was spawning briefly and then despawning. Players couldn't continue.
+This has been fixed, players can attempt this encounter again now.
+Kill the far dorochas guarding the steed along the west bank of the river in Cursed Forest and a giant Caithor will spawn. Kill this Caithor and the true Caithor will spawn along with another set of far dorochas (you may need to speak with the steed who pleads for freedom; this may or may not be necessary). Kill the true Caithor and get the moonstone's twin. The steed gives you his unicorn's stony horn when Caithor dies. Return to Brigit and give her the stones. She sends you to Lauralaye near the vaultkeeper who gives you a full set of armor.
+Rewards:
+Moonspun -- Enchanter
+Moonsung -- Bard
+Moonglow -- Champion
+Moonlit -- Nightshade
+Rewards :
+Moonspun Boots
+Moonspun Cap
+Moonspun Gloves
+Moonspun Vest
+Moonspun Pants
+Moonspun Sleeves
+Moonsung Sleeves
+Moonsung Gloves
+Moonsung Hauberk
+Moonsung Helm
+Moonsung Legs
+Moonsung Boots
+Moonglow Breastplate
+Moonglow Sleeves
+Moonglow Legs
+Moonglow Gloves
+Moonglow Coif
+Moonglow Boots
+Moonlit Leather
+Moonlit Sleeves
+Moonlit Leggings
+Moonlit Helm
+Moonlit Gloves
+Moonlit Boots
+Moonspun Robe
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Caithor.
+
+Supplemental dialogue source: local Epic Quests archive, Hibernia/Path of Essence, including the Champion packet log and Moonstone Twin record.</notes>
+  <offer-npcs>
+    <npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Hibernia" />
+    <class-any value="48, 45, 41, 49" />
+    <quest-completed questId="hibernia-essence-epic-47-the-moonstone-twin-iii" />
+  </eligibility>
+  <steps>
+    <step id="01-giant-caithor">
+      <title>Defeat Giant Caithor</title>
+      <description>Giant Caithor stands upon the path of the Moonstone Twin and the power of the Veil. Overcome this foe before the Moonstone's power falls to those who would twist it.</description>
+      <goal>Defeat Giant Caithor.</goal>
+      <objectives>
+        <kill mobId="c9c05498-0644-43b3-bd1f-38899e63df20" />
+      </objectives>
+      <on-complete>
+        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-far-dorocha">
+      <title>Defeat Far Dorocha</title>
+      <description>The trail of the Moonstone Twin and the power of the Veil has reached Far Dorocha. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Far Dorocha.</goal>
+      <objectives>
+        <kill mobId="Far Dorocha" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-lauralaye">
+      <title>Speak with Lauralaye</title>
+      <description>Lauralaye has been drawn into the Moonstone Twin and the power of the Veil. Seek their counsel and learn where the danger turns next.</description>
+      <goal>Speak with Lauralaye.</goal>
+      <objectives>
+        <interact-npc npcId="f9a3d993-7f72-44b7-ad94-0659dbb8f69e" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete The Moonstone Twin (level 50).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1700000000" money="1000000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-church-epic-50-passage-to-eternity-iv" version="1" name="Epic - Passage to Eternity (Level 50)" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="50" maxLevel="50" repeatLimit="1">
+  <summary>Follow the Church's struggle against corrupted faith, restless spirits, and the servants of Arawn.</summary>
+  <story>A fellowship once charged with guarding Albion's dead has been broken by pride and forbidden bargains. Its scattered witnesses lead through Cadwallen's betrayal and onward to a contest over souls claimed in Arawn's name.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=428. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+step #24. See Roben Fraomar in Cornwall Station. She is on the floor in a room.
+step #25. Get a group and go to ancient temple of Arawn within Lyonesse. It is behind pikemen house at 35, 41. You will have to kill Sister Blythe. It is quite easy 50 epic and 1 group is enough to do it. Pull the priests first - clear area, and pull sister - she will summon some help but it will be one or few only. Priests are yellow/orange to 50. Her guard is red and she is purple.
+step #26. Return to your trainer in Camelot. Make sure you have 6 free slots in inventory. You will get 1700mln experience (but who cares) and 6 parts of your great "epic" armor. Congratulations!
+Rewards:
+Iron Will -- Paladin
+Defiant Soul -- Cleric
+Rewards :
+Habergeon of Defiant Soul
+Hounskull of the Iron Will
+Gauntlets of the Iron Will
+Greaves of the Iron Will
+Spaulders of the Iron Will
+Sabaton of the Iron Will
+Curiass of the Iron Will
+Boots of Defiant Soul
+Coif of Defiant Soul
+Gauntlets of Defiant Soul
+Chausses of Defiant Soul
+Sleeves of Defiant Soul
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Roben Fraomar, Sister Blythe.
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Church, including the Departed Fellowship and Passage of Eternity records.</notes>
+  <offer-npcs>
+    <npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="6, 1" />
+    <quest-completed questId="albion-church-epic-48-passage-to-eternity-iii" />
+  </eligibility>
+  <steps>
+    <step id="01-the-verified-chain-trainer">
+      <title>Speak with the verified chain trainer</title>
+      <description>the verified chain trainer knows a part of the broken fellowship and Arawn's designs that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with the verified chain trainer.</goal>
+      <objectives>
+        <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Passage to Eternity (level 50).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1700000000" money="1000000" realmPoints="0" bountyPoints="0" />
+</quest>

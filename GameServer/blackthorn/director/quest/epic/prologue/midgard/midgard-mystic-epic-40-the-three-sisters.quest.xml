@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-mystic-epic-40-the-three-sisters" version="1" name="Epic - The Three Sisters" startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-43-saving-the-clan-i">
+  <summary>Reunite the scattered knowledge of three sisters and save a clan threatened by treachery and hostile magic.</summary>
+  <story>The three sisters carry separate pieces of a warning that reaches into the fate of an endangered clan. Their knowledge leads through runes, spirits, and enemies determined to sever the clan from every ally who might answer its call.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=1768. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Per patch 1.76:
+- The Three Sisters - The journal directions have been updated to guide players to Coplin's new location.
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Talk to Anrid in Jordheim, she will instruct you to find the first sister.
+Jodis Rindasdottir can be found at Loc 36k/33k roaming around on top of a hill south of the rope bridge from the werewolf town in Skona Ravine. She will want you to go and kill a Werewolf Shaman who is in the long building on the south side of the rope bridge, there are other werewolves in there and you will likely pull more then just the shaman which conned yellow to me at 40, once dead the shaman will give you a sword hilt, return this to Jodis Rindasdottir. She will give back the hilt and instruct you to find the second sister in Yggdra Forrest.
+The second sister (Edonia Rindasdottir) can be found at loc 7k/59k next to the Fenrir fort halfway up a hill ( New Frontiers  loc 46720 6243 7959 in Yggdra Forrest). Be careful cause i saw a Fenrir scout in the area, he did not attack me but he does go by the sister in his pathing. The second sister will instruct you to find her drawings and a book. Kill a Wyvern for the drawings, which can be found on the hill on the opposite side of the Fenrir fort (You may be told to kill a frost giantinstead, their locin NF is 24 65). Her book can be found by killing a Bone-eater Spine Ripper, i found them at 57k/17k in Yggdra Forrest( New Frontiers  loc 57679 22839 8098) also, once you have both return them to the Sister, she will then Instruct you to go find Coplin and to give him the book and drawings. (She has been known to give the task of killing an Ice Creature(aprox NF loc 42k 30k in Yggdra)
+Coplin Alverson is the guy from your 20th quest in Myrkwood Forest and his loc is 21851 16525 , after giving the book and drawings he gave the Sword Pommel and instructed me to find the third sister Norma in Vanern Swamp.
+Norma can be found at loc 52k/43k. The easiest way to find here is when you zone into Vanern Swamp, find the fallen tree by the zone and follow a direction from that tree NW it will take you to a lake then head west and she'll be by a tree, (Norma will give you plenty of warning about attacking by saying "prepare yourself!" this gives you a chance to run away a bit to get your distance and kill her when she comes running.) If she does not attack you she will need a new water skin from a Bear bladder, what she is refering to is a bladder from a Battle Scarred Mauler. go back to Skona Ravine and head SE as soon as you zone in you should run into one, kill it and return to her with the bladder. After you give her the bladder she will give you the sword blade (Or if you killed her she will drop it)
+Now return to Anrid in Jordheim, She will instruct you to go to the Smith in Vasudheim, the name should appear in the quest log, he will forge the sword into one, then return the sword to Anrid and you will get to chose a staff as your reward (Depending on your spec)
+Rewards :
+Runic Staff of the Sisters
+Suppressing Staff of the Sisters
+Boned Staff of Darkness
+Boned Staff of the Ancestors
+Darkened Staff of the Sisters
+Boned Staff of Suppression
+Hexed Staff of the Sisters
+Bedevilled Staff of the Sisters
+Suppressive Staff of the Sisters
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Bone-eater Spine Ripper, Norma, Battle Scarred Mauler, Coplin Alfevson.
+
+Supplemental dialogue source: local Epic Quests archive, Midgard/Mystic and its Spiritmaster and Runemaster epic packet logs.</notes>
+  <offer-npcs>
+    <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Midgard" />
+    <class-any value="29, 27, 30" />
+    <quest-completed questId="midgard-mystic-epic-30-forgotten-journey" />
+  </eligibility>
+  <steps>
+    <step id="01-anrid">
+      <title>Speak with Anrid</title>
+      <description>Anrid knows a part of the sisters' warning and the threatened clan that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Anrid.</goal>
+      <objectives>
+        <interact-npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
+      </objectives>
+      <on-complete>
+        <dialogue>The sisters&apos; warning gains new meaning, and the threatened clan&apos;s enemies can hide one step less.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-jodis-rindasdottir">
+      <title>Speak with Jodis Rindasdottir</title>
+      <description>The trail now leads to Jodis Rindasdottir, whose testimony may separate truth from the lies surrounding the sisters' warning and the threatened clan.</description>
+      <goal>Speak with Jodis Rindasdottir.</goal>
+      <objectives>
+        <interact-npc npcId="2f8ce216-15a7-4683-bb9c-78abdcd08c75" />
+      </objectives>
+      <on-complete>
+        <dialogue>The sisters&apos; warning gains new meaning, and the threatened clan&apos;s enemies can hide one step less.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-werewolf-shaman">
+      <title>Defeat Werewolf Shaman</title>
+      <description>Werewolf Shaman now bars the way forward. Face this threat so the truth behind the sisters' warning and the threatened clan cannot remain hidden.</description>
+      <goal>Defeat Werewolf Shaman.</goal>
+      <objectives>
+        <kill mobId="Werewolf Shaman" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>The sisters&apos; warning gains new meaning, and the threatened clan&apos;s enemies can hide one step less.</dialogue>
+      </on-complete>
+    </step>
+    <step id="04-ice-creature">
+      <title>Defeat Ice Creature</title>
+      <description>Ice Creature stands upon the path of the sisters' warning and the threatened clan. Overcome this foe before the clan is cut off before its enemies strike.</description>
+      <goal>Defeat Ice Creature.</goal>
+      <objectives>
+        <kill mobId="Ice Creature" match="name" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete The Three Sisters (level 40).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="400000000" money="600000" realmPoints="0" bountyPoints="0" />
+</quest>

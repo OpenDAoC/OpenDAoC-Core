@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-harmony-epic-43-last-heir-i" version="1" name="Epic - Last Heir (Level 43)" startNpcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-harmony-epic-45-last-heir-ii">
+  <summary>Follow Morven's return and defend the last heir whose blood binds an old promise to Hibernia's future.</summary>
+  <story>Morven's return reopens a history of divided kin, broken guardianship, and an heir pursued by powers that remember older claims. The Path of Harmony must learn which voices still speak truly before the last branch of the line is cut away.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=503. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+As of patch 1.79 this quest is no longer being given out, only those with this quest in their journals prior to the 1.79 patch can complete this quest. This quest has been replaced with a new Epic quest  Shattering the Alliance (Epic 8) .
+Hiya, this is the description for the Path of Harmony epic quest, level 43
+step.
+1. See your trainer in TNN. Your trainer will tell you about rumors that although you killed Morven, a new danger is in the Bog of Cullen. He/She sends you to Chieftess Niamh to investigate.
+2. Take a horse to Innis, talk to Chieftess Niamh. She will tell you more about these rumors, that she of course has no guards or harpers free to investigate the matter so she asks... you guessed right... she asks you to further investigate. Next one to interview is Kimba in Culraid.
+3. Get a horse to Culraid from Innis and see the irbolg lady in the treehouse. She tells you about shrieking wraiths that cause trouble to
+travellers and the unwary and that even the Siabra fear the wraiths. She sends you to a stranger who made his new home at the Innis Parthanan Farm, northeast of Innis.
+4. Get a horse back to Innis and head northeast from the town. At the top of a small hill there is the farm and in the house there is the stranger, name is Donnchadh 57k, 26k. You two have a bit of chit chat and he tells you that you are cursed because you killed Morven's last heirs and that the only way to get rid of the curse that not only
+affects you, it endangers all of Hibernia (Huzzah!), is with his help. Of course before he helps you, he wants you to do something for him. He needs a spirit sword and a spirit scabbard from 2 Dullahans.
+5. Kill 2 Dullahans. Dullahans are a night spawn and can be found directly south west of Innis (around loc 45k 45k). At Level 43, I did this with a 50 Bard and it was easy like stealing sweets from a baby.
+6. Return the two items to the stranger at the farm and receive your reward and the next task that can't be done before level 45.
+Rewards:
+Bladeturn Belt -- Blademaster
+Ivory Beaded Sash -- Valewalker
+String of Thoughts -- Mentalist
+Empathetic Ring -- Druid
+Strand of Freshwater Pearls -- Animist
+Cloak of Stolen Dreams -- Vampiir
+Rewards :
+Empathetic Ring
+Bladeturn Belt
+Ivory Beaded Sash
+String of Thoughts
+Strand of Freshwater Pearls
+Cloak of Stolen Dreams
+\n
+
+Supplemental dialogue source: local Epic Quests archive, Hibernia/Path of Harmony and the Mentalist and Valewalker packet logs.</notes>
+  <offer-npcs>
+    <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Hibernia" />
+    <class-any value="43, 47, 42, 55, 56" />
+    <quest-completed questId="hibernia-harmony-epic-40-morvens-return" />
+  </eligibility>
+  <steps>
+    <step id="01-chieftess-niamh">
+      <title>Speak with Chieftess Niamh</title>
+      <description>Chieftess Niamh knows a part of Morven's return and the fate of the last heir that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Chieftess Niamh.</goal>
+      <objectives>
+        <interact-npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" />
+      </objectives>
+      <on-complete>
+        <dialogue>One voice in the old bloodline has answered, and the fate of the last heir turns upon what follows.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-kimba">
+      <title>Speak with Kimba</title>
+      <description>The trail now leads to Kimba, whose testimony may separate truth from the lies surrounding Morven's return and the fate of the last heir.</description>
+      <goal>Speak with Kimba.</goal>
+      <objectives>
+        <interact-npc npcId="82f38771-e16d-48f5-8957-d2f11182e0bd" />
+      </objectives>
+      <on-complete>
+        <dialogue>One voice in the old bloodline has answered, and the fate of the last heir turns upon what follows.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-donnchadh">
+      <title>Speak with Donnchadh</title>
+      <description>Donnchadh has been drawn into Morven's return and the fate of the last heir. Seek their counsel and learn where the danger turns next.</description>
+      <goal>Speak with Donnchadh.</goal>
+      <objectives>
+        <interact-npc npcId="5a9cb235-34c3-43f7-a131-06336a6fc984" />
+      </objectives>
+      <on-complete>
+        <dialogue>One voice in the old bloodline has answered, and the fate of the last heir turns upon what follows.</dialogue>
+      </on-complete>
+    </step>
+    <step id="04-dullahan">
+      <title>Defeat Dullahan</title>
+      <description>Dullahan stands upon the path of Morven's return and the fate of the last heir. Overcome this foe before the last heir is lost to the powers hunting the bloodline.</description>
+      <goal>Defeat Dullahan.</goal>
+      <objectives>
+        <kill mobId="Dullahan" match="name" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Last Heir (level 43).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="700000000" money="700000" realmPoints="0" bountyPoints="0" />
+</quest>

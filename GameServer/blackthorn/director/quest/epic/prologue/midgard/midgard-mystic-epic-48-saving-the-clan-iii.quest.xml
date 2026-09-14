@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-mystic-epic-48-saving-the-clan-iii" version="1" name="Epic - Saving the Clan (Level 48)" startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-50-saving-the-clan-iv">
+  <summary>Reunite the scattered knowledge of three sisters and save a clan threatened by treachery and hostile magic.</summary>
+  <story>The three sisters carry separate pieces of a warning that reaches into the fate of an endangered clan. Their knowledge leads through runes, spirits, and enemies determined to sever the clan from every ally who might answer its call.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=1780. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Talk to Danica in Mularn and she will tell you to go talk to Arnfinn in Vasudheim. He will tell you about an encounter with a wyvern named Serk. He needs you to go get Serk's poison sac cause he has been poisoned from that encounter.
+Go to Nottmoor Faste in Jamtland Mountains and head NW and you'll see Serk in the trees (loc=10k 10k,  NEW FRONTIERS  loc=52k, 8k, also 53k, 10k both in Jamtland Mtns)... he's all by himself and conned red to me at 49. i was able to solo him but was resistant to alot of my spells so it took a little kiting.. if you wanna be safe a warrior and a healer type should be enough to accompany you. After you kill him your get the poison sack and another totem.
+Return to Vasudheim and give the poison sac to the healer named Aud and she will make the cure for you to give to Arnfinn. Arnfinn with thank you and instruct you to go to Danica in Mularn to recieve your reward.
+See Danica and tell her  [Arnfinn is well]  she thanks you gives you some exp then notices the totem.. give it to her she'll do some magic thing and it won't work and tell you a tale of Jango and his followers.
+Go to Vanern Swamp and go to loc 5k/60k at night time cause Jango is a night time spawn. First 4 followers will spawn, kill them (I got 2 per pull) then Jango will spawn with 2 more followers. Jango conned purple to me so i left and got me a group together and took him out no problem. once he is dead you'll get Jango's Map.
+Go back to Danica in Mularn and give her the map. Danica will tell you that the map gives Kelic's location and that you will need to have more experince (a.k.a) level 50 to go to the next step.. you get exp but no rewards.
+Tubbba 50 BD mid/bors
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Danica.
+
+Supplemental dialogue source: local Epic Quests archive, Midgard/Mystic and its Spiritmaster and Runemaster epic packet logs.</notes>
+  <offer-npcs>
+    <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Midgard" />
+    <class-any value="29, 27, 30" />
+    <quest-completed questId="midgard-mystic-epic-45-saving-the-clan-ii" />
+  </eligibility>
+  <steps>
+    <step id="01-arnfinn">
+      <title>Speak with Arnfinn</title>
+      <description>Arnfinn knows a part of the sisters' warning and the threatened clan that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Arnfinn.</goal>
+      <objectives>
+        <interact-npc npcId="d2482862-ac01-45b5-9d9c-69ba37f5659b" />
+      </objectives>
+      <on-complete>
+        <dialogue>The sisters&apos; warning gains new meaning, and the threatened clan&apos;s enemies can hide one step less.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-serk">
+      <title>Defeat Serk</title>
+      <description>The trail of the sisters' warning and the threatened clan has reached Serk. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Serk.</goal>
+      <objectives>
+        <kill mobId="d825f70a-a2ca-4dc6-9e98-bd5baa4850d6" />
+      </objectives>
+      <on-complete>
+        <dialogue>The sisters&apos; warning gains new meaning, and the threatened clan&apos;s enemies can hide one step less.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-aud">
+      <title>Speak with Aud</title>
+      <description>Aud has been drawn into the sisters' warning and the threatened clan. Seek their counsel and learn where the danger turns next.</description>
+      <goal>Speak with Aud.</goal>
+      <objectives>
+        <interact-npc npcId="d0677f9f-979c-40ad-9297-e74215837cd3" />
+      </objectives>
+      <on-complete>
+        <dialogue>The sisters&apos; warning gains new meaning, and the threatened clan&apos;s enemies can hide one step less.</dialogue>
+      </on-complete>
+    </step>
+    <step id="04-jango">
+      <title>Defeat Jango</title>
+      <description>Jango stands upon the path of the sisters' warning and the threatened clan. Overcome this foe before the clan is cut off before its enemies strike.</description>
+      <goal>Defeat Jango.</goal>
+      <objectives>
+        <kill mobId="100005160" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Saving the Clan (level 48).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1500000000" money="900000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-defenders-epic-43-feast-of-the-decadent-i" version="1" name="Epic - Feast of the Decadent (Level 43)" startNpcId="epic-albion-defenders-marshal" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-45-feast-of-the-decadent-ii">
+  <summary>Uncover the alliance preying upon Albion and break the powers sustaining its campaign.</summary>
+  <story>Reports from the frontier reveal that old enemies are exchanging favors, magic, and blood in preparation for a wider assault. The Defenders must trace those bargains from their lesser agents to the decadent power directing them.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=303. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Once again, your help is needed to gather information to help defend the Realm of Albion (sorta makes me feel like an infiltrator)…  This quest was relatively simple in execution with a decent reward (for my class).  It involves much travel time and the mobs you end up getting information from conned orange at level 43.
+Once you are at level 43, visit your main class trainer and they will send you off on yet another adventurous romp up and down the length of Albion.  You are given The Feast of the Decadent quest and your first stop is to visit Arly Camden in Sauvage Castle.
+Arly tells you a story about BWCA’s attacking outposts and he requests that you gather information and take what you find to Caelin Finian who is also in Sauvage Castle.
+Killing a regular BWCA, grey to a level 43, does not satisfy the quest.  Angry BWCA’s spawn in a couple of camps in Snowdownia and possibly in other zones.  The one that I went to was located in Snowdownia at 8k, 30k ( New Frontiers  loc=Pennine Mountains 40k, 50k).  Find an Angry BWCA, orange and red con then kill it.  Once you do, you will find a Blood Marked BWCA Hide in your inventory and a text message that tells you that you sense you have learned all you can from the BWCA’s.  Head back to Caelin in Sauvage Castle.
+Give the hide to Caelin and he will examine it.  After doing so, he will give it back and ask you to take it to Elvinia Dareal in Caer Witrin.  Down to Avalon Marsh you go to visit Elvinia.  Giving her the hide did not trigger a response from her.  Say ‘Caelin’ and she will tell you that she needs you to find the Rangers of the Tylwyth Teg and get from them some Tylwyth Teg brew to assist her visions.
+Tylwyth Teg Rangers are orange con and spawn along the northern zone wall of Snowdownia (location 5k,28k is in Pennine Mountains, near the pass Pennine-Snowdonia,  New Frontiers  Pennine Mountains 48k, 3349).  I had difficulty finding a single ranger here and later found singles in Forest Sauvage.  Kill one and you will find a bottle of elven brew in your inventory.  Take this back to Elvinia. The
+location is 53K,39K in Pennine Mountain. The location is not far from the
+Forrest Sauvage/Pennine Mountain border so shouldnt be any problems finding
+it.
+Give Elvinia the elven brew and she tells you that it will take a while for the spell to work.  She gives you a reward and asks you to return at a later time. At 43 I got over 985,000,000 exp, about 1 bubble
+Rewards:
+Ring of Shielding Power -- Theurg
+Ring of the Stalwart Arm -- Armsman
+Ring of Vigilant Defense -- Scout
+Ring of Prayers -- Friar
+Rewards :
+Ring of Shielding Power
+Ring of the Stalwart Arm
+Ring of Vigilant Defense
+Ring of Prayers
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Caelin Finian.
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Defenders, especially Craft of Retribution and Feast of the Decadent.</notes>
+  <offer-npcs>
+    <npc npcId="epic-albion-defenders-marshal" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="2, 10, 3, 5" />
+    <quest-completed questId="albion-defenders-epic-40-the-craft-of-retribution" />
+  </eligibility>
+  <steps>
+    <step id="01-arly-camden">
+      <title>Speak with Arly Camden</title>
+      <description>Arly Camden knows a part of the alliance gathering against Albion that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Arly Camden.</goal>
+      <objectives>
+        <interact-npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-angry-bwca">
+      <title>Defeat Angry Bwca</title>
+      <description>The trail of the alliance gathering against Albion has reached Angry Bwca. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Angry Bwca.</goal>
+      <objectives>
+        <kill mobId="Angry Bwca" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-elvinia-dareal">
+      <title>Speak with Elvinia Dareal</title>
+      <description>Elvinia Dareal has been drawn into the alliance gathering against Albion. Seek their counsel and learn where the danger turns next.</description>
+      <goal>Speak with Elvinia Dareal.</goal>
+      <objectives>
+        <interact-npc npcId="b489f1cd-ee47-4409-84ad-edf70e0c1cd0" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="04-tylwyth-teg-ranger">
+      <title>Defeat Tylwyth Teg Ranger</title>
+      <description>Tylwyth Teg Ranger stands upon the path of the alliance gathering against Albion. Overcome this foe before its hidden partners can complete their preparations.</description>
+      <goal>Defeat Tylwyth Teg Ranger.</goal>
+      <objectives>
+        <kill mobId="Tylwyth Teg Ranger" match="name" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Feast of the Decadent (level 43).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="700000000" money="700000" realmPoints="0" bountyPoints="0" />
+</quest>

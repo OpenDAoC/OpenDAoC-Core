@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-defenders-epic-48-feast-of-the-decadent-iii" version="1" name="Epic - Feast of the Decadent (Level 48)" startNpcId="epic-albion-defenders-marshal" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-50-feast-of-the-decadent-iv">
+  <summary>Uncover the alliance preying upon Albion and break the powers sustaining its campaign.</summary>
+  <story>Reports from the frontier reveal that old enemies are exchanging favors, magic, and blood in preparation for a wider assault. The Defenders must trace those bargains from their lesser agents to the decadent power directing them.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=499. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+1. Return to Arly Camden in Castle Sauvage. He tells you about a new, more powerful bwca that has spawned in Snowdonia. You are instructed to kill the enraged bwca and bring back a token of its demise.
+This is the easiest way to reach the enraged bwca.  From Snowdonia Fortress, go to Caer Hurbury.  From Hurbury head straight west until you reach the guard tower. Follow the road from the tower north.  There is a camp of angry bwcas off to the right of the road.  This is the first spot to check (/loc = 20, 12).  Kill a few angry bwcas and the enraged bwca should spawn on the camp fire.   New Frontiers  loc=16k, 22k. This is a short distance due north from the second mile gate out from Snowdonia fortress, easily within sight of the mile gate. Camp is a tent with a large campfire burning in front of it.
+If not, move onto spot #2.  I found the enraged bwca straight southwest of the first location.  He was there right way among the angry bwcas.  He conned orange at 49 so bring a friend or two. Kill him and you receive an enraged bwca hide.  Return to Arly Camden in Castle Sauvage.
+2. Once you have given the hide to Arly, he tells you to see Vera Astyrian in Snowdonia Fortress.  Vera tells you about a named cyhraeth, Soulfear (loc 49/52 in Snowdonia,  New Frontiers  loc=56k 19k), who is guiding the cyhraeth and causing the bwcas to become more fierce.  You are instructed to slay her.  Once again leave Snowdonia Fortress headed towards Hurbury.  However, this time veer off to the right (south) of the road toward the lake.  The cyhraeth and Soulfear spawn on the northern shore.  I counted 2 cyhraeth and Soulfear.  She conned red to me at 49, but the others were orange.  We pulled the others first and killed them pretty easily (me, a 50 scout, and 50 cleric).  Soulfear was a piece of cake.  You receive the Scrolls of Fate from Soulfear and are told to speed them to your trainer in
+Camelot.
+3. Once you give the Scrolls of Fate to your trainer, he/she hands them back and tells you to take them to Lidmann Halsley at the tower guarding Adribard's Retreat in Avalon Marsh.  Lidmann tells you he needs to study the scrolls more and to return at Level 50 when he is finished.
+You only receive experience for this quest, no items.  I received .8 of a bubble at 49 from this quest (.25 from the trainer and .55 from
+Lidmann).  I also got .1 from killing all the angry bwcas.
+The second loc is 7k,30k.
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Lidmann Halsley.
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Defenders, especially Craft of Retribution and Feast of the Decadent.</notes>
+  <offer-npcs>
+    <npc npcId="epic-albion-defenders-marshal" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="2, 10, 3, 5" />
+    <quest-completed questId="albion-defenders-epic-45-feast-of-the-decadent-ii" />
+  </eligibility>
+  <steps>
+    <step id="01-arly-camden">
+      <title>Speak with Arly Camden</title>
+      <description>Arly Camden knows a part of the alliance gathering against Albion that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Arly Camden.</goal>
+      <objectives>
+        <interact-npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-enraged-bwca">
+      <title>Defeat Enraged Bwca</title>
+      <description>The trail of the alliance gathering against Albion has reached Enraged Bwca. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Enraged Bwca.</goal>
+      <objectives>
+        <kill mobId="Enraged Bwca" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-angry-bwca">
+      <title>Defeat Angry Bwca</title>
+      <description>Angry Bwca now bars the way forward. Face this threat so the truth behind the alliance gathering against Albion cannot remain hidden.</description>
+      <goal>Defeat Angry Bwca.</goal>
+      <objectives>
+        <kill mobId="Angry Bwca" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="04-vera-astyrian">
+      <title>Speak with Vera Astyrian</title>
+      <description>Vera Astyrian knows a part of the alliance gathering against Albion that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Vera Astyrian.</goal>
+      <objectives>
+        <interact-npc npcId="987f46fc-30aa-417d-81fb-7b447cf1e0c6" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="05-cyhraeth">
+      <title>Defeat Cyhraeth</title>
+      <description>The trail of the alliance gathering against Albion has reached Cyhraeth. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Cyhraeth.</goal>
+      <objectives>
+        <kill mobId="Cyhraeth" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
+      </on-complete>
+    </step>
+    <step id="06-soulfear">
+      <title>Defeat Soulfear</title>
+      <description>Soulfear now bars the way forward. Face this threat so the truth behind the alliance gathering against Albion cannot remain hidden.</description>
+      <goal>Defeat Soulfear.</goal>
+      <objectives>
+        <kill mobId="9e8072c6-469a-4e8c-9874-268403aef058" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Feast of the Decadent (level 48).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1500000000" money="900000" realmPoints="0" bountyPoints="0" />
+</quest>

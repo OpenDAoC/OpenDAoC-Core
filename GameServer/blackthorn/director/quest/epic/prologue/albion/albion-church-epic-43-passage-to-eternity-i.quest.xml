@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-church-epic-43-passage-to-eternity-i" version="1" name="Epic - Passage to Eternity (Level 43)" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-45-passage-to-eternity-ii">
+  <summary>Follow the Church's struggle against corrupted faith, restless spirits, and the servants of Arawn.</summary>
+  <story>A fellowship once charged with guarding Albion's dead has been broken by pride and forbidden bargains. Its scattered witnesses lead through Cadwallen's betrayal and onward to a contest over souls claimed in Arawn's name.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=278. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Get this quest form your trainer.
+[Step #1] Speak to Sister Deane at Vetusta Abbey of the [new evil] that plagues Albion.
+Go out from camelot north gate, then turn left, the church will in front of you.
+[Step #2] Seek out those Templars that reside near the Hibernian portal keep within Hadrin's Wall, you can also attain these in the Barrows. Do what you must to learn what evil is strong enough to to lead them astray! (Approx. location of Templars is 21k,10k in Hadrian's Wall.)
+They are neutral. Talk to one of the templar(right click), then they will attack you. Kill one of them, and you will get a "Templar focus gem". Templars are level 50+. ( NEW FRONTIERS  loc=28.6K 48.8K Hadrians Wall near a broken tower.)
+[Step #3] Meet with Bertie Dracon at Swanton Keep. Hand to him the Tempar focus gem.
+[Step #4] Speak with Bertie Dracon at Swanton Keep. Ask him of the [path of purity].
+[Step #5] Travel with haste to the Stonehenge barrows. Locate the Templars that seek to defile the tomb of Uther and slay them all! So long as you carry the Templar focus gem, you will know when they are near.
+That Templar near Vigilant Souls. Kill him, and there will 2 more add.
+[Step #6] Return to your trainer in Camelot.
+You will get a lot of XP(0.8 at lvl 47) and a level 45 ring.
+A lvl 49.5 Cleric received 1.9 billion xp = approx 0.6 bubble
+Rewards:
+Ring of Defiant Soul -- Cleric
+Ring of the Iron Will -- Paladin
+Rewards :
+Ring of Defiant Soul
+Ring of the Iron Will
+\n
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Church, including the Departed Fellowship and Passage of Eternity records.</notes>
+  <offer-npcs>
+    <npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="6, 1" />
+    <quest-completed questId="albion-church-epic-40-departed-fellowship" />
+  </eligibility>
+  <steps>
+    <step id="01-sister-deane">
+      <title>Speak with Sister Deane</title>
+      <description>Sister Deane knows a part of the broken fellowship and Arawn's designs that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Sister Deane.</goal>
+      <objectives>
+        <interact-npc npcId="e9359d9a-a8ba-4ea3-9874-eb4c27e6b1f5" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-templar">
+      <title>Defeat Templar</title>
+      <description>The trail of the broken fellowship and Arawn's designs has reached Templar. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Templar.</goal>
+      <objectives>
+        <kill mobId="Templar" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-bertie-dracon">
+      <title>Speak with Bertie Dracon</title>
+      <description>Bertie Dracon has been drawn into the broken fellowship and Arawn's designs. Seek their counsel and learn where the danger turns next.</description>
+      <goal>Speak with Bertie Dracon.</goal>
+      <objectives>
+        <interact-npc npcId="59a35560-fd55-4686-bbe3-df0bd31021e4" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Passage to Eternity (level 43).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="700000000" money="700000" realmPoints="0" bountyPoints="0" />
+</quest>

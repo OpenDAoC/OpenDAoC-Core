@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-seer-epic-43-the-desire-of-a-god-i" version="1" name="Epic - The Desire of a God (Level 43)" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-45-the-desire-of-a-god-ii">
+  <summary>Recover Mimir's protection and confront those exploiting a god's desire for mortal ends.</summary>
+  <story>Visions once dismissed as fragments now point toward a struggle over divine knowledge. Mimir's protection can shield Midgard only if the seers distinguish true warning from mortal ambition and deny the god's enemies the sacrifices they seek.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=709. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+# 1 Inaksha in Haggerfel tells you to visit Miri in Jordheim
+# 2 Talk to Miri  [visions of loki]
+# 3 Seek out Vagn and his fellows in Yggdra Forest NE in the mountains. Loc= 9400, 53000 Yggdra Forest (This is the New Frontiers /loc). Vagn was red to me (at lvl 43) and he had four yellow fellows.  I killed them with a lvl 50 Thane. (another source mentions: He has three followers next to him: Follower of Loki (blue to 49, yellow to 43))
+# 4 Put the icon of the dancing flame and of Vagn's note you received in your quickbar, push 'e' hold it and click on each item. As a reward you get some exp. (got 401M (at level 49) for clicking the flame and reading the note.)
+# 5 Kill Thorkatla and her forces in Uppland NE of Fensalir Faste. To get to Fensalir Faste just follow the road to the W from Svasud. From Fensalir head NE till you reach the Loc (30k, 41k, 5k) ( New Frontiers  loc=57000, 56000)Thorkatla conned purp to me her forces conned orange (one) And yellow (three) to me at lvl 44.
+# 6 Return to Inaksha in Haggerfel
+# 7-9 Turn in Vagn's note and the two dancing flames you received
+#10 Return when lvl 45
+Lvl 43 received 7 million in exp.
+Lvl 49 received 1,460,541,480 exp.
+Rewards :
+Fungus Covered Belt
+Healer's Touch Necklace
+\n
+
+Supplemental dialogue source: local Epic Quests archive, Midgard/Seer and the surviving Shaman epic packet log.</notes>
+  <offer-npcs>
+    <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Midgard" />
+    <class-any value="26, 28" />
+    <quest-completed questId="midgard-seer-epic-40-mimirs-protection" />
+  </eligibility>
+  <steps>
+    <step id="01-miri">
+      <title>Speak with Miri</title>
+      <description>Miri knows a part of Mimir's protection and the god's desire that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Miri.</goal>
+      <objectives>
+        <interact-npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" />
+      </objectives>
+      <on-complete>
+        <dialogue>The vision steadies: Mimir&apos;s protection and the god&apos;s desire are bound more closely than they first appeared.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-vagn">
+      <title>Defeat Vagn</title>
+      <description>The trail of Mimir's protection and the god's desire has reached Vagn. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Vagn.</goal>
+      <objectives>
+        <kill mobId="a972efa1-a29f-4618-8a0c-cea8b2146239" />
+      </objectives>
+      <on-complete>
+        <dialogue>The vision steadies: Mimir&apos;s protection and the god&apos;s desire are bound more closely than they first appeared.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-thorkatla">
+      <title>Defeat Thorkatla</title>
+      <description>Thorkatla now bars the way forward. Face this threat so the truth behind Mimir's protection and the god's desire cannot remain hidden.</description>
+      <goal>Defeat Thorkatla.</goal>
+      <objectives>
+        <kill mobId="95cfc573-629f-4826-a214-6e4f39ac0f35" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete The Desire of a God (level 43).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="700000000" money="700000" realmPoints="0" bountyPoints="0" />
+</quest>

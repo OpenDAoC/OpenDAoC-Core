@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-essence-epic-43-the-moonstone-twin-i" version="1" name="Epic - The Moonstone Twin (Level 43)" startNpcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-45-the-moonstone-twin-ii">
+  <summary>Guard the Moonstone's legacy and learn why its twin has awakened old enemies across Hibernia.</summary>
+  <story>The Moonstone is no simple jewel: its power touches the Veil and binds together Fagan, Caithor, and those who covet its reflection. Ilisa's bargains and the trail of the Moonstone Twin reveal how many lives have already been bent around that power.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=297. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Talk to your trainer in TNN who sends you to Brigit in the palace. She refers you to Robena the harper who is in a building south of the palace (loc=22745,21416).
+Then you need to speak to  Seren, in Tir na Nog near the dye merchants, who tells you to find the faerie court in Cursed Forest.
+The faerie court (night-dawn only?) apparently has random spawn points, but was found at approximately 50k/53k (found 4:30am at loc=34k,50k). Court consists of red con'd (to a lvl 47) jesters and advisors.
+After you kill them (Adviser, Maidens, Jester) and receive the first half-moonstone, return it to Brigit in TNN for your reward.
+Rewards:
+Enchanted Gold Chain -- Enchanter
+Cloak of Night -- Nightshade
+Ring of Nature's Song -- Bard
+Lifter's Belt -- Champion
+Rewards :
+Enchanted Gold Chain
+Cloak of Night
+Lifter's Belt
+Ring of Natures Song
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Brigit, Robena.
+
+Supplemental dialogue source: local Epic Quests archive, Hibernia/Path of Essence, including the Champion packet log and Moonstone Twin record.</notes>
+  <offer-npcs>
+    <npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Hibernia" />
+    <class-any value="48, 45, 41, 49" />
+    <quest-completed questId="hibernia-essence-epic-40-ilisas-trade" />
+  </eligibility>
+  <steps>
+    <step id="01-seren">
+      <title>Speak with Seren</title>
+      <description>Seren knows a part of the Moonstone Twin and the power of the Veil that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Seren.</goal>
+      <objectives>
+        <interact-npc npcId="4ee0b488-d562-49e2-ad5d-abd9b92a38c6" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete The Moonstone Twin (level 43).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="700000000" money="700000" realmPoints="0" bountyPoints="0" />
+</quest>

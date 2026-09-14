@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-harmony-epic-40-morvens-return" version="1" name="Epic - Morven's Return" startNpcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-harmony-epic-43-last-heir-i">
+  <summary>Follow Morven's return and defend the last heir whose blood binds an old promise to Hibernia's future.</summary>
+  <story>Morven's return reopens a history of divided kin, broken guardianship, and an heir pursued by powers that remember older claims. The Path of Harmony must learn which voices still speak truly before the last branch of the line is cut away.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=342. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Per Patch 1.76:
+- Morven's Return - Vampiirs will now be able to choose the piercing dagger as a reward for this quest.
+I was sent to Cathbad in Howth, then Sholto in Innis Carthaig, and then retrieving a soul gem from a Gemclicker Horder in Coruscating Mines.  The Gemclicker Horder is in Coruscating Mines. Follow the left wall down to the left smaller sentry room (not the one that leads to the pit). He looks like a Gemclicker, but name clearly shows Gemclicker Horder, so wait for him.
+Next take the Soul Gem to the Enchantress. To find her, go to North Entrance of TNN, go directly NorthWest to hill. Up hill to center, then go due North past Clurikeens to thier little village. She is in the building at the north end (aprox loc=10k, 36k). She summons Lucan (sp?). you must says "Morven's Heirs" to him.
+She summons Lucan, who asks you to kill heirs of Morven, all 3 are giants in the frontier, and they must be killed in order.
+The first is East of Dun Lamfhota in Cruachan Gorge (56k, 17k): Ronat, a two headed Fomorian. Exit into the Frountier thru DL and go North by North-East to 56k,17k. This is just east of "Keep" Dun Lamfhota in Cruachan Gorge. ( New Frontiers  loc=38k 58k, right outside of DL, just down the hill)
+The second in the camp just outside of Druim Ligen in Connacht: Uileog, a Fomorian Goberling (BAF). Head back towards DL entrance. There is a small camp North-East of the entrance with Uileog at it.  *I found uileog  at loc 32k,41k in Cruachan. ( New Frontiers  loc=60k 17.5k in Cruachan Gorge, due west of Dun Nged on the north shore of the river. He does not necessarily drop a head on the first kill.)
+The 3rd in the cyclops tower SW of Dun Bolg in Breifine: Raemon, a Cyclops Fomorian (BAF x2). Head back North-East to the road leading to Briefine ( NF loc= on a hilltop at 41.3k 30.1k in Breifine). There is a small tower to the left of the road. You will find Raemon there. This one my group of two ended up getting 6 Adds. Seven total, with six at one time. Barely made it with a level 50 Hero (I am a Level 40 Druid).
+Take their heads to the trainer who gave you the quest in TNN, you are then told to go kill Morven.  He is NE of Behnn around the area of 55k, 40k ( NEW FRONTIERS  loc=15k / 3k in Breifine, also seen at loc=17,700, 2600, near the river).  To find him, head East by South-East towards Dun da Behnn, North-East of it at location 57k,34k. He is the REALLY BIG GUY. Return Morven's head to Cathbad for your reward.
+Rewards :
+Mindnumber
+Grim Harvester
+First Branch of Spring
+Cathbad's Blade
+Piercer
+Fomorian's Fist
+Soul Drinker
+Aodh's Staff
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Uileog, Raemon.
+
+Supplemental dialogue source: local Epic Quests archive, Hibernia/Path of Harmony and the Mentalist and Valewalker packet logs.</notes>
+  <offer-npcs>
+    <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Hibernia" />
+    <class-any value="43, 47, 42, 55, 56" />
+    <quest-completed questId="hibernia-harmony-epic-30-cad-goddeau-iv" />
+  </eligibility>
+  <steps>
+    <step id="01-morven">
+      <title>Defeat Morven</title>
+      <description>Morven stands upon the path of Morven's return and the fate of the last heir. Overcome this foe before the last heir is lost to the powers hunting the bloodline.</description>
+      <goal>Defeat Morven.</goal>
+      <objectives>
+        <kill mobId="778a547e-7a36-459a-890c-6b6618adeb88" />
+      </objectives>
+      <on-complete>
+        <dialogue>One voice in the old bloodline has answered, and the fate of the last heir turns upon what follows.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-cathbad">
+      <title>Speak with Cathbad</title>
+      <description>The trail now leads to Cathbad, whose testimony may separate truth from the lies surrounding Morven's return and the fate of the last heir.</description>
+      <goal>Speak with Cathbad.</goal>
+      <objectives>
+        <interact-npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be" />
+      </objectives>
+      <on-complete>
+        <dialogue>One voice in the old bloodline has answered, and the fate of the last heir turns upon what follows.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-sholto">
+      <title>Speak with Sholto</title>
+      <description>Sholto has been drawn into Morven's return and the fate of the last heir. Seek their counsel and learn where the danger turns next.</description>
+      <goal>Speak with Sholto.</goal>
+      <objectives>
+        <interact-npc npcId="8172bbb5-6b13-42b8-addd-85241983876d" />
+      </objectives>
+      <on-complete>
+        <dialogue>One voice in the old bloodline has answered, and the fate of the last heir turns upon what follows.</dialogue>
+      </on-complete>
+    </step>
+    <step id="04-gemclicker">
+      <title>Defeat Gemclicker</title>
+      <description>Gemclicker stands upon the path of Morven's return and the fate of the last heir. Overcome this foe before the last heir is lost to the powers hunting the bloodline.</description>
+      <goal>Defeat Gemclicker.</goal>
+      <objectives>
+        <kill mobId="Gemclicker" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>One voice in the old bloodline has answered, and the fate of the last heir turns upon what follows.</dialogue>
+      </on-complete>
+    </step>
+    <step id="05-enchantress">
+      <title>Speak with Enchantress</title>
+      <description>The trail now leads to Enchantress, whose testimony may separate truth from the lies surrounding Morven's return and the fate of the last heir.</description>
+      <goal>Speak with Enchantress.</goal>
+      <objectives>
+        <interact-npc npcId="f228e1de-a055-4ea4-9102-911ddb465f93" />
+      </objectives>
+      <on-complete>
+        <dialogue>One voice in the old bloodline has answered, and the fate of the last heir turns upon what follows.</dialogue>
+      </on-complete>
+    </step>
+    <step id="06-lucan">
+      <title>Defeat Lucan</title>
+      <description>Lucan now bars the way forward. Face this threat so the truth behind Morven's return and the fate of the last heir cannot remain hidden.</description>
+      <goal>Defeat Lucan.</goal>
+      <objectives>
+        <kill mobId="dc9cba7d-b5c8-43d1-b2f8-f3fd67bf60f7" />
+      </objectives>
+      <on-complete>
+        <dialogue>One voice in the old bloodline has answered, and the fate of the last heir turns upon what follows.</dialogue>
+      </on-complete>
+    </step>
+    <step id="07-ronat">
+      <title>Defeat Ronat</title>
+      <description>Ronat stands upon the path of Morven's return and the fate of the last heir. Overcome this foe before the last heir is lost to the powers hunting the bloodline.</description>
+      <goal>Defeat Ronat.</goal>
+      <objectives>
+        <kill mobId="6b05774f-9aaa-4d45-9abf-0f6b6541c913" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Morven's Return (level 40).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="400000000" money="600000" realmPoints="0" bountyPoints="0" />
+</quest>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-harmony-epic-45-last-heir-ii" version="1" name="Epic - Last Heir (Level 45)" startNpcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-harmony-epic-47-last-heir-iii">
+  <summary>Follow Morven's return and defend the last heir whose blood binds an old promise to Hibernia's future.</summary>
+  <story>Morven's return reopens a history of divided kin, broken guardianship, and an heir pursued by powers that remember older claims. The Path of Harmony must learn which voices still speak truly before the last branch of the line is cut away.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=731. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+This was sent to me in Italian and I did my best to translate, please feel free to send in corrections!
+Seek out the Shrieking Tree in the Bog, and listen to the shrieking wraiths. Be sure you have gained enough experience so you may better understand the words.
+as you get near the tree it spams some text about killing a pohka but the journal then changes to "listen to the shrieking wraith"
+couldnt progress beyond that.
+You must first kill the Shrieking Wraith defending the Bog 23k, 47k (also found at loc=21618,49922,4925).  Your best bet it to wait for night. You may be given miscellaneous kill tasks.  Please send in and let us know what you are sent to do.
+Better explanation:
+Step 4: Kill dullahan till you get a Spirit sword and scalbbard when both are retrieved, return to Donnchadh
+Step 8: find and kill the Shrieking Wraith defending the Bog 23k, 47k (also found at loc=21618,49922,4925).
+Step 10: speak to Donnchadh about the [Beast]
+At the top of a small hill there is the farm and in the house there is the
+stranger, name is Donnchadh 57k, 26k.
+step 11: kill a pooka in bog of cullen or lough gur
+step 12:After you kill a pooka you have to go to Bog and find Fruadan Draoi Manius (52k, 46k - just behind Alainn Bin).
+lvl 49 received 2,731,212,567 xp.
+Rewards :
+Valewalker's Star Sapphire
+Druid's Jewel
+Mentalist's Jewel
+Animist's Fiery Opal
+Blademaster's Jewel
+Bainshee's Jewel
+Wendigo Belt of the Bright Moon
+Windigo Belt of the Pale Moon
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Fruadan Draoi Manius.
+
+Supplemental dialogue source: local Epic Quests archive, Hibernia/Path of Harmony and the Mentalist and Valewalker packet logs.</notes>
+  <offer-npcs>
+    <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Hibernia" />
+    <class-any value="43, 47, 42, 55, 56" />
+    <quest-completed questId="hibernia-harmony-epic-43-last-heir-i" />
+  </eligibility>
+  <steps>
+    <step id="01-shrieking-wraith">
+      <title>Defeat Shrieking Wraith</title>
+      <description>Shrieking Wraith stands upon the path of Morven's return and the fate of the last heir. Overcome this foe before the last heir is lost to the powers hunting the bloodline.</description>
+      <goal>Defeat Shrieking Wraith.</goal>
+      <objectives>
+        <kill mobId="Shrieking Wraith" match="name" />
+      </objectives>
+      <on-complete>
+        <dialogue>One voice in the old bloodline has answered, and the fate of the last heir turns upon what follows.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-donnchadh">
+      <title>Speak with Donnchadh</title>
+      <description>The trail now leads to Donnchadh, whose testimony may separate truth from the lies surrounding Morven's return and the fate of the last heir.</description>
+      <goal>Speak with Donnchadh.</goal>
+      <objectives>
+        <interact-npc npcId="5a9cb235-34c3-43f7-a131-06336a6fc984" />
+      </objectives>
+      <on-complete>
+        <dialogue>One voice in the old bloodline has answered, and the fate of the last heir turns upon what follows.</dialogue>
+      </on-complete>
+    </step>
+    <step id="03-pooka">
+      <title>Defeat Pooka</title>
+      <description>Pooka now bars the way forward. Face this threat so the truth behind Morven's return and the fate of the last heir cannot remain hidden.</description>
+      <goal>Defeat Pooka.</goal>
+      <objectives>
+        <kill mobId="Pooka" match="name" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Last Heir (level 45).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1000000000" money="800000" realmPoints="0" bountyPoints="0" />
+</quest>

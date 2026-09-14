@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-academy-epic-48-symbol-of-the-broken-iii" version="1" name="Epic - Symbol of the Broken (Level 48)" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-50-symbol-of-the-broken-iv">
+  <summary>Oppose Morgana's necromantic design and recover the knowledge the Academy needs to break her hold over Albion.</summary>
+  <story>Morgana has turned the dead, forgotten Roman lore, and corrupted ritual sites into instruments against Camelot. Each victory exposes another part of her design, drawing the Academy from the Arc of Ages toward a final reckoning at the fallen tower.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=540. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+You have to kill cirfans a named drake on border of lyonesse/cornwall on the south side of the road up in the trees.  The you have to go to bottom of the barrows and kill king's wight.  Very hard to do solo, but I had to.  Did at 49 and Cirfans and King's wight were both orange.  had no problem kill wight, just getting there.
+Go Lethantis association
+Kill cornwall drake Cirfans can be found in Cornwall 2.5k 50k (soloed him at lvl 48)
+Bring heart back to Lethantis association
+Kill King's Wight, pull from room left after bridge (grouped with some 40 to 47 lvl's)
+Bring skull back to Lethantis association (receive 800 million exp)
+Step # 18 Take the jeweled ritual dagger to Lidmann Halsay. He can be found at the "tower" guarding Adribards retreat.
+Step # 19 Speak with Esmond at the Cornwall Station. With his extensive travels within the borders of Lyonnesse, he may have clues to the location of the tower you seek.
+(First floor, first room to your left)
+(Give ritual dagger to Esmond for save keeping)
+Step # 20 Return to Esmond at the Cornwall Station when you have obtained lvl 50.
+Reward: Exp 1.335.048.960
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Lidmann Halsay, Esmond.
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Academy and surviving Academy quest records.</notes>
+  <offer-npcs>
+    <npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="4, 8, 7" />
+    <quest-completed questId="albion-academy-epic-45-symbol-of-the-broken-ii" />
+  </eligibility>
+  <steps>
+    <step id="01-cirfans">
+      <title>Defeat Cirfans</title>
+      <description>Cirfans stands upon the path of Morgana's necromantic design. Overcome this foe before her servants can strengthen their hold over Albion.</description>
+      <goal>Defeat Cirfans.</goal>
+      <objectives>
+        <kill mobId="b83a22a5-1164-4692-b538-93751144fc5b" />
+      </objectives>
+      <on-complete>
+        <dialogue>The Academy now holds another fragment of Morgana&apos;s design, and the necromantic trail leads deeper into danger.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-kings-wight">
+      <title>Defeat King's Wight</title>
+      <description>The trail of Morgana's necromantic design has reached King's Wight. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat King's Wight.</goal>
+      <objectives>
+        <kill mobId="3fd86c4d-0297-4161-a30f-210b63d37cdf" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Symbol of the Broken (level 48).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1500000000" money="900000" realmPoints="0" bountyPoints="0" />
+</quest>

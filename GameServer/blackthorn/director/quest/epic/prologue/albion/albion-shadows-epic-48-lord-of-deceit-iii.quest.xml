@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-shadows-epic-48-lord-of-deceit-iii" version="1" name="Epic - Lord of Deceit (Level 48)" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-50-lord-of-deceit-iv">
+  <summary>Trace a web of false dispatches and divided loyalties before its architect turns Albion against itself.</summary>
+  <story>Orders bearing trusted names have sent soldiers and spies toward the wrong enemies. The Guild of Shadows must follow the deception through border agents, stolen intelligence, and the servants of a lord who prospers whenever allies mistrust one another.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=465. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+See your trainer, who will send you to
+talk to Sir Tilian at Castle Sauvage (Note: some have reported being sent to see Captain Rhodri at Snodonia Fortress instead of Tilian).
+You must kill an Ellyll Seer.
+Kill an Ellyl Seer in Pennine Mountains at loc=53330/53667.Seer should be in one of the 3 villages near Renaris T4.
+A single group should be able to do it easily.  Seers BAF, be prepared, it drops a journal.
+Give the journal to Captain Rhodri (upstairs)at Castle Snowdonia, for experience, who then tells you to come  back at 50. (Another journal entry option is: You  return the journal the Ellyll dropped back to Sir Tillian.)
+According to my journal, I was sent to kill the Elly Seer, which i did, then
+I was told to go see the guy in snowdonia fortress. upon seeing him, i was sent to castle savauge to speak with Sir Tilian, who then sent me back to kill yet another seer. very flustering.
+lvl 49 received 2,440,223,333 exp.
+Note: lvl 46 Heretic mentioned he was able to complete this quest...
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Sir Tillian.
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Shadows, including the surviving Shadows logs and Lord of Deceit record.</notes>
+  <offer-npcs>
+    <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="13, 9, 11, 12, 19, 33" />
+    <quest-completed questId="albion-shadows-epic-45-lord-of-deceit-ii" />
+  </eligibility>
+  <steps>
+    <step id="01-captain-rhodri">
+      <title>Speak with Captain Rhodri</title>
+      <description>Captain Rhodri knows a part of the deception spreading through Albion's ranks that others have concealed. Hear what they know before the trail is lost.</description>
+      <goal>Speak with Captain Rhodri.</goal>
+      <objectives>
+        <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
+      </objectives>
+      <on-complete>
+        <dialogue>A layer of the deception falls away, leaving another name and another false allegiance to pursue.</dialogue>
+      </on-complete>
+    </step>
+    <step id="02-ellyll-seer">
+      <title>Defeat Ellyll Seer</title>
+      <description>The trail of the deception spreading through Albion's ranks has reached Ellyll Seer. Break their resistance and deny the enemy another victory.</description>
+      <goal>Defeat Ellyll Seer.</goal>
+      <objectives>
+        <kill mobId="Ellyll Seer" match="name" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You complete Lord of Deceit (level 48).</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1500000000" money="900000" realmPoints="0" bountyPoints="0" />
+</quest>

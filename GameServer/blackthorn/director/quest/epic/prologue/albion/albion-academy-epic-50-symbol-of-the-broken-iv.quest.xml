@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="albion-academy-epic-50-symbol-of-the-broken-iv" version="1" name="Epic - Symbol of the Broken (Level 50)" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="50" maxLevel="50" repeatLimit="1">
+  <summary>Oppose Morgana's necromantic design and recover the knowledge the Academy needs to break her hold over Albion.</summary>
+  <story>Morgana has turned the dead, forgotten Roman lore, and corrupted ritual sites into instruments against Camelot. Each victory exposes another part of her design, drawing the Academy from the Arc of Ages toward a final reckoning at the fallen tower.</story>
+  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=648. The complete Allakhazam walkthrough follows for author reference.
+
+DISCLAIMER: Your Steps and Tasks may be different
+Characters that were created after Patch Version 1.79 do not receive this Epic quest.
+Return to Esmond in Cornwall Station once you reach level 50. If you had given him the dagger at the end of the level 48 epic, he will ask you if you want it back. If he asks, accept the knife back and continue. If not, make sure you have the ritual dagger with you.
+Go to Lyonesse and find the tower, which is located at 20k, 39k. You can simply follow the Telamon road past the majority of the Danaoian Farmers, until you see a fallen tower with two large named demons (purple to 50) and Morgana sitting on top of the tower.
+To defeat them is quite easy and can take as little as 6 people. As long as you have at least one tank, a healer, and someone who can root or mez, you should be ok.
+Do not attack Morgana. She will not do anything during this attack. Have someone root or mez one of the named demons, while the tank(s) hold aggro on the second one. When the aggroed one is defeated, a large group of tiny demons will appear and fly around the tower (they were all green to a 50). Take care of the previously rooted/mezed demon and another group of tiny demons will appear. Morgana will spout off something that can be heard across the zone, then leave. Kill all the tiny demons that remain.
+Once all the aggro has been cleared, stand next to the tower. There will be a message that says, "You sense the tower is clear of necromantic ties!" about 5 or so times. Your dagger should dissapear from your inventory, followed by a message that says, "A sense of calm settles about you!" When you recieve that message, your journal will update and tell you go to meet Master Ferowl again.
+Master Ferowl congratulates you on a job well done and asks you to go meet your trainer in Camelot for your reward. Also, Ferowl gives you 1,937,768,448 experience for some reason.
+Your trainer in Camelot should give you your epic armor, with another congratulations.
+The description of this quest was done by a Wizard. Other Academy classes might be slightly different. Also, this quest takes into consideration that you gave the knife to Esmond at the end of the 48 epic quest, which may or may not be a big deal.
+Rewards :
+Coif of Coruscating Harmony
+Habergeon of Coruscating Harmony
+Sleeves of Coruscating Harmony
+Gauntlets of Coruscating Harmony
+Chaussess of Coruscating Harmony
+Boots of Coruscating Harmony
+Bernor's Numinous Robes
+Bernor's Numinous Sleeves
+Bernor's Numinous Cap
+Bernor's Numinous Gloves
+Bernor's Numinous Pants
+Bernor's Numinous Boots
+Boots of Mental Acuity
+Cap of Mental Acuity
+Pants of Mental Acuity
+Gloves of Mental Acuity
+Robe of Mental Acuity
+Sleeves of Mental Acuity
+\n
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Master Ferowl, Esmond.
+
+Missing from game-live (no NPC or target created; omitted from runtime objectives): Bechard, Silcharde.
+
+Supplemental dialogue source: local Epic Quests archive, Albion/Academy and surviving Academy quest records.</notes>
+  <offer-npcs>
+    <npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
+  </offer-npcs>
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="4, 8, 7" />
+    <quest-completed questId="albion-academy-epic-48-symbol-of-the-broken-iii" />
+  </eligibility>
+  <steps>
+    <step id="01-report-the-unavailable-ritual">
+      <title>Report the Broken Ritual</title>
+      <description>Your guild must hear what has been learned of Morgana's necromantic design. Return to its chosen trainer and give a faithful account.</description>
+      <goal>Report to the Academy trainer.</goal>
+      <objectives>
+        <interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
+      </objectives>
+      <on-complete>
+        <complete-quest>You report that the ritual encounter cannot proceed without its demonic guardians.</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="1700000000" money="1000000" realmPoints="0" bountyPoints="0" />
+</quest>

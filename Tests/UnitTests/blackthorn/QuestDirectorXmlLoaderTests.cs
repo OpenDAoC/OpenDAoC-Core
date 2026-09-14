@@ -86,6 +86,16 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("giver", behavior.NpcId); Assert.Empty(behavior.DirectorId); Assert.Equal(2, behavior.Events.Count);
     }
 
+    [Fact] public void ParsesAuthorNotesWithoutExposingThemAsStory()
+    {
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.Parse(Valid.Replace(
+            "<summary>Summary</summary>",
+            "<summary>Summary</summary><notes>Allakhazam source; missing game-live anchor.</notes>"));
+
+        Assert.Equal("Allakhazam source; missing game-live anchor.", definition.Notes);
+        Assert.Equal("Story", definition.Story);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(3)]
@@ -2338,7 +2348,7 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
-    public void EpicProloguesEndAtTheirClassicLevel30Chapter()
+    public void EpicProloguesContinueThroughTheirClassicLevelFiftyChapter()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory != null && !Directory.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue")))
@@ -2351,11 +2361,11 @@ public sealed class QuestDirectorXmlLoaderTests
         foreach (string path in paths)
         {
             QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
-            Assert.True(definition.MinLevel < 35, $"{path} is outside the classic level range.");
-            if (definition.MinLevel != 30)
-                continue;
-
-            Assert.True(string.IsNullOrWhiteSpace(definition.NextQuestId));
+            Assert.InRange(definition.MinLevel, 7, 50);
+            if (definition.MinLevel == 30)
+                Assert.False(string.IsNullOrWhiteSpace(definition.NextQuestId));
+            if (definition.MinLevel == 50)
+                Assert.True(string.IsNullOrWhiteSpace(definition.NextQuestId));
         }
     }
 
@@ -2371,7 +2381,7 @@ public sealed class QuestDirectorXmlLoaderTests
             Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic"),
             "*.quest.xml",
             SearchOption.AllDirectories);
-        Assert.Equal(76, paths.Length); // 67 classic chapters plus nine distinct or nested quest definitions restored so far.
+        Assert.Equal(132, paths.Length); // 123 classic chapters plus nine distinct or nested quest definitions.
 
         Regex implementationDetail = new(
             @"\b(?:Blackthorn|Quest Director|NPC Director|adaptation|institution(?:al)?|npcId|mobId|areaId)\b|\bepic-(?:albion|midgard|hibernia)-|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
@@ -2394,6 +2404,7 @@ public sealed class QuestDirectorXmlLoaderTests
 
             XDocument document = XDocument.Load(path);
             IEnumerable<XText> playerText = document.DescendantNodes().OfType<XText>()
+                .Where(node => !node.Ancestors("notes").Any())
                 .Where(node => !string.IsNullOrWhiteSpace(node.Value));
             foreach (XText text in playerText)
                 Assert.False(implementationDetail.IsMatch(text.Value), $"{path} leaks an implementation detail in player text: '{text.Value.Trim()}'");
@@ -2447,6 +2458,7 @@ public sealed class QuestDirectorXmlLoaderTests
                 Assert.False(insideBriLeith, $"{path} places an actor inside the Valley of Bri Leith bounds ({x}, {y}).");
             }
 
+            document.Root?.Element("notes")?.Remove();
             Assert.False(shroudedIslesPlace.IsMatch(document.ToString()), $"{path} references a Shrouded Isles location.");
         }
     }
@@ -2463,7 +2475,7 @@ public sealed class QuestDirectorXmlLoaderTests
             Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue"),
             "*.quest.xml",
             SearchOption.AllDirectories);
-        Assert.Equal(72, paths.Length); // 66 chain chapters plus six historically distinct or nested quest definitions restored so far.
+        Assert.Equal(132, paths.Length); // 123 classic chapters plus nine distinct or nested quest definitions.
 
         List<string> objectivePatterns = [];
         foreach (string path in paths)
@@ -3230,4 +3242,3 @@ public sealed class QuestDirectorXmlLoaderTests
         }
     }
 }
-        Assert.Contains(ainrebh.Objectives, objective => objective.Type == "deliver-item" && objective.Target == "7a12324f-6ea6-42ac-80e6-a403be684b90" && objective.ItemId == "hibernia_essence_epic_20_criostoins_promise");

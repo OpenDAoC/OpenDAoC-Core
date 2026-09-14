@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-harmony-epic-30-cad-goddeau-iv" version="8" name="Epic - Cad Goddeau IV" startNpcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" minLevel="30" maxLevel="50" repeatLimit="1">
+<quest visibility="live" id="hibernia-harmony-epic-30-cad-goddeau-iv" version="9" name="Epic - Cad Goddeau IV" startNpcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-harmony-epic-40-morvens-return">
   <summary>Follow Chieftess Niamh's scouts to Riocard's standing-stone refuge, defeat the dark druid, and return Bas' Jewel to the Old Hermit.</summary>
   <story>Bas' Jewel named four figures, but only Riocard recoiled from its sight. Chieftess Niamh's scouts have now found the renegade at an ancient stone circle in Connacht, where he is gathering the remnants of the magic that once sent the forest marching to war. Break Riocard's command before Cad Goddeau is repeated—and return the Jewel to the one who awakened this long hunt.</story>
   <items>
