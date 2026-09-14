@@ -205,10 +205,8 @@ public static class QuestDirectorActionExecutor
 
     private static void GrantRewards(GamePlayer player, QuestDirectorRewards rewards, QuestDirectorRewardItem selectedChoice)
     {
-        if (rewards.Experience > 0) player.GainExperience(eXPSource.Quest, rewards.Experience);
-        if (rewards.Money > 0) player.AddMoney(EMoneySource.QuestReward, rewards.Money, "You receive {0} for completing your quest.");
-        if (rewards.RealmPoints > 0) player.GainRealmPoints(rewards.RealmPoints);
-        if (rewards.BountyPoints > 0) player.GainBountyPoints(rewards.BountyPoints);
+        // Deliver equipment before non-idempotent currency/experience. If item creation or
+        // inventory delivery fails, RewardsPending can be retried without duplicating XP or coin.
         for (int i = 0; i < rewards.Items.Count; i++)
         {
             QuestDirectorRewardItem reward = rewards.Items[i];
@@ -217,6 +215,10 @@ public static class QuestDirectorActionExecutor
             if (StartDbCache.GetItemTemplate(reward.ItemId) is DbItemTemplate template) Give(player, template, reward.Count);
             else WarnMissingItem(reward.ItemId, "reward");
         }
+        if (rewards.Experience > 0) player.GainExperience(eXPSource.Quest, rewards.Experience);
+        if (rewards.Money > 0) player.AddMoney(EMoneySource.QuestReward, rewards.Money, "You receive {0} for completing your quest.");
+        if (rewards.RealmPoints > 0) player.GainRealmPoints(rewards.RealmPoints);
+        if (rewards.BountyPoints > 0) player.GainBountyPoints(rewards.BountyPoints);
     }
 
     private static bool MatchesPlayerClass(GamePlayer player, QuestDirectorRewardItem reward) =>

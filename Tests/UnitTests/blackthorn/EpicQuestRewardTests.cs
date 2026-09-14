@@ -132,6 +132,23 @@ public sealed class EpicQuestRewardTests
 
     [Theory]
     [MemberData(nameof(Chapters))]
+    public void EveryAuthoredReplacementRewardIsWiredToTheChapter(string relativePath)
+    {
+        string path = Path.Combine(Root, relativePath);
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.Parse(File.ReadAllText(path), path);
+        HashSet<string> grantedItemIds = definition.Rewards.Items
+            .Select(reward => reward.ItemId)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (QuestDirectorItemDefinition item in definition.Items)
+        {
+            if (!item.Id.Contains("_reward_", StringComparison.OrdinalIgnoreCase)) continue;
+            Assert.Contains(item.Id, grantedItemIds);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Chapters))]
     public void CompletionSurvivesReconnectAndCannotBeClaimedTwice(string relativePath)
     {
         string path = Path.Combine(Root, relativePath);
