@@ -18,7 +18,7 @@
     <step id="hear-of-the-stolen-jug" requiredObjectives="1">
       <title>A Merchant's Missing Jug</title>
       <description>The journey now draws you toward the revelation promised by A Merchant's Missing Jug.</description>
-      <goal>Speak with your Path of Harmony trainer in Tir na Nog about the theft in Tir na mBeo.</goal>
+      <goal>Speak with Luighseach, Daray, Ena, Fuinshata, or Fuinhel in Tir na Nog.</goal>
       <npc-behaviors>
         <npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"><on-interact><actions><say-to-player target="event-player">Your next lesson begins with a small theft and the trouble that pride makes from it. Find Anrai in the round stone hut beside the road through Tir na mBeo. Ask her about the clay jug Wug stole.</say-to-player></actions></on-interact></npc>
         <npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0"><on-interact><actions><say-to-player target="event-player">Your next lesson begins with a small theft and the trouble that pride makes from it. Find Anrai in the round stone hut beside the road through Tir na mBeo. Ask her about the clay jug Wug stole.</say-to-player></actions></on-interact></npc>
@@ -31,28 +31,28 @@
     <step id="speak-with-anrai">
       <title>Anrai's Complaint</title>
       <description>The journey now draws you toward the revelation promised by Anrai's Complaint.</description>
-      <goal>Find Anrai in the round stone hut beside the road through Tir na mBeo.</goal>
+      <goal>Speak with Anrai in Lough Derg.</goal>
       <npc-behaviors><npc npcId="7889471d-a778-4194-b93e-a2c1b1a73fc6"><on-interact><actions><say-to-player target="event-player">Wug took a clay jug from one of our merchants and fled to the hill south-west of Tir na mBeo. Look near the circle of flat stones and the badger trees. He is small, green, and much easier to hear than to see.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="7889471d-a778-4194-b93e-a2c1b1a73fc6" /></objectives>
     </step>
     <step id="find-wug">
       <title>Wug on the Hill</title>
       <description>The journey now draws you toward the revelation promised by Wug on the Hill.</description>
-      <goal>Find Wug among the trees and badgers south-west of Tir na mBeo, below the circle of flat stones.</goal>
+      <goal>Speak with Wug in Lough Derg.</goal>
       <npc-behaviors><npc npcId="epic-hibernia-harmony-wug"><on-interact><actions><say-to-player target="event-player">The jug? Wug might know about a jug. But a badger swallowed Wug's lucky rabbit's foot, and Wug bargains badly without his luck. Bring the foot back and then we speak of pottery.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="epic-hibernia-harmony-wug" /></objectives>
     </step>
     <step id="recover-wugs-luck">
       <title>The Badger That Swallowed Luck</title>
       <description>The conflict at the heart of The Badger That Swallowed Luck can no longer be avoided. Badgers roam the hill around Wug south-west of Tir na mBeo.</description>
-      <goal>Defeat any badger and recover Wug's Lucky Rabbit's Foot.</goal>
+      <goal>Defeat a badger.</goal>
       <objectives><kill target="badger" match="name" /></objectives>
       <on-complete><give-item itemId="hibernia_harmony_epic_11_lucky_rabbits_foot" count="1" /><message>You recover Wug's Lucky Rabbit's Foot.</message></on-complete>
     </step>
     <step id="trade-the-foot-for-the-jug">
       <title>Luck for Pottery</title>
       <description>What you carry now bears the weight of Luck for Pottery.</description>
-      <goal>Give Wug's Lucky Rabbit's Foot to Wug among the trees south-west of Tir na mBeo.</goal>
+      <goal>Give Wug&apos;s Lucky Rabbit&apos;s Foot to Wug in Lough Derg.</goal>
       <npc-behaviors><npc npcId="epic-hibernia-harmony-wug"><on-interact><actions><say-to-player target="event-player">You found it! Give Wug his Lucky Rabbit's Foot, and the clay jug is yours. A bargain made with good luck cannot go wrong.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_harmony_epic_11_lucky_rabbits_foot"><actions><say-to-player target="event-player">Wug's luck returns! Take the jug to Anrai and tell her Wug merely borrowed it for a very long while.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
       <objectives><deliver-item npcId="epic-hibernia-harmony-wug" itemId="hibernia_harmony_epic_11_lucky_rabbits_foot" count="1" /></objectives>
       <on-complete><remove-item itemId="hibernia_harmony_epic_11_lucky_rabbits_foot" count="1" /><give-item itemId="hibernia_harmony_epic_11_clay_jug" count="1" /><message>Wug gives you the Stolen Clay Jug.</message></on-complete>
@@ -60,7 +60,7 @@
     <step id="return-anrais-jug">
       <title>The Jug Comes Home</title>
       <description>What you carry now bears the weight of The Jug Comes Home.</description>
-      <goal>Deliver the Stolen Clay Jug to Anrai in the round stone hut beside the road through Tir na mBeo.</goal>
+      <goal>Give Stolen Clay Jug to Anrai in Lough Derg.</goal>
       <npc-behaviors><npc npcId="7889471d-a778-4194-b93e-a2c1b1a73fc6"><on-interact><actions><say-to-player target="event-player">You found Wug and survived his idea of a bargain. Give me the Stolen Clay Jug so its owner can have it back.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_harmony_epic_11_clay_jug"><actions><say-to-player target="event-player">Not a crack in it. You chose patience where a blade would have been easier, and Tir na mBeo has its property back. At level 15, speak with your Path of Harmony trainer in Tir na Nog to begin Cad Goddeau.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
       <objectives><deliver-item npcId="7889471d-a778-4194-b93e-a2c1b1a73fc6" itemId="hibernia_harmony_epic_11_clay_jug" count="1" /></objectives>
       <on-complete><remove-item itemId="hibernia_harmony_epic_11_clay_jug" count="1" /><complete-quest>Anrai returns the clay jug to its owner. At level 15, speak with your Path of Harmony trainer in Tir na Nog to begin Cad Goddeau.</complete-quest></on-complete>

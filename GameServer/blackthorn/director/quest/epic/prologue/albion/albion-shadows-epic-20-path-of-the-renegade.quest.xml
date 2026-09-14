@@ -15,28 +15,28 @@
     <step id="ask-who-terrorizes-barfog">
       <title>The Terror in Barfog</title>
       <description>The Terror in Barfog leaves a question whose answer may change the course of name="Epic - Path of the Renegade". Captain Rhodri at Snowdonia Fortress says hobgoblins [terrorize] the homes and lands of Llyn Barfog.</description>
-      <goal>Ask what the garrison has done.</goal>
+      <goal>Say [terrorize] to Captain Rhodri in Snowdonia.</goal>
       <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">The locals complain of hobgoblins who [terrorize] their homes and lands.</say-to-player></actions></on-interact><on-whisper phrase="terrorize"><actions><say-to-player target="event-player">Aye, and the renegades have done little to assist them. The most the [guards] have accomplished is denying outsiders the chance to help. That is why we need you again.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" phrase="terrorize" prompt="Rhodri says hobgoblins [terrorize] the homes and lands of Llyn Barfog." /></objectives>
     </step>
     <step id="accept-the-infiltration">
       <title>Under Cover of Darkness</title>
       <description>Under Cover of Darkness leaves a question whose answer may change the course of name="Epic - Path of the Renegade".</description>
-      <goal>Ask Captain Rhodri why the [guards] at Sir Dillus's tower must be investigated quietly.</goal>
+      <goal>Say [guards] to Captain Rhodri in Snowdonia.</goal>
       <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">The [guards] keep help out of Barfog. Ask what must be done before they silence another witness.</say-to-player></actions></on-interact><on-whisper phrase="guards"><actions><say-to-player target="event-player">We cannot actively move on the renegades without a reason. Go to their tower under cover of darkness, subdue one guard, and learn all you can. The moment you find evidence, return to me.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" phrase="guards" prompt="The renegade [guards] prevent anyone outside Sir Dillus's command from helping Barfog." /></objectives>
     </step>
     <step id="take-the-guards-diary">
       <title>A Book at the Guard's Belt</title>
       <description>The conflict at the heart of A Book at the Guard's Belt can no longer be avoided. Move quietly to Sir Dillus's tower uphill from the local encampment in western Llyn Barfog.</description>
-      <goal>Slay any renegade guard and take the diary lashed to the guard's belt.</goal>
+      <goal>Defeat a renegade guard in Llyn Barfog.</goal>
       <objectives><kill target="renegade guard" match="name" /></objectives>
       <on-complete><give-item itemId="albion_shadows_epic_20_guards_diary" count="1" /><message>You notice a small book lashed to the fallen guard's belt and recover the Guard's Diary.</message></on-complete>
     </step>
     <step id="deliver-the-diary">
       <title>The Messenger Named Within</title>
       <description>What you carry now bears the weight of The Messenger Named Within.</description>
-      <goal>Return the Guard's Diary to Captain Rhodri at Snowdonia Fortress.</goal>
+      <goal>Give Guard&apos;s Diary to Captain Rhodri in Snowdonia.</goal>
       <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">What news have you? Give me whatever you recovered from the renegade tower.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" itemId="albion_shadows_epic_20_guards_diary" /></objectives>
       <on-complete><remove-item itemId="albion_shadows_epic_20_guards_diary" count="1" /><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You must move with haste! The diary says a [messenger] is delivering orders to the renegades through the pass between Barfog and the Black Mountains.</say></on-complete>
@@ -44,35 +44,35 @@
     <step id="hunt-the-messenger">
       <title>Orders Through the Pass</title>
       <description>Orders Through the Pass leaves a question whose answer may change the course of name="Epic - Path of the Renegade". Ask Captain Rhodri about the [messenger], then intercept any Arawnite messenger in the mountain pass leading to Llyn Barfog.</description>
-      <goal>Ask about Orders Through the Pass.</goal>
+      <goal>Say [messenger] to Captain Rhodri in Snowdonia.</goal>
       <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-whisper phrase="messenger"><actions><say-to-player target="event-player">The messenger usually reaches the renegades through the pass between Barfog and the Black Mountains. Take the orders and return them to me immediately.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" phrase="messenger" prompt="The diary reveals an Arawnite [messenger] carrying orders through the mountain pass." /></objectives>
     </step>
     <step id="seize-the-arawnite-orders">
       <title>The Arawnite Courier</title>
       <description>The conflict at the heart of The Arawnite Courier can no longer be avoided. Recover the Arawnite Orders.</description>
-      <goal>Find and defeat any Arawnite messenger in the pass between Llyn Barfog and the Black Mountains.</goal>
+      <goal>Defeat an arawnite messenger.</goal>
       <objectives><kill target="arawnite messenger" match="name" /></objectives>
       <on-complete><give-item itemId="albion_shadows_epic_20_arawnite_orders" count="1" /><message>The Arawnite messenger welcomes death as peace. You take the sealed Arawnite Orders.</message></on-complete>
     </step>
     <step id="show-rhodri-the-orders">
       <title>A Strange Language</title>
       <description>What you carry now bears the weight of A Strange Language.</description>
-      <goal>Return the Arawnite Orders to Captain Rhodri at Snowdonia Fortress.</goal>
+      <goal>Give Arawnite Orders to Captain Rhodri in Snowdonia.</goal>
       <objectives><deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" itemId="albion_shadows_epic_20_arawnite_orders" /></objectives>
       <on-complete><remove-item itemId="albion_shadows_epic_20_arawnite_orders" count="1" /><give-item itemId="albion_shadows_epic_20_arawnite_orders" count="1" /><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">I cannot read this. It appears to be written in a [strange language]!</say></on-complete>
     </step>
     <step id="seek-the-gemcutter">
       <title>Omis Reads More Than Stones</title>
       <description>Omis Reads More Than Stones leaves a question whose answer may change the course of name="Epic - Path of the Renegade". Ask Captain Rhodri about the [strange language], then take the Arawnite Orders to Omis at Swanton Keep, just south of Snowdonia Fortress.</description>
-      <goal>Ask about Omis Reads More Than Stones.</goal>
+      <goal>Say [strange language] to Captain Rhodri in Snowdonia.</goal>
       <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-whisper phrase="strange language"><actions><say-to-player target="event-player">Omis at Swanton Keep may decipher them. Take the scroll to him and say that Rhodri sent you.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" phrase="strange language" prompt="Rhodri cannot read the orders' [strange language]." /></objectives>
     </step>
     <step id="give-orders-to-omis">
       <title>The Pretty Parchment</title>
       <description>What you carry now bears the weight of The Pretty Parchment.</description>
-      <goal>Give the Arawnite Orders to Omis at Swanton Keep.</goal>
+      <goal>Give Arawnite Orders to Omis in Black Mountains North.</goal>
       <npc-behaviors><npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750"><on-interact><actions><say-to-player target="event-player">Oh! What a pretty piece of parchment. Who sent you with it?</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><deliver-item npcId="5eddf464-2886-4084-8607-5a7c5aaff750" itemId="albion_shadows_epic_20_arawnite_orders" /></objectives>
       <on-complete><remove-item itemId="albion_shadows_epic_20_arawnite_orders" count="1" /></on-complete>
@@ -80,21 +80,21 @@
     <step id="name-rhodri">
       <title>Rhodri's Urgency</title>
       <description>Rhodri's Urgency leaves a question whose answer may change the course of name="Epic - Path of the Renegade".</description>
-      <goal>Tell Omis that [Rhodri] sent you with the orders.</goal>
+      <goal>Say [Rhodri] to Omis in Black Mountains North.</goal>
       <npc-behaviors><npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750"><on-whisper phrase="Rhodri"><actions><say-to-player target="event-player">Oh! Then it must be urgent if he wishes my help. I have learned the [secrets] of this scroll.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750" phrase="Rhodri" prompt="Omis asks who sent you. Answer [Rhodri]." /></objectives>
     </step>
     <step id="hear-the-scrolls-secrets">
       <title>Payment for Treason</title>
       <description>Payment for Treason leaves a question whose answer may change the course of name="Epic - Path of the Renegade".</description>
-      <goal>Ask Omis about the [secrets] hidden in the Arawnite Orders.</goal>
+      <goal>Say [secrets] to Omis in Black Mountains North.</goal>
       <npc-behaviors><npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750"><on-interact><actions><say-to-player target="event-player">The script is strange, but its [secrets] are plain enough now.</say-to-player></actions></on-interact><on-whisper phrase="secrets"><actions><say-to-player target="event-player">The Arawnite host seeks death and destruction throughout Barfog. More importantly, this scroll records [payments] to Sir Dillus so his renegades will keep outsiders away.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750" phrase="secrets" prompt="Omis has learned the [secrets] of the Arawnite Orders." /></objectives>
     </step>
     <step id="take-omis-notes">
       <title>The Proof Rhodri Needs</title>
       <description>The Proof Rhodri Needs leaves a question whose answer may change the course of name="Epic - Path of the Renegade".</description>
-      <goal>Ask Omis about the [payments] made to Sir Dillus.</goal>
+      <goal>Say [payments] to Omis in Black Mountains North.</goal>
       <npc-behaviors><npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750"><on-interact><actions><say-to-player target="event-player">The scroll records [payments] for treason. Rhodri must see this.</say-to-player></actions></on-interact><on-whisper phrase="payments"><actions><say-to-player target="event-player">The Arawnites paid Sir Dillus to keep people from entering Llyn Barfog. I have written notes upon the scroll. Take it back to Rhodri, and good luck if you continue this mission.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="5eddf464-2886-4084-8607-5a7c5aaff750" phrase="payments" prompt="The orders record [payments] made so the renegades would isolate Llyn Barfog." /></objectives>
       <on-complete><give-item itemId="albion_shadows_epic_20_arawnite_orders" count="1" /><message>Omis returns the Arawnite Orders with his translation written upon them.</message></on-complete>
@@ -102,7 +102,7 @@
     <step id="return-the-translated-orders">
       <title>Grave News for Sir Bors</title>
       <description>What you carry now bears the weight of Grave News for Sir Bors.</description>
-      <goal>Give Omis's annotated Arawnite Orders to Captain Rhodri at Snowdonia Fortress.</goal>
+      <goal>Give Arawnite Orders to Captain Rhodri in Snowdonia.</goal>
       <objectives><deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" itemId="albion_shadows_epic_20_arawnite_orders" /></objectives>
       <on-complete><remove-item itemId="albion_shadows_epic_20_arawnite_orders" count="1" /><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">This is grave news indeed. I will pass it to Sir Bors immediately. Continue your training; at level 25, return here and we will finish this matter with the renegades.</say><complete-quest>Captain Rhodri accepts Omis's translation as proof that Sir Dillus sold Llyn Barfog's safety. At level 25, return to Rhodri at Snowdonia Fortress for Regal Nobility.</complete-quest></on-complete>
     </step>

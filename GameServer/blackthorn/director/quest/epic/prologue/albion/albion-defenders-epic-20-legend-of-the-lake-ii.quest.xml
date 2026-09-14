@@ -15,42 +15,42 @@
     <step id="ask-about-those-long-dead">
       <title>Those Long Dead</title>
       <description>Those Long Dead leaves a question whose answer may change the course of name="Epic - Legend of the Lake II".</description>
-      <goal>Speak with Lady Nimue in Avalon Marsh and ask about [those long dead].</goal>
+      <goal>Say [those long dead] to Lady Nimue in Campacorentin Forest.</goal>
       <npc-behaviors><npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"><on-interact><actions><say-to-player target="event-player">Time is short! Your skill will soon be needed to challenge the darkness that grows within our land. You must seek out and learn from [those long dead] in order to understand the evil that brews within the heart of Albion!</say-to-player></actions></on-interact><on-whisper phrase="those long dead"><actions><say-to-player target="event-player">Before darkness blanketed the realm, one would search the documents of history for the tales of old. We have not the time. To my knowledge there exist [ways to speak] to those who have risen and now walk our lands as undead.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" phrase="those long dead" prompt="Lady Nimue says you must learn from [those long dead]." /></objectives>
     </step>
     <step id="ask-about-ways-to-speak">
       <title>Ways to Speak</title>
       <description>Ways to Speak leaves a question whose answer may change the course of name="Epic - Legend of the Lake II".</description>
-      <goal>Ask Lady Nimue about the [ways to speak] with Albion's dead.</goal>
+      <goal>Say [ways to speak] to Lady Nimue in Campacorentin Forest.</goal>
       <npc-behaviors><npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"><on-interact><actions><say-to-player target="event-player">There exist [ways to speak] to those who have risen and walk our lands as undead.</say-to-player></actions></on-interact><on-whisper phrase="ways to speak"><actions><say-to-player target="event-player">I know not these ways, but I know who can glean such details from the dead. If you are truly interested in unlocking the key to master your own [fate], then speak and I shall prepare the way.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" phrase="ways to speak" prompt="Lady Nimue knows of [ways to speak] with the dead." /></objectives>
     </step>
     <step id="accept-fates-road">
       <title>The Hand of Fate</title>
       <description>The Hand of Fate leaves a question whose answer may change the course of name="Epic - Legend of the Lake II".</description>
-      <goal>Tell Lady Nimue you are prepared to follow your [fate].</goal>
+      <goal>Say [fate] to Lady Nimue in Campacorentin Forest.</goal>
       <npc-behaviors><npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"><on-interact><actions><say-to-player target="event-player">If you are truly interested in unlocking the key to master your own [fate], then speak.</say-to-player></actions></on-interact><on-whisper phrase="fate"><actions><say-to-player target="event-player">You have chosen! Your path lies in Black Mountains South. Seek Shaman Aslis, who once traveled the barbaric lands of the north. She alone can speak to the dead and tell you how to perform the unholy act. Do not return before you have learned all that is required!</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" phrase="fate" prompt="Lady Nimue asks whether you will unlock your [fate]." /></objectives>
     </step>
     <step id="challenge-shaman-aslis">
       <title>The Collar of the Dead</title>
       <description>The Collar of the Dead leaves a question whose answer may change the course of name="Epic - Legend of the Lake II". Find Shaman Aslis at the dwarf camp around 54,000 / 17,000 in Black Mountains South and ask about her [collar].</description>
-      <goal>Ask about The Collar of the Dead.</goal>
+      <goal>Say [collar] to Shaman Aslis in Black Mountains South.</goal>
       <npc-behaviors><npc npcId="5eeb884c-4237-4f1f-8f69-a1c9b0ed0321"><on-interact><actions><say-to-player target="event-player">You seek something you cannot have! Your kind is [too weak] for the power of the dead. Leave me and seek this path no more!</say-to-player></actions></on-interact><on-whisper phrase="too weak"><actions><say-to-player target="event-player">We shamans are the link from death to life. It is a link learned from birth that none other can [embrace]. Your talk angers the spirits!</say-to-player></actions></on-whisper><on-whisper phrase="embrace"><actions><say-to-player target="event-player">The [collar] I possess is a symbol to the dead that I have learned their ways. So long as I wear it, they understand my words, and I understand their own. Leave me now!</say-to-player></actions></on-whisper><on-whisper phrase="collar"><actions><say-to-player target="event-player">No! Your kind is all the same! Your lack of understanding will be your undoing. If it is the dead you seek, you shall join them and speak their language for eternity!</say-to-player><spawn-npc-director definitionId="epic-albion-aslis-summoned-skeleton" target="event-player" count="2" radius="130" /><spawn-npc-director definitionId="epic-albion-aslis-summoned-spirit" target="event-player" count="1" radius="130" /><spawn-npc-director definitionId="epic-albion-aslis-summoned-centurion" target="event-player" count="1" radius="130" /><start-attack target="event-player" /></actions></on-whisper><on-death><actions><broadcast radius="1200">Shaman Aslis says, “I shall drink with Ymir this day and lay a curse upon your name even in death!”</broadcast><despawn-summons /></actions></on-death></npc></npc-behaviors>
       <objectives><whisper-npc npcId="5eeb884c-4237-4f1f-8f69-a1c9b0ed0321" phrase="collar" prompt="Shaman Aslis says her [collar] lets her understand the dead." /></objectives>
     </step>
     <step id="slay-shaman-aslis">
       <title>Aslis's Undead Ambush</title>
       <description>The conflict at the heart of Aslis's Undead Ambush can no longer be avoided. Her summoned dead will disappear when she falls; only Aslis is required.</description>
-      <goal>Slay Shaman Aslis at the dwarf camp in Black Mountains South.</goal>
+      <goal>Defeat Shaman Aslis in Black Mountains South.</goal>
       <objectives><kill mobId="5eeb884c-4237-4f1f-8f69-a1c9b0ed0321" /></objectives>
       <on-complete><give-item itemId="dbe_483289" count="1" /><message>You receive the Ebony Collar of the Dead. Keep it safe: Lady Nimue says it will unlock your fate in the next chapter.</message></on-complete>
     </step>
     <step id="return-to-lady-nimue">
       <title>The Shaman's Prize</title>
       <description>The journey now draws you toward the revelation promised by The Shaman's Prize.</description>
-      <goal>Return to Lady Nimue in Avalon Marsh with the Ebony Collar of the Dead.</goal>
+      <goal>Speak with Lady Nimue in Campacorentin Forest.</goal>
       <objectives><interact-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" /></objectives>
       <on-complete><dialogue>Lady Nimue says, “It soon shall be time for you to continue your journey alone. Those you have helped will in time help you as well. They shall deliver unto you the tools required to unlock your fate. Return when you have reached level 25. Until that time, keep your shaman prize safe and do not lose it!”</dialogue><complete-quest>You complete Legend of the Lake II. Keep the Ebony Collar of the Dead for Legend of the Lake III at level 25.</complete-quest></on-complete>
     </step>

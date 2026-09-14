@@ -20,7 +20,7 @@
     <step id="begin-the-vigil">
       <title>Take Up the Four Cords</title>
       <description>The journey now draws you toward the revelation promised by Take Up the Four Cords. Speak with Marshal Edric near Adribard's Retreat in Avalon Marsh to begin the vigil of the four guilds.</description>
-      <goal>Speak with the contact for Take Up the Four Cords.</goal>
+      <goal>Speak with Marshal Edric in Avalon Marsh.</goal>
       <objectives><interact-npc npcId="epic-albion-defenders-marshal" /></objectives>
       <on-complete>
         <give-item itemId="albion_defenders_epic_30_four_cords" count="1" />
@@ -30,7 +30,7 @@
     <step id="endure-the-fifth-hand">
       <title>Endure the Fifth Hand</title>
       <description>Endure the Fifth Hand becomes a test of endurance while the danger closes in. Remain before Marshal Edric for twelve seconds while the four cords test the empty place among them.</description>
-      <goal>Hold out through Endure the Fifth Hand.</goal>
+      <goal>Wait for 0 seconds.</goal>
       <objectives><timer duration="00:00:12" /></objectives>
       <on-start>
         <play-effect effectId="7011" />
@@ -43,7 +43,7 @@
     <step id="hunt-the-false-fate">
       <title>Hunt the False Fate</title>
       <description>The conflict at the heart of Hunt the False Fate can no longer be avoided. Travel to Campacorentin Forest and defeat the black lion carrying the rejected fifth hand.</description>
-      <goal>Defeat the target in Hunt the False Fate.</goal>
+      <goal>Defeat a black lion in Campacorentin Forest.</goal>
       <objectives><kill target="black lion" match="name" /></objectives>
       <on-complete>
         <remove-item itemId="albion_defenders_epic_30_four_cords" count="1" />
@@ -53,7 +53,7 @@
     <step id="choose-the-fifth-hand">
       <title>Choose What the Fifth Hand Means</title>
       <description>Choose What the Fifth Hand Means leaves a question whose answer may change the course of name="Epic - Hands of Fate". Return to Marshal Edric near Adribard's Retreat in Avalon Marsh and whisper [the realm is the fifth hand].</description>
-      <goal>Ask about Choose What the Fifth Hand Means.</goal>
+      <goal>Say [the realm is the fifth hand] to Marshal Edric in Avalon Marsh.</goal>
       <objectives><whisper-npc npcId="epic-albion-defenders-marshal" phrase="the realm is the fifth hand" prompt="The testimony of Hands of Fate turns upon one declaration. Give it now: [the realm is the fifth hand]." /></objectives>
       <on-complete>
         <complete-quest>Edric bows. “Then the enemy's seal becomes our answer. You have given the Defenders their rightful witness.”</complete-quest>

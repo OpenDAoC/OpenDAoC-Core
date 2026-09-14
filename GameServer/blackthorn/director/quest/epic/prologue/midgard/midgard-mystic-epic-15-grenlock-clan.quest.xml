@@ -13,7 +13,7 @@
     <step id="hear-anrids-tale">
       <title>The Tale of Urfenlong</title>
       <description>The Tale of Urfenlong leaves a question whose answer may change the course of name="Epic - Grenlock Clan". Find Anrid inside the tavern beside Jordheim's north gate.</description>
-      <goal>Ask her to tell you [a tale], then follow each highlighted part of the Grenlock history.</goal>
+      <goal>Ask Anrid about every part of his tale in Jordheim.</goal>
       <npc-behaviors><npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
         <on-interact><actions><say-to-player target="event-player">Sit down, my friend, and let me tell you [a tale]—a tale you must understand if the spirit bond in the northland is ever to be broken.</say-to-player></actions></on-interact>
         <on-whisper phrase="a tale"><actions><say-to-player target="event-player">Many hundreds of years ago, a great clan of Norsemen lived in Midgard's northland. Their chieftain, Svan Alfevson, strove for peace and kinship among his people. Yet [history] is rarely kind to the good-hearted.</say-to-player></actions></on-whisper>
@@ -43,7 +43,7 @@
     <step id="complete-sivs-spirit">
       <title>Siv's Spirit</title>
       <description>Siv's Spirit cannot unfold until an earlier promise has been fulfilled. Find Siv Alfevson in East Svealand, recover his crest piece from Ulga in West Svealand, and return it to Anrid.</description>
-      <goal>Speak with Anrid again to undertake Siv's Spirit.</goal>
+      <goal>Complete Siv&apos;s Spirit.</goal>
       <objectives><quest-completed questId="midgard-mystic-epic-15-sivs-spirit" /></objectives>
       <on-complete><complete-quest>The first fragment of the Grenlock Crest is safe with Anrid. She will call upon you again at level 20 to seek the spirit of Siv's brother Coplin.</complete-quest></on-complete>
     </step>

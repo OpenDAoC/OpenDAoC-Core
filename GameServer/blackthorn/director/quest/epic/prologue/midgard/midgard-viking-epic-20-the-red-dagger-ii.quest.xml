@@ -15,7 +15,7 @@
     <step id="hunt-korban">
       <title>The Seithkona Beneath the Moon</title>
       <description>The conflict at the heart of The Seithkona Beneath the Moon can no longer be avoided. She appears there at night among the standing stones.</description>
-      <goal>Find and defeat Korban beside the southwestern lake in Gotar.</goal>
+      <goal>Defeat Korban in Skona Ravine.</goal>
       <objectives><kill mobId="bee45b97-cf50-4852-b25f-108eecae993a" /></objectives>
       <on-start><dialogue>Genlu Edrill warns you not to mistake Korban for an ordinary Red Dagger. Her ancestors stole the blood and power of Midgard's first seithkona, and Korban's clan has nursed that stolen strength for generations.</dialogue></on-start>
       <on-complete><give-item itemId="midgard_viking_epic_20_scroll_of_the_seithkona" count="1" /><dialogue>Korban falls with a curse that her clan will avenge her. Among her possessions you find the Scroll of the Seithkona, proof that the Red Daggers command secrets older than their order.</dialogue></on-complete>
@@ -23,28 +23,28 @@
     <step id="deliver-the-scroll">
       <title>Lore for the Temple</title>
       <description>What you carry now bears the weight of Lore for the Temple.</description>
-      <goal>Take the Scroll of the Seithkona to the Gythja of Bragi in the Temple of the Aesir in Jordheim.</goal>
+      <goal>Give Scroll of the Seithkona to Gythja of Bragi in Jordheim.</goal>
       <objectives><deliver-item npcId="b43c139e-b64d-4ea5-a3a6-35567d652181" itemId="midgard_viking_epic_20_scroll_of_the_seithkona" /></objectives>
       <on-complete><dialogue>The Gythja studies the scroll's rites and demands to know who possessed such dangerous lore. Tell her: [Korban].</dialogue></on-complete>
     </step>
     <step id="name-korban">
       <title>Name the Thief</title>
       <description>Name the Thief leaves a question whose answer may change the course of name="Epic - The Red Dagger II".</description>
-      <goal>Tell the Gythja of Bragi in Jordheim who carried the scroll by whispering [Korban].</goal>
+      <goal>Say [Korban] to Gythja of Bragi in Jordheim.</goal>
       <objectives><whisper-npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181" phrase="Korban" prompt="This is seithkona lore, but its marks have been bent toward the Red Daggers' purpose. Who carried it? Tell me: [Korban]." /></objectives>
       <on-complete><dialogue>The name confirms the Gythja's fear. The priesthood knows only fragments of the weapon the Daggers seek. Lynnleigh knows more. Find her on the tiny island outside Vasudheim and ask her about Thane's Blood.</dialogue></on-complete>
     </step>
     <step id="ask-about-thanes-blood">
       <title>A Name Lynnleigh Fears</title>
       <description>A Name Lynnleigh Fears leaves a question whose answer may change the course of name="Epic - The Red Dagger II".</description>
-      <goal>Find Lynnleigh on her tiny island outside Vasudheim in East Svealand and ask about [Thane's Blood].</goal>
+      <goal>Say [Thane&apos;s Blood] to Lynnleigh in East Svealand.</goal>
       <objectives><whisper-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" phrase="Thane's Blood" prompt="I have mourned Joseph and sworn revenge upon the Red Daggers. I have already told you what I know, so why have you returned? Speak plainly if this concerns [Thane's Blood]." /></objectives>
       <on-complete><dialogue>Lynnleigh recoils at the name. Even the Gythja and Gothi know little of Thane's Blood. She asks whether you truly believe it is needed to [defeat the Daggers].</dialogue></on-complete>
     </step>
     <step id="pledge-to-defeat-the-daggers">
       <title>Not Yet Strong Enough</title>
       <description>Not Yet Strong Enough leaves a question whose answer may change the course of name="Epic - The Red Dagger II".</description>
-      <goal>Tell Lynnleigh why you seek Thane's Blood by whispering [defeat the Daggers].</goal>
+      <goal>Say [defeat the Daggers] to Lynnleigh in East Svealand.</goal>
       <objectives><whisper-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" phrase="defeat the Daggers" prompt="The priests scarcely understand what they have named. Do you truly mean to use Thane's Blood to [defeat the Daggers]?" /></objectives>
       <on-complete><complete-quest>Lynnleigh promises to reveal what she knows, but not until you are strong enough to face Thane's Blood and survive. Return to Lynnleigh on her tiny island outside Vasudheim when you reach level 25.</complete-quest></on-complete>
     </step>

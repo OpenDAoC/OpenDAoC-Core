@@ -16,35 +16,35 @@
     <step id="question-elrigh">
       <title>What the Locals Say</title>
       <description>What the Locals Say leaves a question whose answer may change the course of name="Epic - Rebellion Accepted". Find Elrigh upstairs inside Snowdonia Station in the northern Black Mountains.</description>
-      <goal>Ask him about the [locals] within Llyn Barfog.</goal>
+      <goal>Say [locals] to Elrigh in Black Mountains North.</goal>
       <npc-behaviors><npc npcId="18605038-b27f-40b6-8e44-d129f54d7a43"><on-interact><actions><say-to-player target="event-player">Rhodri sent you, then? Soldiers count banners. Travellers hear the people beneath them. Ask me about the [locals] of Barfog.</say-to-player></actions></on-interact><on-whisper phrase="locals"><actions><say-to-player target="event-player">The locals say the garrison bars help from entering while hobgoblins terrorise their homes. I heard the same accusation from Andri, who frequents The Stone tavern inside Camelot. Ask him first about Barfog.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="18605038-b27f-40b6-8e44-d129f54d7a43" phrase="locals" prompt="Elrigh travels among the Black Mountains and listens to the [locals] within Llyn Barfog." /></objectives>
     </step>
     <step id="ask-andri-about-barfog">
       <title>The Stone Tavern</title>
       <description>The Stone Tavern leaves a question whose answer may change the course of name="Epic - Rebellion Accepted". Find Andri upstairs in The Stone tavern, near the Defenders of Albion guildhouse inside Camelot.</description>
-      <goal>Ask him about [Barfog].</goal>
+      <goal>Say [Barfog] to Andri in Camelot.</goal>
       <npc-behaviors><npc npcId="a6153163-10c7-4afd-89a2-139256ab7d1d"><on-interact><actions><say-to-player target="event-player">Keep your voice down. Elrigh should not have sent you unless this concerns [Barfog].</say-to-player></actions></on-interact><on-whisper phrase="Barfog"><actions><say-to-player target="event-player">Barfog's people are trapped between hobgoblins and the very garrison meant to defend them. The guards answer to Sir Dillus, but those wearing his colours now call themselves [Renegade].</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="a6153163-10c7-4afd-89a2-139256ab7d1d" phrase="Barfog" prompt="Andri frequents Camelot's taverns and has heard troubling news from [Barfog]." /></objectives>
     </step>
     <step id="name-the-renegades">
       <title>The Guards Who Bar the Gate</title>
       <description>The Guards Who Bar the Gate leaves a question whose answer may change the course of name="Epic - Rebellion Accepted". Continue speaking with Andri upstairs in The Stone.</description>
-      <goal>Ask him about the [Renegade] guards.</goal>
+      <goal>Say [Renegade] to Andri in Camelot.</goal>
       <npc-behaviors><npc npcId="a6153163-10c7-4afd-89a2-139256ab7d1d"><on-interact><actions><say-to-player target="event-player">You know the place. Now ask what became of its [Renegade] guards.</say-to-player></actions></on-interact><on-whisper phrase="Renegade"><actions><say-to-player target="event-player">They refuse aid, frighten witnesses away, and answer to Sir Dillus rather than Camelot. Take that name back to Captain Rhodri. He needs to hear both [Renegade] and Sir Dillus from you.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="a6153163-10c7-4afd-89a2-139256ab7d1d" phrase="Renegade" prompt="Andri says the guards who isolate Llyn Barfog have become [Renegade]." /></objectives>
     </step>
     <step id="report-the-renegades">
       <title>Rhodri's Case Begins</title>
       <description>Rhodri's Case Begins leaves a question whose answer may change the course of name="Epic - Rebellion Accepted". Return to Captain Rhodri at Snowdonia Fortress and report the [Renegade] guards.</description>
-      <goal>Ask about Rhodri's Case Begins.</goal>
+      <goal>Say [Renegade] to Captain Rhodri in Snowdonia.</goal>
       <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">You have crossed half the realm for this report. Tell me first of the [Renegade] guards, then name the officer behind them.</say-to-player></actions></on-interact><on-whisper phrase="Renegade"><actions><say-to-player target="event-player">Then the locals' silence was forced, not chosen. One name remains. Tell me what Andri said of [Sir Dillus].</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" phrase="Renegade" prompt="Captain Rhodri needs your report concerning the [Renegade] guards in Llyn Barfog." /></objectives>
     </step>
     <step id="name-sir-dillus">
       <title>The Officer Behind the Treason</title>
       <description>The Officer Behind the Treason leaves a question whose answer may change the course of name="Epic - Rebellion Accepted".</description>
-      <goal>Tell Captain Rhodri at Snowdonia Fortress that the renegades answer to [Sir Dillus].</goal>
+      <goal>Say [Sir Dillus] to Captain Rhodri in Snowdonia.</goal>
       <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">Say the name plainly. Does this treason lead to [Sir Dillus]?</say-to-player></actions></on-interact><on-whisper phrase="Sir Dillus"><actions><say-to-player target="event-player">That is enough to begin, but not enough to condemn him. Continue your training. At level 20, return here and we will find proof inside the renegade tower.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" phrase="Sir Dillus" prompt="Andri's evidence names [Sir Dillus] as the officer commanding the renegades." /></objectives>
       <on-complete><complete-quest>Captain Rhodri accepts the witnesses' account and begins a case against Sir Dillus. At level 20, return to Captain Rhodri at Snowdonia Fortress for Path of the Renegade.</complete-quest></on-complete>

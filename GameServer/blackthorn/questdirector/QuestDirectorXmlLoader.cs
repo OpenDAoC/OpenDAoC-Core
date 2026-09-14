@@ -55,7 +55,8 @@ public static class QuestDirectorXmlLoader
             string description = Text(s.Element("description"));
             string title = Text(s.Element("title"));
             string goal = Text(s.Element("goal"));
-            if (goal.Length > 100) throw Error(path, s.Element("goal"), "A step goal cannot exceed 100 characters.");
+            // The native journal prefixes this value with "Goal: ", so the stored text has 94 characters available.
+            if (goal.Length > 94) throw Error(path, s.Element("goal"), "A step goal cannot exceed 94 characters.");
             List<QuestDirectorAction> onComplete = ParseActions(s.Element("on-complete"), path);
             List<QuestDirectorNpcBehavior> npcBehaviors = ParseNpcBehaviors(s.Element("npc-behaviors"), path);
             ValidateWhisperResponses(objectives, onComplete, npcBehaviors, path, s);

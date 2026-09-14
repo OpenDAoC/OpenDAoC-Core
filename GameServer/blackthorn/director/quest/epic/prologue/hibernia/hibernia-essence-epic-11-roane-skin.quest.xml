@@ -16,35 +16,35 @@
     <step id="question-slevin">
       <title>The Guard at Daingean</title>
       <description>The path through The Guard at Daingean carries this chapter forward. Find Slevin at the stone guard tower in Shannon Estuary, beyond the wood-and-stone bridge from Howth, and ask about the [Roane named Resa].</description>
-      <goal>Ask about The Guard at Daingean.</goal>
+      <goal>Say [Roane named Resa] to Slevin in Shannon Estuary.</goal>
       <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">You have the look of someone hunting a tale the river would rather keep. Is this about the [Roane named Resa]?</say-to-player></actions></on-interact><on-whisper phrase="Roane named Resa"><actions><say-to-player target="event-player">I saw her pass toward the water, frightened and without the sealskin she guarded beneath her cloak. Kiara, the weapon merchant in Connla across the river, watches every boat and stranger. Ask Kiara about Resa's trail.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="Roane named Resa" prompt="Slevin guarded the road when the [Roane named Resa] disappeared." /></objectives>
     </step>
     <step id="question-kiara">
       <title>What Connla Saw</title>
       <description>The path through What Connla Saw carries this chapter forward. Cross the river to Connla and ask Kiara, the weapon merchant, about [Resa's trail].</description>
-      <goal>Ask about What Connla Saw.</goal>
+      <goal>Say [Resa&apos;s trail] to Kiara in Shannon Estuary.</goal>
       <npc-behaviors><npc npcId="b9dce98c-aac9-45e6-abc8-907fc39c5a1f"><on-interact><actions><say-to-player target="event-player">Aye, I saw the roane woman. If Slevin sent you, ask me about [Resa's trail].</say-to-player></actions></on-interact><on-whisper phrase="Resa's trail"><actions><say-to-player target="event-player">Resa followed the shore north, hiding among the roane maidens on the northern coast of Lough Derg. She cannot return to the sea because Hazard stole her skin. Find her there and ask about her stolen skin.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="b9dce98c-aac9-45e6-abc8-907fc39c5a1f" phrase="Resa's trail" prompt="Kiara in Connla knows where [Resa's trail] leaves the river." /></objectives>
     </step>
     <step id="find-resa">
       <title>A Prisoner of the Shore</title>
       <description>The path through A Prisoner of the Shore carries this chapter forward. Find Resa among the roane maidens on the northern coast of Lough Derg, north of the eastern parthanan farm, and ask about [her stolen skin].</description>
-      <goal>Ask about A Prisoner of the Shore.</goal>
+      <goal>Say [her stolen skin] to Resa in Lough Derg.</goal>
       <npc-behaviors><npc npcId="epic-hibernia-essence-resa" directorId="epic-hibernia-essence-resa"><on-interact><actions><say-to-player target="event-player">Do not draw steel. I am Resa, and I remain on this shore only because a thief took [my stolen skin].</say-to-player></actions></on-interact><on-whisper phrase="her stolen skin"><actions><say-to-player target="event-player">Hazard took it while I slept and fled to the circle of stones west of Tir na mBeo. He wears the face of a little leprechaun and thinks my second life a plaything. Kill Hazard, recover my skin, and bring it back to me unopened.</say-to-player></actions></on-whisper><on-whisper phrase="my stolen skin"><actions><say-to-player target="event-player">Hazard took it while I slept and fled to the circle of stones west of Tir na mBeo. Kill him, recover my skin, and bring it back to me unopened.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="epic-hibernia-essence-resa" phrase="her stolen skin" prompt="Resa cannot leave the shore without [her stolen skin]." /></objectives>
     </step>
     <step id="defeat-hazard">
       <title>The Thief in the Stone Circle</title>
       <description>The path through The Thief in the Stone Circle carries this chapter forward. Defeat Hazard at the circle of stones west of Tir na mBeo in Lough Derg and recover Resa's Roane Skin.</description>
-      <goal>Defeat the target in The Thief in the Stone Circle.</goal>
+      <goal>Defeat Hazard in Lough Derg.</goal>
       <objectives><kill mobId="50b2af4f-0f97-4316-a490-62426cbab072" /></objectives>
       <on-complete><give-item itemId="hibernia_essence_epic_11_roane_skin" count="1" /><message>You recover Resa's Roane Skin. Even folded, it carries the cold scent of deep water.</message></on-complete>
     </step>
     <step id="return-the-roane-skin">
       <title>Two Shapes Made Whole</title>
       <description>The path through Two Shapes Made Whole carries this chapter forward.</description>
-      <goal>Return Resa's Roane Skin to Resa among the roane maidens on northern Lough Derg's shore.</goal>
+      <goal>Give Resa&apos;s Roane Skin to Resa in Lough Derg.</goal>
       <npc-behaviors><npc npcId="epic-hibernia-essence-resa" directorId="epic-hibernia-essence-resa"><on-interact><actions><say-to-player target="event-player">You carry the sea's scent with you. Have you brought back my skin?</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><deliver-item npcId="epic-hibernia-essence-resa" itemId="hibernia_essence_epic_11_roane_skin" count="1" /></objectives>
       <on-complete><remove-item itemId="hibernia_essence_epic_11_roane_skin" count="1" /><say npcId="epic-hibernia-essence-resa">You have returned more than a skin. You have returned the sea, the deep roads, and my own name to me. Take my thanks back to your Path. At level 15, your trainer in Tir na Nog will have need of you again.</say><complete-quest>Resa binds the sealskin around her shoulders and is whole once more. At level 15, return to your Path of Essence trainer in Tir na Nog for Seek the Moonstone.</complete-quest></on-complete>

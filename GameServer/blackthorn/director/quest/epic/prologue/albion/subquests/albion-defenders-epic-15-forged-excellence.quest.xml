@@ -14,7 +14,8 @@
   <steps>
     <step id="ask-about-sequence">
       <title>The Shattered Relic</title>
-      <description>The Shattered Relic leaves a question whose answer may change the course of name=&quot;Epic - Forged Excellence&quot;.</description>
+       <description>The Shattered Relic leaves a question whose answer may change the course of name=&quot;Epic - Forged Excellence&quot;.</description>
+       <goal>Say [Sequence] to Erstal Furlan in Avalon Marsh.</goal>
       <npc-behaviors>
         <npc npcId="868b7a51-f91f-4602-8798-6f886e464f05">
           <on-interact>
@@ -39,7 +40,8 @@
     </step>
     <step id="recover-shard">
       <title>Dooben's Shard</title>
-      <description>The conflict at the heart of Dooben's Shard can no longer be avoided. Locate Dooben north of the slave camp along the Salisbury Plains river and recover the Shard of Sequence.</description>
+       <description>The conflict at the heart of Dooben's Shard can no longer be avoided. Locate Dooben north of the slave camp along the Salisbury Plains river and recover the Shard of Sequence.</description>
+       <goal>Defeat Dooben in Avalon Marsh.</goal>
       <objectives>
         <kill mobId="00700e0c-a57a-47f9-a3ba-5ed3c5226dd9" />
       </objectives>
@@ -54,7 +56,8 @@
     </step>
     <step id="return-to-erstal">
       <title>A Second Fragment</title>
-      <description>The journey now draws you toward the revelation promised by A Second Fragment.</description>
+       <description>The journey now draws you toward the revelation promised by A Second Fragment.</description>
+       <goal>Speak with Erstal Furlan in Avalon Marsh.</goal>
       <objectives>
         <interact-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05" />
       </objectives>
@@ -68,7 +71,8 @@
     </step>
     <step id="recover-medallion">
       <title>Vagdush's Medallion</title>
-      <description>The conflict at the heart of Vagdush's Medallion can no longer be avoided.</description>
+       <description>The conflict at the heart of Vagdush's Medallion can no longer be avoided.</description>
+       <goal>Defeat Vagdush in Avalon Marsh.</goal>
       <objectives>
         <kill mobId="f5acfa30-1779-4219-9233-b3680926e3f8" />
       </objectives>
@@ -83,7 +87,8 @@
     </step>
     <step id="reforge-sequence">
       <title>Forged Excellence</title>
-      <description>Forged Excellence brings name=&quot;Epic - Forged Excellence&quot; to another turning point. Carry both fragments to Cornwall Station and right-click the forge to bind the Shard of Sequence to Vagdush's medallion.</description>
+       <description>Forged Excellence brings name=&quot;Epic - Forged Excellence&quot; to another turning point. Carry both fragments to Cornwall Station and right-click the forge to bind the Shard of Sequence to Vagdush's medallion.</description>
+       <goal>Enter the forge area at Cornwall Station.</goal>
       <objectives>
         <enter-area areaId="734ed8e4-a363-4da6-bb1a-87c09adfbede" />
       </objectives>

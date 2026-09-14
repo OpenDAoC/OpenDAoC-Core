@@ -15,21 +15,21 @@
     <step id="find-rory">
       <title>The Unnamed One</title>
       <description>The journey now draws you toward the revelation promised by The Unnamed One. He is hidden among the huts west of Innis Carthaig.</description>
-      <goal>Find Rory among Keeper Rasa's Empyreans in the Valley of Bri Leith.</goal>
+      <goal>Speak with Rory in Valley of Bri Leith.</goal>
       <npc-behaviors><npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7"><on-interact><actions><say-to-player target="event-player">What do you want here? Why have you sought me out? You wear [Fagan's Signet]. Think that we are on the same side?</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7" /></objectives>
     </step>
     <step id="show-fagans-signet">
       <title>Least Dear of Friends</title>
       <description>Rory recognizes Fagan's ring, but doubts that carrying his signet makes you allies. Discover what he knows of Fagan's purpose.</description>
-      <goal>Ask him about [Fagan's Signet].</goal>
+      <goal>Say [Fagan&apos;s Signet] to Rory in Valley of Bri Leith.</goal>
       <npc-behaviors><npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7"><on-interact><actions><say-to-player target="event-player">You wear [Fagan's Signet]. Think that we are on the same side?</say-to-player></actions></on-interact><on-whisper phrase="Fagan's Signet"><actions><say-to-player target="event-player">It matters little to me if Fagan's life is preserved. You seek the Moonstone for Fagan. Fagan seeks it to prevent Caithor from breaking his enchantment. The hounds seek it to be free of their enchantment. Know then, I sought it, for I am dying. This quest has killed me. The Moonstone has more power than Fagan knows, or the hounds, or even Caithor and his dog Blaieseach. It is made of the same stuff the Veil is made of. It is [too powerful] for Fagan.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7" phrase="Fagan's Signet" prompt="Rory challenges the meaning of [Fagan's Signet]." /></objectives>
     </step>
     <step id="receive-the-moonstone">
       <title>The Substance of the Veil</title>
       <description>Rory claims the Moonstone was formed from the same substance as the Veil itself, and fears its power is too great for Fagan.</description>
-      <goal>Ask Rory why the Moonstone is [too powerful] for Fagan.</goal>
+      <goal>Say [too powerful] to Rory in Valley of Bri Leith.</goal>
       <npc-behaviors><npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7"><on-interact><actions><say-to-player target="event-player">The Moonstone is made of the same substance as the Veil. It is [too powerful] for Fagan.</say-to-player></actions></on-interact><on-whisper phrase="too powerful"><actions><say-to-player target="event-player">But he is the only one ancient enough to recognize the Moonstone. I only hope he will not use the power for himself, but for Hibernia. I am dying now, so I give you the Moonstone. Take it to Fagan, least dear of all my friends.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7" phrase="too powerful" prompt="Rory warns that the Moonstone is [too powerful] for Fagan." /></objectives>
       <on-complete><give-item itemId="hibernia_essence_epic_30_radiant_moonstone" count="1" /><message>You receive the Radiant Moonstone from Rory.</message><dialogue>The hunt for the Moonstone has taken its price from Rory. The Unnamed One draws his last breath.</dialogue></on-complete>
@@ -37,14 +37,14 @@
     <step id="tell-fagan-rory-was-found">
       <title>The Moonstone Returns</title>
       <description>Rory entrusted the Radiant Moonstone to you with his dying breath. Carry it to Fagan in Mag Mell and tell him what became of the Unnamed One.</description>
-      <goal>Tell him you [found the unnamed one].</goal>
+      <goal>Say [found the unnamed one] to Fagan in Lough Derg.</goal>
       <npc-behaviors><npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"><on-interact><actions><say-to-player target="event-player">Really! How glad it makes my heart to see you alive! Truthfully, I didn't think you'd survive! Have you [found the unnamed one]? Or has Blaieseach succeeded?</say-to-player></actions></on-interact><on-whisper phrase="found the unnamed one"><actions><say-to-player target="event-player">Then you have the Moonstone? You've no idea what this means to Hibernia. Give me the Moonstone, and you will be well rewarded.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" phrase="found the unnamed one" prompt="Fagan asks whether you [found the unnamed one]." /></objectives>
     </step>
     <step id="give-fagan-the-moonstone">
       <title>Fagan's Reward</title>
       <description>What you carry now bears the weight of Fagan's Reward.</description>
-      <goal>Give the Radiant Moonstone to Fagan in Mag Mell.</goal>
+      <goal>Give Radiant Moonstone to Fagan in Lough Derg.</goal>
       <npc-behaviors><npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"><on-interact><actions><say-to-player target="event-player">Give me the Radiant Moonstone. Its return will keep Caithor bound.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_essence_epic_30_radiant_moonstone"><actions><say-to-player target="event-player">Take this gift. You have earned it well.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
       <objectives><deliver-item npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" itemId="hibernia_essence_epic_30_radiant_moonstone" count="1" /></objectives>
       <on-complete><remove-item itemId="hibernia_essence_epic_30_radiant_moonstone" count="1" /><complete-quest>Fagan accepts the Radiant Moonstone and rewards you. Rory's warning remains: the stone is made from the Veil itself, and Fagan may not have told the whole truth about its power.</complete-quest></on-complete>

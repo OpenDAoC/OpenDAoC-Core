@@ -16,42 +16,42 @@
     <step id="recover-roman-skeleton-dust">
       <title>The Cornwall Legion</title>
       <description>The conflict at the heart of The Cornwall Legion can no longer be avoided. In Cornwall, follow the road guarded by skeletal centurions to the undead camp.</description>
-      <goal>Kill any skeletal legionnaire there to recover Roman Skeleton Dust.</goal>
+      <goal>Defeat a skeletal legionnaire in Cornwall.</goal>
       <objectives><kill target="skeletal legionnaire" match="name" /></objectives>
       <on-complete><give-item itemId="quest_roman_skeleton_dust" count="1" /><message>You receive the Roman Skeleton Dust.</message></on-complete>
     </step>
     <step id="give-dust-to-vismer">
       <title>Dust of the Legion</title>
       <description>What you carry now bears the weight of Dust of the Legion.</description>
-      <goal>Give the Roman Skeleton Dust to Master Vismer in the Academy in Camelot.</goal>
+      <goal>Give Roman Skeleton Dust to Master Vismer in Camelot.</goal>
       <objectives><deliver-item npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" itemId="quest_roman_skeleton_dust" /></objectives>
       <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Now travel to the Filidh ring near West Downs in Salisbury Plains. The Filidhs appear during the day. Kill one and bring me its eye.</say></on-complete>
     </step>
     <step id="recover-filidh-eye">
       <title>The Filidh Ring</title>
       <description>The conflict at the heart of The Filidh Ring can no longer be avoided. The ring is near 35,000 / 16,000, and its Filidhs appear during the day.</description>
-      <goal>Kill any Filidh at the ring near West Downs in Salisbury Plains to receive an eye.</goal>
+      <goal>Defeat a filidh.</goal>
       <objectives><kill target="filidh" match="name" /></objectives>
       <on-complete><give-item itemId="quest_druids_eye" count="1" /><message>You receive a Druid Eye.</message></on-complete>
     </step>
     <step id="give-eye-to-vismer">
       <title>An Eye for Vismer</title>
       <description>What you carry now bears the weight of An Eye for Vismer.</description>
-      <goal>Give the Druid Eye to Master Vismer in the Academy in Camelot.</goal>
+      <goal>Give Druid Eye to Master Vismer in Camelot.</goal>
       <objectives><deliver-item npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" itemId="quest_druids_eye" /></objectives>
       <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold—the first tavern on your left when leaving Camelot.</say></on-complete>
     </step>
     <step id="consult-master-ferowl">
       <title>The Master Upstairs</title>
       <description>The journey now draws you toward the revelation promised by The Master Upstairs. Speak with Master Ferowl upstairs in the northwestern tavern in Cotswold, the first tavern on the left when leaving Camelot.</description>
-      <goal>Speak with the contact for The Master Upstairs.</goal>
+      <goal>Speak with Master Ferowl in Camelot Hills.</goal>
       <objectives><interact-npc npcId="epic-albion-master-ferowl" /></objectives>
       <on-complete><say npcId="epic-albion-master-ferowl">Vismer has what he needs. Return to him in the Academy in Camelot; he will finish this matter and give you your reward.</say></on-complete>
     </step>
     <step id="return-to-vismer">
       <title>La Morti Parla</title>
       <description>The journey now draws you toward the revelation promised by La Morti Parla.</description>
-      <goal>Return to Master Vismer in the Academy in Camelot to complete La Morti Parla.</goal>
+      <goal>Speak with Master Vismer in Camelot.</goal>
       <objectives><interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" /></objectives>
       <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">You have done everything asked of you. La Morti Parla is complete.</say><complete-quest>You return from Master Ferowl and complete La Morti Parla.</complete-quest></on-complete>
     </step>

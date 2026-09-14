@@ -14,7 +14,8 @@
   <steps>
     <step id="hear-verins-tale">
       <title>The Tome of Legends</title>
-      <description>The Tome of Legends leaves a question whose answer may change the course of name=&quot;Epic - Barbaric Tales&quot;. Find Sir Verin at the entrance to Swanton Keep in Black Mountains North and ask about the [barbaric tales].</description>
+       <description>The Tome of Legends leaves a question whose answer may change the course of name=&quot;Epic - Barbaric Tales&quot;. Find Sir Verin at the entrance to Swanton Keep in Black Mountains North and ask about the [barbaric tales].</description>
+       <goal>Say [barbaric tales] to Sir Verin in Black Mountains North.</goal>
       <npc-behaviors>
         <npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d">
           <on-interact>
@@ -39,7 +40,8 @@
     </step>
     <step id="recover-ulfwags-tome">
       <title>Mystic Ulfwag's Tome</title>
-      <description>The conflict at the heart of Mystic Ulfwag's Tome can no longer be avoided.</description>
+       <description>The conflict at the heart of Mystic Ulfwag's Tome can no longer be avoided.</description>
+       <goal>Defeat Mystic Ulfwag in Black Mountains North.</goal>
       <objectives>
         <kill mobId="32b59208-a0c6-4be6-b1a3-ca9e6fc17461" />
       </objectives>
@@ -54,7 +56,8 @@
     </step>
     <step id="recover-grilks-tome">
       <title>Grilk's Tome</title>
-      <description>The conflict at the heart of Grilk's Tome can no longer be avoided.</description>
+       <description>The conflict at the heart of Grilk's Tome can no longer be avoided.</description>
+       <goal>Defeat Grilk in Black Mountains South.</goal>
       <objectives>
         <kill mobId="f78934ae-5fee-4a58-9679-143440c516be" />
       </objectives>
@@ -69,7 +72,8 @@
     </step>
     <step id="return-ulfwags-tome">
       <title>The First Barbaric Tome</title>
-      <description>What you carry now bears the weight of The First Barbaric Tome.</description>
+       <description>What you carry now bears the weight of The First Barbaric Tome.</description>
+       <goal>Give Ulfwag&apos;s Goblin Tome to Sir Verin in Black Mountains North.</goal>
       <objectives>
         <deliver-item npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" itemId="albion_defenders_epic_15_ulfwag_tome" />
       </objectives>
@@ -83,7 +87,8 @@
     </step>
     <step id="return-grilks-tome">
       <title>The Completed Tome</title>
-      <description>What you carry now bears the weight of The Completed Tome.</description>
+       <description>What you carry now bears the weight of The Completed Tome.</description>
+       <goal>Give Grilk&apos;s Goblin Tome to Sir Verin in Black Mountains North.</goal>
       <objectives>
         <deliver-item npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" itemId="albion_defenders_epic_15_grilk_tome" />
       </objectives>

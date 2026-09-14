@@ -18,7 +18,7 @@
     <step id="receive-the-trainers-warning" requiredObjectives="1">
       <title>The Dead-Birch Grove</title>
       <description>The journey now draws you toward the revelation promised by The Dead-Birch Grove.</description>
-      <goal>Speak with your Path of Harmony trainer in Tir na Nog about Ciar.</goal>
+      <goal>Speak with Luighseach, Daray, Ena, Fuinshata, or Fuinhel in Tir na Nog.</goal>
       <npc-behaviors>
         <npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"><on-interact><actions><say-to-player target="event-player">A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the dead trees and calls herself its prisoner. Find her before you decide whether that is the truth.</say-to-player></actions></on-interact></npc>
         <npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0"><on-interact><actions><say-to-player target="event-player">A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the dead trees and calls herself its prisoner. Find her before you decide whether that is the truth.</say-to-player></actions></on-interact></npc>
@@ -31,7 +31,7 @@
     <step id="hear-ciars-plea">
       <title>Ciar Among the Dead Trees</title>
       <description>The journey now draws you toward the revelation promised by Ciar Among the Dead Trees.</description>
-      <goal>Find Ciar in the dead-birch grove east of Mag Mell and hear her account.</goal>
+      <goal>Speak with Ciar in Lough Derg.</goal>
       <npc-behaviors><npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8"><on-interact><actions><say-to-player target="event-player">At last, someone has heard me. A cruel spirit called Lucan is my guardian and my jailer. He keeps the spell around this grove alive. Find him beside the standing stones southeast of Muire Tomb and break his hold over me.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8" /></objectives>
       <on-complete><dialogue>Ciar sends you to confront Lucan, but her eagerness to see the ghost destroyed gives you reason to hear his side first.</dialogue></on-complete>
@@ -39,21 +39,21 @@
     <step id="hear-lucans-testimony">
       <title>The Guardian's Truth</title>
       <description>The journey now draws you toward the revelation promised by The Guardian's Truth. Do not attack him.</description>
-      <goal>Speak with Lucan beside the standing stones southeast of Muire Tomb in Connacht.</goal>
+      <goal>Speak with Lucan in Connacht.</goal>
       <npc-behaviors><npc npcId="dc9cba7d-b5c8-43d1-b2f8-f3fd67bf60f7"><on-interact><actions><say-to-player target="event-player">Guardian? That is the gentlest name she has ever given me. Ciar murdered the life from that grove. I bound her there so its last living willow might survive. Return to her and let her strike first; once she reveals herself, destroy her. Take the living branch she guards to Torrance at the tower near Connla, and I may finally rest.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="dc9cba7d-b5c8-43d1-b2f8-f3fd67bf60f7" /></objectives>
     </step>
     <step id="make-ciar-reveal-herself">
       <title>The Prisoner Unmasked</title>
       <description>The journey now draws you toward the revelation promised by The Prisoner Unmasked. Speak to her and allow her to attack first.</description>
-      <goal>Return to Ciar in the dead-birch grove east of Mag Mell.</goal>
+      <goal>Speak with Ciar in Lough Derg.</goal>
       <npc-behaviors><npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8"><on-interact><actions><say-to-player target="event-player">You spoke with Lucan and left him standing. Then you know what I am—and I cannot allow you to carry his warning beyond this grove.</say-to-player><start-attack target="event-player" /></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8" /></objectives>
     </step>
     <step id="defeat-ciar">
       <title>Ciar's Dying Favor</title>
       <description>The conflict at the heart of Ciar's Dying Favor can no longer be avoided.</description>
-      <goal>Defeat Ciar in the dead-birch grove east of Mag Mell now that she has revealed herself.</goal>
+      <goal>Defeat Ciar in Lough Derg.</goal>
       <npc-behaviors><npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8"><on-death><actions><broadcast radius="700">Ciar falls, and the dead grove shudders. One supple willow branch remains green among the ashes.</broadcast></actions></on-death></npc></npc-behaviors>
       <objectives><kill mobId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8" /></objectives>
       <on-complete><give-item itemId="hibernia_harmony_epic_07_live_willow_branch" count="1" /><message>You receive a Live Willow Branch.</message></on-complete>
@@ -61,7 +61,7 @@
     <step id="deliver-the-living-branch">
       <title>The Willow Lives</title>
       <description>What you carry now bears the weight of The Willow Lives.</description>
-      <goal>Deliver the Live Willow Branch to Torrance at the tower near Connla in Shannon Estuary.</goal>
+      <goal>Give Live Willow Branch to Torrance in Shannon Estuary.</goal>
       <npc-behaviors><npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77"><on-interact><actions><say-to-player target="event-player">Lucan's vigil is ended, then. Give me the Live Willow Branch. If any green heart remains within it, the grove need not share Ciar's fate.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_harmony_epic_07_live_willow_branch"><actions><say-to-player target="event-player">The branch still lives. Lucan guarded more than a prison; he guarded the grove's chance to begin again. At level 11, speak with your Path of Harmony trainer in Tir na Nog to begin Wug's Jug.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
       <objectives><deliver-item npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77" itemId="hibernia_harmony_epic_07_live_willow_branch" count="1" /></objectives>
       <on-complete><remove-item itemId="hibernia_harmony_epic_07_live_willow_branch" count="1" /><complete-quest>Torrance accepts the living branch and begins restoring the grove's legacy. At level 11, speak with your Path of Harmony trainer in Tir na Nog to begin Wug's Jug.</complete-quest></on-complete>

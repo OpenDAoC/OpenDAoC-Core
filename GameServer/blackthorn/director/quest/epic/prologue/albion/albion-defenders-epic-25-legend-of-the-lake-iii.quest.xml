@@ -16,14 +16,14 @@
     <step id="follow-fates-path">
       <title>Fate's Important Path</title>
       <description>Fate's Important Path leaves a question whose answer may change the course of name="Epic - Legend of the Lake III".</description>
-      <goal>Speak with Lady Nimue in Avalon Marsh and ask about the important [path] fate has prepared.</goal>
+      <goal>Say [path] to Lady Nimue in Campacorentin Forest.</goal>
       <npc-behaviors><npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29"><on-interact><actions><say-to-player target="event-player">Welcome back. I am surprised you have returned so quickly. Fate must surely have an important [path] for you.</say-to-player></actions></on-interact><on-whisper phrase="path"><actions><say-to-player target="event-player">You have come far since we first spoke. Your deeds already spread through the fate of others. The keys to your understanding have now produced their fruit. They do not know it yet, but in their possession are the tools you require. Seek them out and return to me when you have completed this task.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" phrase="path" prompt="Lady Nimue says fate has prepared an important [path] for you." /></objectives>
     </step>
     <step id="recover-scrolls-of-fate">
       <title>The Spell-Bound Scrolls</title>
       <description>The Spell-Bound Scrolls leaves a question whose answer may change the course of name="Epic - Legend of the Lake III". Find Magess Islia at Merlin's Tower near the Round Table in Camelot and ask how she managed to [break the spell].</description>
-      <goal>Ask about The Spell-Bound Scrolls.</goal>
+      <goal>Say [break the spell] to Magess Islia in Camelot.</goal>
       <npc-behaviors><npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8"><on-interact><actions><say-to-player target="event-player">We were able to [break the spell] on that box you recovered.</say-to-player></actions></on-interact><on-whisper phrase="break the spell"><actions><say-to-player target="event-player">Yes! It took us quite some time. Unfortunately, what it contained was two scrolls that are unreadable. As they serve no purpose here, I will give them to you in hopes you can find some use for them.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8" phrase="break the spell" prompt="Magess Islia says she was able to [break the spell] on the recovered box." /></objectives>
       <on-complete><give-item itemId="albion_defenders_epic_25_scrolls_of_fate" count="1" /><message>You receive the Scrolls of Fate from Magess Islia.</message></on-complete>
@@ -31,7 +31,7 @@
     <step id="recover-tome-of-the-dead">
       <title>The Friars' Translation</title>
       <description>The Friars' Translation leaves a question whose answer may change the course of name="Epic - Legend of the Lake III". Find Sir Verin at Swanton Keep in Black Mountains North and ask about the [contents] of the recovered tome.</description>
-      <goal>Ask about The Friars' Translation.</goal>
+      <goal>Say [contents] to Sir Verin in Black Mountains North.</goal>
       <npc-behaviors><npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d"><on-interact><actions><say-to-player target="event-player">I am glad you have returned to us! I have news! We were able to determine the [contents] of the tome you found for us.</say-to-player></actions></on-interact><on-whisper phrase="contents"><actions><say-to-player target="event-player">Aye! Our friars have produced a copy of the tome in our own language. I would gladly give it to you. While its contents tell us much, it may lend more help in your travels. Here, take the tome!</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" phrase="contents" prompt="Sir Verin says his friars have determined the [contents] of the tome." /></objectives>
       <on-complete><give-item itemId="albion_defenders_epic_25_tome_of_the_dead" count="1" /><message>You receive the Tome of the Dead from Sir Verin.</message></on-complete>
@@ -39,7 +39,7 @@
     <step id="return-the-three-relics">
       <title>The Three Keys</title>
       <description>The journey now draws you toward the revelation promised by The Three Keys. Return to Lady Nimue in Avalon Marsh carrying the Ebony Collar of the Dead, Scrolls of Fate, and Tome of the Dead.</description>
-      <goal>Speak with the contact for The Three Keys.</goal>
+      <goal>Speak with Lady Nimue in Campacorentin Forest.</goal>
       <objectives><interact-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" /></objectives>
       <on-complete><dialogue>Lady Nimue says, “Your path has shown itself! The legends you must seek will come from the pages of the tome you hold. The wisdom of your fate will rise from the scrolls. The key to your understanding lies in the polished metal of the shaman collar. Seek out one known as Alain. He can read the tome and reveal the wisdom contained in the scrolls. He is within the walls of The Academy in Camelot. Evil comes on the heels of those who tarry!”</dialogue><complete-quest>You complete Legend of the Lake III. Keep the Ebony Collar of the Dead, Scrolls of Fate, and Tome of the Dead. At level 30, take all three to Loremaster Alain in The Academy in Camelot to begin Hands of Fate.</complete-quest></on-complete>
     </step>

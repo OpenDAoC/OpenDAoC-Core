@@ -11,7 +11,7 @@
     <step id="answer-masrims-summons">
       <title>Another Scrap of Arthur's Army</title>
       <description>The journey now draws you toward the revelation promised by Another Scrap of Arthur's Army.</description>
-      <goal>Speak with Masrim inside Fort Atla in Gotar.</goal>
+      <goal>Speak with Masrim.</goal>
       <objectives><interact-npc npcId="b987e934-353e-4632-9308-da71af199f00" /></objectives>
       <on-start><dialogue>Morlin Caan has received word at last: Masrim's ancestors found another piece of the undead army and asked for you by name.</dialogue></on-start>
       <on-complete><dialogue>Masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful report. Ask her about the Albion undead.</dialogue></on-complete>
@@ -19,35 +19,35 @@
     <step id="ask-keapi-about-the-undead">
       <title>Keapi's Warning</title>
       <description>Keapi's Warning leaves a question whose answer may change the course of name="Epic - A War of Old II: Lieutenant Salurn".</description>
-      <goal>Find Keapi, the poison merchant in Nalliten, and ask about the [Albion undead].</goal>
+      <goal>Say [Albion undead] to Keapi in Gotar.</goal>
       <objectives><whisper-npc npcId="epic-midgard-keapi" phrase="Albion undead" prompt="You did not wander into Nalliten by accident. If Masrim sent you, ask what you came to ask—about the [Albion undead]." /></objectives>
       <on-complete><dialogue>Keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. If you still intend to hunt them, tell her you wish to [find this group].</dialogue></on-complete>
     </step>
     <step id="ask-where-salurn-hunts">
       <title>A Fate Southeast of Nalliten</title>
       <description>A Fate Southeast of Nalliten leaves a question whose answer may change the course of name="Epic - A War of Old II: Lieutenant Salurn".</description>
-      <goal>Tell Keapi in Nalliten that you mean to [find this group].</goal>
+      <goal>Say [find this group] to Keapi in Gotar.</goal>
       <objectives><whisper-npc npcId="epic-midgard-keapi" phrase="find this group" prompt="Weeks of slaughter have not frightened you away? Then say it: you mean to [find this group]." /></objectives>
       <on-complete><dialogue>Keapi sends you southeast, toward the high ridge south of the Cursed Tomb. Lieutenant Salurn and his undead armsmen were last seen there.</dialogue></on-complete>
     </step>
     <step id="destroy-lieutenant-salurn">
       <title>The Lieutenant on the Ridge</title>
       <description>The conflict at the heart of The Lieutenant on the Ridge can no longer be avoided.</description>
-      <goal>Defeat Lieutenant Salurn on the ridge in southeastern Gotar, south of the Cursed Tomb.</goal>
+      <goal>Defeat Lieutenant Salurn in Myrkwood Forest.</goal>
       <objectives><kill mobId="epic-midgard-lieutenant-salurn" /></objectives>
       <on-complete><dialogue>Salurn falls still promising to haunt Midgard's dreams. The roads are safer, but the magic raising Arthur's soldiers remains. Return to Masrim in Fort Atla.</dialogue></on-complete>
     </step>
     <step id="report-to-masrim">
       <title>Safer Roads, Deeper Questions</title>
       <description>The journey now draws you toward the revelation promised by Safer Roads, Deeper Questions.</description>
-      <goal>Return to Masrim inside Fort Atla and report Lieutenant Salurn's defeat.</goal>
+      <goal>Speak with Masrim.</goal>
       <objectives><interact-npc npcId="b987e934-353e-4632-9308-da71af199f00" /></objectives>
       <on-complete><dialogue>Masrim gives the thanks of Gotar and sends word to Morlin. Return to Morlin Caan beside the temple in Jordheim.</dialogue></on-complete>
     </step>
     <step id="return-to-morlin">
       <title>Morlin's Special Gift</title>
       <description>The journey now draws you toward the revelation promised by Morlin's Special Gift.</description>
-      <goal>Return to Morlin Caan at the forge beside the temple in Jordheim.</goal>
+      <goal>Speak with Morlin Caan in Jordheim.</goal>
       <objectives><interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" /></objectives>
       <on-complete><complete-quest>Morlin and Masrim are impressed, but killing scattered soldiers will not end an army that repeatedly rises. Return to Morlin Caan at level 25, when they have learned what controls the dead.</complete-quest></on-complete>
     </step>

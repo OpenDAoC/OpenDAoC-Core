@@ -199,9 +199,9 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
-    public void StepGoalIsLimitedToOneHundredCharacters()
+    public void StepGoalLeavesRoomForTheNativeGoalPrefix()
     {
-        string goal = new('x', 101);
+        string goal = new('x', 95);
         Assert.Throws<QuestDirectorLoadException>(() => QuestDirectorXmlLoader.Parse($"""
             <quest id="long-goal" name="Long Goal" startNpcId="giver">
               <steps><step id="step"><description>A story.</description><goal>{goal}</goal><objectives><kill target="mob" /></objectives></step></steps>
@@ -253,7 +253,7 @@ public sealed class QuestDirectorXmlLoaderTests
     {
         string longText = new('x', 298);
         string safeGoal = DOL.GS.PacketHandler.PacketLib1124.TruncateToByteLimit(longText + "\r", byte.MaxValue);
-        string authoredGoal = new('g', 100);
+        string authoredGoal = new('g', 94);
 
         Assert.Equal(255, DOL.Network.BaseServer.DefaultEncoding.GetByteCount(safeGoal));
         Assert.Equal(authoredGoal, QuestDirectorOfferService.BuildNativeOffer(null, QuestDirectorXmlLoader.Parse($"""
@@ -2387,7 +2387,7 @@ public sealed class QuestDirectorXmlLoaderTests
                 Assert.False(string.IsNullOrWhiteSpace(step.Title), $"{path} step '{step.Id}' has no title.");
                 Assert.False(string.IsNullOrWhiteSpace(step.Description), $"{path} step '{step.Id}' has no description.");
                 Assert.False(string.IsNullOrWhiteSpace(step.Goal), $"{path} step '{step.Id}' has no short goal.");
-                Assert.True(step.Goal.Length <= 100, $"{path} step '{step.Id}' has a goal longer than 100 characters.");
+                Assert.True(step.Goal.Length <= 94, $"{path} step '{step.Id}' has a goal longer than 94 characters before the 'Goal: ' prefix.");
                 Assert.DoesNotContain(step.Goal.Trim(), step.Description, StringComparison.OrdinalIgnoreCase);
             });
 

@@ -15,35 +15,35 @@
     <step id="speak-with-lord-adribard">
       <title>Lord Adribard's Charge</title>
       <description>The journey now draws you toward the revelation promised by Lord Adribard's Charge.</description>
-      <goal>Speak with Lord Adribard at Adribard's Retreat in Avalon Marsh.</goal>
+      <goal>Speak with Lord Adribard in Avalon Marsh.</goal>
       <objectives><interact-npc npcId="3680816c-e53e-42ba-a918-b8f85de98009" /></objectives>
       <on-complete><say npcId="3680816c-e53e-42ba-a918-b8f85de98009">Amano deserted his teachings and now helps goblins attack Albion's people. Find him at the ruined house beside Tepok's Mine in the South Black Mountains. Kill the deserter, then return to me with word of his death.</say></on-complete>
     </step>
     <step id="defeat-amano">
       <title>The Deserter at Tepok's Mine</title>
       <description>The conflict at the heart of The Deserter at Tepok's Mine can no longer be avoided. Defeat Amano at the ruined house beside the entrance to Tepok's Mine, around 6,000 / 4,000 in the South Black Mountains. His goblin warrior and shaman will defend him, but only Amano is required.</description>
-      <goal>Defeat the target in The Deserter at Tepok's Mine.</goal>
+      <goal>Defeat Amano in Black Mountains South.</goal>
       <objectives><kill mobId="a52afa24-c342-40f7-8c44-c97d45cdb3f6" /></objectives>
       <on-complete><message>Amano is dead. Return to Lord Adribard at Adribard's Retreat in Avalon Marsh.</message></on-complete>
     </step>
     <step id="report-to-lord-adribard">
       <title>Amano Is Dead</title>
       <description>The journey now draws you toward the revelation promised by Amano Is Dead.</description>
-      <goal>Return to Lord Adribard at Adribard's Retreat and report Amano's death.</goal>
+      <goal>Speak with Lord Adribard in Avalon Marsh.</goal>
       <objectives><interact-npc npcId="3680816c-e53e-42ba-a918-b8f85de98009" /></objectives>
       <on-complete><say npcId="3680816c-e53e-42ba-a918-b8f85de98009">Amano's treachery is ended. Go now to Magus Crystolos at the Lethantis Association in Campacorentin Forest and give him the news.</say></on-complete>
     </step>
     <step id="ask-crystolos-about-amano">
       <title>News for Magus Crystolos</title>
       <description>News for Magus Crystolos leaves a question whose answer may change the course of name="Epic - Deserter Amano".</description>
-      <goal>Find Magus Crystolos at the Lethantis Association in Campacorentin Forest and ask him about [Amano].</goal>
+      <goal>Say [Amano] to Magus Crystolos in Campacorentin Forest.</goal>
       <npc-behaviors><npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538"><on-interact><actions><say-to-player target="event-player">Lord Adribard sent you? Have you heard anything of [Amano]?</say-to-player></actions></on-interact><on-whisper phrase="Amano"><actions><say-to-player target="event-player">Have you heard anything of him? Tell me plainly: [He is dead].</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538" phrase="Amano" prompt="Magus Crystolos asks what you know of [Amano]." /></objectives>
     </step>
     <step id="tell-crystolos-amano-is-dead">
       <title>The Deserter's End</title>
       <description>The Deserter's End leaves a question whose answer may change the course of name="Epic - Deserter Amano".</description>
-      <goal>Tell Magus Crystolos at the Lethantis Association: [He is dead].</goal>
+      <goal>Say [He is dead] to Magus Crystolos in Campacorentin Forest.</goal>
       <npc-behaviors><npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538"><on-interact><actions><say-to-player target="event-player">What became of Amano? Tell me: [He is dead].</say-to-player></actions></on-interact><on-whisper phrase="He is dead"><actions><say-to-player target="event-player">Then Lord Adribard's charge is fulfilled. The Church and the Lethantis Association acknowledge your service.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="9e2b7e18-a680-4be1-907d-ca3b7b921538" phrase="He is dead" prompt="Magus Crystolos waits for your report: [He is dead]." /></objectives>
       <on-complete><complete-quest>You report Amano's death to Magus Crystolos and complete Deserter Amano.</complete-quest></on-complete>
