@@ -7,6 +7,7 @@ namespace DOL.GS
         public const double CapFraction = 0.5;
         public const double TaperStartFraction = 0.5;
         public const double MinimumTaperMultiplier = 0.3;
+        public const double UncappedMinimumTaperMultiplier = 0.6;
 
         public static long ApplyUncappedTaper(long reward, long experienceForLevel, long rewardedThisLevel)
         {
@@ -20,7 +21,7 @@ namespace DOL.GS
 
             long taperRange = Math.Max(1, experienceForLevel - taperStartsAt);
             double taperProgress = Math.Clamp((double)(alreadyRewarded - taperStartsAt) / taperRange, 0, 1);
-            double multiplier = 1 - ((1 - MinimumTaperMultiplier) * taperProgress);
+            double multiplier = 1 - ((1 - UncappedMinimumTaperMultiplier) * taperProgress);
             return Math.Max(1, (long)Math.Round(reward * multiplier));
         }
 

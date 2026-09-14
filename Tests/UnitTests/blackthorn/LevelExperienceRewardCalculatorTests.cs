@@ -18,7 +18,7 @@ public sealed class LevelExperienceRewardCalculatorTests
     {
         long reward = LevelExperienceRewardCalculator.ApplyUncappedTaper(100, 1000, 750);
 
-        Assert.Equal(65, reward);
+        Assert.Equal(80, reward);
     }
 
     [Fact]
@@ -26,7 +26,7 @@ public sealed class LevelExperienceRewardCalculatorTests
     {
         long reward = LevelExperienceRewardCalculator.ApplyUncappedTaper(100, 1000, 1500);
 
-        Assert.Equal(30, reward);
+        Assert.Equal(60, reward);
     }
 
     [Fact]
