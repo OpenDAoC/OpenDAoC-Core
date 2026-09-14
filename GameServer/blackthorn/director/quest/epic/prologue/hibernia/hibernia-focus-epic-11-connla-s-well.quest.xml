@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-11-connla-s-well" version="6" name="Epic - Connla's Well" startNpcId="755b787d-73ce-4b38-86de-b2775642247e" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-15-stolen-ore-i">
+<quest visibility="live" id="hibernia-focus-epic-11-connla-s-well" version="7" name="Epic - Connla's Well" startNpcId="755b787d-73ce-4b38-86de-b2775642247e" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-15-stolen-ore-i">
   <summary>Follow the tale of Caora from Labhras to Slevin, trade Slevin's rare powder to Viola in Caille, and carry the Empyrean Formula to Maeve near Ardee.</summary>
   <story>Stories claim that Caora, one of the feared Caoranachs, has taken Connla's Well and guards a treasure within its heart. Labhras sends you to Slevin, who has watched years of treasure-seekers chase that legend. Slevin doubts the old tale, but he knows of a real prize: an Empyrean formula capable of shaping a magical charm.</story>
   <items>
@@ -15,28 +15,28 @@
   <steps>
     <step id="hear-the-tale-of-connlas-well">
       <title>The Caoranach at the Well</title>
-      <description>The Caoranach at the Well leaves a question whose answer may change the course of name="Epic - Connla's Well".</description>
+      <description>A terrible beast is said to have taken [Connla's Well] in the Shannon Estuary.</description>
       <goal>Say [Connla&apos;s Well] to Labhras in Tir na Nog.</goal>
       <npc-behaviors><npc npcId="755b787d-73ce-4b38-86de-b2775642247e"><on-interact><actions><say-to-player target="event-player">A terrible beast is said to have taken [Connla's Well] in the Shannon Estuary.</say-to-player></actions></on-interact><on-whisper phrase="Connla's Well"><actions><say-to-player target="event-player">Caora is her name, one of the most feared Caoranachs. Find Slevin at the guard tower on the road north from Connla toward Innis Carthaig. He has watched the well and those who seek it longer than most.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="755b787d-73ce-4b38-86de-b2775642247e" phrase="Connla's Well" prompt="Labhras says a terrible beast has taken [Connla's Well]." /></objectives>
     </step>
     <step id="ask-slevin-about-caora">
       <title>Slevin's Doubt</title>
-      <description>Slevin's Doubt leaves a question whose answer may change the course of name="Epic - Connla's Well". Find Slevin at the guard tower on the road north from Connla toward Innis Carthaig.</description>
+      <description>What brings you here? After that [famed Caora] are you?</description>
       <goal>Say [famed Caora] to Slevin in Shannon Estuary.</goal>
       <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">What brings you here? After that [famed Caora] are you?</say-to-player></actions></on-interact><on-whisper phrase="famed Caora"><actions><say-to-player target="event-player">Well, let me tell you about that nonsense. There's no truth to that myth about the heart of Connla's Well. Trust me, after all these years, somebody would have killed that foul creature and found the way to that farcical treasure. I'll tell you what is really worth your time, if you're [interested in hearing] it.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="famed Caora" prompt="Slevin asks whether you are after the [famed Caora]." /></objectives>
     </step>
     <step id="hear-slevins-real-prize">
       <title>The Empyrean Formula</title>
-      <description>The Empyrean Formula leaves a question whose answer may change the course of name="Epic - Connla's Well".</description>
+      <description>Slevin dismisses the well as a treasure-seeker's tale, but claims to know of a prize that is real.</description>
       <goal>Say [interested in hearing] to Slevin in Shannon Estuary.</goal>
       <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">The heart of the well is a treasure-seeker's tale. I know of something real, if you're [interested in hearing] it.</say-to-player></actions></on-interact><on-whisper phrase="interested in hearing"><actions><say-to-player target="event-player">The Empyreans have a formula to make a magical charm of sorts. Funny creatures, aren't they? They do not often give the formula out, but I have a powder they have a hard time finding. If you want, I'll give you the [powder to take to Caille], and you can trade it for the formula. The town Caille is in Bri Leith.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="interested in hearing" prompt="Slevin will tell you what is truly worthwhile if you are [interested in hearing] it." /></objectives>
     </step>
     <step id="accept-the-powder">
       <title>Powder for Moonstone Camp</title>
-      <description>Powder for Moonstone Camp leaves a question whose answer may change the course of name="Epic - Connla's Well".</description>
+      <description>Slevin is prepared to surrender the powder needed in Caille once you accept the burden of carrying it.</description>
       <goal>Say [powder to take to Moonstone Camp] to Slevin in Shannon Estuary.</goal>
       <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">Say the word and I will give you the [powder to take to Caille].</say-to-player></actions></on-interact><on-whisper phrase="powder to take to Caille"><actions><say-to-player target="event-player">Look for Viola when you get there. Give her the powder, she'll give you the formula, and she'll tell you who to take it to.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="powder to take to Moonstone Camp" prompt="Slevin offers you the [powder to take to Moonstone Camp]." /></objectives>
@@ -44,7 +44,7 @@
     </step>
     <step id="offer-viola-the-powder">
       <title>Viola of Caille</title>
-      <description>Viola of Caille leaves a question whose answer may change the course of name="Epic - Connla's Well". Find Viola in Caille in the Valley of Bri Leith.</description>
+      <description>You receive the Powder from Slevin.</description>
       <goal>Say [the powder] to Viola in Valley of Bri Leith.</goal>
       <npc-behaviors><npc npcId="109f2fb1-67ee-40f9-8f9f-5042be973567"><on-interact><actions><say-to-player target="event-player">What brings you here? Have you [the powder]?</say-to-player></actions></on-interact><on-whisper phrase="the powder"><actions><say-to-player target="event-player">Give it to me. Then I'll give you the formula.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="109f2fb1-67ee-40f9-8f9f-5042be973567" phrase="the powder" prompt="Viola asks whether you have [the powder]." /></objectives>
@@ -59,7 +59,7 @@
     </step>
     <step id="speak-with-maeve">
       <title>Maeve, the Crone</title>
-      <description>Maeve, the Crone leaves a question whose answer may change the course of name="Epic - Connla's Well". Find Maeve, the Crone, near Ardee in Connacht.</description>
+      <description>You receive the Empyrean Formula from Viola.</description>
       <goal>Say [a long journey] to Maeve, the Crone in Connacht.</goal>
       <npc-behaviors><npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4"><on-interact><actions><say-to-player target="event-player">It looks like you've just returned from [a long journey].</say-to-player></actions></on-interact><on-whisper phrase="a long journey"><actions><say-to-player target="event-player">From Bri Leith, perhaps? Well, if that's where you've been, then I know what you want. Hand it over and I'll see what I can fashion you.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="391f642e-4790-47e6-91be-6b7f5a01fda4" phrase="a long journey" prompt="Maeve says you look as though you have returned from [a long journey]." /></objectives>

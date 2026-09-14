@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="svens-guest-bell" version="1" name="Epic - The Guest-Bell Below" startNpcId="sven" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="vendo-01-snake-knew-boast">
+<quest visibility="live" id="svens-guest-bell" version="2" name="Epic - The Guest-Bell Below" startNpcId="sven" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="vendo-01-snake-knew-boast">
   <summary>Carry Nisse's forgotten guest-bell through the deepest chambers and discover what Sven's stolen cheese was truly feeding.</summary>
   <story>The false witness carried the scent of Nisse's guest-bell, an old promise that no traveler welcomed into the lair would be eaten. Sven finally admits his winter cheese was not supper but tribute. Without it, something named Callilepis Nocturna has begun listening for the bell.</story>
   <items>
@@ -24,7 +24,7 @@
   <steps>
     <step id="hear-the-old-law">
       <title>What the Cheese Fed</title>
-      <description>Demand the truth from Sven. Whisper [tell me what the cheese fed].</description>
+      <description>Demand the truth from Sven by using the required whispered phrase.</description>
       <npc-behaviors>
         <npc npcId="sven" directorId="sven">
           <on-interact><actions><say-to-player target="event-player">The boot carried brass-scent because Nisse once rang a bell over every offered meal. If you truly wish to know, say [tell me what the cheese fed].</say-to-player></actions></on-interact>

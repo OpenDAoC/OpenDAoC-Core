@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-25-regal-nobility-i" version="7" name="Epic - Regal Nobility" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-30-regal-nobility-ii">
+<quest visibility="live" id="albion-shadows-epic-25-regal-nobility-i" version="8" name="Epic - Regal Nobility" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-30-regal-nobility-ii">
   <summary>Bring Sir Dillus to justice, prove his betrayal to Twr ap Alsig, and win Llyn Barfog's support by defeating a bwgan hunter.</summary>
   <story>Omis's translation proves that Sir Dillus accepted Arawnite payment to isolate Llyn Barfog. Sir Bors cannot repair the betrayal merely by replacing one garrison with another; the people who were abandoned must choose to trust Camelot again. Captain Rhodri sends you to end Dillus's command and carry the translated orders to Twr ap Alsig at the local outpost. Twr will hear the evidence, but the locals will judge your loyalty by what you do against the hobgoblins across their lake.</story>
   <items>
@@ -19,14 +19,14 @@
   <steps>
     <step id="hear-sir-bors-plan">
       <title>The Matter of the Renegades</title>
-      <description>The Matter of the Renegades leaves a question whose answer may change the course of name="Epic - Regal Nobility".</description>
+      <description>Sir Bors wants this [matter] with the renegades finished once and for all.</description>
       <goal>Say [matter] to Captain Rhodri in Snowdonia.</goal>
       <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">Sir Bors wants this [matter] with the renegades finished once and for all.</say-to-player></actions></on-interact><on-whisper phrase="matter"><actions><say-to-player target="event-player">Sir Bors would win the support of Barfog's locals. Return to the renegade post and [dispatch] the outcasts who sold their duty.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" phrase="matter" prompt="Sir Bors has ordered Captain Rhodri to finish the [matter] of the renegades." /></objectives>
     </step>
     <step id="accept-justice-for-dillus">
       <title>Justice at the Tower</title>
-      <description>Justice at the Tower leaves a question whose answer may change the course of name="Epic - Regal Nobility". Ask Captain Rhodri how to [dispatch] the outcasts without losing the support of Llyn Barfog's people.</description>
+      <description>Return to Sir Dillus's post and [dispatch] the outcasts.</description>
       <goal>Say [dispatch] to Captain Rhodri in Snowdonia.</goal>
       <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">Return to Sir Dillus's post and [dispatch] the outcasts.</say-to-player></actions></on-interact><on-whisper phrase="dispatch"><actions><say-to-player target="event-player">Justice must reach Dillus and his officers. Then visit Twr ap Alsig at the local outpost. Take the Arawnite Orders as proof of Dillus's betrayal and tell Twr that Sir Bors offers support.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" phrase="dispatch" prompt="Rhodri orders you to [dispatch] Sir Dillus and the renegades who abandoned Barfog." /></objectives>
@@ -34,21 +34,21 @@
     </step>
     <step id="slay-sir-dillus">
       <title>The Renegade Commander</title>
-      <description>The conflict at the heart of The Renegade Commander can no longer be avoided. Return to Sir Dillus's tower uphill from the local encampment in western Llyn Barfog.</description>
+      <description>Captain Rhodri gives you the translated Arawnite Orders as proof.</description>
       <goal>Defeat Sir Dillus in Llyn Barfog.</goal>
       <npc-behaviors><npc npcId="d7820e21-fb70-47dc-9d38-89d866668d9b"><on-death><actions><broadcast radius="1200">Sir Dillus says, “In death, life shows its weakness!”</broadcast></actions></on-death></npc></npc-behaviors>
       <objectives><kill mobId="d7820e21-fb70-47dc-9d38-89d866668d9b" /></objectives>
     </step>
     <step id="offer-bors-support">
       <title>The Local Outpost</title>
-      <description>The Local Outpost leaves a question whose answer may change the course of name="Epic - Regal Nobility". Find Twr ap Alsig at the local outpost west of the lake in Llyn Barfog.</description>
+      <description>Yes, traveller? What do you want?</description>
       <goal>Say [support] to Twr ap Alsig in Llyn Barfog.</goal>
       <npc-behaviors><npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"><on-interact><actions><say-to-player target="event-player">Yes, traveller? What do you want?</say-to-player></actions></on-interact><on-whisper phrase="support"><actions><say-to-player target="event-player">Support, you say? Why should we accept it? Camelot has forgotten us for too long. Killing one officer proves little. Speak of [Sir Dillus] and show me why his betrayal concerns my people.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" phrase="support" prompt="Tell Twr ap Alsig that Sir Bors wishes to lend Barfog [support]." /></objectives>
     </step>
     <step id="name-dillus-betrayal">
       <title>The Price of Isolation</title>
-      <description>The Price of Isolation leaves a question whose answer may change the course of name="Epic - Regal Nobility".</description>
+      <description>You killed him, but what proof have you against [Sir Dillus]?</description>
       <goal>Say [Sir Dillus] to Twr ap Alsig in Llyn Barfog.</goal>
       <npc-behaviors><npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"><on-interact><actions><say-to-player target="event-player">You killed him, but what proof have you against [Sir Dillus]?</say-to-player></actions></on-interact><on-whisper phrase="Sir Dillus"><actions><say-to-player target="event-player">We know you killed him. Do you have proof of anything that should keep us from driving you away? Give me the Arawnite Orders.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" phrase="Sir Dillus" prompt="The translated orders prove [Sir Dillus] was paid to seal Llyn Barfog against aid." /></objectives>
@@ -62,14 +62,14 @@
     </step>
     <step id="accept-twrs-test">
       <title>Certain Where Loyalty Lies</title>
-      <description>Certain Where Loyalty Lies leaves a question whose answer may change the course of name="Epic - Regal Nobility".</description>
+      <description>Heavens! How can this be?</description>
       <goal>Say [certain] to Twr ap Alsig in Llyn Barfog.</goal>
       <npc-behaviors><npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3"><on-whisper phrase="certain"><actions><say-to-player target="event-player">A band of hobgoblins lives across the lake. Slay any bwgan hunter and return with its spear. Do that, and I will lend the support you seek.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" phrase="certain" prompt="Twr ap Alsig must be [certain] that your loyalty extends to Barfog's people." /></objectives>
     </step>
     <step id="take-the-rib-piercer">
       <title>The Hunter Across the Lake</title>
-      <description>The conflict at the heart of The Hunter Across the Lake can no longer be avoided. Cross to the far side of the Llyn Barfog lake.</description>
+      <description>Cross to the far side of the Llyn Barfog lake.</description>
       <goal>Defeat a bwgan hunter in Llyn Barfog.</goal>
       <objectives><kill target="bwgan hunter" match="name" /></objectives>
       <on-complete><give-item itemId="albion_shadows_epic_25_bwgan_rib_piercer" count="1" /><message>You take the Bwgan Rib-Piercer from the fallen hunter.</message></on-complete>
@@ -84,7 +84,7 @@
     </step>
     <step id="report-barfogs-support">
       <title>Regal Nobility Earned</title>
-      <description>The journey now draws you toward the revelation promised by Regal Nobility Earned. Return to Captain Rhodri at Snowdonia Fortress and report that Twr ap Alsig and Llyn Barfog's people support Sir Bors.</description>
+      <description>Llyn Barfog's people now pledge their support and promise that you will remain welcome among them.</description>
       <goal>Speak with Captain Rhodri in Snowdonia.</goal>
       <objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" /></objectives>
       <on-complete><say npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4">You have done well and strengthened the defence of our realm. Twr ap Alsig has already bestowed his trust. I shall report your deeds to Sir Bors and take this matter before the Court of Camelot.</say><complete-quest>Captain Rhodri rewards the alliance you earned rather than merely the enemy you killed. At level 30, return to him at Snowdonia Fortress for the final chapter before Albion's paths converge.</complete-quest></on-complete>

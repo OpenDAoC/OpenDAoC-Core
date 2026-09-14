@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-15-barbaric-tales" version="3" name="Epic - Barbaric Tales" startNpcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" minLevel="15" maxLevel="50" repeatLimit="1">
+<quest visibility="live" id="albion-defenders-epic-15-barbaric-tales" version="4" name="Epic - Barbaric Tales" startNpcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d" minLevel="15" maxLevel="50" repeatLimit="1">
   <summary>Recover two goblin tomes for Sir Verin from Mystic Ulfwag and Grilk.</summary>
   <story>Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Two goblin mystics carry complementary tomes: Mystic Ulfwag among the goblins of Black Mountains North, and Grilk near Tepok's Mine in Black Mountains South. Together their barbaric tales may reconstruct the Tome of Legends.</story>
   <eligibility>
@@ -14,7 +14,7 @@
   <steps>
     <step id="hear-verins-tale">
       <title>The Tome of Legends</title>
-       <description>The Tome of Legends leaves a question whose answer may change the course of name=&quot;Epic - Barbaric Tales&quot;. Find Sir Verin at the entrance to Swanton Keep in Black Mountains North and ask about the [barbaric tales].</description>
+       <description>Lady Nimue sent you to read fate in a tome. Its pages survive as two [barbaric tales] carried by goblin mystics.</description>
        <goal>Say [barbaric tales] to Sir Verin in Black Mountains North.</goal>
       <npc-behaviors>
         <npc npcId="6e89201e-efe8-4d86-91b3-5cdbd67ddd2d">
@@ -40,7 +40,7 @@
     </step>
     <step id="recover-ulfwags-tome">
       <title>Mystic Ulfwag's Tome</title>
-       <description>The conflict at the heart of Mystic Ulfwag's Tome can no longer be avoided.</description>
+       <description>Sir Verin believes Albion's enemies preserve a distorted memory of Arthur's age. Two goblin mystics carry complementary tomes: Mystic Ulfwag among the goblins of Black Mountains North, and Grilk near Tepok's Mine in Black Mountains South.</description>
        <goal>Defeat Mystic Ulfwag in Black Mountains North.</goal>
       <objectives>
         <kill mobId="32b59208-a0c6-4be6-b1a3-ca9e6fc17461" />
@@ -56,7 +56,7 @@
     </step>
     <step id="recover-grilks-tome">
       <title>Grilk's Tome</title>
-       <description>The conflict at the heart of Grilk's Tome can no longer be avoided.</description>
+       <description>You recover Ulfwag's Goblin Tome.</description>
        <goal>Defeat Grilk in Black Mountains South.</goal>
       <objectives>
         <kill mobId="f78934ae-5fee-4a58-9679-143440c516be" />

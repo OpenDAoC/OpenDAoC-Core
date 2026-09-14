@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-30-chains-of-death" version="7" name="Epic - Chains of Death" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="30" maxLevel="50" repeatLimit="1">
+<quest visibility="live" id="albion-church-epic-30-chains-of-death" version="8" name="Epic - Chains of Death" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="30" maxLevel="50" repeatLimit="1">
   <summary>Learn the purpose of Aricoer's bone figurine, find the woman who wears the honored sacrificial dagger, and turn the Church's blessed gift against her.</summary>
   <story>The Academy has broken the spells on Aricoer's box. Its gold and silver have gone to the Church, but a small bone figurine remained, bound inside a scroll. The scroll promises sanctuary to whoever delivers it to the wearer of an honored sacrificial dagger. Loremaster Alain may recognize the carving; afterward, the Church's trainers must help you find its intended master.</story>
   <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
@@ -22,21 +22,21 @@
     </step>
     <step id="return-to-lady-winchell">
       <title>The Church's Counterfeit Gift</title>
-      <description>The journey now draws you toward the revelation promised by The Church's Counterfeit Gift.</description>
+      <description>Yes, this individual usually craves nothing more than the completion of his or her task. As the detail of the figurine indicates, this one is a truly driven beast.</description>
       <goal>Speak with Lady Winchell in Camelot.</goal>
       <objectives><interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" /></objectives>
       <on-complete><dialogue>Lady Winchell says, “We have sacrificed much to reach this point! I wish I could tell you that the time for us to pause has come; yet this cannot be so. This alone may not be enough to discover the location of the one we seek. Therefore, I have sent couriers to all of the Church's trainers. They will assist you with whatever information they may have.”</dialogue><dialogue>Lady Winchell says, “Should you discover the one who wears the honored sacrificial dagger, pass to them the bone figurine that you hold. When you have obtained their confidence, deliver unto them this gift. It is a figurine of equal detail, yet our clerics have bestowed upon it the Church's holiest prayers. You must stand ready to complete the mission yourself should it fail.”</dialogue><give-item itemId="quest_blessed_figurine" count="1" /></on-complete>
     </step>
     <step id="question-lord-adribard">
       <title>Couriers of the Church</title>
-      <description>Couriers of the Church leaves a question whose answer may change the course of name="Epic - Chains of Death".</description>
+      <description>Lady Winchell believes the bearer of an honored sacrificial dagger should receive the bone figurine. Lord Adribard may know who that bearer is.</description>
       <goal>Say [the one we seek] to Lord Adribard in Avalon Marsh.</goal>
       <npc-behaviors><npc npcId="3680816c-e53e-42ba-a918-b8f85de98009"><on-interact><actions><say-to-player target="event-player">The Church's courier said you would come. You seek someone who works among bone and sacrifice—[the one we seek]?</say-to-player></actions></on-interact><on-whisper phrase="the one we seek"><actions><say-to-player target="event-player">Lady Lynn and I have heard of a woman who roams among Cornwall's undead. Since Aricoer was found there, this woman may be the figurine's intended master. Speak with Lady Lynn here at Adribard's Retreat before you depart.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="3680816c-e53e-42ba-a918-b8f85de98009" phrase="the one we seek" prompt="Lord Adribard asks whether you seek information about [the one we seek]." /></objectives>
     </step>
     <step id="question-lady-lynn">
       <title>The Woman Among the Dead</title>
-      <description>The journey now draws you toward the revelation promised by The Woman Among the Dead.</description>
+      <description>The Academy has broken the spells on Aricoer's box. Its gold and silver have gone to the Church, but a small bone figurine remained, bound inside a scroll.</description>
       <goal>Speak with Lady Lynn in Avalon Marsh.</goal>
       <objectives><interact-npc npcId="e3e32ca3-d761-4cde-a6bf-f3f50162cb0e" /></objectives>
       <on-complete><say npcId="e3e32ca3-d761-4cde-a6bf-f3f50162cb0e">Seek the ruined Roman villa northeast of Cornwall Station, atop a hill. Giant skeletons wander there, and among them walks a woman named Erich. Give her the ordinary Bone Figurine first. If she accepts your disguise and asks for a gift, give her the Blessed Figurine.</say></on-complete>
@@ -58,7 +58,7 @@
     </step>
     <step id="report-to-lady-winchell">
       <title>Chains of Death Broken</title>
-      <description>The journey now draws you toward the revelation promised by Chains of Death Broken.</description>
+      <description>Erich screams in terror as the Church's prayers consume her. The nearby giant skeletons turn upon you!</description>
       <goal>Speak with Lady Winchell in Camelot.</goal>
       <objectives><interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" /></objectives>
       <on-complete><dialogue>Lady Winchell says, “Welcome back! You have performed a service to the Church unlike any other. Your sacrifice of time and resources has proven you a valued member of our order. While continued faith should be reward enough, we feel it wise to bestow upon you an item imbued with the light of Camelot. Wear it proudly so all may know that our fair realm will shine eternal! May you walk in faith and continued service to the Church of Albion!”</dialogue><complete-quest>You report Erich's destruction and complete Chains of Death.</complete-quest></on-complete>

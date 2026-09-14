@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-07-supply-run" version="8" name="Epic - Supply Run" startNpcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-11-entry-into-tomorrow">
+<quest visibility="live" id="albion-shadows-epic-07-supply-run" version="9" name="Epic - Supply Run" startNpcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-11-entry-into-tomorrow">
   <summary>Carry Lundeg Tranyth's supplies along the road past Prydwen Keep to Guard Blaen's threatened outpost.</summary>
   <story>The guards at the edge of Salisbury Plains are running short of provisions, and the road that feeds them is watched by bandits and hungry beasts. Lundeg Tranyth needs someone swift enough to reach Lady Aelawen beyond the bridge and disciplined enough to remain on the road under her protection. The parcel may look ordinary, but delivering it proves that the Guild of Shadows can move what Albion needs through country where a marching patrol would draw every hostile eye.</story>
   <items><item id="albion_shadows_epic_07_supplies" name="Supplies" model="488" description="THIS ITEM IS PART OF THE SUPPLY RUN EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
@@ -16,7 +16,7 @@
   <steps>
     <step id="take-the-supplies">
       <title>Lundeg's Little Quest</title>
-      <description>Lundeg's Little Quest leaves a question whose answer may change the course of name="Epic - Supply Run". Tell him you will [deliver supplies].</description>
+      <description>Ah, hail good adventurer. You seem a strong and able soul.</description>
       <goal>Say [deliver supplies] to Lundeg Tranyth in Camelot Hills.</goal>
       <npc-behaviors><npc npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a"><on-interact><actions><say-to-player target="event-player">Ah, hail good adventurer. You seem a strong and able soul. Would you care to go on a little [quest] of mine?</say-to-player></actions></on-interact><on-whisper phrase="quest"><actions><say-to-player target="event-player">The guards nearest Salisbury Plains need provisions. Say you will [deliver supplies], and I will entrust them to you.</say-to-player></actions></on-whisper><on-whisper phrase="deliver supplies"><actions><say-to-player target="event-player">Speak with Lady Aelawen just past the bridge toward Salisbury Plains. She is the escort to the nearest supply station; stay close to her.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a" phrase="deliver supplies" prompt="Lundeg Tranyth needs someone to [deliver supplies] to the threatened outpost." /></objectives>
@@ -24,7 +24,7 @@
     </step>
     <step id="meet-lady-aelawen">
       <title>The Escort Beyond the Bridge</title>
-      <description>The journey now draws you toward the revelation promised by The Escort Beyond the Bridge. Carry the Supplies to Lady Aelawen just past the bridge southeast of Prydwen Keep, on the road toward Salisbury Plains.</description>
+      <description>You receive the Supplies from Lundeg Tranyth.</description>
       <goal>Speak with Lady Aelawen in Camelot Hills.</goal>
       <npc-behaviors><npc npcId="d22717e1-17ab-4735-be6b-f7945c1f8db8"><on-interact><actions><say-to-player target="event-player">Glad you have arrived! I have been escorting several adventurers delivering supplies. Stay on the path. There are bandits roaming and many hungry beasts!</say-to-player><say-to-player target="event-player">Stay near me. I am your protection, for it is vital these supplies get to Guard Blaen. If we get separated, follow the road to the merchants. He is there.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="d22717e1-17ab-4735-be6b-f7945c1f8db8" /></objectives>
@@ -39,7 +39,7 @@
     </step>
     <step id="ask-about-salisbury-plains">
       <title>The Road Ahead</title>
-      <description>The Road Ahead leaves a question whose answer may change the course of name="Epic - Supply Run". Guard Blaen has warned you about [Salisbury Plains].</description>
+      <description>Guard Blaen can send the supplies onward, but his warning turns to the dangers waiting beyond the outpost.</description>
       <goal>Say [Salisbury Plains] to Guard Blaen.</goal>
       <npc-behaviors><npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d"><on-whisper phrase="Salisbury Plains"><actions><say-to-player target="event-player">Yes, it is a dangerous place. We will have need of you when you are more experienced. But here, take this gift. We are very thankful for these supplies.</say-to-player><say-to-player target="event-player">I suggest you catch up to Lady Aelawen and follow the road back. I cannot guarantee your safety should you choose to explore farther.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="a7bddcd9-79d0-4863-ab93-cae615f0717d" phrase="Salisbury Plains" prompt="Guard Blaen says the country beyond the outpost is known as [Salisbury Plains]." /></objectives>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-15-abolishment-of-sacrifice" version="6" name="Epic - Abolishment of Sacrifice" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-20-deserter-amano">
+<quest visibility="live" id="albion-church-epic-15-abolishment-of-sacrifice" version="7" name="Epic - Abolishment of Sacrifice" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-20-deserter-amano">
   <summary>Answer Humberton's appeal, ask a guard at the twin towers where Harish hides, destroy Sacrificer Harish and his shade, then carry Humberton's Tithe back to the Church.</summary>
   <story>A filidh named Harish has cursed the Church and is drawing Humberton's sons and daughters into his cult. The council in Castle Humberton has asked the Church for aid. Harish hides among filidhs on the high ground north of the twin towers; killing his mortal body will only reveal the shade sustaining his hold over them.</story>
   <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
@@ -14,21 +14,21 @@
   <steps>
     <step id="speak-with-belef">
       <title>Humberton's Council</title>
-      <description>The journey now draws you toward the revelation promised by Humberton's Council. Speak with Belef on the second floor of Castle Humberton in the South Black Mountains, near 20,360 / 40,475.</description>
+      <description>Speak with Belef on the second floor of Castle Humberton in the South Black Mountains, near 20,360 / 40,475.</description>
       <goal>Speak with Belef in Black Mountains South.</goal>
       <objectives><interact-npc npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5" /></objectives>
       <on-complete><say npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5">Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge. Ask the guard there about Harish, and follow his directions.</say></on-complete>
     </step>
     <step id="ask-the-tower-guard">
       <title>The Guard at the Twin Towers</title>
-      <description>The Guard at the Twin Towers leaves a question whose answer may change the course of name="Epic - Abolishment of Sacrifice". Find the tower guard beside the twin towers north of the great double bridge, near 36,400 / 18,000, and ask about [Harish].</description>
+      <description>Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge.</description>
       <goal>Say [Harish] to tower guard in Black Mountains South.</goal>
       <npc-behaviors><npc npcId="epic-albion-humberton-tower-guard" directorId="epic-albion-humberton-tower-guard"><on-interact><actions><say-to-player target="event-player">The council warned me you would come. You are looking for [Harish].</say-to-player></actions></on-interact><on-whisper phrase="Harish"><actions><say-to-player target="event-player">Head north up the great hill. You will find one band of filidhs first; Harish waits farther left and behind their camp, beneath a huge tree. When his body falls, be ready for what follows.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="epic-albion-humberton-tower-guard" phrase="Harish" prompt="The tower guard says the council sent you to ask about [Harish]." /></objectives>
     </step>
     <step id="defeat-sacrificer-harish">
       <title>Sacrificer Harish</title>
-      <description>The conflict at the heart of Sacrificer Harish can no longer be avoided. Climb the hill north of the twin towers and kill Sacrificer Harish beneath the huge tree, near 42,350 / 385 in the South Black Mountains.</description>
+      <description>Climb the hill north of the twin towers and kill Sacrificer Harish beneath the huge tree, near 42,350 / 385 in the South Black Mountains.</description>
       <goal>Defeat Sacrificer Harish in Black Mountains North.</goal>
       <npc-behaviors><npc npcId="8936a73c-c65f-4252-bd10-60d24ca0ce6d"><on-death><actions><broadcast radius="1400">Sacrificer Harish cries, “Now see my true power as I continue to battle after death!”</broadcast><play-effect effectId="208" target="self" radius="1400" /><spawn-npc-director definitionId="epic-albion-shade-of-harish" target="event-player" count="1" radius="0" /></actions></on-death></npc></npc-behaviors>
       <objectives><kill mobId="8936a73c-c65f-4252-bd10-60d24ca0ce6d" /></objectives>
@@ -36,14 +36,14 @@
     </step>
     <step id="defeat-the-shade">
       <title>The Shade of Harish</title>
-      <description>The conflict at the heart of The Shade of Harish can no longer be avoided. Concentrate on the shade: when it dies, the filidhs bound to it will disappear.</description>
+      <description>Harish's mortal form is dead, but the Shade of Harish rises in its place. Destroy the shade to break the curse.</description>
       <goal>Defeat Shade of Harish.</goal>
       <objectives><kill target="Shade of Harish" match="name" /></objectives>
       <on-complete><message>The Shade of Harish dissipates, and its summoned filidhs vanish with it. Return to Belef in Castle Humberton.</message></on-complete>
     </step>
     <step id="return-to-belef">
       <title>Humberton Freed</title>
-      <description>The journey now draws you toward the revelation promised by Humberton Freed.</description>
+      <description>The Shade of Harish dissipates, and its summoned filidhs vanish with it. Return to Belef in Castle Humberton.</description>
       <goal>Speak with Belef in Black Mountains South.</goal>
       <objectives><interact-npc npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5" /></objectives>
       <on-complete><say npcId="6a32d4c9-ff15-4f9e-a286-261d7bfa9ec5">You have broken Harish's hold over our people. Take this Humberton Tithe to the Church in Camelot as our thanks for its aid.</say><give-item itemId="quest_humberton_tithe" count="1" /></on-complete>

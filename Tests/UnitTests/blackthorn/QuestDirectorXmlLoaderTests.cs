@@ -699,6 +699,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "1572ff47-2ab2-4038-ab07-282a8452554a" && objective.Phrase == "the wand");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "1572ff47-2ab2-4038-ab07-282a8452554a" && objective.Phrase == "find this");
         QuestDirectorStep ainrebh = Assert.Single(definition.Steps, step => step.Id == "deliver-the-promise-to-ainrebh");
+        Assert.Contains(ainrebh.Objectives, objective => objective.Type == "deliver-item" && objective.Target == "7a12324f-6ea6-42ac-80e6-a403be684b90" && objective.ItemId == "hibernia_essence_epic_20_criostoins_promise");
         Assert.Contains(ainrebh.OnComplete, action => action.Type == "grant-experience" && action.Amount == 2048130);
         Assert.Contains(ainrebh.OnComplete, action => action.Type == "grant-money" && action.Amount == 700);
         Assert.True(definition.Rewards.Experience >= 681235);
@@ -990,7 +991,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal(367488, guardian.Spawn.X);
         Assert.Equal(608864, guardian.Spawn.Y);
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
-        Assert.Contains("Silvermine Mountains", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("hills southeast of Howth", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("deamhan creig", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("alp luachra", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Emain Macha", playerText, StringComparison.OrdinalIgnoreCase);

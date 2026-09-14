@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-mystic-epic-15-grenlock-clan" version="5" name="Epic - Grenlock Clan" startNpcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-20-coplin-s-spirit">
+<quest visibility="live" id="midgard-mystic-epic-15-grenlock-clan" version="6" name="Epic - Grenlock Clan" startNpcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-20-coplin-s-spirit">
   <summary>Learn the tragedy of the Grenlock Clan from Anrid in Jordheim, then recover the first fragment of its shattered crest through Siv's Spirit.</summary>
   <story>During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. He kept one and entrusted the others to his sons before the ice swallowed the clan's northern homeland. Anrid believes those divided spirits can finally be reunited, beginning with Siv Alfevson and the crest fragment guarded by his dead wife, Ulga.</story>
   <offer-npcs><npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d" class="29" /></offer-npcs>
@@ -12,7 +12,7 @@
   <steps>
     <step id="hear-anrids-tale">
       <title>The Tale of Urfenlong</title>
-      <description>The Tale of Urfenlong leaves a question whose answer may change the course of name="Epic - Grenlock Clan". Find Anrid inside the tavern beside Jordheim's north gate.</description>
+      <description>Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken.</description>
       <goal>Ask Anrid about every part of his tale in Jordheim.</goal>
       <npc-behaviors><npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
         <on-interact><actions><say-to-player target="event-player">Sit down, my friend, and let me tell you [a tale]—a tale you must understand if the spirit bond in the northland is ever to be broken.</say-to-player></actions></on-interact>

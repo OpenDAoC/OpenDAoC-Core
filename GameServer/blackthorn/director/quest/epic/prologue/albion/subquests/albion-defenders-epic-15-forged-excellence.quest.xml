@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-15-forged-excellence" version="4" name="Epic - Forged Excellence" startNpcId="868b7a51-f91f-4602-8798-6f886e464f05" minLevel="15" maxLevel="50" repeatLimit="1">
+<quest visibility="live" id="albion-defenders-epic-15-forged-excellence" version="5" name="Epic - Forged Excellence" startNpcId="868b7a51-f91f-4602-8798-6f886e464f05" minLevel="15" maxLevel="50" repeatLimit="1">
   <summary>Recover two pieces of the shattered relic Sequence and reforge them at Cornwall Station.</summary>
   <story>The relic called Sequence was broken and scattered across Albion. Erstal Furlan believes the mud golem Dooben carries one shard, while the ogre seer Vagdush possesses the medallion that binds it. Reuniting both pieces at a true forge will restore a small but potent fragment of Albion's inheritance.</story>
   <eligibility>
@@ -14,7 +14,7 @@
   <steps>
     <step id="ask-about-sequence">
       <title>The Shattered Relic</title>
-       <description>The Shattered Relic leaves a question whose answer may change the course of name=&quot;Epic - Forged Excellence&quot;.</description>
+       <description>Rumours claim the mud golems possess one of [Sequence]'s shards.</description>
        <goal>Say [Sequence] to Erstal Furlan in Avalon Marsh.</goal>
       <npc-behaviors>
         <npc npcId="868b7a51-f91f-4602-8798-6f886e464f05">
@@ -40,7 +40,7 @@
     </step>
     <step id="recover-shard">
       <title>Dooben's Shard</title>
-       <description>The conflict at the heart of Dooben's Shard can no longer be avoided. Locate Dooben north of the slave camp along the Salisbury Plains river and recover the Shard of Sequence.</description>
+       <description>Locate Dooben north of the slave camp along the Salisbury Plains river and recover the Shard of Sequence.</description>
        <goal>Defeat Dooben in Avalon Marsh.</goal>
       <objectives>
         <kill mobId="00700e0c-a57a-47f9-a3ba-5ed3c5226dd9" />
@@ -56,7 +56,7 @@
     </step>
     <step id="return-to-erstal">
       <title>A Second Fragment</title>
-       <description>The journey now draws you toward the revelation promised by A Second Fragment.</description>
+       <description>You recover the Shard of Sequence from Dooben.</description>
        <goal>Speak with Erstal Furlan in Avalon Marsh.</goal>
       <objectives>
         <interact-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05" />
@@ -71,7 +71,7 @@
     </step>
     <step id="recover-medallion">
       <title>Vagdush's Medallion</title>
-       <description>The conflict at the heart of Vagdush's Medallion can no longer be avoided.</description>
+       <description>Erstal Furlan recognizes the shard as genuine. Its matching fragment passed to Vagdush, an ogre seer south of the slave camp.</description>
        <goal>Defeat Vagdush in Avalon Marsh.</goal>
       <objectives>
         <kill mobId="f5acfa30-1779-4219-9233-b3680926e3f8" />
@@ -87,7 +87,7 @@
     </step>
     <step id="reforge-sequence">
       <title>Forged Excellence</title>
-       <description>Forged Excellence brings name=&quot;Epic - Forged Excellence&quot; to another turning point. Carry both fragments to Cornwall Station and right-click the forge to bind the Shard of Sequence to Vagdush's medallion.</description>
+       <description>You recover Vagdush's Sequence Medallion.</description>
        <goal>Enter the forge area at Cornwall Station.</goal>
       <objectives>
         <enter-area areaId="734ed8e4-a363-4da6-bb1a-87c09adfbede" />

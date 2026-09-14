@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-rogue-epic-15-a-war-of-old-i" version="5" name="Epic - A War of Old I: Scout Argyle" startNpcId="77015216-843b-4855-8746-06af6d2a1d66" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-20-a-war-of-old-ii">
+<quest visibility="live" id="midgard-rogue-epic-15-a-war-of-old-i" version="6" name="Epic - A War of Old I: Scout Argyle" startNpcId="77015216-843b-4855-8746-06af6d2a1d66" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="midgard-rogue-epic-20-a-war-of-old-ii">
   <summary>Learn why Arthur's dead still march in Midgard, carry Morlin Caan's ring to Masrim, and destroy Scout Argyle's undead patrol below Vindsaul Faste.</summary>
   <story>Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil. The victors buried the fallen, yet scraps of that army now walk again—silent, disciplined, and still obeying old orders. Morlin Caan and the shaman Masrim need someone who can follow an enemy that no longer breathes.</story>
   <offer-npcs><npc npcId="ea745aa6-7576-454f-89ba-cefb1e34ecab" class="25" /><npc npcId="99582027-5af0-4f1b-bef5-17b92f0aaf72" class="23" /><npc npcId="72f08ba3-7887-4bf7-81cd-a3f51c6e60b1" class="23" /></offer-npcs>
@@ -11,7 +11,7 @@
   <steps>
     <step id="hear-morlins-history">
       <title>The Army Arthur Left Behind</title>
-      <description>The journey now draws you toward the revelation promised by The Army Arthur Left Behind.</description>
+      <description>Before King Arthur's death, an Albion army crossed into Midgard and was broken upon its soil.</description>
       <goal>Speak with Morlin Caan in Jordheim.</goal>
       <objectives><interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" /></objectives>
       <on-start><dialogue>Your trainer sends you to Morlin Caan, who has spent years collecting reports of armed corpses moving with a soldier's discipline.</dialogue></on-start>
@@ -26,28 +26,28 @@
     </step>
     <step id="accept-masrims-hunt">
       <title>Ready to Begin</title>
-      <description>Ready to Begin leaves a question whose answer may change the course of name="Epic - A War of Old I: Scout Argyle".</description>
+      <description>Masrim measures you against the warning of her ancestors. If you are prepared to face dead soldiers on the border road, tell her you are [ready to begin].</description>
       <goal>Say [ready to begin] to Masrim.</goal>
       <objectives><whisper-npc npcId="b987e934-353e-4632-9308-da71af199f00" phrase="ready to begin" prompt="Morlin chose wisely, but choice is not courage. Are you [ready to begin]?" /></objectives>
       <on-complete><dialogue>Masrim has located a fragment of the undead army below Vindsaul Faste. Scout Argyle leads two undead scouts near the fork in the border road. Send the patrol to its final death.</dialogue></on-complete>
     </step>
     <step id="destroy-argyles-patrol">
       <title>The Patrol Below Vindsaul</title>
-      <description>The conflict at the heart of The Patrol Below Vindsaul can no longer be avoided. Below Vindsaul Faste in West Svealand, defeat Scout Argyle and two undead scouts from his patrol.</description>
+      <description>Masrim has located a fragment of the undead army below Vindsaul Faste. Scout Argyle leads two undead scouts near the fork in the border road.</description>
       <goal>Defeat Scout Argyle and two undead scouts in Gotar.</goal>
       <objectives><kill mobId="d7187d48-ac6f-448d-adce-1fe644e100ef" /><kill mobId="undead scout" match="name" count="2" /></objectives>
       <on-complete><dialogue>Argyle promises to live in Midgard's nightmares even as the old command leaves his corpse. Return to Masrim in Fort Atla.</dialogue></on-complete>
     </step>
     <step id="report-to-masrim">
       <title>The Ancestors Keep Watch</title>
-      <description>The journey now draws you toward the revelation promised by The Ancestors Keep Watch.</description>
+      <description>Argyle promises to live in Midgard's nightmares even as the old command leaves his corpse.</description>
       <goal>Speak with Masrim.</goal>
       <objectives><interact-npc npcId="b987e934-353e-4632-9308-da71af199f00" /></objectives>
       <on-complete><dialogue>Masrim's ancestors will search for the other remnants of Arthur's army. Return to Morlin Caan beside the temple in Jordheim for your reward.</dialogue></on-complete>
     </step>
     <step id="return-to-morlin">
       <title>A Slinker's Reward</title>
-      <description>The journey now draws you toward the revelation promised by A Slinker's Reward.</description>
+      <description>Masrim's ancestors will search for the other remnants of Arthur's army. Return to Morlin Caan beside the temple in Jordheim for your reward.</description>
       <goal>Speak with Morlin Caan in Jordheim.</goal>
       <objectives><interact-npc npcId="327cdd73-38a3-41f4-a2ba-15216ad235a1" /></objectives>
       <on-complete><complete-quest>Morlin has received Masrim's account. He asks you to return at level 20, when her ancestors may have found another part of the undead army.</complete-quest></on-complete>

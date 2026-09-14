@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-07-stones-of-power" version="8" name="Epic - Traveler's Way — Stones of Power" startNpcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-11-wisdom">
+<quest visibility="live" id="albion-academy-epic-07-stones-of-power" version="9" name="Epic - Traveler's Way — Stones of Power" startNpcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-11-wisdom">
   <summary>Speak with Lundeg Tranyth in Cotswold, seek a Hidden Eye among the giant spiders near the boar in the South Black Mountains, and return the Eye to Lundeg.</summary>
   <story>Your Academy trainer has heard of a stone said to hold power for wizards and sorcerers. The merchant Lundeg Tranyth knows the tale: giant spiders across the river, below the great boar marked upon the hillside, have been found carrying a strange Hidden Eye.</story>
   <offer-npcs><npc npcId="9fb00784-644e-4773-924d-be327e04bdb7" class="4" /><npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b" class="7" /></offer-npcs>
@@ -14,14 +14,14 @@
   <steps>
     <step id="speak-with-lundeg">
       <title>The Merchant in Cotswold</title>
-      <description>The journey now draws you toward the revelation promised by The Merchant in Cotswold. He is near 10,845 / 30,585.</description>
+      <description>He is near 10,845 / 30,585.</description>
       <goal>Speak with Lundeg Tranyth in Camelot Hills.</goal>
       <objectives><interact-npc npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a" /></objectives>
       <on-complete><say npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">Aye, you look the adventuresome sort. I've heard a tale hardly to be believed, if you're curious.</say><say npcId="f6994910-bfcd-4be7-9c66-6e8df1b6d46a">Across the river, down from those horrid goblin fishermen, near the boar on the hill, are these strange spiders. Not strange in the way they act, mind you, but strange in what they carry inside them. They're said to have a hidden eye. I've no need of it, but for yourself, it might be worth hunting them.</say></on-complete>
     </step>
     <step id="recover-the-hidden-eye">
       <title>The Hidden Eye</title>
-      <description>The conflict at the heart of The Hidden Eye can no longer be avoided. They can be found near 54,000 / 21,500, beneath the boar marking beyond Ludlow's double bridge.</description>
+      <description>Across the river, down from those horrid goblin fishermen, near the boar on the hill, are these strange spiders.</description>
       <goal>Defeat a giant spider.</goal>
       <objectives><kill target="giant spider" match="name" /></objectives>
       <on-complete><give-item itemId="quest_hidden_eye" count="1" /><message>You receive the Hidden Eye.</message></on-complete>

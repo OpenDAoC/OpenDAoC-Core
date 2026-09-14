@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-mystic-epic-07-traveler-s-way" version="6" name="Epic - Traveler's Way" startNpcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-11-runes-of-darkness">
+<quest visibility="live" id="midgard-mystic-epic-07-traveler-s-way" version="7" name="Epic - Traveler's Way" startNpcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-11-runes-of-darkness">
   <summary>Carry your guild's goodwill beyond Jordheim, help the guards make the road to Audliten safe, and receive the town's thanks.</summary>
   <story>Your training has prepared you to serve more than your guild. Travelers on the road through East Svealand are being harried by sveawolf prowlers, and Adriane at the guard tower west of Mularn has asked the House of Mystics for aid. Helping her guards will show the settlements beyond Jordheim what your house stands for.</story>
   <offer-npcs><npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d" class="29" /><npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759" class="30" /></offer-npcs>
@@ -9,13 +9,13 @@
   <on-abandon><remove-item itemId="midgard_mystic_epic_07_sveawolf_prowler_skin" count="3" /></on-abandon>
   <steps>
     <step id="answer-adrianes-call">
-      <title>A Town in Need</title><description>A Town in Need leaves a question whose answer may change the course of name="Epic - Traveler's Way".</description>
+      <title>A Town in Need</title><description>G'day to you. Would a member of the House of Mystics be willing to [aid a town in need]?</description>
       <goal>Say [aid a town in need] to Adriane in Vale of Mularn.</goal>
       <npc-behaviors><npc npcId="ea1b1586-4dad-44fa-a1b7-1976cb496b52"><on-interact><actions><say-to-player target="event-player">G'day to you. Would a member of the House of Mystics be willing to [aid a town in need]?</say-to-player></actions></on-interact><on-whisper phrase="aid a town in need"><actions><say-to-player target="event-player">Aye, there are sveawolf prowlers roaming near Audliten. 'Tis not safe to walk the road past the guard tower. Hunt them, and bring Sveck three of their skins. Take this coin, a sign of faith on my part. He's at the next tower.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="ea1b1586-4dad-44fa-a1b7-1976cb496b52" phrase="aid a town in need" prompt="Adriane asks whether you will [aid a town in need]." /></objectives><on-complete><grant-money amount="200" /></on-complete>
     </step>
     <step id="collect-prowler-skins">
-      <title>The Road to Audliten</title><description>The conflict at the heart of The Road to Audliten can no longer be avoided.</description>
+      <title>The Road to Audliten</title><description>Sveck cannot hold the road alone and needs three sveawolf prowler skins as proof that their numbers have been thinned.</description>
       <goal>Defeat three sveawolf prowlers.</goal>
       <npc-behaviors><npc npcId="485efea4-99db-45fe-bdd1-a18c25811335"><on-interact><actions><say-to-player target="event-player">Bring me three skins of those sveawolf prowlers. I can't hunt them all myself, after all! Then you shall be made welcome in Audliten.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><kill mobId="sveawolf prowler" match="name" count="3" /></objectives><on-complete><give-item itemId="midgard_mystic_epic_07_sveawolf_prowler_skin" count="3" /><message>You have collected three Sveawolf Prowler Skins for Sveck.</message></on-complete>
@@ -27,7 +27,7 @@
     <step id="give-sveck-third-skin"><title>The Third Skin</title><description>What you carry now bears the weight of The Third Skin.</description>
       <goal>Give Sveawolf Prowler Skin to Sveck in East Svealand.</goal><objectives><deliver-item npcId="485efea4-99db-45fe-bdd1-a18c25811335" itemId="midgard_mystic_epic_07_sveawolf_prowler_skin" /></objectives><on-complete><remove-item itemId="midgard_mystic_epic_07_sveawolf_prowler_skin" count="1" /><grant-experience amount="4032" /><dialogue>Sveck says, “Well done. I shall look kindly on the House of Mystics forever! Go now to Pireda in Audliten, across the bridge. She has fashioned a gift and will present it on behalf of the town.”</dialogue></on-complete></step>
     <step id="receive-audlitens-thanks">
-      <title>Audliten's Gratitude</title><description>The journey now draws you toward the revelation promised by Audliten's Gratitude.</description>
+      <title>Audliten's Gratitude</title><description>Sveck praises your victory and promises that the House of Mystics will always be remembered kindly in Audliten.</description>
       <goal>Speak with Pireda in East Svealand.</goal>
       <objectives><interact-npc npcId="59f7f473-64c5-44cd-a676-fe088d07f814" /></objectives><on-complete><complete-quest>Pireda says, “The whole town is in your debt. I fashioned this for you on behalf of all Audliten, and on behalf of all Audliten, I thank you. At level 11, your trainer will call you to a trial suited to your discipline.” You complete Traveler's Way.</complete-quest></on-complete>
     </step>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-20-stolen-ore-ii" version="5" name="Epic - Stolen Ore II" startNpcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-25-secret-of-nuada-s-silver-i">
+<quest visibility="live" id="hibernia-focus-epic-20-stolen-ore-ii" version="6" name="Epic - Stolen Ore II" startNpcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-25-secret-of-nuada-s-silver-i">
   <summary>Gather a silver-tipped Sheevra arrow and hill hound pelt, trade a merman or merrow skin to Slevin for his powder, and return all three materials to Dera.</summary>
   <story>Dera's first tests suggest that Cucugar's ore is akin to the silver once worked into Nuada's hand, but one sample cannot reveal how the Sheevra altered it. She needs three reagents from the country between Howth and Connla: a silver-tipped arrow, a hill hound's pelt, and the rare powder Slevin keeps at his roadside tower.</story>
   <items>
@@ -17,42 +17,42 @@
   <steps>
     <step id="ask-dera-about-the-materials">
       <title>Three Tests for the Ore</title>
-      <description>Three Tests for the Ore leaves a question whose answer may change the course of name="Epic - Stolen Ore II".</description>
+      <description>Dera suspects Cucugar's ore is the silver once used to fashion Nuada's hand, but three materials are needed to test that belief.</description>
       <goal>Say [these materials] to Dera in Lough Derg.</goal>
       <npc-behaviors><npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65"><on-interact><actions><say-to-player target="event-player">Cucugar's ore may be the silver once used to make Nuada's hand. I can test that belief, but first I need [these materials].</say-to-player></actions></on-interact><on-whisper phrase="these materials"><actions><say-to-player target="event-player">Bring me a silver-tipped arrow from a sheevra archer and a pelt from a hill hound in the Silvermine Mountains. Then seek Slevin at his guard tower on the road north from Connla toward Innis Carthaig. He possesses a powder that will expose the ore's enchantment.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="ad7cac42-4af5-4ed4-a24d-ea78f9240d65" phrase="these materials" prompt="Dera says her tests require [these materials]." /></objectives>
     </step>
     <step id="recover-the-silver-tipped-arrow">
       <title>Silver on the Arrow</title>
-      <description>The conflict at the heart of Silver on the Arrow can no longer be avoided. Defeat any sheevra archer in the valleys east of Howth in the Silvermine Mountains and recover a silver-tipped arrow.</description>
+      <description>Defeat any sheevra archer in the valleys east of Howth in the Silvermine Mountains and recover a silver-tipped arrow.</description>
       <goal>Defeat a sheevra archer.</goal>
       <objectives><kill mobId="sheevra archer" match="name" /></objectives>
       <on-complete><give-item itemId="hibernia_focus_epic_20_silver_tipped_arrow" count="1" /><message>You recover a Silver-Tipped Sheevra Arrow.</message></on-complete>
     </step>
     <step id="take-a-hill-hound-pelt">
       <title>Pelt from the High Ground</title>
-      <description>The conflict at the heart of Pelt from the High Ground can no longer be avoided. Defeat any hill hound on the high ground east of Howth in the Silvermine Mountains and take its pelt.</description>
+      <description>You recover a Silver-Tipped Sheevra Arrow.</description>
       <goal>Defeat a hill hound.</goal>
       <objectives><kill mobId="hill hound" match="name" /></objectives>
       <on-complete><give-item itemId="hibernia_focus_epic_20_hill_hound_pelt" count="1" /><message>You skin a Hill Hound Pelt for Dera's test.</message></on-complete>
     </step>
     <step id="ask-slevin-for-his-powder">
       <title>Slevin's Price</title>
-      <description>Slevin's Price leaves a question whose answer may change the course of name="Epic - Stolen Ore II". Find Slevin at the guard tower on the road north from Connla toward Innis Carthaig and ask about [Slevin's powder].</description>
+      <description>You skin a Hill Hound Pelt for Dera's test.</description>
       <goal>Say [Slevin&apos;s powder] to Slevin in Shannon Estuary.</goal>
       <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">Dera wants another handful, does she? You came to ask about [Slevin's powder], but rare goods are not given away twice.</say-to-player></actions></on-interact><on-whisper phrase="Slevin's powder"><actions><say-to-player target="event-player">Bring me the skin of a merman from Connla's Well, or a merrow from the large river island southwest of this tower. Either hide will serve my work, and I will give you [powder in trade].</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="Slevin's powder" prompt="Ask about [Slevin's powder]." /></objectives>
     </step>
     <step id="take-a-sea-folk-skin" requiredObjectives="1">
       <title>Hide from River or Well</title>
-      <description>The conflict at the heart of Hide from River or Well can no longer be avoided. Defeat any merman at Connla's Well or any merrow on the large river island southwest of Slevin's tower. Take one skin to trade.</description>
+      <description>Defeat any merman at Connla's Well or any merrow on the large river island southwest of Slevin's tower. Take one skin to trade.</description>
       <goal>Defeat a merman or a merrow.</goal>
       <objectives><kill mobId="merman" match="name" /><kill mobId="merrow" match="name" /></objectives>
       <on-complete><give-item itemId="hibernia_focus_epic_20_sea_skin" count="1" /><message>You recover a skin suitable for Slevin's trade.</message></on-complete>
     </step>
     <step id="trade-the-skin-to-slevin">
       <title>Powder in Trade</title>
-      <description>Powder in Trade leaves a question whose answer may change the course of name="Epic - Stolen Ore II". Return to Slevin at the guard tower north of Connla and offer the skin for [powder in trade].</description>
+      <description>You recover a skin suitable for Slevin's trade.</description>
       <goal>Offer Slevin the Sea-Folk Skin and complete the trade in Shannon Estuary.</goal>
       <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">If you have the merman or merrow skin, hand it over and I will give you [powder in trade].</say-to-player></actions></on-interact><on-whisper phrase="powder in trade"><actions><say-to-player target="event-player">The bargain stands. Give me the skin.</say-to-player></actions></on-whisper><on-receive-item itemId="hibernia_focus_epic_20_sea_skin"><actions><say-to-player target="event-player">A fair hide. Take this powder to Dera in Mag Mell; she knows how little of it is wasted.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
       <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="powder in trade" prompt="Slevin offers [powder in trade] for the skin." /><deliver-item npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" itemId="hibernia_focus_epic_20_sea_skin" count="1" /></objectives>

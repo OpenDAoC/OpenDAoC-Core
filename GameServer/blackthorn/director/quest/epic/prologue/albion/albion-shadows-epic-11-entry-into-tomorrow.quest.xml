@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-11-entry-into-tomorrow" version="5" name="Epic - Entry Into Tomorrow" startNpcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-15-rebellion-accepted">
+<quest visibility="live" id="albion-shadows-epic-11-entry-into-tomorrow" version="6" name="Epic - Entry Into Tomorrow" startNpcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-15-rebellion-accepted">
   <summary>Recover the stolen Crediac stones, have Omis cut them, and hunt the undead Brodic in the southern Black Mountains.</summary>
   <story>Something undead stalks the wooded hills beyond Ludlow. Captain Dillon has learned its name—Brodic—and knows that ordinary steel will not end it. Only a Crediac can break the creature's hold on the land, but the two rough stones needed to make one were stolen by Frund and Agisthil. Recovering them means entering the thieves' camp, trusting a distant gemcutter with the realm's only weapon, and returning to the forest where the finished stone will warn you that Brodic is close.</story>
   <items>
@@ -18,14 +18,14 @@
   <steps>
     <step id="recover-frunds-stone">
       <title>Frund's Stolen Stone</title>
-      <description>The conflict at the heart of Frund's Stolen Stone can no longer be avoided. Find Frund in the thieves' camp northeast of the twin guard towers outside Ludlow, on the southern side of the road.</description>
+      <description>Find Frund in the thieves' camp northeast of the twin guard towers outside Ludlow, on the southern side of the road.</description>
       <goal>Defeat Frund in Black Mountains South.</goal>
       <objectives><kill mobId="3ce2271f-b9f6-4504-b55a-250da35504ba" /></objectives>
       <on-complete><give-item itemId="albion_shadows_epic_11_frunds_rough_stone" count="1" /><message>You recover one rough Crediac stone from Frund.</message></on-complete>
     </step>
     <step id="recover-agisthils-stone">
       <title>Agisthil's Stolen Stone</title>
-      <description>The conflict at the heart of Agisthil's Stolen Stone can no longer be avoided. Find Agisthil at the thieves' camp east of the bridge in the southern Black Mountains.</description>
+      <description>You recover one rough Crediac stone from Frund.</description>
       <goal>Defeat Agisthil in Black Mountains South.</goal>
       <objectives><kill mobId="23288262-3dde-40ea-9b58-6e2ab612f326" /></objectives>
       <on-complete><give-item itemId="albion_shadows_epic_11_agisthils_rough_stone" count="1" /><message>You recover the second rough Crediac stone from Agisthil.</message></on-complete>
@@ -47,14 +47,14 @@
     </step>
     <step id="slay-brodic">
       <title>Where the Crediac Glows</title>
-      <description>The conflict at the heart of Where the Crediac Glows can no longer be avoided. Carry the Crediac into the patch of forest north of the twin guard towers outside Ludlow. When its pouch glows, find and defeat the wandering undead Brodic.</description>
+      <description>There. Cut, polished, and whole.</description>
       <goal>Defeat Brodic in Black Mountains South.</goal>
       <objectives><kill mobId="dab4b582-ce93-4f91-ae77-26b8536f652b" /></objectives>
       <on-complete><remove-item itemId="albion_shadows_epic_11_crediac" count="1" /><play-effect effectId="7011" /><message>The Crediac shatters as Brodic is slain.</message></on-complete>
     </step>
     <step id="return-to-captain-dillon">
       <title>A Safer Road</title>
-      <description>The journey now draws you toward the revelation promised by A Safer Road.</description>
+      <description>The Crediac shatters as Brodic is slain.</description>
       <goal>Speak with Captain Dillon in Black Mountains South.</goal>
       <objectives><interact-npc npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c" /></objectives>
       <on-complete><say npcId="a0ed2247-cac8-4e85-8b44-1282b6a7df2c">Thank you. You have slain the evil Brodic and made the land a little safer. Here is a small token of my appreciation. I will send word to Camelot of the outstanding service you have done.</say><complete-quest>Captain Dillon sends word of your service to Camelot. At level 15, seek Captain Rhodri at Snowdonia Fortress to begin Rebellion Accepted.</complete-quest></on-complete>

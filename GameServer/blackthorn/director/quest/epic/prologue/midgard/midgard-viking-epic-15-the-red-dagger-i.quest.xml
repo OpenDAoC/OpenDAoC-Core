@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-viking-epic-15-the-red-dagger-i" version="5" name="Epic - The Red Dagger I" startNpcId="a72c50f4-a318-4a65-9d35-2f0ec385b4a3" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="midgard-viking-epic-20-the-red-dagger-ii">
+<quest visibility="live" id="midgard-viking-epic-15-the-red-dagger-i" version="6" name="Epic - The Red Dagger I" startNpcId="a72c50f4-a318-4a65-9d35-2f0ec385b4a3" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="midgard-viking-epic-20-the-red-dagger-ii">
   <summary>Trace a red dagger from a frightened householder to a fugitive north of Fort Atla, then warn the smith whose secrets the Daggers covet.</summary>
   <story>Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than theft. Follow the warning from Mularn to Vasudheim, confront the fugitive Joseph Domr, and learn what the Red Daggers truly seek.</story>
   <offer-npcs><npc npcId="67e62fc5-4203-409d-8583-b2b7cf96b3d3" class="31" /><npc npcId="d8ba6e15-8f05-4e2a-b48d-6f83e31105a1" class="22" /><npc npcId="e506db4d-8fe4-4e98-a2b6-a8ff4e2eb92d" class="24" /><npc npcId="096204f0-1191-4141-a3e1-ca0c47118197" class="21" /><npc npcId="b95c81f6-6068-4ab8-96ae-f280d3784a26" class="32" /></offer-npcs>
@@ -15,7 +15,7 @@
   <steps>
     <step id="hear-gordins-account">
       <title>A Dagger Left Behind</title>
-      <description>The journey now draws you toward the revelation promised by A Dagger Left Behind.</description>
+      <description>Bandits have begun testing Midgard's settlements, but the weapon left in Gordin Tuhan's home bears a red blade and a purpose more deliberate than theft.</description>
       <goal>Speak with Gordin Tuhan in Vale of Mularn.</goal>
       <objectives><interact-npc npcId="5d3a8617-de38-46dd-80ca-76d7cefd4773" /></objectives>
       <on-start><dialogue>Your trainer reports bandit activity around Mularn. One householder drove the intruders away and found something they left behind.</dialogue></on-start>
@@ -23,14 +23,14 @@
     </step>
     <step id="question-karl-gat">
       <title>The Guard's Suspect</title>
-      <description>The journey now draws you toward the revelation promised by The Guard's Suspect.</description>
+      <description>Gordin Tuhan shows you the mark left by the intruders: a red dagger. He fears it belongs to a larger design and sends you to Karl Gat, the guard in Vasudheim who has been gathering similar reports.</description>
       <goal>Speak with Karl Gat in East Svealand.</goal>
       <objectives><interact-npc npcId="d5b614c0-f16c-4d5f-a5a4-102cae4548cf" /></objectives>
       <on-complete><dialogue>Karl Gat names a rogue who fled when questioned: Joseph Domr. Find him north of Fort Atla in Gotar and recover whatever proof he carries.</dialogue></on-complete>
     </step>
     <step id="confront-joseph-domr">
       <title>The Fugitive of Fort Atla</title>
-      <description>The conflict at the heart of The Fugitive of Fort Atla can no longer be avoided.</description>
+      <description>Karl Gat names a rogue who fled when questioned: Joseph Domr. Find him north of Fort Atla in Gotar and recover whatever proof he carries.</description>
       <goal>Defeat Joseph Domr in Gotar.</goal>
       <objectives><kill mobId="epic-midgard-joseph-domr" /></objectives>
       <on-complete><give-item itemId="midgard_viking_epic_15_red_dagger" count="1" /><dialogue>Joseph dies with the red weapon still in his hand. Take the Red Dagger to Karl Gat in Vasudheim.</dialogue></on-complete>
@@ -44,14 +44,14 @@
     </step>
     <step id="hear-lynnleighs-grief">
       <title>A Sister's Grief</title>
-      <description>The journey now draws you toward the revelation promised by A Sister's Grief.</description>
+      <description>Karl Gat recognizes the weapon and fears the conspiracy reaches farther than one fugitive.</description>
       <goal>Speak with Lynnleigh in East Svealand.</goal>
       <objectives><interact-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" /></objectives>
       <on-complete><dialogue>Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft. Warn Genlu Edrill in Haggerfel that the red daggers seek wisdom.</dialogue></on-complete>
     </step>
     <step id="warn-genlu-edrill">
       <title>The Wisdom They Cannot Use—Yet</title>
-      <description>The Wisdom They Cannot Use—Yet leaves a question whose answer may change the course of name="Epic - The Red Dagger I". Find Genlu Edrill in Haggerfel and warn him that the [red daggers seek wisdom].</description>
+      <description>Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft.</description>
       <goal>Say [red daggers seek wisdom] to Genlu Edrill in Vale of Mularn.</goal>
       <objectives><whisper-npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8" phrase="red daggers seek wisdom" prompt="Why has Lynnleigh sent you to my forge? If her warning concerns my craft, tell me plainly: do the [red daggers seek wisdom]?" /></objectives>
       <on-complete><complete-quest>Genlu is shaken. The Red Daggers cannot use his craft without the knowledge of the seithkona—but if they gain both, Midgard will face something far worse than banditry. Return to Genlu Edrill in Haggerfel at level 20, when you have gained the strength and wisdom to continue.</complete-quest></on-complete>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-15-stolen-ore-i" version="5" name="Epic - Stolen Ore I" startNpcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-20-stolen-ore-ii">
+<quest visibility="live" id="hibernia-focus-epic-15-stolen-ore-i" version="6" name="Epic - Stolen Ore I" startNpcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-20-stolen-ore-ii">
   <summary>Answer your Path of Focus trainer, learn Chief Proinnsias' plan to reclaim the silver mines, take an ore sample from Miner Cucugar, and carry it to Dera in Mag Mell.</summary>
   <story>Sheevra miners have begun prospecting in the Silvermine Mountains and have uncovered an unusual vein of ore. Chief Proinnsias of Howth believes that discovery may decide whether Hibernia can reclaim the mines. He needs one sample from their leader, Miner Cucugar, before Dera the enchanter can learn what the metal truly holds.</story>
   <offer-npcs><npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb" class="40" /><npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648" class="44" /><npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" class="50" /><npc npcId="755b787d-73ce-4b38-86de-b2775642247e" class="46" /></offer-npcs>
@@ -11,7 +11,7 @@
   <steps>
     <step id="receive-the-trainers-charge" requiredObjectives="1">
       <title>Word from Howth</title>
-      <description>The journey now draws you toward the revelation promised by Word from Howth.</description>
+      <description>Chief Proinnsias has asked the Path of Focus for aid. Find him inside the lodge at the centre of Howth.</description>
       <goal>Speak with Aodh, Riofach, Mavelle, or Labhras in Tir na Nog.</goal>
       <npc-behaviors>
         <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"><on-interact><actions><say-to-player target="event-player">Chief Proinnsias has asked the Path of Focus for aid. Find him inside the lodge at the centre of Howth. His concern is the silver mines beyond the river.</say-to-player></actions></on-interact></npc>
@@ -23,21 +23,21 @@
     </step>
     <step id="hear-proinnsias-plan">
       <title>Reclaiming the Silver Mines</title>
-      <description>The journey now draws you toward the revelation promised by Reclaiming the Silver Mines. Find Chief Proinnsias inside the lodge at the centre of Howth and hear why Hibernia needs Cucugar's ore.</description>
+      <description>The Sheevra have begun prospecting in Hibernia's silver mines and uncovered a metal unlike anything in the common veins.</description>
       <goal>Speak with Chief Proinnsias in Silvermine Mts..</goal>
       <npc-behaviors><npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b"><on-interact><actions><say-to-player target="event-player">The Sheevra are prospecting in our silver mines and have found a metal unlike the common veins. Their leader, Miner Cucugar, carries a sample. Bring it to me, and we may learn how to reclaim what belongs to Hibernia. Ask for [the road to Cucugar] before you leave; the mountains punish a careless traveller.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b" /></objectives>
     </step>
     <step id="learn-the-road-to-cucugar">
       <title>Beyond the Stepping-Stone Bridge</title>
-      <description>Beyond the Stepping-Stone Bridge leaves a question whose answer may change the course of name="Epic - Stolen Ore I".</description>
+      <description>Do not enter the Silvermine Mountains without knowing [the road to Cucugar].</description>
       <goal>Say [the road to Cucugar] to Chief Proinnsias in Silvermine Mts..</goal>
       <npc-behaviors><npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b"><on-interact><actions><say-to-player target="event-player">Do not enter the Silvermine Mountains without knowing [the road to Cucugar].</say-to-player></actions></on-interact><on-whisper phrase="the road to Cucugar"><actions><say-to-player target="event-player">Follow the western bank south from Howth and cross the river just above the stepping-stone bridge. Keep north along the far shore until you reach a standing stone, then turn due east. Cross the first tall hill and the valley beyond it. Cucugar's camp lies in the wooded hollow southwest of the mine entrance. He keeps a Sheevra escort close.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b" phrase="the road to Cucugar" prompt="Chief Proinnsias warns you to learn [the road to Cucugar]." /></objectives>
     </step>
     <step id="take-cucugars-ore">
       <title>The Sheevra Prospector</title>
-      <description>The conflict at the heart of The Sheevra Prospector can no longer be avoided. Find Miner Cucugar in the wooded Sheevra camp southwest of the Coruscating Mine entrance in the Silvermine Mountains.</description>
+      <description>Find Miner Cucugar in the wooded Sheevra camp southwest of the Coruscating Mine entrance in the Silvermine Mountains.</description>
       <goal>Defeat Miner Cucugar in Silvermine Mts..</goal>
       <npc-behaviors><npc npcId="e02ae154-f454-4057-8236-abedac0df3a6"><on-death><actions><broadcast radius="700">Miner Cucugar falls, and a dense silver-veined stone tumbles from his satchel.</broadcast></actions></on-death></npc></npc-behaviors>
       <objectives><kill mobId="e02ae154-f454-4057-8236-abedac0df3a6" /></objectives>

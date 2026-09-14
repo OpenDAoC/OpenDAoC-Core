@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-30-hands-of-fate" version="5" name="Epic - Hands of Fate" startNpcId="epic-albion-defenders-marshal" minLevel="30" maxLevel="50" repeatLimit="1">
+<quest visibility="live" id="albion-defenders-epic-30-hands-of-fate" version="6" name="Epic - Hands of Fate" startNpcId="epic-albion-defenders-marshal" minLevel="30" maxLevel="50" repeatLimit="1">
   <summary>Stand vigil over four knotted cords, reject the false fifth hand, and defeat the black lion sent to enforce its prophecy.</summary>
   <story>The lost company's true order warned against a seal of five joined hands. Marshal Edric lays four cords before you—one for every Albion guild—and leaves the fifth place empty. During the vigil, something will try to complete the pattern and make betrayal appear inevitable. Endure its claim, then hunt the black lion carrying that false fate through Campacorentin Forest.</story>
   <items>
@@ -19,7 +19,7 @@
   <steps>
     <step id="begin-the-vigil">
       <title>Take Up the Four Cords</title>
-      <description>The journey now draws you toward the revelation promised by Take Up the Four Cords. Speak with Marshal Edric near Adribard's Retreat in Avalon Marsh to begin the vigil of the four guilds.</description>
+      <description>Speak with Marshal Edric near Adribard's Retreat in Avalon Marsh to begin the vigil of the four guilds.</description>
       <goal>Speak with Marshal Edric in Avalon Marsh.</goal>
       <objectives><interact-npc npcId="epic-albion-defenders-marshal" /></objectives>
       <on-complete>
@@ -42,7 +42,7 @@
     </step>
     <step id="hunt-the-false-fate">
       <title>Hunt the False Fate</title>
-      <description>The conflict at the heart of Hunt the False Fate can no longer be avoided. Travel to Campacorentin Forest and defeat the black lion carrying the rejected fifth hand.</description>
+      <description>Your refusal breaks the shadow's grip. Far away, a black lion roars—the rejected prophecy has taken flesh in Campacorentin Forest.</description>
       <goal>Defeat a black lion in Campacorentin Forest.</goal>
       <objectives><kill target="black lion" match="name" /></objectives>
       <on-complete>
@@ -52,7 +52,7 @@
     </step>
     <step id="choose-the-fifth-hand">
       <title>Choose What the Fifth Hand Means</title>
-      <description>Choose What the Fifth Hand Means leaves a question whose answer may change the course of name="Epic - Hands of Fate". Return to Marshal Edric near Adribard's Retreat in Avalon Marsh and whisper [the realm is the fifth hand].</description>
+      <description>The lion dissolves into five shadows. Four return toward Albion's guilds; the fifth flees toward the old compact waiting to be reopened.</description>
       <goal>Say [the realm is the fifth hand] to Marshal Edric in Avalon Marsh.</goal>
       <objectives><whisper-npc npcId="epic-albion-defenders-marshal" phrase="the realm is the fifth hand" prompt="The testimony of Hands of Fate turns upon one declaration. Give it now: [the realm is the fifth hand]." /></objectives>
       <on-complete>

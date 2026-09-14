@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-20-la-morti-parla" version="6" name="Epic - La Morti Parla" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-25-animare-il-morti">
+<quest visibility="live" id="albion-academy-epic-20-la-morti-parla" version="7" name="Epic - La Morti Parla" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-25-animare-il-morti">
   <summary>Recover Roman Skeleton Dust from a skeletal legionnaire in Cornwall, bring Master Vismer an eye from a Filidh near West Downs, consult Master Ferowl in Cotswold, and return to Vismer.</summary>
   <story>After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. He needs dust from a skeletal legionnaire in Cornwall and an eye from one of the Filidhs near West Downs. When both have been delivered, Master Ferowl—upstairs in Cotswold's northwestern tavern—must be consulted before Vismer can conclude this chapter.</story>
   <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed questId="albion-academy-epic-15-scura-tragedia" /></eligibility>
@@ -15,7 +15,7 @@
   <steps>
     <step id="recover-roman-skeleton-dust">
       <title>The Cornwall Legion</title>
-      <description>The conflict at the heart of The Cornwall Legion can no longer be avoided. In Cornwall, follow the road guarded by skeletal centurions to the undead camp.</description>
+      <description>In Cornwall, follow the road guarded by skeletal centurions to the undead camp.</description>
       <goal>Defeat a skeletal legionnaire in Cornwall.</goal>
       <objectives><kill target="skeletal legionnaire" match="name" /></objectives>
       <on-complete><give-item itemId="quest_roman_skeleton_dust" count="1" /><message>You receive the Roman Skeleton Dust.</message></on-complete>
@@ -29,7 +29,7 @@
     </step>
     <step id="recover-filidh-eye">
       <title>The Filidh Ring</title>
-      <description>The conflict at the heart of The Filidh Ring can no longer be avoided. The ring is near 35,000 / 16,000, and its Filidhs appear during the day.</description>
+      <description>Now travel to the Filidh ring near West Downs in Salisbury Plains. The Filidhs appear during the day.</description>
       <goal>Defeat a filidh.</goal>
       <objectives><kill target="filidh" match="name" /></objectives>
       <on-complete><give-item itemId="quest_druids_eye" count="1" /><message>You receive a Druid Eye.</message></on-complete>
@@ -43,14 +43,14 @@
     </step>
     <step id="consult-master-ferowl">
       <title>The Master Upstairs</title>
-      <description>The journey now draws you toward the revelation promised by The Master Upstairs. Speak with Master Ferowl upstairs in the northwestern tavern in Cotswold, the first tavern on the left when leaving Camelot.</description>
+      <description>Take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold—the first tavern on your left when leaving Camelot.</description>
       <goal>Speak with Master Ferowl in Camelot Hills.</goal>
       <objectives><interact-npc npcId="epic-albion-master-ferowl" /></objectives>
       <on-complete><say npcId="epic-albion-master-ferowl">Vismer has what he needs. Return to him in the Academy in Camelot; he will finish this matter and give you your reward.</say></on-complete>
     </step>
     <step id="return-to-vismer">
       <title>La Morti Parla</title>
-      <description>The journey now draws you toward the revelation promised by La Morti Parla.</description>
+      <description>Vismer has what he needs. Return to him in the Academy in Camelot; he will finish this matter and give you your reward.</description>
       <goal>Speak with Master Vismer in Camelot.</goal>
       <objectives><interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" /></objectives>
       <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">You have done everything asked of you. La Morti Parla is complete.</say><complete-quest>You return from Master Ferowl and complete La Morti Parla.</complete-quest></on-complete>

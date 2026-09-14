@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-30-seek-the-moonstone-iv" version="7" name="Epic - Seek the Moonstone IV" startNpcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7" minLevel="30" maxLevel="50" repeatLimit="1">
+<quest visibility="live" id="hibernia-essence-epic-30-seek-the-moonstone-iv" version="8" name="Epic - Seek the Moonstone IV" startNpcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7" minLevel="30" maxLevel="50" repeatLimit="1">
   <summary>Find Rory among Keeper Rasa's Empyreans, learn why he stole the Moonstone, and carry the Radiant Moonstone to Fagan in Mag Mell.</summary>
   <story>Kern's cursed translation has named the Unnamed One at last. Rory is hiding among Keeper Rasa's Empyreans in the Valley of Bri Leith, dying from his pursuit of the Moonstone. Fagan wants the stone because it can preserve the enchantment binding Caithor, but Rory knows its power reaches deeper than Fagan has admitted: the Moonstone is made from the very substance of the Veil.</story>
   <items>
@@ -14,7 +14,7 @@
   <steps>
     <step id="find-rory">
       <title>The Unnamed One</title>
-      <description>The journey now draws you toward the revelation promised by The Unnamed One. He is hidden among the huts west of Innis Carthaig.</description>
+      <description>Rory greets your arrival with suspicion and demands to know why you sought him among Keeper Rasa's Empyreans.</description>
       <goal>Speak with Rory in Valley of Bri Leith.</goal>
       <npc-behaviors><npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7"><on-interact><actions><say-to-player target="event-player">What do you want here? Why have you sought me out? You wear [Fagan's Signet]. Think that we are on the same side?</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="0e464505-384d-43d0-9fc0-0ee78b2fe7c7" /></objectives>
