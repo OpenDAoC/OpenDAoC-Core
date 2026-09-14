@@ -69,7 +69,8 @@
     </step>
     <step id="recover-medallion">
       <title>Vagdush's Medallion</title>
-      <description>Erstal Furlan recognizes the shard as genuine. Its matching fragment passed to Vagdush, an ogre seer south of the slave camp.</description>
+      <description>Erstal Furlan recognizes the shard as genuine. Its matching fragment passed to Vagdush, an ogre far southwest of Caer Witrin in Avalon Marsh</description>
+      <goal>Slay Vagdush in Avalon Marsh</goal>
       <npc-behaviors>
         <npc npcId="">
           <on-interact>
