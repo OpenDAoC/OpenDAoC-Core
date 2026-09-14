@@ -855,6 +855,34 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void EpicCombatConversationsDoNotRequireKillingTheSameNpcInOneStep()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !Directory.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        List<string> offenders = new();
+        string epicRoot = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic");
+        foreach (string path in Directory.EnumerateFiles(epicRoot, "*.quest.xml", SearchOption.AllDirectories))
+        {
+            QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
+            foreach (QuestDirectorStep step in definition.Steps)
+            {
+                HashSet<string> killTargets = step.Objectives
+                    .Where(objective => objective.Type == "kill")
+                    .Select(objective => objective.Target)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach (QuestDirectorObjective objective in step.Objectives)
+                    if ((objective.Type == "interact-npc" || objective.Type == "whisper-npc") && killTargets.Contains(objective.Target))
+                        offenders.Add($"{definition.Id}/{step.Id}: {objective.Target}");
+            }
+        }
+
+        Assert.True(offenders.Count == 0, $"Conversation and kill objectives for the same NPC must use separate steps:{Environment.NewLine}{string.Join(Environment.NewLine, offenders)}");
+    }
+
+    [Fact]
     public void HiberniaFocusConnlasWellRestoresTheEmpyreanFormulaRoute()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
