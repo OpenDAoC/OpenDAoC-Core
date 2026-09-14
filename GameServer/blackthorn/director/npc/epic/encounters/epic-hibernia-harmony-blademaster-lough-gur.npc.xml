@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-harmony-blademaster-lough-gur" version="1" name="Blademaster" model="287" level="16" size="50" realm="0" speed="190" guild="Guardian of the Hollow Oak"><spawn regionId="241" x="335800" y="702050" z="4877" heading="2048" /><behaviors><passive /></behaviors></npc>
+<npc visibility="live" id="epic-hibernia-harmony-blademaster-lough-gur" version="1" name="Blademaster" model="287" level="16" size="50" realm="0" speed="190" respawnInterval="5m" guild="Guardian of the Hollow Oak"><spawn regionId="241" x="335800" y="702050" z="4877" heading="2048" /><behaviors><passive /></behaviors></npc>

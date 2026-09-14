@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-albion-erich" version="1" name="Erich" model="66" level="30" size="52" realm="0" speed="200">
+<npc visibility="live" id="epic-albion-erich" version="1" name="Erich" model="66" level="30" size="52" realm="0" speed="200" respawnInterval="5m">
   <spawn regionId="239" x="403183" y="685714" z="5429" heading="2210" />
   <behaviors><passive /></behaviors>
 </npc>

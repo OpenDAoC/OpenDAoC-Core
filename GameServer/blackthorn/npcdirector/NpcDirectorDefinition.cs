@@ -17,6 +17,7 @@ public sealed class NpcDirectorDefinition
     public byte Realm { get; init; }
     public short Speed { get; init; } = 200;
     public string GuildName { get; init; } = string.Empty;
+    public int RespawnInterval { get; init; } = -1;
     public NpcDirectorSpawnDefinition Spawn { get; init; }
     public int ThinkInterval { get; init; } = 500;
     public bool Passive { get; init; }

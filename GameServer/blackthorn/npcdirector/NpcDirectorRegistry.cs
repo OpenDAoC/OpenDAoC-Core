@@ -219,6 +219,7 @@ public static class NpcDirectorRegistry
             Z = anchor.Z,
             Heading = anchor.Heading,
             CurrentRegion = anchor.CurrentRegion,
+            RespawnInterval = definition.RespawnInterval,
             LoadedFromScript = true
         };
         ApplyQuestNpcFlags(created, definition);
@@ -259,6 +260,7 @@ public static class NpcDirectorRegistry
             Z = z,
             Heading = heading,
             CurrentRegion = region,
+            RespawnInterval = definition.RespawnInterval,
             LoadedFromScript = true
         };
         ApplyQuestNpcFlags(created, definition);
@@ -330,6 +332,7 @@ public static class NpcDirectorRegistry
         npc.Size = definition.Size;
         npc.Realm = (eRealm)definition.Realm;
         npc.MaxSpeedBase = definition.Speed;
+        npc.RespawnInterval = definition.RespawnInterval;
         npc.LoadedFromScript = true;
         ApplyQuestNpcFlags(npc, definition);
         if (moveExisting && npc.ObjectState == GameObject.eObjectState.Active)

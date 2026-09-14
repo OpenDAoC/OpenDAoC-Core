@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-court-reeve-mael" version="1" name="Court Reeve Mael" model="347" level="40" size="55" realm="0" speed="190" guild="the Hidden Court">
+<npc visibility="live" id="epic-hibernia-court-reeve-mael" version="1" name="Court Reeve Mael" model="347" level="40" size="55" realm="0" speed="190" respawnInterval="5m" guild="the Hidden Court">
   <spawn regionId="241" x="370500" y="717000" z="6300" heading="2048" />
 </npc>

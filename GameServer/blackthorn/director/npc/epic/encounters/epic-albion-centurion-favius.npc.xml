@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-albion-centurion-favius" version="1" name="Centurion Favius" model="106" level="24" size="55" realm="0" speed="240" guild="the Lost Legion">
+<npc visibility="live" id="epic-albion-centurion-favius" version="1" name="Centurion Favius" model="106" level="24" size="55" realm="0" speed="240" respawnInterval="5m" guild="the Lost Legion">
   <spawn regionId="239" x="406700" y="682100" z="5096" heading="1749" />
   <on-aggro><actions><broadcast radius="900">Centurion Favius raises his weapon in defense of the old Roman camp.</broadcast></actions></on-aggro>
 </npc>

@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-essence-resa" version="1" name="Resa" model="310" level="12" size="50" realm="3" speed="200" guild="the Roane">
+<npc visibility="live" id="epic-hibernia-essence-resa" version="1" name="Resa" model="310" level="12" size="50" realm="3" speed="200" respawnInterval="5m" guild="the Roane">
   <spawn regionId="241" x="373853" y="493502" z="4633" heading="2048" />
 </npc>

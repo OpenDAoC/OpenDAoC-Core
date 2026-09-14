@@ -98,6 +98,50 @@ public sealed class NpcDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void ParsesRespawnInterval()
+    {
+        const string xml = "<npc id=\"respawning\" name=\"Respawning\" model=\"1\" level=\"1\" respawnInterval=\"2m\" />";
+
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse(xml);
+
+        Assert.Equal(120_000, definition.RespawnInterval);
+    }
+
+    [Theory]
+    [InlineData("epic-albion-renegade-guard.npc.xml")]
+    [InlineData("epic-hibernia-focus-guardian.npc.xml")]
+    public void PersistentEpicEncounterMobsHaveRespawnConfigured(string fileName)
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", fileName)))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.LoadFile(Path.Combine(
+            directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", fileName));
+
+        Assert.Equal(5 * 60 * 1000, definition.RespawnInterval);
+    }
+
+    [Fact]
+    public void EveryEpicFixedNpcDirectorHasFiveMinuteRespawn()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !Directory.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "npc", "epic")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        string epicDirectory = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic");
+        NpcDirectorDefinition[] fixedDefinitions = Directory.GetFiles(epicDirectory, "*.npc.xml", SearchOption.AllDirectories)
+            .Select(NpcDirectorXmlLoader.LoadFile)
+            .Where(definition => definition.Spawn != null)
+            .ToArray();
+
+        Assert.NotEmpty(fixedDefinitions);
+        Assert.All(fixedDefinitions, definition => Assert.Equal(5 * 60 * 1000, definition.RespawnInterval));
+    }
+
+    [Fact]
     public void ParsesFixedScriptOwnedSpawnAndRandomDialogue()
     {
         const string xml = """
