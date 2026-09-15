@@ -369,12 +369,12 @@ namespace DOL.GS.ServerRules
         /// <param name="defender">attacker's target</param>
         /// <param name="quiet">should messages be sent</param>
         /// <returns>true if attack is allowed</returns>
-        public virtual bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet)
+        public virtual bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet, bool ignoreAttackerDeath = false)
         {
             if (attacker == null || defender == null)
                 return false;
 
-            if (!defender.IsAlive || !attacker.IsAlive)
+            if (!defender.IsAlive || (!attacker.IsAlive && !ignoreAttackerDeath))
                 return false;
 
             GamePlayer playerAttacker = attacker as GamePlayer;

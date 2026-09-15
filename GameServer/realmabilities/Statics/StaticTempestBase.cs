@@ -34,9 +34,9 @@ namespace DOL.GS.RealmAbilities.Statics
 		}
 		protected override void CastSpell (GameLiving target) {
             if (!target.IsAlive) return;
-			if (GameServer.ServerRules.IsAllowedToAttack(_caster, target, true))
+			if (GameServer.ServerRules.IsAllowedToAttack(_caster, target, true, true))
             {
-				ISpellHandler stun = ScriptMgr.CreateSpellHandler(_caster, s, sl);
+				ISpellHandler stun = CreateSpellHandler(s, sl);
 				stun.StartSpell(target);
 			}
 		}

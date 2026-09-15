@@ -13,9 +13,9 @@ namespace DOL.GS.ServerRules
 		{
 			return "standard PvE server rules";
 		}
-        public override bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet)
+        public override bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet, bool ignoreAttackerDeath = false)
 		{
-			if (!base.IsAllowedToAttack(attacker, defender, quiet))
+			if (!base.IsAllowedToAttack(attacker, defender, quiet, ignoreAttackerDeath))
 				return false;
 
 			// if controlled NPC - do checks for owner instead
