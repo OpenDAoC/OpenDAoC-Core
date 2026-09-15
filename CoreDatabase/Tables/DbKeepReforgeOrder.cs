@@ -38,6 +38,8 @@ namespace DOL.Database
         private int m_albionResourcesStored;
         private int m_midgardResourcesStored;
         private int m_hiberniaResourcesStored;
+        private int m_veilDustResourcesRequired;
+        private int m_veilDustResourcesStored;
         private int m_feedBlocksRequired;
         private int m_feedBlocksCompleted;
         private int m_feedBlockSeconds;
@@ -134,6 +136,12 @@ namespace DOL.Database
 
         [DataElement(AllowDbNull = false)]
         public int HiberniaResourcesStored { get => m_hiberniaResourcesStored; set { Dirty = true; m_hiberniaResourcesStored = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int VeilDustResourcesRequired { get => m_veilDustResourcesRequired; set { Dirty = true; m_veilDustResourcesRequired = value; } }
+
+        [DataElement(AllowDbNull = false)]
+        public int VeilDustResourcesStored { get => m_veilDustResourcesStored; set { Dirty = true; m_veilDustResourcesStored = value; } }
 
         [DataElement(AllowDbNull = false)]
         public int FeedBlocksRequired { get => m_feedBlocksRequired; set { Dirty = true; m_feedBlocksRequired = value; } }

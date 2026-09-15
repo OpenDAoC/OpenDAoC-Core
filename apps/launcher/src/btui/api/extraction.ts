@@ -37,6 +37,7 @@ export interface ExtractionState {
     albion: number;
     midgard: number;
     hibernia: number;
+    veilDust: number;
   };
   items: ExtractionItem[];
 }

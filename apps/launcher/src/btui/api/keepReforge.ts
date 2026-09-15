@@ -43,6 +43,8 @@ export interface KeepReforgeOrder {
   albionResourcesStored: number;
   midgardResourcesStored: number;
   hiberniaResourcesStored: number;
+  veilDustResourcesRequired: number;
+  veilDustResourcesStored: number;
   feedBlocksRequired: number;
   feedBlocksCompleted: number;
   feedBlockSeconds: number;
@@ -96,6 +98,7 @@ export interface KeepReforgeState {
     albion: number;
     midgard: number;
     hibernia: number;
+    veilDust: number;
     total: number;
   };
   resourceTask?: {

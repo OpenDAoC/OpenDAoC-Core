@@ -123,6 +123,7 @@ namespace DOL.GS
                         albion = resources.albion,
                         midgard = resources.midgard,
                         hibernia = resources.hibernia,
+                        veilDust = resources.veilDust,
                     },
                     items,
                 });

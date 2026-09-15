@@ -2,9 +2,11 @@ import { getItemImageUrl2 } from "../../util";
 import { BTChip, BTItemSlot, BTTooltip } from "../design-system";
 
 /**
- * The three frontier resources, in the order every window shows them. Keep
+ * The keep forge resources, in the order every window shows them. Keep
  * reforging and item extraction both spend them, so the icons, names and the
- * chip they are drawn in live here rather than in either window.
+ * chip they are drawn in live here rather than in either window. The first
+ * three are gathered in the frontiers; Veil Dust drops from mainland creatures
+ * and treasure chests.
  */
 export const FRONTIER_RESOURCES: Array<{
   key: FrontierResourceKey;
@@ -34,9 +36,20 @@ export const FRONTIER_RESOURCES: Array<{
     source: "Hibernia frontier lumber nodes",
     model: 520,
   },
+  {
+    key: "veilDust",
+    shortName: "Dust",
+    name: "Veil Dust",
+    source: "Creatures across the mainland, and treasure chests",
+    model: 541,
+  },
 ];
 
-export type FrontierResourceKey = "albion" | "midgard" | "hibernia";
+export type FrontierResourceKey =
+  | "albion"
+  | "midgard"
+  | "hibernia"
+  | "veilDust";
 
 export type FrontierResource = (typeof FRONTIER_RESOURCES)[number];
 

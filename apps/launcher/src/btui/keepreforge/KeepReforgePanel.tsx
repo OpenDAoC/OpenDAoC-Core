@@ -64,6 +64,18 @@ const STAT_GRID = "grid-cols-[32px_minmax(0,1fr)_56px_56px_36px_36px]";
 
 type ReforgeTab = "inventory" | "forge" | "help";
 
+// Every resource an order tracks, summed, so a resource added to the shared
+// list is counted here without another hand-written sum.
+function sumOrderResources(
+  order: KeepReforgeOrder,
+  field: "Stored" | "Required",
+) {
+  return FRONTIER_RESOURCES.reduce(
+    (sum, resource) => sum + (order[`${resource.key}Resources${field}`] ?? 0),
+    0,
+  );
+}
+
 // The numbered walkthrough for the whole reforge flow. It lives on its own tab
 // so the working panes stay compact.
 const HELP_STEPS = [
@@ -419,14 +431,10 @@ export default function KeepReforgePanel() {
   const canEditStats = canEditOrderStats || canEditItemPreview;
   const canCheckStats = canEditStats;
   const selectedOrderResourcesStored = selectedOrder
-    ? selectedOrder.albionResourcesStored +
-      selectedOrder.midgardResourcesStored +
-      selectedOrder.hiberniaResourcesStored
+    ? sumOrderResources(selectedOrder, "Stored")
     : 0;
   const selectedOrderResourcesRequired = selectedOrder
-    ? selectedOrder.albionResourcesRequired +
-      selectedOrder.midgardResourcesRequired +
-      selectedOrder.hiberniaResourcesRequired
+    ? sumOrderResources(selectedOrder, "Required")
     : 0;
   const isAwaitingResources =
     !!selectedOrder &&
@@ -1035,15 +1043,8 @@ export default function KeepReforgePanel() {
           {(state?.orders || []).map((order) => {
             const orderResourcePercent = Math.min(
               100,
-              ((order.albionResourcesStored +
-                order.midgardResourcesStored +
-                order.hiberniaResourcesStored) /
-                Math.max(
-                  1,
-                  order.albionResourcesRequired +
-                    order.midgardResourcesRequired +
-                    order.hiberniaResourcesRequired,
-                )) *
+              (sumOrderResources(order, "Stored") /
+                Math.max(1, sumOrderResources(order, "Required"))) *
                 100,
             );
 

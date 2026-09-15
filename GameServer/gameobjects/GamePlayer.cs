@@ -11774,7 +11774,17 @@ namespace DOL.GS
 
             if (!GiveItem(this, item.Item))
             {
-                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                if (!KeepReforgeService.CanCarryFrontierResource(this, item.Item))
+                {
+                    int carryCap = KeepReforgeService.GetFrontierResourceCarryCap(this);
+                    string resourceName = KeepReforgeService.GetFrontierResourceInfo(KeepReforgeService.GetFrontierResourceKind(item.Item)).name;
+                    Out.SendMessage($"You can only carry {carryCap} {resourceName} at a time.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+
                 return TryPickUpResult.Blocked;
             }
 

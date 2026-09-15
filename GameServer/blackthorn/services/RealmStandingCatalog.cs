@@ -907,7 +907,7 @@ namespace DOL.GS
                 EStandingBonus.MasterpieceChance => "Increases your chance to craft a masterpiece by {0} percentage points",
                 EStandingBonus.ChargeValue => "Increases an item charge's effect by {0}",
                 EStandingBonus.PlayerKillRealmPoints => "Increases the realm points you earn from player kills by {0}",
-                EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time",
+                EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time, Veil Dust included",
                 EStandingBonus.FirstKillBonus => "Increases the First Kill experience bonus by {0}x",
                 EStandingBonus.ReforgeDuration => "Reduces the time a keep reforge takes by {0}",
                 EStandingBonus.SiegeDiscount => "Reduces what siege merchants charge you by {0}",

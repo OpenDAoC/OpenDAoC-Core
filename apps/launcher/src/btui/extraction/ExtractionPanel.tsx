@@ -125,10 +125,10 @@ export default function ExtractionPanel({
   }, [active]);
 
   const items = state?.items ?? [];
-  const carriedResourceTotal =
-    (state?.resources?.albion ?? 0) +
-    (state?.resources?.midgard ?? 0) +
-    (state?.resources?.hibernia ?? 0);
+  const carriedResourceTotal = FRONTIER_RESOURCES.reduce(
+    (sum, resource) => sum + (state?.resources?.[resource.key] ?? 0),
+    0,
+  );
   const carriedResourceTotalCap =
     (state?.frontierResourceCarryCap ?? DEFAULT_FRONTIER_RESOURCE_CARRY_CAP) *
     FRONTIER_RESOURCES.length;
