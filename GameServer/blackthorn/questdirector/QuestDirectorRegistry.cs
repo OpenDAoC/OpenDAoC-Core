@@ -480,8 +480,9 @@ public static class QuestDirectorRegistry
         for (int behaviorIndex = 0; behaviorIndex < definition.Steps[stepIndex].NpcBehaviors.Count; behaviorIndex++)
         {
             QuestDirectorNpcBehavior behavior = definition.Steps[stepIndex].NpcBehaviors[behaviorIndex];
-            if (!string.IsNullOrWhiteSpace(behavior.DirectorId) && !NpcDirectorRegistry.TryGetById(behavior.DirectorId, out _))
-                throw new InvalidOperationException($"Quest '{definition.Id}' step '{definition.Steps[stepIndex].Id}' references missing NPC Director definition '{behavior.DirectorId}'. Load NPC Director definitions before Quest Director definitions.");
+            string directorId = QuestDirectorCompiledDefinition.ResolveDirectorId(behavior);
+            if (!string.IsNullOrWhiteSpace(directorId) && !NpcDirectorRegistry.TryGetById(directorId, out _))
+                throw new InvalidOperationException($"Quest '{definition.Id}' step '{definition.Steps[stepIndex].Id}' references missing NPC Director definition '{directorId}'. Load NPC Director definitions before Quest Director definitions.");
         }
     }
 

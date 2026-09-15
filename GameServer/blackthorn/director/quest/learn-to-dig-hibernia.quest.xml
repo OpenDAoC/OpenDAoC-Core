@@ -16,7 +16,7 @@
         <kill count="2" />
       </objectives>
       <npc-behaviors>
-        <npc npcId="nessa-dig" directorId="nessa-dig">
+        <npc npcId="nessa-dig">
           <on-interact>
             <actions>
               <say-to-player target="event-player">Any hostile creature will serve. When one falls, pause before moving on. Its remains can be sifted.</say-to-player>
@@ -32,7 +32,7 @@
         <use-command command="dig" />
       </objectives>
       <npc-behaviors>
-        <npc npcId="nessa-dig" directorId="nessa-dig">
+        <npc npcId="nessa-dig">
           <on-interact>
             <actions>
               <say-to-player target="event-player">Stand near your last kill and type /dig. Be patient, and the remains will reveal what they keep.</say-to-player>
@@ -48,7 +48,7 @@
         <interact-npc npcId="nessa-dig" />
       </objectives>
       <npc-behaviors>
-        <npc npcId="nessa-dig" directorId="nessa-dig">
+        <npc npcId="nessa-dig">
           <on-interact>
             <actions>
               <say-to-player target="event-player">Well done. Sift every kill from this day forward. The land rewards those who take only what is offered, but take it thoroughly.</say-to-player>

@@ -2373,7 +2373,7 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
-    public void ScriptOwnedQuestNpcBehaviorsDeclareMatchingDirectorIds()
+    public void ScriptOwnedQuestNpcBehaviorsCanOmitRedundantDirectorIds()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory != null &&
@@ -2390,6 +2390,8 @@ public sealed class QuestDirectorXmlLoaderTests
             .Select(id => id!)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        int scriptedBehaviorCount = 0;
+        int redundantDirectorIdCount = 0;
         foreach (string path in Directory.GetFiles(Path.Combine(directorRoot, "quest"), "*.quest.xml", SearchOption.AllDirectories))
         {
             XDocument document = XDocument.Load(path);
@@ -2399,9 +2401,25 @@ public sealed class QuestDirectorXmlLoaderTests
                 if (string.IsNullOrWhiteSpace(npcId) || !directorIds.Contains(npcId))
                     continue;
 
-                Assert.Equal(npcId, (string?)npc.Attribute("directorId"));
+                scriptedBehaviorCount++;
+                string? directorId = (string?)npc.Attribute("directorId");
+                Assert.True(string.IsNullOrWhiteSpace(directorId) || string.Equals(npcId, directorId, StringComparison.OrdinalIgnoreCase));
+                if (string.Equals(npcId, directorId, StringComparison.OrdinalIgnoreCase))
+                    redundantDirectorIdCount++;
             }
         }
+
+        Assert.NotEqual(0, scriptedBehaviorCount);
+        Assert.Equal(0, redundantDirectorIdCount);
+    }
+
+    [Fact]
+    public void ScriptOwnedQuestNpcBehaviorInfersDirectorIdWhenRegistryMatches()
+    {
+        QuestDirectorNpcBehavior behavior = new("scripted-npc", string.Empty, Array.Empty<NpcDirectorEventDefinition>());
+
+        Assert.Equal("scripted-npc", QuestDirectorCompiledDefinition.ResolveDirectorId(behavior, id => id == "scripted-npc"));
+        Assert.Empty(QuestDirectorCompiledDefinition.ResolveDirectorId(behavior, _ => false));
     }
 
     [Fact]

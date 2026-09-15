@@ -23,7 +23,7 @@
       <title>The Guard at the Twin Towers</title>
       <description>Harish has cursed the Church and drawn Humberton's sons and daughters into his cult. Go to the twin towers north of the great double bridge.</description>
       <goal>Say [Harish] to tower guard in Black Mountains South.</goal>
-      <npc-behaviors><npc npcId="epic-albion-humberton-tower-guard" directorId="epic-albion-humberton-tower-guard"><on-interact><actions><say-to-player target="event-player">The council warned me you would come. You are looking for [Harish].</say-to-player></actions></on-interact><on-whisper phrase="Harish"><actions><say-to-player target="event-player">Head north up the great hill. You will find one band of filidhs first; Harish waits farther left and behind their camp, beneath a huge tree. When his body falls, be ready for what follows.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="epic-albion-humberton-tower-guard"><on-interact><actions><say-to-player target="event-player">The council warned me you would come. You are looking for [Harish].</say-to-player></actions></on-interact><on-whisper phrase="Harish"><actions><say-to-player target="event-player">Head north up the great hill. You will find one band of filidhs first; Harish waits farther left and behind their camp, beneath a huge tree. When his body falls, be ready for what follows.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="epic-albion-humberton-tower-guard" phrase="Harish" prompt="The tower guard says the council sent you to ask about [Harish]." /></objectives>
     </step>
     <step id="defeat-sacrificer-harish">

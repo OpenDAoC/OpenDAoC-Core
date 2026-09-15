@@ -26,7 +26,7 @@
       <title>What the Cheese Fed</title>
       <description>Demand the truth from Sven by using the required whispered phrase.</description>
       <npc-behaviors>
-        <npc npcId="sven" directorId="sven">
+        <npc npcId="sven">
           <on-interact><actions><say-to-player target="event-player">The boot carried brass-scent because Nisse once rang a bell over every offered meal. If you truly wish to know, say [tell me what the cheese fed].</say-to-player></actions></on-interact>
           <on-whisper phrase="tell me what the cheese fed"><actions><emote name="Shrug" /><say-to-player target="event-player">Callilepis Nocturna. The cheese kept her fed; the bell reminded her that guests were not food. Find the elder south of here, reclaim the bell, and make the old law audible.</say-to-player></actions></on-whisper>
         </npc>
@@ -72,7 +72,7 @@
       <title>A Better Winter Store</title>
       <description>Return the ringing guest-bell to Sven. Let him keep a promise more valuable than his cheese.</description>
       <npc-behaviors>
-        <npc npcId="sven" directorId="sven">
+        <npc npcId="sven">
           <on-interact><actions><emote name="Bow" /><say-to-player target="event-player">I hear it. Not the scratching—the bell. Give it here, and every traveler who passes this threshold will know the lair has a host again.</say-to-player></actions></on-interact>
         </npc>
       </npc-behaviors>

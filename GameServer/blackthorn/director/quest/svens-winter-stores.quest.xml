@@ -34,7 +34,7 @@
       <title>A Formal Report</title>
       <description>Return to Sven and whisper [the cheese is gone]. Tomtes insist that bad news be delivered precisely.</description>
       <npc-behaviors>
-        <npc npcId="sven" directorId="sven">
+        <npc npcId="sven">
           <on-interact>
             <actions>
               <say-to-player target="event-player">You found the tally? Then say it plainly. Tell me [the cheese is gone]. I have prepared myself for every lesser disaster.</say-to-player>
@@ -66,7 +66,7 @@
       <title>The Winter Cache</title>
       <description>Return to Sven with the key and learn what treasure required so much bloodshed.</description>
       <npc-behaviors>
-        <npc npcId="sven" directorId="sven">
+        <npc npcId="sven">
           <on-interact>
             <actions>
               <say-to-player target="event-player">You have the key? Hand it here. Carefully. Nioll's pockets were never kind to cheese.</say-to-player>

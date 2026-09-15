@@ -262,6 +262,8 @@ public static class QuestDirectorXmlLoader
             if (npc.Name.LocalName != "npc") throw Error(path, npc, "Only <npc> is valid inside <npc-behaviors>.");
             string npcId = Required(npc, "npcId", path);
             string directorId = Optional(npc, "directorId", string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(directorId) && NpcDirectorRegistry.TryGetById(npcId, out _))
+                directorId = npcId;
             if (!npcIds.Add(npcId)) throw Error(path, npc, $"NPC '{npcId}' is declared more than once in this step.");
             try { result.Add(new(npcId, directorId, NpcDirectorXmlLoader.ParseQuestEvents(npc, path, !string.IsNullOrWhiteSpace(directorId)))); }
             catch (NpcDirectorLoadException ex) { throw Error(path, npc, ex.Message); }

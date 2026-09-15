@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using Blackthorn.GS.NpcDirector;
 
 namespace Blackthorn.GS.QuestDirector;
 
@@ -13,6 +14,19 @@ internal sealed class QuestDirectorCompiledDefinition
 
     internal static QuestDirectorCompiledDefinition For(QuestDirectorDefinition definition) =>
         Cache.GetValue(definition, static value => new(value));
+
+    internal static string ResolveDirectorId(QuestDirectorNpcBehavior behavior)
+        => ResolveDirectorId(behavior, id => NpcDirectorRegistry.TryGetById(id, out _));
+
+    internal static string ResolveDirectorId(QuestDirectorNpcBehavior behavior, Func<string, bool> isDirectorId)
+    {
+        if (!string.IsNullOrWhiteSpace(behavior.DirectorId))
+            return behavior.DirectorId;
+
+        return isDirectorId(behavior.NpcId)
+            ? behavior.NpcId
+            : string.Empty;
+    }
 
     private QuestDirectorCompiledDefinition(QuestDirectorDefinition definition)
     {
@@ -56,7 +70,7 @@ internal sealed class QuestDirectorCompiledDefinition
             Dictionary<string, List<int>> index = new(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < step.NpcBehaviors.Count; i++)
             {
-                string key = director ? step.NpcBehaviors[i].DirectorId : step.NpcBehaviors[i].NpcId;
+                string key = director ? ResolveDirectorId(step.NpcBehaviors[i]) : step.NpcBehaviors[i].NpcId;
                 if (string.IsNullOrWhiteSpace(key)) continue;
                 if (!index.TryGetValue(key, out List<int> entries)) index[key] = entries = new();
                 entries.Add(i);

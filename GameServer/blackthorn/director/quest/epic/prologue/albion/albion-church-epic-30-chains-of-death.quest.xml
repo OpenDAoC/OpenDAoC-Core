@@ -45,7 +45,7 @@
       <title>Erich's Mistaken Pet</title>
       <description>What you carry now bears the weight of Erich's Mistaken Pet. Find Erich among the giant skeletons at the ruined Roman villa northeast of Cornwall Station.</description>
       <goal>Give Bone Figurine to Erich in Cornwall.</goal>
-      <npc-behaviors><npc npcId="epic-albion-erich" directorId="epic-albion-erich"><on-interact><actions><say-to-player target="event-player">I envy your disguise, my pet! How did you come about hiding yourself so well? I cannot believe the Church has not yet uncovered your deception. No matter, let us conclude this meeting. I assume you come bearing one of my bone sculptures?</say-to-player></actions></on-interact></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="epic-albion-erich"><on-interact><actions><say-to-player target="event-player">I envy your disguise, my pet! How did you come about hiding yourself so well? I cannot believe the Church has not yet uncovered your deception. No matter, let us conclude this meeting. I assume you come bearing one of my bone sculptures?</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><deliver-item npcId="epic-albion-erich" itemId="albion_church_epic_30_bone_figurine" count="1" /></objectives>
       <on-complete><say npcId="epic-albion-erich">Thank you, my pet! I am quite impressed that you have come so far. Before we get to your reason for interrupting my bone collecting, do you have a gift for your master?</say></on-complete>
     </step>
