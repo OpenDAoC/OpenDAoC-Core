@@ -1,145 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-40-hidden-insurrection" version="1" name="Epic - Hidden Insurrection" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-43-lord-of-deceit-i">
-  <summary>Trace a web of false dispatches and divided loyalties before its architect turns Albion against itself.</summary>
-  <story>Orders bearing trusted names have sent soldiers and spies toward the wrong enemies. The Guild of Shadows must follow the deception through border agents, stolen intelligence, and the servants of a lord who prospers whenever allies mistrust one another.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=497. The complete Allakhazam walkthrough follows for author reference.
-
-DISCLAIMER: Your Steps and Tasks may be different
-Characters that were created after Patch Version 1.79 do not receive this Epic quest.
-Performed under version 1.52
-I arrived at the Guild of Shadows in Camelot where Master Eadig (for Mercs it wll be Master Arenis) greeted me with a task in which I was, of course,  [interested] .  Eadig continued to
-explain that there was again trouble in Snowdonia.  Routine sounding but
-Eadig had his  [doubts] .  Eadig declined further comment and sent me off to Snowdonia.
-HIDDEN INSURRECTION
-[Step #1] Seek out Captain Rhodri at the Snowdonia Border keep.
-Rhodri and I quickly got  [down to business] .  We spoke of the  [Arawnites]  and border at Sauvage.  Rhodri gave me a Note and told me to  [speak with Lieutenant Kuebler]  in Castle Sauvage.
-[Step #2] Deliver Rhodri's letter to Lieutenant Kuebler. He can be found at
-Castle Sauvage on second floor from Rhodri.
-Kuebler called me a lackey and told me to return to Snowdonia.  How long
-must I suffer this?
-[Step #3] Return to Captain Rhodri at the Snowdonia border keep.
-Rhodri grumbled and gave me a Chest for  [Twr ap Alsig]  of Barfog. Loc 35k, 30k. Apparently he mistook me for a minstrel.
-[Step #4] Speak to Twr ap Alsig of Barfog about the [goblin] uprising. Deliver to him Sir Bor's chest filled with riches.
-Handing the chest to Twr ap Alsig netted me 52,428,800 experience points.  When I mentioned a  [goblin]  uprising, Alsig said their new order was the result of an  [outside influence] .  Alsig suspected a tunnel in Tepok's Mine provided a  [link to the borderlands]  that allowed dwarves to spread their foul word to the goblin hordes.  Alsig suggested that I find a Savant goblin.  Of course, I knew what I was to do. Loc for Tepok's 5k, 3k
-[Step #5] Locate the mine controlled by goblins within the Black Mountains. Seek out a Savant within the mine and learn what you can of the passageways.  You may be forced to slay the goblin and search his belongings.
-As I glided past the oblivious fisher hatchlings, I felt a warm breeze blow
-past and I was awarded 53,428,800 exp.  Finally, some appreciation.  At
-every intersection, I took a right turn until I came upon Goblin Monitors, Cleaners, and Directors.  There the Savant wandered, accompanied by his pet.
-As I perforated the Savant's arteries, he shrieked "My pets shall put you in your place!"  The Savant fell quickly and I was able to scoop up a dwarven dispatch from the Savant's belongings before I was overwhelmed by blue cons.
-[Step #6] The dispatch speaks of an attack to be carried out upon the locals within Barfog!  Carry this dispatch to Twr ap Alsig within Barfog to warn him of this impending danger.
-Binding close to Barfog is advisable.  When I handed the dispatch to Twr ap
-Alsig, he quickly composed a document for Sir Bors and send me off with
-another 52,428,800 experience.  I was able to hitch a ride off a very kind
-minstrel who sped me to Snowdonia.
-[Step #7] Return to Captain Rhodri at the Snowdonia border keep.
-Rhodri greeted me: "This is a great day Adashar! I shall travel to meet with
-Twr ap Alsig and his people. Perhaps between us we can once and forever be
-united as one realm. Well, we can at least hope. You have done well and Sir
-Bors would see that you are rewarded. What reward do you desire?  [Death's
-Touch] , a thrusting weapon?  [Death Dancer]  a slashing weapon?  [Spark of Midnight] , a left-handed slashing weapon?  [Crackling Impaler] , a left-handed
-thrusting weapon?"
-I received another 52,428,800 exp and I took the Death's Touch. Cons orange at level 40
-Being a fan of slightly faster weapons, I handed it right back to Rhodri,
-getting the same options as before.  This time I chose the Crackling
-Impaler, also cons orange at level 40
-Rhodri would not take the Crackling Impaler; I surmise the trade is a one
-time thing.
-For this quest I got 76,098,236 per section. I received that on exiting
-the dungeons with a message "You feel like your being watched" So in total I received 380,491,180 of XP and a staff.
-Rewards:
-Crackling Impaler -- Infiltrator and Mercenary  Death's Touch --   Glitter, Spark, and Dazzle -- Mercenary  Staff of: Cursed Bondage; Clouded Vision; or Ceaseless Agony -- Necromancer  Blood Encrusted Whip, Kiss of Death, Sap of Lost Will, Bloodletter and Flail of Fallen Grace -- Reaver  Staff of: Eternal Lifeforce; Earth Channeling; or Spirit Consumption -- Cabalist  Sap of Lost Will -- Reaver  Bloodletter -- Reaver
-Arcing Bludgeoner -- Mercenary  Barbed Whip of Heresy -- Heretic  War Chain of Heresy -- Heretic  War Hammer of Heresy -- Heretic
-Rewards :
-Death's Touch
-Crackling Impaler
-Glitter
-Staff of Cursed Bondage
-Staff of Clouded Vision
-Staff of Ceaseless Agony
-Blood Encrusted Whip
-Staff of Eternal Lifeforce
-Staff of Earth Channeling
-Staff of Spirit Consumption
-Spark
-Spark of Midnight
-Death Dancer
-Dazzle
-Flail of Fallen Graces
-Sap of Lost Will
-Lustrous Staff of Eternal Channeling
-Bloodletter
-Arcing Bludgeoner
-Barbed Whip of Heresy
-War Chain of Heresy
-War Hammer of Heresy
-Blood Encrusted Flail
-\n
-
-Supplemental dialogue source: local Epic Quests archive, Albion/Shadows, including the surviving Shadows logs and Lord of Deceit record.</notes>
-  <offer-npcs>
-    <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
-  </offer-npcs>
-  <eligibility>
-    <realm value="Albion" />
-    <class-any value="13, 9, 11, 12, 19, 33" />
-    <quest-completed questId="albion-shadows-epic-30-regal-nobility-ii" />
-  </eligibility>
-  <steps>
-    <step id="01-master-eadig">
-      <title>Speak with Master Eadig</title>
-      <description>Master Eadig knows a part of the deception spreading through Albion's ranks that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with Master Eadig.</goal>
-      <objectives>
-        <interact-npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" />
-      </objectives>
-      <on-complete>
-        <dialogue>A layer of the deception falls away, leaving another name and another false allegiance to pursue.</dialogue>
-      </on-complete>
-    </step>
-    <step id="02-captain-rhodri">
-      <title>Speak with Captain Rhodri</title>
-      <description>The trail now leads to Captain Rhodri, whose testimony may separate truth from the lies surrounding the deception spreading through Albion's ranks.</description>
-      <goal>Speak with Captain Rhodri.</goal>
-      <objectives>
-        <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
-      </objectives>
-      <on-complete>
-        <dialogue>A layer of the deception falls away, leaving another name and another false allegiance to pursue.</dialogue>
-      </on-complete>
-    </step>
-    <step id="03-lieutenant-kuebler">
-      <title>Speak with Lieutenant Kuebler</title>
-      <description>Lieutenant Kuebler has been drawn into the deception spreading through Albion's ranks. Seek their counsel and learn where the danger turns next.</description>
-      <goal>Speak with Lieutenant Kuebler.</goal>
-      <objectives>
-        <interact-npc npcId="6fe0cc46-82e9-45f8-9182-359730296e97" />
-      </objectives>
-      <on-complete>
-        <dialogue>A layer of the deception falls away, leaving another name and another false allegiance to pursue.</dialogue>
-      </on-complete>
-    </step>
-    <step id="04-twr-ap-alsig">
-      <title>Speak with Twr ap Alsig</title>
-      <description>Twr ap Alsig knows a part of the deception spreading through Albion's ranks that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with Twr ap Alsig.</goal>
-      <objectives>
-        <interact-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" />
-      </objectives>
-      <on-complete>
-        <dialogue>A layer of the deception falls away, leaving another name and another false allegiance to pursue.</dialogue>
-      </on-complete>
-    </step>
-    <step id="05-savant">
-      <title>Defeat Savant</title>
-      <description>The trail of the deception spreading through Albion's ranks has reached Savant. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Savant.</goal>
-      <objectives>
-        <kill mobId="16b9cbae-7a18-45b8-a653-c33c6ca39adb" />
-      </objectives>
-      <on-complete>
-        <complete-quest>You complete Hidden Insurrection (level 40).</complete-quest>
-      </on-complete>
-    </step>
-  </steps>
-  <rewards experience="400000000" money="600000" realmPoints="0" bountyPoints="0" />
+<quest visibility="live" id="albion-shadows-epic-40-hidden-insurrection" version="2" name="Epic - Hidden Insurrection" startNpcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-43-lord-of-deceit-i">
+ <summary>Trace the organized goblin uprising from Albion's border keeps to Savant and the hidden passage beneath the Black Mountains.</summary>
+ <story>Sir Bors suspects someone has imposed discipline upon the goblins. Rhodri sends a trusted agent to secure the border and uncover their supplier.</story>
+ <notes>Sources: Allakhazam quest 497, the nineteen linked reward records applicable to the Epic List roster, and the supplied Hidden Insurrection DOCX/live log. The Epic List's classic roster is Mercenary, Cabalist, and Infiltrator, with the Shrouded Isles Necromancer and Reaver explicitly following this listing. The later Heretic additions visible on the separately updated quest page are outside that index-defined roster and are excluded. Production verified all runtime anchors: the Camelot trainers, Captain Rhodri, Lieutenant Kuebler, Twr ap Alsig, and Savant. Logged quest XP is 124,213,803 at each of the two Twr handoffs and at Rhodri. All linked rewards explicitly preserve their documented class, weapon type, damage, speed, bonuses, spell, quality, and use requirement. Kiss of Death is retained because the walkthrough explicitly identifies it as a Reaver thrusting weapon. It has no linked detail record, the live Allakhazam item search returns no match, and production has no matching template; consequently its unrecoverable magic attributes are not presented as source-authored.</notes>
+ <offer-npcs><npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed" class="9"/><npc npcId="99992240" class="11"/><npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da" class="13"/><npc npcId="28981c35-381d-4600-a37f-d3ec378b7855" class="12"/><npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186" class="19"/></offer-npcs>
+ <items>
+  <item id="s40note" name="Note for Lieutenant Kuebler" model="498"/><item id="s40chest" name="Chest for Twr ap Alsig" model="488"/><item id="s40dispatch" name="Dwarven Dispatch" model="498"/><item id="s40document" name="Document for Sir Bors" model="498"/>
+  <item id="s40dt" name="Death's Touch" templateId="asterite_rapier"><stats level="43" quality="100" dpsAf="141" speedAbs="32" hand="0" damageType="3" objectType="4" itemType="10" bonus="20" bonus1="4" bonus1Type="28" bonus2="5" bonus2Type="50" procSpellId="32117" bonusLevel="27" levelRequirement="40" allowedClasses="9" /></item>
+  <item id="s40dd" name="Death Dancer" templateId="asterite_longsword"><stats level="43" quality="100" dpsAf="141" speedAbs="36" hand="0" damageType="2" objectType="3" itemType="10" weight="23" bonus="30" bonus1="4" bonus1Type="44" bonus2="4" bonus2Type="28" bonus3="7" bonus3Type="1" procSpellId="32117" bonusLevel="25" levelRequirement="40" allowedClasses="9" /></item>
+  <item id="s40sm" name="Spark of Midnight" templateId="asterite_longsword"><stats level="43" quality="100" dpsAf="141" speedAbs="27" hand="2" damageType="2" objectType="3" itemType="11" weight="18" bonus="30" bonus1="3" bonus1Type="44" bonus2="3" bonus2Type="28" bonus3="3" bonus3Type="40" bonus4="15" bonus4Type="4" procSpellId="32118" bonusLevel="25" levelRequirement="40" allowedClasses="9" /></item>
+  <item id="s40ci" name="Crackling Impaler" templateId="asterite_stiletto"><stats level="43" quality="100" dpsAf="141" speedAbs="27" hand="2" damageType="3" objectType="4" itemType="11" weight="14" bonus="30" bonus1="2" bonus1Type="28" bonus2="3" bonus2Type="50" bonus3="3" bonus3Type="40" bonus4="15" bonus4Type="4" procSpellId="32118" levelRequirement="40" allowedClasses="9,11" /></item>
+  <item id="s40gl" name="Glitter" templateId="asterite_mace"><stats level="43" quality="100" dpsAf="141" speedAbs="34" hand="0" damageType="1" objectType="2" itemType="10" weight="32" bonus="20" bonus1="4" bonus1Type="25" bonus2="4" bonus2Type="28" procSpellId="32118" levelRequirement="40" allowedClasses="11" /></item>
+  <item id="s40sp" name="Spark" templateId="asterite_rapier"><stats level="43" quality="100" dpsAf="140" speedAbs="36" hand="0" damageType="3" objectType="4" itemType="10" weight="20" bonus="30" bonus1="4" bonus1Type="28" bonus2="4" bonus2Type="50" bonus3="7" bonus3Type="2" procSpellId="32118" levelRequirement="40" allowedClasses="11" /></item>
+  <item id="s40dz" name="Dazzle" templateId="asterite_longsword"><stats level="43" quality="100" dpsAf="141" speedAbs="35" hand="0" damageType="2" objectType="3" itemType="10" weight="23" bonus="30" bonus1="4" bonus1Type="44" bonus2="4" bonus2Type="28" bonus3="7" bonus3Type="1" procSpellId="32118" bonusLevel="25" levelRequirement="40" allowedClasses="11" /></item>
+  <item id="s40arc" name="Arcing Bludgeoner" templateId="asterite_mace"><stats level="43" quality="100" dpsAf="141" speedAbs="27" hand="2" damageType="1" objectType="2" itemType="11" weight="18" bonus="30" bonus1="2" bonus1Type="25" bonus2="2" bonus2Type="28" bonus3="2" bonus3Type="40" bonus4="9" bonus4Type="4" procSpellId="32118" levelRequirement="40" allowedClasses="11" /></item>
+  <item id="s40cb" name="Staff of Cursed Bondage" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="20" bonus="30" bonus1="100" bonus1Type="10" bonus2="33" bonus2Type="140" bonus3="33" bonus3Type="139" bonus4="43" bonus4Type="141" spellId="32118" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" levelRequirement="40" allowedClasses="12" /></item>
+  <item id="s40cv" name="Staff of Clouded Vision" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="20" bonus="30" bonus1="100" bonus1Type="10" bonus2="43" bonus2Type="140" bonus3="33" bonus3Type="139" bonus4="33" bonus4Type="141" spellId="32119" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" bonusLevel="25" levelRequirement="40" allowedClasses="12" /></item>
+  <item id="s40ca" name="Staff of Ceaseless Agony" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="20" bonus="30" bonus1="100" bonus1Type="10" bonus2="33" bonus2Type="140" bonus3="43" bonus3Type="139" bonus4="33" bonus4Type="141" spellId="32117" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" bonusLevel="25" levelRequirement="40" allowedClasses="12" /></item>
+  <item id="s40el" name="Staff of Eternal Lifeforce" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="30" bonus="30" bonus1="100" bonus1Type="10" bonus2="33" bonus2Type="130" bonus3="43" bonus3Type="129" bonus4="33" bonus4Type="123" spellId="32117" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" bonusLevel="25" levelRequirement="40" allowedClasses="13" /></item>
+  <item id="s40ec" name="Staff of Earth Channeling" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="30" bonus="20" bonus1="33" bonus1Type="10" bonus2="43" bonus2Type="130" bonus3="33" bonus3Type="129" bonus4="33" bonus4Type="123" spellId="32118" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" levelRequirement="40" allowedClasses="13" /></item>
+  <item id="s40sc" name="Staff of Spirit Consumption" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="30" bonus="20" bonus1="33" bonus1Type="10" bonus2="33" bonus2Type="130" bonus3="33" bonus3Type="129" bonus4="43" bonus4Type="123" spellId="32119" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" levelRequirement="40" allowedClasses="13" /></item>
+  <item id="s40lec" name="Lustrous Staff of Eternal Channeling" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="20" bonus="30" bonus1="100" bonus1Type="10" bonus2="43" bonus2Type="130" bonus3="33" bonus3Type="129" bonus4="33" bonus4Type="123" spellId="32118" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" bonusLevel="25" levelRequirement="40" allowedClasses="13" /></item>
+  <item id="s40bew" name="Blood Encrusted Whip" templateId="asterite_barbed_chain"><stats level="43" quality="100" dpsAf="141" speedAbs="37" hand="0" damageType="2" objectType="24" itemType="10" weight="23" bonus="30" bonus1="4" bonus1Type="40" bonus2="5" bonus2Type="33" procSpellId="32117" levelRequirement="40" allowedClasses="19" /></item>
+  <item id="s40kd" name="Kiss of Death" templateId="asterite_rapier"><stats damageType="3" objectType="4" allowedClasses="19" /></item>
+  <item id="s40slw" name="Sap of Lost Will" templateId="asterite_mace"><stats level="43" quality="100" dpsAf="141" speedAbs="34" hand="0" damageType="1" objectType="2" itemType="10" weight="32" bonus="30" bonus1="5" bonus1Type="25" bonus2="4" bonus2Type="40" procSpellId="32118" levelRequirement="40" allowedClasses="19" /></item>
+  <item id="s40bl" name="Bloodletter" templateId="asterite_longsword"><stats level="43" quality="100" dpsAf="141" speedAbs="35" hand="0" damageType="2" objectType="3" itemType="10" weight="23" bonus="30" bonus1="5" bonus1Type="44" bonus2="4" bonus2Type="40" procSpellId="32117" levelRequirement="40" allowedClasses="19" /></item>
+  <item id="s40ffg" name="Flail of Fallen Graces" templateId="asterite_flail"><stats level="43" quality="100" dpsAf="141" speedAbs="34" hand="0" damageType="1" objectType="24" itemType="10" weight="32" bonus="30" bonus1="4" bonus1Type="40" bonus2="5" bonus2Type="33" procSpellId="32117" bonusLevel="27" levelRequirement="40" allowedClasses="19" /></item>
+ </items>
+ <eligibility><realm value="Albion"/><class-any value="13, 9, 11, 12, 19"/><quest-completed questId="albion-shadows-epic-30-regal-nobility-ii"/></eligibility>
+ <on-accept><say npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed">Sir Bors has done well since you thwarted the Arawnite plot in Barfog, yet organized goblin bands now move with a discipline none of our watchers can explain. The Guild of Shadows has no reliable name for the power behind them, and that uncertainty is more dangerous than an open enemy. Captain Rhodri at Snowdonia Fortress holds Bors's reports and will direct the investigation. Travel swiftly, but distrust any explanation that arrives too easily: dwarves, Arawnites, and border rivalries may all be masks placed over the real supplier. Rhodri needs an agent who can carry messages between men who dislike one another and still return with evidence rather than rumor.</say></on-accept>
+ <on-abandon><remove-item itemId="s40note" count="1"/><remove-item itemId="s40chest" count="1"/><remove-item itemId="s40dispatch" count="1"/><remove-item itemId="s40document" count="1"/></on-abandon>
+ <steps>
+  <step id="01-rhodri"><title>Seal the Border</title><description>Captain Rhodri awaits at Snowdonia Fortress.</description><goal>Speak with Captain Rhodri.</goal><objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></objectives><on-complete><give-item itemId="s40note" count="1"/><message>Rhodri gives you an urgent note for Lieutenant Kuebler at Castle Sauvage.</message></on-complete></step>
+  <step id="02-kuebler"><title>Kuebler's Refusal</title><description>Carry Rhodri's note to Castle Sauvage.</description><goal>Give the note to Lieutenant Kuebler.</goal><objectives><deliver-item npcId="6fe0cc46-82e9-45f8-9182-359730296e97" itemId="s40note" count="1"/></objectives><on-complete><remove-item itemId="s40note" count="1"/><message>Kuebler dismisses Bors's fears and orders you back to Rhodri.</message></on-complete></step>
+  <step id="03-rhodri"><title>An Alliance in Barfog</title><description>Return to Snowdonia Fortress with Kuebler's answer.</description><goal>Speak with Captain Rhodri.</goal><objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></objectives><on-complete><give-item itemId="s40chest" count="1"/><message>Rhodri gives you Sir Bors's chest of riches for Twr ap Alsig.</message></on-complete></step>
+  <step id="04-chest"><title>Sir Bors's Gift</title><description>Take the chest to Twr ap Alsig in Llyn Barfog.</description><goal>Give the chest to Twr ap Alsig.</goal><objectives><deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" itemId="s40chest" count="1"/></objectives><on-complete><remove-item itemId="s40chest" count="1"/><grant-experience amount="124213803"/><message>Twr accepts the gift and directs you to Savant in the goblin mine beneath the Black Mountains.</message></on-complete></step>
+  <step id="05-savant"><title>The Hidden Passage</title><description>Enter the goblin-controlled mine and find Savant among its roaming leaders.</description><goal>Slay Savant.</goal><objectives><kill mobId="16b9cbae-7a18-45b8-a653-c33c6ca39adb"/></objectives><on-complete><give-item itemId="s40dispatch" count="1"/><message>You recover the Dwarven Dispatch warning of an attack on Barfog.</message></on-complete></step>
+  <step id="06-dispatch"><title>Warning Barfog</title><description>Carry Savant's dispatch to Twr ap Alsig.</description><goal>Give the Dwarven Dispatch to Twr ap Alsig.</goal><objectives><deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" itemId="s40dispatch" count="1"/></objectives><on-complete><remove-item itemId="s40dispatch" count="1"/><give-item itemId="s40document" count="1"/><grant-experience amount="124213803"/><message>Twr gives you his formal request for Sir Bors.</message></on-complete></step>
+  <step id="07-rhodri"><title>The Insurrection Exposed</title><description>Return Twr's document to Captain Rhodri.</description><goal>Give the document to Captain Rhodri.</goal><objectives><deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" itemId="s40document" count="1"/></objectives><on-complete><remove-item itemId="s40document" count="1"/><grant-experience amount="124213803"/><complete-quest>You complete Hidden Insurrection and may choose the weapon suited to your calling.</complete-quest></on-complete></step>
+ </steps>
+ <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
+  <item itemId="s40dt" count="1" choice="true" class="9"/><item itemId="s40dd" count="1" choice="true" class="9"/><item itemId="s40sm" count="1" choice="true" class="9"/><item itemId="s40ci" count="1" choice="true" class="9"/>
+  <item itemId="s40ci" count="1" choice="true" class="11"/><item itemId="s40gl" count="1" choice="true" class="11"/><item itemId="s40sp" count="1" choice="true" class="11"/><item itemId="s40dz" count="1" choice="true" class="11"/><item itemId="s40arc" count="1" choice="true" class="11"/>
+  <item itemId="s40cb" count="1" choice="true" class="12"/><item itemId="s40cv" count="1" choice="true" class="12"/><item itemId="s40ca" count="1" choice="true" class="12"/>
+  <item itemId="s40el" count="1" choice="true" class="13"/><item itemId="s40ec" count="1" choice="true" class="13"/><item itemId="s40sc" count="1" choice="true" class="13"/><item itemId="s40lec" count="1" choice="true" class="13"/>
+  <item itemId="s40bew" count="1" choice="true" class="19"/><item itemId="s40kd" count="1" choice="true" class="19"/><item itemId="s40slw" count="1" choice="true" class="19"/><item itemId="s40bl" count="1" choice="true" class="19"/><item itemId="s40ffg" count="1" choice="true" class="19"/>
+ </rewards>
 </quest>

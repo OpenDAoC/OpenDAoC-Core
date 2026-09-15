@@ -71,15 +71,6 @@
       <title>Vagdush's Medallion</title>
       <description>Erstal Furlan recognizes the shard as genuine. Its matching fragment passed to Vagdush, an ogre far southwest of Caer Witrin in Avalon Marsh</description>
       <goal>Slay Vagdush in Avalon Marsh</goal>
-      <npc-behaviors>
-        <npc npcId="">
-          <on-interact>
-            <actions>
-              <say-to-player target="event-player">How can I help you?</say-to-player>
-            </actions>
-          </on-interact>
-        </npc>
-      </npc-behaviors>
       <objectives>
         <kill mobId="f5acfa30-1779-4219-9233-b3680926e3f8" />
       </objectives>

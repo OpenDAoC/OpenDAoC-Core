@@ -1,55 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-mystic-epic-45-saving-the-clan-ii" version="1" name="Epic - Saving the Clan (Level 45)" startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-48-saving-the-clan-iii">
-  <summary>Reunite the scattered knowledge of three sisters and save a clan threatened by treachery and hostile magic.</summary>
-  <story>The three sisters carry separate pieces of a warning that reaches into the fate of an endangered clan. Their knowledge leads through runes, spirits, and enemies determined to sever the clan from every ally who might answer its call.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=1779. The complete Allakhazam walkthrough follows for author reference.
-
-DISCLAIMER: Your Steps and Tasks may be different
-Characters that were created after Patch Version 1.79 do not receive this Epic quest.
-Go back to Danica at level 45, she will instruct you to go speak to Cnute in Audliten and tell him  [help the clan] . You get a story about his son sneaking in the jotun camps etc..etc.. and apperently he got killed so he wants you to bring back his son's body for a proper burial.
-Now you'll need to head to Vanern Swamp and hunt a Jontun named Valthjof, he is at approx 21k/33k by the jontun camps near a lake. He conned Purple to me and had 4 clay jontuns around him.. blue/yellow cons.. i would suggest a group for this cause he will call the others to help him.. i have heard he won't but he did for me... He will also stun you and cast slow movement spells on you i didn't do this quest till 49 and a 49 can solo this he will con red and his buddies all blue, i'll explain what i did i don't know if it is a bug or not.. anyways i root pulled one of his buddies the rest came.. i sent my pets at Valthjof rooted the other guys.. then dotted Valthjof and nuked him to get his attention and started running.. the others went back to the camp but Valthjof kept following me then he kept walking back and forth confused either trying to chace me or walk back so i just sat there and dotted him to death. when you kill him he will drop Canute's remains, Bag of plants, and Cup engraved totem.
-Return to Cnute and give him the remains.. at 49 i got 800+ mil exp Then give him the Bag of plants and get another 800+ mil exp. He will notice the Cup engraved totem and instruct you to return to Danica. she will thank you for bringing the remain and helping Cnute and notice the magical item you are carrying give Danica the cup engraved totem. you'll get a carved pin and more exp.
-Tubbba 50 BD mid/bors
-Rewards :
-Bone Carved Pin
-Rune Carved Pin
-Spirit Bone Pin
-\n
-
-Missing from game-live (no NPC or target created; omitted from runtime objectives): Danica.
-
-Supplemental dialogue source: local Epic Quests archive, Midgard/Mystic and its Spiritmaster and Runemaster epic packet logs.</notes>
-  <offer-npcs>
-    <npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" />
-  </offer-npcs>
-  <eligibility>
-    <realm value="Midgard" />
-    <class-any value="29, 27, 30" />
-    <quest-completed questId="midgard-mystic-epic-43-saving-the-clan-i" />
-  </eligibility>
-  <steps>
-    <step id="01-cnute">
-      <title>Speak with Cnute</title>
-      <description>Cnute knows a part of the sisters' warning and the threatened clan that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with Cnute.</goal>
-      <objectives>
-        <interact-npc npcId="f4dbbad1-aae8-473a-94d5-ce81f5f44ee5" />
-      </objectives>
-      <on-complete>
-        <dialogue>The sisters&apos; warning gains new meaning, and the threatened clan&apos;s enemies can hide one step less.</dialogue>
-      </on-complete>
-    </step>
-    <step id="02-valthjof">
-      <title>Defeat Valthjof</title>
-      <description>The trail of the sisters' warning and the threatened clan has reached Valthjof. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Valthjof.</goal>
-      <objectives>
-        <kill mobId="0948164e-2587-4aab-996d-085a594c3e41" />
-      </objectives>
-      <on-complete>
-        <complete-quest>You complete Saving the Clan (level 45).</complete-quest>
-      </on-complete>
-    </step>
-  </steps>
-  <rewards experience="1000000000" money="800000" realmPoints="0" bountyPoints="0" />
+<quest visibility="live" id="midgard-mystic-epic-45-saving-the-clan-ii" version="2" name="Epic - Saving the Clan (Level 45)" startNpcId="f4dbbad1-aae8-473a-94d5-ce81f5f44ee5" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-48-saving-the-clan-iii">
+ <summary>Recover Canute's remains, medicinal plants, and the cup-engraved totem from Valthjof.</summary><story>Cnute's lost kinsman and the clan's curse converge at the jotun Valthjof.</story><notes>Sources: Allakhazam quest 1779 and supplied Saving the Clan capture, steps 10-17. The capture records the remains/plants/totem handoffs, 1,541,981,548 XP, three gold plus silver, and the Spiritmaster's Spirit Bone Pin. Allakhazam's three class-specific pin rewards are authored with their published stats. Cnute and Valthjof are production verified.</notes><offer-npcs><npc npcId="f4dbbad1-aae8-473a-94d5-ce81f5f44ee5"/></offer-npcs><items><item id="myst45body" name="Canute's Remains" model="503"/><item id="myst45plants" name="Bag of Plants" model="602"/><item id="myst45totem" name="Cup-Engraved Totem" model="110"/><item id="myst45spiritpin" name="Spirit Bone Pin" model="598" templateId="Star Sapphire Spined Bracer"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="35" bonus1="3" bonus1Type="60" bonus2="3" bonus2Type="61" bonus3="18" bonus3Type="3" bonus4="18" bonus4Type="4" bonusLevel="28" levelRequirement="45" allowedClasses="27" /></item><item id="myst45runepin" name="Rune Carved Pin" model="598" templateId="Star Sapphire Spined Bracer"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="25" bonus1="3" bonus1Type="60" bonus2="3" bonus2Type="61" bonus3="18" bonus3Type="3" bonus4="18" bonus4Type="4" bonusLevel="20" levelRequirement="45" allowedClasses="29" /></item><item id="myst45bonepin" name="Bone Carved Pin" model="598" templateId="Star Sapphire Spined Bracer"><stats level="45" quality="100" objectType="41" itemType="35" weight="0" bonus="30" bonus1="3" bonus1Type="60" bonus2="3" bonus2Type="61" bonus3="18" bonus3Type="3" bonus4="18" bonus4Type="4" levelRequirement="45" allowedClasses="30" /></item></items><eligibility><realm value="Midgard"/><class-any value="29, 27, 30"/><quest-completed questId="midgard-mystic-epic-43-saving-the-clan-i"/></eligibility><on-abandon><remove-item itemId="myst45body" count="1"/><remove-item itemId="myst45plants" count="1"/><remove-item itemId="myst45totem" count="1"/></on-abandon><steps>
+ <step id="01-cnute"><title>Help the Clan</title><description>Cnute waits in Audliten.</description><goal>Tell Cnute you came to help the Clan.</goal><objectives><interact-npc npcId="f4dbbad1-aae8-473a-94d5-ce81f5f44ee5"/></objectives><on-complete><message>Cnute sends you to Valthjof by the jotun camps in Vanern Swamp.</message></on-complete></step>
+ <step id="02-valthjof"><title>Canute's Fate</title><description>Valthjof waits by the water near the jotun camps and calls allies when threatened.</description><goal>Defeat Valthjof.</goal><objectives><kill mobId="0948164e-2587-4aab-996d-085a594c3e41"/></objectives><on-complete><give-item itemId="myst45body" count="1"/><give-item itemId="myst45plants" count="1"/><give-item itemId="myst45totem" count="1"/></on-complete></step>
+ <step id="03-cnute"><title>Remains and Remedy</title><description>Return Canute's remains and the plants to Cnute.</description><goal>Give both to Cnute.</goal><objectives><deliver-item npcId="f4dbbad1-aae8-473a-94d5-ce81f5f44ee5" itemId="myst45body" count="1"/><deliver-item npcId="f4dbbad1-aae8-473a-94d5-ce81f5f44ee5" itemId="myst45plants" count="1"/></objectives><on-complete><remove-item itemId="myst45body" count="1"/><remove-item itemId="myst45plants" count="1"/></on-complete></step>
+ <step id="04-danica"><title>The Cup-Engraved Totem</title><description>Danica waits in Mularn.</description><goal>Give the totem to Danica.</goal><objectives><deliver-item npcId="epic-midgard-mystic-danica" itemId="myst45totem" count="1"/></objectives><on-complete><remove-item itemId="myst45totem" count="1"/><grant-experience amount="1541981548"/><complete-quest>Danica identifies Arnfinn as the clan's next endangered member.</complete-quest></on-complete></step>
+ </steps><rewards experience="0" money="30000" realmPoints="0" bountyPoints="0"><item itemId="myst45spiritpin" count="1" class="27"/><item itemId="myst45runepin" count="1" class="29"/><item itemId="myst45bonepin" count="1" class="30"/></rewards>
 </quest>

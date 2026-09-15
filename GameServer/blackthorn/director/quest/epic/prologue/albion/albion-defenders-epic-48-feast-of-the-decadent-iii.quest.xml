@@ -1,99 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-48-feast-of-the-decadent-iii" version="1" name="Epic - Feast of the Decadent (Level 48)" startNpcId="epic-albion-defenders-marshal" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-50-feast-of-the-decadent-iv">
-  <summary>Uncover the alliance preying upon Albion and break the powers sustaining its campaign.</summary>
-  <story>Reports from the frontier reveal that old enemies are exchanging favors, magic, and blood in preparation for a wider assault. The Defenders must trace those bargains from their lesser agents to the decadent power directing them.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=499. The complete Allakhazam walkthrough follows for author reference.
-
-DISCLAIMER: Your Steps and Tasks may be different
-Characters that were created after Patch Version 1.79 do not receive this Epic quest.
-1. Return to Arly Camden in Castle Sauvage. He tells you about a new, more powerful bwca that has spawned in Snowdonia. You are instructed to kill the enraged bwca and bring back a token of its demise.
-This is the easiest way to reach the enraged bwca.  From Snowdonia Fortress, go to Caer Hurbury.  From Hurbury head straight west until you reach the guard tower. Follow the road from the tower north.  There is a camp of angry bwcas off to the right of the road.  This is the first spot to check (/loc = 20, 12).  Kill a few angry bwcas and the enraged bwca should spawn on the camp fire.   New Frontiers  loc=16k, 22k. This is a short distance due north from the second mile gate out from Snowdonia fortress, easily within sight of the mile gate. Camp is a tent with a large campfire burning in front of it.
-If not, move onto spot #2.  I found the enraged bwca straight southwest of the first location.  He was there right way among the angry bwcas.  He conned orange at 49 so bring a friend or two. Kill him and you receive an enraged bwca hide.  Return to Arly Camden in Castle Sauvage.
-2. Once you have given the hide to Arly, he tells you to see Vera Astyrian in Snowdonia Fortress.  Vera tells you about a named cyhraeth, Soulfear (loc 49/52 in Snowdonia,  New Frontiers  loc=56k 19k), who is guiding the cyhraeth and causing the bwcas to become more fierce.  You are instructed to slay her.  Once again leave Snowdonia Fortress headed towards Hurbury.  However, this time veer off to the right (south) of the road toward the lake.  The cyhraeth and Soulfear spawn on the northern shore.  I counted 2 cyhraeth and Soulfear.  She conned red to me at 49, but the others were orange.  We pulled the others first and killed them pretty easily (me, a 50 scout, and 50 cleric).  Soulfear was a piece of cake.  You receive the Scrolls of Fate from Soulfear and are told to speed them to your trainer in
-Camelot.
-3. Once you give the Scrolls of Fate to your trainer, he/she hands them back and tells you to take them to Lidmann Halsley at the tower guarding Adribard's Retreat in Avalon Marsh.  Lidmann tells you he needs to study the scrolls more and to return at Level 50 when he is finished.
-You only receive experience for this quest, no items.  I received .8 of a bubble at 49 from this quest (.25 from the trainer and .55 from
-Lidmann).  I also got .1 from killing all the angry bwcas.
-The second loc is 7k,30k.
-
-Missing from game-live (no NPC or target created; omitted from runtime objectives): Lidmann Halsley.
-
-Supplemental dialogue source: local Epic Quests archive, Albion/Defenders, especially Craft of Retribution and Feast of the Decadent.</notes>
-  <offer-npcs>
-    <npc npcId="epic-albion-defenders-marshal" />
-  </offer-npcs>
-  <eligibility>
-    <realm value="Albion" />
-    <class-any value="2, 10, 3, 5" />
-    <quest-completed questId="albion-defenders-epic-45-feast-of-the-decadent-ii" />
-  </eligibility>
+<quest visibility="live" id="albion-defenders-epic-48-feast-of-the-decadent-iii" version="2" name="Epic - Feast of the Decadent (Level 48)" startNpcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-50-feast-of-the-decadent-iv">
+  <summary>Slay the enraged bwca and Soulfear, then carry the recovered Scrolls of Fate through your class trainer to Lidmann Halsey.</summary>
+  <story>The destroyed foci did not end the disturbance. Soulfear now directs a stronger bwca and holds scrolls that reveal the final threat.</story>
+  <notes>Sources: Allakhazam quest 499 and the supplied Feast of the Decadent DOCX/live log. Production verified: the four class trainers, Arly Camden, enraged bwca populations, Vera Astyrian, Soulfear, and Lidmann Halsey. The prior import incorrectly claimed Lidmann was missing. The supplied log records 2,906,652,672 XP from Lidmann. This chapter grants no item reward and preserves the source's class-specific trainer handoff.</notes>
+  <offer-npcs><npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" /></offer-npcs>
+  <items><item id="albion_defenders_epic_48_enraged_hide" name="Enraged Bwca Hide" model="142" /><item id="albion_defenders_epic_48_scrolls_fate" name="Scrolls of Fate" model="498" /></items>
+  <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-completed questId="albion-defenders-epic-45-feast-of-the-decadent-ii" /></eligibility>
+  <on-abandon><remove-item itemId="albion_defenders_epic_48_enraged_hide" count="1" /><remove-item itemId="albion_defenders_epic_48_scrolls_fate" count="1" /></on-abandon>
   <steps>
-    <step id="01-arly-camden">
-      <title>Speak with Arly Camden</title>
-      <description>Arly Camden knows a part of the alliance gathering against Albion that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with Arly Camden.</goal>
-      <objectives>
-        <interact-npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" />
-      </objectives>
-      <on-complete>
-        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
-      </on-complete>
-    </step>
-    <step id="02-enraged-bwca">
-      <title>Defeat Enraged Bwca</title>
-      <description>The trail of the alliance gathering against Albion has reached Enraged Bwca. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Enraged Bwca.</goal>
-      <objectives>
-        <kill mobId="Enraged Bwca" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
-      </on-complete>
-    </step>
-    <step id="03-angry-bwca">
-      <title>Defeat Angry Bwca</title>
-      <description>Angry Bwca now bars the way forward. Face this threat so the truth behind the alliance gathering against Albion cannot remain hidden.</description>
-      <goal>Defeat Angry Bwca.</goal>
-      <objectives>
-        <kill mobId="Angry Bwca" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
-      </on-complete>
-    </step>
-    <step id="04-vera-astyrian">
-      <title>Speak with Vera Astyrian</title>
-      <description>Vera Astyrian knows a part of the alliance gathering against Albion that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with Vera Astyrian.</goal>
-      <objectives>
-        <interact-npc npcId="987f46fc-30aa-417d-81fb-7b447cf1e0c6" />
-      </objectives>
-      <on-complete>
-        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
-      </on-complete>
-    </step>
-    <step id="05-cyhraeth">
-      <title>Defeat Cyhraeth</title>
-      <description>The trail of the alliance gathering against Albion has reached Cyhraeth. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Cyhraeth.</goal>
-      <objectives>
-        <kill mobId="Cyhraeth" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
-      </on-complete>
-    </step>
-    <step id="06-soulfear">
-      <title>Defeat Soulfear</title>
-      <description>Soulfear now bars the way forward. Face this threat so the truth behind the alliance gathering against Albion cannot remain hidden.</description>
-      <goal>Defeat Soulfear.</goal>
-      <objectives>
-        <kill mobId="9e8072c6-469a-4e8c-9874-268403aef058" />
-      </objectives>
-      <on-complete>
-        <complete-quest>You complete Feast of the Decadent (level 48).</complete-quest>
-      </on-complete>
-    </step>
+    <step id="01-arly"><title>The Enraged Bwca</title><description>Arly Camden has traced a stronger bwca to Gwarwyn's Exile in Snowdonia.</description><goal>Receive Arly Camden's orders.</goal><npc-behaviors><npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f"><on-interact><actions><say-to-player target="event-player">The two foci are broken, yet something stronger has gathered the surviving bwcas around itself. An enraged bwca now appears among the camps north of the Snowdonia mile gate, sometimes rising at the fire only after several angry bwcas have been slain. Find it and bring me its hide. If the same blood mark has returned, then Dathmul and Lichas were instruments rather than masters. I will compare the token with Elvinia's earlier vision and send you to Vera Astyrian if it bears the sign I expect. Do not waste time clearing every camp; seek the named enraged creature, recover the hide, and return directly to Castle Sauvage.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" /></objectives></step>
+    <step id="02-bwca"><title>A Stronger Beast</title><description>The enraged bwca appears among angry bwca camps in Snowdonia near Gwarwyn's Exile.</description><goal>Defeat an enraged bwca.</goal><objectives><kill mobId="enraged bwca" match="name" /></objectives><on-complete><give-item itemId="albion_defenders_epic_48_enraged_hide" count="1" /><message>You recover the Enraged Bwca Hide.</message></on-complete></step>
+    <step id="03-hide"><title>The Mark Returns</title><description>Arly Camden must compare the new hide with the earlier evidence.</description><goal>Give the Enraged Bwca Hide to Arly Camden.</goal><npc-behaviors><npc npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f"><on-receive-item itemId="albion_defenders_epic_48_enraged_hide"><actions><say-to-player target="event-player">The mark is the same, but now it is arranged like writing rather than a wound. Dathmul and Lichas were indeed only foci through which another will reached the bwcas. Vera Astyrian at the Snowdonia border keep has identified the final focus and insists that the name be spoken only to the champion who will face it. Go to her immediately. The hide has served its purpose and will be destroyed here. Whatever Vera sends you against is close enough to the disturbed camps that delay may allow it to raise another enraged creature before our patrols can recover.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="726ede61-70ed-4b55-b0a2-1de11fe9867f" itemId="albion_defenders_epic_48_enraged_hide" count="1" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_48_enraged_hide" count="1" /></on-complete></step>
+    <step id="04-vera"><title>The Final Focus</title><description>Vera Astyrian waits at Snowdonia Fortress.</description><goal>Learn the final focus from Vera Astyrian.</goal><npc-behaviors><npc npcId="987f46fc-30aa-417d-81fb-7b447cf1e0c6"><on-interact><actions><say-to-player target="event-player">The final focus is Soulfear, a named cyhraeth haunting Alderley Edge North near the lake in Snowdonia. Lesser cyhraeth attend her, and the Church maintains a presence nearby if you require assistance. Soulfear has been guiding the other spirits and driving the bwcas into ever greater fury. Slay her and recover the Scrolls of Fate she carries. Those pages contain the purpose behind the disturbances, but their script changes for each reader. Speed them to your own class trainer in Camelot; the bond between trainer and student will hold the words steady. Your trainer will return the Scrolls and send you to Lidmann Halsey at Adribard's Retreat.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="987f46fc-30aa-417d-81fb-7b447cf1e0c6" /></objectives></step>
+    <step id="05-soulfear"><title>Soulfear</title><description>Soulfear haunts the northern shore near Alderley Edge North in Snowdonia.</description><goal>Defeat Soulfear and recover the Scrolls of Fate.</goal><objectives><kill mobId="9e8072c6-469a-4e8c-9874-268403aef058" /></objectives><on-complete><give-item itemId="albion_defenders_epic_48_scrolls_fate" count="1" /><message>You recover the Scrolls of Fate from Soulfear.</message></on-complete><transitions><transition to="06-armsman"><conditions><class value="2" /></conditions></transition><transition to="06-friar"><conditions><class value="10" /></conditions></transition><transition to="06-scout"><conditions><class value="3" /></conditions></transition><transition to="06-theurgist" /></transitions></step>
+    <step id="06-armsman"><title>Captain Alphin</title><description>Your Armsman trainer must steady the Scrolls' changing script.</description><goal>Give the Scrolls of Fate to Captain Alphin.</goal><objectives><deliver-item npcId="72e7471e-7230-4822-a39d-b03310062461" itemId="albion_defenders_epic_48_scrolls_fate" count="1" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_48_scrolls_fate" count="1" /><give-item itemId="albion_defenders_epic_48_scrolls_fate" count="1" /></on-complete><transitions><transition to="07-lidmann" /></transitions></step>
+    <step id="06-friar"><title>Brother Ethelbald</title><description>Your Friar trainer must steady the Scrolls' changing script.</description><goal>Give the Scrolls of Fate to Brother Ethelbald.</goal><objectives><deliver-item npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" itemId="albion_defenders_epic_48_scrolls_fate" count="1" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_48_scrolls_fate" count="1" /><give-item itemId="albion_defenders_epic_48_scrolls_fate" count="1" /></on-complete><transitions><transition to="07-lidmann" /></transitions></step>
+    <step id="06-scout"><title>Lieutenant Kaherdin</title><description>Your Scout trainer must steady the Scrolls' changing script.</description><goal>Give the Scrolls of Fate to Lieutenant Kaherdin.</goal><objectives><deliver-item npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706" itemId="albion_defenders_epic_48_scrolls_fate" count="1" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_48_scrolls_fate" count="1" /><give-item itemId="albion_defenders_epic_48_scrolls_fate" count="1" /></on-complete><transitions><transition to="07-lidmann" /></transitions></step>
+    <step id="06-theurgist"><title>Master Cear</title><description>Your Theurgist trainer must steady the Scrolls' changing script.</description><goal>Give the Scrolls of Fate to Master Cear.</goal><objectives><deliver-item npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f" itemId="albion_defenders_epic_48_scrolls_fate" count="1" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_48_scrolls_fate" count="1" /><give-item itemId="albion_defenders_epic_48_scrolls_fate" count="1" /></on-complete><transitions><transition to="07-lidmann" /></transitions></step>
+    <step id="07-lidmann"><title>The Scrolls Under Study</title><description>Lidmann Halsey stands at the tower guarding Adribard's Retreat.</description><goal>Give the Scrolls of Fate to Lidmann Halsey.</goal><npc-behaviors><npc npcId="38f2eb44-bd21-4760-ab03-cfb084423172"><on-receive-item itemId="albion_defenders_epic_48_scrolls_fate"><actions><say-to-player target="event-player">Your trainer has fixed the script long enough for me to begin. The Scrolls describe a Cailleach sisterhood in Lyonesse: warriors who call themselves paladins while serving the fate Morgana has written for them. Their leader's name is hidden beneath several turning signs, and forcing the page now would destroy the warning with the cipher. Leave the Scrolls here and return when you have reached your fiftieth season. By then I will have separated prophecy from command and can send you to the witness who knows where the sisterhood gathers. You have ended Soulfear and the bwca disturbances; now prepare for the company-sized battle those disturbances were meant to conceal.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="38f2eb44-bd21-4760-ab03-cfb084423172" itemId="albion_defenders_epic_48_scrolls_fate" count="1" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_48_scrolls_fate" count="1" /><grant-experience amount="2000000000" /><grant-experience amount="906652672" /><complete-quest>You complete the third Feast of the Decadent chapter. Return to Lidmann Halsey at level 50.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="1500000000" money="900000" realmPoints="0" bountyPoints="0" />
+  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0" />
 </quest>

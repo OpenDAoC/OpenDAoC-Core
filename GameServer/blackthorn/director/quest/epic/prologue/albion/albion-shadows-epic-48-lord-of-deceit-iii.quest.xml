@@ -1,56 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-48-lord-of-deceit-iii" version="1" name="Epic - Lord of Deceit (Level 48)" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-50-lord-of-deceit-iv">
-  <summary>Trace a web of false dispatches and divided loyalties before its architect turns Albion against itself.</summary>
-  <story>Orders bearing trusted names have sent soldiers and spies toward the wrong enemies. The Guild of Shadows must follow the deception through border agents, stolen intelligence, and the servants of a lord who prospers whenever allies mistrust one another.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=465. The complete Allakhazam walkthrough follows for author reference.
-
-DISCLAIMER: Your Steps and Tasks may be different
-Characters that were created after Patch Version 1.79 do not receive this Epic quest.
-See your trainer, who will send you to
-talk to Sir Tilian at Castle Sauvage (Note: some have reported being sent to see Captain Rhodri at Snodonia Fortress instead of Tilian).
-You must kill an Ellyll Seer.
-Kill an Ellyl Seer in Pennine Mountains at loc=53330/53667.Seer should be in one of the 3 villages near Renaris T4.
-A single group should be able to do it easily.  Seers BAF, be prepared, it drops a journal.
-Give the journal to Captain Rhodri (upstairs)at Castle Snowdonia, for experience, who then tells you to come  back at 50. (Another journal entry option is: You  return the journal the Ellyll dropped back to Sir Tillian.)
-According to my journal, I was sent to kill the Elly Seer, which i did, then
-I was told to go see the guy in snowdonia fortress. upon seeing him, i was sent to castle savauge to speak with Sir Tilian, who then sent me back to kill yet another seer. very flustering.
-lvl 49 received 2,440,223,333 exp.
-Note: lvl 46 Heretic mentioned he was able to complete this quest...
-
-Missing from game-live (no NPC or target created; omitted from runtime objectives): Sir Tillian.
-
-Supplemental dialogue source: local Epic Quests archive, Albion/Shadows, including the surviving Shadows logs and Lord of Deceit record.</notes>
-  <offer-npcs>
-    <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
-  </offer-npcs>
-  <eligibility>
-    <realm value="Albion" />
-    <class-any value="13, 9, 11, 12, 19, 33" />
-    <quest-completed questId="albion-shadows-epic-45-lord-of-deceit-ii" />
-  </eligibility>
-  <steps>
-    <step id="01-captain-rhodri">
-      <title>Speak with Captain Rhodri</title>
-      <description>Captain Rhodri knows a part of the deception spreading through Albion's ranks that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with Captain Rhodri.</goal>
-      <objectives>
-        <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
-      </objectives>
-      <on-complete>
-        <dialogue>A layer of the deception falls away, leaving another name and another false allegiance to pursue.</dialogue>
-      </on-complete>
-    </step>
-    <step id="02-ellyll-seer">
-      <title>Defeat Ellyll Seer</title>
-      <description>The trail of the deception spreading through Albion's ranks has reached Ellyll Seer. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Ellyll Seer.</goal>
-      <objectives>
-        <kill mobId="Ellyll Seer" match="name" />
-      </objectives>
-      <on-complete>
-        <complete-quest>You complete Lord of Deceit (level 48).</complete-quest>
-      </on-complete>
-    </step>
-  </steps>
-  <rewards experience="1500000000" money="900000" realmPoints="0" bountyPoints="0" />
+<quest visibility="live" id="albion-shadows-epic-48-lord-of-deceit-iii" version="2" name="Epic - Lord of Deceit (Level 48)" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-50-lord-of-deceit-iv">
+ <summary>Use Sir Tilian's intelligence to seize an Ellyll seer's journal and prepare Rhodri's assault on Lord Elidyn.</summary>
+ <story>The Ravenclan book names the Ellyllon as the uprising's sponsors. Their village seer holds the defenses of the main fortress.</story>
+ <notes>Sources: Allakhazam quest 465 and supplied Lord of Deceit DOCX/live log. Production verified Captain Rhodri, Sir Tilian (the prior shell falsely called him absent), and three level-59 Ellyll seers in the Pennine village. The live log records 4,290,772,992 XP from Rhodri. This chapter has no item reward.</notes>
+ <offer-npcs><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></offer-npcs>
+ <items><item id="s48journal" name="Ellyllon Journal" model="498"/></items>
+ <eligibility><realm value="Albion"/><class-any value="13, 9, 11, 12, 19"/><quest-completed questId="albion-shadows-epic-45-lord-of-deceit-ii"/></eligibility>
+ <on-abandon><remove-item itemId="s48journal" count="1"/></on-abandon>
+ <steps>
+  <step id="01-rhodri"><title>The Ellyllon Defense</title><description>Captain Rhodri has deciphered the Ravenclan history.</description><goal>Speak with Captain Rhodri.</goal><npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">The isolationist papers showed only our own scouts, but Belgrik's Book of Lore was decisive: the Ellyllon financed the goblins and directed the insurrection. Sir Bors is preparing an assault upon their Pennine fortress, yet attacking without knowledge of its defenses has already cost us enough agents. Travel to Castle Sauvage and speak with Sir Tilian. He has watched the Ellyllon village below the fortress and knows which keeper of lore can be reached before the main battle. Follow his direction, recover the intelligence intact, and let Tilian annotate it before you return. What you learn will decide whether our next force enters as an army or a procession of corpses.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></objectives></step>
+  <step id="02-tilian"><title>The Village Seer</title><description>Sir Tilian waits at Castle Sauvage.</description><goal>Speak with Sir Tilian.</goal><npc-behaviors><npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e"><on-interact><actions><say-to-player target="event-player">The Ellyllon maintain a seer in the village beneath their main fortress. The settlement is guarded more lightly than the keep because its folk believe distance and secrecy protect it, and the seer's journal records patrols, reinforcements, and the defenses Lord Elidyn can summon. Enter the village in the Pennine Mountains, slay an Ellyll seer, and bring the journal to me before Rhodri sees it. I will add the observations gathered by my scouts so the two accounts can be read together. Do not attempt the fortress yet. Elidyn calls every nearby Ellyll when threatened and turns faerie magic upon the battlefield; the journal is meant to keep the final assault from becoming a blind sacrifice.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e"/></objectives></step>
+  <step id="03-seer"><title>The Ellyllon Journal</title><description>Find an Ellyll seer within the Pennine village below the fortress.</description><goal>Slay an Ellyll seer.</goal><objectives><kill mobId="ellyll seer" match="name"/></objectives><on-complete><give-item itemId="s48journal" count="1"/><message>You recover the Ellyllon Journal.</message></on-complete></step>
+  <step id="04-tilian"><title>Tilian's Notes</title><description>Sir Tilian must review and annotate the seer's journal.</description><goal>Give the journal to Sir Tilian.</goal><objectives><deliver-item npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e" itemId="s48journal" count="1"/></objectives><on-complete><remove-item itemId="s48journal" count="1"/><give-item itemId="s48journal" count="1"/><message>Sir Tilian adds his scouts' observations and returns the journal for Captain Rhodri.</message></on-complete></step>
+  <step id="05-rhodri"><title>The Assault Prepared</title><description>Carry the annotated journal to Snowdonia Fortress.</description><goal>Give the journal to Captain Rhodri.</goal><objectives><deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" itemId="s48journal" count="1"/></objectives><on-complete><remove-item itemId="s48journal" count="1"/><grant-experience amount="2000000000"/><grant-experience amount="2000000000"/><grant-experience amount="290772992"/><complete-quest>Rhodri begins preparing the assault. Return at level 50.</complete-quest></on-complete></step>
+ </steps>
+ <rewards experience="0" money="0" realmPoints="0" bountyPoints="0"/>
 </quest>

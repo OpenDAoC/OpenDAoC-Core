@@ -1,279 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-40-ilisas-trade" version="1" name="Epic - Ilisa's Trade" startNpcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-43-the-moonstone-twin-i">
-  <summary>Guard the Moonstone's legacy and learn why its twin has awakened old enemies across Hibernia.</summary>
-  <story>The Moonstone is no simple jewel: its power touches the Veil and binds together Fagan, Caithor, and those who covet its reflection. Ilisa's bargains and the trail of the Moonstone Twin reveal how many lives have already been bent around that power.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=170. The complete Allakhazam walkthrough follows for author reference.
-
-DISCLAIMER: Your Steps and Tasks may be different
-Characters that were created after Patch Version 1.79 do not receive this Epic quest.
-Per Patch 1.76:
-- Ilisa's Trade - Players will no longer be sent to the Cliffs of Moher after turning in the Smithing Text or Smithing Song Globe to Eli.
-This epic quest is received from your trainer at L40. You are sent to Ilisa, the weapon smith in Mag Mell. She offers to make you a special weapon but she needs spell components from various places and enchanted silver from Coruscating Mines. All items are placed in inventory, not looted. And your tasks may vary!
-Enchanter tasks:
-The first item she needs is the head of a boogie man which is found in Breifine.  Or a Phaeghoul's Hand from a Phaeghoul- continue past Koalinth Mines in Moher and Phaeghoul's gather around a tree just past a Dweller encampment.
-Next she needs enchanted silver from a silvermine knocker or Enthralled Silvier in Coruscating Mines. To determine whether she has sufficient silver, she offers to make one item from a choice of blades, blunts, large weapon, bow, Celtic spear, piercing, shield, or staff.
-She had enough silver to make a staff but needs an ancient text from a creature not alive or dead that haunts the Bog by night.  OR a scroll from Irewood Greenbarks or some such in Lough Gur.(also seen in Bog of Cullen at 23k 9k along the upper zone wall)
-This creature is a lesser banshee which drops a smithing stone globe. The song must be translated by an enchanter. After speaking to several enchanters in TNN, which may or may not be a part of this quest, I went to Connla and spoke to Eli who took the globe but said she needed a clarity stone for focus, and more time for study. She said she would call upon her fellow enchanters for assistance. Kern in Innis says moss monsters which are found in Breifine and Emain Macha have the clarity stone needed.
-Take the moss monster stone to Caolan near the vault in TNN who provides a translation. Return to Ilisa with the translation and she asks for one additional item which is the essence of dead from a Bean Sidhe found in Cruachon Gorge, loc: LOC = 51300, 20500 ( New Frontiers  Cruachan Gorge loc 45027,27940,8152 dir=249 and loc=41k, 28k they con green to a 50.)
-With this final piece returned to Ilisa, she again offers a choice of weapons. Enchanters receive a Silvered Spellbound Enchanter.
-Nightshade tasks:
-I had to kill a White Boar (MOB like a torc, I knew that when I saw one) for a TUSK .  New Frontiers  loc=58737, 15997, 7988 Mt. Collory, NE area of Collory in a penned in area with curmudgeons.
-To find theses MOBs, go to Druim Ligen gate, enter Cruachan Gorge, go to the right, climb the cliff and keep running along the south border of the zone. After a moment you will hit the place where the White Boar are located (loc=45499, 56589.)
-Take care there are always MOBs near the borders of zone.
-These White Boar cons yellow to orange at level 40 which could be a problem for a level 40 Nightshade.
-More of this, there is a real problem !
-When you check the White Boar, they are neutral, so you pull one and fight it. I was very suprised when up to five came fightning one after the other (not all together). After the first kill, I have checked my inventory but found no TUSK. As I said I was obliged to fight other because they came asis. I think that they were now aggresive, but when I  checked they were neutral.
-So if you go there, have strong friends with you.
-Champion tasks:
-NOTE: all items appear in your inventory, so I didn't see a need to write them all down.
-1. Speak with Lasairiona the Champion trainer in Tir Na Nog. She will send you to speak with Ilisa, the smith in Mag Mell.
-2. Speak with Ilisa in Mag Mell.  She will send you to kill a Phaeghoul.  I found these in the Cliffs of Moher (approx. loc of 10k, 55k).  They con yellow at level 40.
-3. Back to Mag Mell. Give Ilisa the Phaeghoul item.  She sends you to the Coruscating Mines to kill a Collared Gemgetter.  Once you enter the mines, move forward to the end of the hall and turn right (the only way you can turn). Move forward again into the room with the wooden posts.  Go up the ramp where the posts are and take a right. The Gemgetters are at the end of the hall. They con yellow and orange at level 40.
-4. Back to Mag Mell. Give Ilisa the Gemgetter item.  She sends you back to the Coruscating Mines to kill a Geasbound Hewer.  These can be located at the same place as the Collared Gemgetters in step 3.  They con yellow and orange at level 40.
-5. Back to Mag Mell. Give Ilisa the Hewer item. She sends you to Treibh Caillte (the dungeon in Lough Gur) to kill a Rock Golem. I found one of these sitting at the entrance down the ramp. They con yellow at 40.
-6. At this point, I had to take the Golem item to an enchanter.  After visiting several, the one that worked was Sadhbh in Tir Na Nog (inside near the East Gate).  Sadhbh sent me to kill a Moss Monster.  I found these in Breifine at a small tower SW of Dun Bolg - if you stand at Dun Bolg and look SW, you can see the tower.  The Moss Monster conned yellow and orange at 40.
-7. Back to Tir Na Nog.  Give the Moss Monster item to Sadabh.  Sadabh sends you back to Ilisa in Mag Mell.
-8. Talk to Ilisa in Mag Mell. She sends you to kill a Bananach in Briefine.  These are found in the exact same place as the Moss Monsters in step 6.  They con yellow and orange at level 40.
-9. Back to Ilisa in Mag Mell. Collect your reward.
-Another Champions take on the quest, submitted by:Punkymonkey of Merlin:
-1) Kill a Boogieman and bring back its head. Boogiemen are found in Breifine between Dun Da Behn towers 2 &amp; 3. Con grey to 50
-2) Back to Ilisa
-3) Kill Enthralled Silvier, Corusating mine. Enter mine and turn left before the ramp. Frst tunnel right and I found my guy.
-4) Rock Golem in Treibh Caillte. Quickest way there is through Abandoned Mines.
-5) Rock Golem drops a book that needs to be taken to an enchanter. Not all of them can do the translation, so take it to Enchanter Sadhbh in TNN. She can be found near the area at the east entrance where most of the armour merchants are, she's in a hut.
-6) Kill a white boar. These are also in Frontiers. They're in a pen with some Curms...aggro.
-7) Take the tusk of the boar back to Sadhbh in TNN.
-8) Kill a Bananach. They are in Breifine SE of Nged tower 4. loc roughly 37k, 33k.
-9) Back to Ilisa for reward.
-Bard tasks:   send in by Bram
-1. Speak with Bard trainer in Tir Na Nog. She will send you to speak with Ilisa, the smith in Mag Mell.
-2. Speak with Ilisa in Mag Mell. She will send you to kill a Phaeghoul. I found these in the Cliffs of Moher (approx. loc of 10k, 55k). They con yellow at level 40.
-3. Back to Mag Mell. Give Ilisa the Phaeghoul item. She sends you to the Coruscating Mines to kill an Enthralled Silvier. They con yellow and orange at level 40.
-4. Back to Mag Mell. Give Ilisa the item. She sends you back to the Coruscating Mines to kill a Trammer. They con yellow and orange at level 40.
-5. Back to Mag Mell. Give Ilisa the item. She sends you to Treibh Caillte (the dungeon in Lough Gur) to kill a Rock Golem. I found one of these sitting at the entrance down the ramp. They con yellow at 40.
-6. At this point, I had to take the Golem item to an enchanter. You can visit up to 4 enchanters, 2 in Tir Na Nog, 1 in Connla and 1 in Innis Carthaig. I got lucky at the enchanter in Innis Carthaig. For the translation to work, i had to go kill a White Boar, which can be found in Cruachan Gorge, near the zonewall behind Dun Ailinne. Allthough these were neutral before and after the kill, the other boars will attack when one of them is killed, so be prepared to run or take some friends with you.
-7. Bring the item to one of the 4 enchanters and get the translation to Ilisa in Mag Mell.
-8. Talk to Ilisa in Mag Mell. She sends you to kill a Bananach in Briefine. These are found in a tower near Dun Bolg. They con yellow and orange at level 40.
-9. Back to Ilisa in Mag Mell. Collect your reward.
-Additional help and info:
-Coruscating Mines Loc: 13k x 6k Bri Lieth
-(Silvermine Knocker, Gemclicker, Collared Gemgetter)
-Phaeghoul Loc: Approx. 33k by 48k Cruachon Gorge
-Lesser Banshee Loc: 17k by 10k Bog of Cullen
-Bananach Loc: Approximate loc 12k by 15k.
-Rock Golem in Ursine Lair: Treibh dungeon, by Innis Carthaig
-Grovewood: Just outside of the Druim Cain valley
-Boogieman: Emain Macha, between Crim and the Alb Milegate
-Irewood Greenbark: Cruachan Gorge, next to the Auguskies (also seen in Bog of Cullen at 23k 9k along the upper zone wall)
-lvl49 received 361,349,265 and 289,079,412 experience.
-Rewards :
-Silvered Spellbound Enchanter Staff
-Silvered Spellbound Greatsword
-Silvered Spellbound Dagger
-Silver Spellbound Mace
-Silvered Spellbound Falcata
-Silvered Spellbound Shield
-\n
-
-Excluded Shrouded Isles route: source steps that require travel to an excluded expansion location are retained in these notes but omitted from runtime objectives.
-
-Supplemental dialogue source: local Epic Quests archive, Hibernia/Path of Essence, including the Champion packet log and Moonstone Twin record.</notes>
-  <offer-npcs>
-    <npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" />
-  </offer-npcs>
-  <eligibility>
-    <realm value="Hibernia" />
-    <class-any value="48, 45, 41, 49" />
-    <quest-completed questId="hibernia-essence-epic-30-seek-the-moonstone-iv" />
-  </eligibility>
-  <steps>
-    <step id="01-eli">
-      <title>Speak with Eli</title>
-      <description>Eli knows a part of the Moonstone Twin and the power of the Veil that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with Eli.</goal>
-      <objectives>
-        <interact-npc npcId="9e0c36f8-695b-4638-a9c3-b352fb75273f" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="02-boogie-man">
-      <title>Defeat Boogie Man</title>
-      <description>The trail of the Moonstone Twin and the power of the Veil has reached Boogie Man. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Boogie Man.</goal>
-      <objectives>
-        <kill mobId="Boogie Man" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="03-phaeghoul">
-      <title>Defeat Phaeghoul</title>
-      <description>Phaeghoul now bars the way forward. Face this threat so the truth behind the Moonstone Twin and the power of the Veil cannot remain hidden.</description>
-      <goal>Defeat Phaeghoul.</goal>
-      <objectives>
-        <kill mobId="Phaeghoul" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="04-silvermine-knocker">
-      <title>Defeat Silvermine Knocker</title>
-      <description>Silvermine Knocker stands upon the path of the Moonstone Twin and the power of the Veil. Overcome this foe before the Moonstone's power falls to those who would twist it.</description>
-      <goal>Defeat Silvermine Knocker.</goal>
-      <objectives>
-        <kill mobId="Silvermine Knocker" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="05-enthralled-silvier">
-      <title>Defeat Enthralled Silvier</title>
-      <description>The trail of the Moonstone Twin and the power of the Veil has reached Enthralled Silvier. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Enthralled Silvier.</goal>
-      <objectives>
-        <kill mobId="Enthralled Silvier" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="06-irewood-greenbark">
-      <title>Defeat Irewood Greenbark</title>
-      <description>Irewood Greenbark now bars the way forward. Face this threat so the truth behind the Moonstone Twin and the power of the Veil cannot remain hidden.</description>
-      <goal>Defeat Irewood Greenbark.</goal>
-      <objectives>
-        <kill mobId="Irewood Greenbark" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="07-lesser-banshee">
-      <title>Defeat Lesser Banshee</title>
-      <description>Lesser Banshee stands upon the path of the Moonstone Twin and the power of the Veil. Overcome this foe before the Moonstone's power falls to those who would twist it.</description>
-      <goal>Defeat Lesser Banshee.</goal>
-      <objectives>
-        <kill mobId="Lesser Banshee" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="08-kern">
-      <title>Speak with Kern</title>
-      <description>The trail now leads to Kern, whose testimony may separate truth from the lies surrounding the Moonstone Twin and the power of the Veil.</description>
-      <goal>Speak with Kern.</goal>
-      <objectives>
-        <interact-npc npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="09-moss-monster">
-      <title>Defeat Moss Monster</title>
-      <description>Moss Monster now bars the way forward. Face this threat so the truth behind the Moonstone Twin and the power of the Veil cannot remain hidden.</description>
-      <goal>Defeat Moss Monster.</goal>
-      <objectives>
-        <kill mobId="Moss Monster" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="10-caolan">
-      <title>Speak with Caolan</title>
-      <description>Caolan knows a part of the Moonstone Twin and the power of the Veil that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with Caolan.</goal>
-      <objectives>
-        <interact-npc npcId="72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="11-bean-sidhe">
-      <title>Defeat Bean Sidhe</title>
-      <description>The trail of the Moonstone Twin and the power of the Veil has reached Bean Sidhe. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Bean Sidhe.</goal>
-      <objectives>
-        <kill mobId="Bean Sidhe" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="12-white-boar">
-      <title>Defeat White Boar</title>
-      <description>White Boar now bars the way forward. Face this threat so the truth behind the Moonstone Twin and the power of the Veil cannot remain hidden.</description>
-      <goal>Defeat White Boar.</goal>
-      <objectives>
-        <kill mobId="White Boar" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="13-collared-gemgetter">
-      <title>Defeat Collared Gemgetter</title>
-      <description>Collared Gemgetter stands upon the path of the Moonstone Twin and the power of the Veil. Overcome this foe before the Moonstone's power falls to those who would twist it.</description>
-      <goal>Defeat Collared Gemgetter.</goal>
-      <objectives>
-        <kill mobId="Collared Gemgetter" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="15-bananach">
-      <title>Defeat Bananach</title>
-      <description>The trail of the Moonstone Twin and the power of the Veil has reached Bananach. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Bananach.</goal>
-      <objectives>
-        <kill mobId="Bananach" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="16-gemclicker">
-      <title>Defeat Gemclicker</title>
-      <description>Gemclicker now bars the way forward. Face this threat so the truth behind the Moonstone Twin and the power of the Veil cannot remain hidden.</description>
-      <goal>Defeat Gemclicker.</goal>
-      <objectives>
-        <kill mobId="Gemclicker" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="17-grovewood">
-      <title>Defeat Grovewood</title>
-      <description>Grovewood stands upon the path of the Moonstone Twin and the power of the Veil. Overcome this foe before the Moonstone's power falls to those who would twist it.</description>
-      <goal>Defeat Grovewood.</goal>
-      <objectives>
-        <kill mobId="Grovewood" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Moonstone&apos;s reflection grows clearer, though the power moving behind it remains perilously close.</dialogue>
-      </on-complete>
-    </step>
-    <step id="18-black-badger">
-      <title>Defeat Black Badger</title>
-      <description>The trail of the Moonstone Twin and the power of the Veil has reached Black Badger. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Black Badger.</goal>
-      <objectives>
-        <kill mobId="Black Badger" match="name" />
-      </objectives>
-      <on-complete>
-        <complete-quest>You complete Ilisa's Trade (level 40).</complete-quest>
-      </on-complete>
-    </step>
-  </steps>
-  <rewards experience="400000000" money="600000" realmPoints="0" bountyPoints="0" />
+<quest visibility="live" id="hibernia-essence-epic-40-ilisas-trade" version="2" name="Epic - Ilisa's Trade" startNpcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-43-the-moonstone-twin-i">
+ <summary>Gather enchanted silver and the forbidden components Ilisa needs to recreate an ancestral weapon.</summary>
+ <story>Ilisa believes the silver of Coruscating Mine can reproduce the lost craft behind Nuada's treasures, but its working requires death-song and unnatural poison.</story>
+ <notes>Sources: Allakhazam quest 170 and supplied Ilisa's Trade DOCX/live Champion capture. Production verified Ilisa (the old shell incorrectly used Eli), all four trainers, phaeghouls, enthralled silviers, lesser banshees, Caolan, white boars, and bananach populations. This implements the fully captured Champion route rather than concatenating mutually exclusive class/source variants. Logged quest XP grants are 248,427,609; 198,742,087; 165,618,406; 298,113,130; and 322,955,890. Logged fixed coin totals 178 silver plus unspecified copper. All six source-named weapon and shield rewards use their exact production templates.</notes>
+ <offer-npcs><npc npcId="e3ddfd06-df60-49d7-89db-aed059867903" class="48"/><npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870" class="45"/><npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb" class="41"/><npc npcId="24738032-094b-409d-aa75-d4b965c31b99" class="49"/></offer-npcs>
+ <items>
+  <item id="e40hand" name="Phaeghoul's Hand" model="497"/><item id="e40silver" name="Enchanted Silver" model="101"/><item id="e40globe" name="Smithing Song Globe" model="101"/><item id="e40tusk" name="White Boar Tusk" model="497"/><item id="e40translation" name="Translation" model="498"/><item id="e40poison" name="bananach poison" model="475"/>
+  <item id="e40staff" name="Silvered Spellbound Enchanter Staff" templateId="dbe_137926"/><item id="e40great" name="Silvered Spellbound Greatsword" templateId="dbe_883842"/><item id="e40dagger" name="Silvered Spellbound Dagger" templateId="dbe_558173"/><item id="e40mace" name="Silver Spellbound Mace" templateId="dbe_610495"/><item id="e40falcata" name="Silvered Spellbound Falcata" templateId="dbe_715464"/><item id="e40shield" name="Silvered Spellbound Shield" templateId="dbe_366564"/>
+ </items>
+ <eligibility><realm value="Hibernia"/><class-any value="48, 45, 41, 49"/><quest-completed questId="hibernia-essence-epic-30-seek-the-moonstone-iv"/></eligibility>
+ <on-abandon><remove-item itemId="e40hand" count="1"/><remove-item itemId="e40silver" count="1"/><remove-item itemId="e40globe" count="1"/><remove-item itemId="e40tusk" count="1"/><remove-item itemId="e40translation" count="1"/><remove-item itemId="e40poison" count="1"/></on-abandon>
+ <steps>
+  <step id="01-ilisa"><title>The Enchanted Silver</title><description>Ilisa, the Elven smith in Mag Mell, is seeking help with an ancestral technique.</description><goal>Speak with Ilisa.</goal><npc-behaviors><npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"><on-interact><actions><say-to-player target="event-player">The Coruscating Mines hold silver touched by the same ancient magic used in Nuada's Silver Wrist, and I believe I can forge it into a weapon worthy of the ancestors. I need enough for your chosen weapon and for the work that will prove my method, but enchanted metal alone will not answer. First bring me a phaeghoul's hand from the frontier lands; its death-bound nature will let me test whether the silver accepts the old spells. Once I have it, I will send you into Coruscating Mine for metal taken from an enthralled silvier. Be warned that choosing the weapon only begins the working. Each form requires further components, and the knowledge behind them is darker than the craft our ordinary enchanters practice.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"/></objectives></step>
+  <step id="02-phaeghoul"><title>The Death-Bound Hand</title><description>Hunt a phaeghoul in Hibernia's frontier lands.</description><goal>Kill a phaeghoul.</goal><objectives><kill mobId="phaeghoul" match="name"/></objectives><on-complete><give-item itemId="e40hand" count="1"/><message>You recover a Phaeghoul's Hand.</message></on-complete></step>
+  <step id="03-hand"><title>The First Component</title><description>Return the putrid hand to Ilisa.</description><goal>Give the hand to Ilisa.</goal><objectives><deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" itemId="e40hand" count="1"/></objectives><on-complete><remove-item itemId="e40hand" count="1"/><message>Ilisa sends you to take enchanted silver from an enthralled silvier in Coruscating Mine.</message></on-complete></step>
+  <step id="04-silvier"><title>Enchanted Silver</title><description>Search Coruscating Mine for the thralls forced to work its silver.</description><goal>Kill an enthralled silvier.</goal><objectives><kill mobId="enthralled silvier" match="name"/></objectives><on-complete><give-item itemId="e40silver" count="1"/><message>You collect Enchanted Silver.</message></on-complete></step>
+  <step id="05-silver"><title>The Weapon Chosen</title><description>Ilisa must test the silver before the deeper working.</description><goal>Give the Enchanted Silver to Ilisa.</goal><objectives><deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" itemId="e40silver" count="1"/></objectives><on-complete><remove-item itemId="e40silver" count="1"/><grant-experience amount="248427609"/><message>The silver ignites around Ilisa. Its properties are correct, but she needs the ancient smithing text.</message></on-complete></step>
+  <step id="06-text"><title>The Smithing Song</title><description>Ilisa says a lesser banshee sings the ancient text in the Bog of Cullen.</description><goal>Continue speaking with Ilisa about the ancient text.</goal><objectives><interact-npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"/></objectives><on-complete><grant-experience amount="198742087"/><message>Ilisa directs you to trap the song of a lesser banshee and take it to an enchanter.</message></on-complete></step>
+  <step id="07-banshee"><title>Song Globe</title><description>Hunt lesser banshees at night in the Bog of Cullen.</description><goal>Kill a lesser banshee.</goal><objectives><kill mobId="lesser banshee" match="name"/></objectives><on-complete><give-item itemId="e40globe" count="1"/><message>The banshee's smithing song is trapped in a globe.</message></on-complete></step>
+  <step id="08-caolan"><title>A Failed Translation</title><description>Several enchanters redirect the task; the captured route progresses at Caolan in Tir na Nog.</description><goal>Give the Song Globe to Caolan.</goal><objectives><deliver-item npcId="72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f" itemId="e40globe" count="1"/></objectives><on-complete><remove-item itemId="e40globe" count="1"/><message>Caolan cannot pierce the song's enchantment without a clarity stone polished from a white boar tusk.</message></on-complete></step>
+  <step id="09-boar"><title>The Clarity Stone</title><description>White boars roam Mount Collory, Emain Macha, and the frontier behind Dun Ailinne.</description><goal>Kill a white boar.</goal><objectives><kill mobId="white boar" match="name"/></objectives><on-complete><give-item itemId="e40tusk" count="1"/><message>You recover a White Boar Tusk.</message></on-complete></step>
+  <step id="10-translation"><title>Dark Recipes</title><description>Caolan can polish the tusk and finish the translation.</description><goal>Give the White Boar Tusk to Caolan.</goal><objectives><deliver-item npcId="72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f" itemId="e40tusk" count="1"/></objectives><on-complete><remove-item itemId="e40tusk" count="1"/><give-item itemId="e40translation" count="1"/><grant-experience amount="165618406"/><message>Caolan warns that every recipe tears away a small part of Hibernia's essence.</message></on-complete></step>
+  <step id="11-ilisa"><title>The Final Component</title><description>Ilisa needs the translated text before naming the final reagent.</description><goal>Give the Translation to Ilisa.</goal><objectives><deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" itemId="e40translation" count="1"/></objectives><on-complete><remove-item itemId="e40translation" count="1"/><message>Ilisa sends you to Breifine or Emain Macha for the unnatural poison carried by bananach.</message></on-complete></step>
+  <step id="12-bananach"><title>Unnatural Poison</title><description>Bananach haunt the frontier around the tower near Dun Bolg and southeast of Dun nGed tower four.</description><goal>Kill a bananach.</goal><objectives><kill mobId="bananach" match="name"/></objectives><on-complete><give-item itemId="e40poison" count="1"/><message>You fill a vial with bananach poison.</message></on-complete></step>
+  <step id="13-reward"><title>Ilisa's Trade</title><description>Ilisa can finish the weapon once she has the final component.</description><goal>Give the poison to Ilisa and choose your weapon.</goal><objectives><deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" itemId="e40poison" count="1"/></objectives><on-complete><remove-item itemId="e40poison" count="1"/><grant-experience amount="298113130"/><grant-experience amount="322955890"/><complete-quest>Ilisa completes the Silvered Spellbound weapon you choose.</complete-quest></on-complete></step>
+ </steps>
+ <rewards experience="0" money="17800" realmPoints="0" bountyPoints="0">
+  <item itemId="e40falcata" count="1" choice="true" class="48"/><item itemId="e40mace" count="1" choice="true" class="48"/>
+  <item itemId="e40great" count="1" choice="true" class="45"/><item itemId="e40falcata" count="1" choice="true" class="45"/><item itemId="e40mace" count="1" choice="true" class="45"/><item itemId="e40shield" count="1" choice="true" class="45"/>
+  <item itemId="e40staff" count="1" choice="true" class="41"/>
+  <item itemId="e40dagger" count="1" choice="true" class="49"/><item itemId="e40falcata" count="1" choice="true" class="49"/>
+ </rewards>
 </quest>

@@ -1,171 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-40-the-craft-of-retribution" version="1" name="Epic - The Craft of Retribution" startNpcId="epic-albion-defenders-marshal" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-43-feast-of-the-decadent-i">
-  <summary>Uncover the alliance preying upon Albion and break the powers sustaining its campaign.</summary>
-  <story>Reports from the frontier reveal that old enemies are exchanging favors, magic, and blood in preparation for a wider assault. The Defenders must trace those bargains from their lesser agents to the decadent power directing them.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=187. The complete Allakhazam walkthrough follows for author reference.
-
-DISCLAIMER: Your Steps and Tasks may be different
-Characters that were created after Patch Version 1.79 do not receive this Epic quest.
-This is Part VI in a series of quests:
-Part V is Hands of Fate
-The Craft of Retribution
-All throughout the quest, there is a lot of talk about how we need to stop
-Morgana and that she might be making undead from other realms.
-...and get ready to get saddle sore.
-1) Talk with your (insert class) trainer. He will ask you to seek out
-Lieutenant Kuebler in Castle Sauvage.
-2) Go to Castle Sauvage and talk with Lieutenant Kuebler. He will ask you to see Captain Leri in Snowdonia Fortress.
-3) Go to Snowdonia Fortress and speak with Captain Leri. She wants you to secure the Arawnite shaman knowledge on death through force.
-4) From the fortress go out into the frontier and find an Arawnite shamaness near the fortress to the north. Kill her and she will provide you a tome.
-The shamaness was yellow at level 40, but there are many shamanesses around some also con blue. Just killed the first one I found.  Return the tome to Captain Leri.
-5) After reading the tome Captain Leri discovers the Arawnites are interested in an undead minion that Morgana focuses her power through. In
-order to find the undead you must retrieve an amulet from the Catacombs and return it to her.  Read what she says...  she does tell you exactly what to do in the next step.
-6) Travel to the catacombs and proceed straight from the entrance until it enters a round room that has 4 named undead romans.  Kill all four.  They all conned blue.  Each will drop an item: 1 amulet, 1 bracelet, 1 ring, and 1 belt. Once you have all 4 items, wear them and stand in the center of the room for a few seconds. You will see a brief message and in your inventory you will have the Amulet of Fasius Previlus. Once you have the amulet return to Snowdonia. (some stealthers have found to get Fasius Previlus to show you must be unstealthed)
-7) Captain Leri will ask for proof.  Hand her the amulet and she hands it
-back.  She then says to that you show the amulet to Cynwik the Wizard who is
-also in the fortress.
-8) Cynwik the Wizard will ask what you want.  Hand him the amulet. He
-babbles a bit but finally tells you that the amulet longs to be with it's
-owner who roams the ruins of a roman temple near the northwest pass of
-Hadrian's Wall (loc=10k , 42k).  And he gives the Amulet back.
-9) Travel from Snowdonia east to Pennine Mountains.  Keep going NE towards Hadrian's Wall.  The pass is at approx 40k,0 (This /loc will not be the same in New Frontiers).  Once in HW follow the path, then make a left at the aqueduct ruins and follow path which will take you to the northwest. You will eventually come to some pillars (kind of in a circle or oval) this is where Fasius Previlus will be found (loc=loc=40994,29306 in Hadrians) Wait a few moments.  There is some text about the amulet glowing because near it's
-owner.  Then the amulet will break (NOTE: the item name of the amulet does
-not change to 'broken amulet' or such.  Name stays just as it was named
-before).  Wait a bit longer, until a series of lightning flashes occur. Then
-Fasius will appear standing on top of a rock. Kill him.  And your quest log
-will tell you to return to Snowdonia.  (NOTE: he spawned as orange con to
-level 40.  Was soloed by a level 40 friar who got REAL lucky with a string
-of 3 consecutive evades...  take a friend.)
-10) Captain Leri will ask for proof.  Hand her the amulet.  She will then
-ask for your choice of rewards.
-Rewards:
-Armsman:
-Bardiche of Retribution
-Cerulean Rime
-Longsword of Retribution
-Cobalt Void-rifter
-Mace of Retribution
-Fiery Impaler
-Lustrous Great Axe of Retribution
-Ivy Avenger
-Friar:
-Staff of Enhancements
-Staff of Rejuvination
-Scout:
-Shadow Cutter
-Shadow Piercer
-Theurgist:
-Staff of the Maelstrom
-Staff of Artic Elderwood
-Staff of Earthen Fury
-Don't have rewards for all classes.
-Rewards :
-Mace of Retribution
-Lustrous Bardiche of Retribution
-Staff of Rejuvenation
-Cobalt Void-rifter
-Ivy Avenger
-Staff of the Maelstrom
-Staff of Arctic Elderwood
-Staff of Earthen Fury
-Staff of Enhancements
-Cerulean Rime
-Lustrous Longsword of Retribution
-Shadow Cutter
-Shadow Piercer
-Fiery Impaler
-Lustrous Great Axe of Retribution
-\n
-
-Missing from game-live (no NPC or target created; omitted from runtime objectives): Aquilifier, Imaginifier.
-
-Supplemental dialogue source: local Epic Quests archive, Albion/Defenders, especially Craft of Retribution and Feast of the Decadent.</notes>
-  <offer-npcs>
-    <npc npcId="epic-albion-defenders-marshal" />
-  </offer-npcs>
-  <eligibility>
-    <realm value="Albion" />
-    <class-any value="2, 10, 3, 5" />
-    <quest-completed questId="albion-defenders-epic-30-hands-of-fate" />
-  </eligibility>
-  <steps>
-    <step id="01-lieutenant-kuebler">
-      <title>Speak with Lieutenant Kuebler</title>
-      <description>Lieutenant Kuebler knows a part of the alliance gathering against Albion that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with Lieutenant Kuebler.</goal>
-      <objectives>
-        <interact-npc npcId="6fe0cc46-82e9-45f8-9182-359730296e97" />
-      </objectives>
-      <on-complete>
-        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
-      </on-complete>
-    </step>
-    <step id="02-captain-leri">
-      <title>Speak with Captain Leri</title>
-      <description>The trail now leads to Captain Leri, whose testimony may separate truth from the lies surrounding the alliance gathering against Albion.</description>
-      <goal>Speak with Captain Leri.</goal>
-      <objectives>
-        <interact-npc npcId="a69cefd1-b9d1-4644-a992-a17baaf7ab2d" />
-      </objectives>
-      <on-complete>
-        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
-      </on-complete>
-    </step>
-    <step id="03-arawnite-shamaness">
-      <title>Defeat Arawnite Shamaness</title>
-      <description>Arawnite Shamaness now bars the way forward. Face this threat so the truth behind the alliance gathering against Albion cannot remain hidden.</description>
-      <goal>Defeat Arawnite Shamaness.</goal>
-      <objectives>
-        <kill mobId="Arawnite Shamaness" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
-      </on-complete>
-    </step>
-    <step id="04-fasius-previlus">
-      <title>Defeat Fasius Previlus</title>
-      <description>Fasius Previlus stands upon the path of the alliance gathering against Albion. Overcome this foe before its hidden partners can complete their preparations.</description>
-      <goal>Defeat Fasius Previlus.</goal>
-      <objectives>
-        <kill mobId="fcdc05be-5d77-4273-8945-1802be1a19b5" />
-      </objectives>
-      <on-complete>
-        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
-      </on-complete>
-    </step>
-    <step id="05-cynwik-the-wizard">
-      <title>Speak with Cynwik the Wizard</title>
-      <description>The trail now leads to Cynwik the Wizard, whose testimony may separate truth from the lies surrounding the alliance gathering against Albion.</description>
-      <goal>Speak with Cynwik the Wizard.</goal>
-      <objectives>
-        <interact-npc npcId="829c7123-4cbf-4656-b4d0-b317d8c6aa16" />
-      </objectives>
-      <on-complete>
-        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
-      </on-complete>
-    </step>
-    <step id="06-draconarius">
-      <title>Defeat Draconarius</title>
-      <description>Draconarius now bars the way forward. Face this threat so the truth behind the alliance gathering against Albion cannot remain hidden.</description>
-      <goal>Defeat Draconarius.</goal>
-      <objectives>
-        <kill mobId="d2743119-0413-445e-8808-74e6550370f5" />
-      </objectives>
-      <on-complete>
-        <dialogue>This part of the enemy alliance is exposed; the Defenders can now follow the bargain to its next participant.</dialogue>
-      </on-complete>
-    </step>
-    <step id="07-signifier">
-      <title>Defeat Signifier</title>
-      <description>Signifier stands upon the path of the alliance gathering against Albion. Overcome this foe before its hidden partners can complete their preparations.</description>
-      <goal>Defeat Signifier.</goal>
-      <objectives>
-        <kill mobId="8ab01d34-b87c-4896-91ae-49c2e54b8e39" />
-      </objectives>
-      <on-complete>
-        <complete-quest>You complete The Craft of Retribution (level 40).</complete-quest>
-      </on-complete>
-    </step>
-  </steps>
-  <rewards experience="400000000" money="600000" realmPoints="0" bountyPoints="0" />
+<quest visibility="live" id="albion-defenders-epic-40-the-craft-of-retribution" version="2" name="Epic - The Craft of Retribution" startNpcId="6fe0cc46-82e9-45f8-9182-359730296e97" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-43-feast-of-the-decadent-i">
+ <summary>Recover Arawnite death lore, assemble Fasius Previlus's four Roman tokens, and destroy the undead focus in Hadrian's Wall.</summary>
+ <story>Morgana is shaping foreign dead into servants. Captain Leri needs the focus named in an Arawnite journal destroyed before the practice spreads.</story>
+ <notes>Sources: Allakhazam quest 187, all fifteen linked reward records, and the supplied level-40 Defenders DOCX/live log. Production verified Lieutenant Kuebler, Captain Leri, Arawnite Shamaness, imaginifer, aquilifer, signifier, draconarius, Cynwik, and Fasius. This corrects the old false claim that aquilifer and imaginifer were absent. Logged XP: 238,401,600 after the journal and 367,656,960 at Fasius. Every reward now explicitly preserves its documented class, weapon type, damage, speed, bonuses, proc or charge, quality, and level requirement; the supplied capture is authoritative for Staff of Enhancements where the later database page differs.</notes>
+ <offer-npcs><npc npcId="6fe0cc46-82e9-45f8-9182-359730296e97"/></offer-npcs>
+ <items>
+  <item id="d40journal" name="Arawnite Shamaness Journal" model="498"/><item id="d40amulet" name="Roman Amulet" model="101"/><item id="d40bracelet" name="Roman Bracelet" model="100"/><item id="d40ring" name="Roman Ring" model="103"/><item id="d40belt" name="Roman Belt" model="597"/><item id="d40fasius" name="Amulet of Fasius Previlus" model="101"/>
+  <item id="d40mace" name="Mace of Retribution" templateId="asterite_mace"><stats level="43" quality="100" dpsAf="141" speedAbs="34" hand="0" damageType="1" objectType="2" itemType="10" weight="32" bonus="30" bonus1="4" bonus1Type="25" bonus2="15" bonus2Type="1" bonus3="40" bonus3Type="10" procSpellId="32118" levelRequirement="40" allowedClasses="2" /></item>
+  <item id="d40bardiche" name="Lustrous Bardiche of Retribution" templateId="asterite_halberd"><stats level="43" quality="100" dpsAf="141" speedAbs="56" hand="1" damageType="2" objectType="7" itemType="12" weight="65" bonus="20" bonus1="6" bonus1Type="41" bonus2="3" bonus2Type="40" procSpellId="32118" levelRequirement="40" allowedClasses="2" /></item>
+  <item id="d40void" name="Cobalt Void-rifter" templateId="asterite_two_handed_sword"><stats level="43" quality="100" dpsAf="140" speedAbs="41" hand="1" damageType="3" objectType="6" itemType="12" weight="40" bonus="20" bonus1="4" bonus1Type="20" bonus2="6" bonus2Type="1" bonus3="6" bonus3Type="4" bonus4="4" bonus4Type="18" levelRequirement="40" allowedClasses="2" /></item>
+  <item id="d40ivy" name="Ivy Avenger" templateId="asterite_longsword"><stats level="43" quality="100" dpsAf="141" speedAbs="48" hand="1" damageType="1" objectType="6" itemType="12" weight="52" bonus="30" bonus1="4" bonus1Type="20" bonus2="10" bonus2Type="1" bonus3="10" bonus3Type="4" bonus4="4" bonus4Type="11" procSpellId="32119" bonusLevel="25" levelRequirement="40" allowedClasses="2" /></item>
+  <item id="d40rime" name="Cerulean Rime" templateId="asterite_halberd"><stats level="43" quality="100" dpsAf="141" speedAbs="55" hand="1" damageType="1" objectType="7" itemType="12" weight="40" bonus="30" bonus1="4" bonus1Type="41" bonus2="15" bonus2Type="1" bonus3="15" bonus3Type="4" procSpellId="32117" levelRequirement="40" allowedClasses="2" /></item>
+  <item id="d40long" name="Lustrous Longsword of Retribution" templateId="asterite_longsword"><stats level="43" quality="100" dpsAf="141" speedAbs="37" hand="0" damageType="2" objectType="3" itemType="10" weight="23" bonus="20" bonus1="4" bonus1Type="44" bonus2="15" bonus2Type="1" bonus3="40" bonus3Type="10" procSpellId="32118" bonusLevel="24" levelRequirement="40" allowedClasses="2" /></item>
+  <item id="d40impaler" name="Fiery Impaler" templateId="asterite_halberd"><stats level="43" quality="100" dpsAf="141" speedAbs="50" hand="1" damageType="3" objectType="7" itemType="12" weight="40" bonus="30" bonus1="4" bonus1Type="41" bonus2="15" bonus2Type="1" bonus3="15" bonus3Type="2" procSpellId="32116" levelRequirement="40" allowedClasses="2" /></item>
+  <item id="d40axe" name="Lustrous Great Axe of Retribution" templateId="asterite_great_axe"><stats level="43" quality="100" dpsAf="140" speedAbs="51" hand="1" damageType="2" objectType="6" itemType="12" weight="60" bonus="30" bonus1="6" bonus1Type="20" bonus2="3" bonus2Type="40" procSpellId="32116" levelRequirement="40" allowedClasses="2" /></item>
+  <item id="d40enhance" name="Staff of Enhancements" templateId="dbe_435536"><stats level="43" quality="100" dpsAf="141" speedAbs="30" hand="1" damageType="1" objectType="8" itemType="12" bonus="20" bonus1="3" bonus1Type="30" bonus2="4" bonus2Type="48" bonus3="15" bonus3Type="4" procSpellId="32116" bonusLevel="24" levelRequirement="40" allowedClasses="10" /></item>
+  <item id="d40rejuv" name="Staff of Rejuvenation" templateId="dbe_435536"><stats level="43" quality="100" dpsAf="141" speedAbs="30" hand="1" damageType="1" objectType="8" itemType="12" weight="45" bonus="30" bonus1="3" bonus1Type="42" bonus2="4" bonus2Type="48" bonus3="15" bonus3Type="4" procSpellId="32116" levelRequirement="40" allowedClasses="10" /></item>
+  <item id="d40cut" name="Shadow Cutter" templateId="asterite_longsword"><stats level="43" quality="100" dpsAf="141" speedAbs="37" hand="0" damageType="2" objectType="3" itemType="10" weight="23" bonus="30" bonus1="6" bonus1Type="44" bonus2="7" bonus2Type="1" procSpellId="32118" levelRequirement="40" allowedClasses="3" /></item>
+  <item id="d40pierce" name="Shadow Piercer" templateId="asterite_stiletto"><stats level="43" quality="100" dpsAf="141" speedAbs="36" hand="0" damageType="3" objectType="4" itemType="10" weight="20" bonus="20" bonus1="6" bonus1Type="50" bonus2="7" bonus2Type="2" procSpellId="32117" bonusLevel="27" levelRequirement="40" allowedClasses="3" /></item>
+  <item id="d40mael" name="Staff of the Maelstrom" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="20" bonus="30" bonus1="33" bonus1Type="10" bonus2="33" bonus2Type="127" bonus3="33" bonus3Type="126" bonus4="43" bonus4Type="125" spellId="32118" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" levelRequirement="40" allowedClasses="5" /></item>
+  <item id="d40arctic" name="Staff of Arctic Elderwood" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="20" bonus="30" bonus1="33" bonus1Type="10" bonus2="33" bonus2Type="127" bonus3="43" bonus3Type="126" bonus4="33" bonus4Type="125" spellId="32117" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" levelRequirement="40" allowedClasses="5" /></item>
+  <item id="d40earth" name="Staff of Earthen Fury" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="40" hand="1" damageType="1" objectType="8" itemType="12" weight="20" bonus="20" bonus1="33" bonus1Type="10" bonus2="43" bonus2Type="127" bonus3="33" bonus3Type="126" bonus4="33" bonus4Type="125" spellId="32116" charges="10" maxCharges="10" canUseEvery="90" procSpellId="0" bonusLevel="9" levelRequirement="40" allowedClasses="5" /></item>
+ </items>
+ <eligibility><realm value="Albion"/><class-any value="2, 10, 3, 5"/><quest-completed questId="albion-defenders-epic-30-hands-of-fate"/></eligibility>
+ <on-abandon><remove-item itemId="d40journal" count="1"/><remove-item itemId="d40amulet" count="1"/><remove-item itemId="d40bracelet" count="1"/><remove-item itemId="d40ring" count="1"/><remove-item itemId="d40belt" count="1"/><remove-item itemId="d40fasius" count="1"/></on-abandon>
+ <steps>
+  <step id="01-kuebler"><title>Castle Sauvage</title><description>Your trainer's orders point to Lieutenant Kuebler in Castle Sauvage.</description><goal>Speak with Lieutenant Kuebler.</goal><npc-behaviors><npc npcId="6fe0cc46-82e9-45f8-9182-359730296e97"><on-interact><actions><say-to-player target="event-player">Your trainer has sent you because the frontier reports can no longer be dismissed as scattered grave-robbing. Morgana's servants appear to be testing whether dead warriors taken from other realms can be remade into obedient soldiers. Captain Leri at Snowdonia Fortress has followed the Arawnites closest to the disturbance and needs a champion who can cross the frontier without an escort slowing every mile. Go to her now. She will identify the shaman whose lore must be seized and the Roman dead tied to the focus. Treat every recovered token as evidence, not plunder; the wrong hand or place may awaken what we are trying to find.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="6fe0cc46-82e9-45f8-9182-359730296e97"/></objectives></step>
+  <step id="02-leri"><title>Captain Leri</title><description>Captain Leri commands at Snowdonia Fortress.</description><goal>Receive Captain Leri's orders.</goal><npc-behaviors><npc npcId="a69cefd1-b9d1-4644-a992-a17baaf7ab2d"><on-interact><actions><say-to-player target="event-player">An Arawnite shamaness north of this fortress carries knowledge of death that her people protect more fiercely than coin. Kill one of the shamanesses in those frontier camps and bring me the journal she bears. I do not ask this lightly: Morgana is searching their lore for a method of focusing power through an undead servant, and each day we hesitate gives her another corpse to shape. The shamanesses vary in strength, but the knowledge is shared among them; take the first journal you can secure and return directly. Once I have read it, I can name the Roman relics that will expose the servant she has chosen.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="a69cefd1-b9d1-4644-a992-a17baaf7ab2d"/></objectives></step>
+  <step id="03-shamaness"><title>Arawnite Death Lore</title><description>Find an Arawnite shamaness north of Snowdonia Fortress.</description><goal>Kill an Arawnite Shamaness.</goal><objectives><kill mobId="Arawnite Shamaness" match="name"/></objectives><on-complete><give-item itemId="d40journal" count="1"/><message>You recover the shamaness's journal.</message></on-complete></step>
+  <step id="04-journal"><title>The Four Romans</title><description>Captain Leri must read the recovered journal.</description><goal>Give the journal to Captain Leri.</goal><objectives><deliver-item npcId="a69cefd1-b9d1-4644-a992-a17baaf7ab2d" itemId="d40journal" count="1"/></objectives><on-complete><remove-item itemId="d40journal" count="1"/><grant-experience amount="238401600"/><message>Leri identifies four named Roman dead in the Catacombs: imaginifer, aquilifer, signifier, and draconarius.</message></on-complete></step>
+  <step id="05-imaginifer"><title>The Imaginifer</title><description>Enter the Catacombs and reach the round chamber of four named Romans.</description><goal>Slay the imaginifer.</goal><objectives><kill mobId="763431a2-b401-409d-97a6-a73f079bce7c"/></objectives><on-complete><give-item itemId="d40amulet" count="1"/><message>You recover a Roman amulet.</message></on-complete></step>
+  <step id="06-aquilifer"><title>The Aquilifer</title><description>Continue clearing the four named Romans in the round chamber.</description><goal>Slay the aquilifer.</goal><objectives><kill mobId="645038d0-5c96-4050-b39b-7671d923c09d"/></objectives><on-complete><give-item itemId="d40bracelet" count="1"/><message>You recover a Roman bracelet.</message></on-complete></step>
+  <step id="07-signifier"><title>The Signifier</title><description>Continue clearing the four named Romans in the round chamber.</description><goal>Slay the signifier.</goal><objectives><kill mobId="8ab01d34-b87c-4896-91ae-49c2e54b8e39"/></objectives><on-complete><give-item itemId="d40ring" count="1"/><message>You recover a Roman ring.</message></on-complete></step>
+  <step id="08-draconarius"><title>The Draconarius</title><description>Defeat the last named Roman in the chamber.</description><goal>Slay the draconarius.</goal><objectives><kill mobId="d2743119-0413-445e-8808-74e6550370f5"/></objectives><on-complete><give-item itemId="d40belt" count="1"/><message>You recover a Roman belt. Wear the four tokens and activate the belt in the center of their chamber.</message></on-complete></step>
+  <step id="09-assemble"><title>Amulet of Fasius Previlus</title><description>In the center of the Romans' round chamber, equip the recovered pieces and use the Roman Belt.</description><goal>Use the Roman Belt while carrying all four tokens.</goal><objectives><use-item itemId="d40belt"/></objectives><on-complete><remove-item itemId="d40amulet" count="1"/><remove-item itemId="d40bracelet" count="1"/><remove-item itemId="d40ring" count="1"/><remove-item itemId="d40belt" count="1"/><give-item itemId="d40fasius" count="1"/><message>The four tokens become the Amulet of Fasius Previlus.</message></on-complete></step>
+  <step id="10-leri"><title>Proof for Leri</title><description>Return the assembled amulet to Snowdonia Fortress.</description><goal>Show the Amulet to Captain Leri.</goal><objectives><deliver-item npcId="a69cefd1-b9d1-4644-a992-a17baaf7ab2d" itemId="d40fasius" count="1"/></objectives><on-complete><remove-item itemId="d40fasius" count="1"/><give-item itemId="d40fasius" count="1"/><message>Leri returns the amulet and directs you to Cynwik the Wizard.</message></on-complete></step>
+  <step id="11-cynwik"><title>The Amulet's Owner</title><description>Cynwik the Wizard is also within Snowdonia Fortress.</description><goal>Give the Amulet to Cynwik.</goal><npc-behaviors><npc npcId="829c7123-4cbf-4656-b4d0-b317d8c6aa16"><on-receive-item itemId="d40fasius"><actions><say-to-player target="event-player">This trinket is not merely named for Fasius Previlus; it strains toward him as though every link remembers the hand that once fastened it. Its owner roams the ruins of a Roman temple near the northwestern pass of Hadrian's Wall. Follow the frontier road through the Pennines, enter Hadrian's by the pass, turn at the aqueduct ruins, and continue northwest until the pillars gather in a rough oval. Carry the amulet openly and do not conceal yourself when you arrive. It will glow, then break its binding, and lightning will announce Fasius. Defeat him, preserve the amulet as proof, and take it back to Captain Leri.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="829c7123-4cbf-4656-b4d0-b317d8c6aa16" itemId="d40fasius" count="1"/></objectives><on-complete><remove-item itemId="d40fasius" count="1"/><give-item itemId="d40fasius" count="1"/></on-complete></step>
+  <step id="12-fasius"><title>Fasius Previlus</title><description>Carry the amulet to the Roman temple pillars near 40994,29306 in Hadrian's Wall and remain unstealthed.</description><goal>Defeat Fasius Previlus.</goal><objectives><kill mobId="fcdc05be-5d77-4273-8945-1802be1a19b5"/></objectives><on-complete><grant-experience amount="367656960"/><message>Fasius falls and Morgana's undead focus is broken. Return the amulet to Leri.</message></on-complete></step>
+  <step id="13-reward"><title>The Craft Answered</title><description>Captain Leri awaits the final proof at Snowdonia Fortress.</description><goal>Give the Amulet to Captain Leri and choose your weapon.</goal><objectives><deliver-item npcId="a69cefd1-b9d1-4644-a992-a17baaf7ab2d" itemId="d40fasius" count="1"/></objectives><on-complete><remove-item itemId="d40fasius" count="1"/><complete-quest>You complete The Craft of Retribution and may choose the weapon suited to your class.</complete-quest></on-complete></step>
+ </steps>
+ <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
+  <item itemId="d40mace" count="1" choice="true" class="2"/><item itemId="d40bardiche" count="1" choice="true" class="2"/><item itemId="d40void" count="1" choice="true" class="2"/><item itemId="d40ivy" count="1" choice="true" class="2"/><item itemId="d40rime" count="1" choice="true" class="2"/><item itemId="d40long" count="1" choice="true" class="2"/><item itemId="d40impaler" count="1" choice="true" class="2"/><item itemId="d40axe" count="1" choice="true" class="2"/>
+  <item itemId="d40enhance" count="1" choice="true" class="10"/><item itemId="d40rejuv" count="1" choice="true" class="10"/><item itemId="d40cut" count="1" choice="true" class="3"/><item itemId="d40pierce" count="1" choice="true" class="3"/><item itemId="d40mael" count="1" choice="true" class="5"/><item itemId="d40arctic" count="1" choice="true" class="5"/><item itemId="d40earth" count="1" choice="true" class="5"/>
+ </rewards>
 </quest>

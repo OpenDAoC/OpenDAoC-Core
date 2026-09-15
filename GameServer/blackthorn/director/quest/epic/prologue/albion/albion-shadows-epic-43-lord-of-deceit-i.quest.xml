@@ -1,106 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-43-lord-of-deceit-i" version="1" name="Epic - Lord of Deceit (Level 43)" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-45-lord-of-deceit-ii">
-  <summary>Trace a web of false dispatches and divided loyalties before its architect turns Albion against itself.</summary>
-  <story>Orders bearing trusted names have sent soldiers and spies toward the wrong enemies. The Guild of Shadows must follow the deception through border agents, stolen intelligence, and the servants of a lord who prospers whenever allies mistrust one another.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=363. The complete Allakhazam walkthrough follows for author reference.
-
-DISCLAIMER: Your Steps and Tasks may be different
-Characters that were created after Patch Version 1.79 do not receive this Epic quest.
-Talk to Magus Agyfen in Camelot.
-Magus Agyfen says, "Hail!  I trust you are well?  I have a mission for you should you be  [interested] ."
-Magus Agyfen says, "Many in our order have begun to speak at length if your missions for Sir Bors.  It seems you have succeeded where many of them have failed.  I would watch my back when around the likes of them.  It is because of this that I hesitate to deliver this message from Captain Rhodri.  I do not know that it contains, but I was informed it would be very profitable!  May whatever god you worship watch over you.  I shall only wish thee luck!  Safe travels!"
-Travel to Snowdonia Fortress and talk to Captain Rhodri.
-[Step 1] Seek out Captain Rhodri at the Snowdonia Border Keep in Snowdonia
-Fortress.
-Captain Rhodri says, "I had not expected you to arrive so soon.  Give me a moment to gather my thoughts."
-Captain Rhodri says, "It is good to see you in excellent health.  Sir Bors will be most pleased it is you who answered his call for help.  We are in need of your skill and the insight you have into the locals of Barfog.  As I indicated in your message, you will be rewarded well for your efforts.  Are you still willing to  [assist us] ?"
-Captain Rhodri says, "This is good!  I am relieved this matter will be resolved quickly in your hands.  I shall not waste any more of your time than is necessary.  As you are aware, the Twp ap Alsig believe it is the dwarves who have been assisting Tepok with funds and supplies.  I truly doubt that dwarves would stomach working with such creatures.  Yet, we cannot turn a blind eye to our newest of allies and the mine has proven a burden for too long.  Therefore Sir Bors has decided that you must descend into Tepok mines, locate and slay Tepok himself.  I am sure this deed should pose no problems for one of your skill.  It is said Tepok carries with him a sack containing all this precious items.  Return this to us as it may contain clues to location these dwarves.  Best of luck to thee."
-Rhodri sends you to kill the Overseer Tepok goblin (Yellow at 43,
-bring a partner to assist) deep in Tepok's Mine to retrieve the bag and return them to him.
-Captain Rhodri says, "Ah!  Were you able to retrieve Tepok's precious bag?
-Give him the bag.
-Captain Rhodri says, "This is what we have been looking for!  [Twr ap Alsig]  has been deceived.  I knew the dwarves have nothing to do with this plot.  This dispatch proves as much!  The person who write this speaks of supplies.  Supplies that originated within Pennine and from a group that makes their home there.  While I do not fully rule out the dwarves, we would be wise to turn our attention north and into the mountains."
-Deliver dispatch to Twr ap Alsig.
-Return to Captain Rhodri.
-Captain Rhodri says, "Were you able to deliver the dispatch to Twr ap Alsig?"
-Tell him that your "work is done".
-Captain Rhodri says, "Very well then!  We can now move forward with our plans.  While you were away Sir Bors instructed his scouts to scour the borderlands.  What they found was quite alarming.  It seems the goblins had tunnelled under the pass wall and were using this passage as a means to receive supplies from the north.  Before we were able to follow the goblins to the source of their supplies our  [scouts were spotted]  and the tunnel destroyed."
-Captain Rhodri says, "Aye! We are unsure if there are other such passages but if there are, we shall find them.  We still need to search Pennine and locate the source of these supplies!  Unfortunately we cannot afford to use any of our own scouts.  I have been asked to task you with this delicate mission.  We can no longer limit our source of information to observation alone.  Someone must  [venture into the camps]  of each race within the Pennine and return solid reports."
-Captain Rhodri says, "Not to worry Cabalist!  We will not send you into these camps blindly.  We have been observing the inhabitants of Pennine for quite some time.  Are you still  [willing to assist]  us in this matter?"
-Captain Rhodri says, "Then let us begin!  Your first task will be to infiltrate a camp of Tylwyth Teg elves.  There is one among them named Delfina.  She carries the reports of their people to and from the Tylwyth Teg homelands.  Our time is short Cabalist.  Do not toy with the targets!  Simply locate this Delfina, slay her, and return her reports.  I await your return.  May your blade be swift and quite!"
-Rhodri sends you into Pennine Mountains to hunt the named Twylyth Teg Delfina to retrieve information and return this to him; this named mob can be found at NF loc= 46943, 5291) (also has been found at loc=7.5k 58k and  loc=7263,58467)(New Frontiers : found Delfina at loc 47269, 5402 and 48k, 35k, in Pennine mtn. just a little west Bold tower 4).  She was a red con protected by two red/oranges at level 43.  You will more than likely need help.  Once the job is done, return to Captain Rhodri
-Rhodri will then send you to Twr ap Alsig in the Llyn Barfog outpost to
-translate the document gathered from Delfina and then return to him with the
-translation.
-Captain Rhodri says, "Once again your swiftness is most impressive!  Do you have Delfina's reports?"
-Hand him the report.
-Captain Rhodri says, "This done not bode well.  I didn't review the documents in depth, but I don't see any mention of goblins here.  Our scribes will have to go over them more closely.  You have done well Cabalist!  We will require your assistance once we have had more time to review Delfina's reports.  Return to me later and perhaps I will have news.  Good day to you!"
-He awards 953,000,000 experience and a Ring.
-A lvl 49 Necro who completed this quest reports gaining 1,958,000,000 Exp.
-lvl 43 Necro received 1,083,932,608 exp.
-lvl 44 Cabalist received 1,245,111,645 exp.
-lvl 49 received 1,970,786,560
-Rewards:
-Ring of Shades (stealth or envenom)-- Infiltrator
-Ring of Shadowy Embers -- Mercenary
-Construct Ring -- Cabalist
-Ring of Forbidden Rites -- Necromancer
-Jewelled Skull Ring -- Reaver
-Ring of Heretical Rejuvenation -- Heretic
-Rewards :
-Ring of Shadowy Embers
-Construct Ring
-Ring of Shades
-Ring of Forbidden Rites
-Jewelled Skull Ring
-Ring of Heretical Rejuvenation
-\n
-
-Missing from game-live (no NPC or target created; omitted from runtime objectives): Delfina.
-
-Supplemental dialogue source: local Epic Quests archive, Albion/Shadows, including the surviving Shadows logs and Lord of Deceit record.</notes>
-  <offer-npcs>
-    <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
-  </offer-npcs>
-  <eligibility>
-    <realm value="Albion" />
-    <class-any value="13, 9, 11, 12, 19, 33" />
-    <quest-completed questId="albion-shadows-epic-40-hidden-insurrection" />
-  </eligibility>
-  <steps>
-    <step id="01-captain-rhodri">
-      <title>Speak with Captain Rhodri</title>
-      <description>Captain Rhodri knows a part of the deception spreading through Albion's ranks that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with Captain Rhodri.</goal>
-      <objectives>
-        <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
-      </objectives>
-      <on-complete>
-        <dialogue>A layer of the deception falls away, leaving another name and another false allegiance to pursue.</dialogue>
-      </on-complete>
-    </step>
-    <step id="02-overseer-tepok">
-      <title>Defeat Overseer Tepok</title>
-      <description>The trail of the deception spreading through Albion's ranks has reached Overseer Tepok. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Overseer Tepok.</goal>
-      <objectives>
-        <kill mobId="5db51516-1a8b-4db9-9e77-de01c329665e" />
-      </objectives>
-      <on-complete>
-        <dialogue>A layer of the deception falls away, leaving another name and another false allegiance to pursue.</dialogue>
-      </on-complete>
-    </step>
-    <step id="03-twr-ap-alsig">
-      <title>Speak with Twr ap Alsig</title>
-      <description>Twr ap Alsig has been drawn into the deception spreading through Albion's ranks. Seek their counsel and learn where the danger turns next.</description>
-      <goal>Speak with Twr ap Alsig.</goal>
-      <objectives>
-        <interact-npc npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" />
-      </objectives>
-      <on-complete>
-        <complete-quest>You complete Lord of Deceit (level 43).</complete-quest>
-      </on-complete>
-    </step>
-  </steps>
-  <rewards experience="700000000" money="700000" realmPoints="0" bountyPoints="0" />
+<quest visibility="live" id="albion-shadows-epic-43-lord-of-deceit-i" version="2" name="Epic - Lord of Deceit (Level 43)" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-45-lord-of-deceit-ii">
+ <summary>Expose the hand supplying Tepok's goblins, warn Twr ap Alsig, and seize Delfina's Tylwyth Teg reports.</summary>
+ <story>The dwarves blamed for the goblin insurrection may be innocent. Rhodri needs evidence from Tepok's mine and the Pennine camps.</story>
+ <notes>Sources: Allakhazam quest 363, all six linked reward records, and the supplied Lord of Deceit DOCX/live log. Production verified Rhodri, Overseer Tepok, and Twr ap Alsig. Delfina was absent and is restored by epic-albion-delfina at the source-described Tylwyth Teg camp west of Caer Boldiam. The live log records 2,956,179,840 XP. Every ring explicitly preserves its documented class, magic level, bonuses, quality, and level requirement; the supplied capture's bonus level is retained for Ring of Shades.</notes>
+ <offer-npcs><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></offer-npcs>
+ <items>
+  <item id="s43bag" name="Tepok's Bag of Precious Items" model="488"/><item id="s43dispatch" name="Goblin Dispatch" model="498"/><item id="s43reports" name="Tylwyth Teg Reports" model="498"/>
+  <item id="s43i" name="Ring of Shades" templateId="ringofarawn"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="20" bonus1="3" bonus1Type="23" bonus2="18" bonus2Type="1" bonus3="15" bonus3Type="2" bonus4="3" bonus4Type="31" bonusLevel="24" levelRequirement="43" allowedClasses="9" /></item>
+  <item id="s43m" name="Ring of Shadowy Embers" templateId="ringofarawn"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="35" bonus1="16" bonus1Type="2" bonus2="16" bonus2Type="4" bonus3="6" bonus3Type="19" bonus4="44" bonus4Type="10" bonusLevel="26" levelRequirement="43" allowedClasses="11" /></item>
+  <item id="s43c" name="Construct Ring" templateId="ringofarawn"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="20" bonus1="3" bonus1Type="37" bonus2="3" bonus2Type="21" bonus3="3" bonus3Type="47" bonus4="18" bonus4Type="5" levelRequirement="43" allowedClasses="13" /></item>
+  <item id="s43n" name="Ring of Forbidden Rites" templateId="ringofarawn"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="35" bonus1="18" bonus1Type="5" bonus2="3" bonus2Type="27" bonus3="3" bonus3Type="39" bonus4="3" bonus4Type="26" bonusLevel="27" levelRequirement="43" allowedClasses="12" /></item>
+  <item id="s43r" name="Jewelled Skull Ring" templateId="ringofarawn"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="35" bonus1="18" bonus1Type="1" bonus2="15" bonus2Type="3" bonus3="3" bonus3Type="33" bonus4="3" bonus4Type="46" bonusLevel="27" levelRequirement="43" allowedClasses="19" /></item>
+ </items>
+ <eligibility><realm value="Albion"/><class-any value="13, 9, 11, 12, 19"/><quest-completed questId="albion-shadows-epic-40-hidden-insurrection"/></eligibility>
+ <on-abandon><remove-item itemId="s43bag" count="1"/><remove-item itemId="s43dispatch" count="1"/><remove-item itemId="s43reports" count="1"/></on-abandon>
+ <steps>
+  <step id="01-rhodri"><title>Tepok's Precious Bag</title><description>Captain Rhodri waits at Snowdonia Fortress.</description><goal>Receive Rhodri's orders.</goal><npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">Sir Bors needs the insight you earned among the people of Barfog. Twr ap Alsig believes dwarves are financing Tepok and the goblin uprising, but I doubt Midgard's folk would stomach such partners. Descend into Tepok's Mine, locate Overseer Tepok, and slay him. He carries a bag of precious possessions that may identify who truly sends the supplies. Bring that bag to me unopened. The mine is deep and Tepok is guarded, so take whatever companion you require; speed matters, but evidence matters more. If the contents clear the dwarves, you will carry our warning to Twr ap Alsig before we turn our search north into the Pennines.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></objectives></step>
+  <step id="02-tepok"><title>Overseer Tepok</title><description>Descend deep into Tepok's Mine.</description><goal>Slay Overseer Tepok.</goal><objectives><kill mobId="5db51516-1a8b-4db9-9e77-de01c329665e"/></objectives><on-complete><give-item itemId="s43bag" count="1"/><message>You recover Tepok's bag of precious items.</message></on-complete></step>
+  <step id="03-bag"><title>The Supplier's Dispatch</title><description>Rhodri must inspect Tepok's bag.</description><goal>Give Tepok's bag to Captain Rhodri.</goal><objectives><deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" itemId="s43bag" count="1"/></objectives><on-complete><remove-item itemId="s43bag" count="1"/><give-item itemId="s43dispatch" count="1"/><message>The contents clear the dwarves and point toward suppliers in Pennine. Rhodri gives you the dispatch for Twr ap Alsig.</message></on-complete></step>
+  <step id="04-twr"><title>Barfog Warned</title><description>Carry the goblin dispatch to Twr ap Alsig in Llyn Barfog.</description><goal>Give the dispatch to Twr ap Alsig.</goal><objectives><deliver-item npcId="0acf83c7-1577-419d-9b18-fc03bce1f8b3" itemId="s43dispatch" count="1"/></objectives><on-complete><remove-item itemId="s43dispatch" count="1"/><message>Twr ap Alsig accepts the evidence. Return to Rhodri and report that your work is done.</message></on-complete></step>
+  <step id="05-rhodri"><title>The Pennine Camps</title><description>Rhodri's scouts found a destroyed supply tunnel beneath the pass wall.</description><goal>Report to Captain Rhodri.</goal><objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></objectives><on-complete><message>Rhodri orders you to infiltrate the Tylwyth Teg camp west of Caer Boldiam and take Delfina's reports.</message></on-complete></step>
+  <step id="06-delfina"><title>Delfina's Reports</title><description>Delfina travels among the Tylwyth Teg west of Caer Boldiam Spire in Pennine.</description><goal>Slay Delfina.</goal><objectives><kill mobId="epic-albion-delfina"/></objectives><on-complete><give-item itemId="s43reports" count="1"/><message>You recover the Tylwyth Teg Reports from Delfina.</message></on-complete></step>
+  <step id="07-reports"><title>First Pennine Evidence</title><description>Return Delfina's reports to Snowdonia Fortress.</description><goal>Give the reports to Captain Rhodri.</goal><objectives><deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" itemId="s43reports" count="1"/></objectives><on-complete><remove-item itemId="s43reports" count="1"/><grant-experience amount="2000000000"/><grant-experience amount="956179840"/><complete-quest>Rhodri begins reviewing Delfina's reports. Return at level 45.</complete-quest></on-complete></step>
+ </steps>
+ <rewards experience="0" money="0" realmPoints="0" bountyPoints="0"><item itemId="s43i" count="1" class="9"/><item itemId="s43m" count="1" class="11"/><item itemId="s43c" count="1" class="13"/><item itemId="s43n" count="1" class="12"/><item itemId="s43r" count="1" class="19"/></rewards>
 </quest>

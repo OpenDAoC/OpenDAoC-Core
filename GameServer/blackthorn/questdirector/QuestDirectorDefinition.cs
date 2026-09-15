@@ -67,7 +67,23 @@ public sealed record QuestDirectorItemDefinition(
     string Name,
     int Model,
     string TemplateId = "",
-    string Description = null);
+    string Description = null)
+{
+    public QuestDirectorItemStats Stats { get; init; }
+}
+
+/// <summary>
+/// Optional, source-authored overrides applied after a base template is cloned.  This lets
+/// classic quest rewards retain their documented stats instead of inheriting unrelated loot.
+/// </summary>
+public sealed record QuestDirectorItemStats(
+    int? Level, int? Quality, int? DpsAf, int? SpeedAbs, int? Hand, int? DamageType,
+    int? ObjectType, int? ItemType, int? Weight, int? Bonus,
+    int? Bonus1, int? Bonus1Type, int? Bonus2, int? Bonus2Type,
+    int? Bonus3, int? Bonus3Type, int? Bonus4, int? Bonus4Type,
+    int? SpellId, int? Charges, int? MaxCharges, int? CanUseEvery,
+    int? ProcSpellId, int? BonusLevel, int? LevelRequirement,
+    string AllowedClasses);
 
 public enum QuestDirectorRuntimeStatus
 {

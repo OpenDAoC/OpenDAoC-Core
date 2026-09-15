@@ -1,30 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-47-unnatural-powers-iii" version="1" name="Epic - Unnatural Powers (Level 47)" startNpcId="4313692f-df05-46a7-a3a7-b9d777d8403b" minLevel="47" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-50-unnatural-powers-iv">
-  <summary>Find the people taken from Bran Llyr and expose the unnatural power gathering behind their disappearance.</summary>
-  <story>The missing townsfolk are the first sign of a deeper corruption. Testimony from survivors and guardians leads from Bran Llyr toward magic that changes living beings, enslaves wills, and threatens to spread beyond the hidden hands that first shaped it.</story>
-  <notes>Primary source index: https://camelot.allakhazam.com/Epic_List2.html. Allakhazam lists this quest but provides no linked walkthrough. Only the verified existing chain trainer is used until an authoritative walkthrough is available.
-
-Supplemental dialogue source: local Epic Quests archive, Hibernia/Path of Focus and its Ranger epic packet logs.</notes>
+<quest visibility="live" id="hibernia-focus-epic-47-unnatural-powers-iii" version="2" name="Epic - Unnatural Powers (Level 47)" startNpcId="7a12324f-6ea6-42ac-80e6-a403be684b90" minLevel="47" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-50-unnatural-powers-iv">
+  <summary>Win Hag Madailein's aid by hunting a cronicorn and returning its horn.</summary>
+  <story>Ainrebh's answer lies with a deathlike hag in the Bog of Cullen.</story>
+  <notes>Source: supplied FOCUSRanger43to50.log/.docx, filling the unlinked level-47 Epic List entry. The capture records 4,706,009,088 XP and Ranger's Jewel. All anchors and the reward are production verified.</notes>
   <offer-npcs>
-    <npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b" />
+    <npc npcId="7a12324f-6ea6-42ac-80e6-a403be684b90" />
   </offer-npcs>
+  <items>
+    <item id="focus47horn" name="Cronicorn Horn" model="540" />
+    <item id="focus47jewel" name="Ranger's Jewel" templateId="dbe_385270" />
+  </items>
   <eligibility>
     <realm value="Hibernia" />
     <class-any value="40, 44, 50, 46" />
     <quest-completed questId="hibernia-focus-epic-45-unnatural-powers-ii" />
   </eligibility>
+  <on-abandon>
+    <remove-item itemId="focus47horn" count="1" />
+  </on-abandon>
   <steps>
-    <step id="01-the-verified-chain-trainer">
-      <title>Speak with the verified chain trainer</title>
-      <description>the verified chain trainer knows a part of the unnatural power behind the disappearances that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with the verified chain trainer.</goal>
+    <step id="01-hag">
+      <title>The Deathlike Hag</title>
+      <description>Hag Madailein roams the Bog near 42,200 by 17,100.</description>
+      <goal>Ask Hag Madailein for aid.</goal>
       <objectives>
-        <interact-npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b" />
+        <interact-npc npcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6" />
+      </objectives>
+      <on-complete><message>Hag Madailein demands a cronicorn horn for her divination.</message></on-complete>
+    </step>
+    <step id="02-cronicorn">
+      <title>The Rare Cronicorn</title>
+      <description>Cronicorns roam the Bog of Cullen.</description>
+      <goal>Defeat a cronicorn.</goal>
+      <objectives>
+        <kill mobId="100030788" />
       </objectives>
       <on-complete>
-        <complete-quest>You complete Unnatural Powers (level 47).</complete-quest>
+        <give-item itemId="focus47horn" count="1" />
+      </on-complete>
+    </step>
+    <step id="03-hag">
+      <title>What the Horn Reveals</title>
+      <description>Return the horn to Hag Madailein.</description>
+      <goal>Give the horn to the hag.</goal>
+      <objectives>
+        <deliver-item npcId="4aa7c3b1-1ce2-4094-bcc9-449c5c883ca6" itemId="focus47horn" count="1" />
+      </objectives>
+      <on-complete>
+        <remove-item itemId="focus47horn" count="1" />
+        <grant-experience amount="2000000000" />
+        <grant-experience amount="2000000000" />
+        <grant-experience amount="706009088" />
+        <complete-quest>The horn reveals the final trail.</complete-quest>
       </on-complete>
     </step>
   </steps>
-  <rewards experience="1300000000" money="900000" realmPoints="0" bountyPoints="0" />
+  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
+    <item itemId="focus47jewel" count="1" class="50" />
+  </rewards>
 </quest>

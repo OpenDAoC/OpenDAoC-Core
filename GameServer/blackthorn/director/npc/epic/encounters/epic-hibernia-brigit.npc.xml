@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc respawnInterval="5m" visibility="live" id="epic-hibernia-brigit" version="1" name="Brigit" model="385" level="50" size="50" realm="2" speed="0" guild="Elven Court" thinkInterval="1000">
+  <spawn regionId="201" x="32770" y="31280" z="8000" heading="3800"/>
+</npc>

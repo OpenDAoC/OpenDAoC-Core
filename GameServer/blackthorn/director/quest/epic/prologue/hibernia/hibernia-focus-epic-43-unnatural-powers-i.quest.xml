@@ -1,190 +1,78 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-43-unnatural-powers-i" version="1" name="Epic - Unnatural Powers (Level 43)" startNpcId="4313692f-df05-46a7-a3a7-b9d777d8403b" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-45-unnatural-powers-ii">
-  <summary>Find the people taken from Bran Llyr and expose the unnatural power gathering behind their disappearance.</summary>
-  <story>The missing townsfolk are the first sign of a deeper corruption. Testimony from survivors and guardians leads from Bran Llyr toward magic that changes living beings, enslaves wills, and threatens to spread beyond the hidden hands that first shaped it.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=500. The complete Allakhazam walkthrough follows for author reference.
-
-DISCLAIMER: Your Steps and Tasks may be different
-Characters that were created after Patch Version 1.79 do not receive this Epic quest.
-The Epic for these for classes starts at level 43 and is called “Unnatural Powers”, when you train with (Master Ranger Trainer in TnN was who I saw) your trainer.
-He or she will tell you to talk to Lovernios, the Druid Prince in the garden behind the vault room in TnN.
-He will tell you his story line &amp; then tell you to go see &amp; talk to Ide (loc 52k x 46k) a named Fruadan Draoi (not on beastiary list?) in the Bog of Cullen, go just a little north of Allian Bin to find her among others of her type (which are Dark Druids). She will tell you her story line.
-Then you have find Saemus (loc 21k x 25k not on beastiary list either) he moves around some, but in the water all the time I was there) and kill him to get his Crystal. Seamus is around level 50 (red at 43) but not that hard to kill, bring a friend or 2 to be safe and watch out if Siabia’s have you on their kill on site list, lol which I’m on.
-Once you kill Saemus return to Lovernios &amp; give him Seamus’s Crystal, in return, after he tells his story line, he gives you 12 gold plus, almost 1.1 billion exp (about bubble and a quarter to me) along with a “Emerald Threaded Forest Cloak” usable by Ranger and then tells you to talk to “Torrance” when you are ready (for level 47, you get jewel when it’s completed) he lives in Ardee, in front of one of the buildings. loc 54642, 49959. For level 50 you get a full set of Epic armor, all 6 items at once so have room in storage.
-____________________________________________________
-Here is some more information on this quest, submitted by Diko 50 Battledruid Bedevere:
-1. Speak to Lovernios in the castle, out back in the garden (head towards the vault the you'll see the opening same person you get the Seeking Glory quest.
-2. Ask Ide about the [dark magic] that corrupted her friend. She can be found with the other Fruadan Draoi, in the Bog of Cullen. (just north of Allainn Binn at the rock on the road) just tell her "dark magic"
-3. Find Saemus and retrieve the crystal, He roams the Bog of Cullen. (21k, 25k) neutral and we killed him orange con to 50.
-4. Bring the crystal to Lovernios, so the Druid Court may study it. (Get a ridiculous cloak for rangers Emerald Threaded Forest Cloak, lvl 45, 100% quality, 20% bonus, +9 dex, 6% cold/crush, +18 HP)
-5. Speak with Torrance, in Ardee, in front of one of the buildings. loc 54642, 49959. When you are ready, he will set you upon the next course. Just after the bridge jump off at the guard tower.
-6. Talk to Asthore in Innis Carthaig about the  [crystal] . She knew the merchant that was killed. (merchant shack next to the stable guy)
-7. Talk to the locals of Alainn Binn about  [Ysberin] . (See Lirla and say "Ysberin")
-8. Madawg, a siabra magi, killed Ysberin. Go kill Madawg just north along the lake, rangers have it easy since it'll try to cast run cast, usually kill it before it gets to you. Yellow to lvl 50. 47.5k, 12.3k Sometimes has blue con saibra as guard, instant spawn I think.
-9. Bring the staff to Lovenios. (go back to TNN =p lotsa travel).
-10. Speak to Brigit, in the palace in Tir na Nog, about ilisa.
-11. Speak to Ilisa in Mag Mell. Deliver the letter to her. Don't lose it! It's from the Elven Court. Find out where she learned the enchantments.
-12. Seek out Ainrebh in the Empyrean town of Caille. give him the gift from Ilisa, and find out more about the vile magic. Take horse towards Druim Cain and get off at Caille in the building is Ainrebh the enchanter.
-13. Say Ilisa sent you. Just click on the hotlinks in the text dialog.
-14. Find the hag Ainrebh spoke about. She roams the Bog of Cullen, and looks like one who is dead. Tell her you  [need aid] . can be found at 42.2k, 17.1k near where you killed Madawg. Say "need aid" then "cronicorn" if needed. Kill cronicorn, Then return the Cronicorn horn to the Hag.
---Cronicorn can be found at 38k x 44k He often wanders out of the Siabra camp into the water.
---There are a couple cronicorn spawns. I found one at 40k, 33k in the bog. Purple to 50's with 2 purple siabra guards. The fight with cronicorn isn't so bad, but there is a TON of agro in the area. Very dangerous spot.
-15. kinda skips over by itself (Get nice Ranger's Jewel lvl 47, 100% quality, 25% bonus, +9 dex, +3 recurve bow, 21 HP)
-16. Pay heed to the rantings of these Leprechauns. (Head to Cursed Forest near Druim Cain, 33.5k, 11.5k) Talk to them to make the step change or kill the named.
-17. Go to the cursed Forest, and seek out the dancing leprechauns. (steps are goofy 16 and 17 is same thing basically, but kill Luriquay orange con at 50 at that locaiton, seems only 1 per person :( so full group kill it 8 times, spawn is roughly 15-20mins per just stay away from spawn camp and rock)
-Jumps to step 20
-20. See if a wraith by the name Flame roams the cursed forest. A big draon looking mob will spawn on the rock SW of where Luriquay spawns after you kill it. You will have to wait for full group to finish step 17 first :( Flame is near location 46.9k, 42k spotted at 20h 19m game time.... rumors it's a night spawn. Flame is neutral but attacks :( Purple con to lvl 50. Flame hits fast and for about 152-223dmg on avg against RI, along with nukes that does 258-268dmg
-21. skips over fast to 22.
-22. Find Green Maw somewhere on a hill in the remnants of a tower. After you kill Green Maw 2 more lower con merman types will spawn so watch out.
-Flame is not a night spawn, it is neutral to anyone not on that step of the quest but is aggro if you are on the quest even though it says neutral so be careful.
-After Flame check your steps, some may still be on 21 and not advanced to 22.. steps tend to skip for some reason. If you're on 21 go kill the leprechaun again.
-Green Maw is inside the ruins of the tower on top of the granny hill, to make it show itself you have to get close to the tower and it will just attack you so just go rushing near to the tower and just fight. Be careful after you kill it, it will spawn 3 red cons then 4 or 5 orange cons after that and so on til 1 green con Green Maw.
-Take key to Ainrebh the enchanter in Caille, give it to her and get a token, she tells you to make room in your bag (very very important or you won't get all your stuff) give the token back and you will get your 6 pieces of armor
-Approximate loc of base of the hill for the Green Maw is 42k, 35k
-Rewards :
-Emerald Threaded Forest Cloak
-Dueler's Belt
-Emerald-Beaded Strand (Eldritch)
-Warder's Ring
-Ranger's Jewel
-Emerald-Beaded Strand (Bainshee)
-\n
-
-Missing from game-live (no NPC or target created; omitted from runtime objectives): Fruadan Draoi, Brigit.
-
-Excluded Shrouded Isles runtime anchor: one or more source steps use an NPC located in the excluded Shrouded Isles area; those steps are retained above as source notes only.
-
-Supplemental dialogue source: local Epic Quests archive, Hibernia/Path of Focus and its Ranger epic packet logs.</notes>
+<quest visibility="live" id="hibernia-focus-epic-43-unnatural-powers-i" version="2" name="Epic - Unnatural Powers (Level 43)" startNpcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-45-unnatural-powers-ii">
+  <summary>Trace the dark crystal from Lovernios through Ide and Saemus.</summary>
+  <story>The Druid Court fears a beast corrupted by unnatural magic. Lovernios sends you into the Bog of Cullen to recover the crystal at its heart.</story>
+  <notes>Sources: Allakhazam quest 500, its four classic class-reward records (items 4710-4723), and supplied FOCUSRanger43to50.log/.docx. The capture records steps 1-4, 2,263,839,294 XP, and twelve gold; Allakhazam supplies the Hero, Eldritch, Warden, and Ranger rewards. All trainers and route actors are production verified. Warder's Ring has no exact production template, so its source-authored identity and stats override the verified generic ring base.</notes>
   <offer-npcs>
-    <npc npcId="4313692f-df05-46a7-a3a7-b9d777d8403b" />
+    <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb" class="40" />
+    <npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648" class="44" />
+    <npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" class="50" />
+    <npc npcId="755b787d-73ce-4b38-86de-b2775642247e" class="46" />
   </offer-npcs>
+  <items>
+    <item id="focus43crystal" name="Saemus' Crystal" model="103" />
+    <item id="focus43belt" name="Dueler's Belt" templateId="dbe_664506"><stats level="45" quality="100" objectType="41" itemType="32" weight="5" bonus="25" bonus1="3" bonus1Type="40" bonus2="18" bonus2Type="1" bonus3="6" bonus3Type="13" bonus4="6" bonus4Type="17" bonusLevel="27" levelRequirement="43" allowedClasses="44" /></item>
+    <item id="focus43strand" name="Emerald-Beaded Strand" templateId="dbe_878650"><stats level="45" quality="100" objectType="41" itemType="29" weight="2" bonus="35" bonus1="3" bonus1Type="66" bonus2="18" bonus2Type="5" bonus3="6" bonus3Type="11" bonus4="6" bonus4Type="15" bonusLevel="27" levelRequirement="43" allowedClasses="40" /></item>
+    <item id="focus43ring" name="Warder’s Ring" model="103" templateId="Ring_of_Lost_Valor"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="35" bonus1="4" bonus1Type="78" bonus2="15" bonus2Type="1" bonus3="18" bonus3Type="7" bonus4="6" bonus4Type="9" levelRequirement="43" allowedClasses="46" /></item>
+    <item id="focus43cloak" name="Emerald Threaded Forest Cloak" templateId="dbe_747674"><stats level="45" quality="100" objectType="41" itemType="26" weight="8" bonus="35" bonus1="18" bonus1Type="2" bonus2="6" bonus2Type="13" bonus3="6" bonus3Type="12" bonus4="40" bonus4Type="10" bonusLevel="26" levelRequirement="43" allowedClasses="50" /></item>
+  </items>
   <eligibility>
     <realm value="Hibernia" />
     <class-any value="40, 44, 50, 46" />
     <quest-completed questId="hibernia-focus-epic-40-lost-townsfolk-of-bran-llyr" />
   </eligibility>
+  <on-abandon>
+    <remove-item itemId="focus43crystal" count="1" />
+  </on-abandon>
   <steps>
     <step id="01-lovernios">
-      <title>Speak with Lovernios</title>
-      <description>Lovernios knows a part of the unnatural power behind the disappearances that others have concealed. Hear what they know before the trail is lost.</description>
+      <title>The Druid Prince</title>
+      <description>Lovernios waits in the Tir na Nog palace garden.</description>
       <goal>Speak with Lovernios.</goal>
       <objectives>
         <interact-npc npcId="7b71879b-6117-468a-b772-d98ab5d00b96" />
       </objectives>
-      <on-complete>
-        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
-      </on-complete>
+      <on-complete><message>Lovernios sends you to Ide in the Bog of Cullen.</message></on-complete>
     </step>
     <step id="02-ide">
-      <title>Defeat Ide</title>
-      <description>The trail of the unnatural power behind the disappearances has reached Ide. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Ide.</goal>
+      <title>Dark Magic</title>
+      <description>Ide stands among the Fruadan Draoi north of Alainn Bin in the Bog of Cullen.</description>
+      <goal>Ask Ide about the dark magic that corrupted her friend.</goal>
       <objectives>
-        <kill mobId="efa434d8-aec0-4b1a-a356-6e30be9f74f7" />
+        <interact-npc npcId="efa434d8-aec0-4b1a-a356-6e30be9f74f7" />
       </objectives>
-      <on-complete>
-        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
-      </on-complete>
+      <on-complete><message>Ide names Saemus as the bearer of the corrupted crystal.</message></on-complete>
     </step>
     <step id="03-saemus">
-      <title>Defeat Saemus</title>
-      <description>Saemus now bars the way forward. Face this threat so the truth behind the unnatural power behind the disappearances cannot remain hidden.</description>
-      <goal>Defeat Saemus.</goal>
+      <title>Saemus' Crystal</title>
+      <description>Saemus roams the waters of the Bog of Cullen near 21,000 by 25,000.</description>
+      <goal>Defeat Saemus and recover his crystal.</goal>
       <objectives>
         <kill mobId="d5e0035d-8dd6-412c-b59b-d9ca3cabde10" />
       </objectives>
       <on-complete>
-        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
+        <give-item itemId="focus43crystal" count="1" />
       </on-complete>
     </step>
-    <step id="04-torrance">
-      <title>Speak with Torrance</title>
-      <description>Torrance knows a part of the unnatural power behind the disappearances that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with Torrance.</goal>
+    <step id="04-lovernios">
+      <title>The Crystal Studied</title>
+      <description>Bring the crystal to Lovernios so the Druid Court may study it.</description>
+      <goal>Give Saemus' Crystal to Lovernios.</goal>
       <objectives>
-        <interact-npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77" />
+        <deliver-item npcId="7b71879b-6117-468a-b772-d98ab5d00b96" itemId="focus43crystal" count="1" />
       </objectives>
       <on-complete>
-        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
-      </on-complete>
-    </step>
-    <step id="05-asthore">
-      <title>Speak with Asthore</title>
-      <description>The trail now leads to Asthore, whose testimony may separate truth from the lies surrounding the unnatural power behind the disappearances.</description>
-      <goal>Speak with Asthore.</goal>
-      <objectives>
-        <interact-npc npcId="85722b9b-1897-4513-881d-8e6cb9f46a0f" />
-      </objectives>
-      <on-complete>
-        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
-      </on-complete>
-    </step>
-    <step id="06-lirla">
-      <title>Speak with Lirla</title>
-      <description>Lirla has been drawn into the unnatural power behind the disappearances. Seek their counsel and learn where the danger turns next.</description>
-      <goal>Speak with Lirla.</goal>
-      <objectives>
-        <interact-npc npcId="7446b62d-33d1-48fd-a269-f2b0ebfb3d63" />
-      </objectives>
-      <on-complete>
-        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
-      </on-complete>
-    </step>
-    <step id="07-madawg">
-      <title>Defeat Madawg</title>
-      <description>Madawg stands upon the path of the unnatural power behind the disappearances. Overcome this foe before its corruption spreads to more of Hibernia's people.</description>
-      <goal>Defeat Madawg.</goal>
-      <objectives>
-        <kill mobId="7a32d990-9e58-49c1-a062-00002fe8497c" />
-      </objectives>
-      <on-complete>
-        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
-      </on-complete>
-    </step>
-    <step id="08-ilisa">
-      <title>Speak with Ilisa</title>
-      <description>The trail now leads to Ilisa, whose testimony may separate truth from the lies surrounding the unnatural power behind the disappearances.</description>
-      <goal>Speak with Ilisa.</goal>
-      <objectives>
-        <interact-npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" />
-      </objectives>
-      <on-complete>
-        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
-      </on-complete>
-    </step>
-    <step id="10-cronicorn">
-      <title>Defeat Cronicorn</title>
-      <description>Cronicorn now bars the way forward. Face this threat so the truth behind the unnatural power behind the disappearances cannot remain hidden.</description>
-      <goal>Defeat Cronicorn.</goal>
-      <objectives>
-        <kill mobId="100030788" />
-      </objectives>
-      <on-complete>
-        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
-      </on-complete>
-    </step>
-    <step id="11-luriquay">
-      <title>Defeat Luriquay</title>
-      <description>Luriquay stands upon the path of the unnatural power behind the disappearances. Overcome this foe before its corruption spreads to more of Hibernia's people.</description>
-      <goal>Defeat Luriquay.</goal>
-      <objectives>
-        <kill mobId="0593237e-aa03-4783-ba77-23625e3debc5" />
-      </objectives>
-      <on-complete>
-        <dialogue>The corruption yields another secret, drawing the search closer to those who shaped its unnatural power.</dialogue>
-      </on-complete>
-    </step>
-    <step id="12-green-maw">
-      <title>Defeat Green Maw</title>
-      <description>The trail of the unnatural power behind the disappearances has reached Green Maw. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Green Maw.</goal>
-      <objectives>
-        <kill mobId="af431e97-b8e6-4863-9714-d55f2627cb73" />
-      </objectives>
-      <on-complete>
-        <complete-quest>You complete Unnatural Powers (level 43).</complete-quest>
+        <remove-item itemId="focus43crystal" count="1" />
+        <grant-experience amount="2000000000" />
+        <grant-experience amount="263839294" />
+        <complete-quest>Lovernios directs you to Torrance at level 45.</complete-quest>
       </on-complete>
     </step>
   </steps>
-  <rewards experience="700000000" money="700000" realmPoints="0" bountyPoints="0" />
+  <rewards experience="0" money="120000" realmPoints="0" bountyPoints="0">
+    <item itemId="focus43strand" count="1" class="40" />
+    <item itemId="focus43belt" count="1" class="44" />
+    <item itemId="focus43cloak" count="1" class="50" />
+    <item itemId="focus43ring" count="1" class="46" />
+  </rewards>
 </quest>

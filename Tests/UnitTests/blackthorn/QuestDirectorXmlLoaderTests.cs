@@ -154,6 +154,26 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void ParsesAndAppliesAuthoredClassicItemStats()
+    {
+        string xml = Valid.Replace(
+            "<item id=\"hobgoblin_whisker\" model=\"393\" name=\"Hobgoblin's Whisker\" />",
+            "<item id=\"hobgoblin_whisker\" model=\"29\" name=\"Classic Staff\"><stats level=\"43\" quality=\"100\" dpsAf=\"141\" speedAbs=\"40\" hand=\"1\" damageType=\"1\" objectType=\"8\" itemType=\"12\" weight=\"45\" bonus=\"30\" bonus1=\"100\" bonus1Type=\"10\" spellId=\"32116\" charges=\"10\" maxCharges=\"10\" canUseEvery=\"90\" procSpellId=\"0\" bonusLevel=\"25\" levelRequirement=\"40\" allowedClasses=\"7\" /></item>");
+        QuestDirectorItemStats stats = Assert.Single(QuestDirectorXmlLoader.Parse(xml).Items).Stats!;
+        Assert.Equal(141, stats.DpsAf);
+        Assert.Equal(32116, stats.SpellId);
+
+        DbItemTemplate item = new() { ProcSpellID = 999 };
+        QuestDirectorDatabaseItemSynchronizer.ApplyStats(item, stats);
+        Assert.Equal(141, item.DPS_AF);
+        Assert.Equal(32116, item.SpellID);
+        Assert.Equal(10, item.MaxCharges);
+        Assert.Equal(90, item.CanUseEvery);
+        Assert.Equal(0, item.ProcSpellID);
+        Assert.Equal("7", item.AllowedClasses);
+    }
+
+    [Fact]
     public void ParsesQuestScopedNpcDeathEvent()
     {
         string xml = Valid.Replace(
@@ -2695,10 +2715,16 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
-    public void RejectsClassFilteredChoiceRewards() => Assert.Throws<QuestDirectorLoadException>(() =>
-        QuestDirectorXmlLoader.Parse(Valid.Replace(
+    public void ParsesClassFilteredChoiceRewards()
+    {
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.Parse(Valid.Replace(
             "itemId=\"reward\" count=\"1\"",
-            "itemId=\"reward\" count=\"1\" choice=\"true\" class=\"2\"")));
+            "itemId=\"reward\" count=\"1\" choice=\"true\" class=\"2\""));
+
+        QuestDirectorRewardItem reward = Assert.Single(definition.Rewards.Items);
+        Assert.Equal("2", reward.ClassName);
+        Assert.True(reward.Choice);
+    }
 
     [Fact] public void ParsesAndAppliesQuestAbandonCleanup()
     {

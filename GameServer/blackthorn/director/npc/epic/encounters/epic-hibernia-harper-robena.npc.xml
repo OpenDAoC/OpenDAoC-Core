@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc respawnInterval="5m" visibility="live" id="epic-hibernia-harper-robena" version="1" name="Harper Robena" model="384" level="50" size="50" realm="2" speed="0" guild="Harper" thinkInterval="1000">
+  <spawn regionId="201" x="33740" y="31820" z="7999" heading="900"/>
+</npc>

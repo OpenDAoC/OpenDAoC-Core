@@ -1,47 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-harmony-epic-47-last-heir-iii" version="1" name="Epic - Last Heir (Level 47)" startNpcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" minLevel="47" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-harmony-epic-50-last-heir-iv">
-  <summary>Follow Morven's return and defend the last heir whose blood binds an old promise to Hibernia's future.</summary>
-  <story>Morven's return reopens a history of divided kin, broken guardianship, and an heir pursued by powers that remember older claims. The Path of Harmony must learn which voices still speak truly before the last branch of the line is cut away.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=732. The complete Allakhazam walkthrough follows for author reference.
-
-DISCLAIMER: Your Steps and Tasks may be different
-Characters that were created after Patch Version 1.79 do not receive this Epic quest.
-This was sent to me in Italian and I did my best to translate, please feel free to send in corrections!
-You must kill a pookha in Lough Gur to obtain a hoof.
-Then you must kill Develin (named Pooka) at 28k, 45k to 29k, 48k in Cursed Forest, orange to 50. (Develin also reported found at night, after killing off the Pooka herd, around Cursed Forest Area 26.9 47.7)
-
-Supplemental dialogue source: local Epic Quests archive, Hibernia/Path of Harmony and the Mentalist and Valewalker packet logs.</notes>
-  <offer-npcs>
-    <npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" />
-  </offer-npcs>
-  <eligibility>
-    <realm value="Hibernia" />
-    <class-any value="43, 47, 42, 55, 56" />
-    <quest-completed questId="hibernia-harmony-epic-45-last-heir-ii" />
-  </eligibility>
-  <steps>
-    <step id="01-develin">
-      <title>Defeat Develin</title>
-      <description>Develin stands upon the path of Morven's return and the fate of the last heir. Overcome this foe before the last heir is lost to the powers hunting the bloodline.</description>
-      <goal>Defeat Develin.</goal>
-      <objectives>
-        <kill mobId="100030672" />
-      </objectives>
-      <on-complete>
-        <dialogue>One voice in the old bloodline has answered, and the fate of the last heir turns upon what follows.</dialogue>
-      </on-complete>
-    </step>
-    <step id="02-pooka">
-      <title>Defeat Pooka</title>
-      <description>The trail of Morven's return and the fate of the last heir has reached Pooka. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Pooka.</goal>
-      <objectives>
-        <kill mobId="Pooka" match="name" />
-      </objectives>
-      <on-complete>
-        <complete-quest>You complete Last Heir (level 47).</complete-quest>
-      </on-complete>
-    </step>
-  </steps>
-  <rewards experience="1300000000" money="900000" realmPoints="0" bountyPoints="0" />
+<quest visibility="live" id="hibernia-harmony-epic-47-last-heir-iii" version="2" name="Epic - Last Heir (Level 47)" startNpcId="5a9cb235-34c3-43f7-a131-06336a6fc984" minLevel="47" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-harmony-epic-50-last-heir-iv">
+ <summary>Bring Manius a pooka hoof and destroy Develin.</summary><story>The Fruadan Draoi Manius reads the hoof's magic and identifies Develin as the next link to Morven's creation.</story><notes>Source: supplied EpicVWLastHeir.log/Mentalist capture, steps 11-13. Production verifies pookas, Manius, and Develin.</notes><offer-npcs><npc npcId="5a9cb235-34c3-43f7-a131-06336a6fc984"/></offer-npcs><items><item id="harm47hoof" name="Pooka Hoof" model="503"/><item id="harm47horn" name="Develin's Horn" model="540"/></items><eligibility><realm value="Hibernia"/><class-any value="43, 47, 42, 55, 56"/><quest-completed questId="hibernia-harmony-epic-45-last-heir-ii"/></eligibility><on-abandon><remove-item itemId="harm47hoof" count="1"/><remove-item itemId="harm47horn" count="1"/></on-abandon><steps><step id="01-pooka"><title>The Pooka's Hoof</title><description>Pookas roam Lough Gur and the Bog of Cullen.</description><goal>Defeat a pooka.</goal><objectives><kill mobId="pooka" match="name"/></objectives><on-complete><give-item itemId="harm47hoof" count="1"/></on-complete></step><step id="02-manius"><title>The Fruadan Draoi</title><description>Manius waits among the Fruadan Draoi in the Bog of Cullen.</description><goal>Give the hoof to Manius.</goal><objectives><deliver-item npcId="3389a2f3-6e8f-455f-a584-9e542f25f559" itemId="harm47hoof" count="1"/></objectives><on-complete><remove-item itemId="harm47hoof" count="1"/></on-complete></step><step id="03-develin"><title>Develin</title><description>Heed Manius and seek Develin in the Cursed Forest.</description><goal>Defeat Develin.</goal><objectives><kill mobId="100030672"/></objectives><on-complete><give-item itemId="harm47horn" count="1"/><complete-quest>You preserve Develin's horn for the final hunt.</complete-quest></on-complete></step></steps><rewards experience="0" money="0" realmPoints="0" bountyPoints="0"/>
 </quest>

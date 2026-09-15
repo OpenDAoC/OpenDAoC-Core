@@ -1,84 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-50-lord-of-deceit-iv" version="1" name="Epic - Lord of Deceit (Level 50)" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="50" maxLevel="50" repeatLimit="1">
-  <summary>Trace a web of false dispatches and divided loyalties before its architect turns Albion against itself.</summary>
-  <story>Orders bearing trusted names have sent soldiers and spies toward the wrong enemies. The Guild of Shadows must follow the deception through border agents, stolen intelligence, and the servants of a lord who prospers whenever allies mistrust one another.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=466. The complete Allakhazam walkthrough follows for author reference.
-
-DISCLAIMER: Your Steps and Tasks may be different
-Characters that were created after Patch Version 1.79 do not receive this Epic quest.
-Make sure the main group has at least 2 rejuv clerics and keep the main character alive (I died several times trying to get mine)
-The most common is to have 2 groups camp N of the Ellyll ruins. Have a scout go to the E of the ruins on the hill and target the Lord. Then the scout needs to sprint back to the 2 groups. Have one group take down adds (there will be guards, possibly a couple seers and some windchasers). Above all else, make sure the main group gets on the Lord ALONE. We spent a couple hours doing mine because of two things: 1. The other group ended up getting the kill on the Lord by AE, etc. or 2. I died (see suggestion on clerics above). In fact, when I finally got mine, i was sitting off in the boonies and let the others kill it for me because I kept getting owned.
-The other way to do it is full frontal assault. Just clear enough of the ruins out to get a scout in to pull the Lord and voila. After this point, the killing strategy is much the same as above. You need more people for this one though unless you have some pretty powerful casters with you, including a couple high mind spec Sorcs (of which there are none anymore)
-Note:
-This was sent to me in e-mail but the sender did say he copied it from a message board.
-Rewards:
-Shadowy Embers -- Mercenary
-Shadow-Woven -- Infiltrator
-Forbidden Rites -- Necromancer
-Construct -- Cabalist
-Murky Secrets -- Reaver
-Zealous Renegade -- Heretic
-Rewards :
-Sleeves of the Shadowy Embers
-Hauberk of the Shadowy Embers
-Coif of the Shadowy Embers
-Gauntlets of the Shadowy Embers
-Boots of the Shadowy Embers
-Chausses of the Shadowy Embers
-Shadow-Woven Boots
-Shadow-Woven Gloves
-Shadow-Woven Helm
-Shadow-Woven Jerkin
-Shadow-Woven Leggings
-Shadow-Woven Sleeves
-Robe of Forbibben Rites
-Sleeves of Forbidden Rites
-Leggings of Forbidden Rites
-Cap of Forbidden Rites
-Gloves of Forbidden Rites
-Boots of Forbidden Rites
-Chausses of Murky Secrets
-Coif of Murky Secrets
-Gauntlets of Murky Secrets
-Hauberk of Murky Secrets
-Boots of Murky Secrets
-Sleeves of Murky Secrets
-Warm Robe of the Construct
-Warm Sleeves of the Construct
-Warm Leggings of the Construct
-Warm Cap of the Construct
-Warm Gloves of the Construct
-Warm Boots of the Construct
-Robe of the Zealous Renegade
-Sleeves of the Zealous Renegade
-Pants of the Zealous Renegade
-Boots of the Zealous Renegade
-Gloves of the Zealous Renegade
-Cap of the Zealous Renegade
-Robe of Forbidden Rites
-\n
-
-Supplemental dialogue source: local Epic Quests archive, Albion/Shadows, including the surviving Shadows logs and Lord of Deceit record.</notes>
-  <offer-npcs>
-    <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
-  </offer-npcs>
-  <eligibility>
-    <realm value="Albion" />
-    <class-any value="13, 9, 11, 12, 19, 33" />
-    <quest-completed questId="albion-shadows-epic-48-lord-of-deceit-iii" />
-  </eligibility>
-  <steps>
-    <step id="01-the-verified-chain-trainer">
-      <title>Speak with the verified chain trainer</title>
-      <description>the verified chain trainer knows a part of the deception spreading through Albion's ranks that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with the verified chain trainer.</goal>
-      <objectives>
-        <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
-      </objectives>
-      <on-complete>
-        <complete-quest>You complete Lord of Deceit (level 50).</complete-quest>
-      </on-complete>
-    </step>
-  </steps>
-  <rewards experience="1700000000" money="1000000" realmPoints="0" bountyPoints="0" />
+<quest visibility="live" id="albion-shadows-epic-50-lord-of-deceit-iv" version="2" name="Epic - Lord of Deceit (Level 50)" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="50" maxLevel="50" repeatLimit="1">
+ <summary>Lead the assault on the Ellyllon fortress, slay Lord Elidyn, and claim your complete class epic armor.</summary>
+ <story>Tilian's journal has exposed the fortress. Rhodri's first assaults failed; the champion must now break Lord Elidyn's command.</story>
+ <notes>Sources: Allakhazam quest 466 and its linked armor records; supplied Lord of Deceit DOCX/live log. Production verified Rhodri, the level-59 Lord Elidyn encounter, all five original class trainers, and all 30 exact Epic List roster armor templates. The log records six armor pieces from Rhodri and 1,937,768,448 XP from the trainer. Its Infiltrator capture uses older Furtive Knave display names; current production and Allakhazam reward families use the exact Shadow-Woven templates.</notes>
+ <offer-npcs><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></offer-npcs>
+ <eligibility><realm value="Albion"/><class-any value="13, 9, 11, 12, 19"/><quest-completed questId="albion-shadows-epic-48-lord-of-deceit-iii"/></eligibility>
+ <steps>
+  <step id="01-rhodri"><title>Assault on Infevesco Woods</title><description>Rhodri's forces are already attacking the Ellyllon keep.</description><goal>Receive the final battle orders.</goal><npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">It is time. Our first assaults upon the Ellyllon keep have failed and good soldiers have died before reaching its southwestern corner. Gather a sizable force and travel to Infevesco Woods south of Eastern Prolix Pass. Lord Elidyn must not escape. He calls nearby Ellyllon when threatened, heals himself and his champions, and twists faerie frogs into fresh heroes; clear what support you can before committing the main group, then keep pressure upon him when his sages attempt to restore him. This battle ends the chain that financed the goblins and deceived Barfog. Return to me when Elidyn falls, and Sir Bors will place the armor of your calling in your hands before your trainer receives the final account.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></objectives></step>
+  <step id="02-elidyn"><title>Lord Elidyn</title><description>Assault the Ellyllon fortress in Infevesco Woods and concentrate on its southwestern corner.</description><goal>Slay Lord Elidyn.</goal><objectives><kill mobId="1f005bc1-27ae-40b0-bc42-1ec407a4aa34"/></objectives><on-complete><message>Lord Elidyn falls. Return to Captain Rhodri for the six pieces of your epic armor.</message></on-complete></step>
+  <step id="03-rhodri"><title>The Deceit Ended</title><description>Rhodri waits at Snowdonia Fortress with Sir Bors's reward.</description><goal>Report Elidyn's death to Captain Rhodri.</goal><objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></objectives><on-complete><message>Rhodri presents the six armor pieces and directs you to your trainer in Camelot.</message></on-complete><transitions><transition to="04i"><conditions><class value="9"/></conditions></transition><transition to="04m"><conditions><class value="11"/></conditions></transition><transition to="04c"><conditions><class value="13"/></conditions></transition><transition to="04n"><conditions><class value="12"/></conditions></transition><transition to="04r"/></transitions></step>
+  <step id="04i"><title>Master Eadig</title><description>Your Infiltrator trainer awaits the final report.</description><goal>Speak with Master Eadig.</goal><objectives><interact-npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"/></objectives><on-complete><message>Master Eadig honors your success.</message><grant-experience amount="1937768448"/><complete-quest>You complete Lord of Deceit.</complete-quest></on-complete></step>
+  <step id="04m"><title>Master Almund</title><description>Your Mercenary trainer awaits the final report.</description><goal>Speak with Master Almund.</goal><objectives><interact-npc npcId="99992240"/></objectives><on-complete><message>Master Almund honors your success.</message><grant-experience amount="1937768448"/><complete-quest>You complete Lord of Deceit.</complete-quest></on-complete></step>
+  <step id="04c"><title>Magus Agyfen</title><description>Your Cabalist trainer awaits the final report.</description><goal>Speak with Magus Agyfen.</goal><objectives><interact-npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"/></objectives><on-complete><message>Magus Agyfen honors your success.</message><grant-experience amount="1937768448"/><complete-quest>You complete Lord of Deceit.</complete-quest></on-complete></step>
+  <step id="04n"><title>Tatia</title><description>Your Necromancer trainer awaits the final report.</description><goal>Speak with Tatia.</goal><objectives><interact-npc npcId="28981c35-381d-4600-a37f-d3ec378b7855"/></objectives><on-complete><message>Tatia honors your success.</message><grant-experience amount="1937768448"/><complete-quest>You complete Lord of Deceit.</complete-quest></on-complete></step>
+  <step id="04r"><title>Charone</title><description>Your Reaver trainer awaits the final report.</description><goal>Speak with Charone.</goal><objectives><interact-npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"/></objectives><on-complete><message>Charone honors your success.</message><grant-experience amount="1937768448"/><complete-quest>You complete Lord of Deceit.</complete-quest></on-complete></step>
+ </steps>
+ <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
+  <item itemId="InfiltratorEpicArms" count="1" class="9"/><item itemId="InfiltratorEpicBoots" count="1" class="9"/><item itemId="InfiltratorEpicGloves" count="1" class="9"/><item itemId="InfiltratorEpicHelm" count="1" class="9"/><item itemId="InfiltratorEpicLegs" count="1" class="9"/><item itemId="InfiltratorEpicVest" count="1" class="9"/>
+  <item itemId="MercenaryEpicArms" count="1" class="11"/><item itemId="MercenaryEpicBoots" count="1" class="11"/><item itemId="MercenaryEpicGloves" count="1" class="11"/><item itemId="MercenaryEpicHelm" count="1" class="11"/><item itemId="MercenaryEpicLegs" count="1" class="11"/><item itemId="MercenaryEpicVest" count="1" class="11"/>
+  <item itemId="CabalistEpicArms" count="1" class="13"/><item itemId="CabalistEpicBoots" count="1" class="13"/><item itemId="CabalistEpicGloves" count="1" class="13"/><item itemId="CabalistEpicHelm" count="1" class="13"/><item itemId="CabalistEpicLegs" count="1" class="13"/><item itemId="CabalistEpicVest" count="1" class="13"/>
+  <item itemId="NecromancerEpicArms" count="1" class="12"/><item itemId="NecromancerEpicBoots" count="1" class="12"/><item itemId="NecromancerEpicGloves" count="1" class="12"/><item itemId="NecromancerEpicHelm" count="1" class="12"/><item itemId="NecromancerEpicLegs" count="1" class="12"/><item itemId="NecromancerEpicVest" count="1" class="12"/>
+  <item itemId="ReaverEpicArms" count="1" class="19"/><item itemId="ReaverEpicBoots" count="1" class="19"/><item itemId="ReaverEpicGloves" count="1" class="19"/><item itemId="ReaverEpicHelm" count="1" class="19"/><item itemId="ReaverEpicLegs" count="1" class="19"/><item itemId="ReaverEpicVest" count="1" class="19"/>
+ </rewards>
 </quest>

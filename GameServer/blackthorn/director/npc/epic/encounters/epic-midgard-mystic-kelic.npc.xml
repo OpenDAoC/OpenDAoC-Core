@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc respawnInterval="5m" visibility="live" id="epic-midgard-mystic-kelic" version="1" name="Kelic" model="191" level="65" size="70" realm="0" speed="200" guild="Grenlock Curse">
+  <spawn regionId="240" x="622824" y="746280" z="4500" heading="2048" />
+</npc>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<npc respawnInterval="5m" visibility="live" id="epic-midgard-masrim" version="1" name="Masrim" model="177" level="40" size="52" realm="2" speed="0" guild="">
+  <spawn regionId="240" x="749099" y="813104" z="4437" heading="2605" />
+  <behaviors><passive /></behaviors>
+</npc>

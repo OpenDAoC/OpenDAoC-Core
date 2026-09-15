@@ -1,83 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-shadows-epic-45-lord-of-deceit-ii" version="1" name="Epic - Lord of Deceit (Level 45)" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-48-lord-of-deceit-iii">
-  <summary>Trace a web of false dispatches and divided loyalties before its architect turns Albion against itself.</summary>
-  <story>Orders bearing trusted names have sent soldiers and spies toward the wrong enemies. The Guild of Shadows must follow the deception through border agents, stolen intelligence, and the servants of a lord who prospers whenever allies mistrust one another.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=376. The complete Allakhazam walkthrough follows for author reference.
-
-DISCLAIMER: Your Steps and Tasks may be different
-Characters that were created after Patch Version 1.79 do not receive this Epic quest.
-1. Seek out Captain Rhodri at the Snowdonia Border Keep in Snowdonia Fortress.
-2. Rhodri will send you to Locate the isolationsist camp in the Pennine
-Mountatins and slay the Isolationist Courier.
-You will find him (loc=13.5 29.5 Pennine), in woods NNW of Surs 2, a little away from the tent, and Belgrik hangs out with the Blue Man on Pennine Snowdonia border E side of river, but bring a group because all mobs con orange and red to a lvl 45 Infil and you agro about 5 mobs(not all at once).  Return the documents that he drops to Capt Rhodri. (Note:Documents may not drop
-the first time.)
-3. Rhodri will then send you to speak with Lieutenant Kuebler at Castle
-Sauvage regarding the Ravenclan Giant’s 'book of lore' you will eventually have to retrieve from Pennine.
-4. Kuebler sends you to kill Belgrik, the named ravanclan giant, for Belgrik go to Caer Sursbrook and then head se, found him at 26k 57k,also seen at 39k, 62k and 40394, 61834 Pennine Mountains (locs listed are from New Frontiers).  Bring a group for this mob, Belgrik is red at lvl 45, with quite a few purps and oranges nearby.  Return the 'Book of Lore' to
-Captain Rhodri, who will reward you with 1.3 Billion experience and send you to your master trainer in Camelot for an additional award.
-5. The master trainer commends you on your success and awards you an Ignuixs’ Portible Shadow cloak.
-lvl 49 received recieved 1,970,786,560 exp.
-Rewards:
-Ignuixs' Portible Shadow -- Infiltrator
-Cloak of the Shadowy Embers -- Mercenary
-Cloak of Forgotten Curses -- Necromancer
-Cloak of Murky Secrets -- Reaver
-Warm Construct Cloak -- Cabalist
-Bracelet of Heretical Health -- Heretic
-Rewards :
-Cloak of the Shadowy Embers
-Ignuixs' Portable Shadow
-Cloak of Forgotten Curses
-Cloak of Murky Secrets
-Warm Construct Cloak
-Bracelet of Heretical Health
-\n
-
-Missing from game-live (no NPC or target created; omitted from runtime objectives): Isolationist Courier.
-
-Supplemental dialogue source: local Epic Quests archive, Albion/Shadows, including the surviving Shadows logs and Lord of Deceit record.</notes>
-  <offer-npcs>
-    <npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
-  </offer-npcs>
-  <eligibility>
-    <realm value="Albion" />
-    <class-any value="13, 9, 11, 12, 19, 33" />
-    <quest-completed questId="albion-shadows-epic-43-lord-of-deceit-i" />
-  </eligibility>
-  <steps>
-    <step id="01-captain-rhodri">
-      <title>Speak with Captain Rhodri</title>
-      <description>Captain Rhodri knows a part of the deception spreading through Albion's ranks that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with Captain Rhodri.</goal>
-      <objectives>
-        <interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" />
-      </objectives>
-      <on-complete>
-        <dialogue>A layer of the deception falls away, leaving another name and another false allegiance to pursue.</dialogue>
-      </on-complete>
-    </step>
-    <step id="02-belgrik">
-      <title>Defeat Belgrik</title>
-      <description>The trail of the deception spreading through Albion's ranks has reached Belgrik. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Belgrik.</goal>
-      <objectives>
-        <kill mobId="3664e958-17b8-4cb1-bc45-8f4ab9192166" />
-      </objectives>
-      <on-complete>
-        <dialogue>A layer of the deception falls away, leaving another name and another false allegiance to pursue.</dialogue>
-      </on-complete>
-    </step>
-    <step id="03-lieutenant-kuebler">
-      <title>Speak with Lieutenant Kuebler</title>
-      <description>Lieutenant Kuebler has been drawn into the deception spreading through Albion's ranks. Seek their counsel and learn where the danger turns next.</description>
-      <goal>Speak with Lieutenant Kuebler.</goal>
-      <objectives>
-        <interact-npc npcId="6fe0cc46-82e9-45f8-9182-359730296e97" />
-      </objectives>
-      <on-complete>
-        <complete-quest>You complete Lord of Deceit (level 45).</complete-quest>
-      </on-complete>
-    </step>
-  </steps>
-  <rewards experience="1000000000" money="800000" realmPoints="0" bountyPoints="0" />
+<quest visibility="live" id="albion-shadows-epic-45-lord-of-deceit-ii" version="2" name="Epic - Lord of Deceit (Level 45)" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-48-lord-of-deceit-iii">
+ <summary>Seize the isolationists' documents and Belgrik's Book of Lore so Rhodri can identify the force behind the uprising.</summary>
+ <story>Delfina's reports did not name the supplier. Rhodri broadens the search to the isolationists and Ravenclan giants.</story>
+ <notes>Sources: Allakhazam quest 376, the five linked class reward records applicable to the Epic List roster, and the supplied Lord of Deceit DOCX/live log. Production verified Rhodri, Kuebler, Belgrik, and five original class trainers. The missing courier is restored at the production Formo Grove isolationist camp. The log records 4,706,009,088 XP from Rhodri, followed by the class reward at the trainer. Every reward explicitly preserves its documented class, slot, magic level, bonuses, quality, and level requirement.</notes>
+ <offer-npcs><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></offer-npcs>
+ <items>
+  <item id="s45docs" name="Isolationist Documents" model="498"/><item id="s45book" name="Book of Lore" model="498"/>
+  <item id="s45i" name="Ignuixs' Portable Shadow" templateId="Glimmering_Mantle"><stats level="47" quality="100" objectType="41" itemType="26" weight="20" bonus="35" bonus1="3" bonus1Type="49" bonus2="18" bonus2Type="3" bonus3="18" bonus3Type="4" bonus4="6" bonus4Type="12" bonusLevel="28" levelRequirement="45" allowedClasses="9" /></item>
+  <item id="s45m" name="Cloak of the Shadowy Embers" templateId="Glimmering_Mantle"><stats level="47" quality="100" objectType="41" itemType="26" weight="20" bonus="35" bonus1="16" bonus1Type="1" bonus2="16" bonus2Type="4" bonus3="6" bonus3Type="12" bonus4="48" bonus4Type="10" bonusLevel="27" levelRequirement="45" allowedClasses="11" /></item>
+  <item id="s45n" name="Cloak of Forgotten Curses" templateId="Glimmering_Mantle"><stats level="47" quality="100" objectType="41" itemType="26" weight="20" bonus="35" bonus1="15" bonus1Type="1" bonus2="18" bonus2Type="2" bonus3="18" bonus3Type="5" bonus4="6" bonus4Type="196" bonusLevel="29" levelRequirement="45" allowedClasses="12" /></item>
+  <item id="s45r" name="Cloak of Murky Secrets" templateId="Glimmering_Mantle"><stats level="47" quality="100" objectType="41" itemType="26" weight="20" bonus="35" bonus1="16" bonus1Type="1" bonus2="16" bonus2Type="6" bonus3="48" bonus3Type="10" bonus4="3" bonus4Type="33" bonusLevel="27" levelRequirement="45" allowedClasses="19" /></item>
+  <item id="s45c" name="Warm Construct Cloak" templateId="Glimmering_Mantle"><stats level="47" quality="100" objectType="41" itemType="26" weight="20" bonus="35" bonus1="7" bonus1Type="2" bonus2="7" bonus2Type="5" bonus3="6" bonus3Type="196" bonusLevel="17" levelRequirement="45" allowedClasses="13" /></item>
+ </items>
+ <eligibility><realm value="Albion"/><class-any value="13, 9, 11, 12, 19"/><quest-completed questId="albion-shadows-epic-43-lord-of-deceit-i"/></eligibility>
+ <on-abandon><remove-item itemId="s45docs" count="1"/><remove-item itemId="s45book" count="1"/></on-abandon>
+ <steps>
+  <step id="01-rhodri"><title>The Isolationists</title><description>Rhodri has finished reviewing Delfina's reports.</description><goal>Receive Rhodri's next assignment.</goal><npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">Delfina's reports contain no useful mention of the goblins, so we must widen the search without announcing that Sir Bors is hunting Albion's own dissidents. The isolationists of Formo Grove want only to be left alone, but their couriers watch every movement in Pennine. Slip into the camp north-northwest of Caer Surbrooke Guardtower, slay an isolationist courier, and return whatever documents you find. We do not claim they caused the uprising; their observations may instead reveal who did. Once our scribes have those papers, Lieutenant Kuebler can direct you to the Ravenclan Book of Lore that may supply the history the documents lack.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"/></objectives></step>
+  <step id="02-courier"><title>Isolationist Courier</title><description>The courier travels inside the isolationist camp in Formo Grove.</description><goal>Slay the isolationist courier.</goal><objectives><kill mobId="epic-albion-isolationist-courier"/></objectives><on-complete><give-item itemId="s45docs" count="1"/><message>You recover the Isolationist Documents.</message></on-complete></step>
+  <step id="03-docs"><title>The Ravenclan Book</title><description>Return the documents to Snowdonia Fortress.</description><goal>Give the documents to Captain Rhodri.</goal><objectives><deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" itemId="s45docs" count="1"/></objectives><on-complete><remove-item itemId="s45docs" count="1"/><message>Rhodri sends you to Lieutenant Kuebler for the location of the Ravenclan Book of Lore.</message></on-complete></step>
+  <step id="04-kuebler"><title>Belgrik</title><description>Lieutenant Kuebler's scouts tracked the Ravenclan book.</description><goal>Speak with Lieutenant Kuebler.</goal><objectives><interact-npc npcId="6fe0cc46-82e9-45f8-9182-359730296e97"/></objectives><on-complete><message>Kuebler identifies Belgrik at the Ravenclan camp along the Lower Prolix River in southern Pennine.</message></on-complete></step>
+  <step id="05-belgrik"><title>Book of Lore</title><description>Belgrik guards the book at the Ravenclan camp beside the Lower Prolix River.</description><goal>Slay Belgrik.</goal><objectives><kill mobId="3664e958-17b8-4cb1-bc45-8f4ab9192166"/></objectives><on-complete><give-item itemId="s45book" count="1"/><message>You recover the Ravenclan Book of Lore.</message></on-complete></step>
+  <step id="06-book"><title>The Ellyllon Revealed</title><description>Rhodri's scribes need the Ravenclan history.</description><goal>Give the Book of Lore to Captain Rhodri.</goal><objectives><deliver-item npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" itemId="s45book" count="1"/></objectives><on-complete><remove-item itemId="s45book" count="1"/><grant-experience amount="2000000000"/><grant-experience amount="2000000000"/><grant-experience amount="706009088"/><message>Rhodri sends your reward to your class trainer in Camelot.</message></on-complete><transitions><transition to="07i"><conditions><class value="9"/></conditions></transition><transition to="07m"><conditions><class value="11"/></conditions></transition><transition to="07c"><conditions><class value="13"/></conditions></transition><transition to="07n"><conditions><class value="12"/></conditions></transition><transition to="07r"/></transitions></step>
+  <step id="07i"><title>Master Eadig</title><description>Your Infiltrator trainer holds Rhodri's reward.</description><goal>Speak with Master Eadig.</goal><objectives><interact-npc npcId="3da67908-4a4c-47d9-90b7-d9cd9c76d5ed"/></objectives><on-complete><message>Master Eadig presents Rhodri's reward.</message><complete-quest>You complete the second Lord of Deceit chapter.</complete-quest></on-complete></step>
+  <step id="07m"><title>Master Almund</title><description>Your Mercenary trainer holds Rhodri's reward.</description><goal>Speak with Master Almund.</goal><objectives><interact-npc npcId="99992240"/></objectives><on-complete><message>Master Almund presents Rhodri's reward.</message><complete-quest>You complete the second Lord of Deceit chapter.</complete-quest></on-complete></step>
+  <step id="07c"><title>Magus Agyfen</title><description>Your Cabalist trainer holds Rhodri's reward.</description><goal>Speak with Magus Agyfen.</goal><objectives><interact-npc npcId="15d9eccd-1c32-44a6-9c2e-40ced10783da"/></objectives><on-complete><message>Magus Agyfen presents Rhodri's reward.</message><complete-quest>You complete the second Lord of Deceit chapter.</complete-quest></on-complete></step>
+  <step id="07n"><title>Tatia</title><description>Your Necromancer trainer holds Rhodri's reward.</description><goal>Speak with Tatia.</goal><objectives><interact-npc npcId="28981c35-381d-4600-a37f-d3ec378b7855"/></objectives><on-complete><message>Tatia presents Rhodri's reward.</message><complete-quest>You complete the second Lord of Deceit chapter.</complete-quest></on-complete></step>
+  <step id="07r"><title>Charone</title><description>Your Reaver trainer holds Rhodri's reward.</description><goal>Speak with Charone.</goal><objectives><interact-npc npcId="8a5ed225-fcfb-4c5b-94d9-29cf46e8a186"/></objectives><on-complete><message>Charone presents Rhodri's reward.</message><complete-quest>You complete the second Lord of Deceit chapter.</complete-quest></on-complete></step>
+ </steps>
+ <rewards experience="0" money="0" realmPoints="0" bountyPoints="0"><item itemId="s45i" count="1" class="9"/><item itemId="s45m" count="1" class="11"/><item itemId="s45c" count="1" class="13"/><item itemId="s45n" count="1" class="12"/><item itemId="s45r" count="1" class="19"/></rewards>
 </quest>

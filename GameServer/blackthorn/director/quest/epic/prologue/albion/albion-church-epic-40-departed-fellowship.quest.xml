@@ -1,151 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-40-departed-fellowship" version="1" name="Epic - Departed Fellowship" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-43-passage-to-eternity-i">
-  <summary>Follow the Church's struggle against corrupted faith, restless spirits, and the servants of Arawn.</summary>
-  <story>A fellowship once charged with guarding Albion's dead has been broken by pride and forbidden bargains. Its scattered witnesses lead through Cadwallen's betrayal and onward to a contest over souls claimed in Arawn's name.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=206. The complete Allakhazam walkthrough follows for author reference.
-
-DISCLAIMER: Your Steps and Tasks may be different
-Characters that were created after Patch Version 1.79 do not receive this Epic quest.
-You can get this quest from your trainer when you level to 40.
-[Step #1] Speak to Loremaster Alain at The Academy within Camelot.
-[Step #2] Speak with Sir Tilian at Castle Sauvage. He may have information detailing the practices of the [evil cult].
-There is no step 3, no idea why, after I talk to Tilian...
-[Step #4] Speak to Brother Onoloth at Adribard's Retreat in Avalon Marsh. Ask him of [druid place of learning].
-[Step #5] Brother Onoloth believes the druids practice their ritual underground somewhere within the Campacorentin forest. If this is true, you must locate this place, venture to the lowest levels and locate the central hall.
-Go to Keltoi Fogou, ant room, a NPC named Archdruid Cadwallen will pop, its blue, kill him, then you will have a slashing weapon in your bag, 'Cadwallen's sacrificial dagger' (Note: The "Ant Room" is the one with Muryan ambassadors, containing the Betrayers Den entrance. Cadwallan only pops (at 28700 25350) when you kill Meurig in the previous octagonal room.)(Note: for the Mordred server Cadwallen can be found out side the dungeon at loc=37000, 6000 Camp Forest)
-[Step #6] Return to Sir Tilian at Castle Sauvage. Hand to him Cadwallen's sacrificial danger.
-[Step #7] You must slay each of the folling fellwoods, Hornbeam, Silver oaken, Gold oaken, Knotted, and Gnarled. You shall receive from each a glowing branch. Ensure the sacrificial dannger is in your backpack at all times.
-The following locs and areas are given to help you, however the trees do seem to wander around a bit.
-For New Frontiers the locs are:
-Hornbeam, Silver Oaken and Golden Oaken are found together at Loc 54619, 53467 south of Castle Excalibur in Forest Sauvage.
-The Knotted Fellwood are just north of Caer Boldham (51K, 7k) in the Pennine Mountains.
-The Gnarled Fellwood are at (58k, 6k) in the Pennine Mountains.
-[Step #9] Slay the spirit that dwells far north near Hadrian's Wall at a tower now in disrepair. Cadwallen's dagger will guide you to the correct location. Keep it with you, as the dagger will assist in your battle against the spirit.
-Kill the NPC named Ceriallen (32k, 55k), will pop when you arrive the ruined tower in Hadrian's Wall. I con it orange. (for New Frontiers loc=Ceriallen is located at the aqueduct at 52767, 28779. The dagger jiggles at the right spot. There is no broken tower here.)
-[Step #10] Return to your trainer in Camelot.
-Rewards :
-Cobalt Void-rifter
-Hammer of Deliverance
-Hammer of Judgment
-Hammer of Faithful Might
-Mace of the Cherub
-Sword of the Seraph
-Sword of Eternal Faith
-Greatsword of Eternal Virtue
-Ivy Avenger
-\n
-
-Missing from game-live (no NPC or target created; omitted from runtime objectives): Sir Tillian, Lady Winchell.
-
-Supplemental dialogue source: local Epic Quests archive, Albion/Church, including the Departed Fellowship and Passage of Eternity records.</notes>
-  <offer-npcs>
-    <npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
-  </offer-npcs>
-  <eligibility>
-    <realm value="Albion" />
-    <class-any value="6, 1" />
-    <quest-completed questId="albion-church-epic-30-chains-of-death" />
-  </eligibility>
+<quest visibility="live" id="albion-church-epic-40-departed-fellowship" version="2" name="Epic - Departed Fellowship" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-43-passage-to-eternity-i">
+  <summary>Recover Cadwallen's sacrificial dagger, charge it with five fellwood branches, and use it to end Ceriallen's vengeance.</summary>
+  <story>An extinct druidic cult has returned through spirits born from its own sacrifices. The Church must trace that vengeance from Keltoi Fogou to Hadrian's Wall.</story>
+<notes>Sources: Allakhazam quest 206; supplied Departed Fellowship DOCX, archived page, patch notes, and live log. Production verified: Lady Winchell, Loremaster Alain, Sir Tilian, Brother Onoloth, Archdruid Cadwallen, all five named fellwood populations, and Ceriallen. The supplied log records 250,321,680 XP on entering Cadwallen's chamber, 333,762,240 after charging the dagger, and 600,772,032 at completion. All nine documented weapon choices now explicitly preserve the linked Allakhazam weapon, class, bonus, requirement, and proc values; the live capture independently confirms Hammer of Judgment.</notes>
+  <offer-npcs><npc npcId="f7732987-a055-4f00-a88e-7996baaba927" /></offer-npcs>
+  <items>
+    <item id="albion_church_epic_40_dagger" name="Cadwallen's Sacrificial Dagger" model="2" /><item id="albion_church_epic_40_hornbeam" name="Glowing Hornbeam Branch" model="519" /><item id="albion_church_epic_40_silver_oak" name="Glowing Silver Oak Branch" model="519" /><item id="albion_church_epic_40_golden_oak" name="Glowing Golden Oak Branch" model="519" /><item id="albion_church_epic_40_knotted" name="Glowing Knotted Branch" model="519" /><item id="albion_church_epic_40_gnarled" name="Glowing Gnarled Branch" model="519" />
+<item id="albion_church_epic_40_hammer_judgment" name="Hammer of Judgment" model="15" templateId="asterite_war_hammer"><stats level="43" quality="100" dpsAf="141" speedAbs="43" hand="0" damageType="1" objectType="2" itemType="10" weight="40" bonus="30" bonus1="4" bonus1Type="45" bonus2="15" bonus2Type="1" bonus3="15" bonus3Type="6" procSpellId="32116" bonusLevel="25" levelRequirement="40" allowedClasses="6" /></item><item id="albion_church_epic_40_hammer_faithful_might" name="Hammer of Faithful Might" model="15" templateId="asterite_war_hammer"><stats level="43" quality="100" dpsAf="140" speedAbs="43" hand="0" damageType="1" objectType="2" itemType="10" weight="40" bonus="30" bonus1="4" bonus1Type="30" bonus2="15" bonus2Type="1" bonus3="15" bonus3Type="6" procSpellId="32116" levelRequirement="40" allowedClasses="6" /></item><item id="albion_church_epic_40_hammer_deliverance" name="Hammer of Deliverance" model="15" templateId="asterite_war_hammer"><stats level="43" quality="100" dpsAf="140" speedAbs="43" hand="0" damageType="1" objectType="2" itemType="10" weight="40" bonus="30" bonus1="4" bonus1Type="42" bonus2="15" bonus2Type="1" bonus3="15" bonus3Type="6" procSpellId="32116" levelRequirement="40" allowedClasses="6" /></item>
+    <item id="albion_church_epic_40_cobalt_void_rifter" name="Cobalt Void-rifter" model="2025" templateId="Fortifying Moon Fang"><stats level="43" quality="100" dpsAf="140" speedAbs="41" hand="1" damageType="3" objectType="6" itemType="12" weight="40" bonus="20" bonus1="4" bonus1Type="20" bonus2="6" bonus2Type="1" bonus3="6" bonus3Type="4" bonus4="4" bonus4Type="18" bonusLevel="25" levelRequirement="40" allowedClasses="1" /></item><item id="albion_church_epic_40_mace_cherub" name="Mace of the Cherub" model="13" templateId="asterite_mace"><stats level="43" quality="100" dpsAf="141" speedAbs="34" hand="0" damageType="1" objectType="2" itemType="10" weight="32" bonus="35" bonus1="4" bonus1Type="25" bonus2="15" bonus2Type="1" bonus3="40" bonus3Type="10" procSpellId="32116" bonusLevel="24" levelRequirement="40" allowedClasses="1" /></item><item id="albion_church_epic_40_sword_seraph" name="Sword of the Seraph" model="1" templateId="Alb_Tusker_Sword"><stats level="43" quality="100" dpsAf="141" speedAbs="37" hand="0" damageType="2" objectType="3" itemType="10" weight="23" bonus="20" bonus1="6" bonus1Type="44" bonus2="7" bonus2Type="1" procSpellId="32116" bonusLevel="27" levelRequirement="40" allowedClasses="1" /></item><item id="albion_church_epic_40_sword_eternal_faith" name="Sword of Eternal Faith" model="10" templateId="asterite_bastard_sword"><stats level="43" quality="100" dpsAf="141" speedAbs="37" hand="0" damageType="3" objectType="4" itemType="10" weight="20" bonus="30" bonus1="6" bonus1Type="50" bonus2="7" bonus2Type="2" procSpellId="32116" levelRequirement="40" allowedClasses="1" /></item><item id="albion_church_epic_40_greatsword_eternal_virtue" name="Greatsword of Eternal Virtue" model="6" templateId="asterite_two_handed_sword"><stats level="43" quality="100" dpsAf="141" speedAbs="52" hand="1" damageType="2" objectType="6" itemType="12" weight="60" bonus="30" bonus1="6" bonus1Type="20" bonus2="3" bonus2Type="40" procSpellId="32116" bonusLevel="30" levelRequirement="40" allowedClasses="1" /></item><item id="albion_church_epic_40_ivy_avenger" name="Ivy Avenger" model="13" templateId="asterite_mace"><stats level="43" quality="100" dpsAf="141" speedAbs="48" hand="1" damageType="1" objectType="6" itemType="12" weight="52" bonus="30" bonus1="4" bonus1Type="20" bonus2="10" bonus2Type="1" bonus3="10" bonus3Type="4" bonus4="4" bonus4Type="11" procSpellId="32119" bonusLevel="25" levelRequirement="40" allowedClasses="1" /></item>
+  </items>
+  <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-30-chains-of-death" /></eligibility>
+  <on-abandon><remove-item itemId="albion_church_epic_40_dagger" count="1" /><remove-item itemId="albion_church_epic_40_hornbeam" count="1" /><remove-item itemId="albion_church_epic_40_silver_oak" count="1" /><remove-item itemId="albion_church_epic_40_golden_oak" count="1" /><remove-item itemId="albion_church_epic_40_knotted" count="1" /><remove-item itemId="albion_church_epic_40_gnarled" count="1" /></on-abandon>
   <steps>
-    <step id="01-loremaster-alain">
-      <title>Speak with Loremaster Alain</title>
-      <description>Loremaster Alain knows a part of the broken fellowship and Arawn's designs that others have concealed. Hear what they know before the trail is lost.</description>
-      <goal>Speak with Loremaster Alain.</goal>
-      <objectives>
-        <interact-npc npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22" />
-      </objectives>
-      <on-complete>
-        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
-      </on-complete>
-    </step>
-    <step id="02-brother-onoloth">
-      <title>Speak with Brother Onoloth</title>
-      <description>The trail now leads to Brother Onoloth, whose testimony may separate truth from the lies surrounding the broken fellowship and Arawn's designs.</description>
-      <goal>Speak with Brother Onoloth.</goal>
-      <objectives>
-        <interact-npc npcId="a7e64705-1a9a-4ec0-8bbe-985367fdc09e" />
-      </objectives>
-      <on-complete>
-        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
-      </on-complete>
-    </step>
-    <step id="03-archdruid-cadwallen">
-      <title>Defeat Archdruid Cadwallen</title>
-      <description>Archdruid Cadwallen now bars the way forward. Face this threat so the truth behind the broken fellowship and Arawn's designs cannot remain hidden.</description>
-      <goal>Defeat Archdruid Cadwallen.</goal>
-      <objectives>
-        <kill mobId="b6fb8c2a-6877-4312-a5dc-7359e0e3319d" />
-      </objectives>
-      <on-complete>
-        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
-      </on-complete>
-    </step>
-    <step id="04-knotted-fellwood">
-      <title>Defeat Knotted Fellwood</title>
-      <description>Knotted Fellwood stands upon the path of the broken fellowship and Arawn's designs. Overcome this foe before more of Albion's dead are drawn into Arawn's keeping.</description>
-      <goal>Defeat Knotted Fellwood.</goal>
-      <objectives>
-        <kill mobId="Knotted Fellwood" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
-      </on-complete>
-    </step>
-    <step id="05-gnarled-fellwood">
-      <title>Defeat Gnarled Fellwood</title>
-      <description>The trail of the broken fellowship and Arawn's designs has reached Gnarled Fellwood. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Gnarled Fellwood.</goal>
-      <objectives>
-        <kill mobId="Gnarled Fellwood" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
-      </on-complete>
-    </step>
-    <step id="06-ceriallen">
-      <title>Defeat Ceriallen</title>
-      <description>Ceriallen now bars the way forward. Face this threat so the truth behind the broken fellowship and Arawn's designs cannot remain hidden.</description>
-      <goal>Defeat Ceriallen.</goal>
-      <objectives>
-        <kill mobId="7e04d2d2-c672-4b32-a957-efc1c1cf4b79" />
-      </objectives>
-      <on-complete>
-        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
-      </on-complete>
-    </step>
-    <step id="07-gold-oaken-fellwood">
-      <title>Defeat Gold Oaken Fellwood</title>
-      <description>Gold Oaken Fellwood stands upon the path of the broken fellowship and Arawn's designs. Overcome this foe before more of Albion's dead are drawn into Arawn's keeping.</description>
-      <goal>Defeat Gold Oaken Fellwood.</goal>
-      <objectives>
-        <kill mobId="Gold Oaken Fellwood" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
-      </on-complete>
-    </step>
-    <step id="08-hornbeam-fellwood">
-      <title>Defeat Hornbeam Fellwood</title>
-      <description>The trail of the broken fellowship and Arawn's designs has reached Hornbeam Fellwood. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat Hornbeam Fellwood.</goal>
-      <objectives>
-        <kill mobId="Hornbeam Fellwood" match="name" />
-      </objectives>
-      <on-complete>
-        <dialogue>Another shadow lifts from the broken fellowship, revealing how far Arawn&apos;s servants have carried their claim.</dialogue>
-      </on-complete>
-    </step>
-    <step id="09-silver-oaken-fellwood">
-      <title>Defeat Silver Oaken Fellwood</title>
-      <description>Silver Oaken Fellwood now bars the way forward. Face this threat so the truth behind the broken fellowship and Arawn's designs cannot remain hidden.</description>
-      <goal>Defeat Silver Oaken Fellwood.</goal>
-      <objectives>
-        <kill mobId="Silver Oaken Fellwood" match="name" />
-      </objectives>
-      <on-complete>
-        <complete-quest>You complete Departed Fellowship (level 40).</complete-quest>
-      </on-complete>
-    </step>
+    <step id="01-alain"><title>The Departed Fellowship</title><description>Lady Winchell sends you across Camelot to Loremaster Alain at the Academy.</description><goal>Speak with Loremaster Alain.</goal><npc-behaviors><npc npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22"><on-interact><actions><say-to-player target="event-player">The fellowship you seek was an ancient druidic cult whose members sacrificed one another in pursuit of powers best left alone. Rome's arrival scattered the cult, and many in the Church assumed it had simply died. I believe something answered those sacrifices and has begun stirring again beneath Albion. Sir Tilian at Castle Sauvage has spent years studying the druids' hidden routes and rites. Speak with him about the evil cult and follow his counsel precisely. If this corruption is vengeance rather than ambition, ordinary exorcism will not reach the source that binds it to the land.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="85b3468b-5b92-4c69-80fa-790bf0ae3d22" /></objectives></step>
+    <step id="02-tilian"><title>The Hidden School</title><description>Sir Tilian is stationed at Castle Sauvage.</description><goal>Speak with Sir Tilian about the druidic cult.</goal><npc-behaviors><npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e"><on-interact><actions><say-to-player target="event-player">Alain's fear is justified. The cult survived by drawing frightened seekers into a hidden place of instruction, then teaching that slaughter was the price of strength. I need one of its sacrificial daggers before I can trace the force now awakening its victims. Brother Onoloth at Adribard's Retreat has watched the remaining druids move through Avalon Marsh and may know where their underground school lies. Ask him about their place of learning, descend to its lowest hall, and take a dagger from the teacher who guards it. Return that blade to me untouched; its old blood is the only map we possess.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e" /></objectives></step>
+    <step id="03-onoloth"><title>A Druid Place of Learning</title><description>Brother Onoloth waits at Adribard's Retreat in Avalon Marsh.</description><goal>Ask Brother Onoloth where the druids learn their rites.</goal><npc-behaviors><npc npcId="a7e64705-1a9a-4ec0-8bbe-985367fdc09e"><on-interact><actions><say-to-player target="event-player">The place is real, though I wish it were only a border tale. Deep in Campacorentin Forest, Keltoi Fogou opens beneath the earth and the hidden druids gather in its lowest chambers. Their teachers keep the most powerful ritual objects near the central hall, beyond the rooms where the muryan ambassadors wander. Archdruid Cadwallen guards that learning and will not surrender it willingly. Descend with allies if you can, remain watchful when the chanting begins, and recover the sacrificial dagger Tilian described. Do not imitate the rites you witness; their promise of endurance is merely another name for bondage.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="a7e64705-1a9a-4ec0-8bbe-985367fdc09e" /></objectives></step>
+    <step id="04-cadwallen"><title>Archdruid Cadwallen</title><description>Cadwallen occupies the lowest central hall of Keltoi Fogou; the archived account notes that Meurig's death can summon him.</description><goal>Defeat Archdruid Cadwallen and recover his sacrificial dagger.</goal><objectives><kill mobId="b6fb8c2a-6877-4312-a5dc-7359e0e3319d" /></objectives><on-complete><give-item itemId="albion_church_epic_40_dagger" count="1" /><grant-experience amount="250321680" /><message>You receive Cadwallen's Sacrificial Dagger.</message></on-complete></step>
+    <step id="05-dagger"><title>The Dagger's Test</title><description>Sir Tilian must examine the recovered blade before it can guide the next rite.</description><goal>Give Cadwallen's Sacrificial Dagger to Sir Tilian.</goal><npc-behaviors><npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e"><on-receive-item itemId="albion_church_epic_40_dagger"><actions><say-to-player target="event-player">The blood on this blade is old, yet the metal still answers to living sacrifice. I have returned it to you because only the dagger can gather the testimony we require. Keep it in your pack while you slay five corrupted fellwoods: hornbeam, silver oaken, gold oaken, knotted, and gnarled. Take the glowing branch released by each death. When the fifth falls, the dagger will consume all five branches and reveal the symbols hidden upon its blade. This is not an endorsement of the pagan rite; we turn its own chain of vengeance into evidence. Bring the changed dagger back before you seek the spirit it names.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e" itemId="albion_church_epic_40_dagger" count="1" /></objectives><on-complete><remove-item itemId="albion_church_epic_40_dagger" count="1" /><give-item itemId="albion_church_epic_40_dagger" count="1" /></on-complete></step>
+    <step id="06-hornbeam"><title>Hornbeam Fellwood</title><description>Hornbeam fellwoods roam Forest Sauvage south of Castle Excalibur.</description><goal>Slay a hornbeam fellwood.</goal><objectives><kill mobId="hornbeam fellwood" match="name" /></objectives><on-complete><give-item itemId="albion_church_epic_40_hornbeam" count="1" /></on-complete></step>
+    <step id="07-silver"><title>Silver Oaken Fellwood</title><description>Silver oaken fellwoods roam with the hornbeam and golden oaks in Forest Sauvage.</description><goal>Slay a silver oaken fellwood.</goal><objectives><kill mobId="silver oaken fellwood" match="name" /></objectives><on-complete><give-item itemId="albion_church_epic_40_silver_oak" count="1" /></on-complete></step>
+    <step id="08-golden"><title>Gold Oaken Fellwood</title><description>Gold oaken fellwoods roam Forest Sauvage south of Castle Excalibur.</description><goal>Slay a gold oaken fellwood.</goal><objectives><kill mobId="gold oaken fellwood" match="name" /></objectives><on-complete><give-item itemId="albion_church_epic_40_golden_oak" count="1" /></on-complete></step>
+    <step id="09-knotted"><title>Knotted Fellwood</title><description>Knotted fellwoods stand north of Caer Boldiam in the Pennine Mountains.</description><goal>Slay a knotted fellwood.</goal><objectives><kill mobId="knotted fellwood" match="name" /></objectives><on-complete><give-item itemId="albion_church_epic_40_knotted" count="1" /></on-complete></step>
+    <step id="10-gnarled"><title>Gnarled Fellwood</title><description>Gnarled fellwoods stand farther north in the Pennine Mountains.</description><goal>Slay a gnarled fellwood.</goal><objectives><kill mobId="gnarled fellwood" match="name" /></objectives><on-complete><give-item itemId="albion_church_epic_40_gnarled" count="1" /><remove-item itemId="albion_church_epic_40_hornbeam" count="1" /><remove-item itemId="albion_church_epic_40_silver_oak" count="1" /><remove-item itemId="albion_church_epic_40_golden_oak" count="1" /><remove-item itemId="albion_church_epic_40_knotted" count="1" /><remove-item itemId="albion_church_epic_40_gnarled" count="1" /><grant-experience amount="333762240" /><play-effect effectId="7011" /><message>The dagger consumes all five glowing branches, turns red hot, and reveals strange symbols.</message></on-complete></step>
+    <step id="11-tilian"><title>The Spirit Named</title><description>Sir Tilian can decipher the symbols exposed by the five fellwoods.</description><goal>Show the changed dagger to Sir Tilian.</goal><npc-behaviors><npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e"><on-interact><actions><say-to-player target="event-player">The inscription makes the old crime plain. When the cult's wells failed, its leaders cast their own people into the dry shafts, and the victims' blood fed the roots of these fellwoods for generations. One spirit now focuses all that vengeance upon Albion: Ceriallen, who dwells far north in Hadrian's Wall beside a ruined aqueduct. Keep Cadwallen's dagger in your pack. The power gathered from the five branches will make it pulse as you approach and will break Ceriallen's hold during the battle. Slay the spirit, and the dagger itself should crumble when the fellowship's torment finally ends. Then return to Lady Winchell in Camelot.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="9c99cb1d-193c-495e-9bb6-0720fa9a472e" /></objectives></step>
+    <step id="12-ceriallen"><title>Ceriallen's Vengeance</title><description>Ceriallen haunts the aqueduct in Hadrian's Wall near the archived frontier location.</description><goal>Defeat Ceriallen while carrying Cadwallen's dagger.</goal><objectives><kill mobId="7e04d2d2-c672-4b32-a957-efc1c1cf4b79" /></objectives><on-complete><remove-item itemId="albion_church_epic_40_dagger" count="1" /><message>Cadwallen's dagger crumbles as Ceriallen's curse ends.</message></on-complete></step>
+    <step id="13-winchell"><title>The Church's Reward</title><description>Lady Winchell offers the weapon aligned to your calling.</description><goal>Report Ceriallen's defeat to Lady Winchell.</goal><npc-behaviors><npc npcId="f7732987-a055-4f00-a88e-7996baaba927"><on-interact><actions><say-to-player target="event-player">Ceriallen's influence is gone, and the Church now understands how the departed fellowship poisoned the land long after its mortal teachers vanished. You followed the cult into Keltoi, survived Cadwallen, gathered the testimony of five corrupted trees, and carried their power against the spirit without yielding to the rite yourself. Such service merits a weapon shaped to your discipline. Clerics may choose the hammer aligned to Smiting, Enhancement, or Rejuvenation. Paladins may choose among the arms suited to their trained weapon paths. Carry your choice as a reminder that faith is proved not by fear of darkness, but by entering it without surrendering the light.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" /></objectives><on-complete><complete-quest>You complete Departed Fellowship.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="400000000" money="600000" realmPoints="0" bountyPoints="0" />
+  <rewards experience="600772032" money="0" realmPoints="0" bountyPoints="0">
+    <item itemId="albion_church_epic_40_hammer_judgment" count="1" choice="true" class="6" /><item itemId="albion_church_epic_40_hammer_faithful_might" count="1" choice="true" class="6" /><item itemId="albion_church_epic_40_hammer_deliverance" count="1" choice="true" class="6" />
+    <item itemId="albion_church_epic_40_cobalt_void_rifter" count="1" choice="true" class="1" /><item itemId="albion_church_epic_40_mace_cherub" count="1" choice="true" class="1" /><item itemId="albion_church_epic_40_sword_seraph" count="1" choice="true" class="1" /><item itemId="albion_church_epic_40_sword_eternal_faith" count="1" choice="true" class="1" /><item itemId="albion_church_epic_40_greatsword_eternal_virtue" count="1" choice="true" class="1" /><item itemId="albion_church_epic_40_ivy_avenger" count="1" choice="true" class="1" />
+  </rewards>
 </quest>

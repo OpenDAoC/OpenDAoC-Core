@@ -1,58 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-48-symbol-of-the-broken-iii" version="1" name="Epic - Symbol of the Broken (Level 48)" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-50-symbol-of-the-broken-iv">
-  <summary>Oppose Morgana's necromantic design and recover the knowledge the Academy needs to break her hold over Albion.</summary>
-  <story>Morgana has turned the dead, forgotten Roman lore, and corrupted ritual sites into instruments against Camelot. Each victory exposes another part of her design, drawing the Academy from the Arc of Ages toward a final reckoning at the fallen tower.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=540. The complete Allakhazam walkthrough follows for author reference.
-
-DISCLAIMER: Your Steps and Tasks may be different
-Characters that were created after Patch Version 1.79 do not receive this Epic quest.
-You have to kill cirfans a named drake on border of lyonesse/cornwall on the south side of the road up in the trees.  The you have to go to bottom of the barrows and kill king's wight.  Very hard to do solo, but I had to.  Did at 49 and Cirfans and King's wight were both orange.  had no problem kill wight, just getting there.
-Go Lethantis association
-Kill cornwall drake Cirfans can be found in Cornwall 2.5k 50k (soloed him at lvl 48)
-Bring heart back to Lethantis association
-Kill King's Wight, pull from room left after bridge (grouped with some 40 to 47 lvl's)
-Bring skull back to Lethantis association (receive 800 million exp)
-Step # 18 Take the jeweled ritual dagger to Lidmann Halsay. He can be found at the "tower" guarding Adribards retreat.
-Step # 19 Speak with Esmond at the Cornwall Station. With his extensive travels within the borders of Lyonnesse, he may have clues to the location of the tower you seek.
-(First floor, first room to your left)
-(Give ritual dagger to Esmond for save keeping)
-Step # 20 Return to Esmond at the Cornwall Station when you have obtained lvl 50.
-Reward: Exp 1.335.048.960
-
-Missing from game-live (no NPC or target created; omitted from runtime objectives): Lidmann Halsay, Esmond.
-
-Supplemental dialogue source: local Epic Quests archive, Albion/Academy and surviving Academy quest records.</notes>
-  <offer-npcs>
-    <npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
-  </offer-npcs>
-  <eligibility>
-    <realm value="Albion" />
-    <class-any value="4, 8, 7" />
-    <quest-completed questId="albion-academy-epic-45-symbol-of-the-broken-ii" />
-  </eligibility>
+<quest visibility="live" id="albion-academy-epic-48-symbol-of-the-broken-iii" version="2" name="Epic - Symbol of the Broken (Level 48)" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-50-symbol-of-the-broken-iv">
+  <summary>Forge the jeweled ritual dagger that can sever Morgana's necromantic tower from its demonic ties.</summary>
+  <story>Magess Axton needs the heart of Cirfans and a King's Wight skull. Lidmann Halsey can awaken the finished dagger, while Esmond knows the tower's location.</story>
+  <notes>Sources: Allakhazam quest 540; supplied level-48 DOCX; Academy live log. Production verified: Master Vismer, Magess Axton, Cirfans, King's Wight, Lidmann Halsey, and Veteran Guardsman Esmond. The old import incorrectly called Halsey and Esmond missing. Esmond is a GameGuard but is the exact source actor and his production row is used. Source records 800,000,000 XP after the second component and 1,335,048,960 XP at the handoff; represented as their combined chapter reward. Allakhazam marks coin as not granted.</notes>
+  <offer-npcs><npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" /></offer-npcs>
+  <items><item id="albion_academy_epic_48_cirfans_heart" name="Cirfans' Heart" model="500" /><item id="albion_academy_epic_48_kings_wight_skull" name="King's Wight Skull" model="536" /><item id="albion_academy_epic_48_unawakened_ritual_dagger" name="Unawakened Jeweled Ritual Dagger" model="2" /><item id="albion_academy_epic_48_jeweled_ritual_dagger" name="Jeweled Ritual Dagger" model="2" /></items>
+  <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed questId="albion-academy-epic-45-symbol-of-the-broken-ii" /></eligibility>
+  <on-abandon><remove-item itemId="albion_academy_epic_48_cirfans_heart" count="1" /><remove-item itemId="albion_academy_epic_48_kings_wight_skull" count="1" /><remove-item itemId="albion_academy_epic_48_unawakened_ritual_dagger" count="1" /><remove-item itemId="albion_academy_epic_48_jeweled_ritual_dagger" count="1" /></on-abandon>
   <steps>
-    <step id="01-cirfans">
-      <title>Defeat Cirfans</title>
-      <description>Cirfans stands upon the path of Morgana's necromantic design. Overcome this foe before her servants can strengthen their hold over Albion.</description>
-      <goal>Defeat Cirfans.</goal>
-      <objectives>
-        <kill mobId="b83a22a5-1164-4692-b538-93751144fc5b" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Academy now holds another fragment of Morgana&apos;s design, and the necromantic trail leads deeper into danger.</dialogue>
-      </on-complete>
-    </step>
-    <step id="02-kings-wight">
-      <title>Defeat King's Wight</title>
-      <description>The trail of Morgana's necromantic design has reached King's Wight. Break their resistance and deny the enemy another victory.</description>
-      <goal>Defeat King's Wight.</goal>
-      <objectives>
-        <kill mobId="3fd86c4d-0297-4161-a30f-210b63d37cdf" />
-      </objectives>
-      <on-complete>
-        <complete-quest>You complete Symbol of the Broken (level 48).</complete-quest>
-      </on-complete>
-    </step>
+    <step id="01-vismer"><title>Axton's Components</title><description>Master Vismer sends you to Magess Axton at the Lethantis Association.</description><goal>Speak with Master Vismer in Camelot.</goal><npc-behaviors><npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"><on-interact><actions><say-to-player target="event-player">Our research is complete. Two components can be joined into a ritual instrument capable of severing Morgana's tower from the powers bound to it, and Magess Axton at the Lethantis Association has been charged with preparing them. Seek her out without delay. She will name the creatures whose remains are required and combine what you recover. Once the dagger is formed, another practitioner must awaken it and a veteran of Lyonesse must guide you to the tower. Do not let Morgana or her servants stand between you and that work.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" /></objectives></step>
+    <step id="02-axton"><title>The Heart of Cirfans</title><description>Magess Axton waits at the Lethantis Association.</description><goal>Speak with Magess Axton.</goal><npc-behaviors><npc npcId="f0cb399d-06dc-4c83-93a4-e9fee8b4574b"><on-interact><actions><say-to-player target="event-player">At last, someone capable of retrieving the components rather than merely discussing them. We need the heart of the strongest Cornwall drake and the skull of a powerful wight from Stonehenge. Begin with the drake, because its heart will demand the longer preparation. The locals call the creature Cirfans; it hunts along the Cornwall and Lyonesse border, south of the road among the trees. Kill Cirfans, preserve the heart, and return before its strength fades beyond my ability to bind.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="f0cb399d-06dc-4c83-93a4-e9fee8b4574b" /></objectives></step>
+    <step id="03-cirfans"><title>Cirfans</title><description>Cirfans hunts in Cornwall near the source's 2,500 by 50,000 location.</description><goal>Defeat Cirfans and recover its heart.</goal><objectives><kill mobId="b83a22a5-1164-4692-b538-93751144fc5b" /></objectives><on-complete><give-item itemId="albion_academy_epic_48_cirfans_heart" count="1" /><message>You cut the still-potent heart from Cirfans.</message></on-complete></step>
+    <step id="04-heart"><title>A Heart Under Preparation</title><description>Return Cirfans' heart to Magess Axton.</description><goal>Give Cirfans' heart to Magess Axton.</goal><npc-behaviors><npc npcId="f0cb399d-06dc-4c83-93a4-e9fee8b4574b"><on-receive-item itemId="albion_academy_epic_48_cirfans_heart"><actions><say-to-player target="event-player">The heart is sound and I will begin preserving its fire immediately. The second component is a skull from one of the King's Wights in the deepest portions of Stonehenge Barrows. Do not mistake an ordinary wight for what the ritual requires; only a servant bearing the old kingly bond will hold enough death-magic to balance this drake heart. Descend, destroy one, and bring me its skull quickly. The heart cannot remain pure indefinitely, and if it spoils we begin again.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="f0cb399d-06dc-4c83-93a4-e9fee8b4574b" itemId="albion_academy_epic_48_cirfans_heart" count="1" /></objectives><on-complete><remove-item itemId="albion_academy_epic_48_cirfans_heart" count="1" /></on-complete></step>
+    <step id="05-wight"><title>The King's Wight</title><description>The King's Wight waits beyond the bridge in Stonehenge Barrows.</description><goal>Defeat a King's Wight and recover its skull.</goal><objectives><kill mobId="3fd86c4d-0297-4161-a30f-210b63d37cdf" /></objectives><on-complete><give-item itemId="albion_academy_epic_48_kings_wight_skull" count="1" /><message>You recover the skull of a King's Wight.</message></on-complete></step>
+    <step id="06-skull"><title>The Ritual Dagger</title><description>Magess Axton must join the wight skull to the preserved heart.</description><goal>Give the wight skull to Magess Axton.</goal><npc-behaviors><npc npcId="f0cb399d-06dc-4c83-93a4-e9fee8b4574b"><on-receive-item itemId="albion_academy_epic_48_kings_wight_skull"><actions><say-to-player target="event-player">Quickly, the skull. The joining is complete, but the dagger remains dormant; my art can shape its vessel, not provide the final motion that sparks it. Carry this unawakened blade to Lidmann Halsey at the tower guarding Adribard's Retreat. He knows the required gestures and will teach you how the completed ritual must be performed. Afterward seek Veteran Guardsman Esmond at Cornwall Station. His journeys through Lyonesse may finally identify which ruined tower Uther remembered.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="f0cb399d-06dc-4c83-93a4-e9fee8b4574b" itemId="albion_academy_epic_48_kings_wight_skull" count="1" /></objectives><on-complete><remove-item itemId="albion_academy_epic_48_kings_wight_skull" count="1" /><give-item itemId="albion_academy_epic_48_unawakened_ritual_dagger" count="1" /></on-complete></step>
+    <step id="07-halsey"><title>Awaken the Dagger</title><description>Lidmann Halsey stands at the tower guarding Adribard's Retreat.</description><goal>Give the unawakened dagger to Lidmann Halsey.</goal><npc-behaviors><npc npcId="38f2eb44-bd21-4760-ab03-cfb084423172"><on-receive-item itemId="albion_academy_epic_48_unawakened_ritual_dagger"><actions><say-to-player target="event-player">So this is Axton's work. The blade is well made, but power without instruction would make it more dangerous to you than to Morgana. I have awakened it with the final motions. At the tower, every unnatural creature tied to the ritual must first be destroyed; their living link would destabilize the severing. When the ground is clear, stand within the tower's bounds and remain there while the dagger completes its count. It will consume itself when the bond is broken. Now speak with Esmond at Cornwall Station before you risk Lyonesse.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="38f2eb44-bd21-4760-ab03-cfb084423172" itemId="albion_academy_epic_48_unawakened_ritual_dagger" count="1" /></objectives><on-complete><remove-item itemId="albion_academy_epic_48_unawakened_ritual_dagger" count="1" /><give-item itemId="albion_academy_epic_48_jeweled_ritual_dagger" count="1" /></on-complete></step>
+    <step id="08-esmond"><title>The Two Towers</title><description>Veteran Guardsman Esmond waits at Cornwall Station.</description><goal>Ask Esmond about the tower in Lyonesse.</goal><npc-behaviors><npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7"><on-interact><actions><say-to-player target="event-player">A tower in Lyonesse? I know two beyond the old temple: one drowned beneath the water and another short of the greater telamon. Your Academy warned me that someone might attempt this, though warning does not make the attempt wise. The nearer ruin is surrounded by things no lone traveller should face. Gather a full company before entering that ground, keep the jeweled dagger safe, and return when you have reached your fiftieth season. Then the last march against Morgana's tower can begin with no doubt about the road.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="7a42bedb-fbcc-4b81-8a65-2ff2991be2e7" /></objectives><on-complete><complete-quest>You complete Symbol of the Broken at level 48.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="1500000000" money="900000" realmPoints="0" bountyPoints="0" />
+  <rewards experience="2135048960" money="0" realmPoints="0" bountyPoints="0" />
 </quest>

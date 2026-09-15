@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live" id="epic-albion-lunaris-primus-pilus" version="1" name="Lunaris Primus Pilus" model="108" level="30" size="55" realm="0" speed="240" respawnInterval="5m" guild="the Lost Legion">
   <spawn regionId="239" x="469500" y="375600" z="5400" heading="3635" />
+  <behaviors><passive /></behaviors>
   <on-aggro><actions><broadcast radius="1200">Lunaris Primus Pilus says, “Who dares disturb my eternal watch? You will join the fallen beneath my command!”</broadcast></actions></on-aggro>
   <on-death><actions><broadcast radius="1200">The Roman commander's borrowed life is extinguished within the monastery walls.</broadcast></actions></on-death>
 </npc>

@@ -1,94 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-43-symbol-of-the-broken-i" version="1" name="Epic - Symbol of the Broken (Level 43)" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-45-symbol-of-the-broken-ii">
-  <summary>Oppose Morgana's necromantic design and recover the knowledge the Academy needs to break her hold over Albion.</summary>
-  <story>Morgana has turned the dead, forgotten Roman lore, and corrupted ritual sites into instruments against Camelot. Each victory exposes another part of her design, drawing the Academy from the Arc of Ages toward a final reckoning at the fallen tower.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?cquest=361. The complete Allakhazam walkthrough follows for author reference.
-
-DISCLAIMER: Your Steps and Tasks may be different
-Characters that were created after Patch Version 1.79 do not receive this Epic quest.
-Master Ferowl says, "I have requested The Academy send someone who would be able to help. I am far to weak to travel and fear my powers would fail in battle. You don't need to assist this old man, but if you will  [take up the cause]  to defend this realm from Morgana's evil ways then your help would be welcome."
-Dialog box:
-You have been given the Symbol of the Broken quest.
-Master Ferowl says, "Your choice is a wise one! I will not waste anymore time with banter. There is a rumor of an Arawnite shaman by the name of Saelonna who has seen into the future. The rumors say the shaman has been driven insane by her visions. It is my hope that Saelonna has seen Morgana's evil and perhaps inscribed it in her  [Book of Arawn] ."
-Master Ferowl says, "Seek out this Saelonna within the borders of Snowdonia and retrieve this book at whatever the cost. Return to me when you have completed this task. May your travel be swift and uneventful!"
-[Step #2] Seek out the Arawnite shaman known as Saelonna. Do what you must to retrieve her Book of Arawn.
-Kill Saelonna, she is north of the Arawnite camp past Snowdonia.  She can be located  NEW FRONTIERS  loc=55k 40k (And/or 30k(55303,30372)), Dathmul 8k 32k
-You receive a Book of Arawn from Saelonna!
-[Step #3] Return the Book of Arawn to Master Ferowl at the Inn in Cottswold.
-Master Ferowl says, "Oh my! The shaman writes of an undead beast that walks within the Pennine Mountains. This undead beast was not the creation of Morgana, but a beast spawned by the Grimwoods. It seems the wood used in the creation of some acient tower was drawn from the Grimwoods themselves. Some of the necromancers, who harvested this wood, fell prey to the Grimwoods' spells and were turned into eternal slaves. Over the years it seems many of these undead slaves were destroyed. Yet, one of the original necromancers still roams through the mountains. It appears that Morgana has used her own powers to reveal all this beast knew, including its name, Treefall. If this  [Treefall]  has told Morgana the location of this ancient tower, then it is imperative we locate the beast as well."
-Master Ferowl says, "There have been sightings of this beast in the southern portions of the Pennine Mountains. You would be wise to start your search there. Should you encounter this Treefall, slay it and return its remains to Caelin Finan of Castle Sauvage. I believe with the right combination of spells he may be able to delve the location of this tower. Now be on your way! Time is short!"
-[Step #4] Find Treefall and retrieve his remains.
-Kill Treefall, a named Grimwood, location near  NEW FRONTIERS  loc= 4k 57k, right behind tower 3
-[Step #5] Deliver the dead Grimwood bark to Caelin Finan at Castle Sauvage. Tell Caelin the bark was taken from a beast named [Treefall].
-You say, "The bark was from a beast named Treefall."
-Caelin Finan says, "Interesting, I have never heard of that name. I will attempt to determine what use this wood may have. One moment please!"
-Caelin Finan examines the Grimwood bark.
-Caelin Finan says, "Quite interesting indeed! This wood has only been used for one purpose, to build a necromantic altar! This is very bad. If this altar exists, it could be used to summon up demons from places best not spoken about. I assume The Academy has sent you on this mission? It may be wise to inform them of this evil wood and the power it commands!"
-[Step #6] The Academy must be told of the news! Return to your trainer in Camelot and inform them of Morgana's interests in [raising up demons].
-You say, "Morgana's interest is raising up demons!"
-Master Berwick says, "Oh my! This is indeed troubling. I will ask Master Ferowl to consult with us immediately. We must determine if this is truly Morgana's goal. If her chosen path is to summon these demons then we must act at once. Locating and destroying this altar before she has a chance to use it is our only hope. Take this ring as a reward for your trouble. Return to me later and I will inform you of our decision."
-Rewards :
-Bernor's Tarnished Ring
-Ring of Coruscating Harmony
-Ring of Mental Acuity
-\n
-
-Missing from game-live (no NPC or target created; omitted from runtime objectives): Master Ferowl.
-
-Supplemental dialogue source: local Epic Quests archive, Albion/Academy and surviving Academy quest records.</notes>
-  <offer-npcs>
-    <npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" />
-  </offer-npcs>
-  <eligibility>
-    <realm value="Albion" />
-    <class-any value="4, 8, 7" />
-    <quest-completed questId="albion-academy-epic-40-arc-of-ages" />
-  </eligibility>
+<quest visibility="live" id="albion-academy-epic-43-symbol-of-the-broken-i" version="2" name="Epic - Symbol of the Broken (Level 43)" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-45-symbol-of-the-broken-ii">
+  <summary>Follow Master Ferowl's evidence from an Arawnite prophecy to the surviving timber of a necromantic tower.</summary>
+  <story>Morgana is searching for an ancient tower built from the Grimwoods. The Academy sends you after the Book of Arawn and the last enslaved creature that remembers where the tower stood.</story>
+  <notes>Sources: Allakhazam quest 361 and its three linked reward records; supplied Symbol of the Broken level 43 DOCX; Academy live log. Production verified 2026-09-14: Master Vismer, Shaman Saelonna, Treefall, and Caelin Finan. Master Ferowl is absent from production, so his source briefing is preserved in Master Vismer's handoff rather than replaced by an invented NPC. Master Berwick is a Minstrel trainer and cannot receive every Academy class; the common Academy NPC Master Vismer receives the final report. The source confirms a class ring but does not publish a numeric XP amount. All three rings explicitly preserve their documented class, magic level, bonuses, quality, and level requirement.</notes>
+  <offer-npcs><npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" /></offer-npcs>
+  <items><item id="albion_academy_epic_43_book_of_arawn" name="Book of Arawn" model="498" description="The prophetic book recovered from Shaman Saelonna." /><item id="albion_academy_epic_43_dead_grimwood_bark" name="Dead Grimwood Bark" model="536" description="Treefall's remains, carrying the memory of the ancient necromantic tower." /><item id="albion_academy_epic_43_bernors_tarnished_ring" name="Bernor's Tarnished Ring" model="103" templateId="BT_Cubs_Embrace913"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="35" bonus1="3" bonus1Type="29" bonus2="3" bonus2Type="34" bonus3="3" bonus3Type="32" bonus4="18" bonus4Type="5" bonusLevel="27" levelRequirement="43" allowedClasses="7" /></item><item id="albion_academy_epic_43_ring_of_coruscating_harmony" name="Ring of Coruscating Harmony" model="103" templateId="BT_Cubs_Embrace913"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="20" bonus1="16" bonus1Type="1" bonus2="16" bonus2Type="8" bonus3="6" bonus3Type="18" bonus4="44" bonus4Type="10" bonusLevel="26" levelRequirement="43" allowedClasses="4" /></item><item id="albion_academy_epic_43_ring_of_mental_acuity" name="Ring of Mental Acuity" model="103" templateId="BT_Cubs_Embrace913"><stats level="43" quality="100" objectType="41" itemType="35" weight="2" bonus="35" bonus1="3" bonus1Type="37" bonus2="3" bonus2Type="21" bonus3="3" bonus3Type="38" bonus4="18" bonus4Type="5" levelRequirement="43" allowedClasses="8" /></item></items>
+  <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed questId="albion-academy-epic-40-arc-of-ages" /></eligibility>
+  <on-abandon><remove-item itemId="albion_academy_epic_43_book_of_arawn" count="1" /><remove-item itemId="albion_academy_epic_43_dead_grimwood_bark" count="1" /></on-abandon>
   <steps>
-    <step id="01-treefall">
-      <title>Defeat Treefall</title>
-      <description>Treefall stands upon the path of Morgana's necromantic design. Overcome this foe before her servants can strengthen their hold over Albion.</description>
-      <goal>Defeat Treefall.</goal>
-      <objectives>
-        <kill mobId="140ac0c7-51d1-45c0-9f47-9644610d5065" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Academy now holds another fragment of Morgana&apos;s design, and the necromantic trail leads deeper into danger.</dialogue>
-      </on-complete>
-    </step>
-    <step id="02-caelin-finan">
-      <title>Speak with Caelin Finan</title>
-      <description>The trail now leads to Caelin Finan, whose testimony may separate truth from the lies surrounding Morgana's necromantic design.</description>
-      <goal>Speak with Caelin Finan.</goal>
-      <objectives>
-        <interact-npc npcId="7cfdce19-7740-45a9-abc8-679fc4b8b273" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Academy now holds another fragment of Morgana&apos;s design, and the necromantic trail leads deeper into danger.</dialogue>
-      </on-complete>
-    </step>
-    <step id="03-master-berwick">
-      <title>Speak with Master Berwick</title>
-      <description>Master Berwick has been drawn into Morgana's necromantic design. Seek their counsel and learn where the danger turns next.</description>
-      <goal>Speak with Master Berwick.</goal>
-      <objectives>
-        <interact-npc npcId="4adf6bdb-420f-49d3-b43a-32c7b3ec5fd0" />
-      </objectives>
-      <on-complete>
-        <dialogue>The Academy now holds another fragment of Morgana&apos;s design, and the necromantic trail leads deeper into danger.</dialogue>
-      </on-complete>
-    </step>
-    <step id="04-shaman-saelonna">
-      <title>Defeat Shaman Saelonna</title>
-      <description>Shaman Saelonna stands upon the path of Morgana's necromantic design. Overcome this foe before her servants can strengthen their hold over Albion.</description>
-      <goal>Defeat Shaman Saelonna.</goal>
-      <objectives>
-        <kill mobId="2f60bba8-363b-451d-8d64-a9833f87cd3d" />
-      </objectives>
-      <on-complete>
-        <complete-quest>You complete Symbol of the Broken (level 43).</complete-quest>
-      </on-complete>
-    </step>
+    <step id="01-vismer"><title>Ferowl's Warning</title><description>Master Vismer carries Master Ferowl's request for aid.</description><goal>Speak with Master Vismer in Camelot.</goal><npc-behaviors><npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"><on-interact><actions><say-to-player target="event-player">Master Ferowl has asked the Academy for someone able to oppose Morgana's designs. An Arawnite shaman named Saelonna is said to have been driven mad by visions of the future, and Ferowl believes those visions were recorded in her Book of Arawn. Seek Saelonna within Snowdonia and recover the book at whatever cost. Ferowl is too frail to travel or fight, so the burden is ours: learn what Morgana seeks before an old evil is raised against Camelot, and bring the book back to me for the Academy to interpret.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" /></objectives></step>
+    <step id="02-saelonna"><title>The Book of Arawn</title><description>Saelonna roams beyond the Arawnite camp in Snowdonia, near the source's 55,000 by 40,000 location.</description><goal>Defeat Saelonna and recover her book.</goal><objectives><kill mobId="2f60bba8-363b-451d-8d64-a9833f87cd3d" /></objectives><on-complete><give-item itemId="albion_academy_epic_43_book_of_arawn" count="1" /><message>You recover the Book of Arawn from Shaman Saelonna.</message></on-complete></step>
+    <step id="03-book"><title>The Grimwood Slave</title><description>Return the Book of Arawn to Master Vismer.</description><goal>Give the Book of Arawn to Master Vismer.</goal><npc-behaviors><npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"><on-receive-item itemId="albion_academy_epic_43_book_of_arawn"><actions><say-to-player target="event-player">Saelonna wrote of an undead creature in the Pennine Mountains, not fashioned by Morgana but enslaved long ago by the Grimwoods. The ancient necromancers cut those haunted trees to build their tower, and one transformed servant named Treefall still remembers where it stood. Morgana has tried to tear that knowledge from him. Find Treefall in the southern Pennines, destroy him before she succeeds, and carry his dead bark to Caelin Finan at Castle Sauvage. Caelin may be able to read what memory remains in the wood.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" itemId="albion_academy_epic_43_book_of_arawn" count="1" /></objectives><on-complete><remove-item itemId="albion_academy_epic_43_book_of_arawn" count="1" /></on-complete></step>
+    <step id="04-treefall"><title>Treefall</title><description>Treefall waits in the southern Pennine Mountains near the old source location behind tower three.</description><goal>Defeat Treefall and recover the dead bark.</goal><objectives><kill mobId="140ac0c7-51d1-45c0-9f47-9644610d5065" /></objectives><on-complete><give-item itemId="albion_academy_epic_43_dead_grimwood_bark" count="1" /><message>You recover dead Grimwood bark from Treefall.</message></on-complete></step>
+    <step id="05-caelin"><title>The Necromantic Tower</title><description>Caelin Finan waits at Castle Sauvage.</description><goal>Give Treefall's bark to Caelin Finan.</goal><npc-behaviors><npc npcId="7cfdce19-7740-45a9-abc8-679fc4b8b273"><on-receive-item itemId="albion_academy_epic_43_dead_grimwood_bark"><actions><say-to-player target="event-player">This bark remembers only one purpose: it was cut to build a necromantic tower, a structure capable of serving as an altar through which demons might be summoned into Albion. The surviving grain still carries the violence of its shaping, and Morgana's interest can mean nothing harmless. The Academy sent you, I assume, and the Academy must hear this without delay. Tell your master that the threat is not merely an undead wanderer or a mad shaman's prophecy; Morgana is searching for a place where an army might be called across the veil.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="7cfdce19-7740-45a9-abc8-679fc4b8b273" itemId="albion_academy_epic_43_dead_grimwood_bark" count="1" /></objectives><on-complete><remove-item itemId="albion_academy_epic_43_dead_grimwood_bark" count="1" /></on-complete></step>
+    <step id="06-report"><title>Raising Up Demons</title><description>Return to Master Vismer with Caelin Finan's conclusion.</description><goal>Report the necromantic tower to Master Vismer.</goal><npc-behaviors><npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908"><on-interact><actions><say-to-player target="event-player">A tower capable of raising demons explains why Morgana hunted the Grimwoods' last enslaved witness. I will summon the Academy council and send Caelin's findings to Master Ferowl at once. We must determine whether the old tower still stands and how its power can be broken before Morgana claims it. You have traced rumor into evidence and evidence into a threat against the realm; take the ring appropriate to your discipline as recognition of that service. Return at your forty-fifth season, for the council's next answer will require you again.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" /></objectives><on-complete><complete-quest>You complete Symbol of the Broken at level 43.</complete-quest></on-complete></step>
   </steps>
-  <rewards experience="700000000" money="700000" realmPoints="0" bountyPoints="0" />
+  <rewards experience="800000000" money="0" realmPoints="0" bountyPoints="0"><item itemId="albion_academy_epic_43_ring_of_coruscating_harmony" count="1" class="4" /><item itemId="albion_academy_epic_43_ring_of_mental_acuity" count="1" class="8" /><item itemId="albion_academy_epic_43_bernors_tarnished_ring" count="1" class="7" /></rewards>
 </quest>
