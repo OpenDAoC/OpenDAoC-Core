@@ -42,9 +42,11 @@ constexpr std::size_t kEndSceneVtableIndex = 42;
 constexpr std::size_t kGetDeviceStateVtableIndex = 9;
 constexpr std::size_t kGetDeviceDataVtableIndex = 10;
 constexpr DWORD kOverlayFvf = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1;
-constexpr LONG kCloseButtonPixels = 30;
-constexpr LONG kMoveButtonPixels = 30;
-constexpr LONG kResizeGripPixels = 36;
+// Size of the move / close / resize corner hit areas in logical (unscaled)
+// page pixels. This matches CORNER_HIT_AREA_SIZE in BTUIWindow.tsx, which draws
+// the corner icons inside the same square, so the native hit area covers the
+// icon and nothing more at every window scale.
+constexpr LONG kCornerHitAreaPixels = 25;
 constexpr float kMinimumWindowScale = 0.5f;
 constexpr float kMaximumWindowScale = 1.5f;
 constexpr std::uintptr_t kGameImageBase = 0x00400000U;
@@ -2112,6 +2114,9 @@ struct HitResult
     POINT display_relative{};
     SIZE display_size{};
     SIZE content_size{};
+    // The corner hit areas in display pixels: the logical size scaled by the
+    // ratio the page is currently displayed at.
+    LONG corner_pixels{};
     bool has_resize_grip{};
     bool owns_its_scale{};
 };
@@ -2590,6 +2595,7 @@ HitResult MakeHitResult(const WindowRenderState& window, POINT display_relative)
             ScaleCoordinate(static_cast<LONG>(content_width), display_width, source_width),
             ScaleCoordinate(static_cast<LONG>(content_height), display_height, source_height),
         },
+        ScaleCoordinate(kCornerHitAreaPixels, display_width, logical_width),
         WindowHasResizeGrip(window.descriptor.key),
         WindowOwnsItsScale(window.descriptor.key),
     };
@@ -2740,9 +2746,9 @@ bool IsResizeGrip(const HitResult& hit)
     // BTUIWindow positions its transparent grip against the outer surface.
     // The last opaque pixel is not necessarily the outer surface edge, so
     // use the display bounds for the shared resize hit area.
-    return hit.display_relative.x >= hit.display_size.cx - kResizeGripPixels &&
+    return hit.display_relative.x >= hit.display_size.cx - hit.corner_pixels &&
         hit.display_relative.x < hit.display_size.cx &&
-        hit.display_relative.y >= hit.display_size.cy - kResizeGripPixels &&
+        hit.display_relative.y >= hit.display_size.cy - hit.corner_pixels &&
         hit.display_relative.y < hit.display_size.cy;
 }
 
@@ -2780,15 +2786,15 @@ bool BeginRequestedWindowDrag(std::uint32_t window_id)
 
 bool IsCloseButton(const HitResult& hit)
 {
-    return hit.display_relative.x >= hit.content_size.cx - kCloseButtonPixels &&
+    return hit.display_relative.x >= hit.content_size.cx - hit.corner_pixels &&
         hit.display_relative.x < hit.content_size.cx &&
-        hit.display_relative.y >= 0 && hit.display_relative.y < kCloseButtonPixels;
+        hit.display_relative.y >= 0 && hit.display_relative.y < hit.corner_pixels;
 }
 
 bool IsMoveButton(const HitResult& hit)
 {
-    return hit.display_relative.x >= 0 && hit.display_relative.x < kMoveButtonPixels &&
-        hit.display_relative.y >= 0 && hit.display_relative.y < kMoveButtonPixels;
+    return hit.display_relative.x >= 0 && hit.display_relative.x < hit.corner_pixels &&
+        hit.display_relative.y >= 0 && hit.display_relative.y < hit.corner_pixels;
 }
 
 bool BeginWindowResize(std::uint32_t window_id, POINT client)

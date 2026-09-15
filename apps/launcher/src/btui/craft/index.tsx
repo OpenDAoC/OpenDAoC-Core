@@ -3251,7 +3251,7 @@ function Craft({
                       </svg>
                     </BTButton>
                   </div>
-                  <div className="flex min-w-0 items-center gap-[0px]">
+                  <div className="flex min-w-0 items-center gap-[0px] -translate-x-[20px]">
                     <BTTextButton
                       variant="action"
                       height={35}
