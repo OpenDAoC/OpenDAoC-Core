@@ -23,6 +23,7 @@ export default function ItemDetailsPanel({
   onClose,
 }: ItemDetailsPanelProps) {
   const { iconVersion } = useIconVersion();
+  const isTomeLocked = Boolean(item.unlockMessage);
   const isArmor =
     item.object_type >= eObjectType.GenericArmor &&
     item.object_type <= eObjectType.Scale;
@@ -201,6 +202,7 @@ export default function ItemDetailsPanel({
 
         <BTTextButton
           height={24}
+          disabled={isTomeLocked}
           onClick={async () => {
             await httpPost(`delveItem`, {
               objectId: item.id_nb,
