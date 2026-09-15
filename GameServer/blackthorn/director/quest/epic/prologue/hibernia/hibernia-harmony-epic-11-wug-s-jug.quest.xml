@@ -39,7 +39,7 @@
       <title>Wug on the Hill</title>
       <description>The jug? Wug might know about a jug.</description>
       <goal>Speak with Wug in Lough Derg.</goal>
-      <npc-behaviors><npc npcId="epic-hibernia-harmony-wug"><on-interact><actions><say-to-player target="event-player">The jug? Wug might know about a jug. But a badger swallowed Wug's lucky rabbit's foot, and Wug bargains badly without his luck. Bring the foot back and then we speak of pottery.</say-to-player></actions></on-interact></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="epic-hibernia-harmony-wug" directorId="epic-hibernia-harmony-wug"><on-interact><actions><say-to-player target="event-player">The jug? Wug might know about a jug. But a badger swallowed Wug's lucky rabbit's foot, and Wug bargains badly without his luck. Bring the foot back and then we speak of pottery.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="epic-hibernia-harmony-wug" /></objectives>
     </step>
     <step id="recover-wugs-luck">
@@ -53,7 +53,7 @@
       <title>Luck for Pottery</title>
       <description>What you carry now bears the weight of Luck for Pottery.</description>
       <goal>Give Wug&apos;s Lucky Rabbit&apos;s Foot to Wug in Lough Derg.</goal>
-      <npc-behaviors><npc npcId="epic-hibernia-harmony-wug"><on-interact><actions><say-to-player target="event-player">You found it! Give Wug his Lucky Rabbit's Foot, and the clay jug is yours. A bargain made with good luck cannot go wrong.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_harmony_epic_11_lucky_rabbits_foot"><actions><say-to-player target="event-player">Wug's luck returns! Take the jug to Anrai and tell her Wug merely borrowed it for a very long while.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="epic-hibernia-harmony-wug" directorId="epic-hibernia-harmony-wug"><on-interact><actions><say-to-player target="event-player">You found it! Give Wug his Lucky Rabbit's Foot, and the clay jug is yours. A bargain made with good luck cannot go wrong.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_harmony_epic_11_lucky_rabbits_foot"><actions><say-to-player target="event-player">Wug's luck returns! Take the jug to Anrai and tell her Wug merely borrowed it for a very long while.</say-to-player></actions></on-receive-item></npc></npc-behaviors>
       <objectives><deliver-item npcId="epic-hibernia-harmony-wug" itemId="hibernia_harmony_epic_11_lucky_rabbits_foot" count="1" /></objectives>
       <on-complete><remove-item itemId="hibernia_harmony_epic_11_lucky_rabbits_foot" count="1" /><give-item itemId="hibernia_harmony_epic_11_clay_jug" count="1" /><message>Wug gives you the Stolen Clay Jug.</message></on-complete>
     </step>

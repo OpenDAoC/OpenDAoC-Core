@@ -53,3 +53,5 @@ Post-promotion staging checks:
 6. validate all source-named reward definitions against the live database.
 
 Automated checks currently cover XML parsing, unique IDs, classic prologue completion, stable NPC Director kill credit, reward syntax, visibility enforcement, and compilation.
+
+Quest behavior routing rules and the regression check for scripted NPC references are documented in [quest-director-npc-behaviors.md](quest-director-npc-behaviors.md).

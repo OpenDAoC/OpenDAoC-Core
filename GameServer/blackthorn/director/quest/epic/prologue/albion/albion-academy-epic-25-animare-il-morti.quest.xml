@@ -24,7 +24,7 @@
       <description>Centurion Favius falls. Carry the Summoning Spell Components back to the summoning circle in Cornwall.</description>
       <goal>Say [abeo decido animus exspecto terra] to Spirit of the Unspoken in Cornwall.</goal>
       <npc-behaviors>
-        <npc npcId="epic-albion-spirit-unspoken">
+        <npc npcId="epic-albion-spirit-unspoken" directorId="epic-albion-spirit-unspoken">
           <on-interact><actions><say-to-player target="event-player">The components grow warm beside the old circle. Master Ferowl's five words were [abeo decido animus exspecto terra].</say-to-player></actions></on-interact>
           <on-whisper phrase="abeo decido animus exspecto terra"><actions><broadcast radius="1200">The five words strike the circle like sparks. A Roman Burning Knight rises through the flame.</broadcast><play-effect effectId="208" target="self" radius="1200" /><spawn-npc-director definitionId="epic-albion-roman-burning-knight" target="event-player" count="1" radius="180" /></actions></on-whisper>
         </npc>

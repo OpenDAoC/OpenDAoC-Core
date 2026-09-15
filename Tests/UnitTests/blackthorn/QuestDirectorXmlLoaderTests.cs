@@ -2373,6 +2373,38 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void ScriptOwnedQuestNpcBehaviorsDeclareMatchingDirectorIds()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null &&
+               (!Directory.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest")) ||
+                !Directory.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "npc"))))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        string directorRoot = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director");
+        HashSet<string> directorIds = Directory
+            .GetFiles(Path.Combine(directorRoot, "npc"), "*.npc.xml", SearchOption.AllDirectories)
+            .Select(path => (string?)XDocument.Load(path).Root?.Attribute("id"))
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Select(id => id!)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (string path in Directory.GetFiles(Path.Combine(directorRoot, "quest"), "*.quest.xml", SearchOption.AllDirectories))
+        {
+            XDocument document = XDocument.Load(path);
+            foreach (XElement npc in document.Descendants("npc-behaviors").Elements("npc"))
+            {
+                string? npcId = (string?)npc.Attribute("npcId");
+                if (string.IsNullOrWhiteSpace(npcId) || !directorIds.Contains(npcId))
+                    continue;
+
+                Assert.Equal(npcId, (string?)npc.Attribute("directorId"));
+            }
+        }
+    }
+
+    [Fact]
     public void RealmDirectorChainsRunFromLevelOneToLevelFiftyWithConsistentHandoffs()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

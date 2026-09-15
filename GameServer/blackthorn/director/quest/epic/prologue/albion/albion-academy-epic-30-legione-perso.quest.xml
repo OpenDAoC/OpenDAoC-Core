@@ -27,7 +27,7 @@
       <description>Lunaris Primus Pilus stirs behind the monastery wall. The Lunaris Spell Components pulse with the five words used before.</description>
       <goal>Say [abeo decido animus exspecto terra] to Lunaris Primus Pilus in Llyn Barfog.</goal>
       <npc-behaviors>
-        <npc npcId="epic-albion-lunaris-primus-pilus">
+        <npc npcId="epic-albion-lunaris-primus-pilus" directorId="epic-albion-lunaris-primus-pilus">
           <on-interact><actions><say-to-player target="event-player">The Roman commander fixes his dead gaze upon you. Master Vismer said the spell is unchanged: [abeo decido animus exspecto terra].</say-to-player></actions></on-interact>
           <on-whisper phrase="abeo decido animus exspecto terra"><actions><broadcast radius="1800">Dark fire gathers above the ruined rafters. Morgana has come for Lunaris Primus Pilus.</broadcast><spawn-npc-director definitionId="epic-albion-legione-perso-morgana" target="self" count="1" radius="120" /><broadcast radius="1800">Morgana says, “FOOL! You have meddled in my affairs for too long! Even now, as I take your only source of information, those idiots within your order learn of their failure. They watch even now! Let them realize that trust should not have been put into one so weak. Prepare yourself; thy end is at hand.”</broadcast><broadcast radius="1800">Morgana says, “Flee while you still have breath! My children await on your voyage home!”</broadcast></actions></on-whisper>
         </npc>
