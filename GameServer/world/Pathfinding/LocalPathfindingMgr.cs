@@ -525,42 +525,11 @@ namespace DOL.GS
             if (result.BufferTooSmall || nodes.Length < result.PointCount)
                 return new(PathfindingStatus.BufferTooSmall, result.PointCount);
 
-            NormalizeStraightPathCorners(query, positions[..result.PointCount], filters);
-
             for (int i = 0; i < result.PointCount; i++)
                 nodes[i] = new(positions[i], flags[i]);
 
             PathfindingStatus pathfindingStatus = result.Partial ? PathfindingStatus.PartialPathFound : PathfindingStatus.PathFound;
             return new(pathfindingStatus, result.PointCount);
-        }
-
-        private static void NormalizeStraightPathCorners(DetourNavMeshQuery query, Span<Vector3> positions, EDtPolyFlags[] filters)
-        {
-            const float CORNER_NUDGE_DISTANCE = 1f;
-
-            for (int i = 1; i + 1 < positions.Length; i++)
-            {
-                if (query.HasLineOfSight(positions[i], positions[i + 1], _defaultHalfExtents, filters))
-                    continue;
-
-                Vector3 outgoing = positions[i + 1] - positions[i];
-                float outgoingLength = outgoing.Length();
-
-                if (outgoingLength <= CORNER_NUDGE_DISTANCE)
-                    continue;
-
-                Vector3 adjusted = positions[i] + outgoing / outgoingLength * CORNER_NUDGE_DISTANCE;
-
-                // Straight-path corners can land exactly on a polygon portal. Detour may
-                // then reject the outgoing segment because floating-point rounding picks
-                // the polygon on the opposite side of that portal. Only accept the nudge
-                // when both adjacent segments remain independently walkable.
-                if (query.HasLineOfSight(positions[i - 1], adjusted, _defaultHalfExtents, filters) &&
-                    query.HasLineOfSight(adjusted, positions[i + 1], _defaultHalfExtents, filters))
-                {
-                    positions[i] = adjusted;
-                }
-            }
         }
 
         public override Vector3? GetMoveAlongSurface(Zone zone, Vector3 start, Vector3 end, EDtPolyFlags[] filters)
