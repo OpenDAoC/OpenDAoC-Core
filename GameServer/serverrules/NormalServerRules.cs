@@ -18,9 +18,9 @@ namespace DOL.GS.ServerRules
 			return "standard Normal server rules";
 		}
 
-		public override bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet)
+		public override bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet, bool ignoreAttackerDeath = false)
 		{
-			if (!base.IsAllowedToAttack(attacker, defender, quiet))
+			if (!base.IsAllowedToAttack(attacker, defender, quiet, ignoreAttackerDeath))
 				return false;
 
 			GameNPC npcAttacker = attacker as GameNPC;

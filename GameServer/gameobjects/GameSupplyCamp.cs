@@ -264,7 +264,7 @@ namespace DOL.GS
             if (immunity > 0)
                 player.Out.SendMessage($"The siege merchant is fortified for another {FormatDuration(immunity)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             else if (IsGuardAlive)
-                player.Out.SendMessage("The siege merchant cannot be attacked until the camp's guards are slain.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                player.Out.SendMessage("The camp's guards shield the siege merchant, reducing damage against it by 95% until they are slain.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             else if (IsEnemyOf(player))
                 player.Out.SendMessage("Slay the siege merchant to capture this camp.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }

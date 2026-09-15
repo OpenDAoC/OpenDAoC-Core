@@ -875,6 +875,7 @@ namespace DOL.GS
         }
 
         private const int BowWeaponProcRange = 1500;
+        public const int ReactiveProcRange = 350;
 
 		/// <summary>
 		/// Check if we can make a proc on a weapon go off.  Weapon Procs
@@ -1051,6 +1052,10 @@ namespace DOL.GS
 				spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
 
 			spell = DarknessFallsMerchantDropService.GetLevelScaledProcSpell(armor, spell);
+
+			if (spell.Target is eSpellTarget.ENEMY && !IsWithinRadius(attacker, ReactiveProcRange))
+				return;
+
 			ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(this, spell, spellLine);
 			spellHandler?.StartSpell(attacker, armor);
 		}
