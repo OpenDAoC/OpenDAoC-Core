@@ -112,14 +112,6 @@ namespace DOL.GS.Housing
 
 			if (HouseMgr.IsOwner(DatabaseItem, player))
 			{
-				string standingDenial = HouseSizePolicy.GetPlacementDenial(player, HouseSizePolicy.GetDeedModel(item.Id_nb));
-
-				if (standingDenial != null)
-				{
-					ChatUtil.SendSystemMessage(player, standingDenial);
-					return false;
-				}
-
 				switch (item.Id_nb)
 				{
 					case "housing_alb_cottage_deed":
@@ -214,32 +206,6 @@ namespace DOL.GS.Housing
 				ChatUtil.SendMerchantMessage(player, "This item can't be sold.");
 				return false;
 			}
-
-			// A house deed is bought here, so it can be handed back here, and for what it cost. A
-			// player who buys a deed they turn out not to be able to raise loses nothing by it.
-			if (HouseSizePolicy.IsHouseDeed(item.Id_nb))
-				return RefundHouseDeed(player, item);
-
-			return true;
-		}
-
-		private bool RefundHouseDeed(GamePlayer player, DbInventoryItem item)
-		{
-			long refund = item.Template.Price * Math.Max(1, item.Count);
-
-			if (refund <= 0 || !player.Inventory.RemoveItem(item))
-			{
-				ChatUtil.SendMerchantMessage(player, "This item can't be sold.");
-				return false;
-			}
-
-			InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, item.Template, item.Count);
-			InventoryLogging.LogInventoryAction(this, player, eInventoryActionType.Merchant, refund);
-			player.AddMoney(EMoneySource.SellItem, new
-			{
-				itemId = item.Id_nb,
-				itemName = item.Name
-			}, refund, $"You are given back {Money.GetString(refund)} for the {item.GetName(0, false)}.", eChatType.CT_Merchant, eChatLoc.CL_SystemWindow);
 
 			return true;
 		}

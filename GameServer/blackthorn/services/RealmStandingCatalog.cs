@@ -63,8 +63,7 @@ namespace DOL.GS
         AutoTrinket = 18,
         /// <summary>Step unlock: each step opens another set of world bosses to /bosscheck.</summary>
         BossCheck = 19,
-        /// <summary>Step unlock: each step raises the largest house the player may place by one size.</summary>
-        HouseSize = 20,
+        MarketNotifications = 20,   // not implemented
 
         // Rank 3
         /// <summary>Step unlock: examining an enemy player reports their group size, then their class.</summary>
@@ -432,8 +431,7 @@ namespace DOL.GS
                 }),
 
             new StandingRankDefinition(4, "IV", 340,
-                // A house at the rank it is granted, a villa at 6, a mansion at 8.
-                new[] { StandingBonusGrant.Tiered(EStandingBonus.HouseSize, 4, 6, 8) },
+                new[] { StandingBonusGrant.Switch(EStandingBonus.MarketNotifications) },
                 new[]
                 {
                     StandingBonusGrant.Flat(EStandingBonus.PlayerKillRealmPoints, 1.03),
@@ -656,7 +654,7 @@ namespace DOL.GS
                 EStandingBonus.PlayerKillRealmPoints => "Realm Points",
                 EStandingBonus.AutoTrinket => "Auto Trinket",
                 EStandingBonus.BossCheck => "Boss Check",
-                EStandingBonus.HouseSize => "House Size",
+                EStandingBonus.MarketNotifications => "Market Notifications",
                 EStandingBonus.EnemyExamine => "Enemy Examine",
                 EStandingBonus.ResourceCarryCap => "Frontier Resource Cap",
                 EStandingBonus.FirstKillBonus => "First Kill Bonus",
@@ -684,7 +682,6 @@ namespace DOL.GS
                 or EStandingBonus.GlowExtraction
                 or EStandingBonus.SkinExtraction
                 or EStandingBonus.ChargeValue
-                or EStandingBonus.HouseSize
                 or EStandingBonus.EnemyExamine
                 or EStandingBonus.BossCheck
                 or EStandingBonus.WeaponProcChance
@@ -897,18 +894,6 @@ namespace DOL.GS
                     : "Lets the crafting window buy materials from a merchant 500 further away than it otherwise reaches, and 1000 further from rank 5.";
             }
 
-            if (bonus is EStandingBonus.HouseSize)
-            {
-                string sizes = tier switch
-                {
-                    >= 3 => "a mansion, the largest there is",
-                    2 => "a villa, and a mansion at rank 8",
-                    _ => "a house, a villa at rank 6, and a mansion at rank 8"
-                };
-
-                return $"Lets you raise {sizes} on your lot instead of a cottage. Should you ever give this bonus up, the rent on a house that large triples.";
-            }
-
             return null;
         }
 
@@ -1040,6 +1025,7 @@ namespace DOL.GS
                 or EStandingBonus.StandingChannel
                 or EStandingBonus.SummonNpc
                 or EStandingBonus.TomeMerchant
+                or EStandingBonus.MarketNotifications
                 or EStandingBonus.AutoTrinket
                 or EStandingBonus.UnlockStatRespec;
         }
