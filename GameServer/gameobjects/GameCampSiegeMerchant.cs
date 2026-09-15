@@ -100,8 +100,9 @@ namespace DOL.GS
 
             if (Camp.IsGuardAlive)
             {
-                attacker?.Out.SendMessage("The camp's guards must be slain before the siege merchant can be attacked.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
-                return;
+                attacker?.Out.SendMessage("The camp's guards shield the siege merchant from most of the damage.", eChatType.CT_SpellResisted, eChatLoc.CL_SystemWindow);
+                damageAmount = damageAmount * 5 / 100;
+                criticalAmount = criticalAmount * 5 / 100;
             }
 
             RefreshEnemyCount();
