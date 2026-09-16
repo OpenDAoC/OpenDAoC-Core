@@ -65,6 +65,8 @@ public static class NpcDirectorXmlLoader
 
         DirectorVisibility visibility = ParseVisibility(root, sourcePath);
         string id = Required(root, "id", sourcePath);
+        if (id.Length > 255)
+            throw Error(sourcePath, root, "NPC id must fit the Mob_ID database key (at most 255 characters).");
         int version = OptionalInt(root, "version", 1, sourcePath, 1, int.MaxValue);
         string name = Required(root, "name", sourcePath);
         ushort model = (ushort)RequiredInt(root, "model", sourcePath, 1, ushort.MaxValue);

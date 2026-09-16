@@ -9,6 +9,63 @@ namespace Blackthorn.UnitTests;
 public sealed class NpcDirectorXmlLoaderTests
 {
     [Fact]
+    public void BindingSavedMobPreservesGmEditsAndDoesNotBindTemporaryCopies()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "npc-persistence-" + System.Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "persistent.npc.xml"), "<npc id=\"persisted\" name=\"XML name\" model=\"1\" level=\"1\"><spawn regionId=\"1\" x=\"10\" y=\"20\" z=\"30\" /></npc>");
+            Assert.True(NpcDirectorRegistry.Initialize(directory));
+            var saved = new DOL.GS.GameNPC { InternalID = "persisted", Name = "GM name", X = 700, Y = 800, Z = 900, Heading = 42 };
+            var temporary = new DOL.GS.GameNPC { LoadedFromScript = true };
+            var present = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            var npcs = new System.Collections.Generic.List<DOL.GS.GameNPC> { saved, temporary };
+            NpcDirectorRegistry.BindPersistedNpcs(npcs, present);
+            Assert.IsType<DOL.AI.Brain.NpcDirectorBrain>(saved.Brain);
+            Assert.False(saved.LoadedFromScript);
+            Assert.Equal("GM name", saved.Name);
+            Assert.Equal(700, saved.X);
+            Assert.Equal(800, saved.Y);
+            Assert.Equal(900, saved.Z);
+            Assert.Equal(42, saved.Heading);
+            Assert.Single(present);
+            Assert.IsNotType<DOL.AI.Brain.NpcDirectorBrain>(temporary.Brain);
+            NpcDirectorRegistry.BindPersistedNpcs(npcs, present);
+            Assert.Single(present);
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
+    public void FixedSpawnDefaultsUseDefinitionIdAsMobPrimaryKey()
+    {
+        var definition = NpcDirectorXmlLoader.Parse("""
+            <npc id="persistent-director" name="Keeper" model="10" level="20" realm="1">
+              <spawn regionId="1" x="100" y="200" z="300" heading="400" />
+            </npc>
+            """);
+        var mob = NpcDirectorRegistry.CreateDefaultMob(definition);
+        Assert.Equal("persistent-director", mob.ObjectId);
+        Assert.Equal(100, mob.X);
+        Assert.Equal(200, mob.Y);
+        Assert.Equal(300, mob.Z);
+        Assert.Equal(400, mob.Heading);
+        Assert.Equal(1, mob.Region);
+        Assert.Equal("Keeper", mob.Name);
+        Assert.True(string.IsNullOrEmpty(mob.Brain));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void RequiresPersistentIdentity(string id)
+    {
+        Assert.Throws<NpcDirectorLoadException>(() => NpcDirectorXmlLoader.Parse(
+            $"<npc id=\"{id}\" name=\"Keeper\" model=\"1\" level=\"1\" />"));
+    }
+
+    [Fact]
     public void ReloadResultIsSplitIntoSeparateValidationMessages()
     {
         string[] messages = NpcDirectorCommandHandler.SplitReloadResult("Loaded 1 definition. | Skipped first file. | Skipped second file.").ToArray();

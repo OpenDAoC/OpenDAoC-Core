@@ -1384,7 +1384,10 @@ namespace DOL.GS
 			mob.RoamingRange = RoamingRange;
 			mob.LootListID = LootListID;
 
-			if (Brain.GetType().FullName != typeof(StandardMobBrain).FullName)
+			// Director brains are rebound from XML after world loading.
+			if (Brain is DOL.AI.Brain.NpcDirectorBrain)
+				mob.Brain = string.Empty;
+			else if (Brain.GetType().FullName != typeof(StandardMobBrain).FullName)
 				mob.Brain = Brain.GetType().FullName;
 
 			if (Brain is IOldAggressiveBrain aggroBrain)
