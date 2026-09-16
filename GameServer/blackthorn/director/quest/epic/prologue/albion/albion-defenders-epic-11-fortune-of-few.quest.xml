@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-11-fortune-of-few" version="7" name="Epic - Fortune of Few" startNpcId="deecddf1-2306-4194-a3e8-bab803d450fa" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-15-legend-of-the-lake-i">
-  <summary>Supply Master Graent with five bronze war mattocks, carry provisions to Sergeant Grum at the Salisbury bridge, and report back to Prydwen Keep.</summary>
+<quest visibility="live" id="albion-defenders-epic-11-fortune-of-few" version="8" name="Epic - Fortune of Few" startNpcId="deecddf1-2306-4194-a3e8-bab803d450fa" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-15-legend-of-the-lake-i">
+  <summary>Supply Master Graent with five bronze war mattocks, carry provisions to Sergeant Grum southeast of Prydwen Keep, and report back to Prydwen Keep.</summary>
   <story>Master Graent's shipment has failed to arrive just as he is preparing new soldiers for the defense of Albion. Without practice weapons he must cancel their training. Purchase five bronze war mattocks from a weapon merchant, deliver them to him at Prydwen Keep, then help him replace a second missing shipment bound for Sergeant Grum.</story>
   <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-completed questId="albion-defenders-epic-07-dwarf-raid" /></eligibility>
   <items>
@@ -26,11 +26,11 @@
       <description>What you carry now bears the weight of Master Graent's Training Class.</description>
       <goal>Give bronze war mattock to Master Graent in Camelot Hills.</goal>
       <objectives><deliver-item npcId="deecddf1-2306-4194-a3e8-bab803d450fa" itemId="bronze_war_mattock" count="5" /></objectives>
-      <on-complete><say npcId="deecddf1-2306-4194-a3e8-bab803d450fa">You have proven trustworthy, and now I need your help once more. Sergeant Grum's food shipment has not arrived. Take these provisions to him on the Salisbury Plains side of the bridge southeast of Prydwen Keep.</say><give-item itemId="albion_defenders_epic_11_food_shipment" count="1" /></on-complete>
+      <on-complete><say npcId="deecddf1-2306-4194-a3e8-bab803d450fa">You have proven trustworthy, and now I need your help once more. Sergeant Grum's food shipment has not arrived. Take these provisions to him on the Camelot Hills side of the bridge southeast of Prydwen Keep.</say><give-item itemId="albion_defenders_epic_11_food_shipment" count="1" /></on-complete>
     </step>
     <step id="feed-sergeant-grums-patrol">
       <title>The Missing Food Shipment</title>
-      <description>What you carry now bears the weight of The Missing Food Shipment. Deliver the Food Shipment to Sergeant Grum on the Salisbury Plains side of the bridge southeast of Prydwen Keep.</description>
+      <description>What you carry now bears the weight of The Missing Food Shipment. Deliver the Food Shipment to Sergeant Grum on the Camelot Hills side of the bridge southeast of Prydwen Keep.</description>
       <goal>Give Food Shipment to Sergeant Grum in Camelot Hills.</goal>
       <objectives><deliver-item npcId="ccc5bd7f-b596-4a15-92b3-c7b5f720911a" itemId="albion_defenders_epic_11_food_shipment" count="1" /></objectives>
       <on-complete><say npcId="ccc5bd7f-b596-4a15-92b3-c7b5f720911a">At last—Master Graent's provisions. You have the thanks of every soldier on this patrol. Return to Master Graent at Prydwen Keep and tell him the shipment reached us safely.</say></on-complete>

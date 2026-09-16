@@ -315,6 +315,51 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void EpicQuestDirectionsUseTheDatabaseBackedLocations()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !Directory.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        string prologue = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue");
+        static string ReadQuest(string root, params string[] parts) => File.ReadAllText(Path.Combine(new[] { root }.Concat(parts).ToArray()));
+
+        string arc = ReadQuest(prologue, "albion", "albion-academy-epic-40-arc-of-ages.quest.xml");
+        Assert.Contains("Lady Nimue in Camelot Hills", arc);
+        Assert.DoesNotContain("Lady Nimue in Snowdonia", arc);
+
+        string reason = ReadQuest(prologue, "albion", "albion-church-epic-25-point-of-reason.quest.xml");
+        Assert.Contains("ridge west of Sar Aldar in Cornwall", reason);
+        Assert.DoesNotContain("Caer Ulfwych", reason);
+
+        string fortune = ReadQuest(prologue, "albion", "albion-defenders-epic-11-fortune-of-few.quest.xml");
+        Assert.Contains("Camelot Hills side of the bridge", fortune);
+        Assert.DoesNotContain("Salisbury Plains side of the bridge", fortune);
+
+        string legend = ReadQuest(prologue, "albion", "albion-defenders-epic-15-legend-of-the-lake-i.quest.xml");
+        Assert.Contains("Archibald Oakheart in Campacorentin Forest", legend);
+        Assert.Contains("Erstal Furlan in Llyn Barfog", legend);
+
+        string subquests = Path.Combine(prologue, "albion", "subquests");
+        string wizard = ReadQuest(subquests, "albion-defenders-epic-15-wizard-lost.quest.xml");
+        Assert.Contains("Green Witch at night in Campacorentin Forest", wizard);
+        Assert.DoesNotContain("Green Witch at night in Salisbury Plains", wizard);
+
+        string forged = ReadQuest(subquests, "albion-defenders-epic-15-forged-excellence.quest.xml");
+        Assert.Contains("Return to Erstal Furlan in Llyn Barfog", forged);
+        Assert.Contains("south of Caer Witrin in Avalon Marsh", forged);
+        Assert.DoesNotContain("along the river in Salisbury Plains", forged);
+
+        string lisreen = ReadQuest(subquests, "albion-defenders-epic-15-lisreens-plight.quest.xml");
+        Assert.Contains("northeast of here, across the border in Salisbury Plains", lisreen);
+
+        string townsfolk = ReadQuest(prologue, "hibernia", "hibernia-focus-epic-40-lost-townsfolk-of-bran-llyr.quest.xml");
+        Assert.Contains("Clodagh in the Bog of Cullen", townsfolk);
+        Assert.DoesNotContain("Clodagh in Lough Gur", townsfolk);
+    }
+
+    [Fact]
     public void LegendOfTheLakeOnePreservesItsFourBranchChooseTwoStructure()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

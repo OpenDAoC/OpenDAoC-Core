@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-15-legend-of-the-lake-i" version="6" name="Epic - Legend of the Lake I" startNpcId="f0c93477-a419-43da-8df3-ff391db29f72" minLevel="15" maxLevel="50" repeatLimit="1" category="Epic" nextQuestId="albion-defenders-epic-20-legend-of-the-lake-ii">
+<quest visibility="live" id="albion-defenders-epic-15-legend-of-the-lake-i" version="7" name="Epic - Legend of the Lake I" startNpcId="f0c93477-a419-43da-8df3-ff391db29f72" minLevel="15" maxLevel="50" repeatLimit="1" category="Epic" nextQuestId="albion-defenders-epic-20-legend-of-the-lake-ii">
   <summary>Seek Lady Nimue and complete any two of four investigations into Merlin, Albion's barbarian enemies, Nimue's lost dagger, and the shattered relic Sequence.</summary>
   <story>The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. Arthur's sword was cast into an unknown lake after his death. Your trainer believes the mysterious Lady of the Lake can begin the search—but earning her guidance means proving yourself through two intertwined tales from Albion's past.</story>
   <offer-npcs>
@@ -101,7 +101,7 @@
     </step>
     <step id="complete-two-tales" requiredObjectives="2">
       <title>Two Tales for the Lady</title>
-      <description>Two Tales for the Lady cannot unfold until an earlier promise has been fulfilled. Lady Nimue begins Wizard Lost. Sir Verin at Swanton Keep begins Barbaric Tales. Archibald Oakheart at West Downs begins Lisreen's Plight. Erstal Furlan at West Downs begins Forged Excellence.</description>
+      <description>Two Tales for the Lady cannot unfold until an earlier promise has been fulfilled. Lady Nimue begins Wizard Lost. Sir Verin at Swanton Keep begins Barbaric Tales. Archibald Oakheart in Campacorentin Forest begins Lisreen's Plight. Erstal Furlan in Llyn Barfog begins Forged Excellence.</description>
       <goal>Complete Wizard Lost, Barbaric Tales, Lisreen's Plight, or Forged Excellence.</goal>
       <objectives>
         <quest-completed questId="albion-defenders-epic-15-wizard-lost" />
