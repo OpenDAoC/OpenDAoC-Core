@@ -41,6 +41,7 @@ namespace DOL.GS
         private static readonly string[] MoneyKeys = [KeepReforgeService.VeilDustTemplateId];
         private readonly Lock _windowLock = new();
         private MerchantTradeItems _pricedItems;
+        private MerchantTradeItems _pricedSource;
 
         public static int GetPrice(string templateId)
         {
@@ -177,13 +178,21 @@ namespace DOL.GS
 
         /// <summary>
         /// The window carries one price per item, so a copy quoting the dust price is sent in place
-        /// of the real list. The sale still resolves against <see cref="GameMerchant.TradeItems"/>.
+        /// of the real list. The sale still resolves against <see cref="GameMerchant.TradeItems"/>,
+        /// so the copy is rebuilt whenever that list is swapped, as a GM command can do at runtime.
         /// </summary>
         private MerchantTradeItems GetPricedTradeItems()
         {
             lock (_windowLock)
             {
-                return _pricedItems ??= new RepricedMerchantTradeItems(TradeItems, static (id, _) => GetPrice(id));
+                MerchantTradeItems source = TradeItems;
+                if (_pricedItems == null || !ReferenceEquals(_pricedSource, source))
+                {
+                    _pricedItems = new RepricedMerchantTradeItems(source, static (id, _) => GetPrice(id));
+                    _pricedSource = source;
+                }
+
+                return _pricedItems;
             }
         }
     }

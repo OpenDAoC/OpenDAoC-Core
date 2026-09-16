@@ -27,6 +27,7 @@ public sealed class VeilDustLootGenTests
 
     [Theory]
     [Trait("Category", "Unit")]
+    [InlineData(0, 1)]
     [InlineData(1, 3)]
     [InlineData(9, 3)]
     [InlineData(10, 2)]

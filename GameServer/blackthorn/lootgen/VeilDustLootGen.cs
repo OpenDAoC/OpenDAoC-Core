@@ -47,9 +47,14 @@ namespace DOL.GS
             return 0;
         }
 
-        /// <summary>How much Veil Dust a chest that came from a monster of this level always holds.</summary>
+        /// <summary>
+        /// How much Veil Dust a chest that came from a monster of this level always holds. A chest
+        /// with no known source level pays the minimum rather than the low level maximum.
+        /// </summary>
         public static int GetChestRewardCount(int mobLevel)
         {
+            if (mobLevel <= 0)
+                return 1;
             if (mobLevel < 10)
                 return 3;
             if (mobLevel < 20)

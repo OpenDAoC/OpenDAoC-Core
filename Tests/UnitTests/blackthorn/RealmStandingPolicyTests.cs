@@ -451,8 +451,8 @@ public sealed class RealmStandingPolicyTests
     {
         StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(4)[0];
 
-        Assert.Equal(EStandingBonus.MarketNotifications, grant.Bonus);
-        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.MarketNotifications));
+        Assert.Equal(EStandingBonus.TBD, grant.Bonus);
+        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.TBD));
         Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
     }
 
