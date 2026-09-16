@@ -1431,7 +1431,10 @@ namespace DOL.GS
 		/// This method offers us a chance to modify the attack data prior to the living taking damage.
 		/// </summary>
 		/// <param name="attackData">The attack data for this attack</param>
-		public virtual void ModifyAttack(AttackData attackData) { }
+		public virtual void ModifyAttack(AttackData attackData)
+		{
+			RvRLevelGapDamageAdjustment.Apply(attackData);
+		}
 
 		/// <summary>
 		/// This method is called whenever this living
