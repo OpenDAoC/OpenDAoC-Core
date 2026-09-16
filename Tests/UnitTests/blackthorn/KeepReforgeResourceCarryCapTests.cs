@@ -82,9 +82,9 @@ public sealed class KeepReforgeResourceCarryCapTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void WouldExceedFrontierResourceCarryCap_CapsVeilDustLikeRealmResources()
+    public void WouldExceedFrontierResourceCarryCap_VeilDustHasItsOwnHigherCap()
     {
-        DbInventoryItem carried = CreateResource(EFrontierResource.VeilDust, 4);
+        DbInventoryItem carried = CreateResource(EFrontierResource.VeilDust, 14);
         DbInventoryItem incoming = CreateResource(EFrontierResource.VeilDust, 2);
 
         bool exceeds = KeepReforgeService.WouldExceedFrontierResourceCarryCap(
@@ -96,7 +96,18 @@ public sealed class KeepReforgeResourceCarryCapTests
 
         Assert.True(exceeds);
         Assert.Equal(EFrontierResource.VeilDust, resource);
-        Assert.Equal(6, finalCount);
+        Assert.Equal(16, finalCount);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData(EFrontierResource.AvalonHerbs, 5, 5)]
+    [InlineData(EFrontierResource.AvalonHerbs, 10, 10)]
+    [InlineData(EFrontierResource.VeilDust, 5, 15)]
+    [InlineData(EFrontierResource.VeilDust, 10, 20)]
+    public void GetFrontierResourceCarryCap_LiftsVeilDustByTheSameBonus(EFrontierResource kind, int realmCap, int expected)
+    {
+        Assert.Equal(expected, KeepReforgeService.GetFrontierResourceCarryCap(kind, realmCap));
     }
 
     [Fact]

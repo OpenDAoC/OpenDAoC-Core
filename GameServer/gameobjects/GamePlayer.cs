@@ -11774,10 +11774,25 @@ namespace DOL.GS
 
             if (!GiveItem(this, item.Item))
             {
-                if (!KeepReforgeService.CanCarryFrontierResource(this, item.Item))
+                EFrontierResource resource = KeepReforgeService.GetFrontierResourceKind(item.Item);
+
+                if (resource != EFrontierResource.None && !KeepReforgeService.CanCarryFrontierResource(this, item.Item))
                 {
-                    int carryCap = KeepReforgeService.GetFrontierResourceCarryCap(this);
-                    string resourceName = KeepReforgeService.GetFrontierResourceInfo(KeepReforgeService.GetFrontierResourceKind(item.Item)).name;
+                    int carryCap = KeepReforgeService.GetFrontierResourceCarryCap(this, resource);
+                    string resourceName = KeepReforgeService.GetFrontierResourceInfo(resource).name;
+                    int space = carryCap - KeepReforgeService.GetCarriedFrontierResourceCount(this, resource);
+
+                    // A stack larger than the room left is split: what fits is taken and the rest
+                    // stays on the ground for later, or for someone else.
+                    if (space > 0 && item.Item.IsStackable && item.Item.Count > space
+                        && Inventory.AddTemplate(item.Item, space, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                    {
+                        item.Item.Count -= space;
+                        InventoryLogging.LogInventoryAction("(ground)", this, eInventoryActionType.Loot, item.Item.Template, space);
+                        Out.SendMessage($"You pick up {space} {resourceName}. You can only carry {carryCap} at a time, so the rest stays where it is.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        return TryPickUpResult.Blocked;
+                    }
+
                     Out.SendMessage($"You can only carry {carryCap} {resourceName} at a time.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
                 else

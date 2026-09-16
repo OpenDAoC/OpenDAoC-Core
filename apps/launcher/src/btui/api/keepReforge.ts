@@ -1,5 +1,6 @@
 import { httpGet, httpPost } from "../../http/http";
 import { InventoryItem } from "../auctionhouse";
+import { FrontierResourceCarryCaps } from "./extraction";
 
 export interface KeepReforgeStatLine {
   property: number;
@@ -92,6 +93,7 @@ export interface KeepReforgeState {
   currentReforgeHours?: number;
   initiationSeconds?: number;
   frontierResourceCarryCap?: number;
+  frontierResourceCarryCaps?: FrontierResourceCarryCaps;
   crafterBountyReward?: number;
   crafterSkillReward?: number;
   carriedResources?: {

@@ -54,7 +54,8 @@ namespace DOL.GS
         SummonNpc = 14,
         /// <summary>Multiplier on the drop chance of seals, alchemy ingredients and remains trophies.</summary>
         OtherDropChance = 15,
-        TomeMerchant = 16,          // not implemented
+        /// <summary>Unlocks buying zone tomes for Veil Dust from the tome merchants.</summary>
+        TomeMerchant = 16,
 
         // Rank 4
         /// <summary>Multiplier on realm points earned from player kills only.</summary>
@@ -63,7 +64,7 @@ namespace DOL.GS
         AutoTrinket = 18,
         /// <summary>Step unlock: each step opens another set of world bosses to /bosscheck.</summary>
         BossCheck = 19,
-        MarketNotifications = 20,   // not implemented
+        TBD = 20,   // not implemented
 
         // Rank 3
         /// <summary>Step unlock: examining an enemy player reports their group size, then their class.</summary>
@@ -431,7 +432,7 @@ namespace DOL.GS
                 }),
 
             new StandingRankDefinition(4, "IV", 340,
-                new[] { StandingBonusGrant.Switch(EStandingBonus.MarketNotifications) },
+                new[] { StandingBonusGrant.Switch(EStandingBonus.TBD) },
                 new[]
                 {
                     StandingBonusGrant.Flat(EStandingBonus.PlayerKillRealmPoints, 1.03),
@@ -654,7 +655,7 @@ namespace DOL.GS
                 EStandingBonus.PlayerKillRealmPoints => "Realm Points",
                 EStandingBonus.AutoTrinket => "Auto Trinket",
                 EStandingBonus.BossCheck => "Boss Check",
-                EStandingBonus.MarketNotifications => "Market Notifications",
+                EStandingBonus.TBD => "To be decided",
                 EStandingBonus.EnemyExamine => "Enemy Examine",
                 EStandingBonus.ResourceCarryCap => "Frontier Resource Cap",
                 EStandingBonus.FirstKillBonus => "First Kill Bonus",
@@ -689,6 +690,7 @@ namespace DOL.GS
                 or EStandingBonus.MasterpieceChance
                 or EStandingBonus.StandingChannel
                 or EStandingBonus.PlayerKillRealmPoints
+                or EStandingBonus.TomeMerchant
                 or EStandingBonus.ResourceCarryCap
                 or EStandingBonus.FirstKillBonus
                 or EStandingBonus.HorseRouteSpeed
@@ -907,7 +909,7 @@ namespace DOL.GS
                 EStandingBonus.MasterpieceChance => "Increases your chance to craft a masterpiece by {0} percentage points",
                 EStandingBonus.ChargeValue => "Increases an item charge's effect by {0}",
                 EStandingBonus.PlayerKillRealmPoints => "Increases the realm points you earn from player kills by {0}",
-                EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time, Veil Dust included",
+                EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time, and raises your Veil Dust limit by the same amount",
                 EStandingBonus.FirstKillBonus => "Increases the First Kill experience bonus by {0}x",
                 EStandingBonus.ReforgeDuration => "Reduces the time a keep reforge takes by {0}",
                 EStandingBonus.SiegeDiscount => "Reduces what siege merchants charge you by {0}",
@@ -927,7 +929,7 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.WeaponProcChance => "A weapon's speed scales the raised base chance as it always does.",
-                EStandingBonus.ResourceCarryCap => "The base limit is 5.",
+                EStandingBonus.ResourceCarryCap => $"The base limit is {KeepReforgeService.FrontierResourceCarryCap} for frontier resources and {KeepReforgeService.VeilDustCarryCap} for Veil Dust.",
                 EStandingBonus.GroupExperienceGain => "It does not apply while you are solo, and if several people in a group have it, only the strongest applies.",
                 EStandingBonus.PlayerKillRealmPoints => "Realm points from every other source are unaffected.",
                 EStandingBonus.ChargeValue => "It covers the healing, damage, power and endurance charges. Buff and debuff charges, potions and procs are unaffected.",
@@ -949,6 +951,7 @@ namespace DOL.GS
                 EStandingBonus.SkinExtraction => "Lets you cut the appearance off an item into a pattern anyone of its realm and class can trade for and use. The item must first be primed at a keep and worn in battle until it is fully charged, and you need 1000 in the craft that makes it.",
                 EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
                 EStandingBonus.SummonNpc => "Unlocks a Realm Standing spell line carrying three summons: a merchant, a vault keeper and an account vault keeper. Each one answers for five minutes, none of them can be called while you are in combat, and all three share a one hour timer.",
+                EStandingBonus.TomeMerchant => $"Lets you buy zone tomes for Veil Dust from the tome merchants. A mainland or frontier tome costs {GameVeilDustMerchant.BasePrice}, a frontier dungeon or dragon zone tome {GameVeilDustMerchant.HardZonePrice}, and a Summoner's Hall or Darkness Falls tome {GameVeilDustMerchant.EpicZonePrice}.",
                 EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach.",
                 _ => $"Unlocks {GetBonusName(bonus)}."
             };
@@ -1025,7 +1028,7 @@ namespace DOL.GS
                 or EStandingBonus.StandingChannel
                 or EStandingBonus.SummonNpc
                 or EStandingBonus.TomeMerchant
-                or EStandingBonus.MarketNotifications
+                or EStandingBonus.TBD
                 or EStandingBonus.AutoTrinket
                 or EStandingBonus.UnlockStatRespec;
         }

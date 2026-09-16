@@ -117,7 +117,8 @@ namespace DOL.GS
                     primingResourceCost = ItemExtractionService.PrimingResourceCost,
                     extractionResourceCost = ItemExtractionService.ExtractionResourceCost,
                     requiredCraftingSkill = ItemExtractionService.RequiredCraftingSkill,
-                    frontierResourceCarryCap = KeepReforgeService.GetFrontierResourceCarryCap(player),
+                    frontierResourceCarryCap = KeepReforgeService.GetFrontierResourceCarryCap(player),
+                    frontierResourceCarryCaps = KeepReforgeService.GetCarryCapsForApi(player),
                     resources = new
                     {
                         albion = resources.albion,

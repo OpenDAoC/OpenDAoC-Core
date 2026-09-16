@@ -22,6 +22,13 @@ export interface ExtractionItem {
   skinFailureReason?: string;
 }
 
+export interface FrontierResourceCarryCaps {
+  albion: number;
+  midgard: number;
+  hibernia: number;
+  veilDust: number;
+}
+
 export interface ExtractionState {
   success: boolean;
   error?: string;
@@ -33,6 +40,7 @@ export interface ExtractionState {
   extractionResourceCost: number;
   requiredCraftingSkill: number;
   frontierResourceCarryCap: number;
+  frontierResourceCarryCaps?: FrontierResourceCarryCaps;
   resources: {
     albion: number;
     midgard: number;

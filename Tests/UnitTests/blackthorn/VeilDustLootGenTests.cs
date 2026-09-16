@@ -38,3 +38,25 @@ public sealed class VeilDustLootGenTests
         Assert.Equal(expected, VeilDustLootGen.GetChestRewardCount(mobLevel));
     }
 }
+
+public sealed class GameVeilDustMerchantTests
+{
+    [Theory]
+    [Trait("Category", "Unit")]
+    [InlineData("zonetome_0", 5)]
+    [InlineData("zonetome_172", 5)]
+    [InlineData("zonetome_247", 10)]
+    [InlineData("zonetome_276", 10)]
+    [InlineData("zonetome_245", 10)]
+    [InlineData("zonetome_246", 10)]
+    [InlineData("zonetome_4", 10)]
+    [InlineData("zonetome_116", 10)]
+    [InlineData("zonetome_216", 10)]
+    [InlineData("zonetome_248", 15)]
+    [InlineData("zonetome_249", 15)]
+    [InlineData(null, 5)]
+    public void GetPrice_StepsUpWithZoneDifficulty(string templateId, int expected)
+    {
+        Assert.Equal(expected, GameVeilDustMerchant.GetPrice(templateId));
+    }
+}

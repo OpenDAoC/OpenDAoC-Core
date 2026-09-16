@@ -57,16 +57,47 @@ const TEXT_CLASS = "ysabeauBold text-base text-btgold";
 
 /** How many of each resource a player may carry before the bonus raises it. */
 export const DEFAULT_FRONTIER_RESOURCE_CARRY_CAP = 5;
+export const DEFAULT_VEIL_DUST_CARRY_CAP = 15;
+
+export const DEFAULT_FRONTIER_RESOURCE_CARRY_CAPS: Record<
+  FrontierResourceKey,
+  number
+> = {
+  albion: DEFAULT_FRONTIER_RESOURCE_CARRY_CAP,
+  midgard: DEFAULT_FRONTIER_RESOURCE_CARRY_CAP,
+  hibernia: DEFAULT_FRONTIER_RESOURCE_CARRY_CAP,
+  veilDust: DEFAULT_VEIL_DUST_CARRY_CAP,
+};
+
+/** The per-resource caps the server sent, falling back to the base limits. */
+export function resolveCarryCaps(
+  caps: Partial<Record<FrontierResourceKey, number>> | undefined,
+): Record<FrontierResourceKey, number> {
+  return {
+    ...DEFAULT_FRONTIER_RESOURCE_CARRY_CAPS,
+    ...(caps ?? {}),
+  };
+}
+
+/** Everything a player may carry across all resources put together. */
+export function totalCarryCap(caps: Record<FrontierResourceKey, number>) {
+  return FRONTIER_RESOURCES.reduce(
+    (sum, resource) => sum + caps[resource.key],
+    0,
+  );
+}
 
 /** One resource as carried in the pack, with what it is and where it comes from. */
 export function ResourceCountChip({
   resource,
   count,
+  cap,
   carriedTotal,
   carriedCap,
 }: {
   resource: FrontierResource;
   count: number;
+  cap?: number;
   carriedTotal: number;
   carriedCap: number;
 }) {
@@ -77,7 +108,10 @@ export function ResourceCountChip({
         <>
           <div className={TEXT_CLASS}>{resource.name}</div>
           <div>{resource.source}</div>
-          <div className="text-[#b8d39b]">In pack: {count}</div>
+          <div className="text-[#b8d39b]">
+            In pack: {count}
+            {cap !== undefined ? ` / ${cap}` : ""}
+          </div>
           <div>
             Combined carried resources: {carriedTotal} / {carriedCap}
           </div>
