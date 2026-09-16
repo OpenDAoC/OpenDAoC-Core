@@ -3153,6 +3153,38 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal(QuestDirectorRuntimeStatus.Completed, restored.Status);
     }
 
+    [Fact]
+    public void RuntimeOnlyPresentsAndAcceptsRewardChoicesForThePlayersClass()
+    {
+        string xml = Valid.Replace(
+            "<item itemId=\"reward\" count=\"1\" />",
+            $"<item itemId=\"friar-staff\" count=\"1\" choice=\"true\" class=\"{(int)eCharacterClass.Friar}\" />" +
+            $"<item itemId=\"scout-bow\" count=\"1\" choice=\"true\" class=\"{(int)eCharacterClass.Scout}\" />");
+        QuestDirectorRuntimeState runtime = new(QuestDirectorXmlLoader.Parse(xml));
+        GameClient client = new(null)
+        {
+            Out = new DummyPacketLib(),
+            Account = new DbAccount { Name = "quest-director-reward-test", Language = "EN", Characters = [] }
+        };
+        GamePlayer player = new(client, new DbCoreCharacter
+        {
+            Level = 40,
+            Realm = (int)eRealm.Albion,
+            Class = (int)eCharacterClass.Friar,
+            Race = (int)eRace.Briton
+        });
+        Assert.True(player.SetCharacterClass((int)eCharacterClass.Friar));
+
+        runtime.ApplyObjectiveSignal(new("whisper-npc", "giver", Phrase: "Oath"));
+
+        QuestDirectorRewardItem available = Assert.Single(runtime.GetRewardChoices(player));
+        Assert.Equal("friar-staff", available.ItemId);
+        Assert.False(runtime.TryChooseReward("friar-staff", out _));
+        Assert.False(runtime.TryChooseReward(player, "scout-bow", out _));
+        Assert.True(runtime.TryChooseReward(player, "friar-staff", out QuestDirectorRewardItem selected));
+        Assert.Equal("friar-staff", selected.ItemId);
+    }
+
     [Fact] public void RuntimeAppliesInitialStepStateActionsAtCreation()
     {
         string xml = Valid.Replace("<objectives>", "<on-start><set-state target=\"arrival\" value=\"announced\" /></on-start><objectives>", StringComparison.Ordinal);
@@ -3251,7 +3283,7 @@ public sealed class QuestDirectorXmlLoaderTests
         runtime.ApplyObjectiveSignal(new("whisper-npc", "giver", Phrase: "Oath"));
 
         Assert.Equal(QuestDirectorRuntimeStatus.AwaitingRewardChoice, runtime.Status);
-        Assert.Contains("/questreward q <item id>", QuestDirectorJournalService.BuildDescription(runtime));
+        Assert.Equal("Choose one of the optional rewards shown below.", QuestDirectorJournalService.BuildDescription(runtime));
         Assert.True(QuestDirectorJournalService.IsVisible(runtime.Status));
         runtime.TryChooseReward("sword", out _);
         runtime.CompleteRewardDelivery();

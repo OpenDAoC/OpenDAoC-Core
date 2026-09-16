@@ -439,6 +439,17 @@ public sealed class QuestDirectorRuntimeState
         return choices;
     }
 
+    public IReadOnlyList<QuestDirectorRewardItem> GetRewardChoices(GamePlayer player)
+    {
+        List<QuestDirectorRewardItem> choices = new();
+        for (int i = 0; i < BoundDefinition.Rewards.Items.Count; i++)
+        {
+            QuestDirectorRewardItem reward = BoundDefinition.Rewards.Items[i];
+            if (reward.Choice && MatchesPlayerClass(player, reward)) choices.Add(reward);
+        }
+        return choices;
+    }
+
     public bool TryChooseReward(string itemId, out QuestDirectorRewardItem reward)
     {
         using (Gate.Enter())
@@ -448,7 +459,10 @@ public sealed class QuestDirectorRuntimeState
             for (int i = 0; i < BoundDefinition.Rewards.Items.Count; i++)
             {
                 QuestDirectorRewardItem candidate = BoundDefinition.Rewards.Items[i];
-                if (!candidate.Choice || !string.Equals(candidate.ItemId, itemId, StringComparison.OrdinalIgnoreCase)) continue;
+                // Class-filtered rewards require the player-aware overload below. Failing closed here
+                // prevents future callers from accidentally bypassing class eligibility.
+                if (!candidate.Choice || !string.IsNullOrWhiteSpace(candidate.ClassName) ||
+                    !string.Equals(candidate.ItemId, itemId, StringComparison.OrdinalIgnoreCase)) continue;
                 reward = candidate;
                 SelectedRewardItemId = candidate.ItemId;
                 Status = QuestDirectorRuntimeStatus.RewardsPending;
@@ -457,6 +471,29 @@ public sealed class QuestDirectorRuntimeState
             return false;
         }
     }
+
+    public bool TryChooseReward(GamePlayer player, string itemId, out QuestDirectorRewardItem reward)
+    {
+        using (Gate.Enter())
+        {
+            reward = null;
+            if (Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice || string.IsNullOrWhiteSpace(itemId)) return false;
+            for (int i = 0; i < BoundDefinition.Rewards.Items.Count; i++)
+            {
+                QuestDirectorRewardItem candidate = BoundDefinition.Rewards.Items[i];
+                if (!candidate.Choice || !string.Equals(candidate.ItemId, itemId, StringComparison.OrdinalIgnoreCase) ||
+                    !MatchesPlayerClass(player, candidate)) continue;
+                reward = candidate;
+                SelectedRewardItemId = candidate.ItemId;
+                Status = QuestDirectorRuntimeStatus.RewardsPending;
+                return true;
+            }
+            return false;
+        }
+    }
+
+    private static bool MatchesPlayerClass(GamePlayer player, QuestDirectorRewardItem reward) =>
+        string.IsNullOrWhiteSpace(reward.ClassName) || QuestDirectorConditionEvaluator.MatchesClass(player, reward.ClassName);
 
     public QuestDirectorRewardItem GetSelectedRewardChoice()
     {

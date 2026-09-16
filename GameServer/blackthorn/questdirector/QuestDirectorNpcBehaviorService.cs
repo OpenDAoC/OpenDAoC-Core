@@ -9,6 +9,7 @@ using DOL.AI.Brain;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.PacketHandler;
+using DOL.GS.Scripts;
 using DOL.Logging;
 
 namespace Blackthorn.GS.QuestDirector;
@@ -444,7 +445,7 @@ public static class QuestDirectorNpcBehaviorService
             message = $"Quest '{questId}' is not active.";
             return false;
         }
-        if (!runtime.TryChooseReward(itemId, out QuestDirectorRewardItem selected))
+        if (!runtime.TryChooseReward(player, itemId, out QuestDirectorRewardItem selected))
         {
             message = $"'{itemId}' is not an available reward for '{runtime.BoundDefinition.Name}'.";
             return false;
@@ -452,7 +453,8 @@ public static class QuestDirectorNpcBehaviorService
         QuestDirectorPersistenceService.Save(player, runtime);
         QuestDirectorJournalService.Refresh(player, runtime);
         CompletePendingRewards(player, runtime);
-        message = $"You chose {selected.ItemId} and completed {runtime.BoundDefinition.Name}.";
+        string selectedName = StartDbCache.GetItemTemplate(selected.ItemId)?.Name;
+        message = $"You chose {(string.IsNullOrWhiteSpace(selectedName) ? selected.ItemId : selectedName)} and completed {runtime.BoundDefinition.Name}.";
         return true;
     }
 
@@ -497,11 +499,8 @@ public static class QuestDirectorNpcBehaviorService
             return;
         }
         if (runtime.Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice) return;
-        IReadOnlyList<QuestDirectorRewardItem> choices = runtime.GetRewardChoices();
-        List<string> itemIds = new(choices.Count);
-        for (int i = 0; i < choices.Count; i++) itemIds.Add(choices[i].ItemId);
         player.Out.SendMessage(
-            $"Choose a reward for {runtime.BoundDefinition.Name}: {string.Join(", ", itemIds)}. Use /questreward {runtime.QuestId} <item id>.",
+            $"Choose one reward for {runtime.BoundDefinition.Name} in the quest window.",
             eChatType.CT_Important,
             eChatLoc.CL_PopupWindow);
     }
