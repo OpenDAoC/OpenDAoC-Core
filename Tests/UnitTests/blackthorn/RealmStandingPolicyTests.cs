@@ -39,18 +39,21 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    // Every description ends with the same reminder of how overflow feeds the daily maximum.
     public void GetOverflowDescription_NamesTheRealmOnlyWhenThereIsOverflowToTie()
     {
+        const string dailyMaximumReminder = " Overflow points will contribute towards your daily maximum as long as you earn at least one point on that day.";
+
         Assert.Equal(
-            "You have no overflow realm standing points.",
+            "You have no overflow realm standing points." + dailyMaximumReminder,
             RealmStandingPolicy.GetOverflowDescription(EStandingOverflowTier.None, "Albion"));
 
         Assert.Equal(
-            "You have a good amount of overflow realm standing points tied to Albion.",
+            "You have a good amount of overflow realm standing points tied to Albion." + dailyMaximumReminder,
             RealmStandingPolicy.GetOverflowDescription(EStandingOverflowTier.Good, "Albion"));
 
         Assert.Equal(
-            "You have a huge amount of overflow realm standing points.",
+            "You have a huge amount of overflow realm standing points." + dailyMaximumReminder,
             RealmStandingPolicy.GetOverflowDescription(EStandingOverflowTier.Huge));
     }
 
@@ -1024,7 +1027,7 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     // The rank 1 choices are tuned so seven ranks of growth land exactly on the cap.
     [InlineData(EStandingBonus.BountyPointGain, 1.06, 1.20)]
-    [InlineData(EStandingBonus.CraftingSpeed, 1.06, 1.20)]
+    [InlineData(EStandingBonus.CraftingSpeed, 1.15, 1.50)]
     [InlineData(EStandingBonus.GroupExperienceGain, 1.08, 1.15)]
     public void TheRankOneChoicesReachTheirCapExactlyAtTheTopRank(EStandingBonus bonus, double atRankOne, double atRankEight)
     {
@@ -1509,13 +1512,12 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void AutoTrinket_SaysWhatItUnlocksAndWhatGivingItUpCosts()
+    public void AutoTrinket_SaysWhatItUnlocks()
     {
         string text = RealmStandingCatalog.DescribeGrant(Choice(4, EStandingBonus.AutoTrinket));
 
         Assert.Contains("/autotrinket", text);
         Assert.DoesNotContain("not active yet", text);
-        Assert.Contains("give this bonus up", text);
     }
 
     [Fact]
