@@ -3509,6 +3509,24 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("predator", "predator_base_reward", "How many RPs to award as base value", 600)]
         public static int PREDATOR_BASE_REWARD;
 
+        [ServerProperty("predator", "predator_skill_beta", "OpenSkill beta (per-player performance noise) used for predator unit strength and rating updates", 4.1667)]
+        public static double PREDATOR_SKILL_BETA;
+
+        [ServerProperty("predator", "predator_max_unit_size", "Maximum number of players in a single predator hunt unit", 8)]
+        public static int PREDATOR_MAX_UNIT_SIZE;
+
+        [ServerProperty("predator", "predator_max_size_gap", "Maximum difference in unit size allowed when matching predator units", 1)]
+        public static int PREDATOR_MAX_SIZE_GAP;
+
+        [ServerProperty("predator", "predator_solo_strict", "When true, a solo predator unit can only be matched against another solo unit", true)]
+        public static bool PREDATOR_SOLO_STRICT;
+
+        [ServerProperty("predator", "predator_strength_weight", "Score penalty applied to a predator match at maximum predicted imbalance", 500.0)]
+        public static double PREDATOR_STRENGTH_WEIGHT;
+
+        [ServerProperty("predator", "predator_engagement_timeout", "Seconds without contact between two predator units before their engagement is discarded", 60)]
+        public static int PREDATOR_ENGAGEMENT_TIMEOUT;
+
         // Keep Siege Pool System
         [ServerProperty("keep_siege", "keep_siege_pool_contribution_percent", "Percentage of base RP per kill that contributes to keep pool", 25)]
         public static int KEEP_SIEGE_POOL_CONTRIBUTION_PERCENT;

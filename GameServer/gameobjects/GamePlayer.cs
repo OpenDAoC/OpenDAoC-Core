@@ -1298,7 +1298,12 @@ namespace DOL.GS
                 if(PredatorService.PlayerIsActive(_owner) || PredatorService.IsPlayerQueued(_owner))
                 {
                     //cooldown penalty for logging out mid-hunt
-                    PredatorService.DisqualifyPlayer(_owner);
+                    var predatorUnit = PredatorService.GetBountyForPredator(_owner);
+
+                    if (predatorUnit != null)
+                        PredatorService.RemoveMemberFromUnit(predatorUnit, _owner, true);
+                    else
+                        PredatorService.DisqualifyPlayer(_owner);
                 }
                 trace?.Mark("predator-cleanup");
 

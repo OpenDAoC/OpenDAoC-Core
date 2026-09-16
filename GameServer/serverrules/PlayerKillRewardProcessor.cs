@@ -258,13 +258,13 @@ namespace DOL.GS
             if (_killer is not GamePlayer killerPlayer)
                 return;
 
-            var killerBounty = PredatorService.GetBountyForPredator(killerPlayer);
-            var deadBounty = PredatorService.GetBountyForPredator(_killedPlayer);
+            var killerUnit = PredatorService.GetBountyForPredator(killerPlayer);
+            var deadUnit = PredatorService.GetBountyForPredator(_killedPlayer);
 
-            if (killerBounty?.Prey == _killedPlayer)
-                PredatorService.PredatorKillsPrey(killerBounty);
-            else if (deadBounty?.Prey == killerPlayer)
-                PredatorService.PreyKillsPredator(deadBounty);
+            if (killerUnit?.PreyUnit?.Contains(_killedPlayer) == true)
+                PredatorService.PredatorKillsPrey(killerUnit, killerPlayer, _killedPlayer);
+            else if (deadUnit?.PreyUnit?.Contains(killerPlayer) == true)
+                PredatorService.PreyKillsPredator(deadUnit, killerPlayer, _killedPlayer);
         }
 
         private void ProcessBlackthornPlayerProgress()

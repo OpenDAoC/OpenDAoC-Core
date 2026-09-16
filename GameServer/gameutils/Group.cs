@@ -163,10 +163,33 @@ namespace DOL.GS
                 btPlayer.Out.SendMessage("The Taskmaster's charge fades as you answer your allies' call.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             }
 
-            if (living is GamePlayer predatorCandidate && (PredatorService.PlayerIsActive(predatorCandidate) || PredatorService.IsPlayerQueued(predatorCandidate)))
+            PredatorBounty predatorUnitToJoin = null;
+
+            if (living is GamePlayer predatorCandidate)
             {
-                predatorCandidate.Out.SendMessage("You cannot join a group while you are active or queued in the hunt. Leave the hunt first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                return false;
+                if (PredatorService.PlayerIsActive(predatorCandidate) || PredatorService.IsPlayerQueued(predatorCandidate))
+                {
+                    predatorCandidate.Out.SendMessage("You cannot join a group while you are active or queued in the hunt. Leave the hunt first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                    return false;
+                }
+
+                foreach (GamePlayer groupMember in GetPlayersInTheGroup())
+                {
+                    predatorUnitToJoin = PredatorService.GetBountyForPredator(groupMember);
+
+                    if (predatorUnitToJoin != null)
+                        break;
+                }
+
+                if (predatorUnitToJoin != null && !PredatorService.IsEligibleToJoin(predatorCandidate, out string predatorReason))
+                {
+                    predatorCandidate.Out.SendMessage($"You cannot join this group while it hunts: {predatorReason}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+
+                    if (Leader != null && Leader != predatorCandidate)
+                        Leader.Out.SendMessage($"{predatorCandidate.Name} cannot join the hunt: {predatorReason}", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+
+                    return false;
+                }
             }
 
             if (living is GamePlayer joiningPlayer)
@@ -236,6 +259,9 @@ namespace DOL.GS
 
             if (living is GamePlayer player)
             {
+                if (predatorUnitToJoin != null)
+                    PredatorService.AddMemberToUnit(predatorUnitToJoin, player);
+
                 LiveGroupFinderService.Instance.RemoveFlagsForGroupedPlayer(player);
                 player.Duel?.Stop();
                 ReadOnlySpan<GameLiving> membersInGroup = CollectionsMarshal.AsSpan(GetMembersInTheGroup());
@@ -345,6 +371,7 @@ namespace DOL.GS
         {
             List<GamePlayer> recentGroupMembers;
             AbstractMission groupMission;
+            PredatorBounty predatorUnitToLeave = living is GamePlayer predatorLeaver ? PredatorService.GetBountyForPredator(predatorLeaver) : null;
 
             lock (_groupMembersLock)
             {
@@ -377,6 +404,9 @@ namespace DOL.GS
                 GroupSizeCache.StartCountdown(leavingBtPlayer);
 
             UpdateScoutingGroupSizeCache();
+
+            if (predatorUnitToLeave != null)
+                PredatorService.RemoveMemberFromUnit(predatorUnitToLeave, living as GamePlayer, true);
 
             // Update Player.
             if (living is GamePlayer player)

@@ -10,6 +10,8 @@ using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
 using DOL.GS.ServerProperties;
 using log4net;
+using OpenSkillSharp.Models;
+using OpenSkillSharp.Rating;
 
 namespace DOL.GS
 {
@@ -198,6 +200,7 @@ namespace DOL.GS
         private const int CYCLE_TOP_HUNTER_COUNT = 5; // Top N hunters get bonus from pool
 
         // Stealth detection configuration (for stealther prey avoidance prevention)
+        private const int STRAGGLER_RANGE = 3000; // Distance from the unit anchor past which a member counts as strayed
         private const int STEALTH_PROXIMITY_RANGE = 3000; // Distance at which stealth grace period begins
         private const int STEALTH_GRACE_PERIOD_SECONDS = 120; // 2 minutes to perform stealth opener
         private const int STEALTH_DETECTION_BONUS_PER_MINUTE = 150; // Units of additional stealth detection per minute after grace
@@ -359,8 +362,11 @@ namespace DOL.GS
                 {
                     foreach (var bounty in _bounties)
                     {
-                        if (bounty.Predator != null)
-                            activeKeys.Add($"{bounty.Predator.Name}_{(int)bounty.Predator.Realm}");
+                        foreach (var member in bounty.Members)
+                        {
+                            if (member != null)
+                                activeKeys.Add($"{member.Name}_{(int)member.Realm}");
+                        }
                     }
                 }
 
@@ -392,10 +398,10 @@ namespace DOL.GS
             {
                 foreach (var bounty in _bounties)
                 {
-                    if (bounty.Predator != null)
+                    foreach (var member in bounty.Members)
                     {
-                        string key = $"{bounty.Predator.Name}_{(int)bounty.Predator.Realm}";
-                        lookup[key] = bounty.Predator;
+                        if (member != null)
+                            lookup[$"{member.Name}_{(int)member.Realm}"] = member;
                     }
                 }
             }
@@ -450,10 +456,7 @@ namespace DOL.GS
 
             foreach (var bounty in allBounties)
             {
-                if (IsPlayerValid(bounty.Predator))
-                {
-                    bounty.Predator.Out.SendMessage(trophyMessage, eChatType.CT_Broadcast, eChatLoc.CL_SystemWindow);
-                }
+                MessageUnit(bounty, trophyMessage, eChatType.CT_Broadcast);
             }
 
             log.Info($"[PREDATOR:CYCLE] Top hunters broadcast: {string.Join(", ", topHunters.Select(h => $"{h.PlayerName}:{h.KillsThisCycle}"))}");
@@ -478,11 +481,11 @@ namespace DOL.GS
             lock (_bountyLock)
             {
                 // Check if observer is hunting the stealther
-                bounty = _bounties.FirstOrDefault(b => b.Predator == observer && b.Prey == stealthTarget);
+                bounty = _bounties.FirstOrDefault(b => b.Contains(observer) && b.PreyUnit != null && b.PreyUnit.Contains(stealthTarget));
                 if (bounty == null)
                 {
                     // Check if stealther is hunting the observer
-                    bounty = _bounties.FirstOrDefault(b => b.Predator == stealthTarget && b.Prey == observer);
+                    bounty = _bounties.FirstOrDefault(b => b.Contains(stealthTarget) && b.PreyUnit != null && b.PreyUnit.Contains(observer));
                 }
             }
 
@@ -773,13 +776,7 @@ namespace DOL.GS
 
                 foreach (var bounty in bountiesToNotify)
                 {
-                    if (IsPlayerValid(bounty.Predator))
-                    {
-                        bounty.Predator.Out.SendMessage(
-                            "The Taskmaster withdraws from the frontiers. Your mark fades.",
-                            eChatType.CT_Important,
-                            eChatLoc.CL_SystemWindow);
-                    }
+                    MessageUnit(bounty, "The Taskmaster withdraws from the frontiers. Your mark fades.", eChatType.CT_Important);
                 }
 
                 foreach (var queuedPlayer in queuedToNotify)
@@ -854,49 +851,62 @@ namespace DOL.GS
 
             foreach (var bounty in bountiesToProcess)
             {
+                GamePlayer leader = GetAnchor(bounty) ?? bounty.Leader;
+
                 try
                 {
-                    if (!HunterMessagingCooldowns.ContainsKey(bounty.Predator))
-                        HunterMessagingCooldowns.Add(bounty.Predator, 0);
+                    if (!HunterMessagingCooldowns.ContainsKey(leader))
+                        HunterMessagingCooldowns.Add(leader, 0);
 
                     var messageCooldown = GetTrackingMessageCooldown(bounty.GetCurrentTrackingStage());
-                    if (HunterMessagingCooldowns[bounty.Predator] + messageCooldown * 1000 <= currentTime)
+                    if (HunterMessagingCooldowns[leader] + messageCooldown * 1000 <= currentTime)
                     {
-                        BroadcastPreyMessage(bounty.Predator);
-                        HunterMessagingCooldowns[bounty.Predator] = currentTime + (Util.Random(2000) - 1000);
+                        BroadcastPreyMessage(bounty);
+                        HunterMessagingCooldowns[leader] = currentTime + (Util.Random(2000) - 1000);
                     }
+
+                    // Group-size cache entries expire, so the cached unit size has to be re-checked here.
+                    int previousSize = bounty.Size;
+                    bounty.RecalculateSize();
+
+                    if (bounty.Size != previousSize)
+                    {
+                        log.Info($"[PREDATOR] {bounty.GetDisplayName()} size changed from {previousSize} to {bounty.Size}");
+                        OnUnitSizeChanged(bounty);
+                    }
+
+                    UpdateEngagement(bounty, currentTime);
 
                     if (lastBoundsCheck + boundsCheckInterval * 1000 <= currentTime)
                     {
-                        if (bounty.Predator.ObjectState != GameObject.eObjectState.Active)
+                        if (leader.ObjectState != GameObject.eObjectState.Active)
                             continue;
 
                         // Check if player is dead or jumping BEFORE checking client validity
                         // This prevents incorrectly disqualifying players during death/respawn or region transitions
-                        bool playerIsDead = !bounty.Predator.IsAlive;
-                        bool playerIsJumping = bounty.Predator.IsJumping;
+                        bool playerIsDead = bounty.Members.All(m => !m.IsAlive);
+                        bool playerIsJumping = leader.IsJumping;
 
-                        if (!playerIsDead && !playerIsJumping && (bounty.Predator?.Client?.Account == null || !bounty.Predator.Client.IsPlaying ||
-                            bounty.Predator.ObjectState == GameObject.eObjectState.Deleted))
+                        if (leader.IsAlive && !playerIsJumping && (leader?.Client?.Account == null || !leader.Client.IsPlaying ||
+                            leader.ObjectState == GameObject.eObjectState.Deleted))
                         {
-                            HandleCriticalViolation(bounty, bounty.Predator, "Player disconnected/offline");
+                            HandleCriticalViolation(bounty, leader, "Player disconnected/offline");
                             bountiesToRemove.Add(bounty);
                             continue;
                         }
-                        
+
                         if (playerIsDead && !bounty.IsPaused)
                         {
                             // If player was abandoning, fully remove them now that they died
                             if (bounty.IsAbandoning)
                             {
-                                log.Info($"[PREDATOR] {bounty.Predator.Name} died while abandoning - fully removing from hunt");
+                                log.Info($"[PREDATOR] {leader.Name} died while abandoning - fully removing from hunt");
 
-                                bounty.Predator.Out.SendMessage(
-                                    "You have been removed from the hunt.",
-                                    eChatType.CT_Important,
-                                    eChatLoc.CL_SystemWindow);
+                                MessageUnit(bounty, "You have been removed from the hunt.", eChatType.CT_Important);
 
-                                CleanupAndDisqualifyPlayer(bounty.Predator, null);
+                                foreach (GamePlayer member in bounty.Members)
+                                    CleanupAndDisqualifyPlayer(member, null);
+
                                 bountiesToRemove.Add(bounty);
                                 continue;
                             }
@@ -904,29 +914,23 @@ namespace DOL.GS
                             bounty.IsPaused = true;
                             bounty.PauseStartTime = currentTime;
                             bounty.LastPauseNotificationTime = currentTime;
-                            bounty.Prey = null;
+                            bounty.PreyUnit = null;
                             bounty.HasLeftPortalZone = false; // Reset portal zone tracking when paused - allows protection when porting to different frontier
-                            log.Info($"[PREDATOR] {bounty.Predator.Name} hunt paused due to death, target cleared");
+                            log.Info($"[PREDATOR] {leader.Name} hunt paused due to death, target cleared");
 
-                            bounty.Predator.Out.SendMessage(
-                                "Your hunt has been paused. Respawn and return to the hunt zone to resume.",
-                                eChatType.CT_Important,
-                                eChatLoc.CL_SystemWindow);
+                            MessageUnit(bounty, "Your hunt has been paused. Respawn and return to the hunt zone to resume.", eChatType.CT_Important);
                         }
                         else if (!playerIsDead && bounty.IsPaused)
                         {
-                            bool isInBounds = !IsPlayerOutOfBounds(bounty.Predator);
+                            bool isInBounds = !IsPlayerOutOfBounds(leader);
 
                             if (isInBounds)
                             {
                                 bounty.IsPaused = false;
                                 long pauseDuration = (currentTime - bounty.PauseStartTime) / 1000;
-                                log.Info($"[PREDATOR] {bounty.Predator.Name} hunt resumed after {pauseDuration}s pause");
+                                log.Info($"[PREDATOR] {leader.Name} hunt resumed after {pauseDuration}s pause");
 
-                                bounty.Predator.Out.SendMessage(
-                                    "Your hunt begins. The trail awaits...",
-                                    eChatType.CT_Important,
-                                    eChatLoc.CL_SystemWindow);
+                                MessageUnit(bounty, "Your hunt begins. The trail awaits...", eChatType.CT_Important);
 
                                 bounty.CurrentViolationStartTime = 0;
                                 bounty.InGracePeriod = false;
@@ -939,14 +943,13 @@ namespace DOL.GS
 
                             if (pauseDuration >= 900000)
                             {
-                                log.Info($"[PREDATOR] {bounty.Predator.Name} exceeded 15 minute pause limit - removing from queue");
+                                log.Info($"[PREDATOR] {leader.Name} exceeded 15 minute pause limit - removing from queue");
 
-                                bounty.Predator.Out.SendMessage(
-                                    "You have been paused too long. Your hunt has ended.",
-                                    eChatType.CT_Important,
-                                    eChatLoc.CL_SystemWindow);
+                                MessageUnit(bounty, "You have been paused too long. Your hunt has ended.", eChatType.CT_Important);
 
-                                CleanupAndDisqualifyPlayer(bounty.Predator, null);
+                                foreach (GamePlayer member in bounty.Members)
+                                    CleanupAndDisqualifyPlayer(member, null);
+
                                 bountiesToRemove.Add(bounty);
                                 continue;
                             }
@@ -954,19 +957,13 @@ namespace DOL.GS
                             if (bounty.LastPauseNotificationTime + 30000 <= currentTime)
                             {
                                 // Determine why they're paused and show appropriate message
-                                if (!bounty.Predator.IsAlive)
+                                if (bounty.Members.All(m => !m.IsAlive))
                                 {
-                                    bounty.Predator.Out.SendMessage(
-                                        "Your hunt remains paused. Respawn and return to the hunt zone to resume.",
-                                        eChatType.CT_System,
-                                        eChatLoc.CL_SystemWindow);
+                                    MessageUnit(bounty, "Your hunt remains paused. Respawn and return to the hunt zone to resume.", eChatType.CT_System);
                                 }
-                                else if (IsPlayerOutOfBounds(bounty.Predator))
+                                else if (IsPlayerOutOfBounds(leader))
                                 {
-                                    bounty.Predator.Out.SendMessage(
-                                        "Your hunt remains paused. Return to a valid hunting ground to begin.",
-                                        eChatType.CT_System,
-                                        eChatLoc.CL_SystemWindow);
+                                    MessageUnit(bounty, "Your hunt remains paused. Return to a valid hunting ground to begin.", eChatType.CT_System);
                                 }
 
                                 bounty.LastPauseNotificationTime = currentTime;
@@ -975,28 +972,21 @@ namespace DOL.GS
                             continue;
                         }
 
-                        if (bounty.Predator.Group != null)
-                        {
-                            HandleCriticalViolation(bounty, bounty.Predator, "Joined a group");
-                            bountiesToRemove.Add(bounty);
-                            continue;
-                        }
-
                         // Validate OFBolstered players still have LevelToUse == 50
-                        if (bounty.Predator.LevelToUse != 50)
+                        if (leader.LevelToUse != 50)
                         {
-                            HandleCriticalViolation(bounty, bounty.Predator, "Bolster disabled or level changed");
+                            HandleCriticalViolation(bounty, leader, "Bolster disabled or level changed");
                             bountiesToRemove.Add(bounty);
                             continue;
                         }
 
                         // Portal zone tracking: Update flag if player has left the portal zone
-                        bool isInPortalZone = IsInPortalZone(bounty.Predator);
+                        bool isInPortalZone = IsInPortalZone(leader);
                         if (!isInPortalZone && !bounty.HasLeftPortalZone)
                         {
                             // Player has left the portal zone for the first time
                             bounty.HasLeftPortalZone = true;
-                            log.Debug($"[PREDATOR] {bounty.Predator.Name} has left the portal zone - portal camping protection now active");
+                            log.Debug($"[PREDATOR] {leader.Name} has left the portal zone - portal camping protection now active");
                         }
 
                         // Check out-of-bounds, but skip portal zones if player hasn't left yet
@@ -1009,21 +999,21 @@ namespace DOL.GS
                             // Clear any pre-existing violation state from before they ported
                             if (bounty.CurrentViolationStartTime > 0)
                             {
-                                log.Info($"[PREDATOR] Clearing previous violation for {bounty.Predator.Name} - now in safe portal zone");
+                                log.Info($"[PREDATOR] Clearing previous violation for {leader.Name} - now in safe portal zone");
                                 bounty.CurrentViolationStartTime = 0;
                                 bounty.CurrentSeverity = OutOfBoundsSeverity.Moderate;
                                 bounty.InGracePeriod = false;
-                                OutOfBoundsMessagingCooldowns.Remove(bounty.Predator);
+                                OutOfBoundsMessagingCooldowns.Remove(leader);
                             }
                         }
 
-                        if (shouldCheckOOB && IsPlayerOutOfBounds(bounty.Predator))
+                        if (shouldCheckOOB && IsPlayerOutOfBounds(leader))
                         {
-                            var severity = GetViolationSeverity(bounty.Predator);
+                            var severity = GetViolationSeverity(leader);
 
                             if (severity == OutOfBoundsSeverity.Critical)
                             {
-                                HandleCriticalViolation(bounty, bounty.Predator, $"Entered Darkness Falls (Zone {bounty.Predator.CurrentZone?.ID})");
+                                HandleCriticalViolation(bounty, leader, $"Entered Darkness Falls (Zone {leader.CurrentZone?.ID})");
                                 bountiesToRemove.Add(bounty);
                                 continue;
                             }
@@ -1031,14 +1021,12 @@ namespace DOL.GS
                             // Abandoning players are immediately removed when they go OOB (no grace period)
                             if (bounty.IsAbandoning)
                             {
-                                log.Info($"[PREDATOR] {bounty.Predator.Name} went OOB while abandoning - fully removing from hunt");
+                                log.Info($"[PREDATOR] {leader.Name} went OOB while abandoning - fully removing from hunt");
 
-                                bounty.Predator.Out.SendMessage(
-                                    "You have left the hunting grounds and been removed from the hunt.",
-                                    eChatType.CT_Important,
-                                    eChatLoc.CL_SystemWindow);
+                                MessageUnit(bounty, "You have left the hunting grounds and been removed from the hunt.", eChatType.CT_Important);
 
-                                CleanupAndDisqualifyPlayer(bounty.Predator, null);
+                                foreach (GamePlayer member in bounty.Members)
+                                    CleanupAndDisqualifyPlayer(member, null);
                                 bountiesToRemove.Add(bounty);
                                 continue;
                             }
@@ -1050,9 +1038,9 @@ namespace DOL.GS
                                 bounty.InGracePeriod = true;
                                 bounty.ViolationCount++;
 
-                                string violationDesc = GetViolationDescription(bounty.Predator);
+                                string violationDesc = GetViolationDescription(leader);
                                 string severityName = severity == OutOfBoundsSeverity.Severe ? $"SEVERE ({violationDesc})" : "MODERATE (beyond hunt boundary)";
-                                log.Info($"[PREDATOR] {severityName} violation started - {bounty.Predator.Name} ({bounty.Predator.Realm}) in {bounty.Predator.CurrentZone?.Description ?? "Unknown Zone"}");
+                                log.Info($"[PREDATOR] {severityName} violation started - {leader.Name} ({leader.Realm}) in {leader.CurrentZone?.Description ?? "Unknown Zone"}");
                             }
 
                             int elapsedSeconds = (int)((currentTime - bounty.CurrentViolationStartTime) / 1000);
@@ -1064,7 +1052,7 @@ namespace DOL.GS
                                 if (elapsedSeconds >= gracePeriod)
                                 {
                                     bounty.InGracePeriod = false;
-                                    log.Info($"[PREDATOR] Grace period expired for {bounty.Predator.Name} - entering active timeout phase");
+                                    log.Info($"[PREDATOR] Grace period expired for {leader.Name} - entering active timeout phase");
                                 }
                             }
 
@@ -1075,53 +1063,49 @@ namespace DOL.GS
 
                                 if (bounty.TotalOutOfBoundsTime >= Properties.PREDATOR_MAX_TOTAL_OOB_TIME)
                                 {
-                                    log.Info($"[PREDATOR] Cumulative OOB limit reached - {bounty.Predator.Name} ({bounty.TotalOutOfBoundsTime}s total)");
+                                    log.Info($"[PREDATOR] Cumulative OOB limit reached - {leader.Name} ({bounty.TotalOutOfBoundsTime}s total)");
 
-                                    bounty.Predator.Out.SendMessage(
-                                        "You've strayed too far for too long. Your mark is lost.",
-                                        eChatType.CT_Important,
-                                        eChatLoc.CL_SystemWindow);
+                                    MessageUnit(bounty, "You've strayed too far for too long. Your mark is lost.", eChatType.CT_Important);
 
-                                    CleanupAndDisqualifyPlayer(bounty.Predator, null);
+                                    foreach (GamePlayer member in bounty.Members)
+                                        CleanupAndDisqualifyPlayer(member, null);
                                     bountiesToRemove.Add(bounty);
                                     continue;
                                 }
 
                                 if (timeoutElapsed >= activeTimeout)
                                 {
-                                    string violationDesc = GetViolationDescription(bounty.Predator);
-                                    log.Info($"[PREDATOR] Active timeout expired - {bounty.Predator.Name} disqualified for {violationDesc}");
+                                    string violationDesc = GetViolationDescription(leader);
+                                    log.Info($"[PREDATOR] Active timeout expired - {leader.Name} disqualified for {violationDesc}");
 
-                                    bounty.Predator.Out.SendMessage(
-                                        "You've abandoned the field. Your mark slips away.",
-                                        eChatType.CT_Important,
-                                        eChatLoc.CL_SystemWindow);
+                                    MessageUnit(bounty, "You've abandoned the field. Your mark slips away.", eChatType.CT_Important);
 
-                                    CleanupAndDisqualifyPlayer(bounty.Predator, null);
+                                    foreach (GamePlayer member in bounty.Members)
+                                        CleanupAndDisqualifyPlayer(member, null);
                                     bountiesToRemove.Add(bounty);
                                     continue;
                                 }
 
-                                if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(bounty.Predator, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
+                                if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(leader, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
                                 {
                                     int timeLeft = activeTimeout - timeoutElapsed;
-                                    string violationDesc = GetViolationDescription(bounty.Predator);
+                                    string violationDesc = GetViolationDescription(leader);
                                     string message = $"WARNING: You are {violationDesc}. Return in {timeLeft}s or be disqualified. (Total OOB: {bounty.TotalOutOfBoundsTime}s / {Properties.PREDATOR_MAX_TOTAL_OOB_TIME}s)";
 
-                                    bounty.Predator.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                                    OutOfBoundsMessagingCooldowns[bounty.Predator] = currentTime;
+                                    MessageUnit(bounty, message, eChatType.CT_Important);
+                                    OutOfBoundsMessagingCooldowns[leader] = currentTime;
                                 }
                             }
                             else
                             {
-                                if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(bounty.Predator, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
+                                if (OutOfBoundsMessagingCooldowns.GetValueOrDefault(leader, 0) + outofBoundsMessageCooldown * 1000 <= currentTime)
                                 {
                                     int graceLeft = gracePeriod - elapsedSeconds;
-                                    string violationDesc = GetViolationDescription(bounty.Predator);
+                                    string violationDesc = GetViolationDescription(leader);
                                     string message = $"You are {violationDesc}. Grace period: {graceLeft}s remaining before penalties begin.";
 
-                                    bounty.Predator.Out.SendMessage(message, eChatType.CT_System, eChatLoc.CL_SystemWindow);
-                                    OutOfBoundsMessagingCooldowns[bounty.Predator] = currentTime;
+                                    MessageUnit(bounty, message, eChatType.CT_System);
+                                    OutOfBoundsMessagingCooldowns[leader] = currentTime;
                                 }
                             }
                         }
@@ -1129,31 +1113,44 @@ namespace DOL.GS
                         {
                             if (bounty.CurrentViolationStartTime > 0)
                             {
-                                log.Info($"[PREDATOR] Player {bounty.Predator.Name} ({bounty.Predator.Realm}) returned to valid hunting grounds (violations: {bounty.ViolationCount}, total OOB: {bounty.TotalOutOfBoundsTime}s)");
+                                log.Info($"[PREDATOR] Player {leader.Name} ({leader.Realm}) returned to valid hunting grounds (violations: {bounty.ViolationCount}, total OOB: {bounty.TotalOutOfBoundsTime}s)");
 
                                 bounty.CurrentViolationStartTime = 0;
                                 bounty.CurrentSeverity = OutOfBoundsSeverity.Moderate;
                                 bounty.InGracePeriod = false;
-                                OutOfBoundsMessagingCooldowns.Remove(bounty.Predator);
+                                OutOfBoundsMessagingCooldowns.Remove(leader);
                             }
                         }
 
-                        // Validate assigned prey is still valid
-                        if (bounty.Prey != null)
+                        if (CheckStragglers(bounty, leader, currentTime))
                         {
-                            bool preyIsOffline = !IsPlayerValid(bounty.Prey);
-                            bool preyIsOOB = IsPlayerOutOfBounds(bounty.Prey);
+                            log.Info($"[PREDATOR] Cumulative OOB limit reached by straggling - {leader.Name} ({bounty.TotalOutOfBoundsTime}s total)");
+
+                            MessageUnit(bounty, "You've strayed too far for too long. Your mark is lost.", eChatType.CT_Important);
+
+                            foreach (GamePlayer member in bounty.Members)
+                                CleanupAndDisqualifyPlayer(member, null);
+                            bountiesToRemove.Add(bounty);
+                            continue;
+                        }
+
+                        // Validate assigned prey is still valid
+                        if (bounty.PreyUnit != null)
+                        {
+                            GamePlayer preyLeader = GetAnchor(bounty.PreyUnit) ?? bounty.PreyUnit.Leader;
+                            bool preyIsOffline = !IsUnitValid(bounty.PreyUnit);
+                            bool preyIsOOB = IsPlayerOutOfBounds(preyLeader);
 
                             // Immediately remove offline prey
                             if (preyIsOffline)
                             {
-                                log.Info($"[PREDATOR] Prey {bounty.Prey.Name} disconnected - clearing from {bounty.Predator.Name}'s hunt");
-                                bounty.Prey = null;
+                                log.Info($"[PREDATOR] Prey {preyLeader.Name} disconnected - clearing from {leader.Name}'s hunt");
+                                bounty.PreyUnit = null;
                             }
                             // Check if OOB prey
                             else if (preyIsOOB)
                             {
-                                var preyBounty = GetBountyForPredator(bounty.Prey);
+                                var preyBounty = bounty.PreyUnit;
 
                                 if (preyBounty != null)
                                 {
@@ -1162,12 +1159,12 @@ namespace DOL.GS
                                     {
                                         // Not tracking yet - start OOB tracking on their predator bounty
                                         preyBounty.CurrentViolationStartTime = currentTime;
-                                        preyBounty.CurrentSeverity = GetViolationSeverity(bounty.Prey);
+                                        preyBounty.CurrentSeverity = GetViolationSeverity(preyLeader);
                                         preyBounty.InGracePeriod = true;
                                         preyBounty.ViolationCount++;
 
                                         string severityName = preyBounty.CurrentSeverity == OutOfBoundsSeverity.Severe ? "SEVERE (keep camping)" : "MODERATE (beyond hunt boundary)";
-                                        log.Info($"[PREDATOR] {severityName} violation started for prey-predator {bounty.Prey.Name} ({bounty.Prey.Realm}) in {bounty.Prey.CurrentZone?.Description ?? "Unknown Zone"}");
+                                        log.Info($"[PREDATOR] {severityName} violation started for prey-predator {preyLeader.Name} ({preyLeader.Realm}) in {preyLeader.CurrentZone?.Description ?? "Unknown Zone"}");
                                     }
                                     else
                                     {
@@ -1177,8 +1174,8 @@ namespace DOL.GS
 
                                         if (oobDuration >= gracePeriod)
                                         {
-                                            log.Info($"[PREDATOR] Prey-predator {bounty.Prey.Name} exceeded OOB grace ({oobDuration}s) - removing as prey from {bounty.Predator.Name}");
-                                            bounty.Prey = null;
+                                            log.Info($"[PREDATOR] Prey-predator {preyLeader.Name} exceeded OOB grace ({oobDuration}s) - removing as prey from {leader.Name}");
+                                            bounty.PreyUnit = null;
                                         }
                                     }
                                 }
@@ -1193,9 +1190,9 @@ namespace DOL.GS
 
                             // STEALTH PROXIMITY TRACKING - Prevent stealthers from kiting indefinitely
                             // Only track if either hunter or prey is a stealth class
-                            if (IsStealthClass(bounty.Predator) || IsStealthClass(bounty.Prey))
+                            if (bounty.PreyUnit != null && (UnitHasStealthClass(bounty) || UnitHasStealthClass(bounty.PreyUnit)))
                             {
-                                double distance = bounty.Predator.GetDistanceTo(bounty.Prey);
+                                double distance = GetUnitDistance(bounty, bounty.PreyUnit);
                                 bool inProximityRange = distance <= STEALTH_PROXIMITY_RANGE;
 
                                 if (inProximityRange)
@@ -1205,7 +1202,7 @@ namespace DOL.GS
                                     {
                                         bounty.ProximityStartTime = currentTime;
                                         bounty.InStealthGracePeriod = true;
-                                        log.Info($"[PREDATOR:STEALTH] Proximity tracking started for {bounty.Predator.Name} <-> {bounty.Prey.Name} (distance: {distance:N0}u)");
+                                        log.Info($"[PREDATOR:STEALTH] Proximity tracking started for {bounty.GetDisplayName()} <-> {bounty.PreyUnit.GetDisplayName()} (distance: {distance:N0}u)");
                                     }
 
                                     // Check if grace period has expired
@@ -1213,34 +1210,18 @@ namespace DOL.GS
                                     if (bounty.InStealthGracePeriod && proximityDuration >= STEALTH_GRACE_PERIOD_SECONDS)
                                     {
                                         bounty.InStealthGracePeriod = false;
-                                        log.Info($"[PREDATOR:STEALTH] Grace period expired for {bounty.Predator.Name} <-> {bounty.Prey.Name} - enhanced detection now active");
+                                        log.Info($"[PREDATOR:STEALTH] Grace period expired for {bounty.GetDisplayName()} <-> {bounty.PreyUnit.GetDisplayName()} - enhanced detection now active");
 
-                                        // Notify both players that enhanced detection is now active
-                                        string stealtherName = IsStealthClass(bounty.Predator) ? bounty.Predator.Name : bounty.Prey.Name;
-                                        string observerName = IsStealthClass(bounty.Predator) ? bounty.Prey.Name : bounty.Predator.Name;
-
-                                        if (IsStealthClass(bounty.Predator))
+                                        if (UnitHasStealthClass(bounty))
                                         {
-                                            bounty.Predator.Out.SendMessage(
-                                                "You've lingered too long in proximity. Your opponent's senses sharpen.",
-                                                eChatType.CT_Important,
-                                                eChatLoc.CL_SystemWindow);
-                                            bounty.Prey.Out.SendMessage(
-                                                "Your opponent hesitates. Your senses sharpen, making them easier to detect.",
-                                                eChatType.CT_System,
-                                                eChatLoc.CL_SystemWindow);
+                                            MessageUnit(bounty, "You've lingered too long in proximity. Your opponent's senses sharpen.", eChatType.CT_Important);
+                                            MessageUnit(bounty.PreyUnit, "Your opponent hesitates. Your senses sharpen, making them easier to detect.", eChatType.CT_System);
                                         }
 
-                                        if (IsStealthClass(bounty.Prey))
+                                        if (UnitHasStealthClass(bounty.PreyUnit))
                                         {
-                                            bounty.Prey.Out.SendMessage(
-                                                "You've lingered too long in proximity. Your opponent's senses sharpen.",
-                                                eChatType.CT_Important,
-                                                eChatLoc.CL_SystemWindow);
-                                            bounty.Predator.Out.SendMessage(
-                                                "Your opponent hesitates. Your senses sharpen, making them easier to detect.",
-                                                eChatType.CT_System,
-                                                eChatLoc.CL_SystemWindow);
+                                            MessageUnit(bounty.PreyUnit, "You've lingered too long in proximity. Your opponent's senses sharpen.", eChatType.CT_Important);
+                                            MessageUnit(bounty, "Your opponent hesitates. Your senses sharpen, making them easier to detect.", eChatType.CT_System);
                                         }
                                     }
 
@@ -1250,20 +1231,11 @@ namespace DOL.GS
                                         int timeLeft = STEALTH_GRACE_PERIOD_SECONDS - (int)proximityDuration;
                                         if (timeLeft > 0 && timeLeft <= 60) // Only warn in last minute
                                         {
-                                            if (IsStealthClass(bounty.Predator))
-                                            {
-                                                bounty.Predator.Out.SendMessage(
-                                                    $"Proximity warning: {timeLeft}s until enhanced detection activates.",
-                                                    eChatType.CT_System,
-                                                    eChatLoc.CL_SystemWindow);
-                                            }
-                                            if (IsStealthClass(bounty.Prey))
-                                            {
-                                                bounty.Prey.Out.SendMessage(
-                                                    $"Proximity warning: {timeLeft}s until enhanced detection activates.",
-                                                    eChatType.CT_System,
-                                                    eChatLoc.CL_SystemWindow);
-                                            }
+                                            if (UnitHasStealthClass(bounty))
+                                                MessageUnit(bounty, $"Proximity warning: {timeLeft}s until enhanced detection activates.", eChatType.CT_System);
+
+                                            if (UnitHasStealthClass(bounty.PreyUnit))
+                                                MessageUnit(bounty.PreyUnit, $"Proximity warning: {timeLeft}s until enhanced detection activates.", eChatType.CT_System);
                                         }
                                         bounty.LastProximityMessageTime = currentTime;
                                     }
@@ -1294,7 +1266,7 @@ namespace DOL.GS
 
             foreach (var bounty in bountiesToRemove)
             {
-                RemovePlayer(bounty.Predator);
+                RemovePlayer(bounty.Leader);
             }
 
             // SECONDARY QUEUE DISABLED
@@ -1335,13 +1307,17 @@ namespace DOL.GS
             {
                 foreach (var active in bountySnapshot)
                 {
-                    if (IsPlayerValid(active.Predator) && !_queuedPlayers.Contains(active.Predator))
+                    // Group units survive the reset intact; only solo hunters go back through the queue.
+                    if (active.Members.Count > 1)
+                        continue;
+
+                    if (IsPlayerValid(active.Leader) && !_queuedPlayers.Contains(active.Leader))
                     {
-                        _queuedPlayers.Add(active.Predator);
+                        _queuedPlayers.Add(active.Leader);
                     }
-                    else if (!IsPlayerValid(active.Predator))
+                    else if (!IsPlayerValid(active.Leader))
                     {
-                        log.Info($"[PREDATOR] Not re-queueing invalid player {active.Predator?.Name ?? "Unknown"} during reset");
+                        log.Info($"[PREDATOR] Not re-queueing invalid player {active.Leader?.Name ?? "Unknown"} during reset");
                     }
                 }
 
@@ -1350,7 +1326,10 @@ namespace DOL.GS
 
             lock (_bountyLock)
             {
-                _bounties.Clear();
+                _bounties.RemoveAll(b => b.Members.Count <= 1);
+
+                foreach (var remaining in _bounties)
+                    remaining.PreyUnit = null;
             }
             
             // Rebuild both systems
@@ -1380,6 +1359,12 @@ namespace DOL.GS
                         {
                             if (IsPlayerValid(queuedPlayer) && GetBountyForPredator(queuedPlayer) == null)
                             {
+                                if (queuedPlayer.Group != null)
+                                {
+                                    PromoteGroupFromQueue(queuedPlayer);
+                                    continue;
+                                }
+
                                 var newBounty = new PredatorBounty(queuedPlayer, null);
 
                                 // Check if player is out of bounds - if so, start them paused
@@ -1426,12 +1411,12 @@ namespace DOL.GS
             }
 
             var unassignedPredators = bountySnapshot
-                .Where(b => IsPlayerValid(b.Predator) && b.Prey == null && !b.IsPaused && !b.IsAbandoning)
-                .GroupBy(b => b.Predator.Realm)
+                .Where(b => IsUnitValid(b) && b.PreyUnit == null && !b.IsPaused && !b.IsAbandoning)
+                .GroupBy(b => b.PrimaryRealm)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
             var totalUnassigned = unassignedPredators.Values.SelectMany(list => list).Count();
-            var totalActive = bountySnapshot.Count(b => IsPlayerValid(b.Predator) && !b.IsPaused);
+            var totalActive = bountySnapshot.Count(b => IsUnitValid(b) && !b.IsPaused);
 
             if (totalUnassigned == 0)
             {
@@ -1465,7 +1450,7 @@ namespace DOL.GS
                 // Clear existing prey assignments to rebuild optimal chains
                 foreach (var bounty in _bounties)
                 {
-                    bounty.Prey = null;
+                    bounty.PreyUnit = null;
                 }
             }
 
@@ -1484,11 +1469,11 @@ namespace DOL.GS
                 for (int i = 0; i < hunters.Count; i++)
                 {
                     var hunter = hunters[i];
-                    if(hunter.Prey != null)
+                    if(hunter.PreyUnit != null)
                         continue; // Skip if already assigned prey
 
                     // Get available prey for THIS specific hunter's region (not the first hunter's region)
-                    var availablePrey = GetExpandedPreyPool(hunter.Predator);
+                    var availablePrey = GetExpandedPreyPool(hunter);
 
                     if (!availablePrey.Any())
                         continue;
@@ -1501,7 +1486,7 @@ namespace DOL.GS
 
                     if (assignedPrey != null)
                     {
-                        bool isMutualHunt = WouldCreateMutualHunt(hunter.Predator, assignedPrey);
+                        bool isMutualHunt = WouldCreateMutualHunt(hunter, assignedPrey);
                         bool allowMutualHunt = availablePrey.Count == 1;
 
                         if (!isMutualHunt || allowMutualHunt)
@@ -1509,19 +1494,20 @@ namespace DOL.GS
                             hunter.AssignPrey(assignedPrey);
 
                             if (isMutualHunt && allowMutualHunt)
-                                log.Info($"[PREDATOR] Allowing mutual hunt {hunter.Predator.Name} <-> {assignedPrey.Name} (only available pair)");
+                                log.Info($"[PREDATOR] Allowing mutual hunt {hunter.Leader.Name} <-> {assignedPrey.Leader.Name} (only available pair)");
 
-                            hunter.Predator.Out.SendMessage(
-                                GetAssignmentMessage(hunter.Predator.Realm, hunter.Prey.Name, hunter.Prey.CurrentZone.Description),
-                                eChatType.CT_ScreenCenterSmaller_And_CT_System,
-                                eChatLoc.CL_SystemWindow);
+                            MessageUnit(hunter,
+                                GetAssignmentMessage(hunter.PrimaryRealm, assignedPrey.GetDisplayName(), GetAnchor(assignedPrey).CurrentZone.Description),
+                                eChatType.CT_ScreenCenterSmaller_And_CT_System);
+
+                            log.Info($"[PREDATOR] Assigned {assignedPrey.GetDisplayName()} (size {assignedPrey.Size}) as prey for {hunter.GetDisplayName()} (size {hunter.Size}), win={GetWinProbability(hunter, assignedPrey):P0}");
                         }
                     }
                 }
             }
         }
         
-        private static GamePlayer SelectOptimalPreyRandomly(PredatorBounty hunter, List<GamePlayer> availablePrey)
+        private static PredatorBounty SelectOptimalPreyRandomly(PredatorBounty hunter, List<PredatorBounty> availablePrey)
         {
             if (!availablePrey.Any())
                 return null;
@@ -1530,7 +1516,7 @@ namespace DOL.GS
             var scoredPrey = availablePrey.Select(prey => new
                 {
                     Player = prey,
-                    Score = CalculateBalancedPreyScore(hunter.Predator, prey)
+                    Score = CalculateBalancedPreyScore(hunter, prey)
                 })
                 .Where(x => x.Score > -999) // Filter out invalid players
                 .ToList();
@@ -1572,9 +1558,7 @@ namespace DOL.GS
 
             foreach (var hunter in allUnassignedHunters)
             {
-                var availablePrey = GetExpandedPreyPool(hunter.Predator)
-                    .Where(p => IsPlayerValid(p))
-                    .ToList();
+                var availablePrey = GetExpandedPreyPool(hunter);
 
                 if (!availablePrey.Any())
                     continue;
@@ -1582,7 +1566,7 @@ namespace DOL.GS
                 var bestPrey = SelectOptimalPreyRandomly(hunter, availablePrey);
                 if (bestPrey != null)
                 {
-                    bool isMutualHunt = WouldCreateMutualHunt(hunter.Predator, bestPrey);
+                    bool isMutualHunt = WouldCreateMutualHunt(hunter, bestPrey);
                     bool allowMutualHunt = availablePrey.Count == 1;
 
                     if (!isMutualHunt || allowMutualHunt)
@@ -1590,58 +1574,59 @@ namespace DOL.GS
                         hunter.AssignPrey(bestPrey);
 
                         if (isMutualHunt && allowMutualHunt)
-                            log.Info($"[PREDATOR] Allowing mutual hunt (fallback) {hunter.Predator.Name} <-> {bestPrey.Name} (only available pair)");
+                            log.Info($"[PREDATOR] Allowing mutual hunt (fallback) {hunter.Leader.Name} <-> {bestPrey.Leader.Name} (only available pair)");
 
-                        hunter.Predator.Out.SendMessage(
-                            GetAssignmentMessage(hunter.Predator.Realm, hunter.Prey.Name, hunter.Prey.CurrentZone.Description),
-                            eChatType.CT_ScreenCenterSmaller_And_CT_System,
-                            eChatLoc.CL_SystemWindow);
+                        MessageUnit(hunter,
+                            GetAssignmentMessage(hunter.PrimaryRealm, bestPrey.GetDisplayName(), GetAnchor(bestPrey).CurrentZone.Description),
+                            eChatType.CT_ScreenCenterSmaller_And_CT_System);
 
-                        log.Info($"[PREDATOR] Single-realm assigned {hunter.Prey.Name} as prey for {hunter.Predator.Name}");
+                        log.Info($"[PREDATOR] Single-realm assigned {bestPrey.GetDisplayName()} (size {bestPrey.Size}) as prey for {hunter.GetDisplayName()} (size {hunter.Size}), win={GetWinProbability(hunter, bestPrey):P0}");
                     }
                 }
             }
         }
 
-        private static bool WouldCreateMutualHunt(GamePlayer hunter, GamePlayer potentialPrey)
+        private static bool WouldCreateMutualHunt(PredatorBounty hunter, PredatorBounty potentialPrey)
         {
             // Check if the potential prey is already hunting the hunter
             return IsHunting(potentialPrey, hunter);
         }
 
-        private static GamePlayer FindBestPreyMatchFallback(PredatorBounty bounty)
+        private static PredatorBounty FindBestPreyMatchFallback(PredatorBounty bounty)
         {
-            var availablePlayers = GetExpandedPreyPool(bounty.Predator)
-                .Where(p => p != bounty.Predator)
-                .Where(p => IsPlayerValid(p))
+            var availableUnits = GetExpandedPreyPool(bounty)
+                .Where(u => u != bounty)
                 .ToList();
 
-            if (!availablePlayers.Any())
+            if (!availableUnits.Any())
                 return null;
 
-            var scoredPrey = availablePlayers.Select(player => new
+            var scoredPrey = availableUnits.Select(unit => new
             {
-                Player = player,
-                Score = CalculateBalancedPreyScore(bounty.Predator, player)
+                Player = unit,
+                Score = CalculateBalancedPreyScore(bounty, unit)
             }).ToList();
 
             return scoredPrey.OrderByDescending(x => x.Score).First().Player;
         }
 
-        private static double CalculateBalancedPreyScore(GamePlayer hunter, GamePlayer potentialPrey)
+        private static double CalculateBalancedPreyScore(PredatorBounty hunterUnit, PredatorBounty potentialPreyUnit)
         {
-            // Check if either player is offline or invalid
-            if (!IsPlayerValid(hunter))
+            // Check if either unit is offline or invalid
+            if (!IsUnitValid(hunterUnit))
             {
-                RemovePlayer(hunter);
+                RemovePlayer(hunterUnit.Leader);
                 return -9999;
             }
 
-            if (!IsValidPrey(potentialPrey))
+            if (!IsValidPreyUnit(potentialPreyUnit))
             {
-                RemovePlayer(potentialPrey);
+                RemovePlayer(potentialPreyUnit.Leader);
                 return -9999;
             }
+
+            GamePlayer hunter = GetAnchor(hunterUnit);
+            GamePlayer potentialPrey = GetAnchor(potentialPreyUnit);
 
             double score = 100; // Base score
 
@@ -1657,24 +1642,28 @@ namespace DOL.GS
                 score -= 200; // Cross-region = Penalty (only use as last resort)
 
             // Heavily penalize if the prey is already hunting the hunter (mutual hunt)
-            if (IsHunting(potentialPrey, hunter))
+            if (IsHunting(potentialPreyUnit, hunterUnit))
                 score -= 1000;
 
             // Light penalty if the prey is already being hunted (we want balanced distribution)
-            if (IsBeingHunted(potentialPrey))
+            if (IsBeingHunted(potentialPreyUnit))
                 score -= 100; // Reduced from 500 to allow better distribution
 
             // Bonus if the prey isn't hunting anyone yet
-            if (!HasActivePrey(potentialPrey))
+            if (!HasActivePrey(potentialPreyUnit))
                 score += 150;
 
             // Bigger bonus if the prey isn't being hunted yet
-            if (!IsBeingHunted(potentialPrey))
+            if (!IsBeingHunted(potentialPreyUnit))
                 score += 200;
 
             // Penalty based on how many hunters this prey already has
-            int hunterCount = GetHuntersFor(potentialPrey).Count;
+            int hunterCount = GetHuntersFor(potentialPreyUnit).Count;
             score -= hunterCount * 50;
+
+            // Strength term - an even fight costs nothing, a lopsided one is penalised
+            double p = GetWinProbability(hunterUnit, potentialPreyUnit);
+            score -= Math.Abs(p - 0.5) * 2 * Properties.PREDATOR_STRENGTH_WEIGHT;
 
             // Add randomness to prevent static patterns (smaller range to preserve locality priority)
             score += Util.RandomDouble() * 25;
@@ -1700,12 +1689,9 @@ namespace DOL.GS
                 log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) joined queue while Taskmaster inactive");
             }
 
-            // Check if player is in a group - the hunt is solo only
             if (player.Group != null)
             {
-                player.Out.SendMessage("The hunt is a solitary pursuit. You must leave your group to participate.",
-                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join but is in a group");
+                AddGroup(player);
                 return;
             }
 
@@ -1762,6 +1748,291 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// Brings a whole group into the hunt as a single unit. Only the group leader may do this,
+        /// and every member must be eligible.
+        /// </summary>
+        private static void AddGroup(GamePlayer player)
+        {
+            if (!ValidateGroupJoin(player, out List<GamePlayer> members))
+                return;
+
+            lock (_queueLock)
+            {
+                if (_queuedPlayers.Contains(player))
+                {
+                    log.Info($"[PREDATOR] Player {player.Name} ({player.Realm}) tried to join with their group but is already queued");
+                    return;
+                }
+
+                _queuedPlayers.Add(player);
+            }
+
+            foreach (GamePlayer member in members)
+            {
+                member.Out.SendMessage(GetJoinMessage(member.Realm), eChatType.CT_ScreenCenterSmaller_And_CT_System,
+                    eChatLoc.CL_SystemWindow);
+            }
+
+            log.Info($"[PREDATOR] {player.Name} ({player.Realm}) queued a band of {members.Count} for the hunt from {player.CurrentZone?.Description ?? "Unknown Zone"}");
+        }
+
+        /// <summary>
+        /// Leadership, size and per-member eligibility checks for a group join. Failures are reported to the leader.
+        /// </summary>
+        private static bool ValidateGroupJoin(GamePlayer player, out List<GamePlayer> members)
+        {
+            members = null;
+            Group group = player.Group;
+
+            if (group == null)
+            {
+                player.Out.SendMessage("You are no longer in a group.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            if (group.Leader != player)
+            {
+                player.Out.SendMessage("Only the group leader can bring the group into the hunt.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
+            members = new List<GamePlayer>(group.GetPlayersInTheGroup());
+
+            if (members.Count > Properties.PREDATOR_MAX_UNIT_SIZE)
+            {
+                player.Out.SendMessage($"Your group is too large for the hunt. The limit is {Properties.PREDATOR_MAX_UNIT_SIZE}.",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                members = null;
+                return false;
+            }
+
+            foreach (GamePlayer member in members)
+            {
+                if (!IsEligibleToJoin(member, out string reason))
+                {
+                    player.Out.SendMessage($"{member.Name} cannot join the hunt: {reason}",
+                        eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    log.Info($"[PREDATOR] Group join by {player.Name} blocked - {member.Name}: {reason}");
+                    members = null;
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Builds the unit for a queued group leader. The member checks are re-run because the group
+        /// may have changed between queueing and activation.
+        /// </summary>
+        private static void PromoteGroupFromQueue(GamePlayer leader)
+        {
+            if (!ValidateGroupJoin(leader, out List<GamePlayer> members))
+            {
+                log.Info($"[PREDATOR] Dropping {leader.Name} from the queue - group no longer eligible");
+                return;
+            }
+
+            var bounty = new PredatorBounty(members, leader, null);
+            ActivateUnit(bounty);
+
+            log.Info($"[PREDATOR] Moved {leader.Name}'s band of {bounty.Size} from queue to active hunt");
+        }
+
+        /// <summary>
+        /// Per-member eligibility check shared by the solo and group join paths.
+        /// </summary>
+        public static bool IsEligibleToJoin(GamePlayer player, out string reason)
+        {
+            reason = null;
+
+            if (player == null)
+            {
+                reason = "not available";
+                return false;
+            }
+
+            if (player.LevelToUse != 50)
+            {
+                reason = "not level 50";
+                return false;
+            }
+
+            if (player.CurrentZone is { IsOF: false })
+            {
+                reason = "not in the frontiers";
+                return false;
+            }
+
+            if (PlayersOnCooldown.TryGetValue(player.InternalID, out long cooldownStart) &&
+                cooldownStart + Properties.PREDATOR_DISQUALIFICATION_COOLDOWN * 60000 >= GameLoop.GameLoopTime)
+            {
+                reason = "still recovering from abandoning the hunt";
+                return false;
+            }
+
+            if (IsPlayerBannedFromPredator(player, out string banReason))
+            {
+                reason = banReason;
+                return false;
+            }
+
+            if (IsPlayerQueued(player) || PlayerIsActive(player))
+            {
+                reason = "already in the hunt";
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Adds a newly created unit to the active bounty list, starting it paused if it is out of bounds.
+        /// </summary>
+        private static void ActivateUnit(PredatorBounty bounty)
+        {
+            if (IsPlayerOutOfBounds(bounty.Leader))
+            {
+                bounty.IsPaused = true;
+                bounty.PauseStartTime = GameLoop.GameLoopTime;
+                bounty.LastPauseNotificationTime = GameLoop.GameLoopTime;
+
+                MessageUnit(bounty,
+                    $"You have joined the hunt, but you are outside the hunting grounds. Enter {GetValidZoneNamesForRegion(bounty.Leader.CurrentRegionID)} to begin.",
+                    eChatType.CT_Important);
+
+                log.Info($"[PREDATOR] {bounty.Leader.Name} ({bounty.PrimaryRealm}) activated but paused (out of bounds)");
+            }
+
+            lock (_bountyLock)
+            {
+                _bounties.Add(bounty);
+            }
+        }
+
+        /// <summary>
+        /// Enrols a player who joined a group that is already hunting.
+        /// </summary>
+        public static void AddMemberToUnit(PredatorBounty unit, GamePlayer player)
+        {
+            if (unit == null || player == null || unit.Contains(player))
+                return;
+
+            lock (_bountyLock)
+            {
+                unit.Members = new List<GamePlayer>(unit.Members) { player };
+            }
+
+            player.Out.SendMessage(GetJoinMessage(player.Realm), eChatType.CT_ScreenCenterSmaller_And_CT_System,
+                eChatLoc.CL_SystemWindow);
+
+            OnUnitSizeChanged(unit);
+            MessageUnit(unit, $"{player.Name} joins the hunt. Your band now numbers {unit.Size}.", eChatType.CT_System);
+            log.Info($"[PREDATOR] {player.Name} enrolled into {unit.Leader.Name}'s unit (size {unit.Size})");
+        }
+
+        /// <summary>
+        /// Removes a single member from a hunting unit. A voluntary departure carries the disqualification cooldown.
+        /// </summary>
+        public static void RemoveMemberFromUnit(PredatorBounty unit, GamePlayer player, bool voluntary)
+        {
+            if (unit == null || player == null)
+                return;
+
+            bool removed;
+            lock (_bountyLock)
+            {
+                List<GamePlayer> updated = new(unit.Members);
+                removed = updated.Remove(player);
+
+                if (removed)
+                    unit.Members = updated;
+            }
+
+            if (!removed)
+                return;
+
+            if (voluntary)
+                CleanupAndDisqualifyPlayer(player, null);
+
+            HunterMessagingCooldowns.Remove(player);
+            OutOfBoundsMessagingCooldowns.Remove(player);
+
+            if (unit.Members.Count == 0)
+            {
+                RemoveUnit(unit);
+                return;
+            }
+
+            if (unit.Leader == player)
+            {
+                GamePlayer groupLeader = unit.Members[0].Group?.Leader as GamePlayer;
+                unit.Leader = groupLeader != null && unit.Members.Contains(groupLeader) ? groupLeader : unit.Members[0];
+            }
+
+            OnUnitSizeChanged(unit);
+            MessageUnit(unit, $"{player.Name} has left the hunt. Your band now numbers {unit.Size}.", eChatType.CT_System);
+            log.Info($"[PREDATOR] {player.Name} removed from {unit.Leader.Name}'s unit (size {unit.Size}, voluntary: {voluntary})");
+        }
+
+        /// <summary>
+        /// Recalculates a unit's size and drops any assignment that no longer fits the size gate,
+        /// on this unit and on every unit hunting it.
+        /// </summary>
+        public static void OnUnitSizeChanged(PredatorBounty unit)
+        {
+            if (unit == null)
+                return;
+
+            unit.RecalculateSize();
+
+            if (unit.PreyUnit != null && !UnitsSizeCompatible(unit, unit.PreyUnit))
+            {
+                unit.PreyUnit = null;
+                MessageUnit(unit, "Your quarry no longer matches your band; the hunt seeks new prey.", eChatType.CT_Important);
+            }
+
+            foreach (PredatorBounty hunter in GetHuntersFor(unit))
+            {
+                if (UnitsSizeCompatible(hunter, unit))
+                    continue;
+
+                hunter.PreyUnit = null;
+                MessageUnit(hunter, "Your quarry no longer matches your band; the hunt seeks new prey.", eChatType.CT_Important);
+            }
+        }
+
+        /// <summary>
+        /// Hard size gates for matching: the size gap cap, plus solos only facing solos when strict.
+        /// </summary>
+        public static bool UnitsSizeCompatible(PredatorBounty a, PredatorBounty b)
+        {
+            if (a == null || b == null)
+                return false;
+
+            if (Math.Abs(a.Size - b.Size) > Properties.PREDATOR_MAX_SIZE_GAP)
+                return false;
+
+            if (Properties.PREDATOR_SOLO_STRICT && (a.Size == 1 || b.Size == 1) && a.Size != b.Size)
+                return false;
+
+            return true;
+        }
+
+        private static void MessageUnit(PredatorBounty unit, string message, eChatType chatType)
+        {
+            if (unit == null)
+                return;
+
+            foreach (GamePlayer member in unit.Members.ToList())
+            {
+                if (member?.Client?.IsPlaying == true)
+                    member.Out.SendMessage(message, chatType, eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        /// <summary>
         /// Removes an active hunter from the predator system via voluntary abandonment.
         /// Removes them as a hunter AND clears them as prey from any active hunts.
         /// Does NOT remove from secondary queue - they can still become prey later.
@@ -1786,7 +2057,7 @@ namespace DOL.GS
             lock (_bountyLock)
             {
                 // Check if they're an active hunter
-                predatorBounty = _bounties.FirstOrDefault(b => b.Predator == player);
+                predatorBounty = _bounties.FirstOrDefault(b => b.Contains(player));
 
                 // If not an active hunter (and not queued), ignore the abandon command
                 if (predatorBounty == null && !wasQueued)
@@ -1802,19 +2073,18 @@ namespace DOL.GS
                 }
 
                 // Clear as prey from any active hunts
-                preyBounties = _bounties.Where(b => b.Prey == player).ToList();
+                preyBounties = _bounties.Where(b => b.PreyUnit == predatorBounty && predatorBounty != null).ToList();
             }
 
             // Clear prey assignments and notify hunters
             foreach (var bounty in preyBounties)
             {
-                bounty.Prey = null;
-                log.Info($"[PREDATOR] Cleared {player.Name} as prey for {bounty.Predator.Name} due to abandonment");
+                bounty.PreyUnit = null;
+                log.Info($"[PREDATOR] Cleared {player.Name} as prey for {bounty.Leader.Name} due to abandonment");
 
-                bounty.Predator.Out.SendMessage(
+                MessageUnit(bounty,
                     $"Your prey {player.Name} has abandoned the hunt. A new target will be assigned soon.",
-                    eChatType.CT_Important,
-                    eChatLoc.CL_SystemWindow);
+                    eChatType.CT_Important);
             }
 
             if (predatorBounty != null)
@@ -1834,51 +2104,62 @@ namespace DOL.GS
                 wasQueued = _queuedPlayers.Remove(player);
             }
 
-            bool wasActive = false;
             PredatorBounty predatorBounty;
-            PredatorBounty stealthPredatorBounty;
-            List<PredatorBounty> preyBounties;
-            List<PredatorBounty> stealthPreyBounties;
 
             lock (_bountyLock)
             {
-                // Check normal bounties
-                predatorBounty = _bounties.FirstOrDefault(b => b.Predator == player);
-                if (predatorBounty != null)
-                {
-                    _bounties.Remove(predatorBounty);
-                    wasActive = true;
-                }
-
-                preyBounties = _bounties.Where(b => b.Prey == player).ToList();
+                predatorBounty = _bounties.FirstOrDefault(b => b.Contains(player));
             }
 
             if (predatorBounty != null)
+            {
                 log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as active predator");
+                RemoveUnit(predatorBounty);
+            }
 
-            // Reassign normal prey bounties
+            HunterMessagingCooldowns.Remove(player);
+            OutOfBoundsMessagingCooldowns.Remove(player);
+        }
+
+        /// <summary>
+        /// Removes a whole unit from the hunt and re-targets anyone who was hunting it.
+        /// </summary>
+        private static void RemoveUnit(PredatorBounty unit)
+        {
+            if (unit == null) return;
+
+            List<PredatorBounty> preyBounties;
+
+            lock (_bountyLock)
+            {
+                _bounties.Remove(unit);
+                preyBounties = _bounties.Where(b => b.PreyUnit == unit).ToList();
+            }
+
             foreach (var bounty in preyBounties)
             {
-                bounty.Prey = null;
-                wasActive = true;
-                log.Info($"[PREDATOR] Removed {player.Name} ({player.Realm}) as prey for {bounty.Predator.Name}");
+                bounty.PreyUnit = null;
+                log.Info($"[PREDATOR] Removed {unit.Leader?.Name} ({unit.PrimaryRealm}) as prey for {bounty.Leader.Name}");
 
                 var bestPrey = FindBestPreyMatchFallback(bounty);
                 if (bestPrey != null)
                 {
                     bounty.AssignPrey(bestPrey);
-                    bounty.Predator.Out.SendMessage($"Your prey had fled the frontiers. Your sights turn instead to {bestPrey.Name} in {bestPrey.CurrentZone.Description}.", eChatType.CT_ScreenCenterSmaller_And_CT_System,
-                        eChatLoc.CL_SystemWindow);
-                    log.Info($"[PREDATOR] Reassigned {bounty.Predator.Name}'s target to {bestPrey.Name}");
+                    MessageUnit(bounty, $"Your prey had fled the frontiers. Your sights turn instead to {bestPrey.GetDisplayName()} in {GetAnchor(bestPrey)?.CurrentZone?.Description ?? "parts unknown"}.",
+                        eChatType.CT_ScreenCenterSmaller_And_CT_System);
+                    log.Info($"[PREDATOR] Reassigned {bounty.Leader.Name}'s target to {bestPrey.Leader.Name}");
                 }
                 else
                 {
-                    log.Info($"[PREDATOR] Could not find replacement prey for {bounty.Predator.Name}");
+                    log.Info($"[PREDATOR] Could not find replacement prey for {bounty.Leader.Name}");
                 }
             }
 
-            HunterMessagingCooldowns.Remove(player);
-            OutOfBoundsMessagingCooldowns.Remove(player);
+            foreach (GamePlayer member in unit.Members)
+            {
+                HunterMessagingCooldowns.Remove(member);
+                OutOfBoundsMessagingCooldowns.Remove(member);
+            }
         }
 
         private static void CleanupAndDisqualifyPlayer(GamePlayer player, string customMessage)
@@ -2045,13 +2326,13 @@ namespace DOL.GS
         //     return _secondaryQueuedPlayers;
         // }
 
-        private static List<GamePlayer> GetExpandedPreyPool(GamePlayer hunter)
+        private static List<PredatorBounty> GetExpandedPreyPool(PredatorBounty hunterUnit)
         {
-            if (hunter == null)
-                return new List<GamePlayer>();
+            if (hunterUnit?.Leader == null)
+                return new List<PredatorBounty>();
 
-            eRealm excludeRealm = hunter.Realm;
-            ushort hunterRegion = hunter.CurrentRegionID;
+            eRealm excludeRealm = hunterUnit.PrimaryRealm;
+            ushort hunterRegion = GetAnchor(hunterUnit).CurrentRegionID;
 
             List<PredatorBounty> bountySnapshot;
             lock (_bountyLock)
@@ -2061,9 +2342,9 @@ namespace DOL.GS
 
             // SECONDARY QUEUE DISABLED - Only return active predators (opt-in only)
             var activePredators = bountySnapshot
-                .Where(b => IsValidPrey(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
-                .Where(b => b.Predator.CurrentRegionID == hunterRegion)
-                .Select(b => b.Predator)
+                .Where(b => b != hunterUnit && IsValidPreyUnit(b) && !b.IsPaused && b.PrimaryRealm != excludeRealm)
+                .Where(b => GetAnchor(b).CurrentRegionID == hunterRegion)
+                .Where(b => UnitsSizeCompatible(hunterUnit, b))
                 .ToList();
 
             return activePredators;
@@ -2095,7 +2376,7 @@ namespace DOL.GS
             PredatorBounty bounty;
             lock (_bountyLock)
             {
-                bounty = _bounties.FirstOrDefault(b => b.Predator == player);
+                bounty = _bounties.FirstOrDefault(b => b.Contains(player));
             }
 
             if (bounty == null)
@@ -2108,24 +2389,29 @@ namespace DOL.GS
                 return;
             }
 
-            // Check if anyone is currently hunting this player
+            if (bounty.Leader != player)
+            {
+                player.Out.SendMessage("Leave the group to leave the hunt.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            // Check if anyone is currently hunting this unit
             bool isBeingHunted;
             lock (_bountyLock)
             {
-                isBeingHunted = _bounties.Any(b => b.Prey == player);
+                isBeingHunted = _bounties.Any(b => b.PreyUnit == bounty);
             }
 
             if (isBeingHunted)
             {
-                // Player is being hunted - mark as abandoning but keep them as prey
+                // Unit is being hunted - mark as abandoning but keep them as prey
                 bounty.IsAbandoning = true;
-                bounty.Prey = null; // Stop them from hunting
+                bounty.PreyUnit = null; // Stop them from hunting
 
-                player.Out.SendMessage(
+                MessageUnit(bounty,
                     "You signal your intent to abandon the hunt. However, you are still being hunted! " +
                     "You will be removed from the hunt when you die or leave the hunting grounds.",
-                    eChatType.CT_Important,
-                    eChatLoc.CL_SystemWindow);
+                    eChatType.CT_Important);
 
                 log.Info($"[PREDATOR] {player.Name} ({player.Realm}) marked as abandoning - still being hunted, will be removed on death/OOB");
             }
@@ -2133,13 +2419,13 @@ namespace DOL.GS
             {
                 // No one is hunting them - can be immediately removed
                 log.Info($"[PREDATOR] {player.Name} ({player.Realm}) abandoned hunt - no active hunters, removing immediately");
-                CleanupAndDisqualifyPlayer(player, null);
-                RemovePlayer(player);
 
-                player.Out.SendMessage(
-                    "You have abandoned the hunt.",
-                    eChatType.CT_Important,
-                    eChatLoc.CL_SystemWindow);
+                MessageUnit(bounty, "You have abandoned the hunt.", eChatType.CT_Important);
+
+                foreach (GamePlayer member in bounty.Members)
+                    CleanupAndDisqualifyPlayer(member, null);
+
+                RemoveUnit(bounty);
             }
         }
 
@@ -2158,8 +2444,8 @@ namespace DOL.GS
             lock (_bountyLock)
             {
                 // Check both normal and stealth bounties
-                return _bounties.FirstOrDefault(bounty => bounty.Predator == player) != null ||
-                       _bounties.FirstOrDefault(bounty => bounty.Prey == player) != null;
+                return _bounties.Any(bounty => bounty.Contains(player)) ||
+                       _bounties.Any(bounty => bounty.PreyUnit != null && bounty.PreyUnit.Contains(player));
             }
         }
 
@@ -2172,7 +2458,7 @@ namespace DOL.GS
             lock (_bountyLock)
             {
                 // Check both normal and stealth bounties
-                return _bounties.FirstOrDefault(bounty => bounty.Predator == player) != null;
+                return _bounties.Any(bounty => bounty.Contains(player));
             }
         }
 
@@ -2201,16 +2487,90 @@ namespace DOL.GS
             if (player.Client?.Account == null) return false;
             if (!player.Client.IsPlaying) return false;
             if (player.LevelToUse != 50) return false;
-            if (player.Group != null) return false;
             if (player.CurrentZone is {IsOF: false}) return false;
 
             return true;
         }
 
-        private static bool IsValidPrey(GamePlayer player)
+        /// <summary>
+        /// A unit is valid while at least one member is valid; the leader may be dead.
+        /// </summary>
+        private static bool IsUnitValid(PredatorBounty unit)
         {
-            // Must be connected, alive, and IN BOUNDS to be valid prey
-            return IsPlayerValid(player) && !IsPlayerOutOfBounds(player);
+            if (unit == null) return false;
+
+            return unit.Members.Any(IsPlayerValid);
+        }
+
+        /// <summary>
+        /// The member whose position stands for the unit. The leader unless the leader is down.
+        /// </summary>
+        private static GamePlayer GetAnchor(PredatorBounty unit)
+        {
+            if (unit == null) return null;
+            if (IsPlayerValid(unit.Leader)) return unit.Leader;
+
+            return unit.Members.FirstOrDefault(IsPlayerValid) ?? unit.Leader;
+        }
+
+        /// <summary>
+        /// The living member of the unit closest to the given player, null when none share their region.
+        /// </summary>
+        private static GamePlayer GetNearestLivingMember(PredatorBounty unit, GamePlayer from)
+        {
+            if (unit == null || from == null) return null;
+
+            GamePlayer nearest = null;
+            double best = double.MaxValue;
+
+            foreach (GamePlayer member in unit.Members)
+            {
+                if (member == null || !member.IsAlive) continue;
+                if (member.CurrentRegionID != from.CurrentRegionID) continue;
+
+                double distance = member.GetDistanceTo(from);
+
+                if (distance < best)
+                {
+                    best = distance;
+                    nearest = member;
+                }
+            }
+
+            return nearest;
+        }
+
+        /// <summary>
+        /// Shortest distance between living members of the two units, double.MaxValue when no pair shares a region.
+        /// </summary>
+        private static double GetUnitDistance(PredatorBounty a, PredatorBounty b)
+        {
+            double best = double.MaxValue;
+
+            if (a == null || b == null) return best;
+
+            foreach (GamePlayer member in a.Members)
+            {
+                if (member == null || !member.IsAlive) continue;
+
+                GamePlayer nearest = GetNearestLivingMember(b, member);
+
+                if (nearest == null) continue;
+
+                best = Math.Min(best, member.GetDistanceTo(nearest));
+            }
+
+            return best;
+        }
+
+        private static bool UnitHasStealthClass(PredatorBounty unit)
+        {
+            return unit != null && unit.Members.Any(IsStealthClass);
+        }
+
+        private static bool IsValidPreyUnit(PredatorBounty unit)
+        {
+            return IsUnitValid(unit) && !IsPlayerOutOfBounds(GetAnchor(unit));
         }
 
         /// <summary>
@@ -2433,45 +2793,119 @@ namespace DOL.GS
                 : Properties.PREDATOR_TIMEOUT_OUT_OF_RVR;
         }
 
+        /// <summary>
+        /// A member parked away from the unit is not hunting. After the moderate grace the whole unit takes the violation.
+        /// Returns true when straggling pushed the unit over the cumulative out-of-bounds limit.
+        /// </summary>
+        private static bool CheckStragglers(PredatorBounty bounty, GamePlayer anchor, long currentTime)
+        {
+            if (bounty == null || anchor == null || bounty.Size <= 1)
+                return false;
+
+            int grace = GetGracePeriod(OutOfBoundsSeverity.Moderate, bounty);
+
+            foreach (GamePlayer member in bounty.Members.ToList())
+            {
+                if (member == null)
+                    continue;
+
+                if (member == anchor || !member.IsAlive)
+                {
+                    bounty.StragglerSince.Remove(member);
+                    bounty.StragglerPenalized.Remove(member);
+                    continue;
+                }
+
+                bool straggling = member.CurrentRegionID != anchor.CurrentRegionID || member.GetDistanceTo(anchor) > STRAGGLER_RANGE;
+
+                if (!straggling)
+                {
+                    bounty.StragglerSince.Remove(member);
+                    bounty.StragglerPenalized.Remove(member);
+                    continue;
+                }
+
+                if (!bounty.StragglerSince.TryGetValue(member, out long since))
+                {
+                    bounty.StragglerSince[member] = currentTime;
+                    member.Out.SendMessage($"You have strayed from your band. Rejoin them within {grace}s or the hunt takes the penalty.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                    continue;
+                }
+
+                if ((currentTime - since) / 1000 < grace)
+                    continue;
+
+                // The straggler penalty accrues cumulative out-of-bounds time directly; opening a
+                // violation here would be wiped by the in-bounds branch of the bounds check.
+                bounty.TotalOutOfBoundsTime = Math.Min(bounty.TotalOutOfBoundsTime + 1, Properties.PREDATOR_MAX_TOTAL_OOB_TIME);
+
+                if (bounty.TotalOutOfBoundsTime >= Properties.PREDATOR_MAX_TOTAL_OOB_TIME)
+                    return true;
+
+                if (!bounty.StragglerPenalized.Add(member))
+                    continue;
+
+                bounty.ViolationCount++;
+
+                log.Info($"[PREDATOR] MODERATE violation - {member.Name} strayed from {bounty.GetDisplayName()} for {grace}s (violations: {bounty.ViolationCount}, total OOB: {bounty.TotalOutOfBoundsTime}s)");
+
+                MessageUnit(bounty, $"{member.Name} has strayed too far from the hunt. Your band takes the penalty.", eChatType.CT_Important);
+            }
+
+            return false;
+        }
+
         private static void HandleCriticalViolation(PredatorBounty bounty, GamePlayer player, string violationType)
         {
             log.Info($"[PREDATOR] CRITICAL violation - {player.Name} ({player.Realm}) - {violationType} - Instant disqualification");
 
-            string message = violationType.Contains("group", StringComparison.OrdinalIgnoreCase)
-                ? "The hunt is a solitary pursuit. Your mark is forfeit."
-                : "You've entered forbidden ground. Your mark is forfeit.";
+            MessageUnit(bounty, "You've entered forbidden ground. Your mark is forfeit.", eChatType.CT_Important);
 
-            player.Out.SendMessage(
-                message,
-                eChatType.CT_Important,
-                eChatLoc.CL_SystemWindow);
-
-            CleanupAndDisqualifyPlayer(player, null);
+            foreach (GamePlayer member in bounty.Members)
+                CleanupAndDisqualifyPlayer(member, null);
         }
 
-        private static bool IsHunting(GamePlayer predator, GamePlayer prey)
+        private static bool IsHunting(PredatorBounty hunterUnit, PredatorBounty preyUnit)
         {
-            var bounty = _bounties.FirstOrDefault(b => b.Predator == predator);
-            return bounty?.Prey == prey;
+            return hunterUnit != null && hunterUnit.PreyUnit == preyUnit;
         }
 
-        private static bool IsBeingHunted(GamePlayer player)
+        private static bool IsBeingHunted(PredatorBounty unit)
         {
-            return _bounties.Any(b => b.Prey == player);
+            return _bounties.Any(b => b.PreyUnit == unit);
         }
 
-        private static bool HasActivePrey(GamePlayer player)
+        private static bool HasActivePrey(PredatorBounty unit)
         {
-            var bounty = _bounties.FirstOrDefault(b => b.Predator == player);
-            return bounty?.Prey != null;
+            return unit?.PreyUnit != null;
         }
 
-        public static void PreyKillsPredator(PredatorBounty bounty)
+        public static void PreyKillsPredator(PredatorBounty bounty, GamePlayer killer, GamePlayer victim)
         {
-            if (bounty?.Prey == null || bounty.Predator == null) return;
+            if (bounty?.PreyUnit == null || bounty.Leader == null) return;
 
-            GamePlayer predator = bounty.Predator;
-            GamePlayer prey = bounty.Prey;
+            GamePlayer predator = victim;
+            GamePlayer prey = killer;
+            bool unitScale = bounty.Size > 1 || bounty.PreyUnit.Size > 1;
+
+            if (unitScale)
+            {
+                string unitLocation = $"{prey.CurrentZone.Description}";
+
+                List<PredatorBounty> unitBounties;
+                lock (_bountyLock)
+                {
+                    unitBounties = new List<PredatorBounty>(_bounties);
+                }
+
+                foreach (var activeBounty in unitBounties)
+                {
+                    MessageUnit(activeBounty, GetPreyVictoryBroadcast(prey.Realm, prey.Name, predator.Name, unitLocation), eChatType.CT_System);
+                }
+
+                CheckUnitKillForOutsiders(bounty, killer, victim);
+                return;
+            }
 
             // Calculate damage as percentage of target's max HP
             double predatorDamagePercent = prey.XPGainers.TryGetValue(predator, out double predatorDamage)
@@ -2494,10 +2928,7 @@ namespace DOL.GS
 
             foreach (var activeBounty in allBounties)
             {
-                activeBounty.Predator.Out.SendMessage(
-                    GetPreyVictoryBroadcast(prey.Realm, prey.Name, predator.Name, locationMessage),
-                    eChatType.CT_System,
-                    eChatLoc.CL_SystemWindow);
+                MessageUnit(activeBounty, GetPreyVictoryBroadcast(prey.Realm, prey.Name, predator.Name, locationMessage), eChatType.CT_System);
             }
 
             // Award full reward to prey for successful defense (with rank bonus)
@@ -2526,12 +2957,33 @@ namespace DOL.GS
             UpdateCombatReputation(predator, prey, false);
         }
 
-        public static void PredatorKillsPrey(PredatorBounty bounty)
+        public static void PredatorKillsPrey(PredatorBounty bounty, GamePlayer killer, GamePlayer victim)
         {
-            if (bounty?.Prey == null || bounty.Predator == null) return;
+            if (bounty?.PreyUnit == null || bounty.Leader == null) return;
 
-            GamePlayer predator = bounty.Predator;
-            GamePlayer prey = bounty.Prey;
+            GamePlayer predator = killer;
+            GamePlayer prey = victim;
+            bool unitScale = bounty.Size > 1 || bounty.PreyUnit.Size > 1;
+
+            if (unitScale)
+            {
+                string unitLocation = $"{prey.CurrentZone.Description}";
+
+                List<PredatorBounty> unitBounties;
+                lock (_bountyLock)
+                {
+                    unitBounties = new List<PredatorBounty>(_bounties);
+                }
+
+                foreach (var activeBounty in unitBounties)
+                {
+                    MessageUnit(activeBounty, GetPredatorVictoryBroadcast(predator.Realm, predator.Name, prey.Name, unitLocation), eChatType.CT_System);
+                }
+
+                CheckUnitKillForOutsiders(bounty, killer, victim);
+                CreateDeathLocation(predator, prey, new Point3D(prey.X, prey.Y, prey.Z), prey.CurrentZone.ID, prey.CurrentRegionID);
+                return;
+            }
 
             // Calculate damage as percentage of target's max HP
             double predatorDamagePercent = prey.XPGainers.TryGetValue(predator, out double predatorDamage)
@@ -2554,10 +3006,7 @@ namespace DOL.GS
 
             foreach (var activeBounty in allBounties)
             {
-                activeBounty.Predator.Out.SendMessage(
-                    GetPredatorVictoryBroadcast(predator.Realm, predator.Name, prey.Name, locationMessage),
-                    eChatType.CT_System,
-                    eChatLoc.CL_SystemWindow);
+                MessageUnit(activeBounty, GetPredatorVictoryBroadcast(predator.Realm, predator.Name, prey.Name, locationMessage), eChatType.CT_System);
             }
 
             // Streamlined RP award system - base reward scaled by participation and rank bonus
@@ -2588,11 +3037,303 @@ namespace DOL.GS
 
             log.Info($"[PREDATOR] RP Awards - Predator {predator.Name} killed {prey.Name}: Predator={predatorReward} RP (damage={predatorDamagePercent:F2}, rank={hunterRankMultiplier:F2}), Prey={preyReward} RP (damage={preyDamagePercent:F2}, rank={preyRankMultiplier:F2})");
 
-            bounty.Prey = null;
+            bounty.PreyUnit = null;
 
             // Update reputation system and create death location
             UpdateCombatReputation(predator, prey, true);
             CreateDeathLocation(predator, prey, new Point3D(prey.X, prey.Y, prey.Z), prey.CurrentZone.ID, prey.CurrentRegionID);
+        }
+
+        /// <summary>
+        /// Players in either side's combat session who belong to neither unit.
+        /// </summary>
+        private static int CountEngagementOutsiders(PredatorBounty hunterUnit, PredatorBounty preyUnit)
+        {
+            var outsiders = new HashSet<GamePlayer>();
+
+            foreach (GamePlayer member in hunterUnit.Members.Concat(preyUnit.Members))
+            {
+                if (member == null) continue;
+
+                foreach (GamePlayer participant in member.GetCombatSessionParticipants())
+                {
+                    if (!hunterUnit.Contains(participant) && !preyUnit.Contains(participant))
+                        outsiders.Add(participant);
+                }
+            }
+
+            return outsiders.Count;
+        }
+
+        /// <summary>
+        /// A unit-scale kill with a third party in the combat session is treated as suspicious and taints the engagement.
+        /// </summary>
+        private static void CheckUnitKillForOutsiders(PredatorBounty hunterUnit, GamePlayer killer, GamePlayer victim)
+        {
+            PredatorBounty preyUnit = hunterUnit?.PreyUnit;
+            if (preyUnit == null) return;
+
+            bool hasOutsider = killer.GetCombatSessionParticipants()
+                .Concat(victim.GetCombatSessionParticipants())
+                .Any(p => !hunterUnit.Contains(p) && !preyUnit.Contains(p));
+
+            if (!hasOutsider)
+                return;
+
+            hunterUnit.EngagementTainted = true;
+            TrackSuspiciousKill(killer, victim);
+        }
+
+        /// <summary>
+        /// Tracks contact between a hunter unit and its prey unit and resolves the engagement on a wipe or a contact timeout.
+        /// Solo-versus-solo hunts keep the per-kill path and never reach here.
+        /// </summary>
+        private static void UpdateEngagement(PredatorBounty bounty, long currentTime)
+        {
+            PredatorBounty prey = bounty.PreyUnit;
+
+            if (prey == null)
+                return;
+
+            if (bounty.Size <= 1 && prey.Size <= 1)
+                return;
+
+            bool contact = false;
+
+            foreach (GamePlayer member in bounty.Members)
+            {
+                if (member == null) continue;
+
+                if (member.GetCombatSessionParticipants().Any(prey.Contains))
+                {
+                    contact = true;
+
+                    if (!bounty.EngagementResolved)
+                        bounty.EngagedHunters.Add(member);
+                }
+            }
+
+            foreach (GamePlayer member in prey.Members)
+            {
+                if (member == null) continue;
+
+                if (member.GetCombatSessionParticipants().Any(bounty.Contains))
+                {
+                    contact = true;
+
+                    if (!bounty.EngagementResolved)
+                        bounty.EngagedPrey.Add(member);
+                }
+            }
+
+            if (bounty.EngagementResolved)
+            {
+                if (!contact)
+                    bounty.EngagementResolved = false;
+
+                return;
+            }
+
+            if (contact)
+            {
+                if (bounty.EngagementStart == 0)
+                {
+                    bounty.EngagementStart = currentTime;
+                    log.Info($"[PREDATOR] Engagement started: {bounty.GetDisplayName()} vs {prey.GetDisplayName()}");
+                }
+
+                bounty.EngagementLastContact = currentTime;
+            }
+
+            if (bounty.EngagementStart == 0)
+                return;
+
+            if (CountEngagementOutsiders(bounty, prey) > 0)
+                bounty.EngagementTainted = true;
+
+            bool preyWiped = prey.Members.All(m => !m.IsAlive);
+            bool huntersWiped = bounty.Members.All(m => !m.IsAlive);
+
+            if (preyWiped || huntersWiped)
+            {
+                ResolveEngagement(bounty, preyWiped);
+                return;
+            }
+
+            if (currentTime - bounty.EngagementLastContact > Properties.PREDATOR_ENGAGEMENT_TIMEOUT * 1000L)
+            {
+                log.Info($"[PREDATOR] Engagement between {bounty.GetDisplayName()} and {prey.GetDisplayName()} timed out with no result");
+                bounty.ResetEngagement();
+            }
+        }
+
+        private static void ResolveEngagement(PredatorBounty bounty, bool preyWiped)
+        {
+            PredatorBounty prey = bounty.PreyUnit;
+
+            if (prey == null)
+            {
+                bounty.ResetEngagement();
+                return;
+            }
+
+            int outsiders = CountEngagementOutsiders(bounty, prey);
+            double winChance = GetWinProbability(bounty, prey);
+
+            log.Info($"[PREDATOR] Engagement resolved: {bounty.GetDisplayName()} (size {bounty.Size}) vs {prey.GetDisplayName()} (size {prey.Size}) - " +
+                     $"{(preyWiped ? "hunters win" : "prey win")}, tainted={bounty.EngagementTainted}, outsiders={outsiders}, win={winChance:P0}");
+
+            if (bounty.EngagementTainted)
+            {
+                bounty.ResetEngagementState();
+                bounty.EngagementResolved = true;
+
+                if (prey.PreyUnit == bounty)
+                {
+                    prey.ResetEngagementState();
+                    prey.EngagementResolved = true;
+                }
+
+                return;
+            }
+
+            PredatorBounty winners = preyWiped ? bounty : prey;
+            PredatorBounty losers = preyWiped ? prey : bounty;
+
+            PayEngagementSide(bounty.EngagedHunters, preyWiped ? 1.0 : 0.5, prey.Size, bounty.Size,
+                preyWiped ? $"Your band has slain {prey.GetDisplayName()}!" : "Your hunt fails.");
+
+            PayEngagementSide(bounty.EngagedPrey, preyWiped ? 0.75 : 1.0, bounty.Size, prey.Size,
+                preyWiped ? "Your band mounts a valiant defense." : $"Your band has slain your hunters, {bounty.GetDisplayName()}!");
+
+            ApplyRatingUpdate(winners, losers);
+
+            foreach (GamePlayer member in winners.Members)
+                CreditWin(member, winners == bounty);
+
+            foreach (GamePlayer member in losers.Members)
+                CreditLoss(member);
+
+            if (preyWiped)
+            {
+                string location = GetAnchor(prey)?.CurrentZone?.Description ?? "the frontier";
+
+                List<PredatorBounty> allBounties;
+                lock (_bountyLock)
+                {
+                    allBounties = new List<PredatorBounty>(_bounties);
+                }
+
+                foreach (var activeBounty in allBounties)
+                {
+                    MessageUnit(activeBounty,
+                        GetPredatorVictoryBroadcast(bounty.PrimaryRealm, bounty.GetDisplayName(), prey.GetDisplayName(), location),
+                        eChatType.CT_System);
+                }
+
+                bounty.PreyUnit = null;
+            }
+
+            bounty.ResetEngagementState();
+            bounty.EngagementResolved = true;
+
+            if (prey.PreyUnit == bounty)
+            {
+                prey.ResetEngagementState();
+                prey.EngagementResolved = true;
+            }
+        }
+
+        private static void PayEngagementSide(IEnumerable<GamePlayer> engaged, double roleFactor, int enemySize, int ownSize, string prefix)
+        {
+            if (ownSize <= 0)
+                ownSize = 1;
+
+            foreach (GamePlayer member in engaged.ToList())
+            {
+                if (member == null) continue;
+
+                double rankMultiplier = GetRankMultiplier(member);
+                int reward = CalculateRPReward(Properties.PREDATOR_BASE_REWARD, 1.0, rankMultiplier, roleFactor * enemySize / (double)ownSize);
+
+                if (reward <= 0) continue;
+
+                member.GainRealmPoints(reward, false, false);
+                member.Out.SendMessage($"{prefix} You receive {reward} realm points. (Rank bonus: {rankMultiplier:F2}x)",
+                    eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+            }
+        }
+
+        private static void ApplyRatingUpdate(PredatorBounty winners, PredatorBounty losers)
+        {
+            var result = SkillModel.Rate([BuildTeam(winners.Members), BuildTeam(losers.Members)]).ToList();
+
+            if (result.Count < 2)
+                return;
+
+            WriteBackRatings(winners.Members, result[0].Players);
+            WriteBackRatings(losers.Members, result[1].Players);
+        }
+
+        private static void WriteBackRatings(IList<GamePlayer> members, IEnumerable<IRating> ratings)
+        {
+            var updated = ratings.ToList();
+
+            for (int i = 0; i < members.Count && i < updated.Count; i++)
+            {
+                CombatReputation rep = GetOrCreateReputation(members[i]);
+                rep.SkillMu = updated[i].Mu;
+                rep.SkillSigma = updated[i].Sigma;
+            }
+        }
+
+        /// <summary>
+        /// Rank ladder credit for a winner. asPredator marks the hunting side, which also banks a successful hunt.
+        /// </summary>
+        private static void CreditWin(GamePlayer player, bool asPredator)
+        {
+            var rep = GetOrCreateReputation(player);
+            bool firstWin = rep.TotalKills == 0;
+            var previousRank = rep.GetCurrentRank();
+
+            if (asPredator)
+                rep.SuccessfulHunts++;
+
+            rep.TotalKills++;
+            rep.KillStreak++;
+            rep.BestStreak = Math.Max(rep.BestStreak, rep.KillStreak);
+
+            var cycleStats = GetOrCreateCycleStats(player);
+            cycleStats.KillsThisCycle++;
+            cycleStats.ValidParticipationsThisCycle++;
+
+            var newRank = rep.GetCurrentRank();
+
+            if (firstWin && player is BTPlayer btFirstWin)
+            {
+                btFirstWin.AddTitle(new DOL.GS.PlayerTitles.PredatorTitle());
+                btFirstWin.Out.SendMessage(
+                    $"You have unlocked the Predator title: {rep.GetRankTitle()}!",
+                    eChatType.CT_ScreenCenterSmaller,
+                    eChatLoc.CL_SystemWindow);
+            }
+            else if (newRank > previousRank && player is BTPlayer btRankUp)
+            {
+                btRankUp.Out.SendMessage(
+                    $"You have advanced to rank {(int)newRank}: {rep.GetRankTitle()}!",
+                    eChatType.CT_ScreenCenterSmaller,
+                    eChatLoc.CL_SystemWindow);
+                log.Info($"[PREDATOR] {player.Name} advanced to rank {(int)newRank}: {rep.GetRankTitle()}");
+            }
+        }
+
+        private static void CreditLoss(GamePlayer player)
+        {
+            var rep = GetOrCreateReputation(player);
+            rep.TotalDeaths++;
+            rep.KillStreak = 0;
+
+            GetOrCreateCycleStats(player).ValidParticipationsThisCycle++;
         }
 
         /// <summary>
@@ -2620,49 +3361,51 @@ namespace DOL.GS
             return (int)Math.Round(calculatedReward);
         }
 
-        private static void BroadcastPreyMessage(GamePlayer player)
+        private static void BroadcastPreyMessage(PredatorBounty activeBounty)
         {
-            var activeBounty = _bounties.FirstOrDefault(b => b.Predator == player);
             if (activeBounty == null) return;
-            if (activeBounty.Prey == null) return;
-            if (!activeBounty.Prey.IsAlive) return;
+            if (activeBounty.PreyUnit == null) return;
+
+            GamePlayer hunter = GetAnchor(activeBounty);
+            if (hunter == null) return;
+
+            GamePlayer preyLeader = GetNearestLivingMember(activeBounty.PreyUnit, hunter) ?? GetAnchor(activeBounty.PreyUnit);
+            if (preyLeader == null || !preyLeader.IsAlive) return;
 
             // Skip if both players are in combat with each other
-            if (activeBounty.Predator.InCombat && activeBounty.Prey.InCombat) return;
+            if (hunter.InCombat && preyLeader.InCombat) return;
 
             var trackingStage = activeBounty.GetCurrentTrackingStage();
-            var message = GetProgressiveTrackingMessage(activeBounty, trackingStage);
+            var message = GetProgressiveTrackingMessage(activeBounty, trackingStage, hunter, preyLeader);
 
             if (!string.IsNullOrEmpty(message))
             {
-                activeBounty.Predator.Out.SendMessage(message, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+                MessageUnit(activeBounty, message, eChatType.CT_ScreenCenterSmaller);
 
                             // Send counter-message to prey if appropriate
-            var preyMessage = GetPreyCounterMessage(activeBounty, trackingStage);
+            var preyMessage = GetPreyCounterMessage(activeBounty, trackingStage, hunter, preyLeader);
             if (!string.IsNullOrEmpty(preyMessage))
             {
-                activeBounty.Prey.Out.SendMessage(preyMessage, eChatType.CT_ScreenCenterSmaller, eChatLoc.CL_SystemWindow);
+                MessageUnit(activeBounty.PreyUnit, preyMessage, eChatType.CT_ScreenCenterSmaller);
             }
             }
         }
 
-        private static string GetProgressiveTrackingMessage(PredatorBounty bounty, TrackingStage stage)
+        private static string GetProgressiveTrackingMessage(PredatorBounty bounty, TrackingStage stage, GamePlayer predator, GamePlayer prey)
         {
-            var predator = bounty.Predator;
-            var prey = bounty.Prey;
             bool sameZone = predator.CurrentZone == prey.CurrentZone;
             bool inVisibilityRange = sameZone && predator.GetDistanceTo(prey) <= WorldMgr.VISIBILITY_DISTANCE;
 
             switch (stage)
             {
                 case TrackingStage.Initial:
-                    return GetInitialTrackingMessage(bounty, sameZone);
+                    return GetInitialTrackingMessage(predator, prey, sameZone);
 
                 case TrackingStage.Active:
-                    return GetActiveTrackingMessage(bounty, sameZone);
+                    return GetActiveTrackingMessage(predator, prey, sameZone);
 
                 case TrackingStage.ClosingIn:
-                    return GetClosingInTrackingMessage(bounty, sameZone, inVisibilityRange);
+                    return GetClosingInTrackingMessage(predator, prey, sameZone, inVisibilityRange);
 
                 default:
                     return string.Empty;
@@ -2672,11 +3415,8 @@ namespace DOL.GS
         /// <summary>
         /// Stage 1: Initial (0-30 seconds) - Zone and compass only
         /// </summary>
-        private static string GetInitialTrackingMessage(PredatorBounty bounty, bool sameZone)
+        private static string GetInitialTrackingMessage(GamePlayer predator, GamePlayer prey, bool sameZone)
         {
-            var prey = bounty.Prey;
-            var predator = bounty.Predator;
-
             if (!sameZone)
                 return $"Your prey lurks somewhere in {prey.CurrentZone.Description}";
 
@@ -2687,11 +3427,8 @@ namespace DOL.GS
         /// <summary>
         /// Stage 2: Active (30s-2 minutes) - Landmark tracking begins
         /// </summary>
-        private static string GetActiveTrackingMessage(PredatorBounty bounty, bool sameZone)
+        private static string GetActiveTrackingMessage(GamePlayer predator, GamePlayer prey, bool sameZone)
         {
-            var prey = bounty.Prey;
-            var predator = bounty.Predator;
-
             if (!sameZone)
                 return $"Your prey moves through {prey.CurrentZone.Description}";
 
@@ -2707,11 +3444,8 @@ namespace DOL.GS
         /// <summary>
         /// Stage 3: ClosingIn (2+ minutes) - Landmark tracking + distance qualifier
         /// </summary>
-        private static string GetClosingInTrackingMessage(PredatorBounty bounty, bool sameZone, bool inVisibilityRange)
+        private static string GetClosingInTrackingMessage(GamePlayer predator, GamePlayer prey, bool sameZone, bool inVisibilityRange)
         {
-            var prey = bounty.Prey;
-            var predator = bounty.Predator;
-
             if (!sameZone)
                 return $"Your prey hunts within {prey.CurrentZone.Description}";
 
@@ -2746,15 +3480,13 @@ namespace DOL.GS
         /// <summary>
         /// Prey counter-messages - warnings when hunter is nearby (based on visibility range, not tracking stage)
         /// </summary>
-        private static string GetPreyCounterMessage(PredatorBounty bounty, TrackingStage stage)
+        private static string GetPreyCounterMessage(PredatorBounty bounty, TrackingStage stage, GamePlayer predator, GamePlayer prey)
         {
-            var predator = bounty.Predator;
-            var prey = bounty.Prey;
             bool sameZone = predator.CurrentZone == prey.CurrentZone;
             bool inVisibilityRange = sameZone && predator.GetDistanceTo(prey) <= WorldMgr.VISIBILITY_DISTANCE;
 
             // Don't warn mutual hunters
-            if (IsHunting(prey, predator))
+            if (IsHunting(bounty.PreyUnit, bounty))
                 return string.Empty;
 
             // Warnings only trigger when within visibility range or during ClosingIn stage
@@ -2928,15 +3660,15 @@ namespace DOL.GS
         {
             lock (_bountyLock)
             {
-                return _bounties.FirstOrDefault(bounty => bounty.Predator == predator);
+                return _bounties.FirstOrDefault(bounty => bounty.Contains(predator));
             }
         }
 
-        public static List<GamePlayer> GetHuntersFor(GamePlayer prey)
+        public static List<PredatorBounty> GetHuntersFor(PredatorBounty prey)
         {
             lock (_bountyLock)
             {
-                return _bounties.Where(bounty => bounty.Prey == prey).Select(bounty => bounty.Predator).ToList();
+                return _bounties.Where(bounty => bounty.PreyUnit == prey).ToList();
             }
         }
 
@@ -2944,7 +3676,7 @@ namespace DOL.GS
         {
             lock (_bountyLock)
             {
-                return _bounties.Where(bounty => bounty.Prey == null).ToList();
+                return _bounties.Where(bounty => bounty.PreyUnit == null).ToList();
             }
         }
 
@@ -2956,20 +3688,21 @@ namespace DOL.GS
             }
         }
 
-        public static List<GamePlayer> GetUnhunted()
+        public static List<PredatorBounty> GetUnhunted()
         {
             lock (_bountyLock)
             {
-                var huntedPrey = _bounties.Where(b => b.Prey != null).Select(b => b.Prey).ToList();
-                return _bounties.Select(b => b.Predator).Where(p => !huntedPrey.Contains(p)).ToList();
+                var huntedPrey = _bounties.Where(b => b.PreyUnit != null).Select(b => b.PreyUnit).ToList();
+                return _bounties.Where(b => !huntedPrey.Contains(b)).ToList();
             }
         }
 
-        public static List<GamePlayer> GetOverhunted()
+        public static List<PredatorBounty> GetOverhunted()
         {
             lock (_bountyLock)
             {
-                return _bounties.GroupBy(b => b.Prey)
+                return _bounties.Where(b => b.PreyUnit != null)
+                    .GroupBy(b => b.PreyUnit)
                     .Where(g => g.Count() > 1)
                     .Select(g => g.Key)
                     .ToList();
@@ -2990,7 +3723,7 @@ namespace DOL.GS
 
             foreach (var activeBounty in bountySnapshot)
             {
-                temp.Add($"Predator: {activeBounty.Predator?.Name} | Prey: {activeBounty.Prey?.Name} | Reward: {activeBounty.Reward}");
+                temp.Add($"Predator: {activeBounty.GetDisplayName()} | Prey: {activeBounty.PreyUnit?.GetDisplayName()} | Reward: {activeBounty.Reward}");
             }
 
             return temp;
@@ -3004,7 +3737,7 @@ namespace DOL.GS
         {
             List<string> temp = new List<string>();
 
-            if (stealthBounty.Prey == null)
+            if (stealthBounty.PreyUnit == null)
             {
                 var huntDuration = stealthBounty.GetHuntDuration();
                 temp.Add($"Your instincts sharpen, but no prey is yet assigned.\n" +
@@ -3015,14 +3748,14 @@ namespace DOL.GS
             }
             else
             {
-                GamePlayer prey = stealthBounty.Prey;
+                GamePlayer prey = GetNearestLivingMember(stealthBounty.PreyUnit, predator) ?? GetAnchor(stealthBounty.PreyUnit);
                 var trackingDuration = stealthBounty.GetPreyTrackingDuration();
                 var rankTitle = GetRankTitle(prey);
 
                 // Minimal tracking info - region only, no zone detail, no directions
                 string regionInfo = prey.CurrentRegion?.Description ?? "Unknown Region";
 
-                var baseInfo = $"TARGET: {prey.Name} ({prey.RaceName})\n" +
+                var baseInfo = $"TARGET: {stealthBounty.PreyUnit.GetDisplayName()} ({prey.RaceName})\n" +
                               $"REGION: {regionInfo}\n" +
                               $"TRACKING: {trackingDuration.Minutes}m {trackingDuration.Seconds}s\n" +
                               $"RANK: {rankTitle}\n" +
@@ -3047,12 +3780,12 @@ namespace DOL.GS
             PredatorBounty activeBounty;
             lock (_bountyLock)
             {
-                activeBounty = _bounties.FirstOrDefault(x => x.Predator == predator);
+                activeBounty = _bounties.FirstOrDefault(x => x.Contains(predator));
             }
 
             if (activeBounty == null) return null;
 
-            if (activeBounty.Prey == null)
+            if (activeBounty.PreyUnit == null)
             {
                 var huntDuration = activeBounty.GetHuntDuration();
                 temp.Add($"Your senses sharpen, but your primal instincts do not detect any valid prey.\n" +
@@ -3063,7 +3796,7 @@ namespace DOL.GS
             }
             else
             {
-                GamePlayer prey = activeBounty.Prey;
+                GamePlayer prey = GetNearestLivingMember(activeBounty.PreyUnit, predator) ?? GetAnchor(activeBounty.PreyUnit);
                 var trackingStage = activeBounty.GetCurrentTrackingStage();
                 var trackingDuration = activeBounty.GetPreyTrackingDuration();
                 var stageDescription = GetTrackingStageDescription(trackingStage);
@@ -3074,12 +3807,12 @@ namespace DOL.GS
                 var rankTitle = GetRankTitle(prey);
                 var nearbyLocations = GetNearbyDeathLocations(predator, 3000);
                 
-                var baseInfo = $"TARGET: {prey.Name} ({prey.RaceName})\n" +
+                var baseInfo = $"TARGET: {activeBounty.PreyUnit.GetDisplayName()} ({prey.RaceName})\n" +
                               $"LOCATION: {prey.CurrentZone.Description}{directionInfo}\n" +
                               $"TRACKING: {stageDescription} {trackingDuration.Minutes}m {trackingDuration.Seconds}s\n" +
                               $"RANK: {rankTitle}\n" +
                               $"\n" +
-                              GetDetailedTrackingInfo(activeBounty);
+                              GetDetailedTrackingInfo(activeBounty, predator, prey);
                 
                 if (nearbyLocations.Any())
                 {
@@ -3142,6 +3875,7 @@ namespace DOL.GS
             result.Add($"Current Streak: {reputation.KillStreak}");
             result.Add($"Best Streak: {reputation.BestStreak}");
             result.Add($"Successful Hunts: {reputation.SuccessfulHunts}");
+            result.Add($"Skill: {GetSkillOrdinal(reputation):F0}");
 
             // Rank progress
             if (killsToNext > 0)
@@ -3173,7 +3907,7 @@ namespace DOL.GS
                 PredatorBounty activeBounty;
                 lock (_bountyLock)
                 {
-                    activeBounty = _bounties.FirstOrDefault(x => x.Predator == player);
+                    activeBounty = _bounties.FirstOrDefault(x => x.Contains(player));
                 }
 
                 if (activeBounty != null)
@@ -3182,9 +3916,14 @@ namespace DOL.GS
                     result.Add($"Status: Active Hunter");
                     result.Add($"Duration: {huntDuration.Minutes}m {huntDuration.Seconds}s");
 
-                    if (activeBounty.Prey != null)
+                    result.Add(activeBounty.Size > 1
+                        ? $"Band: {activeBounty.GetDisplayName()}: {string.Join(", ", activeBounty.Members.Select(m => m.Name))}"
+                        : "Hunting alone");
+
+                    if (activeBounty.PreyUnit != null)
                     {
-                        result.Add($"Target: {activeBounty.Prey.Name} in {activeBounty.Prey.CurrentZone.Description}");
+                        string preyZone = GetAnchor(activeBounty.PreyUnit)?.CurrentZone?.Description ?? "parts unknown";
+                        result.Add($"Target: {activeBounty.PreyUnit.GetDisplayName()} in {preyZone}");
                     }
                     else
                     {
@@ -3312,8 +4051,8 @@ namespace DOL.GS
             }
 
             var activePredators = bountySnapshot
-                .Where(b => IsValidPrey(b.Predator) && !b.IsPaused && b.Predator.Realm != excludeRealm)
-                .Count(b => b.Predator.CurrentRegionID == regionId);
+                .Where(b => IsValidPreyUnit(b) && !b.IsPaused && b.PrimaryRealm != excludeRealm)
+                .Count(b => GetAnchor(b)?.CurrentRegionID == regionId);
 
             return activePredators;
 
@@ -3342,11 +4081,9 @@ namespace DOL.GS
             };
         }
 
-        private static string GetDetailedTrackingInfo(PredatorBounty bounty)
+        private static string GetDetailedTrackingInfo(PredatorBounty bounty, GamePlayer predator, GamePlayer prey)
         {
             var stage = bounty.GetCurrentTrackingStage();
-            var prey = bounty.Prey;
-            var predator = bounty.Predator;
             bool sameZone = predator.CurrentZone == prey.CurrentZone;
 
             return stage switch
@@ -3395,7 +4132,46 @@ namespace DOL.GS
                 _ => "Unknown"
             };
         }
-        
+
+        private static PlackettLuce _skillModel;
+
+        // Built on first use so the server property is loaded before Beta is read.
+        private static PlackettLuce SkillModel => _skillModel ??= new PlackettLuce { Beta = Properties.PREDATOR_SKILL_BETA };
+
+        /// <summary>
+        /// Modelled chance that the hunter unit beats the prey unit.
+        /// </summary>
+        private static double GetWinProbability(PredatorBounty hunterUnit, PredatorBounty preyUnit)
+        {
+            if (hunterUnit == null || preyUnit == null)
+                return 0.5;
+
+            return SkillModel.PredictWin([BuildTeam(hunterUnit.Members), BuildTeam(preyUnit.Members)]).First();
+        }
+
+        /// <summary>
+        /// The displayed skill number, OpenSkill's conservative ordinal of the player's mu/sigma.
+        /// </summary>
+        public static double GetSkillOrdinal(CombatReputation reputation)
+        {
+            if (reputation == null)
+                return 0;
+
+            return SkillModel.Rating(reputation.SkillMu, reputation.SkillSigma).Ordinal;
+        }
+
+        private static Team BuildTeam(IEnumerable<GamePlayer> members)
+        {
+            return new Team
+            {
+                Players = members.Select(m =>
+                {
+                    CombatReputation rep = GetOrCreateReputation(m);
+                    return SkillModel.Rating(rep.SkillMu, rep.SkillSigma);
+                }).ToList()
+            };
+        }
+
         public static CombatReputation GetOrCreateReputation(GamePlayer player)
         {
             string key = $"{player.Name}_{player.Realm}";
@@ -3445,6 +4221,12 @@ namespace DOL.GS
                             LastActiveTime = dbProgression.LastActiveTime,
                             SelectedCallingCard = dbProgression.SelectedCallingCard
                         };
+
+                        if (dbProgression.SkillSigma > 0)
+                        {
+                            reputation.SkillMu = dbProgression.SkillMu;
+                            reputation.SkillSigma = dbProgression.SkillSigma;
+                        }
 
                         _combatReputations[key] = reputation;
                         log.Info($"[PREDATOR] Loaded progression for {player.Name}: Rank {reputation.GetCurrentRank()}, {reputation.TotalKills} kills");
@@ -3511,6 +4293,8 @@ namespace DOL.GS
                 dbProgression.TotalDeaths = reputation.TotalDeaths;
                 dbProgression.LastActiveTime = reputation.LastActiveTime;
                 dbProgression.SelectedCallingCard = reputation.SelectedCallingCard ?? "";
+                dbProgression.SkillMu = reputation.SkillMu;
+                dbProgression.SkillSigma = reputation.SkillSigma;
 
                 // Save or add to database
                 if (dbProgression.IsPersisted)
@@ -3784,126 +4568,51 @@ namespace DOL.GS
             // Pets and NPCs are allowed and won't invalidate the fight
             bool isValid1v1 = IsValid1v1Fight(predator, prey);
 
+            GamePlayer winner = predatorWon ? predator : prey;
+            GamePlayer loser = predatorWon ? prey : predator;
+
+            if (isValid1v1)
+            {
+                var rated = SkillModel.Rate([BuildTeam(new[] { winner }), BuildTeam(new[] { loser })]).ToList();
+
+                if (rated.Count >= 2)
+                {
+                    WriteBackRatings(new[] { winner }, rated[0].Players);
+                    WriteBackRatings(new[] { loser }, rated[1].Players);
+                }
+            }
+
             if (predatorWon)
             {
-                // Check if this is first valid kill (before incrementing)
-                bool predatorFirstKill = (predatorRep.TotalKills == 0);
-                bool preyFirstKill = (preyRep.TotalKills == 0);
-
-                // Predator successful hunt
-                predatorRep.SuccessfulHunts++;
-
-                var previousRank = predatorRep.GetCurrentRank();
-
                 if (isValid1v1)
                 {
-                    predatorRep.TotalKills++; // Only increment for valid 1v1
-                    predatorRep.KillStreak++;
-                    predatorRep.BestStreak = Math.Max(predatorRep.BestStreak, predatorRep.KillStreak);
-
-                    // Track cycle stats for supplemental cycle rewards
-                    var predatorCycleStats = GetOrCreateCycleStats(predator);
-                    predatorCycleStats.KillsThisCycle++; // Win counts toward top hunter pool
-                    predatorCycleStats.ValidParticipationsThisCycle++; // Win counts toward base participation
-
-                    var preyCycleStatsLoss = GetOrCreateCycleStats(prey);
-                    preyCycleStatsLoss.ValidParticipationsThisCycle++; // Loss still counts toward base participation
+                    CreditWin(predator, true);
+                    CreditLoss(prey);
                 }
                 else
                 {
                     // ABUSE DETECTION: Predator won but it wasn't a fair 1v1
                     // Track this as potential ganking/abuse by the predator
+                    predatorRep.SuccessfulHunts++;
+                    preyRep.KillStreak = 0;
                     TrackSuspiciousKill(predator, prey);
-                }
-
-                var newRank = predatorRep.GetCurrentRank();
-                bool rankedUp = newRank > previousRank;
-
-                // Prey defensive loss - reset kill streak
-                if (isValid1v1)
-                {
-                    preyRep.TotalDeaths++;
-                }
-                preyRep.KillStreak = 0;
-
-                // Grant titles for first-time participation (only on valid 1v1)
-                if (predatorFirstKill && isValid1v1 && predator is BTPlayer btPredator)
-                {
-                    var predatorTitle = new DOL.GS.PlayerTitles.PredatorTitle();
-                    btPredator.AddTitle(predatorTitle);
-                    btPredator.Out.SendMessage(
-                        $"You have unlocked the Predator title: {predatorRep.GetRankTitle()}!",
-                        eChatType.CT_ScreenCenterSmaller,
-                        eChatLoc.CL_SystemWindow);
-                }
-                else if (rankedUp && predator is BTPlayer btPredatorRankUp)
-                {
-                    btPredatorRankUp.Out.SendMessage(
-                        $"You have advanced to rank {(int)newRank}: {predatorRep.GetRankTitle()}!",
-                        eChatType.CT_ScreenCenterSmaller,
-                        eChatLoc.CL_SystemWindow);
-                    log.Info($"[PREDATOR] {predator.Name} advanced to rank {(int)newRank}: {predatorRep.GetRankTitle()}");
                 }
 
                 log.Info($"[PREDATOR] Reputation updated: {predator.Name} successful hunt (Total: {predatorRep.TotalKills}, Rank: {predatorRep.GetCurrentRank()}, Streak: {predatorRep.KillStreak}, Valid1v1: {isValid1v1})");
             }
             else
             {
-                // Check if this is prey's first participation (before incrementing)
-                bool preyFirstParticipation = (preyRep.TotalKills == 0 && preyRep.TotalDeaths == 0);
-                bool predatorFirstParticipation = (predatorRep.TotalKills == 0 && predatorRep.TotalDeaths == 0);
-
-                var previousRank = preyRep.GetCurrentRank();
-
-                // Prey defensive victory
                 if (isValid1v1)
                 {
-                    preyRep.TotalKills++; // Only increment for valid 1v1
-                    preyRep.KillStreak++;
-                    preyRep.BestStreak = Math.Max(preyRep.BestStreak, preyRep.KillStreak);
-
-                    // Track cycle stats for supplemental cycle rewards
-                    var preyCycleStats = GetOrCreateCycleStats(prey);
-                    preyCycleStats.KillsThisCycle++; // Win counts toward top hunter pool
-                    preyCycleStats.ValidParticipationsThisCycle++; // Win counts toward base participation
-
-                    var predatorCycleStatsLoss = GetOrCreateCycleStats(predator);
-                    predatorCycleStatsLoss.ValidParticipationsThisCycle++; // Loss still counts toward base participation
+                    CreditWin(prey, false);
+                    CreditLoss(predator);
                 }
                 else
                 {
                     // ABUSE DETECTION: Prey won but it wasn't a fair 1v1
                     // Track this as potential ganking/abuse by the prey
+                    predatorRep.KillStreak = 0;
                     TrackSuspiciousKill(prey, predator);
-                }
-
-                var newRank = preyRep.GetCurrentRank();
-                bool rankedUp = newRank > previousRank;
-
-                // Predator hunt failure - reset kill streak
-                if (isValid1v1)
-                {
-                    predatorRep.TotalDeaths++;
-                }
-                predatorRep.KillStreak = 0;
-
-                // Grant titles for first-time participation (only on valid 1v1)
-                if (preyFirstParticipation && isValid1v1 && prey is BTPlayer btPrey)
-                {
-                    var preyTitle = new DOL.GS.PlayerTitles.PredatorTitle();
-                    btPrey.AddTitle(preyTitle);
-                    btPrey.Out.SendMessage(
-                        $"You have unlocked the Predator title: {preyRep.GetRankTitle()}!",
-                        eChatType.CT_ScreenCenterSmaller,
-                        eChatLoc.CL_SystemWindow);
-                }
-                else if (rankedUp && prey is BTPlayer btPreyRankUp)
-                {
-                    btPreyRankUp.Out.SendMessage(
-                        $"You have advanced to rank {(int)newRank}: {preyRep.GetRankTitle()}!",
-                        eChatType.CT_ScreenCenterSmaller,
-                        eChatLoc.CL_SystemWindow);
-                    log.Info($"[PREDATOR] {prey.Name} advanced to rank {(int)newRank}: {preyRep.GetRankTitle()}");
                 }
 
                 log.Info($"[PREDATOR] Reputation updated: {prey.Name} defensive victory (Total: {preyRep.TotalKills}, Rank: {preyRep.GetCurrentRank()}, Streak: {preyRep.KillStreak}, Valid1v1: {isValid1v1})");
@@ -5060,10 +5769,13 @@ namespace DOL.GS
 
     public class PredatorBounty
     {
-        public GamePlayer Predator;
-        public GamePlayer Prey;
+        public GamePlayer Leader;
+        // Copy-on-write: mutators replace the list under _bountyLock so readers can enumerate without it.
+        public List<GamePlayer> Members = new();
+        public PredatorBounty PreyUnit;
+        public int Size { get; private set; } = 1;
         public int Reward;
-        public eRealm PrimaryRealm => Predator.Realm;
+        public eRealm PrimaryRealm => Leader.Realm;
         public long HuntStartTime { get; private set; }
         public long PreyAssignedTime { get; private set; }
 
@@ -5078,6 +5790,8 @@ namespace DOL.GS
         public long CurrentViolationStartTime = 0; // GameLoopTime when current violation began
         public OutOfBoundsSeverity CurrentSeverity = OutOfBoundsSeverity.Moderate;
         public bool InGracePeriod = false;
+        public readonly Dictionary<GamePlayer, long> StragglerSince = new(); // Per-member time they left the anchor's vicinity
+        public readonly HashSet<GamePlayer> StragglerPenalized = new(); // Members already counted for the current straggle episode
 
         // Portal zone tracking - prevents timeout when players first port into enemy frontier
         public bool HasLeftPortalZone = false; // Tracks if player has left the portal zone since hunt started
@@ -5085,24 +5799,85 @@ namespace DOL.GS
         // Abandonment tracking - player wants to leave but remains as prey until death/OOB
         public bool IsAbandoning = false; // When true, player can't hunt but is still valid prey
 
+        // Engagement tracking - unit-scale fights resolve on a wipe or a contact timeout, not per kill
+        public long EngagementStart = 0;
+        public long EngagementLastContact = 0;
+        public bool EngagementTainted = false;
+        // Set when an engagement pays out; blocks re-arming until the combat sessions between the two units expire.
+        public bool EngagementResolved = false;
+        public readonly HashSet<GamePlayer> EngagedHunters = new();
+        public readonly HashSet<GamePlayer> EngagedPrey = new();
+
         // Stealth proximity tracking - for stealther avoidance prevention (applies to hunter OR prey if either is stealth)
         public long ProximityStartTime = 0; // When hunter and prey first came within proximity range (3000 units)
         public bool InStealthGracePeriod = false; // Whether stealth opener grace period (2 min) is active
         public long LastProximityMessageTime = 0; // Last time we sent a proximity warning message
 
-        public PredatorBounty(GamePlayer predator, GamePlayer prey)
+        public PredatorBounty(GamePlayer leader, PredatorBounty preyUnit) : this(new[] { leader }, leader, preyUnit)
         {
-            Predator = predator;
-            Prey = prey;
-            Reward = Properties.PREDATOR_BASE_REWARD;
-            HuntStartTime = GameLoop.GameLoopTime;
-            PreyAssignedTime = prey != null ? GameLoop.GameLoopTime : 0;
         }
 
-        public void AssignPrey(GamePlayer newPrey)
+        public PredatorBounty(IEnumerable<GamePlayer> members, GamePlayer leader, PredatorBounty preyUnit)
         {
-            Prey = newPrey;
+            Leader = leader;
+            Members.AddRange(members);
+
+            if (!Members.Contains(leader))
+                Members.Insert(0, leader);
+
+            PreyUnit = preyUnit;
+            Reward = Properties.PREDATOR_BASE_REWARD;
+            HuntStartTime = GameLoop.GameLoopTime;
+            PreyAssignedTime = preyUnit != null ? GameLoop.GameLoopTime : 0;
+            RecalculateSize();
+        }
+
+        public bool Contains(GamePlayer player)
+        {
+            return player != null && Members.Contains(player);
+        }
+
+        public void RecalculateSize()
+        {
+            int highest = 0;
+
+            foreach (GamePlayer member in Members)
+            {
+                if (member is BTPlayer btMember)
+                    highest = Math.Max(highest, GroupSizeCache.GetEffectiveSize(btMember));
+            }
+
+            Size = highest > 0 ? highest : Members.Count;
+        }
+
+        public string GetDisplayName()
+        {
+            return Size > 1 ? $"{Leader.Name}'s band of {Size}" : Leader.Name;
+        }
+
+        public void AssignPrey(PredatorBounty newPrey)
+        {
+            PreyUnit = newPrey;
             PreyAssignedTime = GameLoop.GameLoopTime;
+            ResetEngagement();
+        }
+
+        public void ResetEngagement()
+        {
+            ResetEngagementState();
+            EngagementResolved = false;
+        }
+
+        /// <summary>
+        /// Clears the engagement fields but leaves the resolved latch alone.
+        /// </summary>
+        public void ResetEngagementState()
+        {
+            EngagementStart = 0;
+            EngagementLastContact = 0;
+            EngagementTainted = false;
+            EngagedHunters.Clear();
+            EngagedPrey.Clear();
         }
 
         public TimeSpan GetHuntDuration()

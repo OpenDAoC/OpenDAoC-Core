@@ -24,6 +24,10 @@ namespace DOL.Database
 		private int m_totalKills;
 		private int m_totalDeaths;
 
+		// OpenSkill rating
+		private double m_skillMu;
+		private double m_skillSigma;
+
 		// Calling card system
 		private string m_selectedCallingCard;
 
@@ -38,6 +42,8 @@ namespace DOL.Database
 			m_bestStreak = 0;
 			m_totalKills = 0;
 			m_totalDeaths = 0;
+			m_skillMu = 0;
+			m_skillSigma = 0;
 			m_selectedCallingCard = "";
 		}
 
@@ -150,6 +156,34 @@ namespace DOL.Database
 			{
 				Dirty = true;
 				m_totalDeaths = value;
+			}
+		}
+
+		/// <summary>
+		/// OpenSkill rating mean. A SkillSigma of 0 means no rating has been stored yet.
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public double SkillMu
+		{
+			get { return m_skillMu; }
+			set
+			{
+				Dirty = true;
+				m_skillMu = value;
+			}
+		}
+
+		/// <summary>
+		/// OpenSkill rating standard deviation
+		/// </summary>
+		[DataElement(AllowDbNull = false)]
+		public double SkillSigma
+		{
+			get { return m_skillSigma; }
+			set
+			{
+				Dirty = true;
+				m_skillSigma = value;
 			}
 		}
 

@@ -179,6 +179,8 @@ namespace DOL.GS
         public int TotalDeaths { get; set; }
         public long LastActiveTime { get; set; }
         public string SelectedCallingCard { get; set; }
+        public double SkillMu { get; set; } = 25.0;
+        public double SkillSigma { get; set; } = 25.0 / 3.0;
 
         public CombatReputation(string playerName, eRealm playerRealm)
         {

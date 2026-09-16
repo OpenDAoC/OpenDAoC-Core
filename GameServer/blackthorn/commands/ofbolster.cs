@@ -164,7 +164,13 @@ namespace DOL.GS.Commands
                 if (PredatorService.PlayerIsActive(player))
                 {
                     client.Out.SendMessage("You have been removed from the Predator system because you disabled bolster.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-                    PredatorService.RemovePlayer(player);
+
+                    var predatorUnit = PredatorService.GetBountyForPredator(player);
+
+                    if (predatorUnit != null)
+                        PredatorService.RemoveMemberFromUnit(predatorUnit, player, false);
+                    else
+                        PredatorService.RemovePlayer(player);
                 }
 
                 // Remove the bolster effect if currently active (check BEFORE changing setting!)

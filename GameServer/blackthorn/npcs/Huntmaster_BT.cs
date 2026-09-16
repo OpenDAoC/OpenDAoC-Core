@@ -345,7 +345,8 @@ namespace DOL.GS
                                  $"Total Deaths: {reputation.TotalDeaths}\n" +
                                  $"Current Streak: {reputation.KillStreak}\n" +
                                  $"Best Streak: {reputation.BestStreak}\n" +
-                                 $"Successful Hunts: {reputation.SuccessfulHunts}\n";
+                                 $"Successful Hunts: {reputation.SuccessfulHunts}\n" +
+                                 $"Skill: {PredatorService.GetSkillOrdinal(reputation):F0}\n";
 
             if (killsToNext > 0)
             {

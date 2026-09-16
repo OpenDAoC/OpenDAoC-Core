@@ -77,13 +77,6 @@ namespace DOL.GS.Scripts
                     return;
                 }
                 
-                if (client.Player.Group != null && client.Player.Group.GetPlayersInTheGroup().Count > 0)
-                {
-                    client.Out.SendMessage("The mightiest predators hunt alone! Leave your group to join the hunt.", eChatType.CT_Important,
-                        eChatLoc.CL_SystemWindow);
-                    return;
-                }
-
                 // Darkness Falls is prohibited
                 if (client.Player.CurrentZone.ID == 249)
                 {
@@ -138,7 +131,7 @@ namespace DOL.GS.Scripts
                 // Update visibility for the admin who created the cards
                 // No longer needed - death locations handle their own visibility
             }
-            else if (args[1] == "abandon")
+            else if (args[1] == "abandon" || args[1] == "leave")
             {
                 if (!PredatorService.IsActiveHunter(client.Player) && !PredatorService.IsPlayerQueued(client.Player))
                 {
@@ -392,8 +385,9 @@ namespace DOL.GS.Scripts
             commands.Add("");
             commands.Add("Player Commands:");
             commands.Add("  /predator info - View hunt status and statistics");
-            commands.Add("  /predator join - Join the hunt");
+            commands.Add("  /predator join - Join the hunt (a group leader brings the whole group)");
             commands.Add("  /predator prey - View your current prey");
+            commands.Add("  /predator leave - Leave the hunt (a member leaves the group instead)");
             commands.Add("  /predator abandon - Leave the hunt");
             commands.Add("  /predator reputation - View your hunter reputation");
             commands.Add("  /predator cards - View nearby calling cards");
