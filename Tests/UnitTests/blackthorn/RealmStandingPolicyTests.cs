@@ -449,11 +449,28 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AStubIsNotGivenAnInventedEffect()
     {
+        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(4)[0];
+
+        Assert.Equal(EStandingBonus.TBD, grant.Bonus);
+        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.TBD));
+        Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TomeMerchant_IsLiveAndListsEveryDustPrice()
+    {
         StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(5)[0];
 
         Assert.Equal(EStandingBonus.TomeMerchant, grant.Bonus);
-        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.TomeMerchant));
-        Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.TomeMerchant));
+
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+        Assert.DoesNotContain("not active yet", text);
+        Assert.Contains("Veil Dust", text);
+        Assert.Contains(GameVeilDustMerchant.BasePrice.ToString(), text);
+        Assert.Contains(GameVeilDustMerchant.HardZonePrice.ToString(), text);
+        Assert.Contains(GameVeilDustMerchant.EpicZonePrice.ToString(), text);
     }
 
     [Fact]

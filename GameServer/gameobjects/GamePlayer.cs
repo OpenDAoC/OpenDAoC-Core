@@ -11774,22 +11774,38 @@ namespace DOL.GS
 
             if (!GiveItem(this, item.Item))
             {
-                Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                EFrontierResource resource = KeepReforgeService.GetFrontierResourceKind(item.Item);
+
+                if (resource != EFrontierResource.None && !KeepReforgeService.CanCarryFrontierResource(this, item.Item))
+                {
+                    int carryCap = KeepReforgeService.GetFrontierResourceCarryCap(this, resource);
+                    string resourceName = KeepReforgeService.GetFrontierResourceInfo(resource).name;
+                    int space = carryCap - KeepReforgeService.GetCarriedFrontierResourceCount(this, resource);
+
+                    // A stack larger than the room left is split: what fits is taken and the rest
+                    // stays on the ground for later, or for someone else.
+                    if (space > 0 && item.Item.IsStackable && item.Item.Count > space
+                        && Inventory.AddTemplate(item.Item, space, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                    {
+                        item.Item.Count -= space;
+                        InventoryLogging.LogInventoryAction("(ground)", this, eInventoryActionType.Loot, item.Item.Template, space);
+                        NotifyLooted(item.Item);
+                        Out.SendMessage($"You pick up {space} {resourceName}. You can only carry {carryCap} at a time, so the rest stays where it is.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                        Message.SystemToOthers(this, LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.GroupMemberPicksUp", Name, item.Item.GetName(1, false)), eChatType.CT_System);
+                        return TryPickUpResult.Blocked;
+                    }
+
+                    Out.SendMessage($"You can only carry {carryCap} {resourceName} at a time.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+                else
+                {
+                    Out.SendMessage(LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.BackpackFull"), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                }
+
                 return TryPickUpResult.Blocked;
             }
 
-            // Trigger LootItem action for quest system - only for items that came from mobs
-            if (this is BTPlayer btPlayer && !string.IsNullOrEmpty(item.Item.Creator) && !item.Item.IsCrafted)
-            {
-                btPlayer.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item.Item));
-            }
-            else if (this is BTPlayer btP && !string.IsNullOrEmpty(item.Item.OwnerID))
-            {
-
-                LootItemEventArgs args = new LootItemEventArgs(item.Item);
-                Notify(GameLivingEvent.LootItem, this, args);
-                btP.OnDoAction(EPlayerAction.LootItem, args);     
-            }
+            NotifyLooted(item.Item);
 
             string itemName = item.Name;
             string msg = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.PickupObject.YouGet", itemName);
@@ -11810,6 +11826,27 @@ namespace DOL.GS
                     return player.Inventory.AddTemplate(item, item.Count, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
 
                 return player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, item);
+            }
+        }
+
+        /// <summary>
+        /// Raises the loot action the trigger and quest systems listen for. Only items that came
+        /// from mobs or were dropped by a player count; crafted goods put on the ground do not.
+        /// </summary>
+        private void NotifyLooted(DbInventoryItem lootedItem)
+        {
+            if (this is not BTPlayer btPlayer)
+                return;
+
+            if (!string.IsNullOrEmpty(lootedItem.Creator) && !lootedItem.IsCrafted)
+            {
+                btPlayer.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(lootedItem));
+            }
+            else if (!string.IsNullOrEmpty(lootedItem.OwnerID))
+            {
+                LootItemEventArgs args = new(lootedItem);
+                Notify(GameLivingEvent.LootItem, this, args);
+                btPlayer.OnDoAction(EPlayerAction.LootItem, args);
             }
         }
 

@@ -58,11 +58,26 @@ namespace DOL.GS
 
     public sealed class FrontierResourceInfo
     {
+        public EFrontierResource kind { get; set; }
         public eRealm realm { get; set; }
         public string templateId { get; set; }
         public string name { get; set; }
         public int model { get; set; }
         public int itemModel { get; set; }
+        public string description { get; set; }
+    }
+
+    /// <summary>
+    /// The keep forge resources. The first three are gathered from frontier nodes and belong to a
+    /// realm; Veil Dust comes from mainland kills and chests and belongs to none.
+    /// </summary>
+    public enum EFrontierResource
+    {
+        None = 0,
+        AvalonHerbs = 1,
+        RunicOre = 2,
+        CelticLumber = 3,
+        VeilDust = 4,
     }
 
     public sealed class FrontierResourceCounts
@@ -70,7 +85,39 @@ namespace DOL.GS
         public int albion { get; set; }
         public int midgard { get; set; }
         public int hibernia { get; set; }
-        public int total => albion + midgard + hibernia;
+        public int veilDust { get; set; }
+        public int total => albion + midgard + hibernia + veilDust;
+
+        public int Get(EFrontierResource kind)
+        {
+            return kind switch
+            {
+                EFrontierResource.AvalonHerbs => albion,
+                EFrontierResource.RunicOre => midgard,
+                EFrontierResource.CelticLumber => hibernia,
+                EFrontierResource.VeilDust => veilDust,
+                _ => 0,
+            };
+        }
+
+        public void Add(EFrontierResource kind, int count)
+        {
+            switch (kind)
+            {
+                case EFrontierResource.AvalonHerbs:
+                    albion += count;
+                    break;
+                case EFrontierResource.RunicOre:
+                    midgard += count;
+                    break;
+                case EFrontierResource.CelticLumber:
+                    hibernia += count;
+                    break;
+                case EFrontierResource.VeilDust:
+                    veilDust += count;
+                    break;
+            }
+        }
     }
 
     public sealed class FrontierResourceTaskState
@@ -108,8 +155,15 @@ namespace DOL.GS
         public const int MaxFrontierResourceCarryCap = 10;
 
         /// <summary>
-        /// How many of each frontier resource this player may carry. Realm standing raises the cap
-        /// as an absolute total, not as a delta on the base.
+        /// Veil Dust is spent at merchants as well as the forge, so it carries higher than the
+        /// realm resources. The standing bonus lifts it by the same amount it lifts the others.
+        /// </summary>
+        public const int VeilDustCarryCap = 15;
+        public const int MaxVeilDustCarryCap = VeilDustCarryCap + MaxFrontierResourceCarryCap - FrontierResourceCarryCap;
+
+        /// <summary>
+        /// How many of each realm frontier resource this player may carry. Realm standing raises
+        /// the cap as an absolute total, not as a delta on the base.
         /// </summary>
         public static int GetFrontierResourceCarryCap(GamePlayer player)
         {
@@ -120,6 +174,43 @@ namespace DOL.GS
             }
 
             return FrontierResourceCarryCap;
+        }
+
+        /// <summary>How many of one resource this player may carry, with the standing bonus applied.</summary>
+        public static int GetFrontierResourceCarryCap(GamePlayer player, EFrontierResource kind)
+        {
+            return GetFrontierResourceCarryCap(kind, GetFrontierResourceCarryCap(player));
+        }
+
+        /// <summary>
+        /// The cap for one resource given the realm resource cap in force, so the bonus a player
+        /// holds lifts every resource by the same amount.
+        /// </summary>
+        public static int GetFrontierResourceCarryCap(EFrontierResource kind, int realmResourceCap)
+        {
+            return GetBaseFrontierResourceCarryCap(kind) + realmResourceCap - FrontierResourceCarryCap;
+        }
+
+        /// <summary>Every resource's cap for this player, keyed the way the launcher windows key them.</summary>
+        public static FrontierResourceCounts GetCarryCapsForApi(GamePlayer player)
+        {
+            int realmCap = GetFrontierResourceCarryCap(player);
+            FrontierResourceCounts caps = new();
+            foreach (EFrontierResource kind in AllFrontierResources)
+                caps.Add(kind, GetFrontierResourceCarryCap(kind, realmCap));
+
+            return caps;
+        }
+
+        public static int GetBaseFrontierResourceCarryCap(EFrontierResource kind)
+        {
+            return kind == EFrontierResource.VeilDust ? VeilDustCarryCap : FrontierResourceCarryCap;
+        }
+
+        /// <summary>The stack size a resource template needs so a bonus holder can stack their whole cap.</summary>
+        public static int GetMaxFrontierResourceCarryCap(EFrontierResource kind)
+        {
+            return kind == EFrontierResource.VeilDust ? MaxVeilDustCarryCap : MaxFrontierResourceCarryCap;
         }
         public const int RealmResourcesPerSet = 5;
         public const int ResourceBountyRewardPerResource = 10;
@@ -135,6 +226,10 @@ namespace DOL.GS
         private const string InitiationTimerProperty = "BLACKTHORN_KEEP_REFORGE_INITIATION";
         private const string ResourceTaskProgressKey = "FrontierResourceDelivery";
         private const string FrontierResourceDescription = "These frontier-won supplies are pledged to the keep forge. Use this resource at a keep lord to reforge an item.";
+        private const string VeilDustDescription = "These mainland-won supplies are pledged to the keep forge. Use this resource at a keep lord to reforge an item or extract an item pattern.";
+        public const string VeilDustTemplateId = "dbe_948376";
+        public const string VeilDustName = "Veil Dust";
+        private const int VeilDustItemModel = 541;
         private const string KeepReforgeBreadcrumb = "Keep Reforged";
         private const string KeepReforgeCreatorPrefix = "Reforged at ";
         private const string KeepReforgeDescriptionPrefix = "Reforged in ";
@@ -155,14 +250,66 @@ namespace DOL.GS
                     || item.Creator.StartsWith(LocalResourceOwnerPrefix, StringComparison.Ordinal));
         }
 
+        private static readonly FrontierResourceInfo AvalonHerbsInfo = new() { kind = EFrontierResource.AvalonHerbs, realm = eRealm.Albion, templateId = "frontier_avalon_herbs", name = "Avalon Herbs", model = 3512, itemModel = 535, description = FrontierResourceDescription };
+        private static readonly FrontierResourceInfo RunicOreInfo = new() { kind = EFrontierResource.RunicOre, realm = eRealm.Midgard, templateId = "frontier_runic_ore", name = "Runic Ore", model = 3544, itemModel = 514, description = FrontierResourceDescription };
+        private static readonly FrontierResourceInfo CelticLumberInfo = new() { kind = EFrontierResource.CelticLumber, realm = eRealm.Hibernia, templateId = "frontier_celtic_lumber", name = "Celtic Lumber", model = 3853, itemModel = 520, description = FrontierResourceDescription };
+        private static readonly FrontierResourceInfo VeilDustInfo = new() { kind = EFrontierResource.VeilDust, realm = eRealm.None, templateId = VeilDustTemplateId, name = VeilDustName, model = VeilDustItemModel, itemModel = VeilDustItemModel, description = VeilDustDescription };
+
+        /// <summary>Every keep forge resource, in the order the reforge and extraction costs list them.</summary>
+        public static readonly EFrontierResource[] AllFrontierResources =
+        [
+            EFrontierResource.AvalonHerbs,
+            EFrontierResource.RunicOre,
+            EFrontierResource.CelticLumber,
+            EFrontierResource.VeilDust,
+        ];
+
+        public static FrontierResourceInfo GetFrontierResourceInfo(EFrontierResource kind)
+        {
+            return kind switch
+            {
+                EFrontierResource.RunicOre => RunicOreInfo,
+                EFrontierResource.CelticLumber => CelticLumberInfo,
+                EFrontierResource.VeilDust => VeilDustInfo,
+                _ => AvalonHerbsInfo,
+            };
+        }
+
         public static FrontierResourceInfo GetFrontierResourceInfo(eRealm realm)
+        {
+            return GetFrontierResourceInfo(GetFrontierResourceKind(realm));
+        }
+
+        public static EFrontierResource GetFrontierResourceKind(eRealm realm)
         {
             return realm switch
             {
-                eRealm.Midgard => new FrontierResourceInfo { realm = eRealm.Midgard, templateId = "frontier_runic_ore", name = "Runic Ore", model = 3544, itemModel = 514 },
-                eRealm.Hibernia => new FrontierResourceInfo { realm = eRealm.Hibernia, templateId = "frontier_celtic_lumber", name = "Celtic Lumber", model = 3853, itemModel = 520 },
-                _ => new FrontierResourceInfo { realm = eRealm.Albion, templateId = "frontier_avalon_herbs", name = "Avalon Herbs", model = 3512, itemModel = 535 },
+                eRealm.Midgard => EFrontierResource.RunicOre,
+                eRealm.Hibernia => EFrontierResource.CelticLumber,
+                _ => EFrontierResource.AvalonHerbs,
             };
+        }
+
+        public static EFrontierResource GetFrontierResourceKind(DbInventoryItem item)
+        {
+            return GetFrontierResourceKind(item?.Id_nb);
+        }
+
+        public static EFrontierResource GetFrontierResourceKind(string templateId)
+        {
+            if (string.IsNullOrEmpty(templateId))
+                return EFrontierResource.None;
+
+            if (string.Equals(templateId, RunicOreInfo.templateId, StringComparison.Ordinal))
+                return EFrontierResource.RunicOre;
+            if (string.Equals(templateId, CelticLumberInfo.templateId, StringComparison.Ordinal))
+                return EFrontierResource.CelticLumber;
+            if (string.Equals(templateId, AvalonHerbsInfo.templateId, StringComparison.Ordinal))
+                return EFrontierResource.AvalonHerbs;
+            if (string.Equals(templateId, VeilDustInfo.templateId, StringComparison.Ordinal))
+                return EFrontierResource.VeilDust;
+
+            return EFrontierResource.None;
         }
 
         public static string GetOrderStatusDisplayName(KeepReforgeOrderStatus status)
@@ -197,32 +344,27 @@ namespace DOL.GS
 
         public static bool IsFrontierResource(DbInventoryItem item)
         {
-            if (item == null)
-                return false;
-
-            return string.Equals(item.Id_nb, GetFrontierResourceInfo(eRealm.Albion).templateId, StringComparison.Ordinal)
-                || string.Equals(item.Id_nb, GetFrontierResourceInfo(eRealm.Midgard).templateId, StringComparison.Ordinal)
-                || string.Equals(item.Id_nb, GetFrontierResourceInfo(eRealm.Hibernia).templateId, StringComparison.Ordinal);
+            return GetFrontierResourceKind(item) != EFrontierResource.None;
         }
 
+        /// <summary>
+        /// The realm a resource is gathered in, or <see cref="eRealm.None"/> for Veil Dust, which
+        /// has no frontier home and so never takes part in realm keyed storage or delivery.
+        /// </summary>
         public static eRealm GetFrontierResourceRealm(DbInventoryItem item)
         {
-            if (item == null)
-                return eRealm.None;
-
-            if (string.Equals(item.Id_nb, GetFrontierResourceInfo(eRealm.Midgard).templateId, StringComparison.Ordinal))
-                return eRealm.Midgard;
-            if (string.Equals(item.Id_nb, GetFrontierResourceInfo(eRealm.Hibernia).templateId, StringComparison.Ordinal))
-                return eRealm.Hibernia;
-            if (string.Equals(item.Id_nb, GetFrontierResourceInfo(eRealm.Albion).templateId, StringComparison.Ordinal))
-                return eRealm.Albion;
-
-            return eRealm.None;
+            EFrontierResource kind = GetFrontierResourceKind(item);
+            return kind == EFrontierResource.None ? eRealm.None : GetFrontierResourceInfo(kind).realm;
         }
 
         public static DbItemTemplate EnsureFrontierResourceTemplate(eRealm realm)
         {
-            FrontierResourceInfo info = GetFrontierResourceInfo(realm);
+            return EnsureFrontierResourceTemplate(GetFrontierResourceKind(realm));
+        }
+
+        public static DbItemTemplate EnsureFrontierResourceTemplate(EFrontierResource kind)
+        {
+            FrontierResourceInfo info = GetFrontierResourceInfo(kind);
 
             lock (_frontierResourceTemplateLock)
             {
@@ -259,12 +401,13 @@ namespace DOL.GS
                 try
                 {
                     UpdateIfNeeded(existing.Model, info.itemModel, value => existing.Model = value);
-                    UpdateIfNeeded(existing.MaxCount, MaxFrontierResourceCarryCap, value => existing.MaxCount = value);
+                    UpdateIfNeeded(existing.MaxCount, GetMaxFrontierResourceCarryCap(info.kind), value => existing.MaxCount = value);
                     UpdateIfNeeded(existing.PackSize, 1, value => existing.PackSize = value);
                     UpdateIfNeeded(existing.Object_Type, (int)eObjectType.GenericItem, value => existing.Object_Type = value);
                     UpdateIfNeeded(existing.Item_Type, (int)eInventorySlot.FirstBackpack, value => existing.Item_Type = value);
                     UpdateIfNeeded(existing.Realm, (int)info.realm, value => existing.Realm = value);
-                    UpdateIfNeeded(existing.Description ?? string.Empty, FrontierResourceDescription, value => existing.Description = value);
+                    UpdateIfNeeded(existing.IsPickable, true, value => existing.IsPickable = value);
+                    UpdateIfNeeded(existing.Description ?? string.Empty, info.description, value => existing.Description = value);
 
                     if (changed && !GameServer.Database.SaveObject(existing))
                     {
@@ -289,7 +432,7 @@ namespace DOL.GS
                 Name = info.name,
                 Level = 1,
                 Model = info.itemModel,
-                MaxCount = MaxFrontierResourceCarryCap,
+                MaxCount = GetMaxFrontierResourceCarryCap(info.kind),
                 PackSize = 1,
                 Object_Type = (int)eObjectType.GenericItem,
                 Item_Type = (int)eInventorySlot.FirstBackpack,
@@ -300,7 +443,7 @@ namespace DOL.GS
                 IsPickable = true,
                 IsTradable = true,
                 Realm = (int)info.realm,
-                Description = FrontierResourceDescription,
+                Description = info.description,
             };
 
             if (!GameServer.Database.AddObject(item) || !item.IsPersisted)
@@ -313,6 +456,10 @@ namespace DOL.GS
             return item;
         }
 
+        /// <summary>
+        /// Realm resources carried, for delivery tasks and bounties. Veil Dust is not deliverable,
+        /// so it is left out.
+        /// </summary>
         public static int CountCarriedFrontierResources(GamePlayer player)
         {
             if (player?.Inventory == null)
@@ -321,7 +468,7 @@ namespace DOL.GS
             int count = 0;
             foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
             {
-                if (IsFrontierResource(item))
+                if (GetFrontierResourceRealm(item) != eRealm.None)
                 {
                     count += Math.Max(1, item.Count);
                 }
@@ -338,32 +485,17 @@ namespace DOL.GS
 
             foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
             {
-                if (!IsFrontierResource(item))
-                {
-                    continue;
-                }
-
-                int count = Math.Max(1, item.Count);
-                switch (GetFrontierResourceRealm(item))
-                {
-                    case eRealm.Albion:
-                        counts.albion += count;
-                        break;
-                    case eRealm.Midgard:
-                        counts.midgard += count;
-                        break;
-                    case eRealm.Hibernia:
-                        counts.hibernia += count;
-                        break;
-                }
+                EFrontierResource kind = GetFrontierResourceKind(item);
+                if (kind != EFrontierResource.None)
+                    counts.Add(kind, Math.Max(1, item.Count));
             }
 
             return counts;
         }
 
         /// <summary>
-        /// Whether the player carries at least <paramref name="perRealm"/> of every realm's frontier
-        /// resource. A cost is always paid in complete sets, one of each kind.
+        /// Whether the player carries at least <paramref name="perRealm"/> of every keep forge
+        /// resource, Veil Dust included. A cost is always paid in complete sets, one of each kind.
         /// </summary>
         public static bool HasFrontierResourceSet(GamePlayer player, int perRealm)
         {
@@ -371,11 +503,17 @@ namespace DOL.GS
                 return true;
 
             FrontierResourceCounts counts = GetCarriedResourceCounts(player);
-            return counts.albion >= perRealm && counts.midgard >= perRealm && counts.hibernia >= perRealm;
+            foreach (EFrontierResource kind in AllFrontierResources)
+            {
+                if (counts.Get(kind) < perRealm)
+                    return false;
+            }
+
+            return true;
         }
 
         /// <summary>
-        /// Destroys <paramref name="perRealm"/> of each realm's frontier resource from the player's
+        /// Destroys <paramref name="perRealm"/> of each keep forge resource from the player's
         /// backpack. Unlike a turn in, the resources are spent rather than stored, so nothing is
         /// credited anywhere. Nothing is removed unless the full set is present.
         /// </summary>
@@ -387,12 +525,9 @@ namespace DOL.GS
             if (player?.Inventory == null || !HasFrontierResourceSet(player, perRealm))
                 return false;
 
-            Dictionary<eRealm, int> remaining = new()
-            {
-                [eRealm.Albion] = perRealm,
-                [eRealm.Midgard] = perRealm,
-                [eRealm.Hibernia] = perRealm,
-            };
+            Dictionary<EFrontierResource, int> remaining = new();
+            foreach (EFrontierResource kind in AllFrontierResources)
+                remaining[kind] = perRealm;
 
             List<DbInventoryItem> resources = new();
             foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
@@ -403,13 +538,13 @@ namespace DOL.GS
 
             foreach (DbInventoryItem item in resources)
             {
-                eRealm realm = GetFrontierResourceRealm(item);
-                if (!remaining.TryGetValue(realm, out int needed) || needed <= 0)
+                EFrontierResource kind = GetFrontierResourceKind(item);
+                if (!remaining.TryGetValue(kind, out int needed) || needed <= 0)
                     continue;
 
                 int take = Math.Min(needed, Math.Max(1, item.Count));
                 player.Inventory.RemoveCountFromStack(item, take);
-                remaining[realm] = needed - take;
+                remaining[kind] = needed - take;
             }
 
             return true;
@@ -419,52 +554,29 @@ namespace DOL.GS
             IEnumerable<DbInventoryItem> carriedItems,
             IEnumerable<DbInventoryItem> outgoingItems,
             IEnumerable<DbInventoryItem> incomingItems,
-            out eRealm resourceRealm,
+            out EFrontierResource resource,
             out int finalCount,
             int carryCap = FrontierResourceCarryCap)
         {
-            Dictionary<eRealm, int> counts = new()
-            {
-                [eRealm.Albion] = 0,
-                [eRealm.Midgard] = 0,
-                [eRealm.Hibernia] = 0,
-            };
+            FrontierResourceCounts counts = new();
+            ApplyResourceDelta(counts, carriedItems, 1);
+            ApplyResourceDelta(counts, outgoingItems, -1);
+            ApplyResourceDelta(counts, incomingItems, 1);
 
-            AddFrontierResourceCounts(counts, carriedItems, 1);
-            AddFrontierResourceCounts(counts, outgoingItems, -1);
-            AddFrontierResourceCounts(counts, incomingItems, 1);
-
-            foreach (KeyValuePair<eRealm, int> count in counts)
+            foreach (EFrontierResource kind in AllFrontierResources)
             {
-                if (count.Value > carryCap)
+                int count = counts.Get(kind);
+                if (count > GetFrontierResourceCarryCap(kind, carryCap))
                 {
-                    resourceRealm = count.Key;
-                    finalCount = count.Value;
+                    resource = kind;
+                    finalCount = count;
                     return true;
                 }
             }
 
-            resourceRealm = eRealm.None;
+            resource = EFrontierResource.None;
             finalCount = 0;
             return false;
-        }
-
-        private static void AddFrontierResourceCounts(Dictionary<eRealm, int> counts, IEnumerable<DbInventoryItem> items, int multiplier)
-        {
-            if (items == null)
-                return;
-
-            foreach (DbInventoryItem item in items)
-            {
-                if (!IsFrontierResource(item))
-                    continue;
-
-                eRealm realm = GetFrontierResourceRealm(item);
-                if (!counts.ContainsKey(realm))
-                    continue;
-
-                counts[realm] += Math.Max(1, item.Count) * multiplier;
-            }
         }
 
         public static bool TryGiveFrontierResource(GamePlayer player, int amount, out int given)
@@ -475,13 +587,22 @@ namespace DOL.GS
 
         public static bool TryGiveFrontierResource(GamePlayer player, eRealm resourceRealm, int amount, out int given)
         {
+            return TryGiveFrontierResource(player, GetFrontierResourceKind(resourceRealm), amount, out given);
+        }
+
+        /// <summary>
+        /// Hands the player up to <paramref name="amount"/> of a resource, stopping at their carry
+        /// cap. Returns false when nothing at all could be given.
+        /// </summary>
+        public static bool TryGiveFrontierResource(GamePlayer player, EFrontierResource kind, int amount, out int given)
+        {
             given = 0;
-            if (player?.Inventory == null || amount <= 0)
+            if (player?.Inventory == null || amount <= 0 || kind == EFrontierResource.None)
                 return false;
 
-            FrontierResourceInfo info = GetFrontierResourceInfo(resourceRealm);
-            int carried = GetCarriedFrontierResourcesForRealm(player, info.realm);
-            int carryCap = GetFrontierResourceCarryCap(player);
+            FrontierResourceInfo info = GetFrontierResourceInfo(kind);
+            int carried = GetCarriedFrontierResourceCount(player, kind);
+            int carryCap = GetFrontierResourceCarryCap(player, kind);
             int space = carryCap - carried;
             int toGive = Math.Min(space, amount);
             if (toGive <= 0)
@@ -490,7 +611,7 @@ namespace DOL.GS
                 return false;
             }
 
-            DbItemTemplate template = EnsureFrontierResourceTemplate(info.realm);
+            DbItemTemplate template = EnsureFrontierResourceTemplate(kind);
             if (template == null)
                 return false;
 
@@ -510,15 +631,15 @@ namespace DOL.GS
             return true;
         }
 
-        private static int GetCarriedFrontierResourcesForRealm(GamePlayer player, eRealm resourceRealm)
+        public static int GetCarriedFrontierResourceCount(GamePlayer player, EFrontierResource kind)
         {
-            if (player?.Inventory == null)
+            if (player?.Inventory == null || kind == EFrontierResource.None)
                 return 0;
 
             int count = 0;
             foreach (DbInventoryItem item in player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
             {
-                if (IsFrontierResource(item) && GetFrontierResourceRealm(item) == resourceRealm)
+                if (GetFrontierResourceKind(item) == kind)
                 {
                     count += Math.Max(1, item.Count);
                 }
@@ -529,15 +650,12 @@ namespace DOL.GS
 
         public static bool CanCarryFrontierResource(GamePlayer player, DbInventoryItem item, int count = 0)
         {
-            if (!IsFrontierResource(item))
+            EFrontierResource kind = GetFrontierResourceKind(item);
+            if (kind == EFrontierResource.None)
                 return true;
 
-            eRealm realm = GetFrontierResourceRealm(item);
-            if (realm is not (eRealm.Albion or eRealm.Midgard or eRealm.Hibernia))
-                return true;
-
-            int carried = GetCarriedFrontierResourcesForRealm(player, realm);
-            return carried + Math.Max(1, count > 0 ? count : item.Count) <= GetFrontierResourceCarryCap(player);
+            int carried = GetCarriedFrontierResourceCount(player, kind);
+            return carried + Math.Max(1, count > 0 ? count : item.Count) <= GetFrontierResourceCarryCap(player, kind);
         }
 
         public static bool ValidateFrontierResourceTrade(
@@ -549,23 +667,17 @@ namespace DOL.GS
             error = null;
             if (receiver?.Inventory == null)
                 return true;
-            int receiverCap = GetFrontierResourceCarryCap(receiver);
-
             FrontierResourceCounts counts = GetCarriedResourceCounts(receiver);
             ApplyResourceDelta(counts, outgoing, -1);
             ApplyResourceDelta(counts, incoming, 1);
 
-            foreach ((eRealm realm, int count) in new[]
+            foreach (EFrontierResource kind in AllFrontierResources)
             {
-                (eRealm.Albion, counts.albion),
-                (eRealm.Midgard, counts.midgard),
-                (eRealm.Hibernia, counts.hibernia),
-            })
-            {
-                if (count <= receiverCap)
+                int receiverCap = GetFrontierResourceCarryCap(receiver, kind);
+                if (counts.Get(kind) <= receiverCap)
                     continue;
 
-                FrontierResourceInfo info = GetFrontierResourceInfo(realm);
+                FrontierResourceInfo info = GetFrontierResourceInfo(kind);
                 error = $"{receiver.Name} can only carry {receiverCap} {info.name} at a time.";
                 return false;
             }
@@ -580,24 +692,11 @@ namespace DOL.GS
 
             foreach (DbInventoryItem item in items)
             {
-                if (!IsFrontierResource(item))
-                {
+                EFrontierResource kind = GetFrontierResourceKind(item);
+                if (kind == EFrontierResource.None)
                     continue;
-                }
 
-                int count = Math.Max(1, item.Count) * multiplier;
-                switch (GetFrontierResourceRealm(item))
-                {
-                    case eRealm.Albion:
-                        counts.albion += count;
-                        break;
-                    case eRealm.Midgard:
-                        counts.midgard += count;
-                        break;
-                    case eRealm.Hibernia:
-                        counts.hibernia += count;
-                        break;
-                }
+                counts.Add(kind, Math.Max(1, item.Count) * multiplier);
             }
         }
 
@@ -1056,6 +1155,7 @@ namespace DOL.GS
                 AlbionResourcesRequired = RealmResourcesPerSet,
                 MidgardResourcesRequired = RealmResourcesPerSet,
                 HiberniaResourcesRequired = RealmResourcesPerSet,
+                VeilDustResourcesRequired = RealmResourcesPerSet,
                 FeedBlocksRequired = 0,
                 FeedBlocksCompleted = 0,
                 FeedBlockSeconds = 0,
@@ -1082,10 +1182,10 @@ namespace DOL.GS
                     name = order.RequiredMaterialName,
                     count = CrafterMaterialCost,
                 },
-                requiredResources = SnapshotResourceCounts(order.AlbionResourcesRequired, order.MidgardResourcesRequired, order.HiberniaResourcesRequired),
+                requiredResources = SnapshotResourceCounts(order.AlbionResourcesRequired, order.MidgardResourcesRequired, order.HiberniaResourcesRequired, order.VeilDustResourcesRequired),
             });
             SpawnFrontierResourcesForOrder(keep);
-            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. You can keep adjusting the draft stats until a crafter starts the reforge. Add {FormatResourceCounts(RealmResourcesPerSet, RealmResourcesPerSet, RealmResourcesPerSet, useAnd: true)}, then a crafter can begin the reforge. Final stats are chosen after the work completes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"{order.ItemName} is locked in {keep.Name}. You can keep adjusting the draft stats until a crafter starts the reforge. Add {FormatResourceCounts(RealmResourcesPerSet, RealmResourcesPerSet, RealmResourcesPerSet, RealmResourcesPerSet, useAnd: true)}, then a crafter can begin the reforge. Final stats are chosen after the work completes.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             return order;
         }
 
@@ -1174,13 +1274,14 @@ namespace DOL.GS
                 return true;
             }
 
-            int deposited = DepositCarriedResourcesIntoOrder(player, order, out int albionDeposited, out int midgardDeposited, out int hiberniaDeposited);
+            int deposited = DepositCarriedResourcesIntoOrder(player, order, out int albionDeposited, out int midgardDeposited, out int hiberniaDeposited, out int veilDustDeposited);
             if (deposited <= 0)
             {
                 int albNeed = Math.Max(0, order.AlbionResourcesRequired - order.AlbionResourcesStored);
                 int midNeed = Math.Max(0, order.MidgardResourcesRequired - order.MidgardResourcesStored);
                 int hibNeed = Math.Max(0, order.HiberniaResourcesRequired - order.HiberniaResourcesStored);
-                error = $"This order still needs {FormatResourceCounts(albNeed, midNeed, hibNeed, useAnd: true)}.";
+                int dustNeed = Math.Max(0, order.VeilDustResourcesRequired - order.VeilDustResourcesStored);
+                error = $"This order still needs {FormatResourceCounts(albNeed, midNeed, hibNeed, dustNeed, useAnd: true)}.";
                 return false;
             }
 
@@ -1192,12 +1293,12 @@ namespace DOL.GS
                 deliveryTarget = "keepLord",
                 keep = SnapshotKeep(currentKeep),
                 phase = "initial",
-                resources = SnapshotResourceCounts(albionDeposited, midgardDeposited, hiberniaDeposited),
+                resources = SnapshotResourceCounts(albionDeposited, midgardDeposited, hiberniaDeposited, veilDustDeposited),
                 totalDeposited = deposited,
-                storedResources = SnapshotResourceCounts(order.AlbionResourcesStored, order.MidgardResourcesStored, order.HiberniaResourcesStored),
-                requiredResources = SnapshotResourceCounts(order.AlbionResourcesRequired, order.MidgardResourcesRequired, order.HiberniaResourcesRequired),
+                storedResources = SnapshotResourceCounts(order.AlbionResourcesStored, order.MidgardResourcesStored, order.HiberniaResourcesStored, order.VeilDustResourcesStored),
+                requiredResources = SnapshotResourceCounts(order.AlbionResourcesRequired, order.MidgardResourcesRequired, order.HiberniaResourcesRequired, order.VeilDustResourcesRequired),
             });
-            player.Out.SendMessage($"You add {deposited} frontier resources to {order.ItemName}: {FormatResourceCounts(albionDeposited, midgardDeposited, hiberniaDeposited)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+            player.Out.SendMessage($"You add {deposited} frontier resources to {order.ItemName}: {FormatResourceCounts(albionDeposited, midgardDeposited, hiberniaDeposited, veilDustDeposited)}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
             AwardReforgeContributionStanding(player, order);
 
             if (OrderHasInitialResources(order))
@@ -1663,7 +1764,7 @@ namespace DOL.GS
             return orders;
         }
 
-        public static bool DebugGiveFrontierResources(BTPlayer player, eRealm resourceRealm, int count, out string error)
+        public static bool DebugGiveFrontierResources(BTPlayer player, EFrontierResource kind, int count, out string error)
         {
             error = null;
             if (player?.Inventory == null)
@@ -1672,14 +1773,14 @@ namespace DOL.GS
                 return false;
             }
 
-            if (resourceRealm is not (eRealm.Albion or eRealm.Midgard or eRealm.Hibernia))
+            if (kind == EFrontierResource.None)
             {
-                error = "Resource realm must be Albion, Midgard, or Hibernia.";
+                error = "Unknown keep forge resource.";
                 return false;
             }
 
             count = Math.Clamp(count, 1, 200);
-            DbItemTemplate template = EnsureFrontierResourceTemplate(resourceRealm);
+            DbItemTemplate template = EnsureFrontierResourceTemplate(kind);
             if (template == null)
             {
                 error = "Could not create the resource item template.";
@@ -1715,6 +1816,7 @@ namespace DOL.GS
             order.AlbionResourcesStored = Math.Max(order.AlbionResourcesStored, Math.Max(RealmResourcesPerSet, order.AlbionResourcesRequired));
             order.MidgardResourcesStored = Math.Max(order.MidgardResourcesStored, Math.Max(RealmResourcesPerSet, order.MidgardResourcesRequired));
             order.HiberniaResourcesStored = Math.Max(order.HiberniaResourcesStored, Math.Max(RealmResourcesPerSet, order.HiberniaResourcesRequired));
+            order.VeilDustResourcesStored = Math.Max(order.VeilDustResourcesStored, order.VeilDustResourcesRequired);
             order.Status = (int)KeepReforgeOrderStatus.ReadyForCrafter;
             GameServer.Database.SaveObject(order);
             NotifyOwner(order, $"{order.ItemName} debug resources filled. The order is ready for a crafter.");
@@ -1984,14 +2086,17 @@ namespace DOL.GS
         /// here, so renaming a resource in <see cref="GetFrontierResourceInfo"/> renames it
         /// everywhere rather than leaving stale copies behind.
         /// </summary>
-        public static string FormatResourceCounts(int albion, int midgard, int hibernia, bool useAnd = false)
+        public static string FormatResourceCounts(int albion, int midgard, int hibernia, int veilDust = 0, bool useAnd = false)
         {
-            string albionName = GetFrontierResourceInfo(eRealm.Albion).name;
-            string midgardName = GetFrontierResourceInfo(eRealm.Midgard).name;
-            string hiberniaName = GetFrontierResourceInfo(eRealm.Hibernia).name;
+            string albionName = GetFrontierResourceInfo(EFrontierResource.AvalonHerbs).name;
+            string midgardName = GetFrontierResourceInfo(EFrontierResource.RunicOre).name;
+            string hiberniaName = GetFrontierResourceInfo(EFrontierResource.CelticLumber).name;
             string last = useAnd ? "and " : string.Empty;
 
-            return $"{albion} {albionName}, {midgard} {midgardName}, {last}{hibernia} {hiberniaName}";
+            if (veilDust <= 0)
+                return $"{albion} {albionName}, {midgard} {midgardName}, {last}{hibernia} {hiberniaName}";
+
+            return $"{albion} {albionName}, {midgard} {midgardName}, {hibernia} {hiberniaName}, {last}{veilDust} {VeilDustName}";
         }
 
         private static BTPlayer GetOnlineOwner(DbKeepReforgeOrder order)
@@ -2205,6 +2310,8 @@ namespace DOL.GS
                         hibernia += count;
                         storage.HiberniaResources += count;
                         break;
+                    default:
+                        continue;
                 }
 
                 player.Inventory.RemoveItem(item);
@@ -2220,11 +2327,12 @@ namespace DOL.GS
             return total;
         }
 
-        private static int DepositCarriedResourcesIntoOrder(BTPlayer player, DbKeepReforgeOrder order, out int albion, out int midgard, out int hibernia)
+        private static int DepositCarriedResourcesIntoOrder(BTPlayer player, DbKeepReforgeOrder order, out int albion, out int midgard, out int hibernia, out int veilDust)
         {
             albion = 0;
             midgard = 0;
             hibernia = 0;
+            veilDust = 0;
             if (player?.Inventory == null || order == null)
                 return 0;
 
@@ -2241,22 +2349,27 @@ namespace DOL.GS
             {
                 int count = Math.Max(1, item.Count);
                 int take = 0;
-                switch (GetFrontierResourceRealm(item))
+                switch (GetFrontierResourceKind(item))
                 {
-                    case eRealm.Albion:
+                    case EFrontierResource.AvalonHerbs:
                         take = Math.Min(count, Math.Max(0, order.AlbionResourcesRequired - order.AlbionResourcesStored));
                         order.AlbionResourcesStored += take;
                         albion += take;
                         break;
-                    case eRealm.Midgard:
+                    case EFrontierResource.RunicOre:
                         take = Math.Min(count, Math.Max(0, order.MidgardResourcesRequired - order.MidgardResourcesStored));
                         order.MidgardResourcesStored += take;
                         midgard += take;
                         break;
-                    case eRealm.Hibernia:
+                    case EFrontierResource.CelticLumber:
                         take = Math.Min(count, Math.Max(0, order.HiberniaResourcesRequired - order.HiberniaResourcesStored));
                         order.HiberniaResourcesStored += take;
                         hibernia += take;
+                        break;
+                    case EFrontierResource.VeilDust:
+                        take = Math.Min(count, Math.Max(0, order.VeilDustResourcesRequired - order.VeilDustResourcesStored));
+                        order.VeilDustResourcesStored += take;
+                        veilDust += take;
                         break;
                 }
 
@@ -2269,7 +2382,7 @@ namespace DOL.GS
                     player.Inventory.RemoveCountFromStack(item, take);
             }
 
-            int total = albion + midgard + hibernia;
+            int total = albion + midgard + hibernia + veilDust;
             if (total > 0)
                 GameServer.Database.SaveObject(order);
 
@@ -2285,31 +2398,32 @@ namespace DOL.GS
                 return false;
             }
 
-            (eRealm realm, int count)[] refunds =
+            (EFrontierResource kind, int count)[] refunds =
             [
-                (eRealm.Albion, Math.Max(0, order.AlbionResourcesStored)),
-                (eRealm.Midgard, Math.Max(0, order.MidgardResourcesStored)),
-                (eRealm.Hibernia, Math.Max(0, order.HiberniaResourcesStored)),
+                (EFrontierResource.AvalonHerbs, Math.Max(0, order.AlbionResourcesStored)),
+                (EFrontierResource.RunicOre, Math.Max(0, order.MidgardResourcesStored)),
+                (EFrontierResource.CelticLumber, Math.Max(0, order.HiberniaResourcesStored)),
+                (EFrontierResource.VeilDust, Math.Max(0, order.VeilDustResourcesStored)),
             ];
 
             int emptySlots = player.Inventory.CountSlots(false, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
             int newStacksNeeded = 1; // Stored item returned by cancellation.
 
-            foreach ((eRealm realm, int count) in refunds)
+            foreach ((EFrontierResource kind, int count) in refunds)
             {
                 if (count <= 0)
                     continue;
 
-                FrontierResourceInfo info = GetFrontierResourceInfo(realm);
-                DbItemTemplate template = EnsureFrontierResourceTemplate(realm);
+                FrontierResourceInfo info = GetFrontierResourceInfo(kind);
+                DbItemTemplate template = EnsureFrontierResourceTemplate(kind);
                 if (template == null)
                 {
                     error = $"Could not find {info.name} for refund";
                     return false;
                 }
 
-                int carried = GetCarriedFrontierResourcesForRealm(player, realm);
-                if (carried + count > GetFrontierResourceCarryCap(player))
+                int carried = GetCarriedFrontierResourceCount(player, kind);
+                if (carried + count > GetFrontierResourceCarryCap(player, kind))
                 {
                     error = $"Make room for {count} {info.name} before cancelling this reforge.";
                     return false;
@@ -2346,9 +2460,10 @@ namespace DOL.GS
             if (player?.Inventory == null || order == null)
                 return false;
 
-            if (!RefundFrontierResource(player, eRealm.Albion, order.AlbionResourcesStored)
-                || !RefundFrontierResource(player, eRealm.Midgard, order.MidgardResourcesStored)
-                || !RefundFrontierResource(player, eRealm.Hibernia, order.HiberniaResourcesStored))
+            if (!RefundFrontierResource(player, EFrontierResource.AvalonHerbs, order.AlbionResourcesStored)
+                || !RefundFrontierResource(player, EFrontierResource.RunicOre, order.MidgardResourcesStored)
+                || !RefundFrontierResource(player, EFrontierResource.CelticLumber, order.HiberniaResourcesStored)
+                || !RefundFrontierResource(player, EFrontierResource.VeilDust, order.VeilDustResourcesStored))
             {
                 return false;
             }
@@ -2356,16 +2471,17 @@ namespace DOL.GS
             order.AlbionResourcesStored = 0;
             order.MidgardResourcesStored = 0;
             order.HiberniaResourcesStored = 0;
+            order.VeilDustResourcesStored = 0;
             return true;
         }
 
-        private static bool RefundFrontierResource(BTPlayer player, eRealm realm, int count)
+        private static bool RefundFrontierResource(BTPlayer player, EFrontierResource kind, int count)
         {
             count = Math.Max(0, count);
             if (count <= 0)
                 return true;
 
-            DbItemTemplate template = EnsureFrontierResourceTemplate(realm);
+            DbItemTemplate template = EnsureFrontierResourceTemplate(kind);
             if (template == null)
                 return false;
 
@@ -2442,7 +2558,8 @@ namespace DOL.GS
             return order != null
                 && order.AlbionResourcesStored >= order.AlbionResourcesRequired
                 && order.MidgardResourcesStored >= order.MidgardResourcesRequired
-                && order.HiberniaResourcesStored >= order.HiberniaResourcesRequired;
+                && order.HiberniaResourcesStored >= order.HiberniaResourcesRequired
+                && order.VeilDustResourcesStored >= order.VeilDustResourcesRequired;
         }
 
         /// <summary>Pays realm standing for putting resources into an order another account owns.</summary>
@@ -2565,7 +2682,8 @@ namespace DOL.GS
 
             return order.AlbionResourcesStored >= order.AlbionResourcesRequired
                 && order.MidgardResourcesStored >= order.MidgardResourcesRequired
-                && order.HiberniaResourcesStored >= order.HiberniaResourcesRequired;
+                && order.HiberniaResourcesStored >= order.HiberniaResourcesRequired
+                && order.VeilDustResourcesStored >= order.VeilDustResourcesRequired;
         }
 
         private static bool StoreItemForOrder(DbInventoryItem item)
@@ -3157,14 +3275,15 @@ namespace DOL.GS
             };
         }
 
-        private static object SnapshotResourceCounts(int albion, int midgard, int hibernia)
+        private static object SnapshotResourceCounts(int albion, int midgard, int hibernia, int veilDust = 0)
         {
             return new
             {
                 albion,
                 midgard,
                 hibernia,
-                total = albion + midgard + hibernia,
+                veilDust,
+                total = albion + midgard + hibernia + veilDust,
             };
         }
 

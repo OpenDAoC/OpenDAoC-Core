@@ -1,5 +1,6 @@
 import { httpGet, httpPost } from "../../http/http";
 import { InventoryItem } from "../auctionhouse";
+import { FrontierResourceCarryCaps } from "./extraction";
 
 export interface KeepReforgeStatLine {
   property: number;
@@ -43,6 +44,8 @@ export interface KeepReforgeOrder {
   albionResourcesStored: number;
   midgardResourcesStored: number;
   hiberniaResourcesStored: number;
+  veilDustResourcesRequired: number;
+  veilDustResourcesStored: number;
   feedBlocksRequired: number;
   feedBlocksCompleted: number;
   feedBlockSeconds: number;
@@ -90,12 +93,14 @@ export interface KeepReforgeState {
   currentReforgeHours?: number;
   initiationSeconds?: number;
   frontierResourceCarryCap?: number;
+  frontierResourceCarryCaps?: FrontierResourceCarryCaps;
   crafterBountyReward?: number;
   crafterSkillReward?: number;
   carriedResources?: {
     albion: number;
     midgard: number;
     hibernia: number;
+    veilDust: number;
     total: number;
   };
   resourceTask?: {

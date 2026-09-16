@@ -59,6 +59,7 @@ namespace DOL.GS.Commands
                     chest.Z = npc.Z;
                     chest.Heading = npc.Heading;
                     chest.Name = $"[Test] {npc.Name}'s Chest";
+                    chest.SourceMobLevel = npc.Level;
                     chest.Model = 1596;
                     chest.LoadedFromScript = false;
 

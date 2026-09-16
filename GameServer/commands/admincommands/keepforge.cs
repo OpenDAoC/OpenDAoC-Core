@@ -12,7 +12,7 @@ namespace DOL.GS.Commands
         "Debug your own keep reforge orders.",
         "/keepforge list - List your active keep reforge orders",
         "/keepforge info <index|orderId> - Show details for one of your orders",
-        "/keepforge give <alb|mid|hib|realm> [count] - Give yourself frontier resources for testing",
+        "/keepforge give <alb|mid|hib|dust|realm> [count] - Give yourself resources for testing",
         "/keepforge fill <index|orderId> - Fill the initial 5/5/5 resource requirement and mark ready",
         "/keepforge cook <index|orderId> - Force your order into cooking",
         "/keepforge advance <index|orderId> [resources] - Reduce the active timer by 15 minutes per resource",
@@ -117,24 +117,33 @@ public sealed class KeepForgeCommandHandler : AbstractCommandHandler, ICommandHa
         {
             if (args.Length < 3)
             {
-                client.Out.SendMessage("Usage: /keepforge give <alb|mid|hib|realm> [count]", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                client.Out.SendMessage("Usage: /keepforge give <alb|mid|hib|dust|realm> [count]", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            if (!TryParseRealm(args[2], player.Realm, out eRealm resourceRealm))
+            EFrontierResource kind;
+            if (args[2].Equals("dust", StringComparison.OrdinalIgnoreCase) || args[2].Equals("veil", StringComparison.OrdinalIgnoreCase))
             {
-                client.Out.SendMessage("Unknown resource realm. Use alb, mid, hib, or realm.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                kind = EFrontierResource.VeilDust;
+            }
+            else if (TryParseRealm(args[2], player.Realm, out eRealm resourceRealm))
+            {
+                kind = KeepReforgeService.GetFrontierResourceKind(resourceRealm);
+            }
+            else
+            {
+                client.Out.SendMessage("Unknown resource. Use alb, mid, hib, dust, or realm.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
             int count = GetInt(args, 3, KeepReforgeService.FrontierResourceCarryCap, 1, 200);
-            if (!KeepReforgeService.DebugGiveFrontierResources(player, resourceRealm, count, out string error))
+            if (!KeepReforgeService.DebugGiveFrontierResources(player, kind, count, out string error))
             {
                 client.Out.SendMessage(error, eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return;
             }
 
-            FrontierResourceInfo info = KeepReforgeService.GetFrontierResourceInfo(resourceRealm);
+            FrontierResourceInfo info = KeepReforgeService.GetFrontierResourceInfo(kind);
             client.Out.SendMessage($"Added {count} {info.name} to your backpack.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
 

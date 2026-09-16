@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using DOL.Database;
@@ -52,7 +53,7 @@ namespace DOL.GS
             {
                 if (_discountedItems == null || _discountedMultiplier != multiplier)
                 {
-                    _discountedItems = new DiscountedMerchantTradeItems(TradeItems, multiplier);
+                    _discountedItems = new RepricedMerchantTradeItems(TradeItems, (_, price) => SiegeDiscountPolicy.ApplyDiscount(price, multiplier));
                     _discountedMultiplier = multiplier;
                 }
 
@@ -62,16 +63,16 @@ namespace DOL.GS
     }
 
     /// <summary>
-    /// A display only copy of a merchant's stock with every price reduced. The templates are clones,
-    /// because the originals are shared out of the item cache and are what the rest of the server
-    /// prices from. Nothing buys through this list: it exists to be written into a merchant window
-    /// packet, which has no way to say what a particular player pays.
+    /// A display only copy of a merchant's stock with every price rewritten. The templates are
+    /// clones, because the originals are shared out of the item cache and are what the rest of the
+    /// server prices from. Nothing buys through this list: it exists to be written into a merchant
+    /// window packet, which has no way to say what a particular player pays.
     /// </summary>
-    public class DiscountedMerchantTradeItems : MerchantTradeItems
+    public class RepricedMerchantTradeItems : MerchantTradeItems
     {
         // The base constructor loads from the database whenever it is given a list id, and this copy
         // is built from a list that is already in memory, so it is deliberately handed none.
-        public DiscountedMerchantTradeItems(MerchantTradeItems source, double multiplier) : base(null)
+        public RepricedMerchantTradeItems(MerchantTradeItems source, Func<string, long, long> reprice) : base(null)
         {
             m_itemsListID = source.ItemsListID;
 
@@ -86,7 +87,7 @@ namespace DOL.GS
                 if (template == null)
                     continue;
 
-                template.Price = SiegeDiscountPolicy.ApplyDiscount(row.DbItemTemplate.Price, multiplier);
+                template.Price = reprice(row.DbItemTemplate.Id_nb, row.DbItemTemplate.Price);
                 discounted.Add(new MerchantRow { DbMerchantItem = row.DbMerchantItem, DbItemTemplate = template });
             }
 

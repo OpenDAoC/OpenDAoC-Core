@@ -72,6 +72,12 @@ namespace DOL.GS
         public string HiddenExploreKeySourceAreaName { get; private set; }
         public ushort? HiddenExploreKeyZoneId { get; private set; }
         public string HiddenExploreKeyZoneName { get; private set; }
+
+        /// <summary>
+        /// Level of the strongest creature guarding the chest when it spawned. It sets the
+        /// guaranteed Veil Dust the chest holds alongside its chosen item.
+        /// </summary>
+        public int SourceMobLevel { get; set; }
         public List<DbItemTemplate> LootChoices { get; private set; } = new();
         private readonly object _playerLootChoicesLock = new();
         private readonly Dictionary<string, List<DbItemTemplate>> _playerLootChoices = new(StringComparer.OrdinalIgnoreCase);
@@ -665,8 +671,16 @@ namespace DOL.GS
             }
 
             string chestName = GetChestNameFromNearbyMobs(area, nearbySourceMobs);
+            int sourceMobLevel = 0;
+            foreach (GameNPC mob in nearbySourceMobs)
+            {
+                if (mob.Level > sourceMobLevel)
+                    sourceMobLevel = mob.Level;
+            }
+
             LootChest chest = new()
             {
+                SourceMobLevel = sourceMobLevel,
                 InternalID = $"hidden_loot_chest_{area.InternalID}_{Guid.NewGuid():N}",
                 X = area.X + Util.Random(-350, 350),
                 Y = area.Y + Util.Random(-350, 350),
@@ -1250,6 +1264,7 @@ namespace DOL.GS
             MarkLooted(player);
             player.Out.SendMessage($"You take {item.GetName(1, false)} from the chest.", eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
             player.OnDoAction(EPlayerAction.LootItem, new LootItemEventArgs(item));
+            int veilDust = VeilDustLootGen.GiveChestReward(player, SourceMobLevel);
             AuditLogService.Record(player, AuditLogService.LootChestOpened, new
             {
                 chestId = InternalID,
@@ -1257,6 +1272,8 @@ namespace DOL.GS
                 sourceAreaName = HiddenExploreKeySourceAreaName,
                 key = AuditLogService.SnapshotItem(key),
                 selectedItem = AuditLogService.SnapshotItem(item),
+                veilDust,
+                sourceMobLevel = SourceMobLevel,
                 player = AuditLogService.SnapshotPlayer(player)
             });
             return true;

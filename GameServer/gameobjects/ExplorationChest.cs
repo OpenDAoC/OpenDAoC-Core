@@ -454,6 +454,7 @@ namespace DOL.GS
 
                 // Show loot window or auto-distribute items
                 DistributeLoot(player);
+                VeilDustLootGen.GiveChestReward(player, _sourceMob?.Level ?? 0);
                 _hasBeenLooted = true;
 
                 // Mark that this player received rewards from this mob ONLY if they got a unique item
