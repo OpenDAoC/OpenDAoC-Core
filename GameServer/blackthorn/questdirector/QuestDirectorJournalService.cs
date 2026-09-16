@@ -90,8 +90,6 @@ public static class QuestDirectorJournalService
     public static string BuildDescription(QuestDirectorRuntimeState runtime)
     {
         using var ownership = runtime.Gate.Enter();
-        if (runtime.Status == QuestDirectorRuntimeStatus.AwaitingRewardChoice)
-            return "Choose one of the optional rewards shown below.";
         if (runtime.Status == QuestDirectorRuntimeStatus.RewardsPending)
             return "Your completion rewards are being delivered.";
         QuestDirectorStep step = runtime.CurrentStep;

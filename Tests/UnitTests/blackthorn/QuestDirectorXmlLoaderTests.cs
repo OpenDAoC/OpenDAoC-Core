@@ -3274,7 +3274,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.True(QuestDirectorJournalService.IsVisible(runtime.Status));
     }
 
-    [Fact] public void NativeJournalExplainsRewardChoiceAndHidesTerminalQuests()
+    [Fact] public void NativeJournalKeepsFinalStepDescriptionWhileAwaitingRewardChoiceAndHidesTerminalQuests()
     {
         string xml = Valid.Replace(
             "<item itemId=\"reward\" count=\"1\" />",
@@ -3283,7 +3283,7 @@ public sealed class QuestDirectorXmlLoaderTests
         runtime.ApplyObjectiveSignal(new("whisper-npc", "giver", Phrase: "Oath"));
 
         Assert.Equal(QuestDirectorRuntimeStatus.AwaitingRewardChoice, runtime.Status);
-        Assert.Equal("Choose one of the optional rewards shown below.", QuestDirectorJournalService.BuildDescription(runtime));
+        Assert.Equal("Talk.", QuestDirectorJournalService.BuildDescription(runtime));
         Assert.True(QuestDirectorJournalService.IsVisible(runtime.Status));
         runtime.TryChooseReward("sword", out _);
         runtime.CompleteRewardDelivery();
