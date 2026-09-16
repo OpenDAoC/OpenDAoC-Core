@@ -1319,6 +1319,10 @@ namespace DOL.GS.Commands
 				info.Add(" + Loaded: from Database");
 
 			info.Add(" + Class: " + targetMob.GetType().ToString());
+
+			if (targetMob.Brain is NpcDirectorBrain directorBrain)
+				info.Add(" + Director: " + directorBrain.DefinitionId);
+
 			info.Add(" + Realm: " + GlobalConstants.RealmToName(targetMob.Realm));
 
 			if (targetMob.Faction != null)
