@@ -155,6 +155,45 @@ public sealed class NpcDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void ParsesAggressiveBehaviorWithAuthoredAggro()
+    {
+        const string xml = """
+            <npc id="uileog" name="Uileog" model="191" level="44" realm="0">
+              <spawn regionId="241" x="379488" y="369756" z="4000" heading="2048" />
+              <behaviors><aggressive aggroRange="700" aggroLevel="80" /></behaviors>
+            </npc>
+            """;
+
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse(xml);
+
+        Assert.False(definition.Passive);
+        Assert.Equal(80, definition.AggroLevel);
+        Assert.Equal(700, definition.AggroRange);
+    }
+
+    [Fact]
+    public void AggressiveBehaviorDefaultsMatchTheDirectorAggroBaseline()
+    {
+        const string xml = "<npc id=\"uileog\" name=\"Uileog\" model=\"191\" level=\"44\"><behaviors><aggressive /></behaviors></npc>";
+
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse(xml);
+
+        Assert.False(definition.Passive);
+        Assert.Equal(100, definition.AggroLevel);
+        Assert.Equal(500, definition.AggroRange);
+    }
+
+    [Fact]
+    public void RejectsPassiveAndAggressiveBehaviorTogether()
+    {
+        const string xml = "<npc id=\"conflicted\" name=\"Conflicted\" model=\"1\" level=\"1\"><behaviors><passive /><aggressive /></behaviors></npc>";
+
+        NpcDirectorLoadException error = Assert.Throws<NpcDirectorLoadException>(() => NpcDirectorXmlLoader.Parse(xml, "conflicted.npc.xml"));
+
+        Assert.Contains("both", error.Message, System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void ParsesRespawnInterval()
     {
         const string xml = "<npc id=\"respawning\" name=\"Respawning\" model=\"1\" level=\"1\" respawnInterval=\"2m\" />";
@@ -446,6 +485,22 @@ public sealed class NpcDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void AllSourceEpicNpcDirectorFilesParseAndHaveUniqueIds()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !Directory.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "npc", "epic")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        string[] paths = Directory.GetFiles(
+            Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic"), "*.npc.xml", SearchOption.AllDirectories);
+        NpcDirectorDefinition[] definitions = paths.Select(NpcDirectorXmlLoader.LoadFile).ToArray();
+
+        Assert.NotEmpty(definitions);
+        Assert.Equal(definitions.Length, definitions.Select(definition => definition.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
     public void EpicNpcDirectorSpawnsStayInClassicHomelands()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
@@ -455,7 +510,7 @@ public sealed class NpcDirectorXmlLoaderTests
         Assert.NotNull(directory);
         string epicDirectory = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic");
         string[] paths = Directory.GetFiles(epicDirectory, "*.npc.xml", SearchOption.AllDirectories);
-        ushort[] classicHomelandRegions = [239, 240, 241];
+        ushort[] classicHomelandRegions = [201, 239, 240, 241];
 
         Assert.NotEmpty(paths);
         foreach (string path in paths)

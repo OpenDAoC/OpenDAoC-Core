@@ -225,8 +225,8 @@ public static class NpcDirectorRegistry
         ApplyQuestNpcFlags(created, definition);
         NpcDirectorBrain brain = new(definition)
         {
-            AggroLevel = definition.Passive ? 0 : 100,
-            AggroRange = 500
+            AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
+            AggroRange = definition.AggroRange
         };
         created.SetOwnBrain(brain);
         if (!created.AddToWorld())
@@ -266,8 +266,8 @@ public static class NpcDirectorRegistry
         ApplyQuestNpcFlags(created, definition);
         created.SetOwnBrain(new NpcDirectorBrain(definition)
         {
-            AggroLevel = definition.Passive ? 0 : 100,
-            AggroRange = 500
+            AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
+            AggroRange = definition.AggroRange
         });
         if (!created.AddToWorld())
             return false;
@@ -303,8 +303,8 @@ public static class NpcDirectorRegistry
                 ApplyQuestNpcFlags(npc, definition);
                 npc.SetOwnBrain(new NpcDirectorBrain(definition)
                 {
-                    AggroLevel = definition.Passive ? 0 : 100,
-                    AggroRange = 500
+                    AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
+                    AggroRange = definition.AggroRange
                 });
                 if (!npc.AddToWorld())
                     throw new InvalidOperationException($"Could not add fixed NPC Director definition '{definition.Id}' to region {definition.Spawn.RegionId}.");
@@ -352,8 +352,8 @@ public static class NpcDirectorRegistry
             else
                 npc.SetOwnBrain(new NpcDirectorBrain(definition)
                 {
-                    AggroLevel = definition.Passive ? 0 : 100,
-                    AggroRange = 500
+                    AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
+                    AggroRange = definition.AggroRange
                 });
         }
     }
@@ -377,8 +377,8 @@ public static class NpcDirectorRegistry
             Z = spawn.Z,
             Heading = spawn.Heading,
             Flags = (uint)GameNPC.eFlags.PEACE,
-            AggroLevel = definition.Passive ? 0 : 100,
-            AggroRange = 500
+            AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
+            AggroRange = definition.AggroRange
         };
     }
 

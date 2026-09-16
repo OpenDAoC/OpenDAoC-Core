@@ -21,6 +21,8 @@ public sealed class NpcDirectorDefinition
     public NpcDirectorSpawnDefinition Spawn { get; init; }
     public int ThinkInterval { get; init; } = 500;
     public bool Passive { get; init; }
+    public int AggroLevel { get; init; } = 100;
+    public int AggroRange { get; init; } = 500;
     public IReadOnlyDictionary<string, string> InitialState { get; init; } = new Dictionary<string, string>();
     public IReadOnlyList<NpcDirectorEventDefinition> Events { get; init; } = Array.Empty<NpcDirectorEventDefinition>();
     public IReadOnlyList<NpcDirectorCueDefinition> Cues { get; init; } = Array.Empty<NpcDirectorCueDefinition>();

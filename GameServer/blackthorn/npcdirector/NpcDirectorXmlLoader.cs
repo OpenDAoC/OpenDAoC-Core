@@ -110,15 +110,31 @@ public static class NpcDirectorXmlLoader
             if (!cueIds.Add(cues[i].Id)) throw Error(sourcePath, root, $"Duplicate cue id '{cues[i].Id}'.");
 
         bool passive = false;
+        bool aggressive = false;
+        int aggroLevel = 100;
+        int aggroRange = 500;
         XElement behaviors = root.Element("behaviors");
         if (behaviors != null)
         {
             foreach (XElement behavior in behaviors.Elements())
             {
-                if (behavior.Name.LocalName == "passive")
-                    passive = true;
-                else
-                    throw Error(sourcePath, behavior, $"Unknown behavior <{behavior.Name.LocalName}> in the initial block set.");
+                switch (behavior.Name.LocalName)
+                {
+                    case "passive":
+                        if (aggressive)
+                            throw Error(sourcePath, behavior, "<behaviors> cannot declare both <passive> and <aggressive>.");
+                        passive = true;
+                        break;
+                    case "aggressive":
+                        if (passive)
+                            throw Error(sourcePath, behavior, "<behaviors> cannot declare both <passive> and <aggressive>.");
+                        aggressive = true;
+                        aggroLevel = OptionalInt(behavior, "aggroLevel", 100, sourcePath, 0, 100);
+                        aggroRange = OptionalInt(behavior, "aggroRange", 500, sourcePath, 0, 65535);
+                        break;
+                    default:
+                        throw Error(sourcePath, behavior, $"Unknown behavior <{behavior.Name.LocalName}> in the initial block set.");
+                }
             }
         }
 
@@ -139,6 +155,8 @@ public static class NpcDirectorXmlLoader
             Spawn = spawn,
             ThinkInterval = thinkInterval,
             Passive = passive,
+            AggroLevel = aggroLevel,
+            AggroRange = aggroRange,
             InitialState = initialState,
             Events = events,
             Cues = cues,
