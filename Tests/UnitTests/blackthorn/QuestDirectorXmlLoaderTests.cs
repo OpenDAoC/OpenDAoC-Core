@@ -963,6 +963,9 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "famed Caora");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "interested in hearing");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "8e1085bb-9b14-4bb4-986f-ee349cd75df4" && objective.Phrase == "powder to take to Caille");
+        QuestDirectorStep acceptPowder = Assert.Single(definition.Steps, step => step.Id == "accept-the-powder");
+        Assert.Contains(acceptPowder.OnComplete, action => action.Type == "give-item" && action.Value == "hibernia_focus_epic_11_powder" && action.Amount == 1);
+        Assert.DoesNotContain("Moonstone Camp", $"{acceptPowder.Title} {acceptPowder.Description} {acceptPowder.Goal} {string.Join(" ", acceptPowder.Objectives.Select(objective => objective.Prompt))}", StringComparison.OrdinalIgnoreCase);
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "109f2fb1-67ee-40f9-8f9f-5042be973567" && objective.Phrase == "the powder");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "109f2fb1-67ee-40f9-8f9f-5042be973567" && objective.ItemId == "hibernia_focus_epic_11_powder");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "391f642e-4790-47e6-91be-6b7f5a01fda4" && objective.Phrase == "a long journey");
