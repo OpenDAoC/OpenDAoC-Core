@@ -32,6 +32,14 @@ namespace DOL.GS.PropertyCalc
             if (debuff < 0)
                 debuff = -debuff;
 
+            if (living.InCombat)
+            {
+                regen /= 2;
+            } else if (!living.IsSitting)
+            {
+                regen /= 1.3;
+            }
+
             regen += living.BaseBuffBonusCategory[property] + living.AbilityBonus[property] + living.ItemBonus[property] - debuff;
 
             if (ServerProperties.Properties.MANA_REGEN_AMOUNT_HALVED_BELOW_50_PERCENT &&
@@ -42,13 +50,6 @@ namespace DOL.GS.PropertyCalc
                 regen /= 2;
             }
 
-            if (living.InCombat)
-            {
-                regen /= 2;
-            } else if (!living.IsSitting)
-            {
-                regen /= 1.3;
-            }
             regen *= ServerProperties.Properties.MANA_REGEN_AMOUNT_MODIFIER;
             return Math.Max(1, (int) regen);
         }
