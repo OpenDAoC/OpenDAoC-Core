@@ -13,6 +13,23 @@ namespace DOL.AI.Brain
 
 		public override void Think()
 		{
+			GuardLord lord = Body as GuardLord;
+
+			if (lord != null && lord.IsAlive && HasAggro && lord.IsOutOfTetherRange)
+			{
+				lord.StopAttack();
+				lord.StopFollowing();
+				ClearAggroList();
+				lord.Health = lord.MaxHealth;
+
+				foreach (ECSGameEffect effect in lord.effectListComponent.GetEffects())
+					if (effect.SpellHandler?.Spell.IsHarmful == true)
+						effect.End();
+
+				FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
+				return;
+			}
+
 			if (Body != null && Body.Spells.Count == 0)
 			{
 				switch (Body.Realm)
