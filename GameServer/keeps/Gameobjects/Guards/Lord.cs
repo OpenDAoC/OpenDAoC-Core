@@ -429,6 +429,20 @@ namespace DOL.GS.Keeps
             return false;
         }
 
+        public override void ReturnToSpawnPoint(short speed)
+        {
+            if (IsAlive)
+            {
+                Health = MaxHealth;
+
+                foreach (ECSGameEffect effect in effectListComponent.GetEffects())
+                    if (effect.SpellHandler?.Spell.IsHarmful == true)
+                        effect.End();
+            }
+
+            base.ReturnToSpawnPoint(speed);
+        }
+
         public override bool RemoveFromWorld()
         {
             // Unregister events when removing from world

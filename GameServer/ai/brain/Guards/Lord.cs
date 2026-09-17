@@ -13,23 +13,6 @@ namespace DOL.AI.Brain
 
 		public override void Think()
 		{
-			GuardLord lord = Body as GuardLord;
-
-			if (lord != null && lord.IsAlive && HasAggro && lord.IsOutOfTetherRange)
-			{
-				lord.StopAttack();
-				lord.StopFollowing();
-				ClearAggroList();
-				lord.Health = lord.MaxHealth;
-
-				foreach (ECSGameEffect effect in lord.effectListComponent.GetEffects())
-					if (effect.SpellHandler?.Spell.IsHarmful == true)
-						effect.End();
-
-				FSM.SetCurrentState(eFSMStateType.RETURN_TO_SPAWN);
-				return;
-			}
-
 			if (Body != null && Body.Spells.Count == 0)
 			{
 				switch (Body.Realm)
@@ -47,6 +30,23 @@ namespace DOL.AI.Brain
 				}
 			}
 			base.Think();
+		}
+
+		protected override GameLiving CalculateNextAttackTarget()
+		{
+			if (Body == null || Body.TetherRange <= 0)
+				return base.CalculateNextAttackTarget();
+
+			GameLiving target;
+			while ((target = base.CalculateNextAttackTarget()) != null)
+			{
+				if (target.CurrentRegionID == Body.CurrentRegionID && target.IsWithinRadius(Body.SpawnPoint, Body.TetherRange))
+					return target;
+
+				RemoveFromAggroList(target);
+			}
+
+			return null;
 		}
 		
 		private long m_nextCallForHelpTime = 0; // Used to limit how often keep lords call for help
