@@ -1548,8 +1548,8 @@ public sealed class QuestDirectorXmlLoaderTests
         IReadOnlyList<QuestDirectorObjective> salurnObjectives = salurn.Steps.SelectMany(step => step.Objectives).ToList();
 
         Assert.Equal("77015216-843b-4855-8746-06af6d2a1d66", argyle.StartNpcId);
-        Assert.Contains(argyleObjectives, objective => objective.Type == "deliver-item" && objective.Target == "b987e934-353e-4632-9308-da71af199f00" && objective.ItemId == "midgard_rogue_epic_15_morlin_ring");
-        Assert.Contains(argyleObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "b987e934-353e-4632-9308-da71af199f00" && objective.Phrase == "ready to begin");
+        Assert.Contains(argyleObjectives, objective => objective.Type == "deliver-item" && objective.Target == "epic-midgard-masrim" && objective.ItemId == "midgard_rogue_epic_15_morlin_ring");
+        Assert.Contains(argyleObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-midgard-masrim" && objective.Phrase == "ready to begin");
         Assert.Contains(argyleObjectives, objective => objective.Type == "kill" && objective.Target == "d7187d48-ac6f-448d-adce-1fe644e100ef");
         Assert.Contains(argyleObjectives, objective => objective.Type == "kill" && objective.Target == "undead scout" && objective.Match == "name" && objective.Count == 2);
         Assert.True(argyle.Rewards.Experience >= 860160);
@@ -1697,13 +1697,13 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("327cdd73-38a3-41f4-a2ba-15216ad235a1", witch.StartNpcId);
         Assert.Contains(witchObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-midgard-keapi" && objective.Phrase == "just come back");
         Assert.Contains(witchObjectives, objective => objective.Type == "kill" && objective.Target == "3d1303a8-28e8-4637-a9c6-e519525baa45");
-        Assert.Contains(witchObjectives, objective => objective.Type == "deliver-item" && objective.Target == "b987e934-353e-4632-9308-da71af199f00" && objective.ItemId == "midgard_rogue_epic_25_merlins_treatise");
+        Assert.Contains(witchObjectives, objective => objective.Type == "deliver-item" && objective.Target == "epic-midgard-masrim" && objective.ItemId == "midgard_rogue_epic_25_merlins_treatise");
         Assert.True(witch.Rewards.Experience >= 2064514);
 
         Assert.Equal("327cdd73-38a3-41f4-a2ba-15216ad235a1", pellinistra.StartNpcId);
-        Assert.Contains(pellinistraObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "b987e934-353e-4632-9308-da71af199f00" && objective.Phrase == "Pellinistra");
+        Assert.Contains(pellinistraObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-midgard-masrim" && objective.Phrase == "Pellinistra");
         Assert.Contains(pellinistraObjectives, objective => objective.Type == "kill" && objective.Target == "61bfae72-2956-4732-9c9f-b50aedcdc9cf");
-        Assert.Contains(pellinistraObjectives, objective => objective.Type == "deliver-item" && objective.Target == "b987e934-353e-4632-9308-da71af199f00" && objective.ItemId == "midgard_rogue_epic_30_pellinistras_wand");
+        Assert.Contains(pellinistraObjectives, objective => objective.Type == "deliver-item" && objective.Target == "epic-midgard-masrim" && objective.ItemId == "midgard_rogue_epic_30_pellinistras_wand");
         Assert.True(pellinistra.Rewards.Experience >= 6502402);
         Assert.Contains(pellinistra.Rewards.Items, reward => reward.ItemId == "dbe_94594" && reward.ClassName == "23");
         string playerText = $"{witch.Story} {witch.Summary} {pellinistra.Story} {pellinistra.Summary}";
@@ -2535,6 +2535,34 @@ public sealed class QuestDirectorXmlLoaderTests
                 Assert.False(string.IsNullOrWhiteSpace(definition.NextQuestId));
             if (definition.MinLevel == 50)
                 Assert.True(string.IsNullOrWhiteSpace(definition.NextQuestId));
+        }
+    }
+
+    [Fact]
+    public void EveryConfiguredContinuationAcceptsItsPredecessor()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !Directory.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        string root = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest");
+        Dictionary<string, QuestDirectorDefinition> definitions = Directory
+            .GetFiles(root, "*.quest.xml", SearchOption.AllDirectories)
+            .Select(QuestDirectorXmlLoader.LoadFile)
+            .ToDictionary(definition => definition.Id, StringComparer.OrdinalIgnoreCase);
+
+        foreach (QuestDirectorDefinition predecessor in definitions.Values)
+        {
+            if (string.IsNullOrWhiteSpace(predecessor.NextQuestId)) continue;
+            Assert.True(definitions.TryGetValue(predecessor.NextQuestId, out QuestDirectorDefinition? continuation),
+                $"Quest '{predecessor.Id}' points to missing next quest '{predecessor.NextQuestId}'.");
+            Assert.Contains(continuation.Eligibility, condition =>
+                condition.Type.Equals("quest-completed", StringComparison.OrdinalIgnoreCase) &&
+                condition.Value.Equals(predecessor.Id, StringComparison.OrdinalIgnoreCase) ||
+                condition.Type.Equals("quest-completed-any", StringComparison.OrdinalIgnoreCase) &&
+                condition.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                    .Contains(predecessor.Id, StringComparer.OrdinalIgnoreCase));
         }
     }
 
@@ -3386,6 +3414,23 @@ public sealed class QuestDirectorXmlLoaderTests
             Assert.Contains("deliberately invalid quest", QuestDirectorRegistry.LastDiagnostic);
         }
         finally { Directory.Delete(directory, true); }
+    }
+
+    [Theory]
+    [InlineData("DOL.GS.ExploratonAreaControllerNPC")]
+    [InlineData("DOL.GS.ExplorationAreaControllerNPC")]
+    public void DatabaseReferenceValidatorAcceptsRuntimeAreaControllers(string classType)
+    {
+        Assert.True(QuestDirectorDatabaseReferenceValidator.IsAreaController(classType));
+        Assert.False(QuestDirectorDatabaseReferenceValidator.IsAreaController("DOL.GS.GameNPC"));
+    }
+
+    [Fact]
+    public void DatabaseReferenceValidatorAcceptsOnlyRegisteredScriptedMobNames()
+    {
+        Assert.True(QuestDirectorDatabaseReferenceValidator.IsKnownScriptedMobName("demonic minion"));
+        Assert.True(QuestDirectorDatabaseReferenceValidator.IsKnownScriptedMobName("DEMONIC MINION"));
+        Assert.False(QuestDirectorDatabaseReferenceValidator.IsKnownScriptedMobName("misspelled minion"));
     }
 
     [Fact] public void ReloadAndValidateReuseTheValidatorConfiguredAtStartup()
