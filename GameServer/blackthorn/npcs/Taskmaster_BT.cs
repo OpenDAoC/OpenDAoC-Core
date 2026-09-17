@@ -150,7 +150,7 @@ namespace DOL.GS
                     break;
 
                 case "begin the hunt":
-                    PredatorService.AddPlayer(btPlayer);
+                    PredatorRoster.AddPlayer(btPlayer);
                     break;
 
                 default:

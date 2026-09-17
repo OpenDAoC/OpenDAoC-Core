@@ -1295,15 +1295,15 @@ namespace DOL.GS
                 }
                 trace?.Mark("unload-elo");
 
-                if(PredatorService.PlayerIsActive(_owner) || PredatorService.IsPlayerQueued(_owner))
+                if(PredatorHuntState.PlayerIsActive(_owner) || PredatorHuntState.IsPlayerQueued(_owner))
                 {
                     //cooldown penalty for logging out mid-hunt
-                    var predatorUnit = PredatorService.GetBountyForPredator(_owner);
+                    var predatorUnit = PredatorHuntState.GetBountyForPredator(_owner);
 
                     if (predatorUnit != null)
-                        PredatorService.RemoveMemberFromUnit(predatorUnit, _owner, true);
+                        PredatorRoster.RemoveMemberFromUnit(predatorUnit, _owner, true);
                     else
-                        PredatorService.DisqualifyPlayer(_owner);
+                        PredatorRoster.DisqualifyPlayer(_owner);
                 }
                 trace?.Mark("predator-cleanup");
 
@@ -9225,7 +9225,7 @@ namespace DOL.GS
             ClientService.Instance.OnPlayerJoin(this);
 
             // Load predator progression from database (safe if no progression exists)
-            PredatorService.LoadProgression(this);
+            PredatorReputation.LoadProgression(this);
 
             if (RestedExperience?.RestedBuffer > 0)
             {
@@ -13705,7 +13705,7 @@ namespace DOL.GS
 
                     // Predator system: Add stealth detection bonus if observer/target are in a hunting pair
                     // This prevents stealthers from avoiding combat indefinitely
-                    range += PredatorService.GetStealthDetectionBonus(this, enemyPlayer);
+                    range += PredatorStealth.GetStealthDetectionBonus(this, enemyPlayer);
 
                     // Stealth Lore only helps players who cannot stealth themselves.
                     if (!HasSpecialization(Specs.Stealth) && effectListComponent.ContainsEffectForEffectType(eEffect.StealthLore))

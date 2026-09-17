@@ -417,13 +417,13 @@ namespace DOL.GS
             log.Info($"Taskmaster spawned for {realm} in region {regionId}.");
 
             // Create predator boundary markers when Taskmaster spawns
-            PredatorService.CreateBoundaryMarkers();
+            PredatorBoundaryMarkers.CreateBoundaryMarkers();
         }
 
         private static void DespawnTaskmaster(bool cancelQuests = true)
         {
             // Destroy predator boundary markers when Taskmaster despawns
-            PredatorService.DestroyBoundaryMarkers();
+            PredatorBoundaryMarkers.DestroyBoundaryMarkers();
 
             if (ActiveTaskmasterBt != null)
             {

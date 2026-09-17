@@ -12,21 +12,21 @@ namespace DOL.GS.PlayerTitles
     {
         public override string GetDescription(GamePlayer player)
         {
-            var reputation = PredatorService.GetOrCreateReputation(player);
+            var reputation = PredatorReputation.GetOrCreateReputation(player);
             var rankTitle = reputation.GetRankTitle();
             return $"{rankTitle} (Predator Rank {(int)reputation.GetCurrentRank()})";
         }
 
         public override string GetValue(GamePlayer source, GamePlayer player)
         {
-            var reputation = PredatorService.GetOrCreateReputation(player);
+            var reputation = PredatorReputation.GetOrCreateReputation(player);
             return reputation.GetRankTitle();
         }
 
         public override bool IsSuitable(GamePlayer player)
         {
             // Title is unlocked once player has participated in Predator (has any kills or deaths)
-            var reputation = PredatorService.GetOrCreateReputation(player);
+            var reputation = PredatorReputation.GetOrCreateReputation(player);
             return reputation.TotalKills > 0 || reputation.TotalDeaths > 0;
         }
     }

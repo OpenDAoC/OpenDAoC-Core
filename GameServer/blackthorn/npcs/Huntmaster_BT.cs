@@ -96,7 +96,7 @@ namespace DOL.GS
             }
 
             // Get player's reputation
-            var reputation = PredatorService.GetOrCreateReputation(btPlayer);
+            var reputation = PredatorReputation.GetOrCreateReputation(btPlayer);
             var currentRank = reputation.GetCurrentRank();
             var killsToNext = reputation.GetKillsToNextRank();
 
@@ -189,7 +189,7 @@ namespace DOL.GS
                 return false;
             }
 
-            var reputation = PredatorService.GetOrCreateReputation(btPlayer);
+            var reputation = PredatorReputation.GetOrCreateReputation(btPlayer);
             string lowerText = text.ToLower();
 
             // Handle stats viewing - match clickable link text
@@ -346,7 +346,7 @@ namespace DOL.GS
                                  $"Current Streak: {reputation.KillStreak}\n" +
                                  $"Best Streak: {reputation.BestStreak}\n" +
                                  $"Successful Hunts: {reputation.SuccessfulHunts}\n" +
-                                 $"Skill: {PredatorService.GetSkillOrdinal(reputation):F0}\n";
+                                 $"Skill: {PredatorReputation.GetSkillOrdinal(reputation):F0}\n";
 
             if (killsToNext > 0)
             {
@@ -411,7 +411,7 @@ namespace DOL.GS
             reputation.SelectedCallingCard = selectedCard;
 
             // Save to database
-            PredatorService.SaveProgression(player);
+            PredatorReputation.SaveProgression(player);
 
             SayTo(player, $"Your calling card is now: \"{selectedCard}\"");
         }
@@ -447,7 +447,7 @@ namespace DOL.GS
             reputation.RefreshCallingCardAfterRankUp();
 
             // Save progression
-            PredatorService.SaveProgression(player);
+            PredatorReputation.SaveProgression(player);
 
             // Announce rank advancement
             string rankUpMessage = GetRankUpMessage(player.Realm, reputation.GetRankTitle());
@@ -770,7 +770,7 @@ namespace DOL.GS
             }
 
             // Get all deaths within the hunting boundary (30,000 units from Taskmaster)
-            var boundsDeaths = PredatorService.GetNearbyDeathLocations(TaskmasterService.ActiveTaskmasterBt, 30000);
+            var boundsDeaths = PredatorCallingCards.GetNearbyDeathLocations(TaskmasterService.ActiveTaskmasterBt, 30000);
 
             if (!boundsDeaths.Any())
             {

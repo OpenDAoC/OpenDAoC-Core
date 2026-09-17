@@ -167,7 +167,7 @@ namespace DOL.GS
 
             if (living is GamePlayer predatorCandidate)
             {
-                if (PredatorService.PlayerIsActive(predatorCandidate) || PredatorService.IsPlayerQueued(predatorCandidate))
+                if (PredatorHuntState.PlayerIsActive(predatorCandidate) || PredatorHuntState.IsPlayerQueued(predatorCandidate))
                 {
                     predatorCandidate.Out.SendMessage("You cannot join a group while you are active or queued in the hunt. Leave the hunt first.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                     return false;
@@ -175,13 +175,13 @@ namespace DOL.GS
 
                 foreach (GamePlayer groupMember in GetPlayersInTheGroup())
                 {
-                    predatorUnitToJoin = PredatorService.GetBountyForPredator(groupMember);
+                    predatorUnitToJoin = PredatorHuntState.GetBountyForPredator(groupMember);
 
                     if (predatorUnitToJoin != null)
                         break;
                 }
 
-                if (predatorUnitToJoin != null && !PredatorService.IsEligibleToJoin(predatorCandidate, out string predatorReason))
+                if (predatorUnitToJoin != null && !PredatorRoster.IsEligibleToJoin(predatorCandidate, out string predatorReason))
                 {
                     predatorCandidate.Out.SendMessage($"You cannot join this group while it hunts: {predatorReason}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
@@ -260,7 +260,7 @@ namespace DOL.GS
             if (living is GamePlayer player)
             {
                 if (predatorUnitToJoin != null)
-                    PredatorService.AddMemberToUnit(predatorUnitToJoin, player);
+                    PredatorRoster.AddMemberToUnit(predatorUnitToJoin, player);
 
                 LiveGroupFinderService.Instance.RemoveFlagsForGroupedPlayer(player);
                 player.Duel?.Stop();
@@ -371,7 +371,7 @@ namespace DOL.GS
         {
             List<GamePlayer> recentGroupMembers;
             AbstractMission groupMission;
-            PredatorBounty predatorUnitToLeave = living is GamePlayer predatorLeaver ? PredatorService.GetBountyForPredator(predatorLeaver) : null;
+            PredatorBounty predatorUnitToLeave = living is GamePlayer predatorLeaver ? PredatorHuntState.GetBountyForPredator(predatorLeaver) : null;
 
             lock (_groupMembersLock)
             {
@@ -406,7 +406,7 @@ namespace DOL.GS
             UpdateScoutingGroupSizeCache();
 
             if (predatorUnitToLeave != null)
-                PredatorService.RemoveMemberFromUnit(predatorUnitToLeave, living as GamePlayer, true);
+                PredatorRoster.RemoveMemberFromUnit(predatorUnitToLeave, living as GamePlayer, true);
 
             // Update Player.
             if (living is GamePlayer player)

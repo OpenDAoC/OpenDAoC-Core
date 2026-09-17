@@ -161,16 +161,16 @@ namespace DOL.GS.Commands
 
                 // Check if player is in Predator system - must DQ them before removing bolster
                 // This prevents exploiting level changes while in the system
-                if (PredatorService.PlayerIsActive(player))
+                if (PredatorHuntState.PlayerIsActive(player))
                 {
                     client.Out.SendMessage("You have been removed from the Predator system because you disabled bolster.", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
 
-                    var predatorUnit = PredatorService.GetBountyForPredator(player);
+                    var predatorUnit = PredatorHuntState.GetBountyForPredator(player);
 
                     if (predatorUnit != null)
-                        PredatorService.RemoveMemberFromUnit(predatorUnit, player, false);
+                        PredatorRoster.RemoveMemberFromUnit(predatorUnit, player, false);
                     else
-                        PredatorService.RemovePlayer(player);
+                        PredatorRoster.RemovePlayer(player);
                 }
 
                 // Remove the bolster effect if currently active (check BEFORE changing setting!)
