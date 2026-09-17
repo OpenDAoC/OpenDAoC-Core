@@ -2539,6 +2539,34 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void EveryConfiguredContinuationAcceptsItsPredecessor()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !Directory.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        string root = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest");
+        Dictionary<string, QuestDirectorDefinition> definitions = Directory
+            .GetFiles(root, "*.quest.xml", SearchOption.AllDirectories)
+            .Select(QuestDirectorXmlLoader.LoadFile)
+            .ToDictionary(definition => definition.Id, StringComparer.OrdinalIgnoreCase);
+
+        foreach (QuestDirectorDefinition predecessor in definitions.Values)
+        {
+            if (string.IsNullOrWhiteSpace(predecessor.NextQuestId)) continue;
+            Assert.True(definitions.TryGetValue(predecessor.NextQuestId, out QuestDirectorDefinition? continuation),
+                $"Quest '{predecessor.Id}' points to missing next quest '{predecessor.NextQuestId}'.");
+            Assert.Contains(continuation.Eligibility, condition =>
+                condition.Type.Equals("quest-completed", StringComparison.OrdinalIgnoreCase) &&
+                condition.Value.Equals(predecessor.Id, StringComparison.OrdinalIgnoreCase) ||
+                condition.Type.Equals("quest-completed-any", StringComparison.OrdinalIgnoreCase) &&
+                condition.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                    .Contains(predecessor.Id, StringComparer.OrdinalIgnoreCase));
+        }
+    }
+
+    [Fact]
     public void EpicQuestPlayerTextIsCompleteAndContainsNoImplementationDetails()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
