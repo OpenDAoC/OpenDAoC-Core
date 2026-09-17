@@ -128,6 +128,14 @@ public sealed record QuestDirectorKillReference(string QuestId, string StepId, s
 /// <summary>Validates one complete candidate registry with one bulk query per database table.</summary>
 public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsolatingReferenceValidator
 {
+    // Some legacy encounters create their objective mobs directly from server scripts rather than
+    // from a Mob row or an NPC Director definition. Keep this list deliberately narrow: accepting
+    // arbitrary missing name targets would turn the reference validator into a no-op for typos.
+    private static readonly HashSet<string> ScriptedMobNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "demonic minion"
+    };
+
     public void ValidateBatch(IReadOnlyDictionary<string, QuestDirectorDefinition> definitions)
     {
         QuestDirectorReferenceRequirements required = QuestDirectorReferenceRequirements.Collect(definitions);
@@ -147,6 +155,7 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsol
         HashSet<string> requestedWorldObjects = new(required.Givers, StringComparer.OrdinalIgnoreCase);
         requestedWorldObjects.UnionWith(required.Npcs);
         requestedWorldObjects.UnionWith(required.Mobs);
+        requestedWorldObjects.UnionWith(required.Areas);
         List<DbMob> referencedMobs = LoadMobs(requestedWorldObjects, required.MobNames);
         HashSet<string> knownWorldObjects = new(StringComparer.OrdinalIgnoreCase);
         for (int index = 0; index < referencedMobs.Count; index++)
@@ -165,6 +174,12 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsol
         if (required.Areas.Count > 0)
             foreach (DbArea area in GameServer.Database.SelectObjects<DbArea>(DB.Column("Area_ID").IsIn(required.Areas)))
                 knownAreas.Add(area.ObjectId);
+        for (int index = 0; index < referencedMobs.Count; index++)
+        {
+            DbMob mob = referencedMobs[index];
+            if (required.Areas.Contains(mob.ObjectId) && IsAreaController(mob.ClassType))
+                knownAreas.Add(mob.ObjectId);
+        }
         HashSet<string> knownPaths = new(StringComparer.OrdinalIgnoreCase);
         if (required.Paths.Count > 0)
             foreach (DbPath path in GameServer.Database.SelectObjects<DbPath>(DB.Column("PathID").IsIn(required.Paths)))
@@ -201,6 +216,8 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsol
         foreach (NpcDirectorDefinition director in NpcDirectorRegistry.Definitions)
             if (director.Visibility == DirectorVisibility.Live && director.Realm == 0 && required.MobNames.Contains(director.Name))
                 knownMobNames.Add(director.Name);
+        foreach (string scriptedMobName in required.MobNames)
+            if (IsKnownScriptedMobName(scriptedMobName)) knownMobNames.Add(scriptedMobName);
         RequireAll("mob name", required.MobNames, knownMobNames);
         ValidateKillTargets(required.KillObjectives, allDefinitions, referencedMobs);
         RequireAll("base item template", required.ItemTemplates, knownItemTemplates);
@@ -224,6 +241,12 @@ public sealed class QuestDirectorDatabaseReferenceValidator : IQuestDirectorIsol
             result.AddRange(GameServer.Database.SelectObjects<DbMob>(DB.Column("Name").IsIn(requiredNames)));
         return result;
     }
+
+    internal static bool IsKnownScriptedMobName(string name) => ScriptedMobNames.Contains(name);
+
+    internal static bool IsAreaController(string classType) =>
+        string.Equals(classType, "DOL.GS.ExploratonAreaControllerNPC", StringComparison.Ordinal) ||
+        string.Equals(classType, "DOL.GS.ExplorationAreaControllerNPC", StringComparison.Ordinal);
 
     private static void ValidateKillTargets(
         IReadOnlyList<QuestDirectorKillReference> references,

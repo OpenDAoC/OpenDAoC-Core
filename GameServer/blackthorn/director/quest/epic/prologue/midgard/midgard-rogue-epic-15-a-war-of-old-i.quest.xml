@@ -21,14 +21,14 @@
       <title>Morlin's Chosen</title>
       <description>What you carry now bears the weight of Morlin's Chosen.</description>
       <goal>Give Morlin Caan&apos;s Ring to Masrim.</goal>
-      <objectives><deliver-item npcId="b987e934-353e-4632-9308-da71af199f00" itemId="midgard_rogue_epic_15_morlin_ring" /></objectives>
+      <objectives><deliver-item npcId="epic-midgard-masrim" itemId="midgard_rogue_epic_15_morlin_ring" /></objectives>
       <on-complete><dialogue>Masrim measures you against the warning of her ancestors. If you are prepared to face dead soldiers on the border road, tell her you are [ready to begin].</dialogue></on-complete>
     </step>
     <step id="accept-masrims-hunt">
       <title>Ready to Begin</title>
       <description>Masrim measures you against the warning of her ancestors. If you are prepared to face dead soldiers on the border road, tell her you are [ready to begin].</description>
       <goal>Say [ready to begin] to Masrim.</goal>
-      <objectives><whisper-npc npcId="b987e934-353e-4632-9308-da71af199f00" phrase="ready to begin" prompt="Morlin chose wisely, but choice is not courage. Are you [ready to begin]?" /></objectives>
+      <objectives><whisper-npc npcId="epic-midgard-masrim" phrase="ready to begin" prompt="Morlin chose wisely, but choice is not courage. Are you [ready to begin]?" /></objectives>
       <on-complete><dialogue>Masrim has located a fragment of the undead army below Vindsaul Faste. Scout Argyle leads two undead scouts near the fork in the border road. Send the patrol to its final death.</dialogue></on-complete>
     </step>
     <step id="destroy-argyles-patrol">
@@ -42,7 +42,7 @@
       <title>The Ancestors Keep Watch</title>
       <description>Argyle promises to live in Midgard's nightmares even as the old command leaves his corpse.</description>
       <goal>Speak with Masrim.</goal>
-      <objectives><interact-npc npcId="b987e934-353e-4632-9308-da71af199f00" /></objectives>
+      <objectives><interact-npc npcId="epic-midgard-masrim" /></objectives>
       <on-complete><dialogue>Masrim's ancestors will search for the other remnants of Arthur's army. Return to Morlin Caan beside the temple in Jordheim for your reward.</dialogue></on-complete>
     </step>
     <step id="return-to-morlin">

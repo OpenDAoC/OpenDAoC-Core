@@ -12,7 +12,7 @@
       <title>Another Scrap of Arthur's Army</title>
       <description>Scout Argyle was only one splinter of Arthur's lost army. Masrim's ancestors now sense an undead lieutenant raiding the roads between Nalliten and Myrkwood.</description>
       <goal>Speak with Masrim.</goal>
-      <objectives><interact-npc npcId="b987e934-353e-4632-9308-da71af199f00" /></objectives>
+      <objectives><interact-npc npcId="epic-midgard-masrim" /></objectives>
       <on-start><dialogue>Morlin Caan has received word at last: Masrim's ancestors found another piece of the undead army and asked for you by name.</dialogue></on-start>
       <on-complete><dialogue>Masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful report. Ask her about the Albion undead.</dialogue></on-complete>
     </step>
@@ -41,7 +41,7 @@
       <title>Safer Roads, Deeper Questions</title>
       <description>Salurn falls still promising to haunt Midgard's dreams. The roads are safer, but the magic raising Arthur's soldiers remains.</description>
       <goal>Speak with Masrim.</goal>
-      <objectives><interact-npc npcId="b987e934-353e-4632-9308-da71af199f00" /></objectives>
+      <objectives><interact-npc npcId="epic-midgard-masrim" /></objectives>
       <on-complete><dialogue>Masrim gives the thanks of Gotar and sends word to Morlin. Return to Morlin Caan beside the temple in Jordheim.</dialogue></on-complete>
     </step>
     <step id="return-to-morlin">
