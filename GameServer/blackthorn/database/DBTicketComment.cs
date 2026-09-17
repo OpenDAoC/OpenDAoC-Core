@@ -43,6 +43,12 @@ namespace DOL.Database
         [DataElement(AllowDbNull = false)]
         public string Text { get; set; }
 
+        // JSON array of phpBB attachment IDs linked to this community reply.
+        // The forum owns the file metadata; this table only keeps the
+        // association so community replies can be rendered after reload.
+        [DataElement(AllowDbNull = true)]
+        public string AttachmentIds { get; set; }
+
         [DataElement(AllowDbNull = false)]
         public bool IsInternal { get; set; }
 
