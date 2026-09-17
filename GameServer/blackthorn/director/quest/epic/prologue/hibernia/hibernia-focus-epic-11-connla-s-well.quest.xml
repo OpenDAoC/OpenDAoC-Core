@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-11-connla-s-well" version="7" name="Epic - Connla's Well" startNpcId="755b787d-73ce-4b38-86de-b2775642247e" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-15-stolen-ore-i">
+<quest visibility="live" id="hibernia-focus-epic-11-connla-s-well" version="8" name="Epic - Connla's Well" startNpcId="755b787d-73ce-4b38-86de-b2775642247e" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-15-stolen-ore-i">
   <summary>Follow the tale of Caora from Labhras to Slevin, trade Slevin's rare powder to Viola in Caille, and carry the Empyrean Formula to Maeve near Ardee.</summary>
   <story>Stories claim that Caora, one of the feared Caoranachs, has taken Connla's Well and guards a treasure within its heart. Labhras sends you to Slevin, who has watched years of treasure-seekers chase that legend. Slevin doubts the old tale, but he knows of a real prize: an Empyrean formula capable of shaping a magical charm.</story>
   <items>
@@ -35,11 +35,11 @@
       <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="interested in hearing" prompt="Slevin will tell you what is truly worthwhile if you are [interested in hearing] it." /></objectives>
     </step>
     <step id="accept-the-powder">
-      <title>Powder for Moonstone Camp</title>
+      <title>Powder for Caille</title>
       <description>Slevin is prepared to surrender the powder needed in Caille once you accept the burden of carrying it.</description>
-      <goal>Say [powder to take to Moonstone Camp] to Slevin in Shannon Estuary.</goal>
+      <goal>Say [powder to take to Caille] to Slevin in Shannon Estuary.</goal>
       <npc-behaviors><npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4"><on-interact><actions><say-to-player target="event-player">Say the word and I will give you the [powder to take to Caille].</say-to-player></actions></on-interact><on-whisper phrase="powder to take to Caille"><actions><say-to-player target="event-player">Look for Viola when you get there. Give her the powder, she'll give you the formula, and she'll tell you who to take it to.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="powder to take to Moonstone Camp" prompt="Slevin offers you the [powder to take to Moonstone Camp]." /></objectives>
+      <objectives><whisper-npc npcId="8e1085bb-9b14-4bb4-986f-ee349cd75df4" phrase="powder to take to Caille" prompt="Slevin offers you the [powder to take to Caille]." /></objectives>
       <on-complete><give-item itemId="hibernia_focus_epic_11_powder" count="1" /><message>You receive the Powder from Slevin.</message></on-complete>
     </step>
     <step id="offer-viola-the-powder">

@@ -162,12 +162,36 @@ public static class QuestDirectorNpcBehaviorService
         if (player == null) return false;
         using var ownership = DirectorExecutionGate.For(player).Enter();
         FlushEvents(player);
+        if (TryOpenAwaitingRewardWindow(player, npc)) return true;
         return RunInteractionPipeline(
             () => QuestDirectorOfferService.TryOffer(player, npc),
             () => TryAnnounceNextQuestReminder(player, npc),
             () => Dispatch(player, npc, null, false),
             () => ProgressNpcObjective(player, npc, new("interact-npc", npc?.InternalID)),
             () => TryPromptCurrentWhisper(player, npc));
+    }
+
+    private static bool TryOpenAwaitingRewardWindow(GamePlayer player, GameNPC npc)
+    {
+        if (npc == null || !Bindings.TryGetValue(player, out PlayerBindings bindings)) return false;
+        IReadOnlyList<QuestDirectorRuntimeState> runtimes = bindings.Snapshot;
+        for (int runtimeIndex = runtimes.Count - 1; runtimeIndex >= 0; runtimeIndex--)
+        {
+            QuestDirectorRuntimeState runtime = runtimes[runtimeIndex];
+            if (runtime.Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice) continue;
+            QuestDirectorStep step = runtime.CurrentStep;
+            if (step == null) continue;
+            for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
+            {
+                QuestDirectorObjective objective = step.Objectives[objectiveIndex];
+                if (objective.Type is not ("interact-npc" or "deliver-item")) continue;
+                bool matches = string.Equals(objective.Target, npc.InternalID, StringComparison.OrdinalIgnoreCase) ||
+                    npc.Brain is NpcDirectorBrain director &&
+                    string.Equals(objective.Target, director.DefinitionId, StringComparison.OrdinalIgnoreCase);
+                if (matches && QuestDirectorJournalService.OpenRewardWindow(player, runtime, npc)) return true;
+            }
+        }
+        return false;
     }
 
     public static bool HandleInteract(GamePlayer player, GameStaticItem item)
@@ -363,7 +387,7 @@ public static class QuestDirectorNpcBehaviorService
         Progress(player, signal, runtime);
 
     private static bool Progress(GamePlayer player, QuestDirectorObjectiveSignal signal, QuestDirectorRuntimeState onlyRuntime,
-        bool deferIntermediatePersistence = false, DbInventoryItem deliveredItem = null)
+        bool deferIntermediatePersistence = false, DbInventoryItem deliveredItem = null, GameObject rewardGiver = null)
     {
         if (player == null || signal == null || !Bindings.TryGetValue(player, out PlayerBindings bindings)) return false;
         bool matched = false;
@@ -397,7 +421,7 @@ public static class QuestDirectorNpcBehaviorService
                         QuestDirectorActionExecutor.Execute(player, runtime, runtime.BoundDefinition.OnAbandon, false);
                         QuestDirectorPersistenceService.Save(player, runtime);
                     }
-                    ResumeTerminalState(player, runtime, announceNextQuest: false);
+                    ResumeTerminalState(player, runtime, announceNextQuest: false, rewardGiver: rewardGiver);
                     NotifyProgress(player, runtime, result);
                     if (runtime.Status == QuestDirectorRuntimeStatus.Completed)
                         AnnounceNextQuest(player, runtime.BoundDefinition);
@@ -491,7 +515,7 @@ public static class QuestDirectorNpcBehaviorService
         return true;
     }
 
-    public static void ResumeTerminalState(GamePlayer player, QuestDirectorRuntimeState runtime, bool announceNextQuest = true)
+    public static void ResumeTerminalState(GamePlayer player, QuestDirectorRuntimeState runtime, bool announceNextQuest = true, GameObject rewardGiver = null)
     {
         if (runtime.Status == QuestDirectorRuntimeStatus.RewardsPending)
         {
@@ -499,10 +523,11 @@ public static class QuestDirectorNpcBehaviorService
             return;
         }
         if (runtime.Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice) return;
-        player.Out.SendMessage(
-            $"Choose one reward for {runtime.BoundDefinition.Name} in the quest window.",
-            eChatType.CT_Important,
-            eChatLoc.CL_PopupWindow);
+        if (!QuestDirectorJournalService.OpenRewardWindow(player, runtime, rewardGiver))
+            player.Out.SendMessage(
+                $"Choose one reward for {runtime.BoundDefinition.Name} in the quest window.",
+                eChatType.CT_Important,
+                eChatLoc.CL_PopupWindow);
     }
 
     private static void CompletePendingRewards(GamePlayer player, QuestDirectorRuntimeState runtime, bool announceNextQuest = true)
@@ -611,9 +636,9 @@ public static class QuestDirectorNpcBehaviorService
 
     private static bool ProgressNpcObjective(GamePlayer player, GameNPC npc, QuestDirectorObjectiveSignal signal, DbInventoryItem deliveredItem = null)
     {
-        if (Progress(player, signal, null, deliveredItem: deliveredItem)) return true;
+        if (Progress(player, signal, null, deliveredItem: deliveredItem, rewardGiver: npc)) return true;
         if (npc?.Brain is NpcDirectorBrain director && !string.IsNullOrWhiteSpace(director.DefinitionId))
-            return Progress(player, signal with { Target = director.DefinitionId }, null, deliveredItem: deliveredItem);
+            return Progress(player, signal with { Target = director.DefinitionId }, null, deliveredItem: deliveredItem, rewardGiver: npc);
         return false;
     }
 

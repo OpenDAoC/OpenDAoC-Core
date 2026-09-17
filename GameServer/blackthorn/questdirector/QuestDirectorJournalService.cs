@@ -69,6 +69,17 @@ public static class QuestDirectorJournalService
         entry.CompleteFromDirector();
     }
 
+    public static bool OpenRewardWindow(GamePlayer player, QuestDirectorRuntimeState runtime, GameObject questGiver = null)
+    {
+        if (player == null || runtime == null || runtime.Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice ||
+            !Entries.TryGetValue(player, out Dictionary<string, QuestDirectorJournalQuest> entries) ||
+            !entries.TryGetValue(runtime.QuestId, out QuestDirectorJournalQuest entry)) return false;
+
+        entry.Bind(runtime);
+        player.Out.SendQuestRewardWindow(questGiver ?? player, player, entry);
+        return true;
+    }
+
     public static void Abandon(GamePlayer player, QuestDirectorRuntimeState runtime)
     {
         if (!TryRelease(player, runtime?.QuestId, out QuestDirectorJournalQuest entry)) return;

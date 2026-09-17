@@ -1,35 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-45-unnatural-powers-ii" version="2" name="Epic - Unnatural Powers (Level 45)" startNpcId="6eed4b68-a4fb-4903-930c-8ff39c985a77" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-47-unnatural-powers-iii">
+<quest visibility="live" id="hibernia-focus-epic-45-unnatural-powers-ii" version="2" name="Epic - Unnatural Powers (Level 45)" startNpcId="6eed4b68-a4fb-4903-930c-8ff39c985a77" minLevel="45" maxLevel="50" repeatLimit="1" category="Epic" nextQuestId="hibernia-focus-epic-47-unnatural-powers-iii">
   <summary>Follow the crystal trade from Torrance to Madawg, then carry the Elven Court's warning to Ainrebh.</summary>
   <story>A murdered merchant, a Siabra magus, and Ilisa's enchantments reveal a wider traffic in vile magic.</story>
   <notes>Source: supplied FOCUSRanger43to50.log/.docx, filling the unlinked level-45 entry in Allakhazam's Epic List. Runtime follows captured steps 5-13. Every NPC is production verified; Brigit is the restored Director palace actor.</notes>
   <offer-npcs>
     <npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77" />
   </offer-npcs>
-  <items>
-    <item id="focus45staff" name="Crystal Staff" model="19" />
-    <item id="focus45letter" name="Ilisa's Reprimand" model="498" />
-    <item id="focus45gift" name="Gift for Ainrebh" model="602" />
-  </items>
   <eligibility>
     <realm value="Hibernia" />
     <class-any value="40, 44, 50, 46" />
     <quest-completed questId="hibernia-focus-epic-43-unnatural-powers-i" />
   </eligibility>
-  <on-abandon>
-    <remove-item itemId="focus45staff" count="1" />
-    <remove-item itemId="focus45letter" count="1" />
-    <remove-item itemId="focus45gift" count="1" />
-  </on-abandon>
+  <items>
+    <item id="focus45staff" model="19" name="Crystal Staff" />
+    <item id="focus45letter" model="498" name="Ilisa's Reprimand" />
+    <item id="focus45gift" model="602" name="Gift for Ainrebh" />
+  </items>
   <steps>
     <step id="01-torrance">
       <title>Torrance's Course</title>
-      <description>Torrance waits in Ardee at 54,642 by 49,959.</description>
+      <description>Torrance is a Druid Trainer guarding the tower at Daingean in Shannon Estuary.</description>
       <goal>Speak with Torrance.</goal>
       <objectives>
         <interact-npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77" />
       </objectives>
-      <on-complete><message>Torrance sends you to Asthore in Innis Carthaig.</message></on-complete>
+      <on-complete>
+        <message>Torrance sends you to Asthore in Innis Carthaig.</message>
+      </on-complete>
+      <transitions>
+        <transition to="02-asthore">
+        </transition>
+      </transitions>
     </step>
     <step id="02-asthore">
       <title>The Crystal Merchant</title>
@@ -38,7 +39,13 @@
       <objectives>
         <interact-npc npcId="85722b9b-1897-4513-881d-8e6cb9f46a0f" />
       </objectives>
-      <on-complete><message>Asthore directs you to ask the people of Alainn Bin about Ysberin.</message></on-complete>
+      <on-complete>
+        <message>Asthore directs you to ask the people of Alainn Bin about Ysberin.</message>
+      </on-complete>
+      <transitions>
+        <transition to="03-lirla">
+        </transition>
+      </transitions>
     </step>
     <step id="03-lirla">
       <title>Ysberin</title>
@@ -47,18 +54,28 @@
       <objectives>
         <interact-npc npcId="7446b62d-33d1-48fd-a269-f2b0ebfb3d63" />
       </objectives>
-      <on-complete><message>Lirla reveals that Madawg killed Ysberin.</message></on-complete>
+      <on-complete>
+        <message>Lirla reveals that Madawg killed Ysberin.</message>
+      </on-complete>
+      <transitions>
+        <transition to="04-madawg">
+        </transition>
+      </transitions>
     </step>
     <step id="04-madawg">
       <title>The Siabra Magus</title>
-      <description>Madawg killed Ysberin and roams north along the lake near 47,500 by 12,300.</description>
-      <goal>Defeat Madawg.</goal>
+      <description>Madawg killed Ysberin and roams north along the lake near 47,500 by 12,300. After defeating Madawg, return the item to Lovernios.</description>
+      <goal>Defeat Madawg and then return the item to Lovernios</goal>
       <objectives>
         <kill mobId="7a32d990-9e58-49c1-a062-00002fe8497c" />
       </objectives>
       <on-complete>
         <give-item itemId="focus45staff" count="1" />
       </on-complete>
+      <transitions>
+        <transition to="05-lovernios">
+        </transition>
+      </transitions>
     </step>
     <step id="05-lovernios">
       <title>The Staff Returned</title>
@@ -70,6 +87,10 @@
       <on-complete>
         <remove-item itemId="focus45staff" count="1" />
       </on-complete>
+      <transitions>
+        <transition to="06-brigit">
+        </transition>
+      </transitions>
     </step>
     <step id="06-brigit">
       <title>The Court's Letter</title>
@@ -82,6 +103,10 @@
         <message>Brigit entrusts you with the Elven Court's reprimand for Ilisa.</message>
         <give-item itemId="focus45letter" count="1" />
       </on-complete>
+      <transitions>
+        <transition to="07-ilisa">
+        </transition>
+      </transitions>
     </step>
     <step id="07-ilisa">
       <title>Ilisa's Gift</title>
@@ -94,6 +119,10 @@
         <remove-item itemId="focus45letter" count="1" />
         <give-item itemId="focus45gift" count="1" />
       </on-complete>
+      <transitions>
+        <transition to="08-ainrebh">
+        </transition>
+      </transitions>
     </step>
     <step id="08-ainrebh">
       <title>Ilisa Sent Me</title>
@@ -104,9 +133,15 @@
       </objectives>
       <on-complete>
         <remove-item itemId="focus45gift" count="1" />
-        <complete-quest>Ainrebh sends you to Hag Madailein at level 47.</complete-quest>
+        <complete-quest />
       </on-complete>
     </step>
   </steps>
-  <rewards experience="0" money="120000" realmPoints="0" bountyPoints="0" />
+  <on-abandon>
+    <remove-item itemId="focus45staff" count="1" />
+    <remove-item itemId="focus45letter" count="1" />
+    <remove-item itemId="focus45gift" count="1" />
+  </on-abandon>
+  <rewards experience="0" money="120000" realmPoints="0" bountyPoints="0">
+  </rewards>
 </quest>

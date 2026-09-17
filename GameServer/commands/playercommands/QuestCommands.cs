@@ -17,6 +17,7 @@
  *
  */
 
+using Blackthorn.GS.QuestDirector;
 using DOL.GS.Quests;
 
 namespace DOL.GS.Commands
@@ -53,6 +54,12 @@ namespace DOL.GS.Commands
 						searched = true;
 				}
 			}
+
+			// Quest Director objectives are not part of the legacy active quest list.
+			// Report the command explicitly so quests such as Lisreen's Plight can
+			// advance when the player's current step expects /search.
+			if (QuestDirectorNpcBehaviorService.Progress(player, new QuestDirectorObjectiveSignal("use-command", "search")))
+				searched = true;
 
 			if (searched == false)
 			{
