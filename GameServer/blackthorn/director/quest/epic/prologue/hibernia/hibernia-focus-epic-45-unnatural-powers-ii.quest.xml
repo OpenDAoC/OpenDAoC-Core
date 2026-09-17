@@ -65,7 +65,7 @@
     <step id="04-madawg">
       <title>The Siabra Magus</title>
       <description>Madawg killed Ysberin and roams north along the lake near 47,500 by 12,300. After defeating Madawg, return the item to Lovernios.</description>
-      <goal>Defeat Madawg and then return the staff to Lovernios</goal>
+      <goal>Defeat Madawg and then return the item to Lovernios</goal>
       <objectives>
         <kill mobId="7a32d990-9e58-49c1-a062-00002fe8497c" />
       </objectives>
