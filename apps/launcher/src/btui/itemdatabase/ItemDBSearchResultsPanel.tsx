@@ -129,7 +129,11 @@ export default function ItemDBSearchResultsPanel({
                         ? "text-purple-500"
                         : "text-gray-200"
                   } flex justify-start items-center px-2 text-left w-full bg-transparent`}
-                  onContextMenu={(e) => onContextMenu(e, item)}
+                  onContextMenu={
+                    item.unlockMessage
+                      ? undefined
+                      : (e) => onContextMenu(e, item)
+                  }
                   onClick={() => setSelectedItem(item)}
                   onMouseEnter={() => onItemHover?.(item)}
                   onMouseLeave={() => onItemHover?.(null)}

@@ -522,9 +522,11 @@ const MOCK_KEEP_REFORGE_ORDERS: KeepReforgeOrder[] = [
     albionResourcesRequired: 120,
     midgardResourcesRequired: 0,
     hiberniaResourcesRequired: 0,
+    veilDustResourcesRequired: 0,
     albionResourcesStored: 120,
     midgardResourcesStored: 0,
     hiberniaResourcesStored: 0,
+    veilDustResourcesStored: 0,
     feedBlocksRequired: 3,
     feedBlocksCompleted: 1,
     feedBlockSeconds: 1800,
@@ -562,9 +564,11 @@ const MOCK_KEEP_REFORGE_ORDERS: KeepReforgeOrder[] = [
     albionResourcesRequired: 80,
     midgardResourcesRequired: 0,
     hiberniaResourcesRequired: 0,
+    veilDustResourcesRequired: 0,
     albionResourcesStored: 80,
     midgardResourcesStored: 0,
     hiberniaResourcesStored: 0,
+    veilDustResourcesStored: 0,
     feedBlocksRequired: 2,
     feedBlocksCompleted: 2,
     feedBlockSeconds: 1200,
@@ -3251,7 +3255,7 @@ function Craft({
                       </svg>
                     </BTButton>
                   </div>
-                  <div className="flex min-w-0 items-center gap-[0px]">
+                  <div className="flex min-w-0 items-center gap-[0px] -translate-x-[20px]">
                     <BTTextButton
                       variant="action"
                       height={35}

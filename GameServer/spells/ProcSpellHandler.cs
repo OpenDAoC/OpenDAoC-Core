@@ -299,7 +299,9 @@ namespace DOL.GS.Spells
             {
                 case eSpellTarget.ENEMY:
                 {
-                    handler.StartSpell(ad.Attacker);
+                    if (ad.Target.IsWithinRadius(ad.Attacker, GameLiving.ReactiveProcRange))
+                        handler.StartSpell(ad.Attacker);
+
                     break;
                 }
                 default:

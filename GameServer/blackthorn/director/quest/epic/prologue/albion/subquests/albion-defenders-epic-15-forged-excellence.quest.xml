@@ -1,23 +1,106 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-15-forged-excellence" version="4" name="Epic - Forged Excellence" startNpcId="868b7a51-f91f-4602-8798-6f886e464f05" minLevel="15" maxLevel="50" repeatLimit="1">
+<quest visibility="live" id="albion-defenders-epic-15-forged-excellence" version="6" name="Epic - Forged Excellence" startNpcId="868b7a51-f91f-4602-8798-6f886e464f05" minLevel="15" maxLevel="50" repeatLimit="1" category="Epic">
   <summary>Recover two pieces of the shattered relic Sequence and reforge them at Cornwall Station.</summary>
   <story>The relic called Sequence was broken and scattered across Albion. Erstal Furlan believes the mud golem Dooben carries one shard, while the ogre seer Vagdush possesses the medallion that binds it. Reuniting both pieces at a true forge will restore a small but potent fragment of Albion's inheritance.</story>
-  <items><item id="albion_defenders_epic_15_vagdush_medallion" name="Vagdush's Sequence Medallion" model="101" description="THIS ITEM IS PART OF THE FORGED EXCELLENCE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_defenders_epic_15_forged_excellence_usable_2" name="Sequence Ring" model="103" templateId="BT_Cubs_Embrace913" />
+  <eligibility>
+    <realm value="Albion" />
+    <class-any value="2, 10, 3, 5" />
+    <quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" />
+  </eligibility>
+  <items>
+    <item id="albion_defenders_epic_15_vagdush_medallion" model="101" name="Vagdush's Sequence Medallion" />
+    <item id="albion_defenders_epic_15_forged_excellence_usable_2" model="103" name="Sequence Ring" />
   </items>
-  <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" /></eligibility>
-  <on-abandon><remove-item itemId="Shard_of_Sequence" count="1" /><remove-item itemId="albion_defenders_epic_15_vagdush_medallion" count="1" /></on-abandon>
   <steps>
-    <step id="ask-about-sequence"><title>The Shattered Relic</title><description>The Shattered Relic leaves a question whose answer may change the course of name="Epic - Forged Excellence".</description>
-      <goal>Find Erstal Furlan, the smith at West Downs in Salisbury Plains, and ask about [Sequence].</goal><npc-behaviors><npc npcId="868b7a51-f91f-4602-8798-6f886e464f05"><on-interact><actions><say-to-player target="event-player">Rumours claim the mud golems possess one of [Sequence]'s shards.</say-to-player></actions></on-interact><on-whisper phrase="Sequence"><actions><say-to-player target="event-player">Their leader Dooben carries it. He was last seen north of the slave camp along the river in Salisbury Plains. Destroy him, recover the shard, and return to me at once.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05" phrase="Sequence" prompt="Erstal Furlan has heard rumours about a shard of [Sequence]." /></objectives></step>
-    <step id="recover-shard"><title>Dooben's Shard</title><description>The conflict at the heart of Dooben's Shard can no longer be avoided. Locate Dooben north of the slave camp along the Salisbury Plains river and recover the Shard of Sequence.</description>
-      <goal>Defeat the target in Dooben's Shard.</goal><objectives><kill mobId="00700e0c-a57a-47f9-a3ba-5ed3c5226dd9" /></objectives><on-complete><give-item itemId="Shard_of_Sequence" count="1" /><message>You recover the Shard of Sequence from Dooben.</message></on-complete></step>
-    <step id="return-to-erstal"><title>A Second Fragment</title><description>The journey now draws you toward the revelation promised by A Second Fragment.</description>
-      <goal>Return to Erstal Furlan at West Downs with the Shard of Sequence.</goal><objectives><interact-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05" /></objectives><on-complete><dialogue>Erstal Furlan says, “By Arthur's light, the shard is real! Another fragment passed into the hands of Vagdush, an ogre seer south of the slave camp by the river. Recover his medallion, and the forge may reunite them.”</dialogue></on-complete></step>
-    <step id="recover-medallion"><title>Vagdush's Medallion</title><description>The conflict at the heart of Vagdush's Medallion can no longer be avoided.</description>
-      <goal>Slay Vagdush south of the Salisbury Plains slave camp, by the river, and recover his medallion.</goal><objectives><kill mobId="f5acfa30-1779-4219-9233-b3680926e3f8" /></objectives><on-complete><give-item itemId="albion_defenders_epic_15_vagdush_medallion" count="1" /><message>You recover Vagdush's Sequence Medallion.</message></on-complete></step>
-    <step id="reforge-sequence"><title>Forged Excellence</title><description>Forged Excellence brings name="Epic - Forged Excellence" to another turning point. Carry both fragments to Cornwall Station and right-click the forge to bind the Shard of Sequence to Vagdush's medallion.</description>
-      <goal>Complete the objective for Forged Excellence.</goal><objectives><interact-object target="forge" match="name" /></objectives><on-complete><remove-item itemId="Shard_of_Sequence" count="1" /><remove-item itemId="albion_defenders_epic_15_vagdush_medallion" count="1" /><complete-quest>The two fragments flare white-hot without melting. When the light fades, the Sequence Ring rests upon the anvil. You complete Forged Excellence.</complete-quest></on-complete></step>
+    <step id="ask-about-sequence">
+      <title>The Shattered Relic</title>
+      <description>Rumours claim the mud golems possess one of [Sequence]'s shards.</description>
+      <npc-behaviors>
+        <npc npcId="868b7a51-f91f-4602-8798-6f886e464f05">
+          <on-interact>
+            <actions>
+              <say-to-player target="event-player">Rumours claim the mud golems possess one of [Sequence]'s shards.</say-to-player>
+            </actions>
+          </on-interact>
+          <on-whisper phrase="Sequence">
+            <actions>
+              <say-to-player target="event-player">Their leader Dooben carries it. He was last seen along the lake south of Caer Witrin in Avalon Marsh. Destroy him, recover the shard, and return to me at once.</say-to-player>
+            </actions>
+          </on-whisper>
+        </npc>
+      </npc-behaviors>
+      <objectives>
+        <whisper-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05" phrase="Sequence" prompt="Erstal Furlan has heard rumours about a shard of [Sequence]." />
+      </objectives>
+      <transitions>
+        <transition to="recover-shard">
+        </transition>
+      </transitions>
+    </step>
+    <step id="recover-shard">
+      <title>Dooben's Shard</title>
+      <description>Locate Dooben along the lake to the south of Caer Witrin in Avalon Marsh and recover the Shard of Sequence.</description>
+      <objectives>
+        <kill mobId="00700e0c-a57a-47f9-a3ba-5ed3c5226dd9" />
+      </objectives>
+      <on-complete>
+        <give-item itemId="Shard_of_Sequence" count="1" />
+        <message>You recover the Shard of Sequence from Dooben.</message>
+      </on-complete>
+      <transitions>
+        <transition to="return-to-erstal">
+        </transition>
+      </transitions>
+    </step>
+    <step id="return-to-erstal">
+      <title>A Second Fragment</title>
+      <description>You recover the Shard of Sequence from Dooben. Return to Erstal Furlan in Llyn Barfog.</description>
+      <goal>Return to Erstal Furlan in Llyn Barfog.</goal>
+      <objectives>
+        <interact-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05" />
+      </objectives>
+      <on-complete>
+        <dialogue>Erstal Furlan says, “By Arthur's light, the shard is real! Another fragment passed into the hands of Vagdush, an ogre west of Caer Witrin. Recover his medallion, and the forge may reunite them.”</dialogue>
+      </on-complete>
+      <transitions>
+        <transition to="recover-medallion">
+        </transition>
+      </transitions>
+    </step>
+    <step id="recover-medallion">
+      <title>Vagdush's Medallion</title>
+      <description>Erstal Furlan recognizes the shard as genuine. Its matching fragment passed to Vagdush, an ogre far southwest of Caer Witrin in Avalon Marsh</description>
+      <goal>Slay Vagdush in Avalon Marsh</goal>
+      <objectives>
+        <kill mobId="f5acfa30-1779-4219-9233-b3680926e3f8" />
+      </objectives>
+      <on-complete>
+        <give-item itemId="albion_defenders_epic_15_vagdush_medallion" count="1" />
+        <message>You recover Vagdush's Sequence Medallion.</message>
+      </on-complete>
+      <transitions>
+        <transition to="reforge-sequence">
+        </transition>
+      </transitions>
+    </step>
+    <step id="reforge-sequence">
+      <title>Forged Excellence</title>
+      <description>You recover Vagdush's Sequence Medallion.</description>
+      <objectives>
+        <enter-area areaId="734ed8e4-a363-4da6-bb1a-87c09adfbede" />
+      </objectives>
+      <on-complete>
+        <remove-item itemId="Shard_of_Sequence" count="1" />
+        <remove-item itemId="albion_defenders_epic_15_vagdush_medallion" count="1" />
+        <complete-quest />
+      </on-complete>
+    </step>
   </steps>
-  <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0"><item itemId="albion_defenders_epic_15_forged_excellence_usable_2" count="1" /></rewards>
+  <on-abandon>
+    <remove-item itemId="Shard_of_Sequence" count="1" />
+    <remove-item itemId="albion_defenders_epic_15_vagdush_medallion" count="1" />
+  </on-abandon>
+  <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0">
+    <item itemId="albion_defenders_epic_15_forged_excellence_usable_2" count="1" choice="false" />
+  </rewards>
 </quest>

@@ -38,8 +38,8 @@ public static class QuestDirectorXmlLoader
         XElement root = doc.Root ?? throw new QuestDirectorLoadException(path, doc, "Missing <quest> root.");
         if (root.Name.LocalName != "quest") throw Error(path, root, "Root element must be <quest>.");
         foreach (XAttribute a in root.DescendantsAndSelf().Attributes()) if (RawMovement.Contains(a.Name.LocalName)) throw Error(path, a, $"Raw movement attribute '{a.Name.LocalName}' is forbidden; use a validated area/NPC anchor or <follow-db-path pathId=\"...\"/>.");
-        OnlyChildren(root, path, "summary", "story", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
-        AtMostOneEach(root, path, "summary", "story", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
+        OnlyChildren(root, path, "summary", "story", "notes", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
+        AtMostOneEach(root, path, "summary", "story", "notes", "offer-npcs", "items", "eligibility", "on-accept", "on-decline", "state", "steps", "rewards", "on-abandon", "spells");
         DirectorVisibility visibility = ParseVisibility(root, path);
         string id = Required(root, "id", path), name = Required(root, "name", path), startNpc = Required(root, "startNpcId", path);
         XElement stepsNode = root.Element("steps") ?? throw Error(path, root, "A quest requires <steps>.");
@@ -55,7 +55,8 @@ public static class QuestDirectorXmlLoader
             string description = Text(s.Element("description"));
             string title = Text(s.Element("title"));
             string goal = Text(s.Element("goal"));
-            if (goal.Length > 100) throw Error(path, s.Element("goal"), "A step goal cannot exceed 100 characters.");
+            // The native journal prefixes this value with "Goal: ", so the stored text has 94 characters available.
+            if (goal.Length > 94) throw Error(path, s.Element("goal"), "A step goal cannot exceed 94 characters.");
             List<QuestDirectorAction> onComplete = ParseActions(s.Element("on-complete"), path);
             List<QuestDirectorNpcBehavior> npcBehaviors = ParseNpcBehaviors(s.Element("npc-behaviors"), path);
             ValidateWhisperResponses(objectives, onComplete, npcBehaviors, path, s);
@@ -85,6 +86,7 @@ public static class QuestDirectorXmlLoader
         return new(visibility, id, Int(root,"version",1,1,int.MaxValue,path), name, Text(root.Element("summary")), Text(root.Element("story")), Int(root,"minLevel",1,1,50,path), Int(root,"maxLevel",50,1,50,path), Int(root,"repeatLimit",1,0,int.MaxValue,path), startNpc, ParseItems(root.Element("items"),path), ParseConditions(root.Element("eligibility"),path), onAccept, onDecline, steps, ParseRewards(root.Element("rewards"),path), onAbandon, state, path, root.Element("spells") is XElement spells ? SpellDirectorXmlLoader.ParseContainer(spells, path) : SpellDirectorDefinitionExtensions.Empty)
         {
             Category = Optional(root, "category", "Epic").Trim(),
+            Notes = Text(root.Element("notes")),
             NextQuestId = Optional(root, "nextQuestId", string.Empty).Trim(),
             OfferNpcs = ParseOfferNpcs(root.Element("offer-npcs"), path)
         };
@@ -126,12 +128,31 @@ public static class QuestDirectorXmlLoader
             if (item.Name.LocalName != "item") throw Error(path, item, "Only <item> is valid inside <items>.");
             string id = Required(item, "id", path);
             if (!ids.Add(id)) throw Error(path, item, $"Duplicate quest item definition '{id}'.");
-            result.Add(new(
+            QuestDirectorItemDefinition definition = new(
                 id,
                 Required(item, "name", path),
                 Int(item, "model", 0, 1, 65535, path),
                 Optional(item, "templateId", string.Empty).Trim(),
-                item.Attribute("description")?.Value?.Trim()));
+                item.Attribute("description")?.Value?.Trim());
+            XElement stats = item.Element("stats");
+            if (stats != null)
+            {
+                definition = definition with { Stats = new(
+                    NullableInt(stats, "level", 0, 255, path), NullableInt(stats, "quality", 0, 100, path),
+                    NullableInt(stats, "dpsAf", 0, 65535, path), NullableInt(stats, "speedAbs", 0, 65535, path),
+                    NullableInt(stats, "hand", 0, 255, path), NullableInt(stats, "damageType", 0, 255, path),
+                    NullableInt(stats, "objectType", 0, 255, path), NullableInt(stats, "itemType", 0, 255, path),
+                    NullableInt(stats, "weight", 0, 65535, path), NullableInt(stats, "bonus", 0, 100, path),
+                    NullableInt(stats, "bonus1", -32768, 32767, path), NullableInt(stats, "bonus1Type", 0, 65535, path),
+                    NullableInt(stats, "bonus2", -32768, 32767, path), NullableInt(stats, "bonus2Type", 0, 65535, path),
+                    NullableInt(stats, "bonus3", -32768, 32767, path), NullableInt(stats, "bonus3Type", 0, 65535, path),
+                    NullableInt(stats, "bonus4", -32768, 32767, path), NullableInt(stats, "bonus4Type", 0, 65535, path),
+                    NullableInt(stats, "spellId", 0, int.MaxValue, path), NullableInt(stats, "charges", 0, 32767, path),
+                    NullableInt(stats, "maxCharges", 0, 32767, path), NullableInt(stats, "canUseEvery", 0, int.MaxValue, path),
+                    NullableInt(stats, "procSpellId", 0, int.MaxValue, path), NullableInt(stats, "bonusLevel", 0, 255, path),
+                    NullableInt(stats, "levelRequirement", 0, 255, path), Optional(stats, "allowedClasses", string.Empty).Trim()) };
+            }
+            result.Add(definition);
         }
         return result;
     }
@@ -241,6 +262,8 @@ public static class QuestDirectorXmlLoader
             if (npc.Name.LocalName != "npc") throw Error(path, npc, "Only <npc> is valid inside <npc-behaviors>.");
             string npcId = Required(npc, "npcId", path);
             string directorId = Optional(npc, "directorId", string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(directorId) && NpcDirectorRegistry.TryGetById(npcId, out _))
+                directorId = npcId;
             if (!npcIds.Add(npcId)) throw Error(path, npc, $"NPC '{npcId}' is declared more than once in this step.");
             try { result.Add(new(npcId, directorId, NpcDirectorXmlLoader.ParseQuestEvents(npc, path, !string.IsNullOrWhiteSpace(directorId)))); }
             catch (NpcDirectorLoadException ex) { throw Error(path, npc, ex.Message); }
@@ -379,7 +402,6 @@ public static class QuestDirectorXmlLoader
             string itemId=Required(e,"itemId",path);
             bool choice=Bool(e,"choice",false,path);
             string className=Optional(e,"class",string.Empty).Trim();
-            if(choice&&!string.IsNullOrWhiteSpace(className))throw Error(path,e,"A class-filtered reward item cannot also be a choice reward.");
             if(items.Any(existing => string.Equals(existing.ItemId,itemId,StringComparison.OrdinalIgnoreCase)
                 && (string.IsNullOrWhiteSpace(existing.ClassName)||string.IsNullOrWhiteSpace(className)
                     || string.Equals(existing.ClassName,className,StringComparison.OrdinalIgnoreCase))))
@@ -400,6 +422,7 @@ public static class QuestDirectorXmlLoader
     private static string Required(XElement e,string n,string p){string v=(string)e.Attribute(n);if(string.IsNullOrWhiteSpace(v))throw Error(p,e,$"Missing required attribute '{n}'.");return v.Trim();} private static string Optional(XElement e,string n,string d)=>(string)e.Attribute(n)??d;
     private static void RequireValue(string value, XElement element, string path, string message) { if (string.IsNullOrWhiteSpace(value)) throw Error(path, element, message); }
     private static int Int(XElement e,string n,int d,int min,int max,string p){string s=(string)e.Attribute(n);if(s==null)return d;if(!int.TryParse(s,NumberStyles.Integer,CultureInfo.InvariantCulture,out int v)||v<min||v>max)throw Error(p,e,$"Attribute '{n}' must be between {min} and {max}.");return v;} private static long Long(XElement e,string n,long d,long min,long max,string p){string s=(string)e.Attribute(n);if(s==null)return d;if(!long.TryParse(s,NumberStyles.Integer,CultureInfo.InvariantCulture,out long v)||v<min||v>max)throw Error(p,e,$"Attribute '{n}' must be between {min} and {max}.");return v;}
+    private static int? NullableInt(XElement e,string n,int min,int max,string p){string s=(string)e.Attribute(n);if(s==null)return null;if(!int.TryParse(s,NumberStyles.Integer,CultureInfo.InvariantCulture,out int v)||v<min||v>max)throw Error(p,e,$"Attribute '{n}' must be between {min} and {max}.");return v;}
     private static bool Bool(XElement e,string n,bool d,string p){string s=(string)e.Attribute(n);if(s==null)return d;if(!bool.TryParse(s,out bool v))throw Error(p,e,$"Attribute '{n}' must be true or false.");return v;} private static int Duration(XElement e,string n,int d,string p){string s=(string)e.Attribute(n);if(s==null)return d;if(TimeSpan.TryParse(s,CultureInfo.InvariantCulture,out TimeSpan t)&&t>=TimeSpan.Zero&&t.TotalMilliseconds<=int.MaxValue)return(int)t.TotalMilliseconds;throw Error(p,e,$"Attribute '{n}' must be a non-negative TimeSpan (for example 00:05:00).");}
     private static string Text(XElement e)=>e?.Value.Trim()??string.Empty; private static QuestDirectorLoadException Error(string p,XObject n,string m)=>new(p,n,m);
 }

@@ -74,6 +74,7 @@ namespace DOL.GS.Spells
 		protected string TargetPronounCapitalized => Spell.Target is eSpellTarget.SELF ? "Your" : "The target's";
 
 		public GameLiving Target { get; set; }
+		public bool IgnoreCasterDeath { get; set; }
 		public eCastState CastState { get; private set; }
 		public bool HasLos { private get; set; } = true; // Modified by CastingComponent during LoS checks.
 		protected double DistanceFallOff { get; private set; }
@@ -1819,7 +1820,7 @@ namespace DOL.GS.Spells
 						if (!IsTargetAffectedBySpellType(target))
 							break;
 
-						if (GameServer.ServerRules.IsAllowedToAttack(Caster, target, true))
+						if (GameServer.ServerRules.IsAllowedToAttack(Caster, target, true, IgnoreCasterDeath))
 						{
 							// Apply Mentalist RA5L
 							if (Spell.Range > 0)
@@ -3499,7 +3500,8 @@ namespace DOL.GS.Spells
 			btPlayer.WebSocket?.SendFloatingUiEvent(
 				API.Realtime.FloatingUiEventType.DamageDone,
                 ad.CriticalDamage > 0 ? ad.Damage + ad.CriticalDamage : ad.Damage,
-                ad.CriticalDamage > 0);
+                ad.CriticalDamage > 0,
+                source: FloatingUiDamageSources.FromAttackData(ad));
 		}
 
 		/// <summary>

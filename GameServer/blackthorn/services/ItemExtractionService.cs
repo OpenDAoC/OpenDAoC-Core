@@ -252,7 +252,7 @@ namespace DOL.GS
 
             if (!KeepReforgeService.HasFrontierResourceSet(player, PrimingResourceCost))
             {
-                failureReason = $"Priming costs {PrimingResourceCost} of each frontier resource.";
+                failureReason = $"Priming costs {PrimingResourceCost} of each frontier resource and {PrimingResourceCost} {KeepReforgeService.VeilDustName}.";
                 return false;
             }
 
@@ -266,7 +266,7 @@ namespace DOL.GS
 
             if (!KeepReforgeService.TrySpendFrontierResourceSet(player, PrimingResourceCost))
             {
-                failureReason = $"Priming costs {PrimingResourceCost} of each frontier resource.";
+                failureReason = $"Priming costs {PrimingResourceCost} of each frontier resource and {PrimingResourceCost} {KeepReforgeService.VeilDustName}.";
                 return false;
             }
 
@@ -459,7 +459,7 @@ namespace DOL.GS
 
             if (!KeepReforgeService.HasFrontierResourceSet(player, ExtractionResourceCost))
             {
-                failureReason = $"Extraction costs {ExtractionResourceCost} of each frontier resource.";
+                failureReason = $"Extraction costs {ExtractionResourceCost} of each frontier resource and {ExtractionResourceCost} {KeepReforgeService.VeilDustName}.";
                 return false;
             }
 
@@ -507,7 +507,7 @@ namespace DOL.GS
             {
                 player.Inventory.RemoveItem(pattern);
                 DiscardPattern(pattern);
-                failureReason = $"Extraction costs {ExtractionResourceCost} of each frontier resource.";
+                failureReason = $"Extraction costs {ExtractionResourceCost} of each frontier resource and {ExtractionResourceCost} {KeepReforgeService.VeilDustName}.";
                 pattern = null;
                 return false;
             }

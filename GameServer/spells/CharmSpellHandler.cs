@@ -399,18 +399,16 @@ namespace DOL.GS.Spells
                      * The higher your spec level, the greater your chance of controlling.
                      */
 
-                    double charmAdvantage = Caster.LevelToUse * 0.66 + Caster.GetModifiedSpecLevel(m_spellLine.Spec) * 0.33 - target.LevelToUse;
+                    double levelDiff = Math.Max(0, target.LevelToUse - 50);
+                    double sweetSpot = Caster.LevelToUse * 0.66
+                                     + Caster.GetModifiedSpecLevel(m_spellLine.Spec) * 0.33
+                                     - target.LevelToUse
+                                     - levelDiff * 0.30;
 
-                    if (charmAdvantage >= 0)
-                    {
-                        resistChance = 10 - charmAdvantage * 3;
-                        resistChance = Math.Max(resistChance, 1);
-                    }
+                    if (sweetSpot >= 0)
+                        resistChance = Math.Max(1, 10 - sweetSpot * 3);
                     else
-                    {
-                        resistChance = (10 + charmAdvantage * -1.5) * 3;
-                        resistChance = Math.Min(resistChance, 99);
-                    }
+                        resistChance = Math.Min(99, 10 - sweetSpot * 3 + sweetSpot * (sweetSpot * 0.75));
                 }
                 else
                     resistChance = 100 - CalculateToHitChance(target);

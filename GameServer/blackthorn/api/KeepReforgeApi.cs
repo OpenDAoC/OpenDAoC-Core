@@ -43,6 +43,8 @@ namespace DOL.GS
         public int albionResourcesStored { get; set; }
         public int midgardResourcesStored { get; set; }
         public int hiberniaResourcesStored { get; set; }
+        public int veilDustResourcesRequired { get; set; }
+        public int veilDustResourcesStored { get; set; }
         public int feedBlocksRequired { get; set; }
         public int feedBlocksCompleted { get; set; }
         public int feedBlockSeconds { get; set; }
@@ -83,6 +85,8 @@ namespace DOL.GS
             albionResourcesStored = order.AlbionResourcesStored;
             midgardResourcesStored = order.MidgardResourcesStored;
             hiberniaResourcesStored = order.HiberniaResourcesStored;
+            veilDustResourcesRequired = order.VeilDustResourcesRequired;
+            veilDustResourcesStored = order.VeilDustResourcesStored;
             feedBlocksRequired = order.FeedBlocksRequired;
             feedBlocksCompleted = order.FeedBlocksCompleted;
             feedBlockSeconds = order.FeedBlockSeconds;
@@ -98,7 +102,8 @@ namespace DOL.GS
             bool atOrderKeep = currentKeep?.KeepID == order.KeepId && order.Realm == (int)player.Realm;
             bool needsStartResources = order.AlbionResourcesStored < order.AlbionResourcesRequired
                 || order.MidgardResourcesStored < order.MidgardResourcesRequired
-                || order.HiberniaResourcesStored < order.HiberniaResourcesRequired;
+                || order.HiberniaResourcesStored < order.HiberniaResourcesRequired
+                || order.VeilDustResourcesStored < order.VeilDustResourcesRequired;
             bool atExposedKeep = ExposedKeepService.Instance.IsExposed(currentKeep, player.Realm);
             canDeposit = atOrderKeep && KeepReforgeService.CanDepositResources(
                 (KeepReforgeOrderStatus)order.Status,
@@ -200,7 +205,8 @@ namespace DOL.GS
                 inactiveReforgeHours = KeepReforgeService.InactiveReforgeHours,
                 currentReforgeHours = keep == null ? KeepReforgeService.ActiveReforgeHours : KeepReforgeService.GetReforgeDurationHours(keep, player.Realm, player),
                 initiationSeconds = KeepReforgeService.InitiationSeconds,
-                frontierResourceCarryCap = KeepReforgeService.FrontierResourceCarryCap,
+                frontierResourceCarryCap = KeepReforgeService.GetFrontierResourceCarryCap(player),
+                frontierResourceCarryCaps = KeepReforgeService.GetCarryCapsForApi(player),
                 crafterBountyReward = KeepReforgeService.CrafterBountyReward,
                 crafterSkillReward = KeepReforgeService.CrafterSkillReward,
                 carriedResources,

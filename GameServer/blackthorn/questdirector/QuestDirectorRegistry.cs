@@ -83,15 +83,16 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
                         throw new InvalidOperationException($"Could not find base item template '{definition.TemplateId}' for quest item '{definition.Id}'.");
                 }
 
-                bool descriptionChanged = definition.Description != null && item.Description != definition.Description;
-                if (item.Name == definition.Name && item.Model == definition.Model && !needsBaseTemplate && !descriptionChanged) continue;
+                bool descriptionChanged = item.Description != definition.Description;
+                if (item.Name == definition.Name && item.Model == definition.Model && !needsBaseTemplate && !descriptionChanged && definition.Stats == null) continue;
                 item.AllowUpdate = true;
                 try
                 {
                     if (needsBaseTemplate) CopyTemplateProperties(item, template);
                     item.Name = definition.Name;
                     item.Model = definition.Model;
-                    if (definition.Description != null) item.Description = definition.Description;
+                    item.Description = definition.Description;
+                    ApplyStats(item, definition.Stats);
                     if (!GameServer.Database.SaveObject(item)) throw new InvalidOperationException($"Could not update quest item template '{definition.Id}'.");
                 }
                 finally
@@ -116,12 +117,44 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
                 {
                     item = new DbItemTemplate { Id_nb = definition.Id, Name = definition.Name, Model = definition.Model, Description = definition.Description };
                 }
+                ApplyStats(item, definition.Stats);
                 synchronized.Add(item);
                 if (!GameServer.Database.AddObject(item)) throw new InvalidOperationException($"Could not create quest item template '{definition.Id}'.");
                 GameServer.Database.UpdateInCache<DbItemTemplate>(item.Id_nb);
             }
         }
         StartDbCache.AddOrUpdateItemTemplates(synchronized);
+    }
+
+    internal static void ApplyStats(DbItemTemplate item, QuestDirectorItemStats stats)
+    {
+        if (stats == null) return;
+        if (stats.Level.HasValue) item.Level = stats.Level.Value;
+        if (stats.Quality.HasValue) item.Quality = stats.Quality.Value;
+        if (stats.DpsAf.HasValue) item.DPS_AF = stats.DpsAf.Value;
+        if (stats.SpeedAbs.HasValue) item.SPD_ABS = stats.SpeedAbs.Value;
+        if (stats.Hand.HasValue) item.Hand = stats.Hand.Value;
+        if (stats.DamageType.HasValue) item.Type_Damage = stats.DamageType.Value;
+        if (stats.ObjectType.HasValue) item.Object_Type = stats.ObjectType.Value;
+        if (stats.ItemType.HasValue) item.Item_Type = stats.ItemType.Value;
+        if (stats.Weight.HasValue) item.Weight = stats.Weight.Value;
+        if (stats.Bonus.HasValue) item.Bonus = stats.Bonus.Value;
+        if (stats.Bonus1.HasValue) item.Bonus1 = stats.Bonus1.Value;
+        if (stats.Bonus1Type.HasValue) item.Bonus1Type = stats.Bonus1Type.Value;
+        if (stats.Bonus2.HasValue) item.Bonus2 = stats.Bonus2.Value;
+        if (stats.Bonus2Type.HasValue) item.Bonus2Type = stats.Bonus2Type.Value;
+        if (stats.Bonus3.HasValue) item.Bonus3 = stats.Bonus3.Value;
+        if (stats.Bonus3Type.HasValue) item.Bonus3Type = stats.Bonus3Type.Value;
+        if (stats.Bonus4.HasValue) item.Bonus4 = stats.Bonus4.Value;
+        if (stats.Bonus4Type.HasValue) item.Bonus4Type = stats.Bonus4Type.Value;
+        if (stats.SpellId.HasValue) item.SpellID = stats.SpellId.Value;
+        if (stats.Charges.HasValue) item.Charges = stats.Charges.Value;
+        if (stats.MaxCharges.HasValue) item.MaxCharges = stats.MaxCharges.Value;
+        if (stats.CanUseEvery.HasValue) item.CanUseEvery = stats.CanUseEvery.Value;
+        if (stats.ProcSpellId.HasValue) item.ProcSpellID = stats.ProcSpellId.Value;
+        if (stats.BonusLevel.HasValue) item.BonusLevel = stats.BonusLevel.Value;
+        if (stats.LevelRequirement.HasValue) item.LevelRequirement = stats.LevelRequirement.Value;
+        if (!string.IsNullOrWhiteSpace(stats.AllowedClasses)) item.AllowedClasses = stats.AllowedClasses;
     }
 
     private static void CopyTemplateProperties(DbItemTemplate target, DbItemTemplate source)
@@ -447,8 +480,9 @@ public static class QuestDirectorRegistry
         for (int behaviorIndex = 0; behaviorIndex < definition.Steps[stepIndex].NpcBehaviors.Count; behaviorIndex++)
         {
             QuestDirectorNpcBehavior behavior = definition.Steps[stepIndex].NpcBehaviors[behaviorIndex];
-            if (!string.IsNullOrWhiteSpace(behavior.DirectorId) && !NpcDirectorRegistry.TryGetById(behavior.DirectorId, out _))
-                throw new InvalidOperationException($"Quest '{definition.Id}' step '{definition.Steps[stepIndex].Id}' references missing NPC Director definition '{behavior.DirectorId}'. Load NPC Director definitions before Quest Director definitions.");
+            string directorId = QuestDirectorCompiledDefinition.ResolveDirectorId(behavior);
+            if (!string.IsNullOrWhiteSpace(directorId) && !NpcDirectorRegistry.TryGetById(directorId, out _))
+                throw new InvalidOperationException($"Quest '{definition.Id}' step '{definition.Steps[stepIndex].Id}' references missing NPC Director definition '{directorId}'. Load NPC Director definitions before Quest Director definitions.");
         }
     }
 

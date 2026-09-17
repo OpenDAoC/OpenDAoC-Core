@@ -802,6 +802,12 @@ namespace DOL.GS
             var playerItem = targetItem as GameInventoryItem;
             if (playerItem == null) return false;
 
+            if (this.Charges <= 0)
+            {
+                player.Out.SendMessage("This recharge stone has no charges left.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return false;
+            }
+
             if (playerItem.MaxCharges == 0 && playerItem.MaxCharges1 == 0)
             {
                 player.Out.SendMessage("This item does not contain charges.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
@@ -823,7 +829,7 @@ namespace DOL.GS
             // Check if the item's spell is spelltype "Tinderbox"
             Spell primarySpell = SkillBase.GetSpellByID(playerItem.SpellID);
             Spell secondarySpell = SkillBase.GetSpellByID(playerItem.SpellID1);
-            if (primarySpell.SpellType == eSpellType.Tinderbox || secondarySpell.SpellType == eSpellType.Tinderbox)
+            if (primarySpell?.SpellType == eSpellType.Tinderbox || secondarySpell?.SpellType == eSpellType.Tinderbox)
             {
                 player.Out.SendMessage("This item cannot be recharged.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 return false;

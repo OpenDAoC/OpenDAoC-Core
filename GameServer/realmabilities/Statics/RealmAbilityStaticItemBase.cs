@@ -1,5 +1,4 @@
-using System;
-using DOL.Events;
+using DOL.GS.Spells;
 
 namespace DOL.GS.RealmAbilities.Statics
 {
@@ -36,7 +35,6 @@ namespace DOL.GS.RealmAbilities.Statics
                 return false;
 
             _timer = new(this, PulseTimer, _pulseFrequency * 1000);
-            GameEventMgr.AddHandler(_caster, GameObjectEvent.RemoveFromWorld, PlayerLeftWorld);
             return true;
         }
 
@@ -46,7 +44,6 @@ namespace DOL.GS.RealmAbilities.Statics
                 return false;
 
             _timer?.Stop();
-            GameEventMgr.RemoveHandler(GameObjectEvent.RemoveFromWorld, PlayerLeftWorld);
             return true;
         }
 
@@ -83,10 +80,14 @@ namespace DOL.GS.RealmAbilities.Statics
             return timer.Interval;
         }
 
-        private void PlayerLeftWorld(DOLEvent e, object sender, EventArgs args)
+        protected ISpellHandler CreateSpellHandler(Spell spell, SpellLine spellLine)
         {
-            if (_caster == sender)
-                RemoveFromWorld();
+            ISpellHandler handler = ScriptMgr.CreateSpellHandler(_caster, spell, spellLine);
+
+            if (handler is SpellHandler spellHandler)
+                spellHandler.IgnoreCasterDeath = true;
+
+            return handler;
         }
     }
 }

@@ -395,6 +395,7 @@ namespace DOL.GS
         public double WeaponDamage(DbInventoryItem weapon, WeaponAction action, double effectiveness, out double damageCap)
         {
             double damage = owner is GamePlayer player ? CalculatePlayerDamage(player, weapon, action) : CalculateNpcDamage(weapon);
+            damage *= CalculateDamageTypeModifier(weapon);
             damage *= effectiveness;
             damageCap = CalculateDamageCap(damage);
             damage *= GetWeaponQualityConditionModifier(weapon); // Quality and condition don't affect damage cap.
@@ -1066,18 +1067,6 @@ namespace DOL.GS
                     // We apply the resistances later, and calculate the cap differently. But it should be mathematically equivalent.
                     double resistMod = CalculateTargetResistanceFactor(ad.Target, ad.DamageType, armor);
 
-                    // Melee damage and style damage ToA bonuses are pretty weird.
-                    // * They're both calculated from base damage.
-                    // * They effectively add the same amount of damage when used independently.
-                    // * Style damage bonus works even on styles that have no growth rate.
-                    // * However, the first one will be added to base damage, and the second one to style damage. This is really just for display purposes.
-                    // * They stack multiplicatively. Assuming a GR of 0, two 10% bonuses result in the attack doing 21% more damage.
-                    // * The higher the GR, the lower their contribution to total damage is (since GR is actually ignored).
-                    double baseDamageSnapshot = damage;
-
-                    // These bonuses don't increase the cap. This is correct for ToA melee bonus, but unknown for Savage/Cleric self-buff (they currently are of the same type).
-                    damage *= CalculateDamageTypeModifier(weapon);
-
                     // [BT] we should probably have something similar for downlevel
                     if (owner is GamePlayer player && player.Bolstered && player.BolsterType == EBolsterType.Thidranki && target != null && target is GameNPC)
                     {
@@ -1091,11 +1080,8 @@ namespace DOL.GS
 
                     if (style != null)
                     {
-                        if (StyleProcessor.ExecuteStyle(ad, baseDamageSnapshot, baseDamageCap, out styleDamage, out styleDamageCap, out int animationId, successfulStyle))
+                        if (StyleProcessor.ExecuteStyle(ad, damage, baseDamageCap, out styleDamage, out styleDamageCap, out int animationId, successfulStyle))
                         {
-                            // Apply style bonus, calculated on base damage.
-                            styleDamage += damage * owner.GetModified(eProperty.StyleDamage) * 0.01;
-
                             // Save the raw unresisted style damage for the AttackData. To be used by the combat log only.
                             ad.StyleDamage = (int) styleDamage;
 
@@ -2003,14 +1989,6 @@ namespace DOL.GS
                         hitWeapon,
                         ad.Damage,
                         modMessage);
-                }
-
-                if (player is BTPlayer btPlayer)
-                {
-                    btPlayer.WebSocket?.SendFloatingUiEvent(
-                        API.Realtime.FloatingUiEventType.DamageDone,
-                        ad.CriticalDamage > 0 ? ad.Damage + ad.CriticalDamage : ad.Damage,
-                        ad.CriticalDamage > 0);
                 }
 
                 // Send critical hit message if applicable.

@@ -54,7 +54,8 @@ namespace DOL.GS
         SummonNpc = 14,
         /// <summary>Multiplier on the drop chance of seals, alchemy ingredients and remains trophies.</summary>
         OtherDropChance = 15,
-        TomeMerchant = 16,          // not implemented
+        /// <summary>Unlocks buying zone tomes for Veil Dust from the tome merchants.</summary>
+        TomeMerchant = 16,
 
         // Rank 4
         /// <summary>Multiplier on realm points earned from player kills only.</summary>
@@ -63,8 +64,7 @@ namespace DOL.GS
         AutoTrinket = 18,
         /// <summary>Step unlock: each step opens another set of world bosses to /bosscheck.</summary>
         BossCheck = 19,
-        /// <summary>Step unlock: each step raises the largest house the player may place by one size.</summary>
-        HouseSize = 20,
+        TBD = 20,   // not implemented
 
         // Rank 3
         /// <summary>Step unlock: examining an enemy player reports their group size, then their class.</summary>
@@ -392,7 +392,8 @@ namespace DOL.GS
 
         // Index equals rank. Entry 0 is the unranked placeholder so a rank can index this directly.
         // The thresholds are paced against the daily cap of 10 points, so a player who earns the cap
-        // every day reaches rank 1 in 5 days, rank 4 in 34, and rank 8 in 90.
+        // every day reaches rank 1 in 5 days, rank 4 in 34, and rank 8 in 90. These are the launch
+        // numbers and are ignored entirely while BetaRankPacing below is set.
         private static readonly StandingRankDefinition[] Ranks =
         {
             new StandingRankDefinition(0, "Unproven", 0, NoGrants, NoGrants),
@@ -431,8 +432,7 @@ namespace DOL.GS
                 }),
 
             new StandingRankDefinition(4, "IV", 340,
-                // A house at the rank it is granted, a villa at 6, a mansion at 8.
-                new[] { StandingBonusGrant.Tiered(EStandingBonus.HouseSize, 4, 6, 8) },
+                new[] { StandingBonusGrant.Switch(EStandingBonus.TBD) },
                 new[]
                 {
                     StandingBonusGrant.Flat(EStandingBonus.PlayerKillRealmPoints, 1.03),
@@ -496,10 +496,24 @@ namespace DOL.GS
             return Ranks[rank];
         }
 
+        /// <summary>
+        /// Beta pacing. While this is true every rank costs one earning day at the daily cap of 10
+        /// instead of the launch ladder's ninety days, so a tester can walk the whole ladder in a
+        /// week and a half. Set it to false to restore the CumulativePoints written on each rank
+        /// above; nothing else has to change, and no other number is duplicated here.
+        /// </summary>
+        public const bool BetaRankPacing = true;
+
+        /// <summary>Index equals rank, ten points a rank, used only while <see cref="BetaRankPacing"/> is set.</summary>
+        private static readonly int[] BetaThresholds = { 0, 10, 20, 30, 40, 50, 60, 70, 80 };
+
         /// <summary>Running point total that reaches the given rank.</summary>
         public static int GetThreshold(int rank)
         {
-            return GetRank(rank).CumulativePoints;
+            if (!BetaRankPacing)
+                return GetRank(rank).CumulativePoints;
+
+            return BetaThresholds[Math.Clamp(rank, 0, MaxRank)];
         }
 
         public static string GetRankName(int rank)
@@ -539,7 +553,7 @@ namespace DOL.GS
 
             for (int index = 1; index <= MaxRank; index++)
             {
-                if (points < Ranks[index].CumulativePoints)
+                if (points < GetThreshold(index))
                     break;
 
                 rank = index;
@@ -641,7 +655,7 @@ namespace DOL.GS
                 EStandingBonus.PlayerKillRealmPoints => "Realm Points",
                 EStandingBonus.AutoTrinket => "Auto Trinket",
                 EStandingBonus.BossCheck => "Boss Check",
-                EStandingBonus.HouseSize => "House Size",
+                EStandingBonus.TBD => "To be decided",
                 EStandingBonus.EnemyExamine => "Enemy Examine",
                 EStandingBonus.ResourceCarryCap => "Frontier Resource Cap",
                 EStandingBonus.FirstKillBonus => "First Kill Bonus",
@@ -669,7 +683,6 @@ namespace DOL.GS
                 or EStandingBonus.GlowExtraction
                 or EStandingBonus.SkinExtraction
                 or EStandingBonus.ChargeValue
-                or EStandingBonus.HouseSize
                 or EStandingBonus.EnemyExamine
                 or EStandingBonus.BossCheck
                 or EStandingBonus.WeaponProcChance
@@ -677,6 +690,7 @@ namespace DOL.GS
                 or EStandingBonus.MasterpieceChance
                 or EStandingBonus.StandingChannel
                 or EStandingBonus.PlayerKillRealmPoints
+                or EStandingBonus.TomeMerchant
                 or EStandingBonus.ResourceCarryCap
                 or EStandingBonus.FirstKillBonus
                 or EStandingBonus.HorseRouteSpeed
@@ -882,18 +896,6 @@ namespace DOL.GS
                     : "Lets the crafting window buy materials from a merchant 500 further away than it otherwise reaches, and 1000 further from rank 5.";
             }
 
-            if (bonus is EStandingBonus.HouseSize)
-            {
-                string sizes = tier switch
-                {
-                    >= 3 => "a mansion, the largest there is",
-                    2 => "a villa, and a mansion at rank 8",
-                    _ => "a house, a villa at rank 6, and a mansion at rank 8"
-                };
-
-                return $"Lets you raise {sizes} on your lot instead of a cottage. Should you ever give this bonus up, the rent on a house that large triples.";
-            }
-
             return null;
         }
 
@@ -907,7 +909,7 @@ namespace DOL.GS
                 EStandingBonus.MasterpieceChance => "Increases your chance to craft a masterpiece by {0} percentage points",
                 EStandingBonus.ChargeValue => "Increases an item charge's effect by {0}",
                 EStandingBonus.PlayerKillRealmPoints => "Increases the realm points you earn from player kills by {0}",
-                EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time",
+                EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time, and raises your Veil Dust limit by the same amount",
                 EStandingBonus.FirstKillBonus => "Increases the First Kill experience bonus by {0}x",
                 EStandingBonus.ReforgeDuration => "Reduces the time a keep reforge takes by {0}",
                 EStandingBonus.SiegeDiscount => "Reduces what siege merchants charge you by {0}",
@@ -927,7 +929,7 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.WeaponProcChance => "A weapon's speed scales the raised base chance as it always does.",
-                EStandingBonus.ResourceCarryCap => "The base limit is 5.",
+                EStandingBonus.ResourceCarryCap => $"The base limit is {KeepReforgeService.FrontierResourceCarryCap} for frontier resources and {KeepReforgeService.VeilDustCarryCap} for Veil Dust.",
                 EStandingBonus.GroupExperienceGain => "It does not apply while you are solo, and if several people in a group have it, only the strongest applies.",
                 EStandingBonus.PlayerKillRealmPoints => "Realm points from every other source are unaffected.",
                 EStandingBonus.ChargeValue => "It covers the healing, damage, power and endurance charges. Buff and debuff charges, potions and procs are unaffected.",
@@ -949,6 +951,7 @@ namespace DOL.GS
                 EStandingBonus.SkinExtraction => "Lets you cut the appearance off an item into a pattern anyone of its realm and class can trade for and use. The item must first be primed at a keep and worn in battle until it is fully charged, and you need 1000 in the craft that makes it.",
                 EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
                 EStandingBonus.SummonNpc => "Unlocks a Realm Standing spell line carrying three summons: a merchant, a vault keeper and an account vault keeper. Each one answers for five minutes, none of them can be called while you are in combat, and all three share a one hour timer.",
+                EStandingBonus.TomeMerchant => $"Lets you buy zone tomes for Veil Dust from the tome merchants. A mainland or frontier tome costs {GameVeilDustMerchant.BasePrice}, a frontier dungeon or dragon zone tome {GameVeilDustMerchant.HardZonePrice}, and a Summoner's Hall or Darkness Falls tome {GameVeilDustMerchant.EpicZonePrice}.",
                 EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach.",
                 _ => $"Unlocks {GetBonusName(bonus)}."
             };
@@ -1025,6 +1028,7 @@ namespace DOL.GS
                 or EStandingBonus.StandingChannel
                 or EStandingBonus.SummonNpc
                 or EStandingBonus.TomeMerchant
+                or EStandingBonus.TBD
                 or EStandingBonus.AutoTrinket
                 or EStandingBonus.UnlockStatRespec;
         }

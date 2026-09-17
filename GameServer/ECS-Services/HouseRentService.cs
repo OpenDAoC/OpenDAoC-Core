@@ -38,21 +38,6 @@ namespace DOL.GS
                 HouseMgr.RemoveHouse(house);
         }
 
-        /// <summary>
-        /// Tells the owner why their rent went up, if they happen to be online to hear it. They
-        /// are charged either way; this only saves them working out where the money went.
-        /// </summary>
-        private static void NotifyRentPenalty(House house, string ownerAccountName, long rent)
-        {
-            if (log.IsInfoEnabled)
-                log.Info($"House {house.HouseNumber} owned by {house.Name} is larger than its owner's realm standing allows, so rent is now {rent}");
-
-            GamePlayer owner = RealmStandingService.FindOnlinePlayer(ownerAccountName);
-
-            owner?.Out.SendMessage($"Your realm standing no longer supports a house of that size, so its rent has tripled to {Money.GetString(rent)}.",
-                PacketHandler.eChatType.CT_System, PacketHandler.eChatLoc.CL_SystemWindow);
-        }
-
         private static void ProcessHouseRent(House house)
         {
             try
@@ -70,16 +55,6 @@ namespace DOL.GS
 
                 if (diff.Days < Properties.RENT_DUE_DAYS)
                     return;
-
-                // Only now that rent has actually come due is it worth looking up who owns this
-                // house: one larger than its owner's realm standing still supports pays triple.
-                int rentMultiplier = HouseSizePolicy.GetRentMultiplier(house, out string ownerAccountName);
-
-                if (rentMultiplier > 1)
-                {
-                    rent *= rentMultiplier;
-                    NotifyRentPenalty(house, ownerAccountName, rent);
-                }
 
                 long lockboxAmount = house.KeptMoney;
 

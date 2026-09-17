@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-07-church-aid" version="8" name="Epic - Traveler's Way — Church Aid" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-11-list-of-denial">
+<quest visibility="live" id="albion-church-epic-07-church-aid" version="9" name="Epic - Traveler's Way — Church Aid" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-11-list-of-denial">
   <summary>Carry your trainer's Church Letter to Captain Ryder in Humberton, then help Cemmeth Budgwold by bringing him three River Sprite Toes.</summary>
   <story>At seventh level, your Church trainer entrusts you with a letter for Captain Ryder in Humberton. Ryder sends you onward to Cemmeth Budgwold, the guard beside Cotswold's drawbridge. River Sprites—not the smaller River Spritelings—plague the nearby banks, and Cemmeth requires three of their toes as proof that the threat has been driven back.</story>
   <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
@@ -16,56 +16,56 @@
     <step id="deliver-letter-to-ryder">
       <title>The Captain in Humberton</title>
       <description>What you carry now bears the weight of The Captain in Humberton.</description>
-      <goal>Deliver the Church Letter to Captain Ryder in the middle of Humberton, Camelot Hills.</goal>
+      <goal>Give Church Letter to Captain Ryder in Black Mountains South.</goal>
       <objectives><deliver-item npcId="6698c218-a664-4151-8975-8c9537d344ed" itemId="quest_church_letter" /></objectives>
       <on-complete><remove-item itemId="quest_church_letter" count="1" /><say npcId="6698c218-a664-4151-8975-8c9537d344ed">Ah, have you a message from the Church?</say><say npcId="6698c218-a664-4151-8975-8c9537d344ed">Oh, dark times, this bodes of very dark times. I just received word myself that Cotswold needed help. I must send you there. I have no choice. Seek Cemmeth Budgwold of Cotswold, and take this coin, for 'tis another long journey.</say></on-complete>
     </step>
     <step id="speak-with-cemmeth">
       <title>Cemmeth Budgwold</title>
-      <description>The journey now draws you toward the revelation promised by Cemmeth Budgwold.</description>
-      <goal>Speak with Cemmeth Budgwold beside the drawbridge in Cotswold village.</goal>
+      <description>Captain Ryder has received troubling word from Cotswold and sent you to Cemmeth Budgwold before the danger worsens.</description>
+      <goal>Speak with Cemmeth Budgwold in Camelot Hills.</goal>
       <objectives><interact-npc npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090" /></objectives>
       <on-complete><say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Captain Ryder has sent you to me? We live in darkness, my young adventurer, and evil seems to be around us all. We must do all we can. Though you aren't fit to fight our greatest enemies, there are plenty within our own lands!</say><say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Yes, this is why I asked the Church of Albion for aid. River sprites infest the riverbank. We ask all to do their part. My people are tired. Bring me three of their toes, and I will be satisfied.</say></on-complete>
     </step>
     <step id="first-sprite">
       <title>The First River Sprite</title>
-      <description>The conflict at the heart of The First River Sprite can no longer be avoided. River spritelings do not count.</description>
-      <goal>Kill a creature named river sprite along the riverbanks near Cotswold.</goal>
+      <description>Cemmeth sought the Church's aid because river sprites infest Cotswold's banks and exhaust those charged with defending the village.</description>
+      <goal>Defeat a river sprite.</goal>
       <objectives><kill target="river sprite" match="name" /></objectives>
       <on-complete><give-item itemId="quest_river_sprite_toe" count="1" /><message>You receive a River Sprite Toe from the river sprite.</message></on-complete>
     </step>
     <step id="second-sprite">
       <title>The Second River Sprite</title>
-      <description>The conflict at the heart of The Second River Sprite can no longer be avoided.</description>
-      <goal>Kill another creature named river sprite along the riverbanks near Cotswold.</goal>
+      <description>One severed toe is not enough to prove Cotswold's riverbank is safe; the sprites still gather in the shallows.</description>
+      <goal>Defeat a river sprite.</goal>
       <objectives><kill target="river sprite" match="name" /></objectives>
       <on-complete><give-item itemId="quest_river_sprite_toe" count="1" /><message>You receive a River Sprite Toe from the river sprite.</message></on-complete>
     </step>
     <step id="third-sprite">
       <title>The Third River Sprite</title>
-      <description>The conflict at the heart of The Third River Sprite can no longer be avoided.</description>
-      <goal>Kill a third creature named river sprite along the riverbanks near Cotswold.</goal>
+      <description>Two river sprites have fallen, but Cemmeth asked for three trophies before he will believe their hold on the riverbank is broken.</description>
+      <goal>Defeat a river sprite.</goal>
       <objectives><kill target="river sprite" match="name" /></objectives>
       <on-complete><give-item itemId="quest_river_sprite_toe" count="1" /><message>You receive a River Sprite Toe from the river sprite. Return all three toes to Cemmeth Budgwold.</message></on-complete>
     </step>
     <step id="deliver-first-toe">
       <title>The First Toe</title>
       <description>What you carry now bears the weight of The First Toe.</description>
-      <goal>Give the first River Sprite Toe to Cemmeth Budgwold beside Cotswold's drawbridge.</goal>
+      <goal>Give River Sprite Toe to Cemmeth Budgwold in Camelot Hills.</goal>
       <objectives><deliver-item npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090" itemId="quest_river_sprite_toe" /></objectives>
       <on-complete><remove-item itemId="quest_river_sprite_toe" count="1" /><say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">And the second?</say></on-complete>
     </step>
     <step id="deliver-second-toe">
       <title>The Second Toe</title>
       <description>What you carry now bears the weight of The Second Toe.</description>
-      <goal>Give the second River Sprite Toe to Cemmeth Budgwold beside Cotswold's drawbridge.</goal>
+      <goal>Give River Sprite Toe to Cemmeth Budgwold in Camelot Hills.</goal>
       <objectives><deliver-item npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090" itemId="quest_river_sprite_toe" /></objectives>
       <on-complete><remove-item itemId="quest_river_sprite_toe" count="1" /><say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">And the third?</say></on-complete>
     </step>
     <step id="deliver-third-toe">
       <title>The Third Toe</title>
       <description>What you carry now bears the weight of The Third Toe.</description>
-      <goal>Give the third and final River Sprite Toe to Cemmeth Budgwold beside Cotswold's drawbridge.</goal>
+      <goal>Give River Sprite Toe to Cemmeth Budgwold in Camelot Hills.</goal>
       <objectives><deliver-item npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090" itemId="quest_river_sprite_toe" /></objectives>
       <on-complete><remove-item itemId="quest_river_sprite_toe" count="1" /><say npcId="9af6b5d7-401d-40c2-ad53-0ff65be19090">Ah, thank you. You are part of the light that makes Camelot shine so brightly to the savage lands that border us! Take this, as tribute.</say><complete-quest>You give Cemmeth the final toe and complete Church Aid.</complete-quest></on-complete>
     </step>

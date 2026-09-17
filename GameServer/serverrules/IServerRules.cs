@@ -44,7 +44,7 @@ namespace DOL.GS.ServerRules
 		/// <param name="defender">attacker's target</param>
 		/// <param name="quiet">should messages be sent</param>
 		/// <returns>true if attack is allowed</returns>
-		bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet);
+		bool IsAllowedToAttack(GameLiving attacker, GameLiving defender, bool quiet, bool ignoreAttackerDeath = false);
 
 		/// <summary>
 		/// Is caster allowed to perform a beneficial action on target

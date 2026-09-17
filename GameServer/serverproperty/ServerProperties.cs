@@ -1618,13 +1618,7 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("pvp", "enable_warmapmgr", "Shall we enable the WarMap manager ?", false)]
 		public static bool ENABLE_WARMAPMGR;
 
-		/// <summary>
-		/// Stealth spec detection penalty per additional nearby same-realm stealth-spec'd player.
-		/// </summary>
-		[ServerProperty("pvp", "stealth_crowd_penalty_per_stealther", "Stealth spec detection penalty per additional same-realm stealth-spec'd player within 2000 units of a stealthed player. Applies only once the cluster reaches 4 players (3 nearby allies) and stays together for a 90 second grace period, and is suppressed near keeps; also the per-tick ramp step", 5)]
-		public static int STEALTH_CROWD_PENALTY_PER_STEALTHER;
-        
-        #region Unlock Teleport
+		#region Unlock Teleport
         /// <summary>
         /// Enable Charge Ability to use a Target (Object)
         /// </summary>
@@ -1652,6 +1646,33 @@ namespace DOL.GS.ServerProperties
 
 		[ServerProperty("pvp", "enable_group_fight_tracking", "Enable tracking of group PvP fight metrics to database", true)]
 		public static bool ENABLE_GROUP_FIGHT_TRACKING;
+
+		[ServerProperty("pvp", "enable_rvr_level_gap_damage_normalization", "Enable damage-only level-gap normalization between opposing player-owned combatants in RvR", true)]
+		public static bool ENABLE_RVR_LEVEL_GAP_DAMAGE_NORMALIZATION;
+
+		[ServerProperty("pvp", "rvr_level_gap_minimum_level", "Lowest player level eligible for RvR level-gap damage normalization", 36)]
+		public static int RVR_LEVEL_GAP_MINIMUM_LEVEL;
+
+		[ServerProperty("pvp", "rvr_level_gap_maximum_level", "Highest player level eligible for RvR level-gap damage normalization", 50)]
+		public static int RVR_LEVEL_GAP_MAXIMUM_LEVEL;
+
+		[ServerProperty("pvp", "rvr_level_gap_physical_outgoing_max", "Maximum physical damage multiplier for the lower-level combatant at the full configured level gap", 1.98)]
+		public static double RVR_LEVEL_GAP_PHYSICAL_OUTGOING_MAX;
+
+		[ServerProperty("pvp", "rvr_level_gap_physical_incoming_min", "Minimum physical damage multiplier dealt by the higher-level combatant at the full configured level gap", 0.43)]
+		public static double RVR_LEVEL_GAP_PHYSICAL_INCOMING_MIN;
+
+		[ServerProperty("pvp", "rvr_level_gap_magic_outgoing_max", "Maximum magic damage multiplier for the lower-level combatant at the full configured level gap", 1.98)]
+		public static double RVR_LEVEL_GAP_MAGIC_OUTGOING_MAX;
+
+		[ServerProperty("pvp", "rvr_level_gap_magic_incoming_min", "Minimum magic damage multiplier dealt by the higher-level combatant at the full configured level gap", 0.43)]
+		public static double RVR_LEVEL_GAP_MAGIC_INCOMING_MIN;
+
+		[ServerProperty("pvp", "rvr_level_gap_unscaled_levels", "Level gap that remains completely unscaled before the RvR normalization curve starts", 1)]
+		public static int RVR_LEVEL_GAP_UNSCALED_LEVELS;
+
+		[ServerProperty("pvp", "rvr_level_gap_curve_exponent", "Exponent applied to normalized RvR level gap; lower values strengthen middle gaps", 0.75)]
+		public static double RVR_LEVEL_GAP_CURVE_EXPONENT;
 
 		#endregion
 

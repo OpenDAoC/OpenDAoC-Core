@@ -29,6 +29,7 @@ namespace DOL.GS.Spells
 
             double damage = CalculateDamage(attackData, target, effectiveness);
             AttackData ad = CreateAttackData(damage, attacker, target);
+            attackData.DamageAddDamage += ad.Damage;
 
             if (ad.Attacker is GameNPC npcAttacker && npcAttacker.Brain is IControlledBrain brain)
             {

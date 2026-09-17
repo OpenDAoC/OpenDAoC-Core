@@ -90,10 +90,20 @@ public static class QuestDirectorJournalService
     public static string BuildDescription(QuestDirectorRuntimeState runtime)
     {
         using var ownership = runtime.Gate.Enter();
-        if (runtime.Status == QuestDirectorRuntimeStatus.AwaitingRewardChoice)
-            return $"Choose one completion reward with /questreward {runtime.QuestId} <item id>.";
         if (runtime.Status == QuestDirectorRuntimeStatus.RewardsPending)
             return "Your completion rewards are being delivered.";
+        QuestDirectorStep step = runtime.CurrentStep;
+        if (step == null) return "The current quest step is unavailable.";
+        return !string.IsNullOrWhiteSpace(step.Description)
+            ? step.Description
+            : !string.IsNullOrWhiteSpace(step.Goal)
+                ? step.Goal
+                : step.Title;
+    }
+
+    internal static string BuildGoalDescription(QuestDirectorRuntimeState runtime)
+    {
+        using var ownership = runtime.Gate.Enter();
         QuestDirectorStep step = runtime.CurrentStep;
         if (step == null) return "The current quest step is unavailable.";
         string instruction = !string.IsNullOrWhiteSpace(step.Goal)
@@ -183,7 +193,7 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
                     for (int objectiveIndex = 0; objectiveIndex < step.Required.Length; objectiveIndex++)
                         if (runtime.ObjectiveProgress.TryGetValue(step.ProgressKeys[objectiveIndex], out int progress) && progress >= step.Required[objectiveIndex]) current++;
                 }
-                goal.BTUIStepDescription = QuestDirectorJournalService.BuildDescription(runtime);
+                goal.BTUIStepDescription = QuestDirectorJournalService.BuildGoalDescription(runtime);
             }
             goal.Target = target;
             // This journal projection has no legacy database progress row to save.
@@ -201,7 +211,26 @@ public sealed class QuestDirectorJournalQuest : PlayerRewardQuestProgress, IQues
     }
 
     public override bool CheckQuestQualification(GameObject giver, GamePlayer player) => true;
-    public override void Notify(DOLEvent gameEvent, object sender, EventArgs args) { }
+    public override void Notify(DOLEvent gameEvent, object sender, EventArgs args)
+    {
+        if (gameEvent != GamePlayerEvent.QuestRewardChosen ||
+            args is not QuestRewardChosenEventArgs rewardArgs ||
+            _runtime.Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice) return;
+
+        PlayerRewardQuestProgress selectedQuest = m_questPlayer.TempProperties
+            .GetProperty<PlayerRewardQuestProgress>(QUEST_ID_PROPERTY_KEY);
+        if (selectedQuest?.ID != ID || rewardArgs.CountChosen != 1 || rewardArgs.ItemsChosen == null) return;
+        int selectedIndex = rewardArgs.ItemsChosen[0];
+        if (selectedIndex < 0 || selectedIndex >= OptionalRewards.Count) return;
+
+        QuestDirectorNpcBehaviorService.ChooseReward(
+            m_questPlayer,
+            _runtime.QuestId,
+            OptionalRewards[selectedIndex].Id_nb,
+            out string message);
+        if (!string.IsNullOrWhiteSpace(message))
+            m_questPlayer.Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+    }
     public override void SaveIntoDatabase() { }
     public override void DeleteFromDatabase() { }
     public override void OnQuestAssigned(GamePlayer player)

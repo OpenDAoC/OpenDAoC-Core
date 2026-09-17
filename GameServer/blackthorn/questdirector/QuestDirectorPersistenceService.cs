@@ -69,6 +69,26 @@ public static class QuestDirectorPersistenceService
         }
     }
 
+    internal static void SaveTestingState(GamePlayer player, QuestDirectorRuntimeState runtime)
+    {
+        using var ownership = DirectorExecutionGate.For(player).Enter();
+        var rows = GetRows(player);
+        SaveTestingSnapshot(rows, runtime.CreateSnapshot(), player.DBCharacter.ObjectId,
+            static (row, created) => created ? GameServer.Database.AddObject(row) : GameServer.Database.SaveObject(row));
+    }
+
+    internal static void SaveTestingSnapshot(Dictionary<string, DbCharacterXQuestDirector> rows,
+        QuestDirectorRuntimeSnapshot snapshot, string characterId, Func<DbCharacterXQuestDirector, bool, bool> write)
+    {
+        rows.TryGetValue(snapshot.QuestId, out var row);
+        int previousCount = row?.CompletionCount ?? 0;
+        SaveSnapshot(rows, snapshot, characterId, (saved, created) =>
+        {
+            saved.CompletionCount = snapshot.Status == QuestDirectorRuntimeStatus.Completed ? Math.Max(1, previousCount) : 0;
+            return write(saved, created);
+        });
+    }
+
     public static int Restore(GamePlayer player)
     {
         if (player?.DBCharacter == null) return 0;

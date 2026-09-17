@@ -11,6 +11,15 @@ public sealed class RealmStandingPolicyTests
 
     private static StandingRolloverSettings Settings => new(dailyCap: 10, qualifyDays: 3, maxRank: 8, unswornMaxRank: 4);
 
+    /// <summary>
+    /// The cumulative points of each rank, written out here rather than read from the catalog so a
+    /// threshold that moves by accident still fails a test. Index equals rank. Flipping
+    /// <see cref="RealmStandingCatalog.BetaRankPacing"/> flips every test that reads this with it.
+    /// </summary>
+    private static readonly int[] Ladder = RealmStandingCatalog.BetaRankPacing
+        ? new[] { 0, 10, 20, 30, 40, 50, 60, 70, 80 }
+        : new[] { 0, 50, 130, 230, 340, 460, 590, 740, 900 };
+
     private static StandingAccountSnapshot NewAccount(int swornRealm = 0) => new() { SwornRealm = swornRealm };
 
     #region Presentation
@@ -30,18 +39,21 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
+    // Every description ends with the same reminder of how overflow feeds the daily maximum.
     public void GetOverflowDescription_NamesTheRealmOnlyWhenThereIsOverflowToTie()
     {
+        const string dailyMaximumReminder = " Overflow points will contribute towards your daily maximum as long as you earn at least one point on that day.";
+
         Assert.Equal(
-            "You have no overflow realm standing points.",
+            "You have no overflow realm standing points." + dailyMaximumReminder,
             RealmStandingPolicy.GetOverflowDescription(EStandingOverflowTier.None, "Albion"));
 
         Assert.Equal(
-            "You have a good amount of overflow realm standing points tied to Albion.",
+            "You have a good amount of overflow realm standing points tied to Albion." + dailyMaximumReminder,
             RealmStandingPolicy.GetOverflowDescription(EStandingOverflowTier.Good, "Albion"));
 
         Assert.Equal(
-            "You have a huge amount of overflow realm standing points.",
+            "You have a huge amount of overflow realm standing points." + dailyMaximumReminder,
             RealmStandingPolicy.GetOverflowDescription(EStandingOverflowTier.Huge));
     }
 
@@ -440,11 +452,28 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AStubIsNotGivenAnInventedEffect()
     {
+        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(4)[0];
+
+        Assert.Equal(EStandingBonus.TBD, grant.Bonus);
+        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.TBD));
+        Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void TomeMerchant_IsLiveAndListsEveryDustPrice()
+    {
         StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(5)[0];
 
         Assert.Equal(EStandingBonus.TomeMerchant, grant.Bonus);
-        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.TomeMerchant));
-        Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.TomeMerchant));
+
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+        Assert.DoesNotContain("not active yet", text);
+        Assert.Contains("Veil Dust", text);
+        Assert.Contains(GameVeilDustMerchant.BasePrice.ToString(), text);
+        Assert.Contains(GameVeilDustMerchant.HardZonePrice.ToString(), text);
+        Assert.Contains(GameVeilDustMerchant.EpicZonePrice.ToString(), text);
     }
 
     [Fact]
@@ -608,6 +637,11 @@ public sealed class RealmStandingPolicyTests
 
         int overflowBefore = account.OverflowPoints;
 
+        // Settle any rank up the banked days paid for, because a realm owing a decision is frozen
+        // and would route the next day to overflow instead of drawing from it.
+        realm.Rank = RealmStandingCatalog.GetRankForPoints(realm.StandingPoints);
+        realm.PendingDecision = false;
+
         // Earning something under the cap tops the day back up to the cap out of overflow.
         Assert.Equal(10, RealmStandingPolicy.ApplyEarnDay(ref account, ref realm, Albion, 3, settings));
         Assert.Equal(overflowBefore - 7, account.OverflowPoints);
@@ -746,16 +780,18 @@ public sealed class RealmStandingPolicyTests
 
     [Theory]
     [Trait("Category", "Unit")]
-    // What /standingadmin uprank grants: exactly the gap to the next threshold.
-    [InlineData(0, 0, 50)]
-    [InlineData(1, 50, 80)]
-    [InlineData(2, 150, 80)]
-    [InlineData(3, 200, 140)]
-    public void UprankGrantsExactlyTheGapToTheNextThreshold(int rank, int points, int expectedGrant)
+    // What /standingadmin uprank grants: exactly the gap to the next threshold, from wherever the
+    // score sits relative to the threshold of the rank the player currently holds.
+    [InlineData(0, 0)]
+    [InlineData(1, 0)]
+    [InlineData(2, 5)]
+    [InlineData(3, -5)]
+    public void UprankGrantsExactlyTheGapToTheNextThreshold(int rank, int offsetFromThreshold)
     {
+        int points = Ladder[rank] + offsetFromThreshold;
         int target = RealmStandingCatalog.GetThreshold(rank + 1);
 
-        Assert.Equal(expectedGrant, Math.Max(1, target - points));
+        Assert.Equal(Ladder[rank + 1] - points, Math.Max(1, target - points));
     }
 
     [Fact]
@@ -763,7 +799,7 @@ public sealed class RealmStandingPolicyTests
     public void UprankLandsExactlyOnTheThresholdAndOwesADecision()
     {
         StandingAccountSnapshot account = NewAccount();
-        StandingRealmSnapshot realm = new() { Rank = 2, StandingPoints = 150 };
+        StandingRealmSnapshot realm = new() { Rank = 2, StandingPoints = Ladder[2] };
         int target = RealmStandingCatalog.GetThreshold(3);
 
         RealmStandingPolicy.ApplyStanding(ref account, ref realm, Albion, target - realm.StandingPoints, Settings);
@@ -806,13 +842,13 @@ public sealed class RealmStandingPolicyTests
     [Theory]
     [Trait("Category", "Unit")]
     // What /standingadmin downrank leaves behind: the threshold of the rank below.
-    [InlineData(1, 0)]
-    [InlineData(2, 50)]
-    [InlineData(5, 340)]
-    [InlineData(8, 740)]
-    public void DownrankFallsBackToTheThresholdOfTheRankBelow(int rank, int expectedPoints)
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(5)]
+    [InlineData(8)]
+    public void DownrankFallsBackToTheThresholdOfTheRankBelow(int rank)
     {
-        Assert.Equal(expectedPoints, RealmStandingCatalog.GetThreshold(rank - 1));
+        Assert.Equal(Ladder[rank - 1], RealmStandingCatalog.GetThreshold(rank - 1));
     }
 
     #endregion Staff rank stepping
@@ -823,8 +859,8 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void GetForsakenPoints_ClampsToTheUnswornCeiling()
     {
-        Assert.Equal(RealmStandingCatalog.GetThreshold(4), RealmStandingPolicy.GetForsakenPoints(900, Settings));
-        Assert.Equal(150, RealmStandingPolicy.GetForsakenPoints(150, Settings));
+        Assert.Equal(RealmStandingCatalog.GetThreshold(4), RealmStandingPolicy.GetForsakenPoints(Ladder[8], Settings));
+        Assert.Equal(Ladder[3], RealmStandingPolicy.GetForsakenPoints(Ladder[3], Settings));
     }
 
     [Theory]
@@ -991,7 +1027,7 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     // The rank 1 choices are tuned so seven ranks of growth land exactly on the cap.
     [InlineData(EStandingBonus.BountyPointGain, 1.06, 1.20)]
-    [InlineData(EStandingBonus.CraftingSpeed, 1.06, 1.20)]
+    [InlineData(EStandingBonus.CraftingSpeed, 1.15, 1.50)]
     [InlineData(EStandingBonus.GroupExperienceGain, 1.08, 1.15)]
     public void TheRankOneChoicesReachTheirCapExactlyAtTheTopRank(EStandingBonus bonus, double atRankOne, double atRankEight)
     {
@@ -1476,13 +1512,12 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void AutoTrinket_SaysWhatItUnlocksAndWhatGivingItUpCosts()
+    public void AutoTrinket_SaysWhatItUnlocks()
     {
         string text = RealmStandingCatalog.DescribeGrant(Choice(4, EStandingBonus.AutoTrinket));
 
         Assert.Contains("/autotrinket", text);
         Assert.DoesNotContain("not active yet", text);
-        Assert.Contains("give this bonus up", text);
     }
 
     [Fact]

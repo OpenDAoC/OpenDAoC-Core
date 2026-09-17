@@ -16,7 +16,7 @@
         <kill count="2" />
       </objectives>
       <npc-behaviors>
-        <npc npcId="cobb-dig" directorId="cobb-dig">
+        <npc npcId="cobb-dig">
           <on-interact>
             <actions>
               <say-to-player target="event-player">Any hostile creature will do. Once it falls, don't just stride away. Its remains can be searched.</say-to-player>
@@ -32,7 +32,7 @@
         <use-command command="dig" />
       </objectives>
       <npc-behaviors>
-        <npc npcId="cobb-dig" directorId="cobb-dig">
+        <npc npcId="cobb-dig">
           <on-interact>
             <actions>
               <say-to-player target="event-player">Stand right beside your last kill, type /dig, and give it a moment. The remains will tell you everything they might yield.</say-to-player>
@@ -48,7 +48,7 @@
         <interact-npc npcId="cobb-dig" />
       </objectives>
       <npc-behaviors>
-        <npc npcId="cobb-dig" directorId="cobb-dig">
+        <npc npcId="cobb-dig">
           <on-interact>
             <actions>
               <say-to-player target="event-player">There you have it. Search every kill from now on. The dead appreciate thoroughness, and so does your coin purse.</say-to-player>

@@ -8,8 +8,8 @@ namespace DOL.GS
 {
     public class DarknessFallsSealConverter : GameNPC
     {
-        // The converter deals in whole tiers, so it names the canonical ids rather than the fiery
-        // and daemon variants that also spend as them.
+        // The rules name the canonical ids; the fiery and daemon variants spend as the same tier
+        // via DarknessFallsSeals.
         private const string EmeraldSeal = DarknessFallsSeals.Emerald;
         private const string SapphireSeal = DarknessFallsSeals.Sapphire;
         private const string DiamondSeal = DarknessFallsSeals.Diamond;
@@ -118,8 +118,35 @@ namespace DOL.GS
                 return;
             }
 
-            if (!player.Inventory.RemoveTemplate(rule.SourceSealId, plan.ConsumedCount, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+            int remaining = plan.ConsumedCount;
+            int removedSoFar = 0;
+
+            foreach (string acceptedId in DarknessFallsSeals.GetAcceptedIds(rule.SourceSealId))
             {
+                int take = Math.Min(remaining, player.Inventory.CountItemTemplate(acceptedId, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack));
+                if (take <= 0)
+                    continue;
+
+                if (!player.Inventory.RemoveTemplate(acceptedId, take, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack))
+                {
+                    if (removedSoFar > 0)
+                        player.Inventory.AddTemplate(GameInventoryItem.Create(plan.SourceTemplate), removedSoFar, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+
+                    SayTo(player, "I could not take the seals from your backpack.");
+                    return;
+                }
+
+                removedSoFar += take;
+                remaining -= take;
+                if (remaining <= 0)
+                    break;
+            }
+
+            if (remaining > 0)
+            {
+                if (removedSoFar > 0)
+                    player.Inventory.AddTemplate(GameInventoryItem.Create(plan.SourceTemplate), removedSoFar, eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+
                 SayTo(player, "I could not take the seals from your backpack.");
                 return;
             }
@@ -189,7 +216,7 @@ namespace DOL.GS
                 .ToList();
 
             List<DbInventoryItem> sourceSeals = backpackItems
-                .Where(item => string.Equals(item.Id_nb, rule.SourceSealId, StringComparison.Ordinal))
+                .Where(item => DarknessFallsSeals.IsAcceptedSeal(rule.SourceSealId, item.Id_nb))
                 .ToList();
 
             int available = sourceSeals.Sum(item => item.Count);

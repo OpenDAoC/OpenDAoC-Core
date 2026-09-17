@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-moonstone-scholar" version="1" name="Scholar Orla" model="346" level="20" size="50" realm="3" speed="180" guild="Moonstone Camp">
-  <spawn regionId="241" x="345140" y="492280" z="5184" heading="2048" />
-  <behaviors><passive /></behaviors>
-</npc>

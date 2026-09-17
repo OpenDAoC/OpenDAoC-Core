@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Text.Json;
 using DOL.Database;
 using DOL.GS;
+using DOL.GS.PropertyCalc;
 using DOL.GS.PacketHandler;
 using DOL.GS.PacketHandler.Client.v168;
 using DOL.Language;
@@ -193,6 +194,145 @@ public sealed class GameLabWorld : IDisposable, IAsyncDisposable
             throw new InvalidOperationException($"Could not register player '{name}' in the isolated region.");
         _createdObjects.Add(player);
         return new GameLabPlayer(player, output);
+    }
+
+    public GameLabPlayer SpawnMeleeFighter(GameLabMeleeFighterSpec spec)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(spec);
+
+        (eObjectType weaponType, eObjectType armorType, string weaponSpec, string dualWieldSpec) = spec.CharacterClass switch
+        {
+            eCharacterClass.Berserker => (eObjectType.Axe, eObjectType.Studded, Specs.Axe, Specs.Left_Axe),
+            eCharacterClass.Blademaster => (eObjectType.Blades, eObjectType.Reinforced, Specs.Blades, Specs.Celtic_Dual),
+            _ => throw new NotSupportedException($"GameLab does not have a melee template for {spec.CharacterClass}.")
+        };
+
+        GameLabPlayer fighter = SpawnPlayer(new GameLabPlayerSpec(
+            spec.Name,
+            spec.Realm,
+            spec.Level,
+            spec.Position,
+            CharacterClass: spec.CharacterClass));
+        GamePlayer player = fighter.Value;
+
+        ConfigureMeleeSpecialization(player, weaponSpec, spec.Level);
+        ConfigureMeleeSpecialization(player, dualWieldSpec, spec.Level);
+        ConfigureStandardMeleeStats(player, spec.Level);
+
+        int itemStatCap = StatCalculator.GetItemBonusCap(player);
+        foreach (eProperty stat in new[]
+                 {
+                     eProperty.Strength,
+                     eProperty.Constitution,
+                     eProperty.Dexterity,
+                     eProperty.Quickness
+                 })
+        {
+            player.ItemBonus[stat] = itemStatCap;
+        }
+
+        EquipMeleeWeapon(player, eInventorySlot.RightHandWeapon, weaponType, spec.Level);
+        EquipMeleeWeapon(player, eInventorySlot.LeftHandWeapon, weaponType, spec.Level);
+        foreach (eInventorySlot armorSlot in new[]
+                 {
+                     eInventorySlot.HeadArmor,
+                     eInventorySlot.HandsArmor,
+                     eInventorySlot.FeetArmor,
+                     eInventorySlot.TorsoArmor,
+                     eInventorySlot.LegsArmor,
+                     eInventorySlot.ArmsArmor
+                 })
+        {
+            EquipMeleeArmor(player, armorSlot, armorType, spec.Level);
+        }
+
+        player.SwitchWeapon(eActiveWeaponSlot.Standard);
+        player.Health = player.MaxHealth;
+        player.Endurance = player.MaxEndurance;
+        return fighter;
+    }
+
+    public GameLabMeleeFightResult SimulateMeleeFight(
+        GameLabPlayer first,
+        GameLabPlayer second,
+        GameLabMeleeFightOptions? options = null)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        if (ReferenceEquals(first, second))
+            throw new ArgumentException("A fighter cannot fight itself.", nameof(second));
+        if (first.Value.CurrentRegionID != second.Value.CurrentRegionID)
+            throw new ArgumentException("Melee fighters must be in the same region.", nameof(second));
+        if (first.Value.ActiveWeapon is null || second.Value.ActiveWeapon is null)
+            throw new InvalidOperationException("Both melee fighters must have an active weapon.");
+
+        options ??= new GameLabMeleeFightOptions();
+        TimeSpan maximumDuration = options.MaximumDuration ?? TimeSpan.FromMinutes(2);
+        TimeSpan tickDuration = options.TickDuration ?? TimeSpan.FromMilliseconds(50);
+        if (maximumDuration <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(options), "Maximum duration must be positive.");
+        if (tickDuration <= TimeSpan.Zero)
+            throw new ArgumentOutOfRangeException(nameof(options), "Tick duration must be positive.");
+
+        PlaceMeleeFighters(first.Value, second.Value);
+        if (!options.UseStyles)
+        {
+            ClearQueuedStyles(first.Value);
+            ClearQueuedStyles(second.Value);
+        }
+
+        first.Value.StopHealthRegeneration();
+        second.Value.StopHealthRegeneration();
+        first.Value.TargetObject = second.Value;
+        second.Value.TargetObject = first.Value;
+        first.Value.attackComponent.RequestStartAttack(second.Value);
+        second.Value.attackComponent.RequestStartAttack(first.Value);
+
+        int firstAttackRounds = 0;
+        int secondAttackRounds = 0;
+        int firstLandedHits = 0;
+        int secondLandedHits = 0;
+        bool stylesUsed = false;
+        AttackData? firstLastAttack = null;
+        AttackData? secondLastAttack = null;
+        TimeSpan elapsed = TimeSpan.Zero;
+
+        while (first.Value.IsAlive && second.Value.IsAlive && elapsed < maximumDuration)
+        {
+            AdvanceBy(tickDuration);
+            elapsed += tickDuration;
+            ObserveAttack(first.Value, ref firstLastAttack, ref firstAttackRounds, ref firstLandedHits, ref stylesUsed);
+            ObserveAttack(second.Value, ref secondLastAttack, ref secondAttackRounds, ref secondLandedHits, ref stylesUsed);
+            first.Value.StopHealthRegeneration();
+            second.Value.StopHealthRegeneration();
+            if (!options.UseStyles)
+            {
+                ClearQueuedStyles(first.Value);
+                ClearQueuedStyles(second.Value);
+            }
+        }
+
+        first.Value.attackComponent.StopAttack();
+        second.Value.attackComponent.StopAttack();
+
+        bool completed = first.Value.IsAlive != second.Value.IsAlive;
+        GameLabPlayer? winner = completed ? (first.Value.IsAlive ? first : second) : null;
+        GameLabPlayer? loser = completed ? (first.Value.IsAlive ? second : first) : null;
+        return new GameLabMeleeFightResult(
+            completed,
+            winner,
+            loser,
+            winner is null ? 0 : HealthPercent(winner.Value),
+            loser is null ? 0 : HealthPercent(loser.Value),
+            elapsed,
+            firstAttackRounds + secondAttackRounds,
+            firstAttackRounds,
+            secondAttackRounds,
+            firstLandedHits,
+            secondLandedHits,
+            stylesUsed);
     }
 
     public GameLabNpc SpawnNpc(Func<GameNPC> factory, string name, GameLabPlayer near)
@@ -865,6 +1005,127 @@ public sealed class GameLabWorld : IDisposable, IAsyncDisposable
         return ValueTask.CompletedTask;
     }
 
+    private static void ConfigureMeleeSpecialization(GamePlayer player, string keyName, int level)
+    {
+        Specialization? specialization = player.GetSpecializationByName(keyName);
+        if (specialization is null)
+        {
+            specialization = new Specialization(keyName, keyName, 0);
+            player.AddSpecialization(specialization);
+        }
+        specialization.Level = level;
+    }
+
+    private static void ConfigureStandardMeleeStats(GamePlayer player, byte level)
+    {
+        foreach (eStat stat in new[]
+                 {
+                     eStat.STR,
+                     eStat.CON,
+                     eStat.DEX,
+                     eStat.QUI,
+                     eStat.INT,
+                     eStat.PIE,
+                     eStat.EMP,
+                     eStat.CHR
+                 })
+        {
+            player.ChangeBaseStat(stat, checked((short)(60 - player.GetBaseStat(stat))));
+        }
+
+        if (level <= 5)
+            return;
+
+        player.ChangeBaseStat(player.CharacterClass.PrimaryStat, checked((short)(level - 5)));
+        player.ChangeBaseStat(player.CharacterClass.SecondaryStat, checked((short)(((level - 6) / 2) + 1)));
+        player.ChangeBaseStat(player.CharacterClass.TertiaryStat, checked((short)(((level - 6) / 3) + 1)));
+    }
+
+    private static void EquipMeleeWeapon(GamePlayer player, eInventorySlot slot, eObjectType weaponType, byte level)
+    {
+        double cappedDps = 1.2 + 0.3 * level;
+        var weapon = new DbInventoryItem
+        {
+            Id_nb = $"gamelab-{player.InternalID}-{slot}",
+            Name = $"GameLab level {level} {weaponType}",
+            Item_Type = (int)slot,
+            Object_Type = (int)weaponType,
+            Type_Damage = (int)eDamageType.Slash,
+            Hand = slot == eInventorySlot.RightHandWeapon ? 1 : 2,
+            Level = level,
+            DPS_AF = (int)(cappedDps * 10),
+            SPD_ABS = 40,
+            Quality = 100,
+            MaxCondition = 50000,
+            Condition = 50000,
+            MaxDurability = 50000,
+            Realm = (int)player.Realm,
+            IsNotLosingDur = true,
+            IsIndestructible = true
+        };
+        if (!player.Inventory.AddItem(slot, weapon))
+            throw new InvalidOperationException($"Could not equip {player.Name}'s {slot}.");
+    }
+
+    private static void EquipMeleeArmor(GamePlayer player, eInventorySlot slot, eObjectType armorType, byte level)
+    {
+        var armor = new DbInventoryItem
+        {
+            Id_nb = $"gamelab-{player.InternalID}-{slot}",
+            Name = $"GameLab level {level} {armorType}",
+            Item_Type = (int)slot,
+            Object_Type = (int)armorType,
+            Level = level,
+            DPS_AF = level * 2,
+            SPD_ABS = 19,
+            Quality = 100,
+            MaxCondition = 50000,
+            Condition = 50000,
+            MaxDurability = 50000,
+            Realm = (int)player.Realm,
+            IsNotLosingDur = true,
+            IsIndestructible = true
+        };
+        if (!player.Inventory.AddItem(slot, armor))
+            throw new InvalidOperationException($"Could not equip {player.Name}'s {slot}.");
+    }
+
+    private static void PlaceMeleeFighters(GamePlayer first, GamePlayer second)
+    {
+        second.X = first.X + 50;
+        second.Y = first.Y;
+        second.Z = first.Z;
+        first.Heading = first.GetHeading(second);
+        second.Heading = second.GetHeading(first);
+    }
+
+    private static void ClearQueuedStyles(GamePlayer player)
+    {
+        player.styleComponent.NextCombatStyle = null;
+        player.styleComponent.NextCombatBackupStyle = null;
+    }
+
+    private static void ObserveAttack(
+        GamePlayer player,
+        ref AttackData? previous,
+        ref int attackRounds,
+        ref int landedHits,
+        ref bool stylesUsed)
+    {
+        AttackData? current = player.attackComponent.attackAction.LastAttackData;
+        if (current is null || ReferenceEquals(current, previous))
+            return;
+
+        previous = current;
+        attackRounds++;
+        if (current.AttackResult is eAttackResult.HitUnstyled or eAttackResult.HitStyle)
+            landedHits++;
+        stylesUsed |= current.AttackResult is eAttackResult.HitStyle || current.Style is not null;
+    }
+
+    private static double HealthPercent(GamePlayer player) =>
+        player.MaxHealth <= 0 ? 0 : Math.Round(player.Health * 100.0 / player.MaxHealth, 1);
+
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
 
     private Region GetOrCreateRegion(ushort regionId)
@@ -1158,6 +1419,32 @@ public sealed record GameLabPlayerSpec(
     byte Level = 10,
     GameLabPosition? Position = null,
     eCharacterClass? CharacterClass = null);
+
+public sealed record GameLabMeleeFighterSpec(
+    string Name,
+    eRealm Realm,
+    byte Level,
+    eCharacterClass CharacterClass,
+    GameLabPosition? Position = null);
+
+public sealed record GameLabMeleeFightOptions(
+    bool UseStyles = false,
+    TimeSpan? MaximumDuration = null,
+    TimeSpan? TickDuration = null);
+
+public sealed record GameLabMeleeFightResult(
+    bool Completed,
+    GameLabPlayer? Winner,
+    GameLabPlayer? Loser,
+    double WinnerHealthPercent,
+    double LoserHealthPercent,
+    TimeSpan Elapsed,
+    int TotalAttackRounds,
+    int FirstAttackRounds,
+    int SecondAttackRounds,
+    int FirstLandedHits,
+    int SecondLandedHits,
+    bool StylesUsed);
 
 public sealed record GameLabPosition(ushort RegionId, int X, int Y, int Z, ushort Heading);
 

@@ -13,7 +13,8 @@ public sealed class NpcDirectorBrain : StandardMobBrain
     public NpcDirectorBrain(NpcDirectorDefinition definition)
     {
         _definition = definition;
-        AggroLevel = definition.Passive ? 0 : AggroLevel;
+        AggroLevel = definition.Passive ? 0 : definition.AggroLevel;
+        AggroRange = definition.AggroRange;
         ThinkInterval = definition.ThinkInterval;
     }
 
@@ -40,8 +41,8 @@ public sealed class NpcDirectorBrain : StandardMobBrain
             using var ownership = _runtime == null ? default : _runtime.Gate.Enter();
             _definition = definition;
             ThinkInterval = definition.ThinkInterval;
-            if (definition.Passive)
-                AggroLevel = 0;
+            AggroLevel = definition.Passive ? 0 : definition.AggroLevel;
+            AggroRange = definition.AggroRange;
             if (_runtime != null) _runtime.Reload(definition);
         }
     }

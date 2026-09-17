@@ -235,7 +235,7 @@ window that received mouse-down even after the pointer leaves its rectangle.
 Hold Shift and drag with the left mouse button over a visible BTUI pixel to
 reposition that CEF window. The bridge consumes the drag, so it does not click
 the React UI or pass the drag through to DAoC.
-Drag the bottom-right 36-pixel corner to resize a window uniformly from 50% to
+Drag the bottom-right corner icon to resize a window uniformly from 50% to
 150%; double-click that corner to reset it. Pointer coordinates are mapped back
 to the source CEF frame, so React controls remain accurate at every scale. The
 selected scale is restored from the user's local application-data directory.

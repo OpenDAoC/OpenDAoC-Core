@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-defenders-epic-07-dwarf-raid" version="6" name="Epic - Dwarf Raid" startNpcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-11-fortune-of-few">
+<quest visibility="live" id="albion-defenders-epic-07-dwarf-raid" version="7" name="Epic - Dwarf Raid" startNpcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-11-fortune-of-few">
   <summary>Answer Lieutenant Jursen's call at the guard tower, repel two dwarf raiders, and carry his recommendation to Captain Ryder in Humberton.</summary>
   <story>A force of dwarf raiders is gathering above the guard tower near the church in Black Mountains South. Lieutenant Jursen has too few soldiers to hold the road alone. Report to him in the name of the Defenders of Albion, stand fast when the raiders charge, and prove that Humberton's roads remain under Camelot's protection.</story>
   <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /></eligibility>
@@ -17,30 +17,30 @@
   <steps>
     <step id="answer-lieutenant-jursen">
       <title>The Defenders of Albion</title>
-      <description>The Defenders of Albion leaves a question whose answer may change the course of name="Epic - Dwarf Raid". Meet Lieutenant Jursen at the guard tower near the church in Black Mountains South and tell him you were sent by the [Defenders of Albion].</description>
-      <goal>Ask about The Defenders of Albion.</goal>
+      <description>Lieutenant Jursen is waiting to learn whether the Defenders of Albion truly sent you to his post.</description>
+      <goal>Say [Defenders of Albion] to Lieutenant Jursen in Black Mountains South.</goal>
       <npc-behaviors><npc npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924"><on-interact><actions><say-to-player target="event-player">Hail! Were you sent to me from the [Defenders of Albion]?</say-to-player></actions></on-interact><on-whisper phrase="Defenders of Albion"><actions><say-to-player target="event-player">Prepare yourself! We are about to be attacked!</say-to-player><broadcast radius="1200">Lieutenant Jursen says, “Hold steady people, there, on the hill! Charge them!”</broadcast></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924" phrase="Defenders of Albion" prompt="Lieutenant Jursen asks if the [Defenders of Albion] sent you." /></objectives>
       <on-complete><grant-money amount="200" /><message>Dwarf raiders charge down the hill toward Lieutenant Jursen's guard tower!</message></on-complete>
     </step>
     <step id="repel-the-dwarf-raiders">
       <title>Hold the Guard Tower</title>
-      <description>The conflict at the heart of Hold the Guard Tower can no longer be avoided. Slay two dwarf raiders around Lieutenant Jursen's guard tower near the church in Black Mountains South.</description>
-      <goal>Defeat the target in Hold the Guard Tower.</goal>
+      <description>Dwarf raiders charge down the hill toward Lieutenant Jursen's guard tower!</description>
+      <goal>Defeat two dwarf raiders in Black Mountains South.</goal>
       <objectives><kill target="dwarf raider" match="name" count="2" /></objectives>
       <on-complete><message>Two dwarf raiders have fallen. Report back to Lieutenant Jursen at the guard tower.</message></on-complete>
     </step>
     <step id="report-to-lieutenant-jursen">
       <title>Jursen's Recommendation</title>
-      <description>The journey now draws you toward the revelation promised by Jursen's Recommendation. Report your victory to Lieutenant Jursen at the guard tower near the church in Black Mountains South.</description>
-      <goal>Speak with the contact for Jursen's Recommendation.</goal>
+      <description>Two dwarf raiders have fallen. Report back to Lieutenant Jursen at the guard tower.</description>
+      <goal>Speak with Lieutenant Jursen in Black Mountains South.</goal>
       <objectives><interact-npc npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924" /></objectives>
       <on-complete><say npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924">Well done! You have assisted Humberton this day! Take this recommendation to Captain Ryder. He will see you rewarded for your deeds!</say><give-item itemId="albion_defenders_epic_07_recommendation" count="1" /></on-complete>
     </step>
     <step id="deliver-recommendation-to-captain-ryder">
       <title>A Credit to Camelot</title>
       <description>What you carry now bears the weight of A Credit to Camelot.</description>
-      <goal>Take Lieutenant Jursen's Recommendation to Captain Ryder in Humberton, Black Mountains South.</goal>
+      <goal>Give Recommendation to Captain Ryder in Black Mountains South.</goal>
       <npc-behaviors><npc npcId="6698c218-a664-4151-8975-8c9537d344ed"><on-interact><actions><say-to-player target="event-player">Has Lieutenant Jursen resolved the problem with the Dwarven raiders yet? Have you a message from him?</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><deliver-item npcId="6698c218-a664-4151-8975-8c9537d344ed" itemId="albion_defenders_epic_07_recommendation" count="1" /></objectives>
       <on-complete><message>Captain Ryder mulls over the recommendation from Lieutenant Jursen.</message><say npcId="6698c218-a664-4151-8975-8c9537d344ed">Well done then! I am proud of you. You are a credit to Camelot and to the Defenders of Albion. Here, wear this with honor!</say><complete-quest>You deliver Lieutenant Jursen's recommendation and complete Dwarf Raid. Your next Defenders of Albion epic begins at level 11.</complete-quest></on-complete>

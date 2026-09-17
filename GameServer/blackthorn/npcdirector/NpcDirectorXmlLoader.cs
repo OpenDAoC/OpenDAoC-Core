@@ -65,6 +65,8 @@ public static class NpcDirectorXmlLoader
 
         DirectorVisibility visibility = ParseVisibility(root, sourcePath);
         string id = Required(root, "id", sourcePath);
+        if (id.Length > 255)
+            throw Error(sourcePath, root, "NPC id must fit the Mob_ID database key (at most 255 characters).");
         int version = OptionalInt(root, "version", 1, sourcePath, 1, int.MaxValue);
         string name = Required(root, "name", sourcePath);
         ushort model = (ushort)RequiredInt(root, "model", sourcePath, 1, ushort.MaxValue);
@@ -73,6 +75,7 @@ public static class NpcDirectorXmlLoader
         byte realm = (byte)OptionalInt(root, "realm", 0, sourcePath, 0, 3);
         short speed = (short)OptionalInt(root, "speed", 200, sourcePath, 0, short.MaxValue);
         string guildName = Optional(root, "guild", string.Empty);
+        int respawnInterval = OptionalDuration(root, "respawnInterval", -1, sourcePath);
         NpcDirectorSpawnDefinition spawn = ParseSpawn(root.Element("spawn"), sourcePath);
         int thinkInterval = OptionalInt(root, "thinkInterval", 500, sourcePath, 100, 60000);
 
@@ -107,15 +110,31 @@ public static class NpcDirectorXmlLoader
             if (!cueIds.Add(cues[i].Id)) throw Error(sourcePath, root, $"Duplicate cue id '{cues[i].Id}'.");
 
         bool passive = false;
+        bool aggressive = false;
+        int aggroLevel = 100;
+        int aggroRange = 500;
         XElement behaviors = root.Element("behaviors");
         if (behaviors != null)
         {
             foreach (XElement behavior in behaviors.Elements())
             {
-                if (behavior.Name.LocalName == "passive")
-                    passive = true;
-                else
-                    throw Error(sourcePath, behavior, $"Unknown behavior <{behavior.Name.LocalName}> in the initial block set.");
+                switch (behavior.Name.LocalName)
+                {
+                    case "passive":
+                        if (aggressive)
+                            throw Error(sourcePath, behavior, "<behaviors> cannot declare both <passive> and <aggressive>.");
+                        passive = true;
+                        break;
+                    case "aggressive":
+                        if (passive)
+                            throw Error(sourcePath, behavior, "<behaviors> cannot declare both <passive> and <aggressive>.");
+                        aggressive = true;
+                        aggroLevel = OptionalInt(behavior, "aggroLevel", 100, sourcePath, 0, 100);
+                        aggroRange = OptionalInt(behavior, "aggroRange", 500, sourcePath, 0, 65535);
+                        break;
+                    default:
+                        throw Error(sourcePath, behavior, $"Unknown behavior <{behavior.Name.LocalName}> in the initial block set.");
+                }
             }
         }
 
@@ -132,9 +151,12 @@ public static class NpcDirectorXmlLoader
             Realm = realm,
             Speed = speed,
             GuildName = guildName,
+            RespawnInterval = respawnInterval,
             Spawn = spawn,
             ThinkInterval = thinkInterval,
             Passive = passive,
+            AggroLevel = aggroLevel,
+            AggroRange = aggroRange,
             InitialState = initialState,
             Events = events,
             Cues = cues,

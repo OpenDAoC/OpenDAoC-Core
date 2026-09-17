@@ -60,11 +60,18 @@ namespace DOL.GS
 
         public override void StartInterruptTimer(int duration, AttackData.eAttackType attackType, GameLiving attacker)
         {
-            // Allow interrupts from any alive attacker (Players, Pets, or Mobs) if this is an FnF turret
-            if (Brain is TurretFNFBrain && attacker != null && attacker.IsAlive)
+            // Allow interrupts from player characters, player pets, charmed mobs, and commander subpets only if this is an FnF turret (NPCs cannot interrupt)
+            if (Brain is TurretFNFBrain && attacker.IsAlive)
             {
-                base.StartInterruptTimer(duration, attackType, attacker);
-                return;
+                // Check if attacker is controlled by a player (directly or through ownership chain like subpets through commander)
+                bool isPlayerControlled = attacker is GamePlayer ||
+                    (attacker is GameNPC npc && npc.Brain is IControlledBrain controlledBrain && controlledBrain.GetLivingOwner() is GamePlayer);
+
+                if (isPlayerControlled)
+                {
+                    base.StartInterruptTimer(duration, attackType, attacker);
+                    return;
+                }
             }
             // Don't interrupt turrets (1.90 EU).
             return;

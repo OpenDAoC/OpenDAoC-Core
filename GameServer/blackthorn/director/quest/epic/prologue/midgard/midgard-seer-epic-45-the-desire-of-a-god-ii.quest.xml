@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-seer-epic-45-the-desire-of-a-god-ii" version="2" name="Epic - The Desire of a God (Level 45)" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-48-the-desire-of-a-god-iii">
+  <summary>Question Jana and destroy Fjall's Fenrir warband.</summary>
+  <story>Inaksha's reading points toward Fjall and the Fenrir gathered in Yggdra Forest.</story>
+  <notes>Sources: Allakhazam and supplied shaman log, stages 10-15. Jana is production-verified; Fjall is restored at the source New Frontiers location 43,000 by 10,400.</notes>
+  <offer-npcs>
+    <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+  </offer-npcs>
+  <items>
+    <item id="seer45flame" name="Fjall's Dancing Flame" model="526" />
+  </items>
+  <eligibility>
+    <realm value="Midgard" />
+    <class-any value="26, 28" />
+    <quest-completed questId="midgard-seer-epic-43-the-desire-of-a-god-i" />
+  </eligibility>
+  <steps>
+    <step id="01-jana">
+      <title>Jana's Warning</title>
+      <description>Travel to Vasudheim and ask Jana about Fjall.</description>
+      <goal>Ask Jana about [Fjall].</goal>
+      <objectives>
+        <whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586" phrase="Fjall" />
+    </objectives>
+    <on-complete><dialogue>Jana identifies Fjall and the Fenrir warband moving between their fort and the road to Vindsaul Faste.</dialogue></on-complete>
+  </step>
+    <step id="02-fjall">
+      <title>The Fenrir Warband</title>
+      <description>Find Fjall near Fenrir Fort or on the road to Vindsaul Faste.</description>
+      <goal>Defeat Fjall.</goal>
+      <objectives>
+        <kill mobId="epic-midgard-fjall" />
+      </objectives>
+      <on-complete>
+        <give-item itemId="seer45flame" />
+      </on-complete>
+    </step>
+    <step id="03-inaksha">
+      <title>Fjall's Flame</title>
+      <description>Return Fjall's dancing flame to Inaksha.</description>
+      <goal>Give the flame to Inaksha.</goal>
+      <objectives>
+        <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467" itemId="seer45flame" />
+      </objectives>
+      <on-complete>
+        <remove-item itemId="seer45flame" />
+        <complete-quest>Inaksha confirms Loki's Fenrir servant is dead.</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0" />
+</quest>

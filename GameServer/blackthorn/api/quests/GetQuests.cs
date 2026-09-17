@@ -962,7 +962,7 @@ namespace DOL.GS
             {
                 ID = quest.ID,
                 Name = quest.Name,
-                Description = quest.Story,
+                Description = quest.QuestLogDescription,
                 Steps = EmptySteps,
                 CurrentStepId = -1,
                 ActiveStepIds = EmptyActiveStepIds,
@@ -1082,9 +1082,11 @@ namespace DOL.GS
             }
 
             HashSet<int> activeGoalIds = GetActiveGoalIdsForRead(quest);
+            bool suppressEpicDirectorCompletion = quest is QuestDirectorJournalQuest &&
+                string.Equals(quest.Category, "Epic", StringComparison.OrdinalIgnoreCase);
             ID = quest.ID;
             Name = quest.Name;
-            Description = quest.Story;
+            Description = quest.QuestLogDescription;
             Steps = new List<BTUIQuestStep>();
             CurrentStepId = quest.CurrentGoal == null ? -1 :  quest.CurrentGoal.ID;
             ActiveStepIds = new List<int>(activeGoalIds.Count);
@@ -1100,10 +1102,10 @@ namespace DOL.GS
             RewardRP = quest.DBDataQuest.RewardRP;
             RewardCLXP = quest.DBDataQuest.RewardCLXP;
             FinalRewardCount = quest.FinalRewards.Count;
-            OptionalRewardCount = quest.OptionalRewards.Count;
-            NumOptionalRewardsChoice = quest.NumOptionalRewardsChoice;
-            FinishType = quest.FinishType;
-            IsComplete = quest.CheckGoalsCompleted();
+            OptionalRewardCount = suppressEpicDirectorCompletion ? 0 : quest.OptionalRewards.Count;
+            NumOptionalRewardsChoice = suppressEpicDirectorCompletion ? 0 : quest.NumOptionalRewardsChoice;
+            FinishType = suppressEpicDirectorCompletion ? (int)eQuestFinishType.None : quest.FinishType;
+            IsComplete = !suppressEpicDirectorCompletion && quest.CheckGoalsCompleted();
             Position = quest.Position;
             MinLevel = quest.Level;
             MaxLevel = quest.MaxLevel;
@@ -1117,7 +1119,9 @@ namespace DOL.GS
             Category = quest.Category;
 
             FinalRewards = GetCachedQuestRewardItems(quest, optional: false);
-            OptionalRewards = GetCachedQuestRewardItems(quest, optional: true);
+            OptionalRewards = suppressEpicDirectorCompletion
+                ? Array.Empty<AppQuestRewardItemDto>()
+                : GetCachedQuestRewardItems(quest, optional: true);
 
             foreach (var goal in quest.Goals)
             {

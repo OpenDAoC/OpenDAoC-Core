@@ -9,6 +9,7 @@ using DOL.AI.Brain;
 using DOL.Events;
 using DOL.GS;
 using DOL.GS.PacketHandler;
+using DOL.GS.Scripts;
 using DOL.Logging;
 
 namespace Blackthorn.GS.QuestDirector;
@@ -290,6 +291,74 @@ public static class QuestDirectorNpcBehaviorService
 
     public static bool Progress(GamePlayer player, QuestDirectorObjectiveSignal signal) => Progress(player, signal, null);
 
+    /// <summary>Forces the most recently attached active epic quest through its current step.</summary>
+    public static bool TryProgressCurrentEpic(GamePlayer player, out string message)
+    {
+        message = null;
+        if (player == null)
+        {
+            message = "The player is unavailable.";
+            return false;
+        }
+        if (!Bindings.TryGetValue(player, out PlayerBindings bindings))
+        {
+            message = "You do not have an active epic quest.";
+            return false;
+        }
+
+        using (bindings.Gate.Enter())
+        {
+            if (bindings.Suspended)
+            {
+                message = "Quest actions are suspended while disconnected.";
+                return false;
+            }
+            bindings.Events.Flush();
+            bindings.FlushDirty(player);
+
+            IReadOnlyList<QuestDirectorRuntimeState> snapshot = bindings.Snapshot;
+            for (int i = snapshot.Count - 1; i >= 0; i--)
+            {
+                QuestDirectorRuntimeState runtime = snapshot[i];
+                if (runtime.Status != QuestDirectorRuntimeStatus.Active ||
+                    !QuestDirectorNavigationService.IsEpicQuest(runtime.BoundDefinition)) continue;
+
+                QuestDirectorProgressResult result = runtime.ForceCompleteCurrentStep();
+                if (!result.Changed)
+                {
+                    message = $"{runtime.BoundDefinition.Name} could not advance its current step.";
+                    return false;
+                }
+
+                QuestDirectorPersistenceService.Save(player, runtime);
+                QuestDirectorJournalService.Refresh(player, runtime);
+                PruneNpcRuntimes(bindings, runtime, false);
+                QuestDirectorActionExecutor.Execute(player, runtime, result.Actions, false);
+                if (runtime.Status == QuestDirectorRuntimeStatus.Abandoned)
+                {
+                    runtime.ApplyAbandonCleanup();
+                    QuestDirectorActionExecutor.Execute(player, runtime, runtime.BoundDefinition.OnAbandon, false);
+                    QuestDirectorPersistenceService.Save(player, runtime);
+                }
+                ResumeTerminalState(player, runtime, announceNextQuest: false);
+                NotifyProgress(player, runtime, result);
+                if (runtime.Status == QuestDirectorRuntimeStatus.Completed)
+                    AnnounceNextQuest(player, runtime.BoundDefinition);
+                ScheduleStepTimer(player, bindings, runtime);
+                if (runtime.Status is QuestDirectorRuntimeStatus.Failed or QuestDirectorRuntimeStatus.Abandoned)
+                    Detach(player, runtime);
+
+                message = runtime.Status == QuestDirectorRuntimeStatus.Active
+                    ? $"Advanced {runtime.BoundDefinition.Name} from '{result.PreviousStepId}' to '{result.CurrentStepId}'."
+                    : $"Completed the final step '{result.PreviousStepId}' of {runtime.BoundDefinition.Name}.";
+                return true;
+            }
+        }
+
+        message = "You do not have an active epic quest.";
+        return false;
+    }
+
     internal static bool ProgressRuntime(GamePlayer player, QuestDirectorRuntimeState runtime, QuestDirectorObjectiveSignal signal) =>
         Progress(player, signal, runtime);
 
@@ -376,7 +445,7 @@ public static class QuestDirectorNpcBehaviorService
             message = $"Quest '{questId}' is not active.";
             return false;
         }
-        if (!runtime.TryChooseReward(itemId, out QuestDirectorRewardItem selected))
+        if (!runtime.TryChooseReward(player, itemId, out QuestDirectorRewardItem selected))
         {
             message = $"'{itemId}' is not an available reward for '{runtime.BoundDefinition.Name}'.";
             return false;
@@ -384,7 +453,8 @@ public static class QuestDirectorNpcBehaviorService
         QuestDirectorPersistenceService.Save(player, runtime);
         QuestDirectorJournalService.Refresh(player, runtime);
         CompletePendingRewards(player, runtime);
-        message = $"You chose {selected.ItemId} and completed {runtime.BoundDefinition.Name}.";
+        string selectedName = StartDbCache.GetItemTemplate(selected.ItemId)?.Name;
+        message = $"You chose {(string.IsNullOrWhiteSpace(selectedName) ? selected.ItemId : selectedName)} and completed {runtime.BoundDefinition.Name}.";
         return true;
     }
 
@@ -429,11 +499,8 @@ public static class QuestDirectorNpcBehaviorService
             return;
         }
         if (runtime.Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice) return;
-        IReadOnlyList<QuestDirectorRewardItem> choices = runtime.GetRewardChoices();
-        List<string> itemIds = new(choices.Count);
-        for (int i = 0; i < choices.Count; i++) itemIds.Add(choices[i].ItemId);
         player.Out.SendMessage(
-            $"Choose a reward for {runtime.BoundDefinition.Name}: {string.Join(", ", itemIds)}. Use /questreward {runtime.QuestId} <item id>.",
+            $"Choose one reward for {runtime.BoundDefinition.Name} in the quest window.",
             eChatType.CT_Important,
             eChatLoc.CL_PopupWindow);
     }

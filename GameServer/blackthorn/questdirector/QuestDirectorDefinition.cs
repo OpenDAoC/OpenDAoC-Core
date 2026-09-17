@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Blackthorn.GS.NpcDirector;
 using Blackthorn.GS.SpellDirector;
 using DOL.GS;
+using DOL.GS.Scripts;
 
 namespace Blackthorn.GS.QuestDirector;
 
@@ -21,6 +22,8 @@ public sealed record QuestDirectorDefinition(
     IReadOnlyList<SpellDirectorDefinition> Spells = null)
 {
     public string Category { get; init; } = "Epic";
+    /// <summary>Author-only provenance and unresolved world-data notes. Never shown to players.</summary>
+    public string Notes { get; init; } = string.Empty;
     public string NextQuestId { get; init; } = string.Empty;
     public IReadOnlyList<QuestDirectorOfferNpc> OfferNpcs { get; init; } = Array.Empty<QuestDirectorOfferNpc>();
 }
@@ -64,7 +67,23 @@ public sealed record QuestDirectorItemDefinition(
     string Name,
     int Model,
     string TemplateId = "",
-    string Description = null);
+    string Description = null)
+{
+    public QuestDirectorItemStats Stats { get; init; }
+}
+
+/// <summary>
+/// Optional, source-authored overrides applied after a base template is cloned.  This lets
+/// classic quest rewards retain their documented stats instead of inheriting unrelated loot.
+/// </summary>
+public sealed record QuestDirectorItemStats(
+    int? Level, int? Quality, int? DpsAf, int? SpeedAbs, int? Hand, int? DamageType,
+    int? ObjectType, int? ItemType, int? Weight, int? Bonus,
+    int? Bonus1, int? Bonus1Type, int? Bonus2, int? Bonus2Type,
+    int? Bonus3, int? Bonus3Type, int? Bonus4, int? Bonus4Type,
+    int? SpellId, int? Charges, int? MaxCharges, int? CanUseEvery,
+    int? ProcSpellId, int? BonusLevel, int? LevelRequirement,
+    string AllowedClasses);
 
 public enum QuestDirectorRuntimeStatus
 {
@@ -315,34 +334,73 @@ public sealed class QuestDirectorRuntimeState
                 if (completedObjectives < step.RequiredObjectives)
                     return new(true, true, false, false, step.Id, step.Id, current, required, Array.Empty<QuestDirectorAction>());
 
-                List<QuestDirectorAction> actions = new(step.OnComplete);
-                ApplyInternalActions(actions);
-                int stepIndex = IndexOfStep(step.Id);
-                int nextStepIndex = ResolveNextStepIndex(step, stepIndex);
-                bool reachedEnd = Status == QuestDirectorRuntimeStatus.Completed ||
-                    (Status == QuestDirectorRuntimeStatus.Active && nextStepIndex < 0);
-                string previousStep = step.Id;
-                if (reachedEnd && (Status == QuestDirectorRuntimeStatus.Active || Status == QuestDirectorRuntimeStatus.Completed))
-                    BeginCompletion();
-                else if (Status == QuestDirectorRuntimeStatus.Active)
-                {
-                    CurrentStepId = BoundDefinition.Steps[nextStepIndex].Id;
-                    actions.AddRange(BoundDefinition.Steps[nextStepIndex].OnStart);
-                    ApplyInternalActions(BoundDefinition.Steps[nextStepIndex].OnStart);
-                }
-                return new(
-                    true,
-                    true,
-                    true,
-                    Status == QuestDirectorRuntimeStatus.Completed || Status == QuestDirectorRuntimeStatus.RewardsPending,
-                    previousStep,
-                    CurrentStepId,
-                    current,
-                    required,
-                    actions);
+                return CompleteCurrentStep(step, current, required);
             }
             return QuestDirectorProgressResult.NoMatch(step.Id);
         }
+    }
+
+    /// <summary>
+    /// Completes the active step without requiring its gameplay signals. Intended for privileged
+    /// diagnostic commands; it follows the same transition and action path as normal progression.
+    /// </summary>
+    public QuestDirectorProgressResult ForceCompleteCurrentStep()
+    {
+        using (Gate.Enter())
+        {
+            QuestDirectorStep step = FindCurrentStep();
+            if (Status != QuestDirectorRuntimeStatus.Active || step == null)
+                return QuestDirectorProgressResult.NoMatch(CurrentStepId);
+
+            QuestDirectorCompiledDefinition.Step compiledStep = _compiled.Steps[CurrentStepIndex];
+            int completedObjectives = 0;
+            for (int i = 0; i < step.Objectives.Count; i++)
+            {
+                int required = compiledStep.Required[i];
+                if (ObjectiveProgress.TryGetValue(compiledStep.ProgressKeys[i], out int progress) && progress >= required)
+                    completedObjectives++;
+            }
+
+            for (int i = 0; i < step.Objectives.Count && completedObjectives < step.RequiredObjectives; i++)
+            {
+                int required = compiledStep.Required[i];
+                string progressKey = compiledStep.ProgressKeys[i];
+                if (ObjectiveProgress.TryGetValue(progressKey, out int progress) && progress >= required) continue;
+                ObjectiveProgress[progressKey] = required;
+                completedObjectives++;
+            }
+
+            return CompleteCurrentStep(step, completedObjectives, step.RequiredObjectives);
+        }
+    }
+
+    private QuestDirectorProgressResult CompleteCurrentStep(QuestDirectorStep step, int progress, int required)
+    {
+        List<QuestDirectorAction> actions = new(step.OnComplete);
+        ApplyInternalActions(actions);
+        int stepIndex = IndexOfStep(step.Id);
+        int nextStepIndex = ResolveNextStepIndex(step, stepIndex);
+        bool reachedEnd = Status == QuestDirectorRuntimeStatus.Completed ||
+            (Status == QuestDirectorRuntimeStatus.Active && nextStepIndex < 0);
+        string previousStep = step.Id;
+        if (reachedEnd && (Status == QuestDirectorRuntimeStatus.Active || Status == QuestDirectorRuntimeStatus.Completed))
+            BeginCompletion();
+        else if (Status == QuestDirectorRuntimeStatus.Active)
+        {
+            CurrentStepId = BoundDefinition.Steps[nextStepIndex].Id;
+            actions.AddRange(BoundDefinition.Steps[nextStepIndex].OnStart);
+            ApplyInternalActions(BoundDefinition.Steps[nextStepIndex].OnStart);
+        }
+        return new(
+            true,
+            true,
+            true,
+            Status == QuestDirectorRuntimeStatus.Completed || Status == QuestDirectorRuntimeStatus.RewardsPending,
+            previousStep,
+            CurrentStepId,
+            progress,
+            required,
+            actions);
     }
 
     public bool Fail(string reason = null)
@@ -381,6 +439,17 @@ public sealed class QuestDirectorRuntimeState
         return choices;
     }
 
+    public IReadOnlyList<QuestDirectorRewardItem> GetRewardChoices(GamePlayer player)
+    {
+        List<QuestDirectorRewardItem> choices = new();
+        for (int i = 0; i < BoundDefinition.Rewards.Items.Count; i++)
+        {
+            QuestDirectorRewardItem reward = BoundDefinition.Rewards.Items[i];
+            if (reward.Choice && MatchesPlayerClass(player, reward)) choices.Add(reward);
+        }
+        return choices;
+    }
+
     public bool TryChooseReward(string itemId, out QuestDirectorRewardItem reward)
     {
         using (Gate.Enter())
@@ -390,7 +459,10 @@ public sealed class QuestDirectorRuntimeState
             for (int i = 0; i < BoundDefinition.Rewards.Items.Count; i++)
             {
                 QuestDirectorRewardItem candidate = BoundDefinition.Rewards.Items[i];
-                if (!candidate.Choice || !string.Equals(candidate.ItemId, itemId, StringComparison.OrdinalIgnoreCase)) continue;
+                // Class-filtered rewards require the player-aware overload below. Failing closed here
+                // prevents future callers from accidentally bypassing class eligibility.
+                if (!candidate.Choice || !string.IsNullOrWhiteSpace(candidate.ClassName) ||
+                    !string.Equals(candidate.ItemId, itemId, StringComparison.OrdinalIgnoreCase)) continue;
                 reward = candidate;
                 SelectedRewardItemId = candidate.ItemId;
                 Status = QuestDirectorRuntimeStatus.RewardsPending;
@@ -399,6 +471,29 @@ public sealed class QuestDirectorRuntimeState
             return false;
         }
     }
+
+    public bool TryChooseReward(GamePlayer player, string itemId, out QuestDirectorRewardItem reward)
+    {
+        using (Gate.Enter())
+        {
+            reward = null;
+            if (Status != QuestDirectorRuntimeStatus.AwaitingRewardChoice || string.IsNullOrWhiteSpace(itemId)) return false;
+            for (int i = 0; i < BoundDefinition.Rewards.Items.Count; i++)
+            {
+                QuestDirectorRewardItem candidate = BoundDefinition.Rewards.Items[i];
+                if (!candidate.Choice || !string.Equals(candidate.ItemId, itemId, StringComparison.OrdinalIgnoreCase) ||
+                    !MatchesPlayerClass(player, candidate)) continue;
+                reward = candidate;
+                SelectedRewardItemId = candidate.ItemId;
+                Status = QuestDirectorRuntimeStatus.RewardsPending;
+                return true;
+            }
+            return false;
+        }
+    }
+
+    private static bool MatchesPlayerClass(GamePlayer player, QuestDirectorRewardItem reward) =>
+        string.IsNullOrWhiteSpace(reward.ClassName) || QuestDirectorConditionEvaluator.MatchesClass(player, reward.ClassName);
 
     public QuestDirectorRewardItem GetSelectedRewardChoice()
     {
@@ -529,21 +624,29 @@ public sealed class QuestDirectorRuntimeState
     {
         string count = required > 1 ? $" ({progress}/{required})" : string.Empty;
         string target = GetPlayerFacingTarget(objective.Target);
+        string item = GetPlayerFacingItem(objective.ItemId);
         return objective.Type.ToLowerInvariant() switch
         {
             "interact-npc" => $"Talk to {target}{count}.",
             "interact-object" => $"Interact with {target}{count}.",
             "whisper-npc" => $"Whisper ‘{objective.Phrase}’ to {target}{count}.",
             "kill" => string.IsNullOrWhiteSpace(objective.Target) ? $"Defeat {count} creatures." : $"Defeat {target}{count}.",
-            "collect-item" => $"Collect {objective.ItemId}{count}.",
-            "use-item" => $"Use {objective.ItemId}{count}.",
+            "collect-item" => $"Collect {item}{count}.",
+            "use-item" => $"Use {item}{count}.",
             "use-command" => $"Use /{objective.Target}{count}.",
-            "deliver-item" => $"Deliver {objective.ItemId} to {target}{count}.",
+            "deliver-item" => $"Deliver {item} to {target}{count}.",
             "enter-area" => $"Enter {objective.AreaId}.",
             "quest-completed" => $"Complete {target}{count}.",
             "timer" => $"Wait for the step timer ({TimeSpan.FromMilliseconds(Math.Min(progress, required)):g}/{TimeSpan.FromMilliseconds(required):g}).",
             _ => $"Complete {objective.Type}{count}."
         };
+    }
+
+    private static string GetPlayerFacingItem(string itemId)
+    {
+        if (string.IsNullOrWhiteSpace(itemId)) return "the quest item";
+        string name = StartDbCache.GetItemTemplate(itemId)?.Name;
+        return string.IsNullOrWhiteSpace(name) ? itemId : name;
     }
 
     private static string GetPlayerFacingTarget(string target)

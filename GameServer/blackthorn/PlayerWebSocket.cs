@@ -339,7 +339,8 @@ namespace DOL.GS
             int current = 0,
             int target = 0,
             string stepText = null,
-            string stepDisplayText = null)
+            string stepDisplayText = null,
+            FloatingUiDamageSource source = FloatingUiDamageSource.Unknown)
         {
             Task.Run(() =>
             {
@@ -356,6 +357,7 @@ namespace DOL.GS
                         Type = type,
                         Amount = amount,
                         Crit = crit,
+                        Source = source,
                         GoalType = goalType,
                         Current = current,
                         Target = target,

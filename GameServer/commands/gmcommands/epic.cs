@@ -8,13 +8,21 @@ namespace DOL.GS.Commands;
     "&epic",
     ePrivLevel.GM,
     "Epic quest navigation commands.",
-    "/epic jump - jump to the next actionable epic quest objective")]
+    "/epic jump - jump to the next actionable epic quest objective",
+    "/epic progress - advance the current epic quest step")]
 public sealed class EpicCommandHandler : AbstractCommandHandler, ICommandHandler
 {
     public void OnCommand(GameClient client, string[] args)
     {
         if (client?.Player is not BTPlayer player)
             return;
+
+        if (args.Length == 2 && args[1].Equals("progress", System.StringComparison.OrdinalIgnoreCase))
+        {
+            QuestDirectorNpcBehaviorService.TryProgressCurrentEpic(player, out string progressMessage);
+            player.Out.SendMessage(progressMessage, eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+            return;
+        }
 
         if (args.Length != 2 || !args[1].Equals("jump", System.StringComparison.OrdinalIgnoreCase))
         {

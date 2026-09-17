@@ -1,4 +1,4 @@
-﻿using Blackthorn.GS;
+using Blackthorn.GS;
 using Discord;
 using DOL.AI.Brain;
 using DOL.Database;
@@ -451,7 +451,8 @@ namespace DOL.GS
 				{
 					throw new Exception("Money amount changed while adding items.");
 				}
-				InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
+
+                InventoryLogging.LogInventoryAction(player, this, eInventoryActionType.Merchant, totalValue);
 
                 BTPlayer btPlayer = player as BTPlayer;
                 btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item, amountToBuy));
@@ -596,15 +597,6 @@ namespace DOL.GS
 					});
 				}
 
-				// A house deed too large for the buyer's realm standing is still sold to them, but they
-				// are told before they walk off with it, while selling it back still returns every coin.
-				string standingWarning = HouseSizePolicy.GetPurchaseWarning(player, template.Id_nb);
-
-				if (standingWarning != null)
-				{
-					player.Out.SendMessage(standingWarning, eChatType.CT_Important, eChatLoc.CL_SystemWindow);
-				}
-
 				BTPlayer btPlayer = player as BTPlayer;
                 btPlayer.OnDoAction(EPlayerAction.BuyItemFromMerchant, new BuyItemFromMerchantEventArgs(item, amountToBuy));
                 InventoryLogging.LogInventoryAction(player, "(TRADEITEMS;" + TradeItems.ItemsListID + ")", eInventoryActionType.Merchant, totalValue);
@@ -637,7 +629,7 @@ namespace DOL.GS
 			long itemValue = 0;
 
 			// Determine item value for housing indoor items (Incantation Merchant, Houses, etc.)
-			if (item.PackageID == "PlayerHousing" || HouseSizePolicy.IsHouseDeed(item.Id_nb))
+			if (item.PackageID == "PlayerHousing")
 			{
                 itemValue = item.Template.Price;
             }

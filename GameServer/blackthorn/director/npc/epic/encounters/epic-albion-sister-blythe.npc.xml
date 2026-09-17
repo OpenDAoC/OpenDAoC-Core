@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-albion-sister-blythe" version="1" name="Sister Blythe" model="67" level="69" size="50" realm="0" speed="205" guild="Arawn's Unshriven" thinkInterval="250">
+<npc visibility="live" id="epic-albion-sister-blythe" version="1" name="Sister Blythe" model="67" level="69" size="50" realm="0" speed="205" respawnInterval="5m" guild="Arawn's Unshriven" thinkInterval="250">
   <spawn regionId="239" x="322231" y="671546" z="2762" heading="1683" />
   <spells>
     <spell key="blythe-cinder" name="Arawn's Cinder" type="DirectDamage" target="Enemy" level="50" range="1500" damage="290" damageType="15" castTime="2" clientEffect="3475" icon="3475" power="0" costPower="false" isDynamic="true" />

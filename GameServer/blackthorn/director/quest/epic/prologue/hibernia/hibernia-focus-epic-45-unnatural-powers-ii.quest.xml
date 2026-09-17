@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="hibernia-focus-epic-45-unnatural-powers-ii" version="2" name="Epic - Unnatural Powers (Level 45)" startNpcId="6eed4b68-a4fb-4903-930c-8ff39c985a77" minLevel="45" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-47-unnatural-powers-iii">
+  <summary>Follow the crystal trade from Torrance to Madawg, then carry the Elven Court's warning to Ainrebh.</summary>
+  <story>A murdered merchant, a Siabra magus, and Ilisa's enchantments reveal a wider traffic in vile magic.</story>
+  <notes>Source: supplied FOCUSRanger43to50.log/.docx, filling the unlinked level-45 entry in Allakhazam's Epic List. Runtime follows captured steps 5-13. Every NPC is production verified; Brigit is the restored Director palace actor.</notes>
+  <offer-npcs>
+    <npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77" />
+  </offer-npcs>
+  <items>
+    <item id="focus45staff" name="Crystal Staff" model="19" />
+    <item id="focus45letter" name="Ilisa's Reprimand" model="498" />
+    <item id="focus45gift" name="Gift for Ainrebh" model="602" />
+  </items>
+  <eligibility>
+    <realm value="Hibernia" />
+    <class-any value="40, 44, 50, 46" />
+    <quest-completed questId="hibernia-focus-epic-43-unnatural-powers-i" />
+  </eligibility>
+  <on-abandon>
+    <remove-item itemId="focus45staff" count="1" />
+    <remove-item itemId="focus45letter" count="1" />
+    <remove-item itemId="focus45gift" count="1" />
+  </on-abandon>
+  <steps>
+    <step id="01-torrance">
+      <title>Torrance's Course</title>
+      <description>Torrance waits in Ardee at 54,642 by 49,959.</description>
+      <goal>Speak with Torrance.</goal>
+      <objectives>
+        <interact-npc npcId="6eed4b68-a4fb-4903-930c-8ff39c985a77" />
+      </objectives>
+      <on-complete><message>Torrance sends you to Asthore in Innis Carthaig.</message></on-complete>
+    </step>
+    <step id="02-asthore">
+      <title>The Crystal Merchant</title>
+      <description>Asthore in Innis Carthaig knew the murdered crystal merchant.</description>
+      <goal>Ask Asthore about the crystals.</goal>
+      <objectives>
+        <interact-npc npcId="85722b9b-1897-4513-881d-8e6cb9f46a0f" />
+      </objectives>
+      <on-complete><message>Asthore directs you to ask the people of Alainn Bin about Ysberin.</message></on-complete>
+    </step>
+    <step id="03-lirla">
+      <title>Ysberin</title>
+      <description>Lirla is one of the locals in Alainn Bin who knows Ysberin's fate.</description>
+      <goal>Ask Lirla about Ysberin.</goal>
+      <objectives>
+        <interact-npc npcId="7446b62d-33d1-48fd-a269-f2b0ebfb3d63" />
+      </objectives>
+      <on-complete><message>Lirla reveals that Madawg killed Ysberin.</message></on-complete>
+    </step>
+    <step id="04-madawg">
+      <title>The Siabra Magus</title>
+      <description>Madawg killed Ysberin and roams north along the lake near 47,500 by 12,300.</description>
+      <goal>Defeat Madawg.</goal>
+      <objectives>
+        <kill mobId="7a32d990-9e58-49c1-a062-00002fe8497c" />
+      </objectives>
+      <on-complete>
+        <give-item itemId="focus45staff" count="1" />
+      </on-complete>
+    </step>
+    <step id="05-lovernios">
+      <title>The Staff Returned</title>
+      <description>Lovernios must examine the Crystal Staff.</description>
+      <goal>Give the staff to Lovernios.</goal>
+      <objectives>
+        <deliver-item npcId="7b71879b-6117-468a-b772-d98ab5d00b96" itemId="focus45staff" count="1" />
+      </objectives>
+      <on-complete>
+        <remove-item itemId="focus45staff" count="1" />
+      </on-complete>
+    </step>
+    <step id="06-brigit">
+      <title>The Court's Letter</title>
+      <description>Brigit waits in the Tir na Nog palace.</description>
+      <goal>Speak with Brigit.</goal>
+      <objectives>
+        <interact-npc npcId="epic-hibernia-brigit" />
+      </objectives>
+      <on-complete>
+        <message>Brigit entrusts you with the Elven Court's reprimand for Ilisa.</message>
+        <give-item itemId="focus45letter" count="1" />
+      </on-complete>
+    </step>
+    <step id="07-ilisa">
+      <title>Ilisa's Gift</title>
+      <description>Deliver the Elven Court's letter to Ilisa in Mag Mell.</description>
+      <goal>Give the letter to Ilisa.</goal>
+      <objectives>
+        <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" itemId="focus45letter" count="1" />
+      </objectives>
+      <on-complete>
+        <remove-item itemId="focus45letter" count="1" />
+        <give-item itemId="focus45gift" count="1" />
+      </on-complete>
+    </step>
+    <step id="08-ainrebh">
+      <title>Ilisa Sent Me</title>
+      <description>Ainrebh waits in Caille.</description>
+      <goal>Give Ilisa's gift to Ainrebh.</goal>
+      <objectives>
+        <deliver-item npcId="7a12324f-6ea6-42ac-80e6-a403be684b90" itemId="focus45gift" count="1" />
+      </objectives>
+      <on-complete>
+        <remove-item itemId="focus45gift" count="1" />
+        <complete-quest>Ainrebh sends you to Hag Madailein at level 47.</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="0" money="120000" realmPoints="0" bountyPoints="0" />
+</quest>

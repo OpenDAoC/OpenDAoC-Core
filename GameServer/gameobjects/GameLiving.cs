@@ -875,6 +875,7 @@ namespace DOL.GS
         }
 
         private const int BowWeaponProcRange = 1500;
+        public const int ReactiveProcRange = 350;
 
 		/// <summary>
 		/// Check if we can make a proc on a weapon go off.  Weapon Procs
@@ -1051,6 +1052,10 @@ namespace DOL.GS
 				spellLine = SkillBase.GetSpellLine(GlobalSpellsLines.Item_Effects);
 
 			spell = DarknessFallsMerchantDropService.GetLevelScaledProcSpell(armor, spell);
+
+			if (spell.Target is eSpellTarget.ENEMY && !IsWithinRadius(attacker, ReactiveProcRange))
+				return;
+
 			ISpellHandler spellHandler = ScriptMgr.CreateSpellHandler(this, spell, spellLine);
 			spellHandler?.StartSpell(attacker, armor);
 		}
@@ -1426,7 +1431,10 @@ namespace DOL.GS
 		/// This method offers us a chance to modify the attack data prior to the living taking damage.
 		/// </summary>
 		/// <param name="attackData">The attack data for this attack</param>
-		public virtual void ModifyAttack(AttackData attackData) { }
+		public virtual void ModifyAttack(AttackData attackData)
+		{
+			RvRLevelGapDamageAdjustment.Apply(attackData);
+		}
 
 		/// <summary>
 		/// This method is called whenever this living
@@ -1784,14 +1792,6 @@ namespace DOL.GS
 								player.Out.SendMessage(string.Format(LanguageMgr.GetTranslation(player.Client.Account.Language, "GameLiving.AttackData.YourHits"),
 									ad.Attacker.Name, attackTypeMsg, ad.Target.GetName(0, false), ad.Damage, modMessage),
 									eChatType.CT_YouHit, eChatLoc.CL_SystemWindow);
-
-                                if (player is BTPlayer btPlayer)
-                                {
-                                    btPlayer.WebSocket?.SendFloatingUiEvent(
-                                        FloatingUiEventType.DamageDone,
-                                        ad.CriticalDamage > 0 ? ad.Damage + ad.CriticalDamage : ad.Damage,
-                                        ad.CriticalDamage > 0);
-                                }
 
 								if (ad.CriticalDamage > 0)
 								{

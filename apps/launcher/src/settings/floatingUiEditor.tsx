@@ -17,10 +17,14 @@ import {
   MIN_FLOATING_UI_STAGGER_MS,
   normalizeFloatingUiAppearanceMap,
   normalizeFloatingUiFontColor,
+  readFloatingUiMultiLane,
+  readFloatingUiRandomOffset,
   readFloatingUiStaggerMs,
   supportsFloatingUiCrit,
   writeFloatingUiAppearanceSettings,
   writeFloatingUiEnabled,
+  writeFloatingUiMultiLane,
+  writeFloatingUiRandomOffset,
   writeFloatingUiStaggerMs,
   type FloatingUiAppearanceKey,
 } from "../btui/floating-ui/settings";
@@ -93,6 +97,10 @@ export function FloatingUiEditor({
   );
   const staggerMs =
     config.uiOptions?.floatingUiStaggerMs ?? readFloatingUiStaggerMs();
+  const multiLane =
+    config.uiOptions?.floatingUiMultiLane ?? readFloatingUiMultiLane();
+  const randomOffset =
+    config.uiOptions?.floatingUiRandomOffset ?? readFloatingUiRandomOffset();
   const enabled = Boolean(config.uiOptions?.floatingUiEnabled);
 
   // "Mixed" while the event types disagree, which choosing a font resolves.
@@ -169,6 +177,22 @@ export function FloatingUiEditor({
     });
   };
 
+  const setMultiLane = (value: boolean) => {
+    writeFloatingUiMultiLane(value);
+    onConfigChange({
+      ...config,
+      uiOptions: { ...config.uiOptions, floatingUiMultiLane: value },
+    });
+  };
+
+  const setRandomOffset = (value: boolean) => {
+    writeFloatingUiRandomOffset(value);
+    onConfigChange({
+      ...config,
+      uiOptions: { ...config.uiOptions, floatingUiRandomOffset: value },
+    });
+  };
+
   const resetAppearance = async () => {
     const next = normalizeFloatingUiAppearanceMap(
       DEFAULT_FLOATING_UI_APPEARANCE,
@@ -236,7 +260,7 @@ export function FloatingUiEditor({
         Adjust each event type independently. Changes are saved automatically.
       </SettingsText>
 
-      <div className="grid grid-cols-2 gap-3 px-1 py-[8px]">
+      <div className="grid grid-cols-4 gap-3 px-1 py-[8px]">
         <label className="min-w-0">
           <div className="mb-1 text-[11px] uppercase tracking-[0.08em] text-neutral-400">
             Font (all events)
@@ -259,6 +283,26 @@ export function FloatingUiEditor({
             step={50}
             ariaLabel="Message stagger in milliseconds"
             onChange={setStaggerMs}
+          />
+        </label>
+        <label className="min-w-0">
+          <div className="mb-1 text-[11px] uppercase tracking-[0.08em] text-neutral-400">
+            Spread across 3 lanes
+          </div>
+          <SettingToggle
+            checked={multiLane}
+            ariaLabel="Spread messages across three lanes"
+            onChange={setMultiLane}
+          />
+        </label>
+        <label className="min-w-0">
+          <div className="mb-1 text-[11px] uppercase tracking-[0.08em] text-neutral-400">
+            Random X offset
+          </div>
+          <SettingToggle
+            checked={randomOffset}
+            ariaLabel="Nudge each message a random distance sideways"
+            onChange={setRandomOffset}
           />
         </label>
       </div>

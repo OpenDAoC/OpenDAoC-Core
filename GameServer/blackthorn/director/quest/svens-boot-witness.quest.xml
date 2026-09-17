@@ -26,7 +26,7 @@
       <title>A Properly Laced Accusation</title>
       <description>Ask Sven how a boot came to testify against him. Whisper [count the boots].</description>
       <npc-behaviors>
-        <npc npcId="sven" directorId="sven">
+        <npc npcId="sven">
           <on-interact><actions><say-to-player target="event-player">The tally names two boots. I possess one. Rygnol claims the other swore I stole Nisse's winter tithe. Tell me to [count the boots], and I shall demonstrate the flaw in his arithmetic.</say-to-player></actions></on-interact>
           <on-whisper phrase="count the boots"><actions><emote name="Point" /><say-to-player target="event-player">One boot here. One boot in court. Two boots, one Sven, and somehow three crimes. Take the witness from Rygnol and unlace the oath before the Executioner enforces it.</say-to-player></actions></on-whisper>
         </npc>
@@ -63,7 +63,7 @@
       <title>A Boot Beyond Reproach</title>
       <description>Return Sven's unbound left boot. He deserves both acquittal and a matching pair.</description>
       <npc-behaviors>
-        <npc npcId="sven" directorId="sven">
+        <npc npcId="sven">
           <on-interact><actions><say-to-player target="event-player">The court is silent? Then return my witness. A boot that survived cross-examination deserves retirement.</say-to-player></actions></on-interact>
         </npc>
       </npc-behaviors>

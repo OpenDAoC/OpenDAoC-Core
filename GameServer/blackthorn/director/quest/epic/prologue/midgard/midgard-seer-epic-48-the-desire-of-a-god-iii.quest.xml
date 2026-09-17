@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live" id="midgard-seer-epic-48-the-desire-of-a-god-iii" version="2" name="Epic - The Desire of a God (Level 48)" startNpcId="04023759-fe1c-4662-9366-c515c8520467" minLevel="48" maxLevel="50" repeatLimit="1" nextQuestId="midgard-seer-epic-50-the-desire-of-a-god-iv">
+  <summary>Follow Loki's flames through Lyngheid, Storslange, and Ulfketill.</summary>
+  <story>Loki's servants carry enchanted flames that reveal the road to his chosen mortal agent.</story>
+  <notes>Sources: Allakhazam and supplied shaman log, stages 16-24. Production verifies Lyngheid, Storslange, and Ulfketill.</notes>
+  <offer-npcs>
+    <npc npcId="04023759-fe1c-4662-9366-c515c8520467" />
+  </offer-npcs>
+  <items>
+    <item id="seer48flame1" name="Storslange's Dancing Flame" model="526" />
+    <item id="seer48flame2" name="Ulfketill's Dancing Flame" model="526" />
+  </items>
+  <eligibility>
+    <realm value="Midgard" />
+    <class-any value="26, 28" />
+    <quest-completed questId="midgard-seer-epic-45-the-desire-of-a-god-ii" />
+  </eligibility>
+  <steps>
+    <step id="01-lyngheid">
+      <title>Loki's Demand</title>
+      <description>Speak with Lyngheid at Fort Atla.</description>
+      <goal>Tell Lyngheid [Loki seeks to cause trouble].</goal>
+      <objectives>
+        <whisper-npc npcId="5842e750-c2c8-4474-a126-8e658b4b27e4" phrase="Loki seeks to cause trouble" />
+    </objectives>
+    <on-complete><dialogue>Lyngheid reveals what Loki demanded of her and points toward Storslange, who carries the next dancing flame.</dialogue></on-complete>
+  </step>
+    <step id="02-storslange">
+      <title>Storslange by Night</title>
+      <description>At night, find Storslange in the water near Skona's sidhe draoi.</description>
+      <goal>Defeat Storslange.</goal>
+      <objectives>
+        <kill mobId="a7d56f7b-2cea-4fec-98db-2705700bc10a" />
+      </objectives>
+      <on-complete>
+        <give-item itemId="seer48flame1" />
+      </on-complete>
+    </step>
+    <step id="03-use">
+      <title>The First Vision</title>
+      <description>Use Storslange's dancing flame.</description>
+      <goal>Use the dancing flame.</goal>
+      <objectives>
+        <use-item itemId="seer48flame1" />
+      </objectives>
+    </step>
+    <step id="04-ulfketill">
+      <title>Ulfketill's Host</title>
+      <description>Stop Ulfketill and his forces near the jotuns in Vanern Swamp.</description>
+      <goal>Defeat Ulfketill.</goal>
+      <objectives>
+        <kill mobId="100005231" />
+      </objectives>
+      <on-complete>
+        <give-item itemId="seer48flame2" />
+      </on-complete>
+    </step>
+    <step id="05-use">
+      <title>Loken Revealed</title>
+      <description>Use Ulfketill's dancing flame.</description>
+      <goal>Use the second dancing flame.</goal>
+      <objectives>
+        <use-item itemId="seer48flame2" />
+      </objectives>
+    </step>
+    <step id="06-inaksha">
+      <title>The Two Flames</title>
+      <description>Return both dancing flames to Inaksha.</description>
+      <goal>Give the flames to Inaksha.</goal>
+      <objectives>
+        <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467" itemId="seer48flame1" />
+        <deliver-item npcId="04023759-fe1c-4662-9366-c515c8520467" itemId="seer48flame2" />
+      </objectives>
+      <on-complete>
+        <remove-item itemId="seer48flame1" />
+        <remove-item itemId="seer48flame2" />
+        <complete-quest>Inaksha sees Loken in Raumarik and prepares the final hunt.</complete-quest>
+      </on-complete>
+    </step>
+  </steps>
+  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0" />
+</quest>
