@@ -99,24 +99,24 @@ namespace DOL.GS.Styles
 					{
 						case Style.eOpeningPosition.Back:
 						{
-							// Back Styles. 60 degree since 1.62.
-							if (!(angle > 142 && angle < 218))
+							// Back Styles. 75 degrees.
+							if (!(angle > 142.5 && angle < 217.5))
 								return false;
 
 							break;
 						}
 						case Style.eOpeningPosition.Side:
 						{
-							// Side Styles. 105 degree since 1.62.
-							if (!(angle >= 38 && angle <= 142) && !(angle >= 218 && angle <= 322))
+							// Side Styles. 100 degrees each side.
+							if (!(angle >= 42.5 && angle <= 142.5) && !(angle >= 217.5 && angle <= 317.5))
 								return false;
 
 							break;
 						}
 						case Style.eOpeningPosition.Front:
 						{
-							// Front Styles. 90 degrees.
-							if (!(angle > 322 || angle < 38))
+							// Front Styles. 85 degrees.
+							if (!(angle > 317.5 || angle < 42.5))
 								return false;
 
 							break;
