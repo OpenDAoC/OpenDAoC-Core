@@ -5,7 +5,6 @@ using DOL.AI.Brain;
 using DOL.Database;
 using DOL.Events;
 using DOL.GS.PacketHandler;
-using DOL.GS.Keeps;
 using DOL.Language;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
@@ -49,15 +48,12 @@ public class ExplorationAreaControllerNPC : NPCArea
             return true;
         }
 
+        // Don't display the message if the npc is in a keep area
+        if (InKeepArea)
+            return false;
+
         for (int i = 0; i < player.CurrentAreas.Count; i++)
         {
-            // KeepArea already announces the area entry. Do not send a second message for
-            // an exploration NPC placed inside the keep.
-            if (player.CurrentAreas[i] is KeepArea)
-            {
-                return false;
-            }
-
             if (player.CurrentAreas[i] is not AbstractArea area || ReferenceEquals(area, this))
             {
                 continue;
