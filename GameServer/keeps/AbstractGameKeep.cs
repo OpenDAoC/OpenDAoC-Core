@@ -1319,11 +1319,11 @@ namespace DOL.GS.Keeps
 			{
                 guard.StopRespawn();
                 
-				if (guard is GuardLord && guard.IsAlive )
+				if ((guard is GuardLord || guard is FrontierHastener) && guard.IsAlive)
 				{
 					guard.RefreshTemplate();
 				}
-				else if (guard is GuardLord == false)
+				else if (guard is not GuardLord && guard is not FrontierHastener)
 				{
 					guard.Die(guard);
 				}
