@@ -45,11 +45,11 @@ import {
 } from "../api/keepReforge";
 import { InventoryItem } from "../auctionhouse";
 import {
+  DEFAULT_FRONTIER_RESOURCE_CARRY_CAP,
   FRONTIER_RESOURCES,
   FrontierResource,
   ResourceCountChip,
-  resolveCarryCaps,
-  totalCarryCap,
+  cappedCarryTotals,
 } from "../components/FrontierResources";
 import { MOCK_STATE } from "./mockState";
 
@@ -503,8 +503,10 @@ export default function KeepReforgePanel() {
       ? `next ${secondsToLabel(intel.nextCompletionSeconds)}`
       : "";
   const carriedResources = state?.carriedResources;
-  const carryCaps = resolveCarryCaps(state?.frontierResourceCarryCaps);
-  const carriedResourceTotalCap = totalCarryCap(carryCaps);
+  const carryCap =
+    state?.frontierResourceCarryCap ?? DEFAULT_FRONTIER_RESOURCE_CARRY_CAP;
+  const { carried: carriedResourceTotal, cap: carriedResourceTotalCap } =
+    cappedCarryTotals(carriedResources, carryCap);
 
   const load = async (options: { initializeSelection?: boolean } = {}) => {
     if (useMock) return;
@@ -695,8 +697,8 @@ export default function KeepReforgePanel() {
             key={`pack-${resource.key}`}
             resource={resource}
             count={carriedResources?.[resource.key] ?? 0}
-            cap={carryCaps[resource.key]}
-            carriedTotal={carriedResources?.total ?? 0}
+            cap={resource.capped ? carryCap : undefined}
+            carriedTotal={carriedResourceTotal}
             carriedCap={carriedResourceTotalCap}
           />
         ))}

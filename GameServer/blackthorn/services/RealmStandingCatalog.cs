@@ -38,8 +38,8 @@ namespace DOL.GS
         AccountVault = 8,
 
         // Rank 6
-        /// <summary>Multiplier on the value of an item charge that is neither a buff nor a debuff.</summary>
-        ChargeValue = 9,
+        /// <summary>Potion buffs with over five minutes left survive releasing from an RvR death.</summary>
+        NeverWasteADrop = 9,
         /// <summary>Percentage points added to the chance a craft comes out a masterpiece.</summary>
         MasterpieceChance = 10,
         /// <summary>Multiplier on how long a keep reforge takes; below 1.0 is faster.</summary>
@@ -102,6 +102,10 @@ namespace DOL.GS
         // the (rank, bonus id) pairs stored in DBRealmStandingChoice, so a stale row for a retired
         // id would silently grant whoever once picked it whatever bonus takes the id next. Confirm
         // no choice row references an id before reusing it.
+        //
+        // 9 was the charge value bonus and now belongs to NeverWasteADrop, a deliberate exception:
+        // the retired bonus sat in the same rank 6 slot, so a row that picked it simply holds the
+        // bonus that replaced it.
 
         /// <summary>Sentinel used to size the per realm bonus lookup arrays. Keep last and above every value in use.</summary>
         Count = 35
@@ -458,7 +462,7 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Switch(EStandingBonus.StandingChannel) },
                 new[]
                 {
-                    StandingBonusGrant.Flat(EStandingBonus.ChargeValue, 1.15),
+                    StandingBonusGrant.Switch(EStandingBonus.NeverWasteADrop),
                     // Percentage points on top of the base masterpiece chance.
                     StandingBonusGrant.Amount(EStandingBonus.MasterpieceChance, 3),
                     StandingBonusGrant.Flat(EStandingBonus.ReforgeDuration, 0.75)
@@ -645,7 +649,7 @@ namespace DOL.GS
                 EStandingBonus.SkinExtraction => "Skin Extraction",
                 EStandingBonus.RestedIncrease => "Rested XP Increase",
                 EStandingBonus.AccountVault => "Extra Account Vault",
-                EStandingBonus.ChargeValue => "Charge Value",
+                EStandingBonus.NeverWasteADrop => "Never Waste a Drop",
                 EStandingBonus.MasterpieceChance => "Masterpiece Chance",
                 EStandingBonus.StandingChannel => "Standing Chat",
                 EStandingBonus.KeepPorting => "Keep Porting",
@@ -682,7 +686,7 @@ namespace DOL.GS
             return bonus is EStandingBonus.Title
                 or EStandingBonus.GlowExtraction
                 or EStandingBonus.SkinExtraction
-                or EStandingBonus.ChargeValue
+                or EStandingBonus.NeverWasteADrop
                 or EStandingBonus.EnemyExamine
                 or EStandingBonus.BossCheck
                 or EStandingBonus.WeaponProcChance
@@ -907,9 +911,8 @@ namespace DOL.GS
                 EStandingBonus.WeaponProcChance => "Increases the base proc chance of your weapons by {0} percentage points",
                 EStandingBonus.ArmorProcChance => "Increases the proc chance of your armor by {0} percentage points",
                 EStandingBonus.MasterpieceChance => "Increases your chance to craft a masterpiece by {0} percentage points",
-                EStandingBonus.ChargeValue => "Increases an item charge's effect by {0}",
                 EStandingBonus.PlayerKillRealmPoints => "Increases the realm points you earn from player kills by {0}",
-                EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time, and raises your Veil Dust limit by the same amount",
+                EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time",
                 EStandingBonus.FirstKillBonus => "Increases the First Kill experience bonus by {0}x",
                 EStandingBonus.ReforgeDuration => "Reduces the time a keep reforge takes by {0}",
                 EStandingBonus.SiegeDiscount => "Reduces what siege merchants charge you by {0}",
@@ -929,10 +932,9 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.WeaponProcChance => "A weapon's speed scales the raised base chance as it always does.",
-                EStandingBonus.ResourceCarryCap => $"The base limit is {KeepReforgeService.FrontierResourceCarryCap} for frontier resources and {KeepReforgeService.VeilDustCarryCap} for Veil Dust.",
+                EStandingBonus.ResourceCarryCap => "The base limit is 5. Veil Dust is not limited.",
                 EStandingBonus.GroupExperienceGain => "It does not apply while you are solo, and if several people in a group have it, only the strongest applies.",
                 EStandingBonus.PlayerKillRealmPoints => "Realm points from every other source are unaffected.",
-                EStandingBonus.ChargeValue => "It covers the healing, damage, power and endurance charges. Buff and debuff charges, potions and procs are unaffected.",
                 EStandingBonus.GearDropIncrease => "It does not apply to monsters of level 5 and below, and a named monster whose drop is already certain gains nothing. If several people who share the kill have it, only the strongest applies.",
                 EStandingBonus.OtherDropChance => "It is a share of the chance the drop already had, so a rare drop gains as much proportionally as a common one, and it never carries a chance past 40%. A drop that is already likelier than that is unaffected. If several people who share the kill have it, only the strongest applies.",
                 _ => null
@@ -953,6 +955,7 @@ namespace DOL.GS
                 EStandingBonus.SummonNpc => "Unlocks a Realm Standing spell line carrying three summons: a merchant, a vault keeper and an account vault keeper. Each one answers for five minutes, none of them can be called while you are in combat, and all three share a one hour timer.",
                 EStandingBonus.TomeMerchant => $"Lets you buy zone tomes for Veil Dust from the tome merchants. A mainland or frontier tome costs {GameVeilDustMerchant.BasePrice}, a frontier dungeon or dragon zone tome {GameVeilDustMerchant.HardZonePrice}, and a Summoner's Hall or Darkness Falls tome {GameVeilDustMerchant.EpicZonePrice}.",
                 EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach.",
+                EStandingBonus.NeverWasteADrop => "When you die to the enemy in RvR and release, any potion buff with more than five minutes left on it is still running when you arrive at your release point instead of being lost with the rest. Being resurrected instead, or dying to a monster or in a duel, does not count.",
                 _ => $"Unlocks {GetBonusName(bonus)}."
             };
         }
@@ -1026,6 +1029,7 @@ namespace DOL.GS
                 or EStandingBonus.RestedIncrease
                 or EStandingBonus.AccountVault
                 or EStandingBonus.StandingChannel
+                or EStandingBonus.NeverWasteADrop
                 or EStandingBonus.SummonNpc
                 or EStandingBonus.TomeMerchant
                 or EStandingBonus.TBD

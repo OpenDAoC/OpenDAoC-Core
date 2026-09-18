@@ -17,6 +17,7 @@ namespace DOL.Database
         private byte m_realm;
         private int m_earnDay;
         private int m_points;
+        private int m_actions;
         private int m_sourceMask;
         private long m_sourceCounts;
         private long m_sourceCounts2;
@@ -52,6 +53,17 @@ namespace DOL.Database
         {
             get { return m_points; }
             set { m_points = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// How many times the account did something that earns standing today, counting attempts
+        /// that a source's daily limit refused as well as the ones that paid out.
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public int Actions
+        {
+            get { return m_actions; }
+            set { m_actions = value; Dirty = true; }
         }
 
         /// <summary>

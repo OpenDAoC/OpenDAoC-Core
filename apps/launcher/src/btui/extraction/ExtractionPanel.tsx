@@ -21,10 +21,10 @@ import {
   primeItemForExtraction,
 } from "../api/extraction";
 import {
+  DEFAULT_FRONTIER_RESOURCE_CARRY_CAP,
   FRONTIER_RESOURCES,
   ResourceCountChip,
-  resolveCarryCaps,
-  totalCarryCap,
+  cappedCarryTotals,
 } from "../components/FrontierResources";
 import { usePlayerRealm } from "../components/PlayerInfoProvider";
 import {
@@ -126,12 +126,10 @@ export default function ExtractionPanel({
   }, [active]);
 
   const items = state?.items ?? [];
-  const carriedResourceTotal = FRONTIER_RESOURCES.reduce(
-    (sum, resource) => sum + (state?.resources?.[resource.key] ?? 0),
-    0,
-  );
-  const carryCaps = resolveCarryCaps(state?.frontierResourceCarryCaps);
-  const carriedResourceTotalCap = totalCarryCap(carryCaps);
+  const carryCap =
+    state?.frontierResourceCarryCap ?? DEFAULT_FRONTIER_RESOURCE_CARRY_CAP;
+  const { carried: carriedResourceTotal, cap: carriedResourceTotalCap } =
+    cappedCarryTotals(state?.resources, carryCap);
 
   const selectedItem = useMemo(
     () => items.find((entry) => entry.item.objectId === selectedItemId) ?? null,
@@ -197,7 +195,7 @@ export default function ExtractionPanel({
             key={`pack-${resource.key}`}
             resource={resource}
             count={state?.resources?.[resource.key] ?? 0}
-            cap={carryCaps[resource.key]}
+            cap={resource.capped ? carryCap : undefined}
             carriedTotal={carriedResourceTotal}
             carriedCap={carriedResourceTotalCap}
           />

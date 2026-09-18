@@ -14,6 +14,8 @@ export const FRONTIER_RESOURCES: Array<{
   name: string;
   source: string;
   model: number;
+  /** Whether the carry cap applies. Veil Dust only has a stack size. */
+  capped: boolean;
 }> = [
   {
     key: "albion",
@@ -21,6 +23,7 @@ export const FRONTIER_RESOURCES: Array<{
     name: "Avalon Herbs",
     source: "Albion frontier herb nodes",
     model: 535,
+    capped: true,
   },
   {
     key: "midgard",
@@ -28,6 +31,7 @@ export const FRONTIER_RESOURCES: Array<{
     name: "Runic Ore",
     source: "Midgard frontier rockpiles",
     model: 514,
+    capped: true,
   },
   {
     key: "hibernia",
@@ -35,6 +39,7 @@ export const FRONTIER_RESOURCES: Array<{
     name: "Celtic Lumber",
     source: "Hibernia frontier lumber nodes",
     model: 520,
+    capped: true,
   },
   {
     key: "veilDust",
@@ -42,6 +47,7 @@ export const FRONTIER_RESOURCES: Array<{
     name: "Veil Dust",
     source: "Creatures across the mainland, and treasure chests",
     model: 541,
+    capped: false,
   },
 ];
 
@@ -55,36 +61,22 @@ export type FrontierResource = (typeof FRONTIER_RESOURCES)[number];
 
 const TEXT_CLASS = "ysabeauBold text-base text-btgold";
 
-/** How many of each resource a player may carry before the bonus raises it. */
+/** How many of each capped resource a player may carry before the bonus raises it. */
 export const DEFAULT_FRONTIER_RESOURCE_CARRY_CAP = 5;
-export const DEFAULT_VEIL_DUST_CARRY_CAP = 15;
 
-export const DEFAULT_FRONTIER_RESOURCE_CARRY_CAPS: Record<
-  FrontierResourceKey,
-  number
-> = {
-  albion: DEFAULT_FRONTIER_RESOURCE_CARRY_CAP,
-  midgard: DEFAULT_FRONTIER_RESOURCE_CARRY_CAP,
-  hibernia: DEFAULT_FRONTIER_RESOURCE_CARRY_CAP,
-  veilDust: DEFAULT_VEIL_DUST_CARRY_CAP,
-};
-
-/** The per-resource caps the server sent, falling back to the base limits. */
-export function resolveCarryCaps(
-  caps: Partial<Record<FrontierResourceKey, number>> | undefined,
-): Record<FrontierResourceKey, number> {
-  return {
-    ...DEFAULT_FRONTIER_RESOURCE_CARRY_CAPS,
-    ...(caps ?? {}),
-  };
-}
-
-/** Everything a player may carry across all resources put together. */
-export function totalCarryCap(caps: Record<FrontierResourceKey, number>) {
-  return FRONTIER_RESOURCES.reduce(
-    (sum, resource) => sum + caps[resource.key],
-    0,
-  );
+/** The capped resources carried, and the most that could be, put together. */
+export function cappedCarryTotals(
+  counts: Partial<Record<FrontierResourceKey, number>> | undefined,
+  carryCap: number,
+) {
+  let carried = 0;
+  let cap = 0;
+  for (const resource of FRONTIER_RESOURCES) {
+    if (!resource.capped) continue;
+    carried += counts?.[resource.key] ?? 0;
+    cap += carryCap;
+  }
+  return { carried, cap };
 }
 
 /** One resource as carried in the pack, with what it is and where it comes from. */
@@ -97,6 +89,7 @@ export function ResourceCountChip({
 }: {
   resource: FrontierResource;
   count: number;
+  /** The player's limit for this resource; omitted for an uncapped one. */
   cap?: number;
   carriedTotal: number;
   carriedCap: number;
@@ -112,9 +105,11 @@ export function ResourceCountChip({
             In pack: {count}
             {cap !== undefined ? ` / ${cap}` : ""}
           </div>
-          <div>
-            Combined carried resources: {carriedTotal} / {carriedCap}
-          </div>
+          {resource.capped ? (
+            <div>
+              Combined carried resources: {carriedTotal} / {carriedCap}
+            </div>
+          ) : null}
         </>
       }
     >

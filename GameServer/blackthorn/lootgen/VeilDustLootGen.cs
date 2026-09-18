@@ -10,8 +10,7 @@ namespace DOL.GS
     /// global generator rather than a loot template row so every monster qualifies without a
     /// LootTemplate entry. The roll is against the highest level player the kill rewards: a
     /// monster that is grey to them drops nothing, and the chance falls with monster level while
-    /// named monsters keep dropping it further up. Nothing here looks at the player's carry cap,
-    /// which is enforced at pickup like any other keep forge resource.
+    /// named monsters keep dropping it further up.
     /// </summary>
     public class VeilDustLootGen : LootGeneratorBase
     {
@@ -64,8 +63,8 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// The guaranteed Veil Dust that comes alongside a chest's own reward. Stops at the
-        /// player's carry cap and tells them so; a full backpack is reported the same way.
+        /// The guaranteed Veil Dust that comes alongside a chest's own reward. A full backpack is
+        /// reported to the player and nothing is given.
         /// </summary>
         public static int GiveChestReward(GamePlayer player, int mobLevel)
         {

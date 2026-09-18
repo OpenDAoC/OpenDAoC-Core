@@ -76,6 +76,7 @@ namespace DOL.GS
                 nextRankPoints = includePointTotals ? nextRankPoints : null,
                 pointsToNextRank = includePointTotals ? Math.Max(0, nextRankPoints - points) : null,
                 progressPercent = RealmStandingPolicy.GetRankProgressPercent(points, currentRankPoints, nextRankPoints),
+                todayActions = GetTodayRow(state, realm)?.Actions ?? 0,
                 pendingDecision = state.HasPendingDecision(realm),
                 isSworn = state.SwornRealm == realm
             };
@@ -152,18 +153,19 @@ namespace DOL.GS
 
         private static int GetTodayPoints(RealmStandingState state)
         {
-            int dayKey = RealmStandingService.GetCurrentDayKey();
             int total = 0;
 
             for (int realm = 1; realm < RealmStandingState.RealmSlots; realm++)
-            {
-                DBRealmStandingDaily row = state.GetTodayRow(realm);
-
-                if (row != null && row.EarnDay == dayKey)
-                    total += row.Points;
-            }
+                total += GetTodayRow(state, realm)?.Points ?? 0;
 
             return total;
+        }
+
+        /// <summary>The realm's row for the day in progress, or null when it has not earned today.</summary>
+        private static DBRealmStandingDaily GetTodayRow(RealmStandingState state, int realm)
+        {
+            DBRealmStandingDaily row = state.GetTodayRow(realm);
+            return row != null && row.EarnDay == RealmStandingService.GetCurrentDayKey() ? row : null;
         }
 
         private static DateTime? AsNullable(DateTime? value)
