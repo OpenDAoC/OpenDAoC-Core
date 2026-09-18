@@ -455,7 +455,7 @@ namespace DOL.GS.Keeps
 
         public override string GetName(int article, bool firstLetterUppercase)
         {
-            return "the " + base.GetName(article, firstLetterUppercase);
+            return (firstLetterUppercase ? "The " : "the ") + base.GetName(article, firstLetterUppercase);
         }
 
         public override void StartHealthRegeneration()
