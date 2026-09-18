@@ -300,6 +300,7 @@ public static class NpcDirectorRegistry
                 }
                 GameNPC npc = new();
                 npc.LoadFromDatabase(mob);
+                ApplyConfiguredRespawn(npc, definition);
                 ApplyQuestNpcFlags(npc, definition);
                 npc.SetOwnBrain(new NpcDirectorBrain(definition)
                 {
@@ -346,6 +347,7 @@ public static class NpcDirectorRegistry
             if (!present.Add(definition.Id))
                 continue;
             npc.LoadedFromScript = false;
+            ApplyConfiguredRespawn(npc, definition);
             ApplyQuestNpcFlags(npc, definition);
             if (npc.Brain is NpcDirectorBrain brain)
                 brain.Reload(definition);
@@ -376,10 +378,27 @@ public static class NpcDirectorRegistry
             Y = spawn.Y,
             Z = spawn.Z,
             Heading = spawn.Heading,
+            RespawnInterval = ToDatabaseRespawnInterval(definition.RespawnInterval),
             Flags = (uint)GameNPC.eFlags.PEACE,
             AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
             AggroRange = definition.AggroRange
         };
+    }
+
+    private static void ApplyConfiguredRespawn(GameNPC npc, NpcDirectorDefinition definition)
+    {
+        if (npc == null || definition == null || definition.RespawnInterval <= 0 || npc.RespawnInterval > 0)
+            return;
+
+        npc.RespawnInterval = definition.RespawnInterval;
+    }
+
+    private static int ToDatabaseRespawnInterval(int respawnIntervalMilliseconds)
+    {
+        if (respawnIntervalMilliseconds <= 0)
+            return -1;
+
+        return Math.Max(1, respawnIntervalMilliseconds / 1000);
     }
 
     private static void ApplyQuestNpcFlags(GameNPC npc, NpcDirectorDefinition definition)

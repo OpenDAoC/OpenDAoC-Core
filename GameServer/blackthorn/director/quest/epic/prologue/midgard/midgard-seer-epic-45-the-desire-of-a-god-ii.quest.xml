@@ -26,7 +26,7 @@
   </step>
     <step id="02-fjall">
       <title>The Fenrir Warband</title>
-      <description>Find Fjall near Fenrir Fort or on the road to Vindsaul Faste.</description>
+      <description>Find Fjall in Yggdra Forest at loc 43,000 / 10,400.</description>
       <goal>Defeat Fjall.</goal>
       <objectives>
         <kill mobId="epic-midgard-fjall" />
