@@ -3414,6 +3414,9 @@ namespace DOL.GS
             if (!ServerProperties.Properties.REALM_SWITCHING_ENABLED || Client?.Account == null)
                 return;
 
+            if (RealmSwitchingTimer.IsStaffExemptFromRealmTimer(this))
+                return;
+
             if (region?.IsRvR != true && zone?.IsRvR != true && zone?.IsOF != true)
                 return;
 

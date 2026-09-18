@@ -19,7 +19,7 @@ namespace DOL.GS
             set => base.RespawnInterval = value;
         }
 
-        public override int MaxHealth => (base.MaxHealth + Level * 2) * 2;
+        public override double MaxHealthScalingFactor => base.MaxHealthScalingFactor * 2;
 
         public override bool AddToWorld()
         {

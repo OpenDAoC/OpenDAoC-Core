@@ -25,7 +25,7 @@ namespace DOL.GS
         internal bool IsWalkingBackImmunityActive =>
             IsImmuneWalkingBack && (!_isReturningFromTether || !IsWithinTempleReturnRadius);
 
-        public override int MaxHealth => base.MaxHealth * 5;
+        public override double MaxHealthScalingFactor => base.MaxHealthScalingFactor * 5;
 
         public override int RealmPointsValue => 0;
 
