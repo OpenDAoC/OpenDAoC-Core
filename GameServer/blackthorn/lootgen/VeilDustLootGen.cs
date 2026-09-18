@@ -10,23 +10,37 @@ namespace DOL.GS
     /// global generator rather than a loot template row so every monster qualifies without a
     /// LootTemplate entry. The roll is against the highest level player the kill rewards: a
     /// monster that is grey to them drops nothing, and the chance falls with monster level while
-    /// named monsters keep dropping it further up. Nothing here looks at the player's carry cap,
-    /// which is enforced at pickup like any other keep forge resource.
+    /// named monsters keep dropping it further up.
     /// </summary>
     public class VeilDustLootGen : LootGeneratorBase
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static volatile DbItemTemplate _template;
+        // Set once the template has been looked for and found missing, so a database without the
+        // row does not cost a query and an error line on every qualifying kill.
+        private static volatile bool _templateMissing;
 
         [ScriptLoadedEvent]
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             _template = KeepReforgeService.EnsureFrontierResourceTemplate(EFrontierResource.VeilDust);
-            if (_template == null)
+            _templateMissing = _template == null;
+            if (_templateMissing)
                 log.Error($"Veil Dust template {KeepReforgeService.VeilDustTemplateId} could not be ensured; it will not drop.");
         }
 
-        private static DbItemTemplate Template => _template ??= KeepReforgeService.EnsureFrontierResourceTemplate(EFrontierResource.VeilDust);
+        private static DbItemTemplate Template
+        {
+            get
+            {
+                if (_template != null || _templateMissing)
+                    return _template;
+
+                _template = KeepReforgeService.EnsureFrontierResourceTemplate(EFrontierResource.VeilDust);
+                _templateMissing = _template == null;
+                return _template;
+            }
+        }
 
         /// <summary>Percent chance a monster of this level drops Veil Dust, or 0 when it never does.</summary>
         public static int GetDropChancePercent(int mobLevel, bool isNamed)
@@ -64,8 +78,8 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// The guaranteed Veil Dust that comes alongside a chest's own reward. Stops at the
-        /// player's carry cap and tells them so; a full backpack is reported the same way.
+        /// The guaranteed Veil Dust that comes alongside a chest's own reward. A full backpack is
+        /// reported to the player and nothing is given.
         /// </summary>
         public static int GiveChestReward(GamePlayer player, int mobLevel)
         {

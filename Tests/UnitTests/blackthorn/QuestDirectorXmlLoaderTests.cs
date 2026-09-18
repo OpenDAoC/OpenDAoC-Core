@@ -1742,6 +1742,28 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void BlessedEnchantmentsExposesSharedWeaponChoicesToEveryEligibleClass()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        const string relativePath = "GameServer/blackthorn/director/quest/epic/prologue/midgard/midgard-viking-epic-40-blessed-enchantments.quest.xml";
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, relativePath)))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, relativePath));
+        string[] sharedChoices = ["vik40sword", "vik40greatsword", "vik40ice", "vik40axe", "vik40greataxe", "vik40hammer", "vik40greathammer"];
+
+        Assert.Equal(3, definition.Version);
+        foreach (string itemId in sharedChoices)
+        {
+            QuestDirectorRewardItem reward = Assert.Single(definition.Rewards.Items, reward => reward.ItemId == itemId);
+            Assert.True(reward.Choice);
+            Assert.Empty(reward.ClassName);
+        }
+        Assert.DoesNotContain(definition.Rewards.Items, reward => reward.ClassName.Contains(','));
+    }
+
+    [Fact]
     public void DwarfRaidJournalGivesOneClearPlayerFacingInstruction()
     {
         const string xml = """

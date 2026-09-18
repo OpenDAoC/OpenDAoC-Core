@@ -14,9 +14,11 @@ import { useMenuLayout } from "../menuLayout";
 import {
   activateMenuItem,
   getEnabledMenuItems,
+  getMenuItemIcon,
   CRAFT_ITEM_ID,
   GROUP_ITEM_ID,
 } from "../menuItems";
+import { usePlayerRealm } from "../components/PlayerInfoProvider";
 import { useCraftOrderBadges } from "../hooks/useCraftOrderBadges";
 import { useGroupPendingBadge } from "../hooks/useGroupPendingBadge";
 import { hideCurrentBTUIWindow } from "../runtime/windowControl";
@@ -60,6 +62,7 @@ function BTUIMenu() {
   const isVertical = (orientationOverride ?? layout.orientation) === "vertical";
 
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
+  const playerRealm = usePlayerRealm();
 
   const menuItems = getEnabledMenuItems(layout.items);
   // Craft order bids are reviewed in the craft window's template builder tab, so
@@ -263,7 +266,7 @@ function BTUIMenu() {
                 >
                   <span className="relative grid h-[50px] w-[50px] place-items-center rounded-full border border-white/10 bg-black/35 shadow-[inset_0_1px_2px_rgba(255,255,255,0.12),0_3px_8px_rgba(0,0,0,0.45)] transition-[filter,transform,background-color,border-color] group-hover:-translate-y-px group-hover:border-[#c9b65f]/65 group-hover:bg-black/55 group-hover:brightness-125 group-focus-visible:border-[#e4d783] group-active:translate-y-0">
                     <img
-                      src={useBTIconVariant ? item.btIcon : item.icon}
+                      src={getMenuItemIcon(item, playerRealm, useBTIconVariant)}
                       alt=""
                       draggable={false}
                       className="h-[34px] w-[34px] object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]"

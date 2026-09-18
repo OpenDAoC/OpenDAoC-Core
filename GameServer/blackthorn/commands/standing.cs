@@ -107,14 +107,14 @@ namespace DOL.GS.Commands
             {
                 RealmStandingRealmDto realm = status.realms[index];
 
-                if (realm.rank == 0 && realm.progressPercent == 0 && !realm.pendingDecision)
+                if (realm.rank == 0 && realm.progressPercent == 0 && !realm.pendingDecision && realm.todayActions == 0)
                     continue;
 
                 string next = realm.nextRank == 0
                     ? "at its ceiling"
                     : $"{realm.progressPercent}% of the way to rank {realm.nextRank}";
 
-                Send(client, $"{realm.realmName}: {realm.rankName} ({next}).");
+                Send(client, $"{realm.realmName}: {realm.rankName} ({next}). Today's actions: {realm.todayActions}.");
             }
 
             SendPendingPrompt(client, status);

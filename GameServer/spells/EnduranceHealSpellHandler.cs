@@ -9,8 +9,8 @@ namespace DOL.GS.Spells
 	{
 		public override string ShortDescription =>
 			Spell.Value > 0 ?
-			$"Replenishes {ChargedValue(Spell.Value)} endurance{GetFrequencyAndDurationSuffix()}." :
-			$"Replenishes {Math.Abs(ChargedValue(Spell.Value))}% endurance{GetFrequencyAndDurationSuffix()}.";
+			$"Replenishes {Spell.Value} endurance{GetFrequencyAndDurationSuffix()}." :
+			$"Replenishes {Math.Abs(Spell.Value)}% endurance{GetFrequencyAndDurationSuffix()}.";
 
 		public EnduranceHealSpellHandler(GameLiving caster, Spell spell, SpellLine line) : base(caster, spell, line) { }
 
@@ -25,13 +25,13 @@ namespace DOL.GS.Spells
 
 			bool healed = false;
 
-			int spellValue = (int)Math.Round(Spell.Value * ChargeEffectiveness);
+			int spellValue = (int)Math.Round(Spell.Value);
 
 			foreach (GameLiving healTarget in targets)
 			{
 				if (Spell.Value < 0 && healTarget != null)
 					// Restore a percentage of the target's endurance
-					spellValue = (int)Math.Round(Spell.Value * -0.01 * healTarget.MaxEndurance * ChargeEffectiveness);
+					spellValue = (int)Math.Round(Spell.Value * -0.01 * healTarget.MaxEndurance);
 
 				healed |= HealTarget(healTarget, spellValue);
 			}

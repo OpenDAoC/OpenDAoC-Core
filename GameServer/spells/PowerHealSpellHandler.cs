@@ -23,7 +23,7 @@ namespace DOL.GS.Spells
 
 			bool healed = false;
 
-			int spellValue = (int)Math.Round(Spell.Value * ChargeEffectiveness);
+			int spellValue = (int)Math.Round(Spell.Value);
 
 			foreach (GameLiving healTarget in targets)
 			{
@@ -37,7 +37,7 @@ namespace DOL.GS.Spells
 
 				if (Spell.Value < 0 && healTarget != null)
 					// Restore a percentage of the target's mana
-					spellValue = (int)Math.Round(Spell.Value * -0.01 * healTarget.MaxMana * ChargeEffectiveness);
+					spellValue = (int)Math.Round(Spell.Value * -0.01 * healTarget.MaxMana);
 
 				healed |= HealTarget(healTarget, spellValue);
 			}

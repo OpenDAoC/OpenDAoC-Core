@@ -323,7 +323,7 @@ namespace DOL.GS
             {
                 if (!KeepReforgeService.CanCarryFrontierResource(player, item))
                 {
-                    int carryCap = KeepReforgeService.GetFrontierResourceCarryCap(player, KeepReforgeService.GetFrontierResourceKind(item));
+                    int carryCap = KeepReforgeService.GetFrontierResourceCarryCap(player);
                     player.Out.SendMessage($"You can only carry {carryCap} {template.Name} at a time.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                 }
                 else

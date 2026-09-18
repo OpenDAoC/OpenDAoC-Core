@@ -80,15 +80,6 @@ namespace DOL.GS.Spells
 		protected double DistanceFallOff { get; private set; }
 		protected double CasterEffectiveness { get; private set; } = 1.0; // Needs to default to 1 since some spell handlers override `StartSpell`, preventing it from being set.
 
-		/// <summary>
-		/// What an item charge is worth beyond its printed value, 1.0 for everything else. Set once
-		/// by <see cref="GamePlayer.UseItemCharge"/> through <see cref="ChargeValuePolicy"/> before
-		/// the cast starts, and kept on the handler rather than folded into
-		/// <see cref="CasterEffectiveness"/> because `ApplyEffectOnTarget` resets that to 1.0 for
-		/// item and potion effects before any damage is worked out. A damage over time charge keeps
-		/// its handler for the life of the effect, so every tick reads the same value.
-		/// </summary>
-		public double ChargeEffectiveness { get; set; } = 1.0;
 		protected virtual bool IsDualComponentSpell => false; // Dual component spells have a higher chance to be resisted.
 		/// <summary>When true, the Z-floor filter for keep AoE ground-target spells is bypassed.</summary>
 		protected virtual bool SkipAreaZFilter => false;
@@ -2275,7 +2266,7 @@ namespace DOL.GS.Spells
 
 		protected virtual double CalculateDamageEffectiveness()
 		{
-			return (CasterEffectiveness * 1 + Caster.GetModified(eProperty.SpellDamage) * 0.01) * ChargeEffectiveness;
+			return CasterEffectiveness * 1 + Caster.GetModified(eProperty.SpellDamage) * 0.01;
 		}
 
 		protected virtual double CalculateBuffDebuffEffectiveness()
@@ -2890,47 +2881,6 @@ namespace DOL.GS.Spells
 
 		public virtual ECSPulseEffect PulseEffect { get; private set; }
 
-		/// <summary>
-		/// What a charge lands for once the realm standing bonus is counted, rounded whole because
-		/// a fraction of a hit point never lands. <see cref="ChargeEffectiveness"/> is only ever
-		/// stamped onto a handler built to discharge an item, so a proc or a potion asking about the
-		/// same spell gets the printed value back untouched. A negative value is a share of the
-		/// target's own pool rather than a count, and a pool cannot overfill, so it is clamped
-		/// instead of promising a heal that cannot land.
-		/// </summary>
-		public static double GetChargedValue(SpellHandler spellHandler, double value)
-		{
-			if (spellHandler == null || spellHandler.ChargeEffectiveness == 1.0)
-				return value;
-
-			double raised = value * spellHandler.ChargeEffectiveness;
-
-			if (value < 0 && raised < -100)
-				raised = -100;
-
-			return Math.Round(raised, MidpointRounding.AwayFromZero);
-		}
-
-		/// <summary>The charged value of one of this spell's own numbers, for a short description.</summary>
-		protected double ChargedValue(double value)
-		{
-			return GetChargedValue(this, value);
-		}
-
-		/// <summary>
-		/// A delve number with the charged figure spelled out beside it, or the number alone when the
-		/// bonus does not reach it or rounds away to the same figure.
-		/// </summary>
-		public static string FormatDelveValue(SpellHandler spellHandler, double value, string format)
-		{
-			double raised = GetChargedValue(spellHandler, value);
-
-			if (raised == value)
-				return value.ToString(format);
-
-			return $"{value.ToString(format)} ({raised.ToString(format)} with Realm Standing)";
-		}
-
 		public static IList<string> GetDelveInfo(SpellHandler spellHandler, Spell spell, GameLiving caster)
 		{
 			List<string> list = new(32);
@@ -2950,17 +2900,11 @@ namespace DOL.GS.Spells
 			if (spell.InstrumentRequirement != 0)
 				list.Add(player != null ? LanguageMgr.GetTranslation(player.Client, "DelveInfo.InstrumentRequire", GlobalConstants.InstrumentTypeToName(spell.InstrumentRequirement)) : LanguageMgr.GetTranslation(Properties.SERV_LANGUAGE, "DelveInfo.InstrumentRequire", GlobalConstants.InstrumentTypeToName(spell.InstrumentRequirement)));
 			if (spell.Damage != 0)
-			{
-				string damage = FormatDelveValue(spellHandler, spell.Damage, "0.###;0.###'%'");
-				list.Add(player != null ? LanguageMgr.GetTranslation(player.Client, "DelveInfo.Damage", damage) : LanguageMgr.GetTranslation(Properties.SERV_LANGUAGE, "DelveInfo.Damage", damage));
-			}
+				list.Add(player != null ? LanguageMgr.GetTranslation(player.Client, "DelveInfo.Damage", spell.Damage.ToString("0.###;0.###'%'")) : LanguageMgr.GetTranslation(Properties.SERV_LANGUAGE, "DelveInfo.Damage", spell.Damage.ToString("0.###;0.###'%'")));
 			if (spell.LifeDrainReturn != 0)
 				list.Add(player != null ? LanguageMgr.GetTranslation(player.Client, "DelveInfo.HealthReturned", spell.LifeDrainReturn) : LanguageMgr.GetTranslation(Properties.SERV_LANGUAGE, "DelveInfo.HealthReturned", spell.LifeDrainReturn));
 			else if (spell.Value != 0)
-			{
-				string value = FormatDelveValue(spellHandler, spell.Value, "0.###;0.###'%'");
-				list.Add(player != null ? LanguageMgr.GetTranslation(player.Client, "DelveInfo.Value", value) : LanguageMgr.GetTranslation(Properties.SERV_LANGUAGE, "DelveInfo.Value", value));
-			}
+				list.Add(player != null ? LanguageMgr.GetTranslation(player.Client, "DelveInfo.Value", spell.Value.ToString("0.###;0.###'%'")) : LanguageMgr.GetTranslation(Properties.SERV_LANGUAGE, "DelveInfo.Value", spell.Value.ToString("0.###;0.###'%'")));
 
 			list.Add(player != null ? LanguageMgr.GetTranslation(player.Client, "DelveInfo.Target", spell.Target) : LanguageMgr.GetTranslation(Properties.SERV_LANGUAGE, "DelveInfo.Target", spell.Target));
 
