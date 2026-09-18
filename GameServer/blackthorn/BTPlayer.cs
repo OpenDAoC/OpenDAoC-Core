@@ -2967,6 +2967,7 @@ namespace DOL.GS
             ResetGroupSizeCache();
 
             // The revive raised by the release, now or after the region loads, restores the buffs.
+            // Armed before the base call because a same region release raises that revive inside it.
             _releasingWithPotionBuffs = _potionBuffsHeldThroughDeath != null;
 
             bool inJail = CurrentRegionID == 497 && Client.Account.PrivLevel == (uint)ePrivLevel.Player;
@@ -2976,6 +2977,11 @@ namespace DOL.GS
             ushort jailHeading = Heading;
 
             base.Release(releaseCommand, forced);
+
+            // A release can refuse or merely toggle auto release and leave the player dead. A
+            // resurrection after that must still drop the buffs, so disarm on every such return.
+            if (!IsAlive)
+                _releasingWithPotionBuffs = false;
 
             if (inJail)
                 MoveTo(497, jailX, jailY, jailZ, jailHeading);

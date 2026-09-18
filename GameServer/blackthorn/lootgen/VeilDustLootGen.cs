@@ -16,16 +16,31 @@ namespace DOL.GS
     {
         private static readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static volatile DbItemTemplate _template;
+        // Set once the template has been looked for and found missing, so a database without the
+        // row does not cost a query and an error line on every qualifying kill.
+        private static volatile bool _templateMissing;
 
         [ScriptLoadedEvent]
         public static void OnScriptLoaded(DOLEvent e, object sender, EventArgs args)
         {
             _template = KeepReforgeService.EnsureFrontierResourceTemplate(EFrontierResource.VeilDust);
-            if (_template == null)
+            _templateMissing = _template == null;
+            if (_templateMissing)
                 log.Error($"Veil Dust template {KeepReforgeService.VeilDustTemplateId} could not be ensured; it will not drop.");
         }
 
-        private static DbItemTemplate Template => _template ??= KeepReforgeService.EnsureFrontierResourceTemplate(EFrontierResource.VeilDust);
+        private static DbItemTemplate Template
+        {
+            get
+            {
+                if (_template != null || _templateMissing)
+                    return _template;
+
+                _template = KeepReforgeService.EnsureFrontierResourceTemplate(EFrontierResource.VeilDust);
+                _templateMissing = _template == null;
+                return _template;
+            }
+        }
 
         /// <summary>Percent chance a monster of this level drops Veil Dust, or 0 when it never does.</summary>
         public static int GetDropChancePercent(int mobLevel, bool isNamed)
