@@ -1450,7 +1450,9 @@ public sealed class QuestDirectorXmlLoaderTests
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-viking-epic-07-traveler-s-way.quest.xml"));
 
         Assert.Equal("a72c50f4-a318-4a65-9d35-2f0ec385b4a3", definition.StartNpcId);
-        Assert.Equal(4, definition.OfferNpcs.Count);
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "096204f0-1191-4141-a3e1-ca0c47118197" && npc.ClassName == "31");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "67e62fc5-4203-409d-8583-b2b7cf96b3d3" && npc.ClassName == "21");
+        Assert.Equal(5, definition.OfferNpcs.Count);
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "ea1b1586-4dad-44fa-a1b7-1976cb496b52" && objective.Phrase == "aid a town in need");
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "sveawolf prowler" && objective.Match == "name" && objective.Count == 3);
         Assert.Equal(3, definition.Steps.SelectMany(step => step.Objectives).Count(objective => objective.Type == "deliver-item" && objective.Target == "485efea4-99db-45fe-bdd1-a18c25811335" && objective.ItemId == "midgard_viking_epic_07_sveawolf_prowler_skin"));
@@ -1497,6 +1499,8 @@ public sealed class QuestDirectorXmlLoaderTests
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
 
         Assert.Equal("a72c50f4-a318-4a65-9d35-2f0ec385b4a3", definition.StartNpcId);
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "096204f0-1191-4141-a3e1-ca0c47118197" && npc.ClassName == "31");
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "67e62fc5-4203-409d-8583-b2b7cf96b3d3" && npc.ClassName == "21");
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "5d3a8617-de38-46dd-80ca-76d7cefd4773");
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "d5b614c0-f16c-4d5f-a5a4-102cae4548cf");
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "epic-midgard-joseph-domr");
