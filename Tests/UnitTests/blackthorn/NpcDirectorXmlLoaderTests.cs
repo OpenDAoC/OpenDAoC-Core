@@ -41,7 +41,7 @@ public sealed class NpcDirectorXmlLoaderTests
     public void FixedSpawnDefaultsUseDefinitionIdAsMobPrimaryKey()
     {
         var definition = NpcDirectorXmlLoader.Parse("""
-            <npc id="persistent-director" name="Keeper" model="10" level="20" realm="1">
+            <npc id="persistent-director" name="Keeper" model="10" level="20" realm="1" respawnInterval="5m">
               <spawn regionId="1" x="100" y="200" z="300" heading="400" />
             </npc>
             """);
@@ -53,6 +53,7 @@ public sealed class NpcDirectorXmlLoaderTests
         Assert.Equal(400, mob.Heading);
         Assert.Equal(1, mob.Region);
         Assert.Equal("Keeper", mob.Name);
+        Assert.Equal(300, mob.RespawnInterval);
         Assert.True(string.IsNullOrEmpty(mob.Brain));
     }
 
