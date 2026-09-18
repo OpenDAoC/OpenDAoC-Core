@@ -8482,10 +8482,6 @@ namespace DOL.GS
                     if (!spellHandler.CheckBeginCast(target))
                         return;
 
-                    // The only place a charge can be told apart from a potion or a proc, which cast
-                    // the same spells off the same line.
-                    ChargeValuePolicy.Apply(player: this, spell: spell, handler: spellHandler);
-
                     if (IsOnHorse && !spellHandler.HasPositiveEffect)
                         IsOnHorse = false;
 
@@ -8503,10 +8499,7 @@ namespace DOL.GS
                                 ISpellHandler subSpellHandler = ScriptMgr.CreateSpellHandler(this, subspell, chargeEffectLine);
 
                                 if (subSpellHandler != null && subSpellHandler.CheckBeginCast(target))
-                                {
-                                    ChargeValuePolicy.Apply(player: this, spell: subspell, handler: subSpellHandler);
                                     subSpellHandler.StartSpell(target, useItem);
-                                }
                             }
                         }
 
@@ -11778,7 +11771,7 @@ namespace DOL.GS
 
                 if (resource != EFrontierResource.None && !KeepReforgeService.CanCarryFrontierResource(this, item.Item))
                 {
-                    int carryCap = KeepReforgeService.GetFrontierResourceCarryCap(this, resource);
+                    int carryCap = KeepReforgeService.GetFrontierResourceCarryCap(this);
                     string resourceName = KeepReforgeService.GetFrontierResourceInfo(resource).name;
                     int space = carryCap - KeepReforgeService.GetCarriedFrontierResourceCount(this, resource);
 

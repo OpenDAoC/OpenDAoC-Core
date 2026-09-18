@@ -459,6 +459,11 @@ namespace DOL.GS
                     state.SetTodayRow(realmId, row);
                 }
 
+                // The attempt counts whether or not it pays out, so a player who keeps at a capped
+                // source still sees the day's activity reflected.
+                row.Actions++;
+                row.UpdatedAt = UtcNow();
+
                 int slot = RealmStandingPolicy.GetCountedSourceSlot(source);
                 int limit = RealmStandingPolicy.GetDailyLimit(source);
                 int used = 0;
@@ -468,7 +473,10 @@ namespace DOL.GS
                     used = RealmStandingPolicy.GetSourceCount(row.SourceCounts, row.SourceCounts2, slot);
 
                     if (used >= limit)
+                    {
+                        SaveState(state);
                         return false;
+                    }
 
                     (long counts, long counts2) = RealmStandingPolicy.SetSourceCount(row.SourceCounts, row.SourceCounts2, slot, used + 1);
 
@@ -479,7 +487,6 @@ namespace DOL.GS
                 }
 
                 row.Points += points;
-                row.UpdatedAt = UtcNow();
 
                 // Saved inside the lock rather than deferred. Nothing else in this class leaves a
                 // mutation sitting in memory, so a state the idle sweep drops can never be holding

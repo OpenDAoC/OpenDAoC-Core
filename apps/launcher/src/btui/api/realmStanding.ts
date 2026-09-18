@@ -43,6 +43,7 @@ export interface RealmStandingRealm {
   nextRankPoints?: number | null;
   pointsToNextRank?: number | null;
   progressPercent: number;
+  todayActions: number;
   pendingDecision: boolean;
   isSworn: boolean;
   ranks: RealmStandingRank[];

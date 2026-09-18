@@ -548,6 +548,23 @@ public sealed class RealmStandingPolicyTests
         Assert.Equal(RealmStandingCatalog.GetBonusName(channel.Bonus), RealmStandingCatalog.GetShortLabel(channel));
     }
 
+    [Fact]
+    [Trait("Category", "Unit")]
+    public void NeverWasteADrop_IsARankSixSwitchThatSaysWhatItKeeps()
+    {
+        StandingBonusGrant grant = Choice(6, EStandingBonus.NeverWasteADrop);
+
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.NeverWasteADrop));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.NeverWasteADrop));
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.NeverWasteADrop), RealmStandingCatalog.GetShortLabel(grant));
+
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+        Assert.Contains("potion", text);
+        Assert.Contains("five minutes", text);
+        Assert.Contains("release", text);
+        Assert.Contains("resurrected", text);
+    }
+
     #endregion Wording
 
     #region Qualification

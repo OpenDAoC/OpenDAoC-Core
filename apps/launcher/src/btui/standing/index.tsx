@@ -72,6 +72,36 @@ const REALM_BAR_CLASS: Record<number, string> = {
 
 const mutedText = "text-neutral-400";
 
+const HOW_TO_TAB = "howto";
+
+// Deliberately names only the activities: point values and the daily cap are
+// server tuning the player is never shown.
+const STANDING_ACTIVITIES = [
+  "Group with new players",
+  "Enhance another player's item",
+  "Another player completes the quality assessment of items you crafted",
+  "Fulfill craft orders for another player",
+  "Slay Green Knight, Glacier Giant, or Evern",
+  "Slay your realm's Dragon",
+  "Slay Grand Summoner Govannon",
+  "Slay Legion",
+  "Reach level 50",
+  "Capture a Supply Camp",
+  "Capture a Scouting Outpost",
+  "Capture or Defend a Keep",
+  "Capture a Relic",
+  "Contribute to another player's Keep Reforge",
+  "Explore all points in a zone (once per zone)",
+  "Kill all nameds in a zone (once per zone)",
+  "Reach Realm Rank 5",
+];
+
+// Split down the middle so the list reads top to bottom in each column.
+const STANDING_ACTIVITY_COLUMNS = (() => {
+  const half = Math.ceil(STANDING_ACTIVITIES.length / 2);
+  return [STANDING_ACTIVITIES.slice(0, half), STANDING_ACTIVITIES.slice(half)];
+})();
+
 const fmtCopper = (copper: number) => {
   const platinum = Math.floor(copper / 10_000_000);
   const gold = Math.floor((copper % 10_000_000) / 10_000);
@@ -95,6 +125,7 @@ const emptyRealm = (realm: number): RealmStandingRealm => ({
   maxReachableRank: 4,
   nextRank: 1,
   progressPercent: 0,
+  todayActions: 0,
   pendingDecision: false,
   isSworn: false,
   ranks: [],
@@ -104,6 +135,7 @@ function StandingWindow() {
   const { authStatus } = usePlayerInfo();
   const queryClient = useQueryClient();
   const [selectedRealm, setSelectedRealm] = useState<number | null>(null);
+  const [showHowTo, setShowHowTo] = useState(false);
   const [confirming, setConfirming] = useState<
     | { kind: "swear" }
     | { kind: "forsake" }
@@ -288,18 +320,26 @@ function StandingWindow() {
           <div className="flex shrink-0 items-center justify-between gap-[10px] px-[2px] pb-[6px]">
             <BTTabsN
               bare
-              value={String(activeRealm)}
+              value={showHowTo ? HOW_TO_TAB : String(activeRealm)}
               onValueChange={(value) => {
                 setPendingPick(null);
+                if (value === HOW_TO_TAB) {
+                  setShowHowTo(true);
+                  return;
+                }
+                setShowHowTo(false);
                 setSelectedRealm(Number(value));
               }}
-              tabs={realmTabs.map((entry) => ({
-                value: String(entry.realm),
-                label:
-                  standing?.swornRealm === entry.realm
-                    ? `${entry.label} (Sworn)`
-                    : entry.label,
-              }))}
+              tabs={[
+                ...realmTabs.map((entry) => ({
+                  value: String(entry.realm),
+                  label:
+                    standing?.swornRealm === entry.realm
+                      ? `${entry.label} (Sworn)`
+                      : entry.label,
+                })),
+                { value: HOW_TO_TAB, label: "How To" },
+              ]}
             />
             {Boolean(standing?.swornRealm) && (
               <img
@@ -313,6 +353,15 @@ function StandingWindow() {
               />
             )}
             <div className="flex items-center gap-[8px] text-sm">
+              <BTTooltip tooltip="Times you did something that earns standing today">
+                <BTChip
+                  surface="flat"
+                  tone="soft"
+                  className="px-[7px] py-[1px]"
+                >
+                  Today's Actions: {realmData.todayActions}
+                </BTChip>
+              </BTTooltip>
               <BTTooltip tooltip="You will not gain any standing until you earn for the same realm over three days. Once you have finished that streak, what you banked is applied, and everything you earn after that is applied at the end of each day you earn it.">
                 <BTChip
                   surface="flat"
@@ -340,147 +389,156 @@ function StandingWindow() {
             </div>
           </div>
 
-          <BTContentWell
-            surface="embedded"
-            className="mb-[6px] shrink-0 px-[9px] py-[6px] text-sm"
-          >
-            <div className="flex items-center justify-between gap-[10px]">
-              <div className="min-w-0 truncate">
-                <span className="ysabeauBold text-neutral-100">
-                  {realmData.rankName}
-                </span>
-                <span className={mutedText}> in {realmData.realmName}</span>
-                {realmData.pendingDecision && (
-                  <span className="text-cyan-200"> · decision pending</span>
-                )}
-                {!isEnabled && (
-                  <span className="text-amber-200">
-                    {" "}
-                    · {standingResponse?.error ?? "Feature disabled"}
-                  </span>
-                )}
-              </div>
-              <div className="shrink-0 whitespace-nowrap text-neutral-100">
-                {realmData.nextRank > 0
-                  ? `${progressPercent}% to Rank ${nextRankName}`
-                  : "At its ceiling"}
-              </div>
-            </div>
-            <BTProgressBar
-              percent={progressPercent}
-              surface="flat"
-              className="mt-[5px] h-[10px] p-[2px]"
-              fillClassName={
-                REALM_BAR_CLASS[activeRealm] ??
-                "h-full bg-none !bg-slate-400 shadow-[0_0_7px_rgba(148,163,184,0.28)]"
-              }
-            />
-          </BTContentWell>
-
-          <div className="grid shrink-0 grid-cols-[84px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_170px] gap-[6px] px-[2px] pb-[4px] text-[13px]">
-            <div className={mutedText}>Rank</div>
-            <div className={mutedText}>Choice 1</div>
-            <div className={mutedText}>Choice 2</div>
-            <div className={mutedText}>Choice 3</div>
-            <div className={mutedText}>Automatic</div>
-          </div>
-
-          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pr-[2px]">
-            {isLoading && (
-              <div className="flex h-full items-center justify-center text-sm text-neutral-300">
-                Reading standing records...
-              </div>
-            )}
-
-            {!isLoading &&
-              rows.map((row) => (
-                <RankRow
-                  key={row.rank}
-                  row={row}
-                  locked={row.rank > realmData.maxReachableRank}
-                  selectable={canPickRow(row)}
-                  dimmed={hasActionableRank && !canPickRow(row)}
-                  busy={isBusy}
-                  inWorld={Boolean(standing?.characterRealm)}
-                  onBuyChange={() =>
-                    setConfirming({
-                      kind: "change",
-                      rank: row.rank,
-                      rankName: row.name,
-                      cost: row.changeCost,
-                    })
+          {showHowTo ? (
+            <HowToPanel qualifyDays={standing?.qualifyDays ?? 3} />
+          ) : (
+            <>
+              <BTContentWell
+                surface="embedded"
+                className="mb-[6px] shrink-0 px-[9px] py-[6px] text-sm"
+              >
+                <div className="flex items-center justify-between gap-[10px]">
+                  <div className="min-w-0 truncate">
+                    <span className="ysabeauBold text-neutral-100">
+                      {realmData.rankName}
+                    </span>
+                    <span className={mutedText}> in {realmData.realmName}</span>
+                    {realmData.pendingDecision && (
+                      <span className="text-cyan-200"> · decision pending</span>
+                    )}
+                    {!isEnabled && (
+                      <span className="text-amber-200">
+                        {" "}
+                        · {standingResponse?.error ?? "Feature disabled"}
+                      </span>
+                    )}
+                  </div>
+                  <div className="shrink-0 whitespace-nowrap text-neutral-100">
+                    {realmData.nextRank > 0
+                      ? `${progressPercent}% to Rank ${nextRankName}`
+                      : "At its ceiling"}
+                  </div>
+                </div>
+                <BTProgressBar
+                  percent={progressPercent}
+                  surface="flat"
+                  className="mt-[5px] h-[10px] p-[2px]"
+                  fillClassName={
+                    REALM_BAR_CLASS[activeRealm] ??
+                    "h-full bg-none !bg-slate-400 shadow-[0_0_7px_rgba(148,163,184,0.28)]"
                   }
-                  realm={activeRealm}
-                  pendingBonusId={
-                    pendingPick?.rank === row.rank
-                      ? pendingPick.bonus.bonusId
-                      : 0
-                  }
-                  onPick={onPick}
                 />
-              ))}
+              </BTContentWell>
 
-            {!isLoading && rows.length === 0 && (
-              <div className="flex h-full items-center justify-center text-sm text-neutral-400">
-                No rank data available.
+              <div className="grid shrink-0 grid-cols-[84px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_170px] gap-[6px] px-[2px] pb-[4px] text-[13px]">
+                <div className={mutedText}>Rank</div>
+                <div className={mutedText}>Choice 1</div>
+                <div className={mutedText}>Choice 2</div>
+                <div className={mutedText}>Choice 3</div>
+                <div className={mutedText}>Automatic</div>
               </div>
-            )}
-          </div>
 
-          <div className="mt-[6px] flex shrink-0 items-center justify-between gap-[8px] px-[2px] pb-[2px]">
-            <div className="min-w-0 truncate text-[13px] text-neutral-400">
-              {standing?.swornRealm
-                ? `Sworn to ${standing.swornRealmName ?? ""} on ${fmtDate(standing.swornAt)}`
-                : standing?.canSwearAgainAt
-                  ? `Can swear again on ${fmtDate(standing.canSwearAgainAt)}`
-                  : `Unsworn — ranks above ${standing?.unswornMaxRank ?? 4} need an oath (max ${maxRank}).`}
-            </div>
-            <div className="mr-[30px] flex shrink-0 items-center gap-[8px]">
-              {pendingPick && (
-                <BTTextButton
-                  variant="primary"
-                  colorScheme="yellow"
-                  height={28}
-                  className="w-[140px]"
-                  disabled={isBusy}
-                  tooltip={`Lock in ${pendingPick.bonus.name}.`}
-                  onClick={() => confirmPick()}
-                >
-                  Confirm Choice
-                </BTTextButton>
-              )}
-              <BTIconTextButton
-                height={28}
-                className="w-[108px]"
-                icon={
-                  <FaSyncAlt className={isFetching ? "animate-spin" : ""} />
-                }
-                onClick={() => void refetch()}
-              >
-                Refresh
-              </BTIconTextButton>
-              <BTTextButton
-                height={28}
-                className="w-[108px]"
-                disabled={
-                  !isEnabled || isBusy || Boolean(standing?.swornRealm) || false
-                }
-                tooltip={`Swear to ${realmData.realmName} and unlock ranks ${(standing?.unswornMaxRank ?? 4) + 1}-${maxRank}.`}
-                onClick={() => setConfirming({ kind: "swear" })}
-              >
-                Swear
-              </BTTextButton>
-              <BTTextButton
-                height={28}
-                className="w-[108px]"
-                disabled={!isEnabled || isBusy || !standing?.swornRealm}
-                tooltip="Break your oath and clamp the sworn realm back to rank 4."
-                onClick={() => setConfirming({ kind: "forsake" })}
-              >
-                Forsake
-              </BTTextButton>
-            </div>
-          </div>
+              <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pr-[2px]">
+                {isLoading && (
+                  <div className="flex h-full items-center justify-center text-sm text-neutral-300">
+                    Reading standing records...
+                  </div>
+                )}
+
+                {!isLoading &&
+                  rows.map((row) => (
+                    <RankRow
+                      key={row.rank}
+                      row={row}
+                      locked={row.rank > realmData.maxReachableRank}
+                      selectable={canPickRow(row)}
+                      dimmed={hasActionableRank && !canPickRow(row)}
+                      busy={isBusy}
+                      inWorld={Boolean(standing?.characterRealm)}
+                      onBuyChange={() =>
+                        setConfirming({
+                          kind: "change",
+                          rank: row.rank,
+                          rankName: row.name,
+                          cost: row.changeCost,
+                        })
+                      }
+                      realm={activeRealm}
+                      pendingBonusId={
+                        pendingPick?.rank === row.rank
+                          ? pendingPick.bonus.bonusId
+                          : 0
+                      }
+                      onPick={onPick}
+                    />
+                  ))}
+
+                {!isLoading && rows.length === 0 && (
+                  <div className="flex h-full items-center justify-center text-sm text-neutral-400">
+                    No rank data available.
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-[6px] flex shrink-0 items-center justify-between gap-[8px] px-[2px] pb-[2px]">
+                <div className="min-w-0 truncate text-[13px] text-neutral-400">
+                  {standing?.swornRealm
+                    ? `Sworn to ${standing.swornRealmName ?? ""} on ${fmtDate(standing.swornAt)}`
+                    : standing?.canSwearAgainAt
+                      ? `Can swear again on ${fmtDate(standing.canSwearAgainAt)}`
+                      : `Unsworn — ranks above ${standing?.unswornMaxRank ?? 4} need an oath (max ${maxRank}).`}
+                </div>
+                <div className="mr-[30px] flex shrink-0 items-center gap-[8px]">
+                  {pendingPick && (
+                    <BTTextButton
+                      variant="primary"
+                      colorScheme="yellow"
+                      height={28}
+                      className="w-[140px]"
+                      disabled={isBusy}
+                      tooltip={`Lock in ${pendingPick.bonus.name}.`}
+                      onClick={() => confirmPick()}
+                    >
+                      Confirm Choice
+                    </BTTextButton>
+                  )}
+                  <BTIconTextButton
+                    height={28}
+                    className="w-[108px]"
+                    icon={
+                      <FaSyncAlt className={isFetching ? "animate-spin" : ""} />
+                    }
+                    onClick={() => void refetch()}
+                  >
+                    Refresh
+                  </BTIconTextButton>
+                  <BTTextButton
+                    height={28}
+                    className="w-[108px]"
+                    disabled={
+                      !isEnabled ||
+                      isBusy ||
+                      Boolean(standing?.swornRealm) ||
+                      false
+                    }
+                    tooltip={`Swear to ${realmData.realmName} and unlock ranks ${(standing?.unswornMaxRank ?? 4) + 1}-${maxRank}.`}
+                    onClick={() => setConfirming({ kind: "swear" })}
+                  >
+                    Swear
+                  </BTTextButton>
+                  <BTTextButton
+                    height={28}
+                    className="w-[108px]"
+                    disabled={!isEnabled || isBusy || !standing?.swornRealm}
+                    tooltip="Break your oath and clamp the sworn realm back to rank 4."
+                    onClick={() => setConfirming({ kind: "forsake" })}
+                  >
+                    Forsake
+                  </BTTextButton>
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         {confirming && (
@@ -528,6 +586,61 @@ function StandingWindow() {
       </div>
       <ToastContainer position="top-right" autoClose={8000} />
     </BTWindowShell>
+  );
+}
+
+function HowToPanel({ qualifyDays }: { qualifyDays: number }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-[6px] pb-[4px] text-left">
+      <BTContentWell
+        surface="embedded"
+        className="shrink-0 px-[9px] py-[6px] text-sm"
+      >
+        <div className="text-neutral-100">
+          Realm standing is how much a realm trusts you: rank up by helping it,
+          and each rank lets you choose a lasting bonus.
+        </div>
+        <div className="mt-[6px]">
+          <span className="ysabeauBold text-neutral-100">Rollover: </span>
+          <span className={mutedText}>
+            Points you earn are banked through the day and applied when the day
+            closes. Each day only applies up to a daily maximum; anything past
+            it goes into overflow, which is added to later days where you earned
+            something but fell short of the maximum.
+          </span>
+        </div>
+        <div className="mt-[4px]">
+          <span className="ysabeauBold text-neutral-100">Streak: </span>
+          <span className={mutedText}>
+            Nothing is applied until you have earned points for the same realm
+            over {qualifyDays} days in a row. They doesn't need to be
+            consecutive days. Earning points for a different realm resets the
+            streak and discards the bank (points from Quality Assessment won't
+            break the streak). Finishing the streak releases what you banked,
+            and after that every day you earn points they will be applied at the
+            end of the day.
+          </span>
+        </div>
+      </BTContentWell>
+
+      <div className={`shrink-0 px-[2px] text-[14px] ${mutedText}`}>
+        Ways to earn standing
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pr-[2px]">
+        <div className="grid grid-cols-2 gap-[6px] px-[2px] text-[13px] text-neutral-300">
+          {STANDING_ACTIVITY_COLUMNS.map((column, index) => (
+            <ul key={index} className="bt-border bg-black/20 px-[7px] py-[4px]">
+              {column.map((activity) => (
+                <li key={activity} className="py-[2px]">
+                  {activity}
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -83,6 +83,9 @@ namespace DOL.GS
 
         /// <summary>How far into the current rank's window the score sits, 0-100.</summary>
         public int progressPercent { get; set; }
+
+        /// <summary>Times the account did something that earns standing here today, capped attempts included.</summary>
+        public int todayActions { get; set; }
         public bool pendingDecision { get; set; }
         public bool isSworn { get; set; }
         public List<RealmStandingRankDto> ranks { get; set; } = new();

@@ -986,8 +986,6 @@ namespace DOL.GS
                                     output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.Charges", Charges));
                                     output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.MaxCharges", MaxCharges));
                                     output.Add(" ");
-
-                                    ChargeValuePolicy.Apply(player: client.Player, spell: spell, handler: spellHandler);
                                 }
 
                                 output.AddRange(spellHandler.DelveInfo);
@@ -1027,8 +1025,6 @@ namespace DOL.GS
                                     output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.Charges", Charges1));
                                     output.Add(LanguageMgr.GetTranslation(client.Account.Language, "DetailDisplayHandler.WriteMagicalBonuses.MaxCharges", MaxCharges1));
                                     output.Add(" ");
-
-                                    ChargeValuePolicy.Apply(player: client.Player, spell: spell, handler: spellHandler);
                                 }
 
                                 output.AddRange(spellHandler.DelveInfo);
