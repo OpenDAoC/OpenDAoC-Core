@@ -19,6 +19,9 @@ namespace DOL.GS.Keeps
 	public class GameKeepGuard : GameNPC, IKeepItem
 	{
 		private static new readonly Logging.Logger log = Logging.LoggerManager.Create(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private const ushort THIDRANKI_ZONE_ID = 299;
+        private const int THIDRANKI_RESPAWN_MINUTES = 8;
+        private const int THIDRANKI_RESPAWN_VARIANCE_MINUTES = 2;
         private readonly HashSet<eInventorySlot> m_suppliedCraftedSlots = new();
         private static readonly string[] GuardSupplyWeaponPraiseMessages =
         {
@@ -126,6 +129,9 @@ namespace DOL.GS.Keeps
         {
             get
             {
+                if (CurrentZone?.ID == THIDRANKI_ZONE_ID)
+                    return m_respawnInterval;
+
                 int interval = Component != null && Component.Keep.Guild != null
                     ? base.RespawnInterval * 3
                     : base.RespawnInterval * 6;
@@ -1224,10 +1230,6 @@ namespace DOL.GS.Keeps
         protected virtual void SetRespawnTime()
         {
             // Thidranki (zone 299) has a shorter respawn time than other keeps
-            const int THIDRANKI_ZONE_ID = 299;
-            const int THIDRANKI_RESPAWN_MINUTES = 8;
-            const int THIDRANKI_RESPAWN_VARIANCE_MINUTES = 2;
-
             int baseRespawnMinutes;
             int varianceMinutes;
 
