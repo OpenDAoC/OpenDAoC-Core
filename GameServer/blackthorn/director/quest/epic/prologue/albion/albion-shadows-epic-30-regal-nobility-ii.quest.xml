@@ -31,7 +31,7 @@
     </step>
     <step id="spring-the-assassins-trap">
       <title>The Landing at Snowdonia Fortress</title>
-      <description>An assassin? Bors is not here yet—then the warning drew you back into a trap!</description>
+      <description>An assassin? Bors is not here yet - then the warning drew you back into a trap!</description>
       <goal>Speak with Captain Rhodri, then defeat the assassin inside Snowdonia Fortress.</goal>
       <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">An assassin? Bors is not here yet—then the warning drew you back into a trap!</say-to-player><spawn-npc-director definitionId="epic-albion-arawnite-assassin" target="event-player" count="1" radius="140" /></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" /><kill mobId="epic-albion-arawnite-assassin" /></objectives>

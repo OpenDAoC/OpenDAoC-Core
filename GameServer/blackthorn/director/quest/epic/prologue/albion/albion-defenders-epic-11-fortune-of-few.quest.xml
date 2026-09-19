@@ -37,7 +37,7 @@
     </step>
     <step id="return-to-master-graent">
       <title>The Fortune of the Few</title>
-      <description>At last—Master Graent's provisions. You have the thanks of every soldier on this patrol.</description>
+      <description>At last - Master Graent's provisions. You have the thanks of every soldier on this patrol.</description>
       <goal>Speak with Master Graent in Camelot Hills.</goal>
       <objectives><interact-npc npcId="deecddf1-2306-4194-a3e8-bab803d450fa" /></objectives>
       <on-complete><say npcId="deecddf1-2306-4194-a3e8-bab803d450fa">You have saved my training class and supplied Sergeant Grum's patrol. Trustworthy hands are rarer than weapons, and Albion is fortunate to have yours.</say><complete-quest>You complete Fortune of Few. Your next Defenders of Albion epic chapter begins at level 15.</complete-quest></on-complete>

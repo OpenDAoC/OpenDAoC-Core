@@ -42,7 +42,7 @@
     </step>
     <step id="hunt-the-false-fate">
       <title>Hunt the False Fate</title>
-      <description>Your refusal breaks the shadow's grip. Far away, a black lion roars—the rejected prophecy has taken flesh in Campacorentin Forest.</description>
+      <description>Your refusal breaks the shadow's grip. Far away, a black lion roars - the rejected prophecy has taken flesh in Campacorentin Forest.</description>
       <goal>Defeat a black lion in Campacorentin Forest.</goal>
       <objectives><kill target="black lion" match="name" /></objectives>
       <on-complete>

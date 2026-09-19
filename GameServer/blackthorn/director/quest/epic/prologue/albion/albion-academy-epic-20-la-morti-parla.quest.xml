@@ -43,7 +43,7 @@
     </step>
     <step id="consult-master-ferowl">
       <title>The Master Upstairs</title>
-      <description>Take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold—the first tavern on your left when leaving Camelot.</description>
+      <description>Take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold - the first tavern on your left when leaving Camelot.</description>
       <goal>Speak with Master Ferowl in Camelot Hills.</goal>
       <objectives><interact-npc npcId="epic-albion-master-ferowl" /></objectives>
       <on-complete><say npcId="epic-albion-master-ferowl">Vismer has what he needs. Return to him in the Academy in Camelot; he will finish this matter and give you your reward.</say></on-complete>

@@ -52,7 +52,7 @@
     </step>
     <step id="defeat-ciar">
       <title>Ciar's Dying Favor</title>
-      <description>A woman named Ciar stands imprisoned among dead birches east of Mag Mell. She claims that a ghostly guardian holds her there, yet the ward about the grove feels older—and far less innocent—than her story suggests.</description>
+      <description>A woman named Ciar stands imprisoned among dead birches east of Mag Mell. She claims that a ghostly guardian holds her there, yet the ward about the grove feels older - and far less innocent - than her story suggests.</description>
       <goal>Defeat Ciar in Lough Derg.</goal>
       <npc-behaviors><npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8"><on-death><actions><broadcast radius="700">Ciar falls, and the dead grove shudders. One supple willow branch remains green among the ashes.</broadcast></actions></on-death></npc></npc-behaviors>
       <objectives><kill mobId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8" /></objectives>
