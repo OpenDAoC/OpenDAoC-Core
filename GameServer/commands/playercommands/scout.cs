@@ -133,7 +133,7 @@ namespace DOL.GS.Commands
 				Model = 0,
 				Realm = (byte)realm,
 				OriginalRealm = (byte)realm,
-				CaptureRadius = 250
+				CaptureRadius = 500
 			};
 
 			GameServer.Database.AddObject(dbPost);

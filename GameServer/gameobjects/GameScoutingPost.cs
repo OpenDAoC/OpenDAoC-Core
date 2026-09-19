@@ -43,7 +43,7 @@ namespace DOL.GS
 
 		public GameScoutingPost()
 		{
-			CaptureRadius = 250;
+			CaptureRadius = 500;
 			RefreshRadius = REFRESH_RADIUS;
 			Model = 0; // No model - only the banner objects are visible
 		}
