@@ -3805,6 +3805,9 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("atlas_rog", "rog_use_player_spec_min", "the minimum spec a player must have to consider an item type", 2)]
         public static int ROG_PLAYER_SPEC_MINIMUM;
 
+        [ServerProperty("atlas_rog", "group_boss_rog_chance", "chance for a group boss to drop an endgame ROG (in %)", 1.0)]
+        public static double GROUP_BOSS_ROG_CHANCE;
+
         #endregion
 
         #region CONTROLS_AUTOMATION

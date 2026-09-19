@@ -6,7 +6,7 @@ using DOL.GS;
 
 namespace DOL.GS
 {
-	public class Mouth : GameEpicBoss
+	public class Mouth : GameGroupBoss
 	{
 		public Mouth() : base() { }
 
@@ -189,6 +189,7 @@ namespace DOL.AI.Brain
 				brain.AggroRange = 600;
 				brain.AggroLevel = 100;
 				add.AddToWorld();
+				(Body.Brain as StandardMobBrain)?.RaidEncounter?.RegisterAdd(add);
 			}
 			SpawnAdd = false;
 			return 0;

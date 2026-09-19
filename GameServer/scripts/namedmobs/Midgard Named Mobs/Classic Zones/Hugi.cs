@@ -6,7 +6,7 @@ using DOL.GS;
 
 namespace DOL.GS
 {
-	public class Hugi : GameEpicBoss
+	public class Hugi : GameGroupBoss
 	{
 		public Hugi() : base() { }
 

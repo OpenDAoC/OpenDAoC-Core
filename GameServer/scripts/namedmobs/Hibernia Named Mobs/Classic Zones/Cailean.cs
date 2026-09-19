@@ -7,9 +7,15 @@ using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
-	public class Cailean : GameEpicNPC
+	public class Cailean : GameGroupBoss
 	{
-		public Cailean() : base() { }
+		public Cailean() : base()
+		{
+			DamageFactor = 1.5;
+		}
+
+		public override short MaxSpeedBase => (short) (191 + Level * 2);
+		public override int RespawnInterval { get => ServerProperties.Properties.SET_EPIC_QUEST_ENCOUNTER_RESPAWNINTERVAL * 60000; set { } }
 
 		[ScriptLoadedEvent]
 		public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)
@@ -205,6 +211,7 @@ namespace DOL.AI.Brain
 				tree.Heading = Body.Heading;
 				tree.CurrentRegion = Body.CurrentRegion;
 				tree.AddToWorld();
+				(Body.Brain as StandardMobBrain)?.RaidEncounter?.RegisterAdd(tree);
 			}
 		}
 		private void SpawnTree2()
@@ -241,6 +248,7 @@ namespace DOL.AI.Brain
 				tree.Heading = Body.Heading;
 				tree.CurrentRegion = Body.CurrentRegion;
 				tree.AddToWorld();
+				(Body.Brain as StandardMobBrain)?.RaidEncounter?.RegisterAdd(tree);
 			}
 		}
         #endregion

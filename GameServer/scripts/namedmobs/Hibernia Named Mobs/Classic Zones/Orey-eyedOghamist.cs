@@ -7,7 +7,7 @@ using DOL.GS.Movement;
 
 namespace DOL.GS
 {
-	public class OreyEyedOghamist : GameEpicBoss
+	public class OreyEyedOghamist : GameGroupBoss
 	{
 		public OreyEyedOghamist() : base() { }
 

@@ -11,9 +11,15 @@ using static DOL.GS.Pathfinder;
 
 namespace DOL.GS
 {
-	public class GreenMaw : GameEpicNPC
+	public class GreenMaw : GameGroupBoss
 	{
-		public GreenMaw() : base() { }
+		public GreenMaw() : base()
+		{
+			DamageFactor = 1.5;
+		}
+
+		public override short MaxSpeedBase => (short) (191 + Level * 2);
+		public override int RespawnInterval { get => ServerProperties.Properties.SET_EPIC_QUEST_ENCOUNTER_RESPAWNINTERVAL * 60000; set { } }
 
 		[ScriptLoadedEvent]
 		public static void ScriptLoaded(DOLEvent e, object sender, EventArgs args)

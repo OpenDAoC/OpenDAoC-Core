@@ -5,10 +5,15 @@ using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
-	public class Kelic : GameEpicNPC
+	public class Kelic : GameGroupBoss
 	{
-		public Kelic() : base() { }
+		public Kelic() : base()
+		{
+			DamageFactor = 1.5;
+		}
 
+		public override short MaxSpeedBase => (short) (191 + Level * 2);
+		public override int RespawnInterval { get => ServerProperties.Properties.SET_EPIC_QUEST_ENCOUNTER_RESPAWNINTERVAL * 60000; set { } }
 		public override int GetResist(eDamageType damageType)
 		{
 			switch (damageType)

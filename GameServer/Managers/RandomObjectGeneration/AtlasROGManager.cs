@@ -210,6 +210,16 @@ namespace DOL.GS
         }
 
         /// <summary>
+        /// 50/50 class-appropriate armor or weapon, used by the endgame ROG roll
+        /// </summary>
+        internal static eObjectType GetEndgameObjectType(eRealm realm, eCharacterClass charClass, byte level, GamePlayer player)
+        {
+            return Util.Chance(50)
+                ? GetClassAppropriateArmor(realm, charClass, level)
+                : GetClassAppropriateWeapon(realm, charClass, player);
+        }
+
+        /// <summary>
         /// Gets class-appropriate armor type for the given realm and class
         /// </summary>
         private static eObjectType GetClassAppropriateArmor(eRealm realm, eCharacterClass charClass, byte level)

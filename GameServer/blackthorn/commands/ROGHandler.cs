@@ -50,8 +50,42 @@ namespace DOL.GS.Commands
 
         public void OnCommand(GameClient client, string[] args)
         {
+            if (args.Length > 1 && args[1].Equals("endgame", StringComparison.OrdinalIgnoreCase))
+            {
+                GenerateEndgame(client, args.Length > 2 ? args[2] : null);
+                return;
+            }
+
             AtlasROGManager.GenerateMinimumUtilityROG(client.Player, client.Player.Level);
 
+        }
+
+        private void GenerateEndgame(GameClient client, string sourceName)
+        {
+            EndgameRogSource source = EndgameRogSource.EpicBossLoop;
+
+            if (!string.IsNullOrEmpty(sourceName) && (!Enum.TryParse(sourceName, true, out source) || !Enum.IsDefined(typeof(EndgameRogSource), source)))
+            {
+                client.Out.SendMessage("Unknown endgame ROG source '" + sourceName + "'. Valid sources: " + string.Join(", ", Enum.GetNames(typeof(EndgameRogSource))), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            GamePlayer player = client.Player;
+            EndgameRogResult result = EndgameRog.Generate(source, player.Realm, (eCharacterClass)player.CharacterClass.ID, player);
+
+            if (result == null)
+            {
+                client.Out.SendMessage("Unknown endgame ROG source '" + source + "'. Valid sources: " + string.Join(", ", Enum.GetNames(typeof(EndgameRogSource))), eChatType.CT_System, eChatLoc.CL_SystemWindow);
+                return;
+            }
+
+            DbInventoryItem invitem = GameInventoryItem.Create<DbItemUnique>(result.Item);
+            invitem.IsROG = true;
+            player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, invitem);
+            player.Out.SendMessage(LanguageMgr.GetTranslation(client.Account.Language, "GamePlayer.PickupObject.YouGet", invitem.Name), eChatType.CT_Loot, eChatLoc.CL_SystemWindow);
+
+            if (!string.IsNullOrEmpty(result.UnassignedProc))
+                player.Out.SendMessage("PROC UNASSIGNED: " + result.UnassignedProc, eChatType.CT_System, eChatLoc.CL_SystemWindow);
         }
     }
 }

@@ -6,9 +6,15 @@ using DOL.GS.PacketHandler;
 
 namespace DOL.GS
 {
-	public class Loken : GameEpicNPC
+	public class Loken : GameGroupBoss
 	{
-		public Loken() : base() { IsNamed = true; }
+		public Loken() : base()
+		{
+			IsNamed = true;
+			DamageFactor = 1.5;
+		}
+		public override short MaxSpeedBase => (short) (191 + Level * 2);
+		public override int RespawnInterval { get => ServerProperties.Properties.SET_EPIC_QUEST_ENCOUNTER_RESPAWNINTERVAL * 60000; set { } }
 		public override int GetResist(eDamageType damageType)
 		{
 			switch (damageType)

@@ -7,7 +7,7 @@ using DOL.GS.Styles;
 
 namespace DOL.GS
 {
-	public class EpicJuggernaut : GameEpicBoss
+	public class EpicJuggernaut : GameGroupBoss
 	{
 		public EpicJuggernaut() : base() { }
 

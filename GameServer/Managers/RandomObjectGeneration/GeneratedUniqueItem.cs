@@ -39,6 +39,9 @@ namespace DOL.GS
 
         private eCharacterClass charClass = eCharacterClass.Unknown;
 
+        private Func<GeneratedUniqueItem, int> m_speedOverride = null;
+        private bool m_capBonusLines = false;
+
         private static Dictionary<int, Spell> ProcSpells = new Dictionary<int, Spell>();
 
         protected static Dictionary<eProperty, string> hPropertyToMagicPrefix = new Dictionary<eProperty, string>();
@@ -93,8 +96,8 @@ namespace DOL.GS
 
         }
 
-        public GeneratedUniqueItem(bool toa, eRealm realm, eCharacterClass charClass, byte level, eObjectType type)
-            : this(toa, realm, charClass, level, type, GenerateItemType(type))
+        public GeneratedUniqueItem(bool toa, eRealm realm, eCharacterClass charClass, byte level, eObjectType type, double utilityMinimum = -1, double utilityMaximum = -1, Func<GeneratedUniqueItem, int> speedOverride = null)
+            : this(toa, realm, charClass, level, type, GenerateItemType(type), GenerateDamageType(type, charClass), utilityMinimum, utilityMaximum, speedOverride)
         {
 
         }
@@ -105,7 +108,7 @@ namespace DOL.GS
 
         }
 
-        public GeneratedUniqueItem(bool toa, eRealm realm, eCharacterClass charClass, byte level, eObjectType type, eInventorySlot slot, eDamageType dmg, double utilityMinimum = -1)
+        public GeneratedUniqueItem(bool toa, eRealm realm, eCharacterClass charClass, byte level, eObjectType type, eInventorySlot slot, eDamageType dmg, double utilityMinimum = -1, double utilityMaximum = -1, Func<GeneratedUniqueItem, int> speedOverride = null)
             : base()
         {
             this.Realm = (int)realm;
@@ -114,6 +117,8 @@ namespace DOL.GS
             this.Item_Type = (int)slot;
             this.Type_Damage = (int)dmg;
             this.charClass = charClass;
+            this.m_speedOverride = speedOverride;
+            this.m_capBonusLines = utilityMaximum > 0;
 
             // shouldn't need more Randomized public set values
 
@@ -134,11 +139,11 @@ namespace DOL.GS
             this.IsDropable = true;
             this.IsPickable = true;
             this.IsTradable = true;
-            if (utilityMinimum < Level)
+            if (utilityMaximum <= 0 && utilityMinimum < Level)
             {
                 utilityMinimum = (double)(Level * 0.7);
             }
-            this.CapUtility(this.Level, utilityMinimum);
+            this.CapUtility(this.Level, utilityMinimum, utilityMaximum);
 
             if (this.Level > 51)
             {
@@ -187,6 +192,11 @@ namespace DOL.GS
 
             maxQuality = Math.Max(maxQuality, minQuality);
 
+            GenerateItemQuality(minQuality, maxQuality);
+        }
+
+        public void GenerateItemQuality(int minQuality, int maxQuality)
+        {
             this.Quality = Util.Random(minQuality, maxQuality);
 
             this.Price = Money.SetAutoPrice(this.Level, this.Quality);
@@ -4053,50 +4063,25 @@ namespace DOL.GS
         }
         #endregion
 
-        private void CapUtility(int mobLevel, double utilityMinimum)
+        private void AdjustUtilityTo(double target, double ceiling)
         {
-            int cap = 0;
-            if (utilityMinimum < 1) utilityMinimum = 1;
-
-            cap = mobLevel - 5;
-
-            if (mobLevel > 70)
-                cap = mobLevel + (Util.Random(1, 5));
-
-            if (mobLevel < 65)
-                cap -= (Util.Random(1, 5));
-
-            if (mobLevel > 70 && cap < 60)
-                cap = mobLevel - 10;
-
-            if (cap > 80) cap = 80;
-
-            //randomize cap to be 80-105% of normal value
-            double random = (80 + Util.Random(25)) / 100.0;
-            cap = (int)Math.Floor(cap * random);
-
-            if (cap < 15)
-                cap = 15; //all items can gen with up to 15 uti
-
-            if (this.ProcSpellID != 0 || this.ProcSpellID1 != 0)
-                cap = (int)Math.Floor(cap * .7); //proc items generate with lower utility
-
-            // [BT] Stuff
-            cap = (int)(mobLevel * 1.1);
-            double diff = cap - utilityMinimum;
-            double chosenUtil = utilityMinimum + (Util.RandomDouble() * diff);
-
             //bring uti up to floor first
-            if (GetTotalUtility() < chosenUtil)
+            if (GetTotalUtility() < target)
             {
                 int worstline = 1;
                 int numAttempts = 0;
-                int utiScaleAttempts = 25;
-                while (GetTotalUtility() < chosenUtil && numAttempts < utiScaleAttempts)
+                int utiScaleAttempts = m_capBonusLines ? 100 : 25;
+                HashSet<int> stalledLines = new HashSet<int>();
+                while (GetTotalUtility() < target && numAttempts < utiScaleAttempts)
                 {
                     //find highest utility line on the item
-                    worstline = GetLowestUtilitySingleLine();
+                    worstline = GetLowestUtilitySingleLine(stalledLines);
                     numAttempts++;
+
+                    if (worstline == 0)
+                        break;
+
+                    double utilityBefore = GetTotalUtility();
 
                     //lower the value of it by
                     //1-5% for resist
@@ -4138,15 +4123,18 @@ namespace DOL.GS
                             ExtraBonus = IncreaseSingleLineUtility(ExtraBonusType, ExtraBonus);
                             break;
                     }
+
+                    if (GetTotalUtility() <= utilityBefore)
+                        stalledLines.Add(worstline);
                     //then recalculate
                 }
             }
 
             //then cap it down to cieling
-            if (GetTotalUtility() > cap)
+            if (GetTotalUtility() > ceiling)
             {
                 int bestline = 1;
-                while (GetTotalUtility() > cap)
+                while (GetTotalUtility() > ceiling)
                 {
                     //find highest utility line on the item
                     bestline = GetHighestUtilitySingleLine();
@@ -4194,6 +4182,42 @@ namespace DOL.GS
                     //then recalculate
                 }
             }
+        }
+
+        private void CapUtility(int mobLevel, double utilityMinimum, double utilityMaximum = -1)
+        {
+            int cap = 0;
+            if (utilityMinimum < 1) utilityMinimum = 1;
+
+            cap = mobLevel - 5;
+
+            if (mobLevel > 70)
+                cap = mobLevel + (Util.Random(1, 5));
+
+            if (mobLevel < 65)
+                cap -= (Util.Random(1, 5));
+
+            if (mobLevel > 70 && cap < 60)
+                cap = mobLevel - 10;
+
+            if (cap > 80) cap = 80;
+
+            //randomize cap to be 80-105% of normal value
+            double random = (80 + Util.Random(25)) / 100.0;
+            cap = (int)Math.Floor(cap * random);
+
+            if (cap < 15)
+                cap = 15; //all items can gen with up to 15 uti
+
+            if (this.ProcSpellID != 0 || this.ProcSpellID1 != 0)
+                cap = (int)Math.Floor(cap * .7); //proc items generate with lower utility
+
+            // [BT] Stuff
+            cap = m_capBonusLines ? (int)utilityMaximum : (int)(mobLevel * 1.1);
+            double diff = cap - utilityMinimum;
+            double chosenUtil = utilityMinimum + (Util.RandomDouble() * diff);
+
+            AdjustUtilityTo(chosenUtil, cap);
 
             //write name of item based off of capped lines
             int utiLine = GetHighestUtilitySingleLine();
@@ -4270,64 +4294,71 @@ namespace DOL.GS
 
         public int GetLowestUtilitySingleLine()
         {
-            double lowestUti = GetSingleUtility(Bonus1Type, Bonus1);
-            int lowestLine = lowestUti > 0 ? 1 : 0; //if line1 had a bonus, set it as highest line, otherwise default to 0
+            return GetLowestUtilitySingleLine(null);
+        }
 
-            if (GetSingleUtility(Bonus2Type, Bonus2) < lowestUti && IsValidUpscaleType(Bonus2Type))
+        private int GetLowestUtilitySingleLine(HashSet<int> excludedLines)
+        {
+            bool Allowed(int line) => excludedLines == null || !excludedLines.Contains(line);
+
+            double lowestUti = Allowed(1) ? GetSingleUtility(Bonus1Type, Bonus1) : double.MaxValue;
+            int lowestLine = Allowed(1) && lowestUti > 0 ? 1 : 0; //if line1 had a bonus, set it as highest line, otherwise default to 0
+
+            if (Allowed(2) && GetSingleUtility(Bonus2Type, Bonus2) < lowestUti && IsValidUpscaleType(Bonus2Type))
             {
                 lowestUti = GetSingleUtility(Bonus2Type, Bonus2);
                 lowestLine = 2;
             }
 
-            if (GetSingleUtility(Bonus3Type, Bonus3) < lowestUti && IsValidUpscaleType(Bonus3Type))
+            if (Allowed(3) && GetSingleUtility(Bonus3Type, Bonus3) < lowestUti && IsValidUpscaleType(Bonus3Type))
             {
                 lowestUti = GetSingleUtility(Bonus3Type, Bonus3);
                 lowestLine = 3;
             }
 
-            if (GetSingleUtility(Bonus4Type, Bonus4) < lowestUti && IsValidUpscaleType(Bonus4Type))
+            if (Allowed(4) && GetSingleUtility(Bonus4Type, Bonus4) < lowestUti && IsValidUpscaleType(Bonus4Type))
             {
                 lowestUti = GetSingleUtility(Bonus4Type, Bonus4);
                 lowestLine = 4;
             }
 
-            if (GetSingleUtility(Bonus5Type, Bonus5) < lowestUti && IsValidUpscaleType(Bonus5Type))
+            if (Allowed(5) && GetSingleUtility(Bonus5Type, Bonus5) < lowestUti && IsValidUpscaleType(Bonus5Type))
             {
                 lowestUti = GetSingleUtility(Bonus5Type, Bonus5);
                 lowestLine = 5;
             }
 
-            if (GetSingleUtility(Bonus6Type, Bonus6) < lowestUti && IsValidUpscaleType(Bonus6Type))
+            if (Allowed(6) && GetSingleUtility(Bonus6Type, Bonus6) < lowestUti && IsValidUpscaleType(Bonus6Type))
             {
                 lowestUti = GetSingleUtility(Bonus6Type, Bonus6);
-                lowestLine = 2;
+                lowestLine = 6;
             }
 
-            if (GetSingleUtility(Bonus7Type, Bonus7) < lowestUti && IsValidUpscaleType(Bonus7Type))
+            if (Allowed(7) && GetSingleUtility(Bonus7Type, Bonus7) < lowestUti && IsValidUpscaleType(Bonus7Type))
             {
                 lowestUti = GetSingleUtility(Bonus7Type, Bonus7);
                 lowestLine = 7;
             }
 
-            if (GetSingleUtility(Bonus8Type, Bonus8) < lowestUti && IsValidUpscaleType(Bonus8Type))
+            if (Allowed(8) && GetSingleUtility(Bonus8Type, Bonus8) < lowestUti && IsValidUpscaleType(Bonus8Type))
             {
                 lowestUti = GetSingleUtility(Bonus8Type, Bonus8);
                 lowestLine = 8;
             }
 
-            if (GetSingleUtility(Bonus9Type, Bonus9) < lowestUti && IsValidUpscaleType(Bonus9Type))
+            if (Allowed(9) && GetSingleUtility(Bonus9Type, Bonus9) < lowestUti && IsValidUpscaleType(Bonus9Type))
             {
                 lowestUti = GetSingleUtility(Bonus9Type, Bonus9);
                 lowestLine = 9;
             }
 
-            if (GetSingleUtility(Bonus10Type, Bonus10) < lowestUti && IsValidUpscaleType(Bonus10Type))
+            if (Allowed(10) && GetSingleUtility(Bonus10Type, Bonus10) < lowestUti && IsValidUpscaleType(Bonus10Type))
             {
                 lowestUti = GetSingleUtility(Bonus10Type, Bonus10);
                 lowestLine = 10;
             }
 
-            if (GetSingleUtility(ExtraBonusType, ExtraBonus) < lowestUti && IsValidUpscaleType(ExtraBonusType))
+            if (Allowed(11) && GetSingleUtility(ExtraBonusType, ExtraBonus) < lowestUti && IsValidUpscaleType(ExtraBonusType))
             {
                 lowestLine = 11;
             }
@@ -4412,7 +4443,7 @@ namespace DOL.GS
                 if (BonusType < 9 || BonusType == 156)
                 {
                     //reduce by 1-4, but not more than exists
-                    Bonus = Bonus + Util.Random(1, Math.Min(Bonus, 10)); //up to ~7 uti reduction
+                    Bonus = CapLine(Bonus + Util.Random(1, Math.Min(Bonus, 10)), 25); //up to ~7 uti reduction
                 }
                 else if (BonusType == 9)
                 {
@@ -4420,15 +4451,15 @@ namespace DOL.GS
                 }
                 else if (BonusType == 10)
                 {
-                    Bonus = Bonus + Util.Random(1, Math.Min(Bonus, 20)); //up to 5 uti reduction
+                    Bonus = CapLine(Bonus + Util.Random(1, Math.Min(Bonus, 20)), 60); //up to 5 uti reduction
                 }
                 else if (BonusType < 20)
                 {
-                    Bonus = Bonus + Util.Random(1, Math.Min(Bonus, 3)); //up to 6 uti reduction
+                    Bonus = CapLine(Bonus + Util.Random(1, Math.Min(Bonus, 3)), 8); //up to 6 uti reduction
                 }
                 else if (BonusType < 115)
                 {
-                    Bonus = Bonus + Util.Random(1, Math.Min(Bonus, 1)); //up to 5 uti reduction
+                    Bonus = CapLine(Bonus + Util.Random(1, Math.Min(Bonus, 1)), 5); //up to 5 uti reduction
                 }
                 else if (BonusType == 163
                          || BonusType == 164
@@ -4441,6 +4472,11 @@ namespace DOL.GS
             }
 
             return Bonus;
+        }
+
+        private int CapLine(int bonus, int max)
+        {
+            return m_capBonusLines ? Math.Min(bonus, max) : bonus;
         }
 
         public double GetTotalUtility()
@@ -4675,11 +4711,11 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 default:
-                    return eObjectType.Staff;
+                    return GetAlbionWeapon(charClass);
             }
 
             if (weaponTypes.Any() == false)
-                weaponTypes.Add(eObjectType.Staff);
+                return GetAlbionWeapon(charClass);
 
             return PickRandomType(weaponTypes);
         }
@@ -5103,8 +5139,11 @@ namespace DOL.GS
 
                     break;
                 default:
-                    return eObjectType.Staff;
+                    return GetMidgardWeapon(charClass);
             }
+
+            if (weaponTypes.Any() == false)
+                return GetMidgardWeapon(charClass);
 
             return PickRandomType(weaponTypes);
         }
@@ -5433,8 +5472,11 @@ namespace DOL.GS
 
                     break;
                 default:
-                    return eObjectType.Staff;
+                    return GetHiberniaWeapon(charClass);
             }
+
+            if (weaponTypes.Any() == false)
+                return GetHiberniaWeapon(charClass);
 
             return PickRandomType(weaponTypes);
 
@@ -5898,6 +5940,14 @@ namespace DOL.GS
 
         private void SetWeaponSpeed()
         {
+            SetGeneratedWeaponSpeed();
+
+            if (m_speedOverride != null)
+                this.SPD_ABS = m_speedOverride(this);
+        }
+
+        private void SetGeneratedWeaponSpeed()
+        {
             // tolakram - reset speeds based on data from allakhazam 1-26-2008
             // removed specific left hand speed - left hand usable set based on speed in GenerateItemNameModel
 
@@ -6236,19 +6286,35 @@ namespace DOL.GS
 
         #endregion
         bool m_named = false;
+        string m_magicPrefix = null;
         #region Naming and Modeling
         public bool WriteMagicalName(eProperty property)
         {
             if (hPropertyToMagicPrefix.TryGetValue(property, out string prefix) && !m_named)
             {
                 if (!string.IsNullOrEmpty(prefix))
+                {
                     Name = $"{prefix} {Name}";
+                    m_magicPrefix = prefix;
+                }
 
                 m_named = true;
                 return true;
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Renames the item after its current model, keeping the magical prefix. Returns false when the model has no name.
+        /// </summary>
+        public bool TryRenameFromModel()
+        {
+            if (!TryGetNameFromId(Model, out string baseName))
+                return false;
+
+            Name = string.IsNullOrEmpty(m_magicPrefix) ? baseName : $"{m_magicPrefix} {baseName}";
+            return true;
         }
 
 
@@ -9706,6 +9772,17 @@ namespace DOL.GS
         #region Naming
         private static string GetNameFromId(int modelId)
         {
+            return TryGetNameFromId(modelId, out string name) ? name : "Staff";
+        }
+
+        private static bool TryGetNameFromId(int modelId, out string name)
+        {
+            name = LookupNameFromId(modelId);
+            return name != null;
+        }
+
+        private static string LookupNameFromId(int modelId)
+        {
             switch (modelId)
             {
                 case 1:
@@ -10099,7 +10176,7 @@ namespace DOL.GS
                 case 1004:
                     return "Trident";
                 default:
-                    return "Staff";
+                    return null;
             }
         }
         #endregion
