@@ -423,11 +423,16 @@ public sealed class NpcDirectorRuntime : IDisposable
             return;
 
         summonBrain.AddToAggroList(target, 100);
-        if (GameServer.ServerRules.IsAllowedToAttack(summon, target, true) ||
-            target is GamePlayer && NpcDirectorRegistry.IsPlayerAttackable(summon))
+        // A summon target is explicit quest-authored intent. Player targets still
+        // go through the normal encounter attackability override, but NPC targets
+        // must not be rejected by the player/realm gate: this is how scripted
+        // encounters such as Morgana attacking Lunaris are authored.
+        if (target is not GamePlayer ||
+            GameServer.ServerRules.IsAllowedToAttack(summon, target, true) ||
+            NpcDirectorRegistry.IsPlayerAttackable(summon))
         {
             summon.TargetObject = target;
-            summon.StartAttack(target);
+            summon.attackComponent.RequestStartAttack(target);
         }
     }
 
