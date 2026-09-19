@@ -48,14 +48,11 @@
       </objectives>
       <on-complete>
         <remove-item itemId="focus47horn" count="1" />
-        <grant-experience amount="2000000000" />
-        <grant-experience amount="2000000000" />
-        <grant-experience amount="706009088" />
         <complete-quest>The horn reveals the final trail.</complete-quest>
       </on-complete>
     </step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
+  <rewards experience="4706009088" money="0" realmPoints="0" bountyPoints="0">
     <item itemId="focus47jewel" count="1" class="50" />
   </rewards>
 </quest>

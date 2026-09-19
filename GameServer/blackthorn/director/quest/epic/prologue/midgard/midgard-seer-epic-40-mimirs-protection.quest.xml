@@ -55,7 +55,6 @@
       </objectives>
       <on-complete>
         <remove-item itemId="seer40cockeye" />
-        <grant-experience amount="66247362" />
       </on-complete>
     </step>
     <step id="04-snofrid">
@@ -77,7 +76,6 @@
         <deliver-item npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" itemId="seer40odineye" />
       </objectives>
       <on-complete>
-        <grant-experience amount="120449755" />
         <dialogue>Miri returns Odin's Eye; its presence transfers each creature's hidden word to a scroll.</dialogue>
       </on-complete>
     </step>
@@ -128,9 +126,6 @@
         <remove-item itemId="seer40word1" />
         <remove-item itemId="seer40word2" />
         <remove-item itemId="seer40word3" />
-        <grant-experience amount="120449755" />
-        <grant-experience amount="120449755" />
-        <grant-experience amount="120449755" />
         <give-item itemId="seer40spell" />
       </on-complete>
     </step>
@@ -143,12 +138,11 @@
       </objectives>
       <on-complete>
         <remove-item itemId="seer40spell" />
-        <grant-experience amount="240899510" />
         <complete-quest>Inaksha invokes Mimir's protection and lets you choose the weapon suited to your calling.</complete-quest>
       </on-complete>
     </step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0">
+  <rewards experience="788945892" money="0" realmPoints="0" bountyPoints="0">
     <item itemId="seer40large" choice="true" class="26" />
     <item itemId="seer40staff" choice="true" class="26" />
     <item itemId="seer40guard" choice="true" class="26" />

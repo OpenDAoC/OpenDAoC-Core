@@ -63,13 +63,11 @@
       </objectives>
       <on-complete>
         <remove-item itemId="focus43crystal" count="1" />
-        <grant-experience amount="2000000000" />
-        <grant-experience amount="263839294" />
         <complete-quest>Lovernios directs you to Torrance at level 45.</complete-quest>
       </on-complete>
     </step>
   </steps>
-  <rewards experience="0" money="120000" realmPoints="0" bountyPoints="0">
+  <rewards experience="2263839294" money="120000" realmPoints="0" bountyPoints="0">
     <item itemId="focus43strand" count="1" class="40" />
     <item itemId="focus43belt" count="1" class="44" />
     <item itemId="focus43cloak" count="1" class="50" />
