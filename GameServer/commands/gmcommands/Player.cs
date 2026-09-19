@@ -106,6 +106,12 @@ namespace DOL.GS.Commands
                             return;
                         }
 
+                        if (!CharacterNameBindingService.IsAllowed(args[2], player.AccountName))
+                        {
+                            client.Out.SendMessage("That name is reserved for another account!", eChatType.CT_Important, eChatLoc.CL_SystemWindow);
+                            return;
+                        }
+
                         string oldName = player.Name;
 
                         player.Name = args[2];
