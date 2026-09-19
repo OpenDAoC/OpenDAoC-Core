@@ -20,7 +20,7 @@ namespace DOL.GS.RealmAbilities
 
 		public override bool CheckRequirement(GamePlayer player)
 		{
-			return player.Level >= 40 && player.GetAbility<AtlasOF_FirstAid>()?.Level >= 2;
+			return player.Level >= 40 && player.GetAbility<AtlasOF_FirstAid>()?.Level >= 1;
 		}
 		public override void Execute(GameLiving living)
 		{
@@ -57,7 +57,7 @@ namespace DOL.GS.RealmAbilities
 				list.Add("Target: Self");
 				list.Add("Casting time: instant");
 				list.Add("Reuse Timer : 30 mins");
-				list.Add("Pre-Requisit : First Aid lvl 2");
+				list.Add("Pre-Requisit : First Aid lvl 1");
 			}
 		}
 	}
