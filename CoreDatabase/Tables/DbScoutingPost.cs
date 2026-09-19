@@ -27,7 +27,7 @@ namespace DOL.Database
 		public DbScoutingPost()
 		{
 			m_name = string.Empty;
-			m_captureRadius = 250;
+			m_captureRadius = 500;
 			m_model = 1; // Invisible base - only banner objects are visible
 		}
 

@@ -43,7 +43,7 @@ namespace DOL.GS
 
 		public GameScoutingPost()
 		{
-			CaptureRadius = 250;
+			CaptureRadius = 500;
 			RefreshRadius = REFRESH_RADIUS;
 			Model = 0; // No model - only the banner objects are visible
 		}
@@ -301,9 +301,18 @@ namespace DOL.GS
 			return this.IsWithinRadius(player, CaptureRadius);
 		}
 
-		public int GetCaptureTime()
+		public int GetCaptureTime(GamePlayer player = null)
 		{
-			return Properties.SCOUTING_POST_CAPTURE_TIME * 1000;
+			int baseTime = Properties.SCOUTING_POST_CAPTURE_TIME;
+
+			if (player != null && player.Group != null)
+			{
+				int groupSize = player.Group.MemberCount;
+				return groupSize * baseTime * 1000;
+			}
+
+			// Solo player: 1x the base time
+			return baseTime * 1000;
 		}
 
 		private void OpenCaptureTimer(GamePlayer player)
@@ -311,7 +320,7 @@ namespace DOL.GS
 			if (player?.Out == null)
 				return;
 
-			player.Out.SendTimerWindow($"Capturing {PostName}", GetCaptureTime() / 1000);
+			player.Out.SendTimerWindow($"Capturing {PostName}", GetCaptureTime(player) / 1000);
 		}
 
 		private static void CloseCaptureTimer(GamePlayer player)
@@ -576,7 +585,7 @@ namespace DOL.GS
 			{
 				_post = post;
 				_player = player;
-				_captureTime = post.GetCaptureTime();
+				_captureTime = post.GetCaptureTime(player);
 				_elapsed = 0;
 			}
 
