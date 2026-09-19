@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
@@ -15,9 +16,11 @@ namespace DOL.GS
 	{
 		private static readonly Logger log = LoggerManager.Create(MethodBase.GetCurrentMethod().DeclaringType);
 
-		private static readonly Lock Lock = new();
+		private static readonly Lock DbDoorLock = new();
 
-		private static Dictionary<int, GameDoorBase> m_doors = new();
+		private static readonly ConcurrentDictionary<int, GameDoorBase> m_doors = new();
+		private static readonly Dictionary<int, DbDoor> m_dbDoors = new();
+		private static bool m_dbDoorsLoaded;
 
 		public const string WANT_TO_ADD_DOORS = "WantToAddDoors";
 		public const string WANT_TO_FIX_KEEP_DOORS = "WantToFixKeepDoors";
@@ -27,7 +30,20 @@ namespace DOL.GS
 		/// </summary>
 		public static bool Init()
 		{
-			var dbdoors = GameServer.Database.SelectAllObjects<DbDoor>();
+			// Init can also be called after startup (for example by /reload doors or
+			// after a GM creates a door), so refresh the cold database snapshot here.
+			List<DbDoor> dbdoors = GameServer.Database.SelectAllObjects<DbDoor>();
+			lock (DbDoorLock)
+			{
+				foreach (DbDoor dbDoor in dbdoors)
+				{
+					if (!m_dbDoors.TryGetValue(dbDoor.InternalID, out DbDoor cachedDoor) || cachedDoor.IsDeleted)
+						m_dbDoors[dbDoor.InternalID] = dbDoor;
+				}
+
+				m_dbDoorsLoaded = true;
+			}
+
 			foreach (DbDoor door in dbdoors)
 			{
 				if (!LoadDoor(door))
@@ -39,23 +55,71 @@ namespace DOL.GS
 			return true;
 		}
 
+		/// <summary>
+		/// Gets the database row for a door, creating an unpersisted row when necessary.
+		/// The database is read once and subsequent lookups use the in-memory index.
+		/// </summary>
+		public static DbDoor GetOrCreateDbDoor(int internalID)
+		{
+			EnsureDbDoorsLoaded();
+
+			lock (DbDoorLock)
+			{
+				if (m_dbDoors.TryGetValue(internalID, out DbDoor dbDoor) && !dbDoor.IsDeleted)
+					return dbDoor;
+
+				m_dbDoors.Remove(internalID);
+
+				dbDoor = new DbDoor
+				{
+					InternalID = internalID
+				};
+				m_dbDoors.Add(internalID, dbDoor);
+				return dbDoor;
+			}
+		}
+
+		public static void RemoveDbDoor(int internalID)
+		{
+			lock (DbDoorLock)
+				m_dbDoors.Remove(internalID);
+		}
+
+		private static void EnsureDbDoorsLoaded()
+		{
+			lock (DbDoorLock)
+			{
+				if (m_dbDoorsLoaded)
+					return;
+
+				foreach (DbDoor dbDoor in GameServer.Database.SelectAllObjects<DbDoor>())
+				{
+					if (m_dbDoors.TryAdd(dbDoor.InternalID, dbDoor))
+						continue;
+
+					if (log.IsWarnEnabled)
+						log.Warn($"Duplicate DbDoor InternalID {dbDoor.InternalID}; keeping the first database row.");
+				}
+
+				m_dbDoorsLoaded = true;
+			}
+		}
+
 		public static int SaveKeepDoors()
 		{
 			int count = 0;
 
 			try
 			{
-				lock (Lock)
+				foreach (KeyValuePair<int, GameDoorBase> entry in m_doors)
 				{
-					foreach (GameDoorBase door in m_doors.Values)
+					GameDoorBase door = entry.Value;
+					if (door.DbDoor != null &&
+						door is GameKeepDoor keepDoor &&
+						keepDoor.IsAttackableDoor)
 					{
-						if (door.DbDoor != null &&
-							door is GameKeepDoor keepDoor &&
-							keepDoor.IsAttackableDoor)
-						{
-							keepDoor.SaveIntoDatabase();
-							count++;
-						}
+						keepDoor.SaveIntoDatabase();
+						count++;
 					}
 				}
 			}
@@ -70,6 +134,9 @@ namespace DOL.GS
 
 		public static bool LoadDoor(DbDoor door)
 		{
+			if (GetDoorByID(door.InternalID) != null)
+				return true;
+
 			GameDoorBase mydoor = null;
 			ushort zone = (ushort)(door.InternalID / 1000000);
 
@@ -115,34 +182,30 @@ namespace DOL.GS
 
 		public static void RegisterDoor(GameDoorBase door)
 		{
-			lock (Lock)
+			int doorID = door.DoorId;
+			if (!m_doors.TryAdd(doorID, door))
 			{
-				if (m_doors.TryGetValue(door.DoorId, out GameDoorBase existingDoor))
-				{
-					if (door == existingDoor)
-						return;
-				}
-				else
-				{
-					// Track doors that can't be opened via interaction, so they can be treated as obstacles.
-					if (!door.CanBeOpenedViaInteraction && !PathfindingProvider.Instance.RegisterDoor(door) && log.IsErrorEnabled)
-					{
-						log.Error($"Failed to register door in pathfinding provider, possible navmesh/object location mismatch " +
-							$"(Id: {door.DoorId}) " +
-							$"(Name: {door.Name}) " +
-							$"(Loc: {door.X},{door.Y},{door.Z}) " +
-							$"(ZoneId: {door.CurrentZone?.ID}) " +
-							$"(RegionId: {door.CurrentRegionID})");
-					}
-				}
+				if (m_doors.TryGetValue(doorID, out GameDoorBase existingDoor) && door != existingDoor && log.IsWarnEnabled)
+					log.Warn($"A different door with ID {doorID} is already registered; keeping the existing door.");
 
-				m_doors[door.DoorId] = door;
+				return;
+			}
+
+			// Track doors that can't be opened via interaction, so they can be treated as obstacles.
+			if (!door.CanBeOpenedViaInteraction && !PathfindingProvider.Instance.RegisterDoor(door) && log.IsErrorEnabled)
+			{
+				log.Error($"Failed to register door in pathfinding provider, possible navmesh/object location mismatch " +
+					$"(Id: {doorID}) " +
+					$"(Name: {door.Name}) " +
+					$"(Loc: {door.X},{door.Y},{door.Z}) " +
+					$"(ZoneId: {door.CurrentZone?.ID}) " +
+					$"(RegionId: {door.CurrentRegionID})");
 			}
 		}
 
 		public static void UnregisterDoor(int doorID)
 		{
-			m_doors.Remove(doorID);
+			m_doors.TryRemove(doorID, out _);
 		}
 
 		/// <summary>

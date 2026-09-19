@@ -211,6 +211,8 @@ namespace DOL.GS.Commands
 			else
 				client.Out.SendMessage("This door didn't exist in the database", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
+			DoorMgr.RemoveDbDoor(DoorID);
+
 			DoorMgr.UnregisterDoor(DoorID);
 			targetDoor.RemoveFromWorld();
 		}
