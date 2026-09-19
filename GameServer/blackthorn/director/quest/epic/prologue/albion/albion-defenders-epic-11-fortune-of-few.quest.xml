@@ -11,7 +11,7 @@
     <item id="albion_defenders_epic_11_bracer_of_deftness" name="Bracer of Deftness" model="598" templateId="BT_Spectral_Bracer709" />
     <item id="albion_defenders_epic_11_minor_elemental_insight" name="Minor Elemental Insight" model="598" templateId="BT_Divine_Eulogy799" />
   </items>
-  <on-accept><grant-money amount="1100" /><dialogue>Master Graent says, “I am planning training classes, but the shipment of weapons never arrived. Take this money and purchase five bronze war mattocks. Bring them to me here at Prydwen Keep, and these recruits will not lose their day.”</dialogue></on-accept>
+  <on-accept><grant-money amount="1100" /><dialogue>Master Graent says, "I am planning training classes, but the shipment of weapons never arrived. Take this money and purchase five bronze war mattocks. Bring them to me here at Prydwen Keep, and these recruits will not lose their day."</dialogue></on-accept>
   <on-abandon><remove-item itemId="albion_defenders_epic_11_food_shipment" count="1" /></on-abandon>
   <steps>
     <step id="purchase-five-war-mattocks">
@@ -33,7 +33,7 @@
       <description>What you carry now bears the weight of The Missing Food Shipment. Deliver the Food Shipment to Sergeant Grum on the Camelot Hills side of the bridge southeast of Prydwen Keep.</description>
       <goal>Give Food Shipment to Sergeant Grum in Camelot Hills.</goal>
       <objectives><deliver-item npcId="ccc5bd7f-b596-4a15-92b3-c7b5f720911a" itemId="albion_defenders_epic_11_food_shipment" count="1" /></objectives>
-      <on-complete><say npcId="ccc5bd7f-b596-4a15-92b3-c7b5f720911a">At last—Master Graent's provisions. You have the thanks of every soldier on this patrol. Return to Master Graent at Prydwen Keep and tell him the shipment reached us safely.</say></on-complete>
+      <on-complete><say npcId="ccc5bd7f-b596-4a15-92b3-c7b5f720911a">At last - Master Graent's provisions. You have the thanks of every soldier on this patrol. Return to Master Graent at Prydwen Keep and tell him the shipment reached us safely.</say></on-complete>
     </step>
     <step id="return-to-master-graent">
       <title>The Fortune of the Few</title>

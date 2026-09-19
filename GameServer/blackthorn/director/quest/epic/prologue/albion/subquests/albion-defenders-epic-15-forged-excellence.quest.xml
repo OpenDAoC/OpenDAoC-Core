@@ -60,7 +60,7 @@
         <interact-npc npcId="868b7a51-f91f-4602-8798-6f886e464f05" />
       </objectives>
       <on-complete>
-        <dialogue>Erstal Furlan says, “By Arthur's light, the shard is real! Another fragment passed into the hands of Vagdush, an ogre west of Caer Witrin. Recover his medallion, and the forge may reunite them.”</dialogue>
+        <dialogue>Erstal Furlan says, "By Arthur's light, the shard is real! Another fragment passed into the hands of Vagdush, an ogre west of Caer Witrin. Recover his medallion, and the forge may reunite them."</dialogue>
       </on-complete>
       <transitions>
         <transition to="recover-medallion">

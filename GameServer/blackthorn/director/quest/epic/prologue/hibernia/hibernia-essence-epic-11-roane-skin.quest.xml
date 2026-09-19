@@ -10,7 +10,7 @@
     <item id="hibernia_essence_epic_11_roane_skin_reward_49" name="Essence Envoy's Bracer (Nightshade)" model="598" templateId="BT_Nocks_Shadow604" />
   </items>
   <eligibility><realm value="Hibernia" /><class-any value="48, 45, 41, 49" /><quest-completed questId="hibernia-essence-epic-07-strange-matters-indeed" /></eligibility>
-  <on-accept><dialogue>Your trainer says, “A roane named Resa has lost the skin that binds her two shapes. Slevin was guarding the stone tower beyond the wood-and-stone bridge in Shannon Estuary when she disappeared. Ask him about the Roane named Resa.”</dialogue></on-accept>
+  <on-accept><dialogue>Your trainer says, "A roane named Resa has lost the skin that binds her two shapes. Slevin was guarding the stone tower beyond the wood-and-stone bridge in Shannon Estuary when she disappeared. Ask him about the Roane named Resa."</dialogue></on-accept>
   <on-abandon><remove-item itemId="hibernia_essence_epic_11_roane_skin" count="1" /></on-abandon>
   <steps>
     <step id="question-slevin">

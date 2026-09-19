@@ -36,7 +36,7 @@
       <title>The Renegade Commander</title>
       <description>Captain Rhodri gives you the translated Arawnite Orders as proof.</description>
       <goal>Defeat Sir Dillus in Llyn Barfog.</goal>
-      <npc-behaviors><npc npcId="d7820e21-fb70-47dc-9d38-89d866668d9b"><on-death><actions><broadcast radius="1200">Sir Dillus says, “In death, life shows its weakness!”</broadcast></actions></on-death></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="d7820e21-fb70-47dc-9d38-89d866668d9b"><on-death><actions><broadcast radius="1200">Sir Dillus says, "In death, life shows its weakness!"</broadcast></actions></on-death></npc></npc-behaviors>
       <objectives><kill mobId="d7820e21-fb70-47dc-9d38-89d866668d9b" /></objectives>
     </step>
     <step id="offer-bors-support">

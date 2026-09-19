@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live" id="albion-defenders-epic-15-wizard-lost" version="5" name="Epic - Wizard Lost" startNpcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" minLevel="15" maxLevel="50" repeatLimit="1">
   <summary>Follow the surviving trail of Merlin to Magess Islia and confront the Green Witch who appears at night in Campacorentin Forest.</summary>
-  <story>Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. Magess Islia has traced one of Morgana's secrets to a Green Witch who walks Campacorentin Forest after nightfall. What the witch knows—or guards—may preserve the Wisdom of Legends.</story>
+  <story>Lady Nimue cannot reveal Excalibur's resting place until the fate of Merlin is better understood. Magess Islia has traced one of Morgana's secrets to a Green Witch who walks Campacorentin Forest after nightfall. What the witch knows - or guards - may preserve the Wisdom of Legends.</story>
   <items><item id="albion_defenders_epic_15_green_witch_box" name="Green Witch's Locked Box" model="602" description="THIS ITEM IS PART OF THE WIZARD LOST EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Albion" /><class-any value="2, 10, 3, 5" /><quest-active questId="albion-defenders-epic-15-legend-of-the-lake-i" /></eligibility>
   <on-abandon><remove-item itemId="albion_defenders_epic_15_green_witch_box" count="1" /></on-abandon>
@@ -13,7 +13,7 @@
     <step id="confront-green-witch"><title>The Witching Hour</title><description>Locate the Green Witch at night in Campacorentin Forest.</description>
       <goal>Defeat Green Witch in Campacorentin Forest.</goal><objectives><kill mobId="f53c6408-1b8c-43d2-8e9d-432bce61baa7" /></objectives><on-complete><give-item itemId="albion_defenders_epic_15_green_witch_box" count="1" /><message>You recover the Green Witch's Locked Box.</message></on-complete></step>
     <step id="return-the-box"><title>The Wisdom Preserved</title><description>What you carry now bears the weight of The Wisdom Preserved.</description>
-      <goal>Give Green Witch&apos;s Locked Box to Magess Islia in Camelot.</goal><objectives><deliver-item npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8" itemId="albion_defenders_epic_15_green_witch_box" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_15_green_witch_box" count="1" /><complete-quest>Magess Islia secures the box. “Its wards are Morgana's work. Breaking them will take time, but what lies inside may yet return Merlin's wisdom to Albion.” You complete Wizard Lost.</complete-quest></on-complete></step>
+      <goal>Give Green Witch&apos;s Locked Box to Magess Islia in Camelot.</goal><objectives><deliver-item npcId="8a0815d6-51a2-4320-b2df-a6b5670720a8" itemId="albion_defenders_epic_15_green_witch_box" /></objectives><on-complete><remove-item itemId="albion_defenders_epic_15_green_witch_box" count="1" /><complete-quest>Magess Islia secures the box. "Its wards are Morgana's work. Breaking them will take time, but what lies inside may yet return Merlin's wisdom to Albion." You complete Wizard Lost.</complete-quest></on-complete></step>
   </steps>
   <rewards experience="91920" money="300" realmPoints="0" bountyPoints="0" />
 </quest>

@@ -17,16 +17,16 @@
       <title>The Fallen Warrior</title>
       <description>Find Ove Alfevson within Askheim in Myrkwood Forest. He may wander outside the walls during daylight.</description>
       <goal>Defeat Ove Alfevson in Myrkwood Forest.</goal>
-      <npc-behaviors><npc npcId="15cbc274-a084-41f9-8ffc-a5b4b7f99c2c"><on-death><actions><broadcast radius="1200">Ove Alfevson says, “I have failed you again, my father!”</broadcast></actions></on-death></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="15cbc274-a084-41f9-8ffc-a5b4b7f99c2c"><on-death><actions><broadcast radius="1200">Ove Alfevson says, "I have failed you again, my father!"</broadcast></actions></on-death></npc></npc-behaviors>
       <objectives><kill mobId="15cbc274-a084-41f9-8ffc-a5b4b7f99c2c" /></objectives>
-      <on-complete><give-item itemId="midgard_mystic_epic_25_grenlock_crest_piece" count="1" /><message>Ove's challenge still echoes—“You shall NEVER take that which was my father's!”—as you recover his piece of the Grenlock Crest.</message></on-complete>
+      <on-complete><give-item itemId="midgard_mystic_epic_25_grenlock_crest_piece" count="1" /><message>Ove's challenge still echoes - "You shall NEVER take that which was my father's!" - as you recover his piece of the Grenlock Crest.</message></on-complete>
     </step>
     <step id="return-oves-piece">
       <title>A Sight to Behold</title>
       <description>What you carry now bears the weight of A Sight to Behold.</description>
       <goal>Give Ove&apos;s Grenlock Crest Piece to Anrid in Jordheim.</goal>
       <objectives><deliver-item npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" itemId="midgard_mystic_epic_25_grenlock_crest_piece" /></objectives>
-      <on-complete><remove-item itemId="midgard_mystic_epic_25_grenlock_crest_piece" count="1" /><complete-quest>Anrid says, “Ah! What a sight to behold! You have done well. In time I will call upon you. We shall not rest until the Grenlock Crest is made whole once again. Return at level 30.” You complete Fallen Warrior.</complete-quest></on-complete>
+      <on-complete><remove-item itemId="midgard_mystic_epic_25_grenlock_crest_piece" count="1" /><complete-quest>Anrid says, "Ah! What a sight to behold! You have done well. In time I will call upon you. We shall not rest until the Grenlock Crest is made whole once again. Return at level 30." You complete Fallen Warrior.</complete-quest></on-complete>
     </step>
   </steps>
   <rewards experience="13762560" money="10000" realmPoints="0" bountyPoints="0"><item itemId="dbe_489611" count="1" class="29" /><item itemId="dbe_633647" count="1" class="27" /><item itemId="dbe_758469" count="1" class="30" /></rewards>

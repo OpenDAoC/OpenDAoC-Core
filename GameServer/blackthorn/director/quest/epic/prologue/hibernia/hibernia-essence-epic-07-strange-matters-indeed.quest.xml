@@ -18,7 +18,7 @@
       <title>An Oracle Without Sense</title>
       <description>The elders believe the sprite's [nonsensical phrases] may conceal a warning.</description>
       <goal>Say [nonsensical phrases] to Blathnaid in Tir na Nog.</goal>
-      <npc-behaviors><npc npcId="24738032-094b-409d-aa75-d4b965c31b99"><on-interact><actions><say-to-player target="event-player">The elders believe the sprite's [nonsensical phrases] may conceal a warning.</say-to-player></actions></on-interact><on-whisper phrase="nonsensical phrases"><actions><say-to-player target="event-player">The elders of every class upon our Path believe Mad Sprite is an oracle—an insane one, perhaps, but his message must be discovered. Find him south of Tir na Nog's east gate, at the woods beside the hill, and learn what you can.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="24738032-094b-409d-aa75-d4b965c31b99"><on-interact><actions><say-to-player target="event-player">The elders believe the sprite's [nonsensical phrases] may conceal a warning.</say-to-player></actions></on-interact><on-whisper phrase="nonsensical phrases"><actions><say-to-player target="event-player">The elders of every class upon our Path believe Mad Sprite is an oracle - an insane one, perhaps, but his message must be discovered. Find him south of Tir na Nog's east gate, at the woods beside the hill, and learn what you can.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="24738032-094b-409d-aa75-d4b965c31b99" phrase="nonsensical phrases" prompt="The Mad Sprite may be an oracle despite his [nonsensical phrases]." /></objectives>
     </step>
     <step id="ask-why-the-ocean-falls">
@@ -32,14 +32,14 @@
       <title>Before the Worlds Were One</title>
       <description>The Veil is slipping. The Veil is dipping.</description>
       <goal>Say [before the worlds were one] to Mad Sprite in Lough Derg.</goal>
-      <npc-behaviors><npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"><on-interact><actions><say-to-player target="event-player">The Veil is slipping. The Veil is dipping. Remember [before the worlds were one].</say-to-player></actions></on-interact><on-whisper phrase="before the worlds were one"><actions><say-to-player target="event-player">Tell that to old Lug Lamfhota. He will know about the ocean falling. You think this is the first Veil—and [the only Veil]? Oh, too rich!</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"><on-interact><actions><say-to-player target="event-player">The Veil is slipping. The Veil is dipping. Remember [before the worlds were one].</say-to-player></actions></on-interact><on-whisper phrase="before the worlds were one"><actions><say-to-player target="event-player">Tell that to old Lug Lamfhota. He will know about the ocean falling. You think this is the first Veil - and [the only Veil]? Oh, too rich!</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93" phrase="before the worlds were one" prompt="The sprite remembers a time [before the worlds were one]." /></objectives>
     </step>
     <step id="take-the-sprites-warning">
       <title>Not the Only Veil</title>
       <description>You still believe this is [the only Veil]?</description>
       <goal>Say [the only Veil] to Mad Sprite in Lough Derg.</goal>
-      <npc-behaviors><npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"><on-interact><actions><say-to-player target="event-player">You still believe this is [the only Veil]?</say-to-player></actions></on-interact><on-whisper phrase="the only Veil"><actions><say-to-player target="event-player">Ah, ah, ah! I know what you want. Here—take it and go now. Go now!</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93"><on-interact><actions><say-to-player target="event-player">You still believe this is [the only Veil]?</say-to-player></actions></on-interact><on-whisper phrase="the only Veil"><actions><say-to-player target="event-player">Ah, ah, ah! I know what you want. Here - take it and go now. Go now!</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="e0837217-7245-4d22-9407-d8d71b2f8f93" phrase="the only Veil" prompt="Mad Sprite laughs at the belief that this is [the only Veil]." /></objectives>
       <on-complete><give-item itemId="hibernia_essence_epic_07_fagans_message" count="1" /><message>You receive Fagan's Message from Mad Sprite.</message></on-complete>
     </step>
@@ -49,7 +49,7 @@
       <goal>Give Fagan&apos;s Message to Fagan in Lough Derg.</goal>
       <npc-behaviors><npc npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9"><on-interact><actions><say-to-player target="event-player">Is there something I can do for you? You must have a reason to be here, else you would be helping defend Hibernia.</say-to-player></actions></on-interact></npc></npc-behaviors>
       <objectives><deliver-item npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9" itemId="hibernia_essence_epic_07_fagans_message" /></objectives>
-      <on-complete><remove-item itemId="hibernia_essence_epic_07_fagans_message" count="1" /><say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">What is this? It is written in—oh, the smell—never mind. This is interesting. I must inform Lug Lamfhota himself. Here; I hope you never need to know what this message foretells.</say><complete-quest>Fagan accepts the Mad Sprite's warning and prepares to inform Lug Lamfhota. At level 11, return to your Path of Essence trainer in Tir na Nog for Roane Skin.</complete-quest></on-complete>
+      <on-complete><remove-item itemId="hibernia_essence_epic_07_fagans_message" count="1" /><say npcId="437986ac-42e0-4f2d-8c66-1bf91b9569d9">What is this? It is written in - oh, the smell - never mind. This is interesting. I must inform Lug Lamfhota himself. Here; I hope you never need to know what this message foretells.</say><complete-quest>Fagan accepts the Mad Sprite's warning and prepares to inform Lug Lamfhota. At level 11, return to your Path of Essence trainer in Tir na Nog for Roane Skin.</complete-quest></on-complete>
     </step>
   </steps>
   <rewards experience="9600" money="500" realmPoints="0" bountyPoints="0">

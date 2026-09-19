@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live" id="hibernia-harmony-epic-07-enchanting-willow" version="9" name="Epic - Enchanting Willow" startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-harmony-epic-11-wug-s-jug">
   <summary>Find Ciar in the dead-birch grove east of Mag Mell, learn the truth from Lucan near Muire Tomb, then carry Ciar's living willow branch to Torrance near Connla.</summary>
-  <story>A woman named Ciar stands imprisoned among dead birches east of Mag Mell. She claims that a ghostly guardian holds her there, yet the ward about the grove feels older—and far less innocent—than her story suggests. Your trainer asks you to hear both captive and guardian before choosing whom to believe.</story>
+  <story>A woman named Ciar stands imprisoned among dead birches east of Mag Mell. She claims that a ghostly guardian holds her there, yet the ward about the grove feels older - and far less innocent - than her story suggests. Your trainer asks you to hear both captive and guardian before choosing whom to believe.</story>
   <offer-npcs><npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" class="43" /><npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0" class="47" /><npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" class="42" /><npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" class="55" /><npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6" class="56" /></offer-npcs>
   <items>
     <item id="hibernia_harmony_epic_07_live_willow_branch" name="Live Willow Branch" model="106" description="THIS ITEM IS PART OF THE ENCHANTING WILLOW EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
@@ -47,7 +47,7 @@
       <title>The Prisoner Unmasked</title>
       <description>Your mercy toward Lucan has exposed Ciar's true nature, and she cannot allow his warning to leave the grove.</description>
       <goal>Speak with Ciar in Lough Derg.</goal>
-      <npc-behaviors><npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8"><on-interact><actions><say-to-player target="event-player">You spoke with Lucan and left him standing. Then you know what I am—and I cannot allow you to carry his warning beyond this grove.</say-to-player><start-attack target="event-player" /></actions></on-interact></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8"><on-interact><actions><say-to-player target="event-player">You spoke with Lucan and left him standing. Then you know what I am - and I cannot allow you to carry his warning beyond this grove.</say-to-player><start-attack target="event-player" /></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="f2a4ea82-abf2-41d4-8a6c-7eb572f2d2b8" /></objectives>
     </step>
     <step id="defeat-ciar">

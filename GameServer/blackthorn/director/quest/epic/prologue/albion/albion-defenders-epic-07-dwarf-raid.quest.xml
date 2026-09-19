@@ -19,7 +19,7 @@
       <title>The Defenders of Albion</title>
       <description>Lieutenant Jursen is waiting to learn whether the Defenders of Albion truly sent you to his post.</description>
       <goal>Say [Defenders of Albion] to Lieutenant Jursen in Black Mountains South.</goal>
-      <npc-behaviors><npc npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924"><on-interact><actions><say-to-player target="event-player">Hail! Were you sent to me from the [Defenders of Albion]?</say-to-player></actions></on-interact><on-whisper phrase="Defenders of Albion"><actions><say-to-player target="event-player">Prepare yourself! We are about to be attacked!</say-to-player><broadcast radius="1200">Lieutenant Jursen says, “Hold steady people, there, on the hill! Charge them!”</broadcast></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924"><on-interact><actions><say-to-player target="event-player">Hail! Were you sent to me from the [Defenders of Albion]?</say-to-player></actions></on-interact><on-whisper phrase="Defenders of Albion"><actions><say-to-player target="event-player">Prepare yourself! We are about to be attacked!</say-to-player><broadcast radius="1200">Lieutenant Jursen says, "Hold steady people, there, on the hill! Charge them!"</broadcast></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="d46fbeb5-b5cd-4289-b7b1-494f4401c924" phrase="Defenders of Albion" prompt="Lieutenant Jursen asks if the [Defenders of Albion] sent you." /></objectives>
       <on-complete><grant-money amount="200" /><message>Dwarf raiders charge down the hill toward Lieutenant Jursen's guard tower!</message></on-complete>
     </step>

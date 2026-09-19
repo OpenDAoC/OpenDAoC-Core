@@ -46,7 +46,7 @@
         <interact-npc npcId="f7732987-a055-4f00-a88e-7996baaba927" />
       </objectives>
       <on-complete>
-        <dialogue>Your trainer says, “Your time has arrived! You must leave here with the blessing of the Church and go forth to destroy the evil that infests Cornwall. Speak to Sar Aldar in Cornwall. He will be able to direct you to the broken tower. Do not falter from your course, and should you meet with the holiest of sacrifices, remember that the Church will be with you always! Now go! Let your faith be a well of strength and bravery!”</dialogue>
+        <dialogue>Your trainer says, "Your time has arrived! You must leave here with the blessing of the Church and go forth to destroy the evil that infests Cornwall. Speak to Sar Aldar in Cornwall. He will be able to direct you to the broken tower. Do not falter from your course, and should you meet with the holiest of sacrifices, remember that the Church will be with you always! Now go! Let your faith be a well of strength and bravery!"</dialogue>
       </on-complete>
       <transitions>
         <transition to="ask-sar-aldar-about-tower">
@@ -134,7 +134,7 @@
         <deliver-item npcId="f7732987-a055-4f00-a88e-7996baaba927" itemId="albion_church_epic_25_aricoer_chest" count="1" />
       </objectives>
       <on-complete>
-        <dialogue>Your trainer says, “Ah! A wizard's box, and sealed with his evil spells to be sure. We must consult with those of The Academy for guidance in unlocking its secrets. When we have accomplished this I will have more news for you. The Church thanks you for your service and for the sacrifice; we bestow upon you this gift. Use it to lift the light of Camelot to those who blind themselves from our virtues!”</dialogue>
+        <dialogue>Your trainer says, "Ah! A wizard's box, and sealed with his evil spells to be sure. We must consult with those of The Academy for guidance in unlocking its secrets. When we have accomplished this I will have more news for you. The Church thanks you for your service and for the sacrifice; we bestow upon you this gift. Use it to lift the light of Camelot to those who blind themselves from our virtues!"</dialogue>
         <complete-quest />
       </on-complete>
     </step>

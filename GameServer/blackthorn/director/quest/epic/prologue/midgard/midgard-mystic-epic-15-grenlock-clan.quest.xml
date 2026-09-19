@@ -15,7 +15,7 @@
       <description>Anrid offers the tale of Urfenlong, a history that must be understood before the northern spirit bond can be broken.</description>
       <goal>Ask Anrid about every part of his tale in Jordheim.</goal>
       <npc-behaviors><npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764">
-        <on-interact><actions><say-to-player target="event-player">Sit down, my friend, and let me tell you [a tale]—a tale you must understand if the spirit bond in the northland is ever to be broken.</say-to-player></actions></on-interact>
+        <on-interact><actions><say-to-player target="event-player">Sit down, my friend, and let me tell you [a tale] - a tale you must understand if the spirit bond in the northland is ever to be broken.</say-to-player></actions></on-interact>
         <on-whisper phrase="a tale"><actions><say-to-player target="event-player">Many hundreds of years ago, a great clan of Norsemen lived in Midgard's northland. Their chieftain, Svan Alfevson, strove for peace and kinship among his people. Yet [history] is rarely kind to the good-hearted.</say-to-player></actions></on-whisper>
         <on-whisper phrase="history"><actions><say-to-player target="event-player">An unnatural winter called the [Urfenlong] froze the land and every waterway. The Grenlocks prepared for harsh winters, but nothing could prepare them for this.</say-to-player></actions></on-whisper>
         <on-whisper phrase="Urfenlong"><actions><say-to-player target="event-player">In its third year, Svan ordered his sons to gather the surviving armies and supplies and lead the clan south. Great sheets of living ice had already consumed the farthest settlements. Soon they would all succumb to [the ice].</say-to-player></actions></on-whisper>

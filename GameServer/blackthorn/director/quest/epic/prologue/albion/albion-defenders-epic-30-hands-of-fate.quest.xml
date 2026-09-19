@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live" id="albion-defenders-epic-30-hands-of-fate" version="7" name="Epic - Hands of Fate" startNpcId="epic-albion-defenders-marshal" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="albion-defenders-epic-40-the-craft-of-retribution">
   <summary>Stand vigil over four knotted cords, reject the false fifth hand, and defeat the black lion sent to enforce its prophecy.</summary>
-  <story>The lost company's true order warned against a seal of five joined hands. Marshal Edric lays four cords before you—one for every Albion guild—and leaves the fifth place empty. During the vigil, something will try to complete the pattern and make betrayal appear inevitable. Endure its claim, then hunt the black lion carrying that false fate through Campacorentin Forest.</story>
+  <story>The lost company's true order warned against a seal of five joined hands. Marshal Edric lays four cords before you - one for every Albion guild - and leaves the fifth place empty. During the vigil, something will try to complete the pattern and make betrayal appear inevitable. Endure its claim, then hunt the black lion carrying that false fate through Campacorentin Forest.</story>
   <items>
     <item id="albion_defenders_epic_30_four_cords" name="Four Knotted Guild Cords" model="485" description="THIS ITEM IS PART OF THE HANDS OF FATE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
 
@@ -24,7 +24,7 @@
       <objectives><interact-npc npcId="epic-albion-defenders-marshal" /></objectives>
       <on-complete>
         <give-item itemId="albion_defenders_epic_30_four_cords" count="1" />
-        <dialogue>Edric knots four cords around your wrist. “Stand without speaking. Whatever offers the fifth knot must hear your silence as refusal.”</dialogue>
+        <dialogue>Edric knots four cords around your wrist. "Stand without speaking. Whatever offers the fifth knot must hear your silence as refusal."</dialogue>
       </on-complete>
     </step>
     <step id="endure-the-fifth-hand">
@@ -37,7 +37,7 @@
         <dialogue>A fifth shadow reaches across the four cords. It promises victory if Albion's guilds remain divided and calls that division fate.</dialogue>
       </on-start>
       <on-complete>
-        <dialogue>Your refusal breaks the shadow's grip. Far away, a black lion roars—the rejected prophecy has taken flesh in Campacorentin Forest.</dialogue>
+        <dialogue>Your refusal breaks the shadow's grip. Far away, a black lion roars - the rejected prophecy has taken flesh in Campacorentin Forest.</dialogue>
       </on-complete>
     </step>
     <step id="hunt-the-false-fate">
@@ -56,7 +56,7 @@
       <goal>Say [the realm is the fifth hand] to Marshal Edric in Avalon Marsh.</goal>
       <objectives><whisper-npc npcId="epic-albion-defenders-marshal" phrase="the realm is the fifth hand" prompt="The testimony of Hands of Fate turns upon one declaration. Give it now: [the realm is the fifth hand]." /></objectives>
       <on-complete>
-        <complete-quest>Edric bows. “Then the enemy's seal becomes our answer. You have given the Defenders their rightful witness.”</complete-quest>
+        <complete-quest>Edric bows. "Then the enemy's seal becomes our answer. You have given the Defenders their rightful witness."</complete-quest>
       </on-complete>
     </step>
   </steps>

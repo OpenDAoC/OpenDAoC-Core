@@ -24,7 +24,7 @@
       <title>Host of the Earth</title>
       <description>Jordande rarely sees mortals approach without drawn steel and demands to know which pact you claim.</description>
       <goal>Say [Coplin] to Jordande in Gotar.</goal>
-      <npc-behaviors><npc npcId="67468a7a-4770-4d76-a616-272993276678"><on-interact><actions><say-to-player target="event-player">Few mortals approach me without steel drawn. Whose pact do you claim?</say-to-player></actions></on-interact><on-whisper phrase="Coplin"><actions><say-to-player target="event-player">Coplin kept faith when fear might have turned his people against the earth. His trust binds me still. Take the crest fragment—but leave quickly. Hungry wolves follow the scent of old spirit-work.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="67468a7a-4770-4d76-a616-272993276678"><on-interact><actions><say-to-player target="event-player">Few mortals approach me without steel drawn. Whose pact do you claim?</say-to-player></actions></on-interact><on-whisper phrase="Coplin"><actions><say-to-player target="event-player">Coplin kept faith when fear might have turned his people against the earth. His trust binds me still. Take the crest fragment - but leave quickly. Hungry wolves follow the scent of old spirit-work.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="67468a7a-4770-4d76-a616-272993276678" phrase="Coplin" prompt="Tell Jordande that [Coplin] sent you to honour their pact." /></objectives>
       <on-complete><give-item itemId="midgard_mystic_epic_20_grenlock_crest_piece" count="1" /><message>Jordande entrusts you with the second piece of the Grenlock Crest and warns you to flee the wolves gathering nearby.</message></on-complete>
     </step>
@@ -33,7 +33,7 @@
       <description>What you carry now bears the weight of Restoring the Crest.</description>
       <goal>Give Second Grenlock Crest Piece to Anrid in Jordheim.</goal>
       <objectives><deliver-item npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" itemId="midgard_mystic_epic_20_grenlock_crest_piece" /></objectives>
-      <on-complete><remove-item itemId="midgard_mystic_epic_20_grenlock_crest_piece" count="1" /><complete-quest>Anrid says, “Wonderful. You are doing well. Perhaps on this path we can restore the Grenlock Crest to its original glory. Be safe in your travels. I will call upon you again at level 25.” You complete Coplin's Spirit.</complete-quest></on-complete>
+      <on-complete><remove-item itemId="midgard_mystic_epic_20_grenlock_crest_piece" count="1" /><complete-quest>Anrid says, "Wonderful. You are doing well. Perhaps on this path we can restore the Grenlock Crest to its original glory. Be safe in your travels. I will call upon you again at level 25." You complete Coplin's Spirit.</complete-quest></on-complete>
     </step>
   </steps>
   <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0"><item itemId="dbe_135415" count="1" class="29" /><item itemId="dbe_74962" count="1" class="27" /><item itemId="dbe_524615" count="1" class="30" /></rewards>

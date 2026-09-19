@@ -30,7 +30,7 @@
       <title>Sacrificer Harish</title>
       <description>Climb the hill north of the twin towers and kill Sacrificer Harish beneath the huge tree, near 42,350 / 385 in the South Black Mountains.</description>
       <goal>Defeat Sacrificer Harish in Black Mountains North.</goal>
-      <npc-behaviors><npc npcId="8936a73c-c65f-4252-bd10-60d24ca0ce6d"><on-death><actions><broadcast radius="1400">Sacrificer Harish cries, “Now see my true power as I continue to battle after death!”</broadcast><play-effect effectId="208" target="self" radius="1400" /><spawn-npc-director definitionId="epic-albion-shade-of-harish" target="event-player" count="1" radius="0" /></actions></on-death></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="8936a73c-c65f-4252-bd10-60d24ca0ce6d"><on-death><actions><broadcast radius="1400">Sacrificer Harish cries, "Now see my true power as I continue to battle after death!"</broadcast><play-effect effectId="208" target="self" radius="1400" /><spawn-npc-director definitionId="epic-albion-shade-of-harish" target="event-player" count="1" radius="0" /></actions></on-death></npc></npc-behaviors>
       <objectives><kill mobId="8936a73c-c65f-4252-bd10-60d24ca0ce6d" /></objectives>
       <on-complete><message>Harish's mortal form is dead, but the Shade of Harish rises in its place. Destroy the shade to break the curse.</message></on-complete>
     </step>

@@ -24,7 +24,7 @@
       <description>What you carry now bears the weight of Return the Battle Plans.</description>
       <goal>Give Battle Plans to Lady Winchell in Camelot.</goal>
       <objectives><deliver-item npcId="f7732987-a055-4f00-a88e-7996baaba927" itemId="quest_battle_plans" /></objectives>
-      <on-complete><remove-item itemId="quest_battle_plans" count="1" /><dialogue>Lady Winchell secures the plans. “You prevented a grave betrayal. Seek Scribe Veral in the royal scribes' room in Camelot Castle, near the Name Registrar. He must record what happened.”</dialogue></on-complete>
+      <on-complete><remove-item itemId="quest_battle_plans" count="1" /><dialogue>Lady Winchell secures the plans. "You prevented a grave betrayal. Seek Scribe Veral in the royal scribes' room in Camelot Castle, near the Name Registrar. He must record what happened."</dialogue></on-complete>
     </step>
     <step id="speak-with-scribe-veral">
       <title>The Royal Scribe</title>

@@ -50,11 +50,11 @@
       <on-complete><dialogue>Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft. Warn Genlu Edrill in Haggerfel that the red daggers seek wisdom.</dialogue></on-complete>
     </step>
     <step id="warn-genlu-edrill">
-      <title>The Wisdom They Cannot Use—Yet</title>
+      <title>The Wisdom They Cannot Use - Yet</title>
       <description>Lynnleigh mourns Joseph, but blames the Red Daggers for drawing him away. They seek weapons empowered by a smith's secret craft.</description>
       <goal>Say [red daggers seek wisdom] to Genlu Edrill in Vale of Mularn.</goal>
       <objectives><whisper-npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8" phrase="red daggers seek wisdom" prompt="Why has Lynnleigh sent you to my forge? If her warning concerns my craft, tell me plainly: do the [red daggers seek wisdom]?" /></objectives>
-      <on-complete><complete-quest>Genlu is shaken. The Red Daggers cannot use his craft without the knowledge of the seithkona—but if they gain both, Midgard will face something far worse than banditry. Return to Genlu Edrill in Haggerfel at level 20, when you have gained the strength and wisdom to continue.</complete-quest></on-complete>
+      <on-complete><complete-quest>Genlu is shaken. The Red Daggers cannot use his craft without the knowledge of the seithkona - but if they gain both, Midgard will face something far worse than banditry. Return to Genlu Edrill in Haggerfel at level 20, when you have gained the strength and wisdom to continue.</complete-quest></on-complete>
     </step>
   </steps>
   <rewards experience="367680" money="3000" realmPoints="0" bountyPoints="0">

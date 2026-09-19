@@ -31,7 +31,7 @@
       <description>Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask after the same doomed weapon.</description>
       <goal>Say [Thane&apos;s Blood] to Kol Smithir in West Svealand.</goal>
       <objectives><whisper-npc npcId="13f5c758-76a7-427c-9439-b193cbd87553" phrase="Thane's Blood" prompt="Another warrior chasing the same old legend? Very well. Ask your question about [Thane's Blood], then take it to someone who still believes." /></objectives>
-      <on-complete><dialogue>Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it.</dialogue></on-complete>
+      <on-complete><dialogue>Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real - and may know how mortal hands can carry it.</dialogue></on-complete>
     </step>
     <step id="ask-dahn">
       <title>The Smith Who Believes</title>

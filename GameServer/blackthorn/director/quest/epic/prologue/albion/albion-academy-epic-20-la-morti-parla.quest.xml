@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live" id="albion-academy-epic-20-la-morti-parla" version="8" name="Epic - La Morti Parla" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-25-animare-il-morti">
   <summary>Recover Roman Skeleton Dust from a skeletal legionnaire in Cornwall, bring Master Vismer an eye from a Filidh near West Downs, consult Master Ferowl in Cotswold, and return to Vismer.</summary>
-  <story>After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. He needs dust from a skeletal legionnaire in Cornwall and an eye from one of the Filidhs near West Downs. When both have been delivered, Master Ferowl—upstairs in Cotswold's northwestern tavern—must be consulted before Vismer can conclude this chapter.</story>
+  <story>After Scura Tragedia, Master Vismer continues his investigation of the Roman undead. He needs dust from a skeletal legionnaire in Cornwall and an eye from one of the Filidhs near West Downs. When both have been delivered, Master Ferowl - upstairs in Cotswold's northwestern tavern - must be consulted before Vismer can conclude this chapter.</story>
   <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed questId="albion-academy-epic-15-scura-tragedia" /></eligibility>
   <items>
     <item id="quest_roman_skeleton_dust" name="Roman Skeleton Dust" model="541" description="THIS ITEM IS PART OF THE LA MORTI PARLA EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
@@ -39,7 +39,7 @@
       <description>What you carry now bears the weight of An Eye for Vismer.</description>
       <goal>Give Druid Eye to Master Vismer in Camelot.</goal>
       <objectives><deliver-item npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" itemId="quest_druids_eye" /></objectives>
-      <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold—the first tavern on your left when leaving Camelot.</say></on-complete>
+      <on-complete><say npcId="4e4bf2e9-896a-49c8-a530-1f16e8604908">Take word of what you have recovered to Master Ferowl. He is upstairs in the tavern farthest northwest in Cotswold - the first tavern on your left when leaving Camelot.</say></on-complete>
     </step>
     <step id="consult-master-ferowl">
       <title>The Master Upstairs</title>

@@ -20,7 +20,7 @@
       <title>Keapi's Warning</title>
       <description>Masrim's visions name Lieutenant Salurn and place his last attacks near Nalliten. Keapi, the poison merchant there, hears every fearful report.</description>
       <goal>Say [Albion undead] to Keapi in Gotar.</goal>
-      <objectives><whisper-npc npcId="epic-midgard-keapi" phrase="Albion undead" prompt="You did not wander into Nalliten by accident. If Masrim sent you, ask what you came to ask—about the [Albion undead]." /></objectives>
+      <objectives><whisper-npc npcId="epic-midgard-keapi" phrase="Albion undead" prompt="You did not wander into Nalliten by accident. If Masrim sent you, ask what you came to ask - about the [Albion undead]." /></objectives>
       <on-complete><dialogue>Keapi calls you foolish. Salurn's soldiers slaughter travelers without tiring or resting. If you still intend to hunt them, tell her you wish to [find this group].</dialogue></on-complete>
     </step>
     <step id="ask-where-salurn-hunts">

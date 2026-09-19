@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live" id="albion-defenders-epic-15-legend-of-the-lake-i" version="7" name="Epic - Legend of the Lake I" startNpcId="f0c93477-a419-43da-8df3-ff391db29f72" minLevel="15" maxLevel="50" repeatLimit="1" category="Epic" nextQuestId="albion-defenders-epic-20-legend-of-the-lake-ii">
   <summary>Seek Lady Nimue and complete any two of four investigations into Merlin, Albion's barbarian enemies, Nimue's lost dagger, and the shattered relic Sequence.</summary>
-  <story>The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. Arthur's sword was cast into an unknown lake after his death. Your trainer believes the mysterious Lady of the Lake can begin the search—but earning her guidance means proving yourself through two intertwined tales from Albion's past.</story>
+  <story>The Defenders of Albion need an advantage against the northern barbarians, and one weapon stands above every other: Excalibur. Arthur's sword was cast into an unknown lake after his death. Your trainer believes the mysterious Lady of the Lake can begin the search - but earning her guidance means proving yourself through two intertwined tales from Albion's past.</story>
   <offer-npcs>
     <npc npcId="72e7471e-7230-4822-a39d-b03310062461" class="2" />
     <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" class="10" />
@@ -122,7 +122,7 @@
         <interact-npc npcId="99dc6eb7-3b3d-4177-b518-aa156d93dc29" />
       </objectives>
       <on-complete>
-        <dialogue>Lady Nimue says, “You have proven yourself a valued member of the Defenders of Albion. Yet there is much you still must learn before you can be of greater use. Return to me when you have risen to level 20, and we shall continue this journey together.”</dialogue>
+        <dialogue>Lady Nimue says, "You have proven yourself a valued member of the Defenders of Albion. Yet there is much you still must learn before you can be of greater use. Return to me when you have risen to level 20, and we shall continue this journey together."</dialogue>
         <complete-quest />
       </on-complete>
     </step>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live" id="albion-shadows-epic-30-regal-nobility-ii" version="10" name="Epic - Regal Nobility: The Assassin's Mark" startNpcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="albion-shadows-epic-40-hidden-insurrection">
   <summary>Carry Rhodri's case to Scribe Veral in Camelot, race back to Snowdonia Fortress, and survive the Arawnite assassin waiting for you.</summary>
-  <story>Sir Dillus is dead, Llyn Barfog has chosen alliance, and Captain Rhodri is ready to take the case before Camelot's court. You must carry his written intentions to Scribe Veral while Rhodri and Sir Bors prepare to follow. Yet a local report has already reached the scribe: the Arawnites have marked someone for assassination. The warning names Bors as the likely target, but the enemy has watched every step of your investigation—and may value the agent who exposed them more than the knight who commands from safety.</story>
+  <story>Sir Dillus is dead, Llyn Barfog has chosen alliance, and Captain Rhodri is ready to take the case before Camelot's court. You must carry his written intentions to Scribe Veral while Rhodri and Sir Bors prepare to follow. Yet a local report has already reached the scribe: the Arawnites have marked someone for assassination. The warning names Bors as the likely target, but the enemy has watched every step of your investigation - and may value the agent who exposed them more than the knight who commands from safety.</story>
   <items><item id="albion_shadows_epic_30_document_for_veral" name="Document for Scribe Veral" model="498" description="THIS ITEM IS PART OF THE REGAL NOBILITY: THE ASSASSIN'S MARK EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="albion_shadows_epic_30_regal_nobility_ii_reward_13" name="Shadows Champion's Cloak (Cabalist)" model="57" templateId="dbe_350767" />
     <item id="albion_shadows_epic_30_regal_nobility_ii_reward_9" name="Shadows Champion's Cloak (Infiltrator)" model="57" templateId="Boogieman_Mantle" />
@@ -33,7 +33,7 @@
       <title>The Landing at Snowdonia Fortress</title>
       <description>An assassin? Bors is not here yet - then the warning drew you back into a trap!</description>
       <goal>Speak with Captain Rhodri, then defeat the assassin inside Snowdonia Fortress.</goal>
-      <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">An assassin? Bors is not here yet—then the warning drew you back into a trap!</say-to-player><spawn-npc-director definitionId="epic-albion-arawnite-assassin" target="event-player" count="1" radius="140" /></actions></on-interact></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4"><on-interact><actions><say-to-player target="event-player">An assassin? Bors is not here yet - then the warning drew you back into a trap!</say-to-player><spawn-npc-director definitionId="epic-albion-arawnite-assassin" target="event-player" count="1" radius="140" /></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="45d3ac8c-b693-4acf-af70-e0f36585e1d4" /><kill mobId="epic-albion-arawnite-assassin" /></objectives>
       <on-complete><message>The assassin's boast dies with him. The Arawnites tried to turn your warning into the road to your own murder.</message></on-complete>
     </step>

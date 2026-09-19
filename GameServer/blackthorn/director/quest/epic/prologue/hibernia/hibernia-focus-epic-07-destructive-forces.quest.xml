@@ -72,14 +72,14 @@
       <title>Cathbad of Howth</title>
       <description>You have the look of one who has been visiting [ancient groves].</description>
       <goal>Ask him about [ancient groves].</goal>
-      <npc-behaviors><npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"><on-interact><actions><say-to-player target="event-player">You have the look of one who has been visiting [ancient groves].</say-to-player></actions></on-interact><on-whisper phrase="ancient groves"><actions><say-to-player target="event-player">Few return from that hill after meeting Windaille. Tell me—did you find something [guarding the grove]?</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"><on-interact><actions><say-to-player target="event-player">You have the look of one who has been visiting [ancient groves].</say-to-player></actions></on-interact><on-whisper phrase="ancient groves"><actions><say-to-player target="event-player">Few return from that hill after meeting Windaille. Tell me - did you find something [guarding the grove]?</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be" phrase="ancient groves" prompt="Cathbad asks whether you have visited [ancient groves]." /></objectives>
     </step>
     <step id="tell-cathbad-what-guarded-the-grove">
       <title>What Fearg Guarded</title>
       <description>What did you find [guarding the grove]?</description>
       <goal>Tell Cathbad what was [guarding the grove].</goal>
-      <npc-behaviors><npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"><on-interact><actions><say-to-player target="event-player">What did you find [guarding the grove]?</say-to-player></actions></on-interact><on-whisper phrase="guarding the grove"><actions><say-to-player target="event-player">Fearg, Bas, and an Empyrean witness—then the old account was true. If Bas left anything behind, give it to me. The gem will tell us which force first poisoned that place.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be"><on-interact><actions><say-to-player target="event-player">What did you find [guarding the grove]?</say-to-player></actions></on-interact><on-whisper phrase="guarding the grove"><actions><say-to-player target="event-player">Fearg, Bas, and an Empyrean witness - then the old account was true. If Bas left anything behind, give it to me. The gem will tell us which force first poisoned that place.</say-to-player></actions></on-whisper></npc></npc-behaviors>
       <objectives><whisper-npc npcId="cd649779-60b3-4e99-bb69-4fd66ded19be" phrase="guarding the grove" prompt="Cathbad asks what was [guarding the grove]." /></objectives>
     </step>
     <step id="give-cathbad-bas-gem">
