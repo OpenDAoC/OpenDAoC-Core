@@ -39,7 +39,7 @@ namespace DOL.GS.RealmAbilities
             m_dbspell.Damage = 50;
             m_dbspell.DamageType = 11;
             m_dbspell.Target = eSpellTarget.GROUP.ToString();
-            m_dbspell.Radius = 1500;
+            m_dbspell.Radius = 2000;
             m_dbspell.Type = eSpellType.AblativeArmor.ToString();
             m_dbspell.Value = 1000;
             m_dbspell.Duration = 900; // 900 seconds - 15min
