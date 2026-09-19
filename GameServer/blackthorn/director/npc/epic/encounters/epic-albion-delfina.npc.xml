@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<npc respawnInterval="5m" visibility="live" id="epic-albion-delfina" version="1" name="Delfina" model="348" level="45" size="50" realm="0" speed="180" guild="Tylwyth Teg" thinkInterval="500">
-  <spawn regionId="239" x="572905" y="410442" z="4370" heading="2475" />
-  <on-aggro><actions><broadcast radius="900">Delfina clutches her reports and calls the Tylwyth Teg to her defense.</broadcast></actions></on-aggro>
-  <on-combat-end><actions><restore-health percent="100"/><return-to-spawn/></actions></on-combat-end>
-</npc>
