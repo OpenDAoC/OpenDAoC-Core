@@ -69,7 +69,7 @@ namespace DOL.GS.Commands
                         return;
                     }
 
-                    if (client.Player.CurrentHouse.AddPermission(targetGuild.Name, PermissionType.Guild, HousingConstants.MinPermissionLevel))
+                    if (client.Player.CurrentHouse.AddPermission(targetGuild.Name, PermissionType.Guild, HousingConstants.MinPermissionLevel, client.Player))
                         client.Out.SendMessage($"You added {targetGuild.Name}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                     break;
@@ -118,14 +118,14 @@ namespace DOL.GS.Commands
 
                     string targetName = targetRank.Title ?? targetRank.RankLevel.ToString();
 
-                    if (client.Player.CurrentHouse.AddPermission(targetName, PermissionType.GuildRank, HousingConstants.MinPermissionLevel))
+                    if (client.Player.CurrentHouse.AddPermission(targetName, PermissionType.GuildRank, HousingConstants.MinPermissionLevel, client.Player))
                         client.Out.SendMessage($"You added guild rank {targetName}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                     break;
                 }
                 case "all":
                 {
-                    if (client.Player.CurrentHouse.AddPermission("All", PermissionType.All, HousingConstants.MinPermissionLevel))
+                    if (client.Player.CurrentHouse.AddPermission("All", PermissionType.All, HousingConstants.MinPermissionLevel, client.Player))
                         client.Out.SendMessage("You added everybody!", eChatType.CT_System, eChatLoc.CL_SystemWindow);
 
                     break;
@@ -159,7 +159,7 @@ namespace DOL.GS.Commands
                 }
 
                 playerName = targetPlayer.Name;
-                return client.Player.CurrentHouse.AddPermission(targetPlayer, permissionType, HousingConstants.MinPermissionLevel);
+                return client.Player.CurrentHouse.AddPermission(targetPlayer, permissionType, HousingConstants.MinPermissionLevel, client.Player);
             }
         }
     }

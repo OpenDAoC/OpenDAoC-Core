@@ -1,5 +1,6 @@
 using DOL.Database;
 using DOL.GS.Housing;
+using DOL.GS.Services;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -57,6 +58,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 						GameServer.Database.DeleteObject(oitem.DatabaseItem); //delete the database instance
 						house.RemoveOutdoorItem(i);
+						AuditLogService.Record(client.Player, AuditLogService.HouseDecorationRemoved, new
+						{
+							player = AuditLogService.SnapshotPlayer(client.Player),
+							house = AuditLogService.SnapshotHouse(house),
+							item = AuditLogService.SnapshotItem(invitem),
+							placement = "garden",
+							position
+						});
 
 						// update garden
 						client.Out.SendGarden(house);
@@ -159,6 +168,14 @@ namespace DOL.GS.PacketHandler.Client.v168
 					}
 
 					GameServer.Database.DeleteObject((house.IndoorItems[(position)]).DatabaseItem);
+					AuditLogService.Record(client.Player, AuditLogService.HouseDecorationRemoved, new
+					{
+						player = AuditLogService.SnapshotPlayer(client.Player),
+						house = AuditLogService.SnapshotHouse(house),
+						placement = method == 2 ? "wall" : "floor",
+						position,
+						templateId = iitem.DatabaseItem.BaseItemID
+					});
 					house.RemoveIndoorItem(position);
 
 					using (var pak = PooledObjectFactory.GetForTick<GSTCPPacketOut>().Init(AbstractPacketLib.GetPacketCode(eServerPackets.HousingItem)))

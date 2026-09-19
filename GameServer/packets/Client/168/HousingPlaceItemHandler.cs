@@ -5,6 +5,7 @@ using System.Reflection;
 using DOL.Database;
 using DOL.GS.Housing;
 using DOL.GS.ServerProperties;
+using DOL.GS.Services;
 using DOL.Language;
 using DOL.Logging;
 
@@ -192,6 +193,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 					if (orgitem.Name == "interior banner removal")
 					{
 						house.IndoorGuildBanner = false;
+						house.SaveIntoDatabase();
+						AuditAppearanceChange(client.Player, house, orgitem, "indoor_banner_removed");
 						ChatUtil.SendSystemMessage(client.Player, "Scripts.Player.Housing.InteriorBannersRemoved", null);
 						return;
 					}
@@ -199,6 +202,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 					if (orgitem.Name == "interior shield removal")
 					{
 						house.IndoorGuildShield = false;
+						house.SaveIntoDatabase();
+						AuditAppearanceChange(client.Player, house, orgitem, "indoor_shield_removed");
 						ChatUtil.SendSystemMessage(client.Player, "Scripts.Player.Housing.InteriorShieldsRemoved", null);
 						return;
 					}
@@ -209,6 +214,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 						house.Rug2Color = 0;
 						house.Rug3Color = 0;
 						house.Rug4Color = 0;
+						house.SaveIntoDatabase();
+						AuditAppearanceChange(client.Player, house, orgitem, "carpets_removed");
 						ChatUtil.SendSystemMessage(client.Player, "Scripts.Player.Housing.CarpetsRemoved", null);
 						return;
 					}
@@ -219,6 +226,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 					if (orgitem.Name == "exterior banner removal")
 					{
 						house.OutdoorGuildBanner = false;
+						house.SaveIntoDatabase();
+						AuditAppearanceChange(client.Player, house, orgitem, "outdoor_banner_removed");
 						ChatUtil.SendSystemMessage(client.Player, "Scripts.Player.Housing.OutdoorBannersRemoved", null);
 						return;
 					}
@@ -226,6 +235,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 					if (orgitem.Name == "exterior shield removal")
 					{
 						house.OutdoorGuildShield = false;
+						house.SaveIntoDatabase();
+						AuditAppearanceChange(client.Player, house, orgitem, "outdoor_shield_removed");
 						ChatUtil.SendSystemMessage(client.Player, "Scripts.Player.Housing.OutdoorShieldsRemoved", null);
 						return;
 					}
@@ -329,6 +340,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 						// save the house
 						house.SaveIntoDatabase();
+						AuditDecorationPlaced(client.Player, house, orgitem, "garden", _position);
 						break;
 					}
 					case 2: // WALL OBJECT
@@ -448,6 +460,8 @@ namespace DOL.GS.PacketHandler.Client.v168
 							plr.Out.SendFurniture(house, pos);
 						}
 
+						AuditDecorationPlaced(client.Player, house, orgitem, method == 2 ? "wall" : "floor", _position);
+
 						break;
 					}
 					case 4: // PORCH
@@ -469,6 +483,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 									// remove the original item from the player's inventory
 									client.Player.Inventory.RemoveItem(orgitem);
 									InventoryLogging.LogInventoryAction(client.Player, "(HOUSE;" + housenumber + ")", eInventoryActionType.Other, orgitem.Template, orgitem.Count);
+									AuditDecorationPlaced(client.Player, house, orgitem, "porch", -1);
 								}
 								else
 								{
@@ -493,6 +508,13 @@ namespace DOL.GS.PacketHandler.Client.v168
 									// remove the original item from the player's inventory
 									client.Player.Inventory.RemoveItem(orgitem);
 									InventoryLogging.LogInventoryAction(client.Player, "(HOUSE;" + housenumber + ")", eInventoryActionType.Other, orgitem.Template, orgitem.Count);
+									AuditLogService.Record(client.Player, AuditLogService.HouseDecorationRemoved, new
+									{
+										player = AuditLogService.SnapshotPlayer(client.Player),
+										house = AuditLogService.SnapshotHouse(house),
+										item = AuditLogService.SnapshotItem(orgitem),
+										placement = "porch"
+									});
 								}
 								else
 								{
@@ -518,6 +540,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 									// remove the original item from the player's inventory
 									client.Player.Inventory.RemoveItem(orgitem);
 									InventoryLogging.LogInventoryAction(client.Player, "(HOUSE;" + housenumber + ")", eInventoryActionType.Other, orgitem.Template, orgitem.Count);
+									AuditDecorationPlaced(client.Player, house, orgitem, "consignment", -1);
 								}
 								else
 								{
@@ -625,6 +648,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 
 								// save the house
 								house.SaveIntoDatabase();
+								AuditDecorationPlaced(client.Player, house, orgitem, "hookpoint", _position);
 							}
 							else
 							{
@@ -650,29 +674,33 @@ namespace DOL.GS.PacketHandler.Client.v168
 						{
 							house.OutdoorGuildBanner = true;
 							ChatUtil.SendSystemMessage(client, "Scripts.Player.Housing.OutdoorBannersAdded", null);
-							client.Player.Inventory.RemoveItem(orgitem);
-							InventoryLogging.LogInventoryAction(client.Player, "(HOUSE;" + housenumber + ")", eInventoryActionType.Other, orgitem.Template, orgitem.Count);
+									client.Player.Inventory.RemoveItem(orgitem);
+									InventoryLogging.LogInventoryAction(client.Player, "(HOUSE;" + housenumber + ")", eInventoryActionType.Other, orgitem.Template, orgitem.Count);
+									AuditAppearanceChange(client.Player, house, orgitem, "outdoor_banner_added");
 						}
 						else if (objType == 58) // We have outdoor shield
 						{
 							house.OutdoorGuildShield = true;
 							ChatUtil.SendSystemMessage(client, "Scripts.Player.Housing.OutdoorShieldsAdded", null);
-							client.Player.Inventory.RemoveItem(orgitem);
-							InventoryLogging.LogInventoryAction(client.Player, "(HOUSE;" + housenumber + ")", eInventoryActionType.Other, orgitem.Template, orgitem.Count);
+									client.Player.Inventory.RemoveItem(orgitem);
+									InventoryLogging.LogInventoryAction(client.Player, "(HOUSE;" + housenumber + ")", eInventoryActionType.Other, orgitem.Template, orgitem.Count);
+									AuditAppearanceChange(client.Player, house, orgitem, "outdoor_shield_added");
 						}
 						else if (objType == 66) // We have indoor banner
 						{
 							house.IndoorGuildBanner = true;
 							ChatUtil.SendSystemMessage(client, "Scripts.Player.Housing.InteriorBannersAdded", null);
-							client.Player.Inventory.RemoveItem(orgitem);
-							InventoryLogging.LogInventoryAction(client.Player, "(HOUSE;" + housenumber + ")", eInventoryActionType.Other, orgitem.Template, orgitem.Count);
+									client.Player.Inventory.RemoveItem(orgitem);
+									InventoryLogging.LogInventoryAction(client.Player, "(HOUSE;" + housenumber + ")", eInventoryActionType.Other, orgitem.Template, orgitem.Count);
+									AuditAppearanceChange(client.Player, house, orgitem, "indoor_banner_added");
 						}
 						else if (objType == 67) // We have indoor shield
 						{
 							house.IndoorGuildShield = true;
 							ChatUtil.SendSystemMessage(client, "Scripts.Player.Housing.InteriorShieldsAdded", null);
-							client.Player.Inventory.RemoveItem(orgitem);
-							InventoryLogging.LogInventoryAction(client.Player, "(HOUSE;" + housenumber + ")", eInventoryActionType.Other, orgitem.Template, orgitem.Count);
+									client.Player.Inventory.RemoveItem(orgitem);
+									InventoryLogging.LogInventoryAction(client.Player, "(HOUSE;" + housenumber + ")", eInventoryActionType.Other, orgitem.Template, orgitem.Count);
+									AuditAppearanceChange(client.Player, house, orgitem, "indoor_shield_added");
 						}
 						else
 						{
@@ -838,6 +866,29 @@ namespace DOL.GS.PacketHandler.Client.v168
 			}
 		}
 
+		private static void AuditDecorationPlaced(GamePlayer player, House house, DbInventoryItem item, string placement, int position)
+		{
+			AuditLogService.Record(player, AuditLogService.HouseDecorationPlaced, new
+			{
+				player = AuditLogService.SnapshotPlayer(player),
+				house = AuditLogService.SnapshotHouse(house),
+				item = AuditLogService.SnapshotItem(item),
+				placement,
+				position
+			});
+		}
+
+		private static void AuditAppearanceChange(GamePlayer player, House house, DbInventoryItem item, string change)
+		{
+			AuditLogService.Record(player, AuditLogService.HouseAppearanceChanged, new
+			{
+				player = AuditLogService.SnapshotPlayer(player),
+				house = AuditLogService.SnapshotHouse(house),
+				item = AuditLogService.SnapshotItem(item),
+				change
+			});
+		}
+
 		private static int GetMaxIndoorItemsForHouse(int model)
 		{
 			int maxitems = Properties.MAX_INDOOR_HOUSE_ITEMS;
@@ -966,7 +1017,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 			player.Inventory.RemoveItem(item);
 			log.WarnFormat($"HOUSING: {player.Name}:{player.Client.Account.Name} is removing house from lot {house.HouseNumber} owned by {house.OwnerID}");
 			InventoryLogging.LogInventoryAction(player, "(HOUSE;" + house.HouseNumber + ")", eInventoryActionType.Other, item.Template, item.Count);
-			HouseMgr.RemoveHouse(house);
+			HouseMgr.RemoveHouse(house, player, "owner_removed");
 
 			ChatUtil.SendSystemMessage(player, "Your house has been removed!");
 		}
@@ -996,7 +1047,7 @@ namespace DOL.GS.PacketHandler.Client.v168
 				return;
 			}
 
-			if (HouseMgr.UpgradeHouse(house, item))
+			if (HouseMgr.UpgradeHouse(house, item, player))
 			{
 				player.Inventory.RemoveItem(item);
 				InventoryLogging.LogInventoryAction(player, "(HOUSE;" + house.HouseNumber + ")", eInventoryActionType.Other, item.Template, item.Count);

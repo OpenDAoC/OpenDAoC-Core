@@ -6,6 +6,7 @@ using System.Reflection;
 using DOL.Database;
 using DOL.GS.Housing;
 using DOL.GS.PacketHandler;
+using DOL.GS.Services;
 using DOL.Logging;
 
 namespace DOL.GS
@@ -269,6 +270,15 @@ namespace DOL.GS
             item.OwnerLot = HouseNumber;
             item.OwnerID = GetOwner(player);
             MarketCache.AddItem(item);
+
+            AuditLogService.Record(player, AuditLogService.HouseConsignmentItemListed, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                house = AuditLogService.SnapshotHouse(CurrentHouse),
+                item = AuditLogService.SnapshotItem(item),
+                previousSlot,
+                newSlot = item.SlotPosition
+            });
             return true;
         }
 
@@ -278,9 +288,18 @@ namespace DOL.GS
                 log.Debug($"CM: {player.Name}:{player.Client.Account.Name} removing '{item.Name}' from consignment merchant on lot {HouseNumber}.");
 
             // Remove from the cache before changing item data.
+            object itemSnapshot = AuditLogService.SnapshotItem(item);
             MarketCache.RemoveItem(item);
             item.OwnerLot = 0;
             item.SellPrice = 0;
+
+            AuditLogService.Record(player, AuditLogService.HouseConsignmentItemUnlisted, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                house = AuditLogService.SnapshotHouse(CurrentHouse),
+                item = itemSnapshot,
+                previousSlot
+            });
             return true;
         }
 
@@ -312,6 +331,7 @@ namespace DOL.GS
             //MarketCache.UpdateItem(item, static (item, price) => item.SellPrice = item.IsTradable ? (int) price : 0, price);
 
             // [BT]
+            int previousPrice = item.SellPrice;
             MarketCache.UpdateItem(item, static (item, price) =>
             {
                 item.SellPrice = item.IsTradable ? (int)price : 0;
@@ -331,6 +351,15 @@ namespace DOL.GS
 
             if (item.Dirty)
                 GameServer.Database.SaveObject(item);
+
+            AuditLogService.Record(player, AuditLogService.HouseConsignmentPriceChanged, new
+            {
+                player = AuditLogService.SnapshotPlayer(player),
+                house = AuditLogService.SnapshotHouse(house),
+                item = AuditLogService.SnapshotItem(item),
+                previousPrice,
+                newPrice = item.SellPrice
+            });
 
             // Push the updated price to the client(s) so it appears without reopening the window.
             GetState()?.NotifyItemUpdate(player, this, (int) clientSlot, item);

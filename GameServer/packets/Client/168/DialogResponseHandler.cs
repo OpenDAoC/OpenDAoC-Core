@@ -1,6 +1,7 @@
 ﻿using DOL.Events;
 using DOL.GS.Housing;
 using DOL.GS.Keeps;
+using DOL.GS.Services;
 
 namespace DOL.GS.PacketHandler.Client.v168
 {
@@ -240,9 +241,20 @@ namespace DOL.GS.PacketHandler.Client.v168
                                 return;
 
                             InventoryLogging.LogInventoryAction(player, $"(HOUSE;{house.HouseNumber})", eInventoryActionType.Other, currencyToUse);
+                            long previousKeptMoney = house.KeptMoney;
                             house.KeptMoney += currencyToUse;
                             house.SaveIntoDatabase();
                             player.SaveIntoDatabase();
+                            AuditLogService.Record(player, AuditLogService.HouseRentDeposited, new
+                            {
+                                player = AuditLogService.SnapshotPlayer(player),
+                                house = AuditLogService.SnapshotHouse(house),
+                                amount = currencyToUse,
+                                previousKeptMoney,
+                                newKeptMoney = house.KeptMoney,
+                                currency = usingBps ? "BountyPoints" : "Money",
+                                source = "lockbox_dialog"
+                            });
                             player.Out.SendMessage($"You deposit {Money.GetString(currencyToUse)} in the lockbox.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             player.Out.SendMessage($"The lockbox now has {Money.GetString(house.KeptMoney)} in it. The weekly payment is {Money.GetString(HouseMgr.GetRentByModel(house.Model))}.", eChatType.CT_System, eChatLoc.CL_SystemWindow);
                             player.Out.SendMessage($"The house is now prepaid for the next {house.KeptMoney / HouseMgr.GetRentByModel(house.Model)} payments.", eChatType.CT_System, eChatLoc.CL_SystemWindow);

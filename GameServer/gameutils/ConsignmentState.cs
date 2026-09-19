@@ -124,6 +124,7 @@ namespace DOL.GS
 				{
 					player = AuditLogService.SnapshotPlayer(player),
 					houseNumber = consignmentMerchant.HouseNumber,
+					house = AuditLogService.SnapshotHouse(consignmentMerchant.CurrentHouse),
 					amount,
 					remaining,
 					currency = ServerProperties.Properties.CONSIGNMENT_USE_BP ? "BountyPoints" : "Money"
@@ -418,6 +419,8 @@ namespace DOL.GS
                         else
                             return;
 
+                        object purchasedItemSnapshot = AuditLogService.SnapshotItem(item);
+                        string sellerOwnerId = item.OwnerID;
                         AddMoney(sellPrice);
 
                         if (ServerProperties.Properties.MARKET_ENABLE_LOG)
@@ -429,6 +432,18 @@ namespace DOL.GS
                         {
                             GameInventoryObjectExtensions.NotifyObservers(player, _observers, updatedItems);
                             NotifyWebObservers(merchant, updatedItems);
+
+                            AuditLogService.Record(player, AuditLogService.HouseConsignmentItemBought, new
+                            {
+                                buyer = AuditLogService.SnapshotPlayer(player),
+                                houseNumber = merchant.HouseNumber,
+                                sellerOwnerId,
+                                item = purchasedItemSnapshot,
+                                salePrice = sellPrice,
+                                purchasePrice,
+                                currency = ServerProperties.Properties.CONSIGNMENT_USE_BP ? "BountyPoints" : "Money",
+                                usingMarketExplorer
+                            });
                         }
                     }
                     finally

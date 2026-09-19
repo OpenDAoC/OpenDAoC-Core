@@ -204,7 +204,7 @@ namespace DOL.GS
                 }
 
                 if (guildHouse != null)
-                    HouseMgr.RemoveHouse(guildHouse);
+                    HouseMgr.RemoveHouse(guildHouse, null, "guild_disbanded");
 
                 DbCoreCharacter successor = members.OrderBy(x => x.GuildRank).ThenByDescending(x => x.LastPlayed).FirstOrDefault();
 

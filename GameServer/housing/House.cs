@@ -7,6 +7,7 @@ using System.Reflection;
 using DOL.Database;
 using DOL.Language;
 using DOL.Logging;
+using DOL.GS.Services;
 
 namespace DOL.GS.Housing
 {
@@ -76,11 +77,11 @@ namespace DOL.GS.Housing
 
         // Required implementations that depend on db context.
         public abstract void InitializePermissionLevels();
-        public abstract bool AddPermission(GamePlayer player, PermissionType permType, int permLevel);
-        public abstract bool AddPermission(string targetName, PermissionType permType, int permLevel);
-        public abstract void RemovePermission(int slot);
+        public abstract bool AddPermission(GamePlayer player, PermissionType permType, int permLevel, GamePlayer actor = null);
+        public abstract bool AddPermission(string targetName, PermissionType permType, int permLevel, GamePlayer actor = null);
+        public abstract void RemovePermission(int slot, GamePlayer actor = null);
         public abstract void ClearAndDeletePermissions();
-        public abstract void AdjustPermissionSlot(int slot, int newPermLevel);
+        public abstract void AdjustPermissionSlot(int slot, int newPermLevel, GamePlayer actor = null);
         public abstract void SaveIntoDatabase();
         public abstract void LoadFromDatabase();
         public abstract bool AddPorch();
@@ -701,10 +702,19 @@ namespace DOL.GS.Housing
             if (Emblem == emblem)
                 return;
 
+            int previousEmblem = Emblem;
             Emblem = emblem;
             ConsignmentMerchant?.SetEmblem();
             SaveIntoDatabase();
             SendUpdate();
+
+            AuditLogService.Record(OwnerID, Name, AuditLogService.HouseAppearanceChanged, new
+            {
+                house = AuditLogService.SnapshotHouse(this),
+                change = "emblem",
+                previousValue = previousEmblem,
+                newValue = emblem
+            });
         }
 
         private int GetOpenPermissionSlot()
@@ -730,7 +740,7 @@ namespace DOL.GS.Housing
             }
         }
 
-        public override bool AddPermission(GamePlayer player, PermissionType permType, int permLevel)
+        public override bool AddPermission(GamePlayer player, PermissionType permType, int permLevel, GamePlayer actor = null)
         {
             if (player == null)
                 return false;
@@ -747,10 +757,20 @@ namespace DOL.GS.Housing
             GameServer.Database.AddObject(housePermission);
 
             _housePermissions.TryAdd(GetOpenPermissionSlot(), housePermission);
+
+            AuditLogService.Record(actor?.ObjectId ?? OwnerID, actor?.Name ?? Name, AuditLogService.HousePermissionChanged, new
+            {
+                actor = AuditLogService.SnapshotPlayer(actor),
+                house = AuditLogService.SnapshotHouse(this),
+                action = "added",
+                targetName,
+                permissionType = permType.ToString(),
+                permissionLevel = permLevel
+            });
             return true;
         }
 
-        public override bool AddPermission(string targetName, PermissionType permType, int permLevel)
+        public override bool AddPermission(string targetName, PermissionType permType, int permLevel, GamePlayer actor = null)
         {
             foreach (DbHouseCharsXPerms perm in _housePermissions.Values)
             {
@@ -762,16 +782,37 @@ namespace DOL.GS.Housing
             GameServer.Database.AddObject(housePermission);
 
             _housePermissions.TryAdd(GetOpenPermissionSlot(), housePermission);
+
+            AuditLogService.Record(actor?.ObjectId ?? OwnerID, actor?.Name ?? Name, AuditLogService.HousePermissionChanged, new
+            {
+                actor = AuditLogService.SnapshotPlayer(actor),
+                house = AuditLogService.SnapshotHouse(this),
+                action = "added",
+                targetName,
+                permissionType = permType.ToString(),
+                permissionLevel = permLevel
+            });
             return true;
         }
 
-        public override void RemovePermission(int slot)
+        public override void RemovePermission(int slot, GamePlayer actor = null)
         {
             if (!_housePermissions.TryGetValue(slot, out DbHouseCharsXPerms matchedPerm))
                 return;
 
             _housePermissions.TryRemove(slot, out _);
             GameServer.Database.DeleteObject(matchedPerm);
+
+            AuditLogService.Record(actor?.ObjectId ?? OwnerID, actor?.Name ?? Name, AuditLogService.HousePermissionChanged, new
+            {
+                actor = AuditLogService.SnapshotPlayer(actor),
+                house = AuditLogService.SnapshotHouse(this),
+                action = "removed",
+                slot,
+                targetName = matchedPerm.TargetName,
+                permissionType = ((PermissionType) matchedPerm.PermissionType).ToString(),
+                previousPermissionLevel = matchedPerm.PermissionLevel
+            });
         }
 
         public override void ClearAndDeletePermissions()
@@ -787,7 +828,7 @@ namespace DOL.GS.Housing
             _housePermissions.Clear();
         }
 
-        public override void AdjustPermissionSlot(int slot, int newPermLevel)
+        public override void AdjustPermissionSlot(int slot, int newPermLevel, GamePlayer actor = null)
         {
             if (!_housePermissions.TryGetValue(slot, out DbHouseCharsXPerms permission))
                 return;
@@ -795,8 +836,21 @@ namespace DOL.GS.Housing
             if (newPermLevel is < HousingConstants.MinPermissionLevel or > HousingConstants.MaxPermissionLevel)
                 return;
 
+            int previousPermissionLevel = permission.PermissionLevel;
             permission.PermissionLevel = newPermLevel;
             GameServer.Database.SaveObject(permission);
+
+            AuditLogService.Record(actor?.ObjectId ?? OwnerID, actor?.Name ?? Name, AuditLogService.HousePermissionChanged, new
+            {
+                actor = AuditLogService.SnapshotPlayer(actor),
+                house = AuditLogService.SnapshotHouse(this),
+                action = "updated",
+                slot,
+                targetName = permission.TargetName,
+                permissionType = ((PermissionType) permission.PermissionType).ToString(),
+                previousPermissionLevel,
+                newPermissionLevel = newPermLevel
+            });
         }
 
         public override void SaveIntoDatabase()
@@ -855,6 +909,11 @@ namespace DOL.GS.Housing
             Porch = true;
             SendUpdate();
             SaveIntoDatabase();
+            AuditLogService.Record(OwnerID, Name, AuditLogService.HousePorchChanged, new
+            {
+                house = AuditLogService.SnapshotHouse(this),
+                action = "added"
+            });
             return true;
         }
 
@@ -867,6 +926,11 @@ namespace DOL.GS.Housing
             Porch = false;
             SendUpdate();
             SaveIntoDatabase();
+            AuditLogService.Record(OwnerID, Name, AuditLogService.HousePorchChanged, new
+            {
+                house = AuditLogService.SnapshotHouse(this),
+                action = "removed"
+            });
             return true;
         }
 
@@ -940,6 +1004,13 @@ namespace DOL.GS.Housing
             DatabaseItem.HasConsignment = true;
             SaveIntoDatabase();
 
+            AuditLogService.Record(OwnerID, Name, AuditLogService.HouseConsignmentChanged, new
+            {
+                house = AuditLogService.SnapshotHouse(this),
+                action = "added",
+                startingMoney = startValue
+            });
+
             return true;
         }
 
@@ -975,6 +1046,11 @@ namespace DOL.GS.Housing
             DatabaseItem.HasConsignment = false;
 
             SaveIntoDatabase();
+            AuditLogService.Record(OwnerID, Name, AuditLogService.HouseConsignmentChanged, new
+            {
+                house = AuditLogService.SnapshotHouse(this),
+                action = "removed"
+            });
             return true;
         }
 
@@ -1018,6 +1094,7 @@ namespace DOL.GS.Housing
 
         public override void Edit(GamePlayer player, List<int> changes)
         {
+            object previousHouse = AuditLogService.SnapshotHouse(this);
             MerchantTradeItems items = player.InHouse ? HouseTemplateMgr.IndoorMenuItems : HouseTemplateMgr.OutdoorMenuItems;
 
             if (items == null)
@@ -1142,6 +1219,16 @@ namespace DOL.GS.Housing
 
             SaveIntoDatabase();
             SendUpdate();
+
+            AuditLogService.Record(player, AuditLogService.HouseAppearanceChanged, new
+            {
+                actor = AuditLogService.SnapshotPlayer(player),
+                house = AuditLogService.SnapshotHouse(this),
+                previousHouse,
+                changes,
+                price,
+                area = player.InHouse ? "interior" : "exterior"
+            });
         }
 
         public override bool FillHookPoint(uint position, string templateID, ushort heading, int index)
@@ -1269,6 +1356,15 @@ namespace DOL.GS.Housing
                 if (player.Inventory.AddItem(eInventorySlot.FirstEmptyBackpack, inventoryItem))
                     InventoryLogging.LogInventoryAction($"(HOUSE;{HouseNumber})", player, eInventoryActionType.Loot, inventoryItem.Template);
             }
+
+            AuditLogService.Record(player, AuditLogService.HouseDecorationRemoved, new
+            {
+                actor = AuditLogService.SnapshotPlayer(player),
+                house = AuditLogService.SnapshotHouse(this),
+                hookPoint = position,
+                templateId = obj.OwnerID,
+                returnedToInventory = addToInventory
+            });
         }
 
         public override int GetAvailableVaultSlot()
@@ -1366,21 +1462,21 @@ namespace DOL.GS.Housing
 
         public override void InitializePermissionLevels() { }
 
-        public override bool AddPermission(GamePlayer player, PermissionType permType, int permLevel)
+        public override bool AddPermission(GamePlayer player, PermissionType permType, int permLevel, GamePlayer actor = null)
         {
             return false;
         }
 
-        public override bool AddPermission(string targetName, PermissionType permType, int permLevel)
+        public override bool AddPermission(string targetName, PermissionType permType, int permLevel, GamePlayer actor = null)
         {
             return false;
         }
 
-        public override void RemovePermission(int slot) { }
+        public override void RemovePermission(int slot, GamePlayer actor = null) { }
 
         public override void ClearAndDeletePermissions() { }
 
-        public override void AdjustPermissionSlot(int slot, int newPermLevel) { }
+        public override void AdjustPermissionSlot(int slot, int newPermLevel, GamePlayer actor = null) { }
 
         public override void SaveIntoDatabase() { }
 

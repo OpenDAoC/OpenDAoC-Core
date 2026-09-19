@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Threading;
 using DOL.Database;
 using DOL.Events;
+using DOL.GS.Housing;
 using DOL.Logging;
 using Newtonsoft.Json;
 
@@ -22,6 +23,25 @@ namespace DOL.GS.Services
 		public const string MarketItemUnlisted = "MarketItemUnlisted";
 		public const string MarketItemBought = "MarketItemBought";
 		public const string HousingItemBought = "HousingItemBought";
+		public const string HouseLotPurchased = "HouseLotPurchased";
+		public const string HouseBuilt = "HouseBuilt";
+		public const string HouseUpgraded = "HouseUpgraded";
+		public const string HouseLost = "HouseLost";
+		public const string HouseTransferredToGuild = "HouseTransferredToGuild";
+		public const string HouseRentDeposited = "HouseRentDeposited";
+		public const string HouseRentPaid = "HouseRentPaid";
+		public const string HouseAppearanceChanged = "HouseAppearanceChanged";
+		public const string HousePermissionChanged = "HousePermissionChanged";
+		public const string HouseDecorationPlaced = "HouseDecorationPlaced";
+		public const string HouseDecorationRemoved = "HouseDecorationRemoved";
+		public const string HousePorchChanged = "HousePorchChanged";
+		public const string HouseConsignmentChanged = "HouseConsignmentChanged";
+		public const string HouseConsignmentItemListed = "HouseConsignmentItemListed";
+		public const string HouseConsignmentItemUnlisted = "HouseConsignmentItemUnlisted";
+		public const string HouseConsignmentItemBought = "HouseConsignmentItemBought";
+		public const string HouseConsignmentPriceChanged = "HouseConsignmentPriceChanged";
+		public const string HouseVaultItemDeposited = "HouseVaultItemDeposited";
+		public const string HouseVaultItemWithdrawn = "HouseVaultItemWithdrawn";
 		public const string VaultItemWithdrawn = "VaultItemWithdrawn";
 		public const string ConsignmentMerchantMoneyWithdrawn = "ConsignmentMerchantMoneyWithdrawn";
 		public const string MarketMailClaimed = "MarketMailClaimed";
@@ -201,6 +221,62 @@ namespace DOL.GS.Services
 				x = player.X,
 				y = player.Y,
 				z = player.Z
+			};
+		}
+
+		public static object SnapshotHouse(House house)
+		{
+			return house == null ? null : SnapshotHouse(house.DatabaseItem);
+		}
+
+		public static object SnapshotHouse(DbHouse house)
+		{
+			if (house == null)
+				return null;
+
+			return new
+			{
+				houseNumber = house.HouseNumber,
+				regionId = house.RegionID,
+				x = house.X,
+				y = house.Y,
+				z = house.Z,
+				heading = house.Heading,
+				ownerId = house.OwnerID,
+				ownerName = house.Name,
+				model = house.Model,
+				guildHouse = house.GuildHouse,
+				guildName = house.GuildName,
+				porch = house.Porch,
+				hasConsignment = house.HasConsignment,
+				keptMoney = house.KeptMoney,
+				lastPaid = house.LastPaid,
+				noPurge = house.NoPurge
+			};
+		}
+
+		public static object SnapshotHousePermission(DbHousePermissions permission)
+		{
+			if (permission == null)
+				return null;
+
+			return new
+			{
+				permissionLevel = permission.PermissionLevel,
+				canEnterHouse = permission.CanEnterHouse,
+				vault1 = permission.Vault1,
+				vault2 = permission.Vault2,
+				vault3 = permission.Vault3,
+				vault4 = permission.Vault4,
+				canChangeExternalAppearance = permission.CanChangeExternalAppearance,
+				changeInterior = permission.ChangeInterior,
+				changeGarden = permission.ChangeGarden,
+				canBanish = permission.CanBanish,
+				canUseMerchants = permission.CanUseMerchants,
+				canUseTools = permission.CanUseTools,
+				canBindInHouse = permission.CanBindInHouse,
+				consignmentMerchant = permission.ConsignmentMerchant,
+				canPayRent = permission.CanPayRent
 			};
 		}
 

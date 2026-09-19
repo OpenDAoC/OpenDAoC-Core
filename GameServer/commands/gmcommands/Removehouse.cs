@@ -43,7 +43,7 @@ namespace DOL.GS.Commands
 				return;
 			}
 
-			DOL.GS.Housing.HouseMgr.RemoveHouse(client.Player.CurrentHouse);
+			DOL.GS.Housing.HouseMgr.RemoveHouse(client.Player.CurrentHouse, client.Player, "gm_removed");
 		}
 	}
 }
