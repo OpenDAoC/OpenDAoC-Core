@@ -644,12 +644,10 @@ export const useQuestLogic = ({
     [heatmapQuestIds, hoveredQuestId],
   );
 
-  const heatmapMarkers = useMemo(
+  const displayedQuestGoalMarkers = useMemo(
     () =>
       displayedHeatmapQuestIds
         .flatMap((questId) => getHeatmapMarkersForQuest(questId))
-        // MapHeatmap already applies this filter, but keeping it here makes an
-        // out-of-zone list hover a true no-op for every map renderer.
         .filter((marker) => marker.zoneId === currentMapZoneId),
     [
       currentMapZoneId,
@@ -659,6 +657,32 @@ export const useQuestLogic = ({
       quests,
     ],
   );
+
+  const singleTargetQuestMarkers = useMemo(() => {
+    const countsByGoal = new Map<string, number>();
+    for (const marker of displayedQuestGoalMarkers) {
+      const key = `${marker.questId ?? ""}:${marker.questStepId ?? marker.id}`;
+      countsByGoal.set(key, (countsByGoal.get(key) ?? 0) + 1);
+    }
+
+    return displayedQuestGoalMarkers.filter((marker) => {
+      const key = `${marker.questId ?? ""}:${marker.questStepId ?? marker.id}`;
+      return countsByGoal.get(key) === 1;
+    });
+  }, [displayedQuestGoalMarkers]);
+
+  const heatmapMarkers = useMemo(() => {
+    const countsByGoal = new Map<string, number>();
+    for (const marker of displayedQuestGoalMarkers) {
+      const key = `${marker.questId ?? ""}:${marker.questStepId ?? marker.id}`;
+      countsByGoal.set(key, (countsByGoal.get(key) ?? 0) + 1);
+    }
+
+    return displayedQuestGoalMarkers.filter((marker) => {
+      const key = `${marker.questId ?? ""}:${marker.questStepId ?? marker.id}`;
+      return (countsByGoal.get(key) ?? 0) > 1;
+    });
+  }, [displayedQuestGoalMarkers]);
 
   // Avoid styling changes for a quest with no objective cloud on this map;
   // hovering an out-of-zone row is visually a no-op.
@@ -757,6 +781,7 @@ export const useQuestLogic = ({
     selectedQuestId,
     setSelectedQuestId,
     questMapMarkers,
+    singleTargetQuestMarkers,
     heatmapMarkers,
     heatmapQuests,
     heatmapQuestIds,

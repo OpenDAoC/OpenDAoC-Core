@@ -732,6 +732,7 @@ function Map() {
     selectedQuestId,
     setSelectedQuestId,
     questMapMarkers,
+    singleTargetQuestMarkers,
     heatmapMarkers,
     heatmapQuests,
     heatmapQuestIds,
@@ -1479,6 +1480,7 @@ function Map() {
                           showGrid={showGrid}
                           gridSpacing={gridSpacing}
                           heatmapMarkers={heatmapMarkers}
+                          singleTargetQuestMarkers={singleTargetQuestMarkers}
                           heatmapQuests={heatmapQuests}
                           hoveredHeatmapQuestId={hoveredHeatmapQuestId}
                           focusedMarkerId={focusedMarkerId}

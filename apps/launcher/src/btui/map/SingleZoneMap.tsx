@@ -48,6 +48,7 @@ interface SingleZoneMapProps {
   mapMarkersToDraw: MapMarker[];
   onSelectMarker: (marker: MapMarker) => void;
   heatmapMarkers: MapMarker[];
+  singleTargetQuestMarkers: MapMarker[];
   heatmapQuests: Quest[];
   hoveredHeatmapQuestId?: number;
   focusedMarkerId?: string | null;
@@ -98,6 +99,7 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
   mapMarkersToDraw,
   onSelectMarker,
   heatmapMarkers,
+  singleTargetQuestMarkers,
   heatmapQuests,
   hoveredHeatmapQuestId,
   focusedMarkerId,
@@ -428,6 +430,17 @@ const SingleZoneMap: React.FC<SingleZoneMapProps> = ({
           playerMapAreaHeight={playerMarker?.mapAreaHeight}
           highlightedPolygonIds={highlightedNamedPolygonIds}
         />
+        {singleTargetQuestMarkers.map((marker) => (
+          <UIMapMarker
+            key={`single-target-${marker.questId}-${marker.questStepId ?? marker.id}`}
+            currentMap={currentMap}
+            marker={marker}
+            setSelectedMarker={() => onSelectMarker(marker)}
+            width={getMarkerWidth(marker)}
+            sizeScale={markerSizeScale}
+            isFocused={marker.id === focusedMarkerId}
+          />
+        ))}
       </div>
       {showZoomReset && (
         <BTTooltip tooltip="Reset zoom to 100%">

@@ -37,6 +37,7 @@ interface MapRendererProps {
   showGrid?: boolean;
   gridSpacing?: number;
   heatmapMarkers: MapMarker[];
+  singleTargetQuestMarkers: MapMarker[];
   heatmapQuests: Quest[];
   hoveredHeatmapQuestId?: number;
   focusedMarkerId?: string | null;
@@ -91,6 +92,7 @@ const MapRenderer: React.FC<MapRendererProps> = ({
   showGrid,
   gridSpacing,
   heatmapMarkers,
+  singleTargetQuestMarkers,
   heatmapQuests,
   hoveredHeatmapQuestId,
   focusedMarkerId,
@@ -146,6 +148,7 @@ const MapRenderer: React.FC<MapRendererProps> = ({
       mapMarkersToDraw={mapMarkersToDraw}
       onSelectMarker={onSelectMarker}
       heatmapMarkers={heatmapMarkers}
+      singleTargetQuestMarkers={singleTargetQuestMarkers}
       heatmapQuests={heatmapQuests}
       hoveredHeatmapQuestId={hoveredHeatmapQuestId}
       focusedMarkerId={focusedMarkerId}
