@@ -2030,6 +2030,20 @@ public sealed class QuestDirectorXmlLoaderTests
             "Sorcerer"));
     }
 
+    [Theory]
+    [InlineData("44,46", true)]
+    [InlineData("44,50,46", true)]
+    [InlineData(" 44, 46 ", true)]
+    [InlineData("44,50", false)]
+    public void ClassMatchingSupportsCommaSeparatedClassLists(string value, bool expected)
+    {
+        Assert.Equal(expected, QuestDirectorConditionEvaluator.MatchesClass(
+            (int)eCharacterClass.Warden,
+            "Warden",
+            "Naturalist",
+            value));
+    }
+
     [Fact]
     public void ParsesNextQuestHandoff()
     {
