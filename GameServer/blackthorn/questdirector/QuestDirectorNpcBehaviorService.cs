@@ -601,10 +601,25 @@ public static class QuestDirectorNpcBehaviorService
     {
         if (args is AreaEventArgs entered && entered.GameObject is GamePlayer player)
         {
-            string areaId = entered.Area is AbstractArea area && !string.IsNullOrWhiteSpace(area.DatabaseObjectId)
+            string databaseAreaId = entered.Area is AbstractArea area && !string.IsNullOrWhiteSpace(area.DatabaseObjectId)
                 ? area.DatabaseObjectId
-                : entered.Area?.ID.ToString();
-            if (!string.IsNullOrWhiteSpace(areaId)) EnqueueProgress(player, new("enter-area", AreaId: areaId));
+                : string.Empty;
+            if (!string.IsNullOrWhiteSpace(databaseAreaId))
+                EnqueueProgress(player, new("enter-area", AreaId: databaseAreaId));
+
+            // Exploration-area controllers are world NPCs backed by DbMob rather than DbArea.
+            // Their area message is valid, but the old adapter emitted only the transient numeric
+            // area ID, so quests authored against the controller's stable Mob_ID never advanced.
+            if (entered.Area is GameNPC npc && !string.IsNullOrWhiteSpace(npc.InternalID) &&
+                !string.Equals(npc.InternalID, databaseAreaId, StringComparison.OrdinalIgnoreCase))
+                EnqueueProgress(player, new("enter-area", AreaId: npc.InternalID));
+
+            if (string.IsNullOrWhiteSpace(databaseAreaId) && entered.Area is not GameNPC { InternalID.Length: > 0 })
+            {
+                string numericAreaId = entered.Area?.ID.ToString();
+                if (!string.IsNullOrWhiteSpace(numericAreaId))
+                    EnqueueProgress(player, new("enter-area", AreaId: numericAreaId));
+            }
         }
     }
 

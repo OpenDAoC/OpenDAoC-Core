@@ -75,8 +75,6 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
             {
                 synchronized.Add(item);
                 DbItemTemplate template = null;
-                bool needsBaseTemplate = !string.IsNullOrWhiteSpace(definition.TemplateId) &&
-                    item.Object_Type == 0 && item.Item_Type == 0;
                 if (!string.IsNullOrWhiteSpace(definition.TemplateId))
                 {
                     if (!templates.TryGetValue(definition.TemplateId, out template))
@@ -84,13 +82,16 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
                 }
 
                 bool descriptionChanged = item.Description != definition.Description;
-                if (item.Name == definition.Name && item.Model == definition.Model && !needsBaseTemplate && !descriptionChanged && definition.Stats == null) continue;
+                int model = ResolveModel(definition, template);
+                bool needsBaseTemplate = template != null &&
+                    (item.Object_Type == 0 || item.Item_Type == 0 || item.Model == 0);
+                if (item.Name == definition.Name && item.Model == model && !needsBaseTemplate && !descriptionChanged && definition.Stats == null) continue;
                 item.AllowUpdate = true;
                 try
                 {
-                    if (needsBaseTemplate) CopyTemplateProperties(item, template);
+                    if (template != null) CopyTemplateProperties(item, template);
                     item.Name = definition.Name;
-                    item.Model = definition.Model;
+                    item.Model = model;
                     item.Description = definition.Description;
                     ApplyStats(item, definition.Stats);
                     if (!GameServer.Database.SaveObject(item)) throw new InvalidOperationException($"Could not update quest item template '{definition.Id}'.");
@@ -110,7 +111,7 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
                     item = new DbItemTemplate(template);
                     item.Id_nb = definition.Id;
                     item.Name = definition.Name;
-                    item.Model = definition.Model;
+                    item.Model = ResolveModel(definition, template);
                     item.Description = definition.Description;
                 }
                 else
@@ -156,6 +157,13 @@ public sealed class QuestDirectorDatabaseItemSynchronizer : IQuestDirectorItemSy
         if (stats.LevelRequirement.HasValue) item.LevelRequirement = stats.LevelRequirement.Value;
         if (!string.IsNullOrWhiteSpace(stats.AllowedClasses)) item.AllowedClasses = stats.AllowedClasses;
     }
+
+    /// <summary>
+    /// A template-backed quest item may omit model when the classic base template already
+    /// carries the correct appearance. Never replace that verified appearance with zero.
+    /// </summary>
+    internal static int ResolveModel(QuestDirectorItemDefinition definition, DbItemTemplate template) =>
+        definition.Model > 0 ? definition.Model : template?.Model ?? 0;
 
     private static void CopyTemplateProperties(DbItemTemplate target, DbItemTemplate source)
     {

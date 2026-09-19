@@ -310,6 +310,15 @@ public static class QuestDirectorOfferService
                     Zone zone = WorldMgr.GetRegion(director.Spawn.RegionId)?.GetZone(director.Spawn.X, director.Spawn.Y);
                     if (zone != null) AddPoint(director.Spawn.X, director.Spawn.Y, director.Spawn.Z, zone, objective.Target, points, seen);
                 }
+                continue;
+            }
+
+            if (objective.Type.Equals("enter-area", StringComparison.OrdinalIgnoreCase) &&
+                TryResolveNpcAnchor(objective.AreaId, out _, out GameNPC areaNpc, out ushort areaRegionId,
+                    out int areaX, out int areaY, out int areaZ, out _))
+            {
+                Zone zone = areaNpc?.CurrentZone ?? WorldMgr.GetRegion(areaRegionId)?.GetZone(areaX, areaY);
+                if (zone != null) AddPoint(areaX, areaY, areaZ, zone, objective.AreaId, points, seen);
             }
         }
         return points.ToArray();

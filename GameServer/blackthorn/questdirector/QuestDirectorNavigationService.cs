@@ -273,11 +273,17 @@ public static class QuestDirectorNavigationService
 
             case "enter-area":
                 DbArea area = FindArea(objective.AreaId);
-                if (area == null) return false;
-                regionId = area.Region;
-                x = area.X; y = area.Y; z = area.Z; heading = 0;
+                if (area != null)
+                {
+                    regionId = area.Region;
+                    x = area.X; y = area.Y; z = area.Z; heading = 0;
+                }
+                else if (!QuestDirectorOfferService.TryResolveNpcAnchor(objective.AreaId, out _, out npc,
+                    out regionId, out x, out y, out z, out heading)) return false;
                 destination = DescribeDestination(null, regionId, x, y, z);
-                action = string.IsNullOrWhiteSpace(area.Description) ? "Travel to the marked area" : $"Travel to {area.Description}";
+                action = area == null || string.IsNullOrWhiteSpace(area.Description)
+                    ? "Travel to the marked area"
+                    : $"Travel to {area.Description}";
                 return true;
 
             default:

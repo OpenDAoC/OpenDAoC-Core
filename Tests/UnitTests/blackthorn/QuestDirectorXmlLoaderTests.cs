@@ -154,6 +154,24 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void TemplateBackedItemKeepsBaseAppearanceWhenModelIsOmitted()
+    {
+        QuestDirectorItemDefinition definition = new("epic_reward", "Epic Reward", 0, "classic_reward");
+        DbItemTemplate template = new() { Model = 597 };
+
+        Assert.Equal(597, QuestDirectorDatabaseItemSynchronizer.ResolveModel(definition, template));
+    }
+
+    [Fact]
+    public void AuthoredItemModelOverridesBaseAppearanceWhenProvided()
+    {
+        QuestDirectorItemDefinition definition = new("epic_reward", "Epic Reward", 103, "classic_reward");
+        DbItemTemplate template = new() { Model = 597 };
+
+        Assert.Equal(103, QuestDirectorDatabaseItemSynchronizer.ResolveModel(definition, template));
+    }
+
+    [Fact]
     public void ParsesAndAppliesAuthoredClassicItemStats()
     {
         string xml = Valid.Replace(
