@@ -28,8 +28,8 @@ namespace DOL.GS.RealmAbilities
 			return level switch
 			{
 				1 => 1,
-				2 => 2,
-				3 => 3,
+				2 => 3,
+				3 => 6,
 				_ => 0
 			};
 		}
