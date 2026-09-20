@@ -101,9 +101,13 @@ gear—belongs in the quest's `<rewards>` block. Do not put that full epic rewar
 intermediate step or on a child merely to make a test character advance. A step-level
 `<give-item>` is still appropriate for a quest-state item that must be carried to the next
 NPC; a step-level XP or money grant is only appropriate when the source explicitly awards
-an intermediate payment rather than the chapter completion reward. Class filters must be
-numeric or verified class names, and every eligible class must receive the source-appropriate
-reward. A PR description must name the quest(s) whose rewards changed.
+an intermediate payment rather than the chapter completion reward. When an NPC is supposed
+to hand the same quest-state item back after receiving it, the delivery step must explicitly
+`<remove-item>` and then `<give-item>` that item again. The generic delivery cleanup will
+consume the handed-in copy, so omitting the re-give leaves the player without the item for
+the next step. Class filters must be numeric or verified class names, and every eligible
+class must receive the source-appropriate reward. A PR description must name the quest(s)
+whose rewards changed.
 
 ## 6. Required audit and PR record
 
@@ -164,3 +168,6 @@ The recent Endoria DM reports map to these repository rules and repairs:
 - Reports of stale or clickable journal text map to the same-step whisper contract and the
   no-links-in-system-text validator. The full completion reward concern from PR 788 maps to
   quest-level `<rewards>` rather than final-step grant actions.
+- “Gunnolf does not return the Bone White Skull” maps to Midgard Rogue Epic 40: the
+  Gunnolf handoff now removes and re-gives `rog40skull`, matching the documented same-item
+  return pattern used by the other epic quest handoffs.

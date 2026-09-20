@@ -3551,4 +3551,21 @@ public sealed class QuestDirectorXmlLoaderTests
             Directory.Delete(directory, true);
         }
     }
+
+    [Fact]
+    public void MidgardRogueWarContinuesReturnsTheBoneWhiteSkullAfterGunnolfHandoff()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-rogue-epic-40-the-war-continues.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        string path = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-rogue-epic-40-the-war-continues.quest.xml");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
+        QuestDirectorStep gunnolf = Assert.Single(definition.Steps, step => step.Id == "03-gunnolf");
+
+        Assert.Contains(gunnolf.Objectives, objective => objective.Type == "deliver-item" && objective.Target == "bfa1ec0f-e469-4547-8cf0-2252ffadee2c" && objective.ItemId == "rog40skull");
+        Assert.Contains(gunnolf.OnComplete, action => action.Type == "remove-item" && action.Value == "rog40skull");
+        Assert.Contains(gunnolf.OnComplete, action => action.Type == "give-item" && action.Value == "rog40skull");
+    }
 }
