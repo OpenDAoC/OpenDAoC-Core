@@ -1,4 +1,4 @@
-import { readdir, writeFile } from "node:fs/promises";
+import { readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 export const LAUNCHER_OWNERSHIP_MANIFEST = "blackthorn-launcher-files.txt";
@@ -39,6 +39,26 @@ export default async function afterPack(context) {
   // The custom ownership-aware removal is currently used by the Windows NSIS
   // target. Do not add an implementation detail to other platform packages.
   if (context.electronPlatformName !== "win32") return;
+
+  const koffiNative = path.join(
+    context.appOutDir,
+    "resources",
+    "app.asar.unpacked",
+    "node_modules",
+    "@koromix",
+    "koffi-win32-x64",
+    "win32_x64",
+    "koffi.node",
+  );
+  if (
+    !(await stat(koffiNative).then(
+      (value) => value.isFile(),
+      () => false,
+    ))
+  )
+    throw new Error(
+      `Windows Koffi native module is missing from the package: ${koffiNative}`,
+    );
 
   await writeLauncherOwnershipManifest(context.appOutDir);
 }

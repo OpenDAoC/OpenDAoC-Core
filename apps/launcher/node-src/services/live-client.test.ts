@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -8,12 +8,19 @@ import { deflateSync } from "node:zlib";
 import {
   LIVE_SIGNATURE_ID,
   LiveClientUpdater,
+  deserializeLiveClientUpdatePlan,
   liveFileUrl,
   parseLiveFileManifest,
   parseLiveProductManifest,
   recoverLiveDigest,
+  serializeLiveClientUpdatePlan,
 } from "./live-client.ts";
-import { loadHashCache, loadSecondaryHashCache } from "./client-patcher.ts";
+import {
+  HASH_CACHE_PATH,
+  loadHashCache,
+  loadSecondaryHashCache,
+  type ClientPatchProgress,
+} from "./client-patcher.ts";
 
 function sha256(value: string): string {
   return createHash("sha256").update(value).digest("hex");
@@ -232,16 +239,60 @@ test("live status ignores Blackthorn-only missing files", async () => {
       { path: "blackthorn.dll", hash: "0".repeat(64), size: 10 },
     ],
     deleteManifest: { files: [], folders: [] },
+    blackthornHashFile: async () => sha256("x".repeat(10)),
   });
 
   assert.equal(status.missingFiles, 0);
-  assert.equal(status.blackthornMissingFiles, 0);
+  assert.equal(status.blackthornMissingFiles, 1);
+  assert.equal(status.needsPatching, true);
   assert.equal(status.needsInstall, false);
   assert.equal(status.needsLiveRepair, false);
   assert.equal(status.cachedFiles, 1);
   assert.equal(
     (await loadSecondaryHashCache(root))["live.dll"]?.sha256,
     sha256("x".repeat(10)),
+  );
+});
+
+test("live preflight does not trust the cache after an official file is deleted", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "bt-live-deleted-cache-"));
+  const cachePath = path.join(root, "launcher-cache");
+  const filePath = path.join(root, "live.dll");
+  const signature = Buffer.concat([
+    Buffer.from([0, 127]),
+    Buffer.alloc(127),
+  ]).toString("base64");
+  await writeFile(filePath, "live");
+  const fetcher: typeof globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("daoc-live.prod"))
+      return new Response(
+        '<MythicMFT><product><manifestrepos><repo url="http://example.test/manifest/" /></manifestrepos><filerepos><repo url="http://example.test/files/" /></filerepos><stage name="notes" verifyunpacked="0"><package rpath="base"><manifest n="pkg.mft" /></package></stage></product></MythicMFT>',
+      );
+    if (url.endsWith("/base/pkg.mft"))
+      return new Response('<MythicMFT><manifest n="files.mft" /></MythicMFT>');
+    if (url.endsWith("/base/files.mft"))
+      return new Response(
+        `<MythicMFT><f n="live.dll" ul="4"><sig id="30" v="${signature}" /></f></MythicMFT>`,
+      );
+    throw new Error(`Unexpected request ${url}`);
+  };
+  const updater = new LiveClientUpdater(fetcher);
+  const options = {
+    gamePath: root,
+    cachePath,
+    blackthornManifest: [],
+    deleteManifest: { files: [], folders: [] },
+  };
+
+  const first = await updater.prepare(options);
+  assert.deepEqual(first.downloads, []);
+  await rm(filePath);
+
+  const second = await updater.prepare(options);
+  assert.deepEqual(
+    second.downloads.map((file) => file.path),
+    ["live.dll"],
   );
 });
 
@@ -395,15 +446,70 @@ test("live update decompresses compressed Mythic payloads before installing", as
   const updater = new LiveClientUpdater(fetcher, () =>
     sha256(content.toString()),
   );
+  const cachePath = path.join(root, "launcher-cache");
+  const progress: ClientPatchProgress[] = [];
   const plan = await updater.prepare({
     gamePath: root,
+    cachePath,
     blackthornManifest: [],
     deleteManifest: { files: [], folders: [] },
   });
-  await updater.update(plan, { gamePath: root });
+  const resumedPlan = deserializeLiveClientUpdatePlan(
+    serializeLiveClientUpdatePlan(plan),
+  );
+  assert.equal(resumedPlan.downloads[0]?.path, "compressed.dll");
+  assert.deepEqual(
+    [...(resumedPlan.downloads[0]?.signature ?? [])],
+    [...(plan.downloads[0]?.signature ?? [])],
+  );
+  await updater.update(resumedPlan, {
+    gamePath: root,
+    cachePath,
+    onProgress: (event) => progress.push(event),
+  });
 
   assert.deepEqual(
     [...(await readFile(path.join(root, "compressed.dll")))],
     [...content],
   );
+  assert.deepEqual(
+    progress.find((event) => event.event === "download-plan"),
+    { event: "download-plan", files: 1, totalBytes: compressed.length },
+  );
+  assert.deepEqual(
+    progress.find((event) => event.event === "started"),
+    {
+      event: "started",
+      file: "compressed.dll",
+      fileNumber: 1,
+      total: 1,
+      contentLength: compressed.length,
+      stage: "Installing",
+    },
+  );
+  assert.deepEqual(
+    progress.find((event) => event.event === "finished"),
+    {
+      event: "finished",
+      file: "compressed.dll",
+      fileNumber: 1,
+      total: 1,
+      contentLength: compressed.length,
+      success: true,
+    },
+  );
+  assert.ok(
+    progress.some(
+      (event) =>
+        event.event === "progress" &&
+        event.downloaded === compressed.length &&
+        event.contentLength === compressed.length,
+    ),
+  );
+  await assert.rejects(() => readFile(path.join(root, HASH_CACHE_PATH)), {
+    code: "ENOENT",
+  });
+  assert.deepEqual(Object.keys(await loadSecondaryHashCache(cachePath)), [
+    "compressed.dll",
+  ]);
 });

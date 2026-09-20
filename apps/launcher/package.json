@@ -1,7 +1,7 @@
 {
   "name": "bt-launcher",
   "private": true,
-  "version": "0.30.25",
+  "version": "0.30.28",
   "description": "Blackthorn Launcher",
   "homepage": "https://blackthorn-daoc.com",
   "author": "Blackthorn",
@@ -21,7 +21,7 @@
     "electron:build": "npm run build && npm run electron:check && node ./electron/build.mjs",
     "electron:pack": "npm run electron:build && electron-builder --dir",
     "electron:dist": "npm run electron:build && electron-builder",
-    "electron:dist:windows": "npm run electron:build && electron-builder --win nsis",
+    "electron:dist:windows": "node ./scripts/ensure-windows-koffi.mjs && npm run electron:build && electron-builder --win nsis",
     "electron:dist:linux": "npm run electron:build && electron-builder --linux AppImage tar.gz deb rpm",
     "test:node": "node --experimental-strip-types --test node-src/services/*.test.ts node-src/native/*.test.ts electron/*.test.ts scripts/launcher-ownership-manifest.test.mjs",
     "test:frontend": "vitest run",

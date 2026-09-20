@@ -79,7 +79,14 @@ export type ClientPatchProgress =
       downloaded: number;
       contentLength: number;
     }
-  | { event: "finished"; file: string; success: boolean }
+  | {
+      event: "finished";
+      file: string;
+      fileNumber: number;
+      total: number;
+      contentLength: number;
+      success: boolean;
+    }
   | { event: "complete"; downloaded: number; cached: number; hashed: number };
 
 export interface ClientFileSource {
@@ -547,6 +554,7 @@ export class ClientPatcher {
 
   async update(options: {
     gamePath: string;
+    cachePath?: string;
     manifest: ClientFileManifestEntry[];
     deleteManifest?: DeleteManifest;
     disableMapPatching?: boolean;
@@ -568,7 +576,8 @@ export class ClientPatcher {
           { disableMapPatching: options.disableMapPatching },
         )
       : [];
-    const oldCache = await loadHashCache(options.gamePath);
+    const cachePath = options.cachePath ?? options.gamePath;
+    const oldCache = await loadHashCache(cachePath);
     const newCache: HashCache = {};
     const needed: ClientFileManifestEntry[] = [];
     const unchanged: string[] = [];
@@ -629,7 +638,7 @@ export class ClientPatcher {
         };
       } else needed.push(entry);
     }
-    await saveHashCache(options.gamePath, newCache);
+    await saveHashCache(cachePath, newCache);
 
     const downloaded: string[] = [];
     onProgress({
@@ -686,13 +695,27 @@ export class ClientPatcher {
             hash: entry.hash,
           };
           downloaded.push(entry.path);
-          onProgress({ event: "finished", file: entry.path, success: true });
+          onProgress({
+            event: "finished",
+            file: entry.path,
+            fileNumber: index + 1,
+            total: needed.length,
+            contentLength: entry.size,
+            success: true,
+          });
           lastError = undefined;
           break;
         } catch (error) {
           lastError = error;
           await rm(temporary, { force: true });
-          onProgress({ event: "finished", file: entry.path, success: false });
+          onProgress({
+            event: "finished",
+            file: entry.path,
+            fileNumber: index + 1,
+            total: needed.length,
+            contentLength: entry.size,
+            success: false,
+          });
         }
       }
       if (lastError)
@@ -701,7 +724,7 @@ export class ClientPatcher {
           { cause: lastError },
         );
     }
-    await saveHashCache(options.gamePath, newCache);
+    await saveHashCache(cachePath, newCache);
     onProgress({
       event: "complete",
       downloaded: downloaded.length,
