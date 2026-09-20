@@ -378,6 +378,54 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void PassageToEternityThreeAcceptsBothProductionMasterEadberthRows()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-church-epic-48-passage-to-eternity-iii.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-church-epic-48-passage-to-eternity-iii.quest.xml"));
+        QuestDirectorStep eadberth = definition.Steps.Single(step => step.Id == "12-eadberth");
+        string first = "4fbc7d92-332d-4f56-9f4a-7b57312af933";
+        string duplicate = "7f17f1cd-4adf-46d3-b6d4-fc9da1311ddc";
+
+        Assert.Equal(1, eadberth.RequiredObjectives);
+        Assert.Contains(eadberth.Objectives, objective => objective.Type == "interact-npc" && objective.Target == first);
+        Assert.Contains(eadberth.Objectives, objective => objective.Type == "interact-npc" && objective.Target == duplicate);
+        Assert.Contains(eadberth.NpcBehaviors, behavior => behavior.NpcId == first);
+        Assert.Contains(eadberth.NpcBehaviors, behavior => behavior.NpcId == duplicate);
+    }
+
+    [Theory]
+    [InlineData("04-arc", "The Arc of Ages")]
+    [InlineData("05-survive", "Five Counts Beneath the Arc")]
+    [InlineData("06-vismer", "The Tome of Summoning")]
+    public void ArcOfAgesRetainsPersistedLegacyStepIds(string legacyStepId, string expectedTitle)
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-academy-epic-40-arc-of-ages.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-academy-epic-40-arc-of-ages.quest.xml"));
+        Assert.Contains(definition.Steps, step => step.Id == "04-lethantis");
+        Assert.Contains(definition.Steps, step => step.Id == "05-forest-sauvage");
+
+        QuestDirectorRuntimeSnapshot snapshot = new(
+            definition.Id,
+            4,
+            legacyStepId,
+            QuestDirectorRuntimeStatus.Active,
+            new Dictionary<string, string>(),
+            new Dictionary<string, int>());
+        QuestDirectorRuntimeState runtime = new(definition, snapshot);
+
+        Assert.Equal(legacyStepId, runtime.CurrentStepId);
+        Assert.Equal(expectedTitle, runtime.CurrentStep.Title);
+    }
+
+    [Fact]
     public void LegendOfTheLakeOnePreservesItsFourBranchChooseTwoStructure()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

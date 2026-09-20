@@ -109,7 +109,22 @@ the next step. Class filters must be numeric or verified class names, and every 
 class must receive the source-appropriate reward. A PR description must name the quest(s)
 whose rewards changed.
 
-## 6. Required audit and PR record
+## 6. Keep live step IDs and cover duplicate world rows
+
+Active Director quests persist their current step ID in the character record. Once a quest
+is live, do not rename an existing step just because a new route step was inserted before
+it. Keep the old ID on the equivalent step, bump the quest version, and add a regression
+test that restores a snapshot using the old ID. Renaming a live step makes the quest fail
+to restore; the character can lose the journal entry while the persisted active row still
+blocks a new offer.
+
+If the production DB has more than one row for the same NPC name, bind every verified row
+that should satisfy the interaction. Use one objective per NPC ID with
+`requiredObjectives="1"`, and give each objective a matching `<on-interact>` behavior.
+Never assume that the first UUID found for a duplicate name is the one the player will
+click.
+
+## 7. Required audit and PR record
 
 Before opening a PR, an agent should:
 
@@ -185,6 +200,13 @@ The recent Endoria DM reports map to these repository rules and repairs:
   buff-icon model is wrong. The Arc quest's state item must be wielded, then it must pass
   through the named Lethantis north platform, Forest Sauvage platform, and Hadrian's Wall
   Arc controllers before its five-second timer changes the Staff into the Tome.
+- “Master Eadberth does not progress Passage of Eternity III” maps to two production rows
+  named Master Eadberth in Caer Witrin. Both IDs are valid interaction targets, so the step
+  accepts either one while requiring only one interaction.
+- “Arc of Ages disappeared from my Minstrel after the fix” maps to renamed persisted step
+  IDs. The new Lethantis and Forest Sauvage route steps stay new, while the Arc, survival,
+  and Vismer steps keep their old `04-arc`, `05-survive`, and `06-vismer` IDs so active
+  characters can restore.
 - NPC Director encounter actors can declare `<behaviors><passive /></behaviors>` and an
   `<equipment>` block. Use passive behavior for a shared actor that should not randomly
   attack the player, and use quest-scoped `spawn-npc-director target="self"` when an actor
