@@ -2,7 +2,7 @@
 <quest visibility="live" id="midgard-mystic-epic-11-runes-of-darkness" version="4" name="Epic - Runes of Darkness" startNpcId="e647a16f-00f3-4975-a0a9-7ec16848d02d" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-15-grenlock-clan">
   <summary>Find the Lone Weeping Willow on the western shore of West Svealand's great lake and bring one of its branches to Eirik in Audliten.</summary>
   <story>A rare willow draws darkness from the soil beside the great lake in West Svealand. Its wood can hold runes that ordinary timber cannot endure, but only Eirik of Audliten knows how to work it safely. Sentry Litenberg at the guard tower near Dvalin knows where the solitary tree grows.</story>
-  <offer-npcs><npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759" class="30" /></offer-npcs>
+  <offer-npcs><npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d" class="29" /><npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759" class="30" /></offer-npcs>
   <items><item id="midgard_mystic_epic_11_lone_weeping_willow_branch" name="Lone Weeping Willow Branch" model="510" description="THIS ITEM IS PART OF THE RUNES OF DARKNESS EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="midgard_mystic_epic_11_runes_of_darkness_usable_29" name="Weeping Runic Staff" model="327" templateId="Snaebjorn's_Cursing_Staff" />
     <item id="midgard_mystic_epic_11_runes_of_darkness_usable_30" name="Weeping Spirit Staff" model="327" templateId="Snaebjorn's_Cursing_Staff" />

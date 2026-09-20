@@ -2,7 +2,7 @@
 <quest visibility="live" id="midgard-mystic-epic-15-grenlock-clan" version="6" name="Epic - Grenlock Clan" startNpcId="2d7cfe23-58db-40e4-aa83-4a3ab8cf8c87" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-20-coplin-s-spirit">
   <summary>Learn the tragedy of the Grenlock Clan from Anrid in Jordheim, then recover the first fragment of its shattered crest through Siv's Spirit.</summary>
   <story>During the unnatural winter called the Urfenlong, Chieftain Svan Alfevson broke the Grenlock Crest into five pieces. He kept one and entrusted the others to his sons before the ice swallowed the clan's northern homeland. Anrid believes those divided spirits can finally be reunited, beginning with Siv Alfevson and the crest fragment guarded by his dead wife, Ulga.</story>
-  <offer-npcs><npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d" class="29" /></offer-npcs>
+  <offer-npcs><npc npcId="e647a16f-00f3-4975-a0a9-7ec16848d02d" class="29" /><npc npcId="cc9007f7-3686-4899-ba6d-2bb45e0ea759" class="30" /></offer-npcs>
   <eligibility><realm value="Midgard" /><class-any value="29, 27, 30" /><quest-completed-any value="midgard-mystic-epic-11-runes-of-darkness, midgard-mystic-epic-11-prove-kobold-helens-innocence" /></eligibility>
   <items>
     <item id="midgard_mystic_epic_15_grenlock_clan_reward_29" name="Mystic Adept's Ring (Runemaster)" model="103" templateId="BT_Petors_Geode270" />

@@ -20,7 +20,7 @@
       <title>Loki's Demand</title>
       <description>Speak with Lyngheid at Fort Atla.</description>
       <goal>Tell Lyngheid [Loki seeks to cause trouble].</goal>
-      <objectives>
+      <npc-behaviors><npc npcId="5842e750-c2c8-4474-a126-8e658b4b27e4"><on-whisper phrase="Loki seeks to cause trouble"><actions><say-to-player target="event-player">Lyngheid reveals what Loki demanded of her and points toward Storslange, who carries the next dancing flame.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives>
         <whisper-npc npcId="5842e750-c2c8-4474-a126-8e658b4b27e4" phrase="Loki seeks to cause trouble" />
     </objectives>
     <on-complete><dialogue>Lyngheid reveals what Loki demanded of her and points toward Storslange, who carries the next dancing flame.</dialogue></on-complete>

@@ -16,28 +16,28 @@
       <title>The Name She Promised</title>
       <description>Lynnleigh kept her promise. Thane's Blood is no tavern tale but an ancient axe whose rage cannot be held by ordinary hands.</description>
       <goal>Say [Thane&apos;s Blood] to Lynnleigh in East Svealand.</goal>
-      <objectives><whisper-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" phrase="Thane's Blood" prompt="You have returned stronger, as I demanded. The name that frightened the Gythja still frightens me. Ask, if you are ready, about [Thane's Blood]." /></objectives>
+      <npc-behaviors><npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3"><on-whisper phrase="Thane&apos;s Blood"><actions><say-to-player target="event-player">Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of [Thane&apos;s Blood].</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="30fae500-efe6-4c7e-9c8d-610fd43114c3" phrase="Thane's Blood" prompt="You have returned stronger, as I demanded. The name that frightened the Gythja still frightens me. Ask, if you are ready, about [Thane's Blood]." /></objectives>
       <on-complete><dialogue>Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of [Thane's Blood].</dialogue></on-complete>
     </step>
     <step id="ask-genlu">
       <title>The First Smith's Memory</title>
       <description>Lynnleigh tells you the legend has passed through the forges of Midgard. Begin with Genlu Edrill in Haggerfel and ask what he knows of [Thane's Blood].</description>
       <goal>Say [Thane&apos;s Blood] to Genlu Edrill in Vale of Mularn.</goal>
-      <objectives><whisper-npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8" phrase="Thane's Blood" prompt="I remember your warning and the seithkona scroll. If Lynnleigh has finally spoken the axe's name, ask me of [Thane's Blood]." /></objectives>
+      <npc-behaviors><npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8"><on-whisper phrase="Thane&apos;s Blood"><actions><say-to-player target="event-player">Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask after the same doomed weapon.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="ceab9b84-0f01-473c-9164-9ca7cbd769f8" phrase="Thane's Blood" prompt="I remember your warning and the seithkona scroll. If Lynnleigh has finally spoken the axe's name, ask me of [Thane's Blood]." /></objectives>
       <on-complete><dialogue>Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask after the same doomed weapon.</dialogue></on-complete>
     </step>
     <step id="ask-kol">
       <title>A Legend Worn Thin</title>
       <description>Genlu remembers the legend but not the making. He sends you to Kol Smithir, the smith in Huginfell, who has heard too many warriors ask after the same doomed weapon.</description>
       <goal>Say [Thane&apos;s Blood] to Kol Smithir in West Svealand.</goal>
-      <objectives><whisper-npc npcId="13f5c758-76a7-427c-9439-b193cbd87553" phrase="Thane's Blood" prompt="Another warrior chasing the same old legend? Very well. Ask your question about [Thane's Blood], then take it to someone who still believes." /></objectives>
-      <on-complete><dialogue>Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real - and may know how mortal hands can carry it.</dialogue></on-complete>
+      <npc-behaviors><npc npcId="13f5c758-76a7-427c-9439-b193cbd87553"><on-whisper phrase="Thane&apos;s Blood"><actions><say-to-player target="event-player">Kol has tired of the tale. Dahn in Audliten still believes Thane&apos;s Blood is real—and may know how mortal hands can carry it.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="13f5c758-76a7-427c-9439-b193cbd87553" phrase="Thane's Blood" prompt="Another warrior chasing the same old legend? Very well. Ask your question about [Thane's Blood], then take it to someone who still believes." /></objectives>
+      <on-complete><dialogue>Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it.</dialogue></on-complete>
     </step>
     <step id="ask-dahn">
       <title>The Smith Who Believes</title>
-      <description>Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real - and may know how mortal hands can carry it.</description>
+      <description>Kol has tired of the tale. Dahn in Audliten still believes Thane's Blood is real—and may know how mortal hands can carry it.</description>
       <goal>Say [Thane&apos;s Blood] to Dahn in East Svealand.</goal>
-      <objectives><whisper-npc npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b" phrase="Thane's Blood" prompt="Kol sent you because he has forgotten that legends begin as truth. I have not. Ask me about [Thane's Blood]." /></objectives>
+      <npc-behaviors><npc npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b"><on-whisper phrase="Thane&apos;s Blood"><actions><say-to-player target="event-player">Dahn cannot reveal where the axe lies, but he can fashion a vessel capable of bearing its power. Bring him the soul of a cold light, a chiseler&apos;s venom, and the skin of a flurry from Yggdra Forest or Uppland.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="2abd1e96-a6d1-4f0d-83a8-dd62ab59aa8b" phrase="Thane's Blood" prompt="Kol sent you because he has forgotten that legends begin as truth. I have not. Ask me about [Thane's Blood]." /></objectives>
       <on-complete><dialogue>Dahn cannot reveal where the axe lies, but he can fashion a vessel capable of bearing its power. Bring him the soul of a cold light, a chiseler's venom, and the skin of a flurry from Yggdra Forest or Uppland.</dialogue></on-complete>
     </step>
     <step id="gather-the-reagents">
@@ -58,7 +58,7 @@
       <title>Many Hands, One Blood</title>
       <description>Dahn works the three substances into the secret of a smith's charm. He sends you to the Gythja of Bragi in Jordheim with the words that reveal what he has learned: the Thane's Blood flows from many hands.</description>
       <goal>Say [the Thane&apos;s Blood flows from many hands] to Gythja of Bragi in Jordheim.</goal>
-      <objectives><whisper-npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181" phrase="the Thane's Blood flows from many hands" prompt="Dahn would not send you before the work was ready. Show proper respect, then tell me his words: [the Thane's Blood flows from many hands]." /></objectives>
+      <npc-behaviors><npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181"><on-whisper phrase="the Thane&apos;s Blood flows from many hands"><actions><say-to-player target="event-player">Dahn works the three substances into the secret of a smith&apos;s charm. He sends you to the Gythja of Bragi in Jordheim with the words that reveal what he has learned: the Thane&apos;s Blood flows from many hands.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="b43c139e-b64d-4ea5-a3a6-35567d652181" phrase="the Thane's Blood flows from many hands" prompt="Dahn would not send you before the work was ready. Show proper respect, then tell me his words: [the Thane's Blood flows from many hands]." /></objectives>
       <on-complete><complete-quest>The Gythja understands: every hand that forged, stole, guarded, or sought the axe has fed its legend. Return to the Gythja of Bragi in Jordheim at level 30. Then she will send you to face Thane's Blood itself.</complete-quest></on-complete>
     </step>
   </steps>

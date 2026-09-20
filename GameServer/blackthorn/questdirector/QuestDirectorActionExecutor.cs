@@ -137,6 +137,20 @@ public static class QuestDirectorActionExecutor
             case "grant-money":
                 player.AddMoney(EMoneySource.QuestReward, action.Amount, "You receive {0}.");
                 break;
+            case "start-quest":
+                if (runtime == null || string.IsNullOrWhiteSpace(action.Target))
+                {
+                    Log.Error("Quest Director start-quest requires an active parent runtime and a quest ID.");
+                    break;
+                }
+                if (!QuestDirectorRegistry.CanStart(action.Target, player, out string startError))
+                {
+                    Log.Warn($"Quest Director could not auto-start child quest '{action.Target}': {startError}");
+                    break;
+                }
+                try { QuestDirectorRegistry.CreateRuntime(action.Target, player); }
+                catch (Exception ex) { Log.Error($"Quest Director could not auto-start child quest '{action.Target}'.", ex); }
+                break;
             // State and terminal actions are applied atomically by QuestDirectorRuntimeState.
             case "set-state": case "clear-state": case "complete-quest": case "fail-quest": case "abandon-quest":
                 break;
