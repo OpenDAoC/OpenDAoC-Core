@@ -1137,7 +1137,8 @@ namespace DOL.GS
         /// <summary>
         /// Swears the account to a realm, unlocking the ranks above the unsworn ceiling. The other
         /// two realms fall back to what an unsworn account could have reached on its own, keeping
-        /// the choices made up to that ceiling, and the account overflow is cleared with them.
+        /// the choices made up to that ceiling. An account overflow tied to one of those realms is
+        /// cleared with them; one tied to the realm being sworn to survives the oath.
         /// </summary>
         public static RealmStandingResult TrySwear(string accountName, eRealm realm)
         {
@@ -1166,7 +1167,11 @@ namespace DOL.GS
                     ClampRealmToUnsworn(state, otherRealm, settings);
                 }
 
-                ClearOverflow(state);
+                // Only a bank belonging to a realm this oath just clamped is lost with it. Swearing
+                // to the realm the account has been earning for keeps its streak and overflow.
+                if (state.OverflowRealm != realmId)
+                    ClearOverflow(state);
+
                 state.Account.SwornRealm = (byte)realmId;
                 state.Account.SwornAt = now;
                 state.Account.UpdatedAt = now;
