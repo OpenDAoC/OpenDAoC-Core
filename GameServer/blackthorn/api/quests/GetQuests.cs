@@ -311,14 +311,26 @@ namespace DOL.GS
             return markers;
         }
 
-        private static IReadOnlyList<AvailableQuestCatalogEntry> GetAvailableQuestCatalogEntries(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel)
+        private static IReadOnlyList<AvailableQuestCatalogEntry> GetAvailableQuestCatalogEntries(
+            eRealm realm,
+            int playerLevel,
+            bool capQuestXpToPlayerLevel,
+            int? questQualificationLevel = null)
         {
             long version = Volatile.Read(ref _availableQuestCatalogVersion);
-            string cacheKey = $"AVAILABLE_QUESTS_CATALOG_ENTRIES_{version}_{(int)realm}_{playerLevel}_{capQuestXpToPlayerLevel}";
-            return BTCache.GetOrUpdate(cacheKey, () => BuildAvailableQuestCatalogEntries(realm, playerLevel, capQuestXpToPlayerLevel), AvailableQuestCacheSeconds);
+            int levelForQualification = questQualificationLevel ?? playerLevel;
+            string cacheKey = $"AVAILABLE_QUESTS_CATALOG_ENTRIES_{version}_{(int)realm}_{playerLevel}_{levelForQualification}_{capQuestXpToPlayerLevel}";
+            return BTCache.GetOrUpdate(
+                cacheKey,
+                () => BuildAvailableQuestCatalogEntries(realm, playerLevel, levelForQualification, capQuestXpToPlayerLevel),
+                AvailableQuestCacheSeconds);
         }
 
-        private static IReadOnlyList<AvailableQuestCatalogEntry> BuildAvailableQuestCatalogEntries(eRealm realm, int playerLevel, bool capQuestXpToPlayerLevel)
+        private static IReadOnlyList<AvailableQuestCatalogEntry> BuildAvailableQuestCatalogEntries(
+            eRealm realm,
+            int playerLevel,
+            int questQualificationLevel,
+            bool capQuestXpToPlayerLevel)
         {
             IEnumerable<RewardQuestTemplate> validQuests = GameObject.DataQuestCache;
             //validQuests = validQuests.Where(a => a.Name.Contains("Fallen Kin")).ToList();
@@ -331,7 +343,7 @@ namespace DOL.GS
                 try
                 { 
                     if (quest is RealmWideTask) continue;
-                    if (playerLevel < quest.Level || playerLevel > quest.MaxLevel)
+                    if (questQualificationLevel < quest.Level || questQualificationLevel > quest.MaxLevel)
                         continue;
 
                     if (IsDynamicTimedQuestExpired(quest.Type, quest.EndTime))
@@ -436,7 +448,11 @@ namespace DOL.GS
             HashSet<int> ownedQuestIds,
             HashSet<int> finishedQuestIds)
         {
-            IReadOnlyList<AvailableQuestCatalogEntry> catalogEntries = GetAvailableQuestCatalogEntries(realm, playerLevel, capQuestXpToPlayerLevel);
+            IReadOnlyList<AvailableQuestCatalogEntry> catalogEntries = GetAvailableQuestCatalogEntries(
+                realm,
+                playerLevel,
+                capQuestXpToPlayerLevel,
+                player.LevelToUse);
             List<BTUIQuest> availableQuests = new List<BTUIQuest>(catalogEntries.Count);
 
             foreach (AvailableQuestCatalogEntry entry in catalogEntries)
@@ -464,6 +480,14 @@ namespace DOL.GS
                     continue;
                 }
 
+                // The shared catalog only knows realm/level/world data. Match the same
+                // per-player qualification used by NPC indicators and quest interaction.
+                // Area quests are started by field triggers rather than NPC offers.
+                if (!entry.IsAreaQuest && !CanOfferQuestToPlayer(entry.Template, player))
+                {
+                    continue;
+                }
+
                 availableQuests.Add(entry.Quest);
             }
 
@@ -483,6 +507,34 @@ namespace DOL.GS
             return availableQuests;
         }
 
+        private static bool CanOfferQuestToPlayer(RewardQuestTemplate quest, BTPlayer player)
+        {
+            if (quest == null || player == null || quest.Givers == null)
+            {
+                return false;
+            }
+
+            foreach (GameObject giver in quest.Givers)
+            {
+                if (giver == null)
+                {
+                    continue;
+                }
+
+                if (giver is GameNPC npc && npc.HasQuestTemplateTarget(quest))
+                {
+                    continue;
+                }
+
+                if (quest.CheckQuestQualification(giver, player))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private static AvailableQuestResponseSnapshot GetPlayerAvailableQuestSnapshot(
             eRealm realm,
             int playerLevel,
@@ -497,6 +549,8 @@ namespace DOL.GS
             ushort currentRegionId = player.CurrentRegionID;
             int currentX = player.X;
             int currentY = player.Y;
+            int effectivePlayerLevel = player.LevelToUse;
+            EBolsterType bolsterType = player.BolsterType;
             AvailableQuestResponseSnapshot cachedSnapshot = player.TempProperties.GetProperty<AvailableQuestResponseSnapshot>(PlayerAvailableQuestSnapshotCacheKey);
             if (cachedSnapshot != null
                 && cachedSnapshot.QuestStateVersion == questStateVersion
@@ -504,6 +558,8 @@ namespace DOL.GS
                 && cachedSnapshot.AvailableQuestCatalogVersion == catalogVersion
                 && cachedSnapshot.Realm == realm
                 && cachedSnapshot.PlayerLevel == playerLevel
+                && cachedSnapshot.EffectivePlayerLevel == effectivePlayerLevel
+                && cachedSnapshot.BolsterType == bolsterType
                 && cachedSnapshot.CapQuestXpToPlayerLevel == capQuestXpToPlayerLevel
                 && cachedSnapshot.CurrentRegionId == currentRegionId
                 && cachedSnapshot.CurrentX == currentX
@@ -526,6 +582,8 @@ namespace DOL.GS
                 catalogVersion,
                 realm,
                 playerLevel,
+                effectivePlayerLevel,
+                bolsterType,
                 capQuestXpToPlayerLevel,
                 currentRegionId,
                 currentX,
@@ -883,6 +941,8 @@ namespace DOL.GS
                 long availableQuestCatalogVersion,
                 eRealm realm,
                 int playerLevel,
+                int effectivePlayerLevel,
+                EBolsterType bolsterType,
                 bool capQuestXpToPlayerLevel,
                 ushort currentRegionId,
                 int currentX,
@@ -894,6 +954,8 @@ namespace DOL.GS
                 AvailableQuestCatalogVersion = availableQuestCatalogVersion;
                 Realm = realm;
                 PlayerLevel = playerLevel;
+                EffectivePlayerLevel = effectivePlayerLevel;
+                BolsterType = bolsterType;
                 CapQuestXpToPlayerLevel = capQuestXpToPlayerLevel;
                 CurrentRegionId = currentRegionId;
                 CurrentX = currentX;
@@ -906,6 +968,8 @@ namespace DOL.GS
             public long AvailableQuestCatalogVersion { get; }
             public eRealm Realm { get; }
             public int PlayerLevel { get; }
+            public int EffectivePlayerLevel { get; }
+            public EBolsterType BolsterType { get; }
             public bool CapQuestXpToPlayerLevel { get; }
             public ushort CurrentRegionId { get; }
             public int CurrentX { get; }
