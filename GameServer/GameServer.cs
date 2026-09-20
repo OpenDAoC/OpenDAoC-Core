@@ -591,8 +591,13 @@ namespace DOL.GS
 
 				// Player quest reconstruction depends on this cache. Build it completely before
 				// changing the server status to open and allowing character logins to proceed.
-				if (!InitComponent(GameObject.FillDataQuestCache, "Data Quest Cache"))
-					return false;
+				if (Properties.LOAD_REWARD_QUESTS)
+				{
+					if (!InitComponent(GameObject.FillDataQuestCache, "Data Quest Cache"))
+						return false;
+				}
+				else if (log.IsInfoEnabled)
+					log.Info("Not Loading Data Quest Cache: obeying Server Property <load_reward_quests> - false");
 
 				// Login rebuilds every zone's exploration progress, so the named rosters have to be
 				// complete before the first character can connect.

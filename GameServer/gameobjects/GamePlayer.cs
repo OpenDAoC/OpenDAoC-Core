@@ -12252,6 +12252,9 @@ namespace DOL.GS
             // [BT] Rewritten
             async Task<PlayerRewardQuestProgress[]> LoadDataQuestsAsync()
             {
+				if (!Properties.LOAD_REWARD_QUESTS)
+					return Array.Empty<PlayerRewardQuestProgress>();
+
                 Stopwatch totalLoadWatch = Stopwatch.StartNew();
                 Stopwatch databaseLoadWatch = Stopwatch.StartNew();
                 var loadedDataQuests = await DOLDB<DbCharacterXRewardQuest>.SelectObjectsAsync(

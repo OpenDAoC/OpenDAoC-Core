@@ -159,7 +159,7 @@ namespace Blackthorn.GS
                 log.Info($"QuestGenTimer, server isnt running yet");
                 return;
             }
-            if (!setupFilledQuests)
+            if (DOL.GS.ServerProperties.Properties.LOAD_REWARD_QUESTS && !setupFilledQuests)
             {
                 setupFilledQuests = true;
                 if (!GameObject.IsDataQuestCacheInitialized)
