@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-15-merles-informant" version="1" name="Epic - Merle's Informant" startNpcId="a8b69f55-7d6d-410f-8b2a-dc1ce2687f17" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-20-seek-the-moonstone-ii">
+<quest visibility="live" id="hibernia-essence-epic-15-merles-informant" version="2" name="Epic - Merle's Informant" startNpcId="a8b69f55-7d6d-410f-8b2a-dc1ce2687f17" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-20-seek-the-moonstone-ii">
   <summary>Follow Merle's informant trail from the Tracker to the Creeper beneath Moonstone Lake and recover its silver crown.</summary>
   <story>Fagan's signet has drawn the attention of watchers who hide beneath Hibernia's waters. Merle the Old knows a Tracker who has seen the spy's shape, but the trail leads through a dangerous exchange and a creature wearing a hound's disguise.</story>
-  <items><item id="hibernia_essence_epic_20_silver_crown" name="Creeper's Silver Crown" model="103" description="THIS ITEM IS PART OF MERLE'S INFORMANT - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
+  <items><item id="hibernia_essence_epic_20_silver_crown" name="Creeper's Silver Crown" model="103" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE II EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Hibernia" /><class-any value="48, 45, 41, 49" /><quest-completed questId="hibernia-essence-epic-15-seek-the-moonstone-i" /></eligibility>
   <steps>
     <step id="ask-merle-about-the-creeper"><title>Merle's Informant</title><description>Fagan's signet opens doors but also marks its bearer for his enemies. A tracker near Mag Mell claims a rogue creeper hides beneath Moonstone Lake.</description>

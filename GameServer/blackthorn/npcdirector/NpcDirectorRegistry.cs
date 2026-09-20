@@ -290,10 +290,28 @@ public static class NpcDirectorRegistry
             try
             {
                 DbMob mob = GameServer.Database.FindObjectByKey<DbMob>(definition.Id);
-                ushort savedRegion = mob?.Region ?? definition.Spawn.RegionId;
-                Region region = WorldMgr.GetRegion(savedRegion);
+                ushort spawnRegion = definition.Spawn.RegionId;
+                if (mob != null)
+                {
+                    bool spawnChanged = mob.Region != spawnRegion
+                        || mob.X != definition.Spawn.X
+                        || mob.Y != definition.Spawn.Y
+                        || mob.Z != definition.Spawn.Z
+                        || mob.Heading != definition.Spawn.Heading;
+                    if (spawnChanged)
+                    {
+                        mob.Region = spawnRegion;
+                        mob.X = definition.Spawn.X;
+                        mob.Y = definition.Spawn.Y;
+                        mob.Z = definition.Spawn.Z;
+                        mob.Heading = definition.Spawn.Heading;
+                        if (!GameServer.Database.SaveObject(mob))
+                            throw new InvalidOperationException($"Could not update persisted director mob '{definition.Id}' spawn.");
+                    }
+                }
+                Region region = WorldMgr.GetRegion(spawnRegion);
                 if (region == null || region.IsInstance)
-                    throw new InvalidOperationException($"Persistent director region {savedRegion} is unavailable or instanced.");
+                    throw new InvalidOperationException($"Persistent director region {spawnRegion} is unavailable or instanced.");
                 if (mob == null)
                 {
                     mob = CreateDefaultMob(definition);
