@@ -13403,6 +13403,11 @@ namespace DOL.GS
         public const string STEALTH_CHANGE_TICK = "StealthChangeTick";
 
         /// <summary>
+        /// Property that holds tick when player last gathered frontier resources
+        /// </summary>
+        public const string RESOURCE_GATHER_TICK = "ResourceGatherTick";
+
+        /// <summary>
         /// The stealth state of this player
         /// </summary>
         public override bool IsStealthed => effectListComponent.ContainsEffectForEffectType(eEffect.Stealth);
