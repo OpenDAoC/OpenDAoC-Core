@@ -123,7 +123,7 @@ function rendererUrl(route: string, label: string): string {
   return url.toString();
 }
 
-function hardenWindow(window: BrowserWindow): void {
+function hardenWindow(window: BrowserWindow, label: string): void {
   window.webContents.on("zoom-changed", () => {
     // Only user-driven zoom requests reach this event, so restoring the locked
     // factor leaves ordinary wheel scrolling and the map's wheel zoom alone.
@@ -146,7 +146,11 @@ function hardenWindow(window: BrowserWindow): void {
     },
   );
   window.webContents.on("render-process-gone", (_event, details) => {
-    console.error("Renderer process exited", details);
+    console.error("Renderer process exited", {
+      window: label,
+      url: window.webContents.getURL(),
+      ...details,
+    });
   });
   window.webContents.on("did-fail-load", (_event, code, description, url) => {
     console.error("Renderer failed to load", { code, description, url });
@@ -235,7 +239,7 @@ export function createLauncherWindow(
   };
   const window = new BrowserWindow(browserOptions);
   windows.set(options.label, window);
-  hardenWindow(window);
+  hardenWindow(window, options.label);
   // Set the page zoom before the first navigation. The renderer also
   // reasserts this after startup, but waiting for that IPC round-trip lets
   // Chromium lay out the first BTUI frame using a stale Windows text/DPI

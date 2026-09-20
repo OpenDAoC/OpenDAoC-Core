@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Blackthorn.GS.SpellDirector;
+using DOL.GS;
 
 namespace Blackthorn.GS.NpcDirector;
 
@@ -24,12 +25,22 @@ public sealed class NpcDirectorDefinition
     public int AggroLevel { get; init; } = 100;
     public int AggroRange { get; init; } = 500;
     public IReadOnlyDictionary<string, string> InitialState { get; init; } = new Dictionary<string, string>();
+    public IReadOnlyList<NpcDirectorEquipmentDefinition> Equipment { get; init; } = Array.Empty<NpcDirectorEquipmentDefinition>();
     public IReadOnlyList<NpcDirectorEventDefinition> Events { get; init; } = Array.Empty<NpcDirectorEventDefinition>();
     public IReadOnlyList<NpcDirectorCueDefinition> Cues { get; init; } = Array.Empty<NpcDirectorCueDefinition>();
     private volatile NpcDirectorEventIndex _eventIndex;
     internal NpcDirectorEventIndex EventIndex => _eventIndex ?? InitializeEventIndex();
     private NpcDirectorEventIndex InitializeEventIndex() => System.Threading.LazyInitializer.EnsureInitialized(ref _eventIndex, () => new(Events));
     public IReadOnlyList<SpellDirectorDefinition> Spells { get; init; } = SpellDirectorDefinitionExtensions.Empty;
+}
+
+public sealed class NpcDirectorEquipmentDefinition
+{
+    public eInventorySlot Slot { get; init; }
+    public int Model { get; init; }
+    public int Color { get; init; }
+    public int Effect { get; init; }
+    public int Extension { get; init; }
 }
 
 public sealed class NpcDirectorSpawnDefinition

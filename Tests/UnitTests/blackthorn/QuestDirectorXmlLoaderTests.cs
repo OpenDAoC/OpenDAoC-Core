@@ -2203,7 +2203,8 @@ public sealed class QuestDirectorXmlLoaderTests
             objective.Type == "kill" && objective.Target == "giant spider" && objective.Match == "name");
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective =>
             objective.Type == "deliver-item" && objective.Target == "f6994910-bfcd-4be7-9c66-6e8df1b6d46a" && objective.ItemId == "quest_hidden_eye");
-        Assert.Contains(definition.Items, item => item.Id == "quest_hidden_eye" && item.Model == 197); // Client blue orb icon
+        Assert.Contains(definition.Items, item => item.Id == "quest_hidden_eye" && item.Model == 110); // Quest-state gem/eye icon, not an armor icon
+        Assert.Contains(definition.Items, item => item.Id == "albion_academy_epic_07_hidden_eye_reward" && item.Model == 114); // Jewel reward icon
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_07_svelte_armor_leggings" && reward.ClassName == "4");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_07_hidden_eye_reward" && reward.ClassName == "8");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "albion_academy_epic_07_hidden_eye_reward" && reward.ClassName == "7");
@@ -2213,6 +2214,26 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.DoesNotContain("Bline Tengit", definition.Story, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Archivist Elowen", definition.Story, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Sephucoth", definition.Story, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ScuraTragediaRoutesTheSpiritToTheCornwallLostTower()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-academy-epic-15-scura-tragedia.quest.xml")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(
+            directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion",
+            "albion-academy-epic-15-scura-tragedia.quest.xml"));
+
+        QuestDirectorStep spiritStep = definition.Steps.Single(step => step.Id == "speak-the-incantation");
+        Assert.Contains("Lost Tower", spiritStep.Description, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Lost Tower", spiritStep.Goal, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("epic-albion-spirit-unspoken", spiritStep.Objectives.Select(objective => objective.Target));
+        Assert.DoesNotContain("middle of the Roman fort", spiritStep.Description, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("middle of the Roman fort", spiritStep.Goal, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -2636,7 +2657,7 @@ public sealed class QuestDirectorXmlLoaderTests
             Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic"),
             "*.quest.xml",
             SearchOption.AllDirectories);
-        Assert.Equal(132, paths.Length); // 123 classic chapters plus nine distinct or nested quest definitions.
+        Assert.Equal(134, paths.Length); // 123 classic chapters plus eleven distinct or nested quest definitions.
 
         Regex implementationDetail = new(
             @"\b(?:Blackthorn|Quest Director|NPC Director|adaptation|institution(?:al)?|npcId|mobId|areaId)\b|\bepic-(?:albion|midgard|hibernia)-|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
@@ -2730,7 +2751,7 @@ public sealed class QuestDirectorXmlLoaderTests
             Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue"),
             "*.quest.xml",
             SearchOption.AllDirectories);
-        Assert.Equal(132, paths.Length); // 123 classic chapters plus nine distinct or nested quest definitions.
+        Assert.Equal(134, paths.Length); // 123 classic chapters plus eleven distinct or nested quest definitions.
 
         List<string> objectivePatterns = [];
         foreach (string path in paths)
@@ -3550,5 +3571,22 @@ public sealed class QuestDirectorXmlLoaderTests
             QuestDirectorRegistry.Initialize(directory);
             Directory.Delete(directory, true);
         }
+    }
+
+    [Fact]
+    public void MidgardRogueWarContinuesReturnsTheBoneWhiteSkullAfterGunnolfHandoff()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-rogue-epic-40-the-war-continues.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        string path = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "midgard", "midgard-rogue-epic-40-the-war-continues.quest.xml");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
+        QuestDirectorStep gunnolf = Assert.Single(definition.Steps, step => step.Id == "03-gunnolf");
+
+        Assert.Contains(gunnolf.Objectives, objective => objective.Type == "deliver-item" && objective.Target == "bfa1ec0f-e469-4547-8cf0-2252ffadee2c" && objective.ItemId == "rog40skull");
+        Assert.Contains(gunnolf.OnComplete, action => action.Type == "remove-item" && action.Value == "rog40skull");
+        Assert.Contains(gunnolf.OnComplete, action => action.Type == "give-item" && action.Value == "rog40skull");
     }
 }

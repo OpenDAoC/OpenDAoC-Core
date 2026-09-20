@@ -229,6 +229,7 @@ public static class NpcDirectorRegistry
             AggroRange = definition.AggroRange
         };
         created.SetOwnBrain(brain);
+        ApplyEquipment(created, definition);
         if (!created.AddToWorld())
         {
             error = $"Could not add NPC Director definition '{definitionId}' to the world.";
@@ -269,6 +270,7 @@ public static class NpcDirectorRegistry
             AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
             AggroRange = definition.AggroRange
         });
+        ApplyEquipment(created, definition);
         if (!created.AddToWorld())
             return false;
 
@@ -307,6 +309,7 @@ public static class NpcDirectorRegistry
                     AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
                     AggroRange = definition.AggroRange
                 });
+                ApplyEquipment(npc, definition);
                 if (!npc.AddToWorld())
                     throw new InvalidOperationException($"Could not add fixed NPC Director definition '{definition.Id}' to region {definition.Spawn.RegionId}.");
                 present.Add(definition.Id);
@@ -357,6 +360,7 @@ public static class NpcDirectorRegistry
                     AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
                     AggroRange = definition.AggroRange
                 });
+            ApplyEquipment(npc, definition);
         }
     }
 
@@ -409,6 +413,20 @@ public static class NpcDirectorRegistry
         // though PEACE normally blocks all attacks through the server rules.
         if (definition.Realm == 0)
             npc.TempProperties.SetProperty(PlayerAttackableProperty, true);
+    }
+
+    private static void ApplyEquipment(GameNPC npc, NpcDirectorDefinition definition)
+    {
+        if (npc == null || definition?.Equipment == null || definition.Equipment.Count == 0)
+            return;
+
+        GameNpcInventoryTemplate template = new();
+        for (int i = 0; i < definition.Equipment.Count; i++)
+        {
+            NpcDirectorEquipmentDefinition item = definition.Equipment[i];
+            template.AddNPCEquipment(item.Slot, item.Model, item.Color, item.Effect, item.Extension);
+        }
+        npc.Inventory = template.CloseTemplate();
     }
 
     private static void ValidateDatabaseReferences(NpcDirectorDefinition definition, string path)

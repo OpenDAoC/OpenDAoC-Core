@@ -31,6 +31,17 @@ namespace DOL.GS
         private static long _availableQuestCatalogVersion = 1;
         internal static readonly ConcurrentDictionary<QuestRewardListCacheKey, AppQuestRewardItemDto[]> QuestRewardDtoCache = new();
 
+        private static float GetQuestOfferExperiencePercent(RewardQuestTemplate quest, int playerLevel, bool capQuestXpToPlayerLevel)
+        {
+            bool capRewardToPlayerLevel = capQuestXpToPlayerLevel
+                || quest.IsInFieldQuest
+                || playerLevel < quest.Level;
+
+            // The native quest-offer packet serializes this value as a byte. Keep the BT
+            // catalog on the same representation without changing the actual XP reward.
+            return (byte)quest.ExperiencePercent(playerLevel, capRewardToPlayerLevel);
+        }
+
         private readonly record struct AreaQuestPolygonKey(ushort ZoneId, int PolygonIndex);
         internal readonly record struct QuestRewardListCacheKey(long QuestCatalogVersion, long TemplateVersion, int QuestId, bool Optional, int RewardSignature);
         internal readonly record struct QuestMapMarkerSummary(int QuestId, ushort ZoneId, int X, int Y, int RecommendedLevel, bool IsAreaQuest);
@@ -252,7 +263,7 @@ namespace DOL.GS
                     stage = 1;
                     EnsureQuestGiversResolved(quest);
 
-                    float expReward = quest.ExperiencePercent(playerLevel, capQuestXpToPlayerLevel);
+                    float expReward = GetQuestOfferExperiencePercent(quest, playerLevel, capQuestXpToPlayerLevel);
                     if (expReward <= 0 && !string.Equals(quest.RewardQuestType, "task", StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
@@ -336,7 +347,7 @@ namespace DOL.GS
                     EnsureQuestGiversResolved(quest);
 
                     BTUIQuest questTemplate = quest.GetOrBuildBTUIQuestTemplate();
-                    float expReward = quest.ExperiencePercent(playerLevel, capQuestXpToPlayerLevel);
+                    float expReward = GetQuestOfferExperiencePercent(quest, playerLevel, capQuestXpToPlayerLevel);
                     // Currently we don't include rewardless quests, but tasks still need to surface.
                     if (expReward <= 0 && !string.Equals(questTemplate.Type, "task", StringComparison.OrdinalIgnoreCase)) continue;
 

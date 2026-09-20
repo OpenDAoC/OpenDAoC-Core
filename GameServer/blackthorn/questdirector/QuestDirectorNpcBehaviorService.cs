@@ -315,6 +315,35 @@ public static class QuestDirectorNpcBehaviorService
 
     public static bool Progress(GamePlayer player, QuestDirectorObjectiveSignal signal) => Progress(player, signal, null);
 
+    public static bool IsTrackingArea(GamePlayer player, string description)
+    {
+        if (player == null || string.IsNullOrWhiteSpace(description) || !Bindings.TryGetValue(player, out PlayerBindings bindings))
+            return false;
+
+        string areaId = $"description:{description}";
+        IReadOnlyList<QuestDirectorRuntimeState> snapshot = bindings.Snapshot;
+        for (int runtimeIndex = 0; runtimeIndex < snapshot.Count; runtimeIndex++)
+        {
+            QuestDirectorRuntimeState runtime = snapshot[runtimeIndex];
+            if (runtime.Status != QuestDirectorRuntimeStatus.Active)
+                continue;
+
+            QuestDirectorStep step = runtime.CurrentStep;
+            if (step == null)
+                continue;
+
+            for (int objectiveIndex = 0; objectiveIndex < step.Objectives.Count; objectiveIndex++)
+            {
+                QuestDirectorObjective objective = step.Objectives[objectiveIndex];
+                if (objective.Type.Equals("enter-area", StringComparison.OrdinalIgnoreCase) &&
+                    objective.AreaId.Equals(areaId, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Forces the most recently attached active epic quest through its current step.</summary>
     public static bool TryProgressCurrentEpic(GamePlayer player, out string message)
     {

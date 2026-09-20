@@ -19,7 +19,7 @@
       <title>Jana's Warning</title>
       <description>Travel to Vasudheim and ask Jana about Fjall.</description>
       <goal>Ask Jana about [Fjall].</goal>
-      <objectives>
+      <npc-behaviors><npc npcId="710d72d5-1c00-48cf-b403-b343540c5586"><on-whisper phrase="Fjall"><actions><say-to-player target="event-player">Jana identifies Fjall and the Fenrir warband moving between their fort and the road to Vindsaul Faste.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives>
         <whisper-npc npcId="710d72d5-1c00-48cf-b403-b343540c5586" phrase="Fjall" />
     </objectives>
     <on-complete><dialogue>Jana identifies Fjall and the Fenrir warband moving between their fort and the road to Vindsaul Faste.</dialogue></on-complete>

@@ -121,6 +121,12 @@ namespace DOL.GS.ServerProperties
 		public static bool LOAD_QUESTS;
 
 		/// <summary>
+		/// Should the server load reward quests
+		/// </summary>
+		[ServerProperty("system", "load_reward_quests", "Should the server load reward quests, values True,False", true)]
+		public static bool LOAD_REWARD_QUESTS;
+
+		/// <summary>
 		/// Should the server load Buff Tokens
 		/// </summary>
 		[ServerProperty("system", "load_buff_tokens", "Should the server load buff tokens (npc and items), values True,False", true)]

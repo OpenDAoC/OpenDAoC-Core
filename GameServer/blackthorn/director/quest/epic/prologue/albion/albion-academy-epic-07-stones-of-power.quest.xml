@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-07-stones-of-power" version="9" name="Epic - Traveler's Way  -  Stones of Power" startNpcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-11-wisdom">
+<quest visibility="live" id="albion-academy-epic-07-stones-of-power" version="10" name="Epic - Traveler's Way  -  Stones of Power" startNpcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-11-wisdom">
   <summary>Speak with Lundeg Tranyth in Cotswold, seek a Hidden Eye among the giant spiders near the boar in the South Black Mountains, and return the Eye to Lundeg.</summary>
   <story>Your Academy trainer has heard of a stone said to hold power for wizards and sorcerers. The merchant Lundeg Tranyth knows the tale: giant spiders across the river, below the great boar marked upon the hillside, have been found carrying a strange Hidden Eye.</story>
-  <offer-npcs><npc npcId="9fb00784-644e-4773-924d-be327e04bdb7" class="4" /><npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b" class="7" /></offer-npcs>
+  <offer-npcs><npc npcId="9fb00784-644e-4773-924d-be327e04bdb7" class="4" /><npc npcId="e0a4ea3f-d279-47ee-becf-d4e0db87256a" class="8" /><npc npcId="78ca1b9f-e4af-4ad9-a998-f7bc0983b78b" class="7" /></offer-npcs>
   <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /></eligibility>
   <items>
-    <item id="quest_hidden_eye" name="Hidden Eye" model="197" />
+    <item id="quest_hidden_eye" name="Hidden Eye" model="110" />
     <item id="albion_academy_epic_07_svelte_armor_leggings" name="Svelte Armor Leggings" model="32" templateId="BT_Arachnids_Embrace46" />
 
-    <item id="albion_academy_epic_07_hidden_eye_reward" name="Hidden Eye" model="197" templateId="BT_Bogmire_Trinket740" />
+    <item id="albion_academy_epic_07_hidden_eye_reward" name="Hidden Eye" model="114" templateId="BT_Bogmire_Trinket740" />
   </items>
   <on-accept><message>Your guild trainer instructs you to speak with Lundeg Tranyth, a merchant inside a building in Cotswold.</message></on-accept>
   <steps>

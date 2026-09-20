@@ -114,6 +114,12 @@ export async function createLauncherServiceContext(options: {
           config,
           bootstrap: clientBootstrap,
           processes,
+          // Hash caches are launcher-owned metadata; keep them out of the
+          // protected game directory so verification never needs elevation.
+          cacheDirectory: path.join(
+            options.executableDirectory,
+            "client-cache",
+          ),
           patchBaseUrl: options.patchBaseUrl,
           fetch: options.fetch,
           platform,
@@ -312,6 +318,8 @@ export function createLauncherServiceHandlers(
       onProgress?: (progress: ClientOperationProgress) => void,
       signal?: AbortSignal,
       mode?: ClientUpdateMode,
+      preparedPlanKey?: string,
+      requirePreparedPlanIntegrity?: boolean,
     ) => {
       if (!context.clientOperations)
         throw new Error("Client operations are not configured.");
@@ -319,6 +327,8 @@ export function createLauncherServiceHandlers(
         onProgress,
         signal,
         mode,
+        preparedPlanKey,
+        requirePreparedPlanIntegrity,
       });
     },
     checkLiveClient: (

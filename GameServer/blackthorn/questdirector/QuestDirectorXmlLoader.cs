@@ -25,9 +25,9 @@ public sealed class QuestDirectorLoadException : Exception
 
 public static class QuestDirectorXmlLoader
 {
-    private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "interact-object", "whisper-npc", "kill", "collect-item", "use-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed" };
+    private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "interact-object", "whisper-npc", "kill", "collect-item", "use-item", "equip-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed" };
     private static readonly HashSet<string> Conditions = new(StringComparer.OrdinalIgnoreCase) { "level", "realm", "class", "class-any", "quest-completed", "quest-completed-any", "quest-active", "has-item", "state-is", "in-area", "near-npc" };
-    private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "grant-experience", "grant-money", "set-state", "clear-state", "start-timer", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path", "play-effect" };
+    private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "grant-experience", "grant-money", "set-state", "clear-state", "start-timer", "start-quest", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path", "play-effect" };
     private static readonly HashSet<string> RawMovement = new(StringComparer.OrdinalIgnoreCase) { "x", "y", "z", "heading", "destinationX", "destinationY", "destinationZ" };
 
     public static QuestDirectorDefinition LoadFile(string path) { using FileStream s = File.OpenRead(path); return Parse(XDocument.Load(s, LoadOptions.SetLineInfo), path); }
@@ -178,7 +178,7 @@ public static class QuestDirectorXmlLoader
                 case "interact-npc": RequireValue(target, element, path, $"<{type}> requires its target NPC or mob ID."); break;
                 case "interact-object": RequireValue(target, element, path, "<interact-object> requires its target object ID or name."); break;
                 case "whisper-npc": RequireValue(target, element, path, "<whisper-npc> requires npcId."); RequireValue(phrase, element, path, "<whisper-npc> requires phrase."); break;
-                case "collect-item": case "use-item": RequireValue(itemId, element, path, $"<{type}> requires itemId."); break;
+                case "collect-item": case "use-item": case "equip-item": RequireValue(itemId, element, path, $"<{type}> requires itemId."); break;
                 case "use-command": RequireValue(target, element, path, "<use-command> requires command."); break;
                 case "deliver-item": RequireValue(target, element, path, "<deliver-item> requires npcId."); RequireValue(itemId, element, path, "<deliver-item> requires itemId."); break;
                 case "enter-area": RequireValue(areaId, element, path, "<enter-area> requires areaId."); break;
@@ -366,6 +366,10 @@ public static class QuestDirectorXmlLoader
                     break;
                 case "set-state": RequireValue(target, element, path, "<set-state> requires target."); RequireValue(value, element, path, "<set-state> requires value."); break;
                 case "clear-state": RequireValue(target, element, path, "<clear-state> requires target."); break;
+                case "start-quest":
+                    target = Optional(element, "questId", target).Trim();
+                    RequireValue(target, element, path, "<start-quest> requires questId.");
+                    break;
                 case "follow-db-path": RequireValue(target, element, path, "<follow-db-path> requires npcId."); break;
                 case "play-effect":
                     RequireValue(value, element, path, "<play-effect> requires effectId.");

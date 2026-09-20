@@ -64,14 +64,14 @@ export interface LiveClientVerificationProgress {
   currentFile: string;
 }
 
-interface LivePackage {
+export interface LivePackage {
   rpath: string;
   manifestName: string;
   verifyUnpacked: boolean;
   deleted: boolean;
 }
 
-interface LiveFile {
+export interface LiveFile {
   path: string;
   uncompressedSize: number;
   compressedSize: number;
@@ -115,6 +115,116 @@ export interface LiveClientUpdatePlan {
   cacheChanged: boolean;
   downloads: LiveFile[];
   fileRepo: URL;
+}
+
+export type SerializedLiveClientUpdatePlan = Omit<
+  LiveClientUpdatePlan,
+  "downloads" | "fileRepo"
+> & {
+  downloads: Array<Omit<LiveFile, "signature"> & { signature: string }>;
+  fileRepo: string;
+};
+
+export function serializeLiveClientUpdatePlan(
+  plan: LiveClientUpdatePlan,
+): SerializedLiveClientUpdatePlan {
+  return {
+    totalFiles: plan.totalFiles,
+    presentFiles: plan.presentFiles,
+    blackthornMissingFiles: plan.blackthornMissingFiles,
+    deletePendingFiles: plan.deletePendingFiles,
+    newHashCache: plan.newHashCache,
+    newCache: plan.newCache,
+    cacheChanged: plan.cacheChanged,
+    fileRepo: plan.fileRepo.toString(),
+    downloads: plan.downloads.map((file) => ({
+      ...file,
+      signature: Buffer.from(file.signature).toString("base64"),
+    })),
+  };
+}
+
+function serializedLiveFile(value: unknown): LiveFile {
+  const candidate = record(value);
+  const packageValue = record(candidate.package);
+  const filePath = candidate.path;
+  const signature = candidate.signature;
+  if (
+    typeof filePath !== "string" ||
+    typeof signature !== "string" ||
+    typeof candidate.uncompressedSize !== "number" ||
+    typeof candidate.compressedSize !== "number" ||
+    typeof candidate.compressed !== "boolean" ||
+    typeof candidate.signatureId !== "number" ||
+    typeof packageValue.rpath !== "string" ||
+    typeof packageValue.manifestName !== "string" ||
+    typeof packageValue.verifyUnpacked !== "boolean" ||
+    typeof packageValue.deleted !== "boolean"
+  )
+    throw new Error("Prepared live update contains an invalid file entry.");
+  const timestamp = candidate.timestamp;
+  const expectedSha256 = candidate.expectedSha256;
+  if (
+    (timestamp !== undefined && typeof timestamp !== "number") ||
+    (expectedSha256 !== undefined && typeof expectedSha256 !== "string")
+  )
+    throw new Error("Prepared live update contains invalid file metadata.");
+  const safePath = safeManifestPath(filePath);
+  const decodedSignature = Buffer.from(signature, "base64");
+  if (decodedSignature.length === 0)
+    throw new Error("Prepared live update contains an empty signature.");
+  return {
+    path: safePath,
+    uncompressedSize: candidate.uncompressedSize,
+    compressedSize: candidate.compressedSize,
+    compressed: candidate.compressed,
+    ...(timestamp === undefined ? {} : { timestamp }),
+    signatureId: candidate.signatureId,
+    signature: new Uint8Array(decodedSignature),
+    ...(expectedSha256 === undefined ? {} : { expectedSha256 }),
+    package: {
+      rpath: packageValue.rpath,
+      manifestName: packageValue.manifestName,
+      verifyUnpacked: packageValue.verifyUnpacked,
+      deleted: packageValue.deleted,
+    },
+  };
+}
+
+export function deserializeLiveClientUpdatePlan(
+  value: unknown,
+): LiveClientUpdatePlan {
+  const candidate = record(value);
+  const fileRepoValue = candidate.fileRepo;
+  const downloadsValue = candidate.downloads;
+  if (
+    typeof fileRepoValue !== "string" ||
+    !Array.isArray(downloadsValue) ||
+    typeof candidate.totalFiles !== "number" ||
+    typeof candidate.presentFiles !== "number" ||
+    typeof candidate.blackthornMissingFiles !== "number" ||
+    typeof candidate.deletePendingFiles !== "number" ||
+    typeof candidate.cacheChanged !== "boolean" ||
+    !candidate.newCache ||
+    typeof candidate.newCache !== "object"
+  )
+    throw new Error("Prepared live update contains an invalid plan.");
+  const fileRepo = new URL(fileRepoValue);
+  if (fileRepo.protocol !== "http:" && fileRepo.protocol !== "https:")
+    throw new Error(
+      "Prepared live update contains an invalid file repository.",
+    );
+  return {
+    totalFiles: candidate.totalFiles,
+    presentFiles: candidate.presentFiles,
+    blackthornMissingFiles: candidate.blackthornMissingFiles,
+    deletePendingFiles: candidate.deletePendingFiles,
+    newHashCache: candidate.newHashCache as HashCache | undefined,
+    newCache: candidate.newCache as SecondaryHashCache,
+    cacheChanged: candidate.cacheChanged,
+    downloads: downloadsValue.map(serializedLiveFile),
+    fileRepo,
+  };
 }
 
 interface XmlToken {
@@ -912,7 +1022,9 @@ async function downloadLiveFile(
     file: file.path,
     fileNumber,
     total,
-    contentLength: file.uncompressedSize,
+    contentLength: file.compressed
+      ? file.compressedSize
+      : file.uncompressedSize,
     stage: "Installing",
   });
   try {
@@ -925,6 +1037,12 @@ async function downloadLiveFile(
       const counter = new Transform({
         transform(chunk: Buffer, _encoding, callback) {
           compressedReceived += chunk.length;
+          onProgress({
+            event: "progress",
+            file: file.path,
+            downloaded: compressedReceived,
+            contentLength: file.compressedSize,
+          });
           callback(null, chunk);
         },
       });
@@ -937,14 +1055,7 @@ async function downloadLiveFile(
         throw new Error(
           `Live file '${file.path}' compressed size mismatch: expected ${file.compressedSize}, received ${compressedReceived}.`,
         );
-      transformer = hashingTransform(file.uncompressedSize, (downloaded) =>
-        onProgress({
-          event: "progress",
-          file: file.path,
-          downloaded,
-          contentLength: file.uncompressedSize,
-        }),
-      );
+      transformer = hashingTransform(file.uncompressedSize, () => {});
       await pipeline(
         createReadStream(compressedTemporary),
         createInflate(),
@@ -987,10 +1098,28 @@ async function downloadLiveFile(
       const timestamp = new Date(file.timestamp * 1000);
       await utimes(destination, new Date(), timestamp);
     }
-    onProgress({ event: "finished", file: file.path, success: true });
+    onProgress({
+      event: "finished",
+      file: file.path,
+      fileNumber,
+      total,
+      contentLength: file.compressed
+        ? file.compressedSize
+        : file.uncompressedSize,
+      success: true,
+    });
     return digest;
   } catch (error) {
-    onProgress({ event: "finished", file: file.path, success: false });
+    onProgress({
+      event: "finished",
+      file: file.path,
+      fileNumber,
+      total,
+      contentLength: file.compressed
+        ? file.compressedSize
+        : file.uncompressedSize,
+      success: false,
+    });
     throw error;
   } finally {
     await rm(temporary, { force: true });
@@ -1139,6 +1268,7 @@ export class LiveClientUpdater {
 
   async prepare(options: {
     gamePath: string;
+    cachePath?: string;
     blackthornManifest: ClientFileManifestEntry[];
     deleteManifest: DeleteManifest;
     disableMapPatching?: boolean;
@@ -1195,7 +1325,8 @@ export class LiveClientUpdater {
         totalFiles: totalVerificationFiles,
         currentFile,
       });
-    const loadedHashCaches = await loadHashCaches(options.gamePath);
+    const cachePath = options.cachePath ?? options.gamePath;
+    const loadedHashCaches = await loadHashCaches(cachePath);
     const oldHashCache = options.blackthornHashFile
       ? loadedHashCaches.primary
       : undefined;
@@ -1231,7 +1362,7 @@ export class LiveClientUpdater {
         secondary: { ...oldCache, ...newCache },
       };
       checkpointChain = checkpointChain.then(() =>
-        saveHashCacheSnapshot(options.gamePath, snapshot),
+        saveHashCacheSnapshot(cachePath, snapshot),
       );
       await checkpointChain;
     };
@@ -1337,17 +1468,21 @@ export class LiveClientUpdater {
     plan: LiveClientUpdatePlan,
     options: {
       gamePath: string;
+      cachePath?: string;
       signal?: AbortSignal;
       onProgress?: (progress: ClientPatchProgress) => void;
     },
   ): Promise<void> {
     const onProgress = options.onProgress ?? (() => {});
+    const cachePath = options.cachePath ?? options.gamePath;
     options.signal?.throwIfAborted();
     onProgress({
       event: "download-plan",
       files: plan.downloads.length,
       totalBytes: plan.downloads.reduce(
-        (total, file) => total + file.uncompressedSize,
+        (total, file) =>
+          total +
+          (file.compressed ? file.compressedSize : file.uncompressedSize),
         0,
       ),
     });
@@ -1386,7 +1521,7 @@ export class LiveClientUpdater {
       },
     );
     await Promise.all(workers);
-    await saveHashCaches(options.gamePath, {
+    await saveHashCaches(cachePath, {
       primary: plan.newHashCache,
       secondary: plan.newCache,
     });

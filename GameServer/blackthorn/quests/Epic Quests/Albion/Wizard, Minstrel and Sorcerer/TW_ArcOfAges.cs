@@ -7,6 +7,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.PlayerClass;
 using DOL.GS.Quests;
 using DOL.GS.Trainer;
+using Blackthorn.GS.QuestDirector;
 using log4net;
 using System;
 using System.Collections.Generic;
@@ -333,6 +334,9 @@ public Quest_TW_ArcOfAges(GamePlayer questingPlayer, DbCharacterXRewardQuest cha
         public override bool CanEnterArea(BTPlayer player)
         {
             // Removed class restriction check - now available to all classes
+            if (QuestDirectorNpcBehaviorService.IsTrackingArea(player, DisplayMessage))
+                return true;
+
             var quest = player.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
             if (quest != null)
             {
@@ -433,6 +437,9 @@ public Quest_TW_ArcOfAges(GamePlayer questingPlayer, DbCharacterXRewardQuest cha
 
         public override bool CanEnterArea(BTPlayer player)
         {
+            if (QuestDirectorNpcBehaviorService.IsTrackingArea(player, DisplayMessage))
+                return true;
+
             var quest = player.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
             return quest != null && quest.CurrentGoal is Step_TravelToForestSauvage;
         }
@@ -461,6 +468,7 @@ public Quest_TW_ArcOfAges(GamePlayer questingPlayer, DbCharacterXRewardQuest cha
         private const int HADRIANS_WALL_REGION = 239;
         private static GameNPC[] centurions = new GameNPC[5];
         private static bool centurionsSpawned = false;
+        private static ECSGameTimer directorArcTimer;
 
         public ArcOfAgesArea() : base(new NPCAreaBrain { AggroRange = 250 })
         {
@@ -499,13 +507,37 @@ public Quest_TW_ArcOfAges(GamePlayer questingPlayer, DbCharacterXRewardQuest cha
 
         public override bool CanEnterArea(BTPlayer player)
         {
+            if (QuestDirectorNpcBehaviorService.IsTrackingArea(player, DisplayMessage))
+                return true;
+
             var quest = player.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
             return quest != null && quest.CurrentGoal is Step_FindArcOfAges;
         }
 
         public override void OnEnterArea(BTPlayer player)
         {
+            bool directorQuest = QuestDirectorNpcBehaviorService.IsTrackingArea(player, DisplayMessage);
             base.OnEnterArea(player);
+
+            if (directorQuest)
+            {
+                if (!centurionsSpawned)
+                {
+                    SpawnCenturions(player);
+                    centurionsSpawned = true;
+                }
+
+                directorArcTimer = new ECSGameTimer(player);
+                directorArcTimer.Callback = timer =>
+                {
+                    KillCenturions();
+                    directorArcTimer = null;
+                    return 0;
+                };
+                directorArcTimer.Start(5000);
+                return;
+            }
+
             var quest = player.IsDoingQuest(typeof(Quest_TW_ArcOfAges)) as Quest_TW_ArcOfAges;
             if (quest == null || !(quest.CurrentGoal is Step_FindArcOfAges step)) return;
 
@@ -594,6 +626,8 @@ public Quest_TW_ArcOfAges(GamePlayer questingPlayer, DbCharacterXRewardQuest cha
         {
             try
             {
+                directorArcTimer?.Stop();
+                directorArcTimer = null;
                 for (int i = 0; i < centurions.Length; i++)
                 {
                     if (centurions[i] != null)

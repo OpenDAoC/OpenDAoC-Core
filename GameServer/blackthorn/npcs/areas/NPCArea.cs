@@ -7,6 +7,7 @@ using DOL.GS.PacketHandler;
 using DOL.GS.Quests;
 using DOL.Language;
 using DOL.Logging;
+using Blackthorn.GS.QuestDirector;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -69,6 +70,11 @@ namespace Blackthorn.GS
             
             // Trigger the EnterNPCArea action
             player.OnDoAction(EPlayerAction.EnterNPCArea, new EnterNPCAreaEventArgs(this));
+
+            if (!string.IsNullOrWhiteSpace(DisplayMessage))
+                QuestDirectorNpcBehaviorService.Progress(
+                    player,
+                    new QuestDirectorObjectiveSignal("enter-area", AreaId: $"description:{DisplayMessage}"));
         }
         public virtual void OnLeaveArea(BTPlayer player)
         {

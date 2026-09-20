@@ -47,9 +47,13 @@ public sealed class QuestDirectorReferenceRequirements
                         case "kill" when objective.Match.Equals("name", StringComparison.OrdinalIgnoreCase): Add(result.MobNames, objective.Target); break;
                         case "kill": Add(result.Mobs, objective.Target); break;
                         case "collect-item":
-                        case "use-item": Add(result.Items, objective.ItemId); break;
+                        case "use-item":
+                        case "equip-item": Add(result.Items, objective.ItemId); break;
                         case "deliver-item": Add(result.Npcs, objective.Target); Add(result.Items, objective.ItemId); break;
-                        case "enter-area": Add(result.Areas, objective.AreaId); break;
+                        case "enter-area":
+                            if (!objective.AreaId.StartsWith("description:", StringComparison.OrdinalIgnoreCase))
+                                Add(result.Areas, objective.AreaId);
+                            break;
                         case "quest-completed": Add(result.Quests, objective.Target); break;
                     }
                     if (objective.Type.Equals("kill", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(objective.Target))
@@ -113,6 +117,7 @@ public sealed class QuestDirectorReferenceRequirements
                 case "give-item":
                 case "remove-item": Add(result.Items, action.Value); break;
                 case "follow-db-path": Add(result.Npcs, action.Target); Add(result.Paths, action.Value); break;
+                case "start-quest": Add(result.Quests, action.Target); break;
             }
         }
     }

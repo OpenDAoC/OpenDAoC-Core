@@ -54,7 +54,7 @@
       <title>Choose What the Fifth Hand Means</title>
       <description>The lion dissolves into five shadows. Four return toward Albion's guilds; the fifth flees toward the old compact waiting to be reopened.</description>
       <goal>Say [the realm is the fifth hand] to Marshal Edric in Avalon Marsh.</goal>
-      <objectives><whisper-npc npcId="epic-albion-defenders-marshal" phrase="the realm is the fifth hand" prompt="The testimony of Hands of Fate turns upon one declaration. Give it now: [the realm is the fifth hand]." /></objectives>
+      <npc-behaviors><npc npcId="epic-albion-defenders-marshal"><on-whisper phrase="the realm is the fifth hand"><actions><say-to-player target="event-player">The lion dissolves into five shadows. Four return toward Albion&apos;s guilds; the fifth flees toward the old compact waiting to be reopened.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="epic-albion-defenders-marshal" phrase="the realm is the fifth hand" prompt="The testimony of Hands of Fate turns upon one declaration. Give it now: [the realm is the fifth hand]." /></objectives>
       <on-complete>
         <complete-quest>Edric bows. "Then the enemy's seal becomes our answer. You have given the Defenders their rightful witness."</complete-quest>
       </on-complete>
