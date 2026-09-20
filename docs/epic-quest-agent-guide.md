@@ -168,6 +168,17 @@ The recent Endoria DM reports map to these repository rules and repairs:
 - Reports of stale or clickable journal text map to the same-step whisper contract and the
   no-links-in-system-text validator. The full completion reward concern from PR 788 maps to
   quest-level `<rewards>` rather than final-step grant actions.
+- “Hidden Eye has a chain-legging icon” maps to item presentation, not quest flow:
+  keep the carried quest item on the generic eye/gem model (`110`) and the actual
+  jewel reward on the jewel model (`114`). Do not copy an equipment model onto a
+  quest item or reward just because the names match.
+- “Scura Tragedia leads to the Roman fort instead of the Lost Tower” maps to shared
+  landmark routing. When an epic NPC is reused by another chapter, move the shared
+  actor and audit every quest that targets it; update their journal text together.
+  For the Cornwall Lost Tower report, the player supplied `/loc 40,000 / 54,000`,
+  which converts to region 239 global X/Y `392256/684784` using the checked-in zone
+  offsets. The live DB still needs to confirm the exact Z/ground point before this
+  coordinate should be treated as production-verified.
 - Endoria's Wizard reports for `albion-academy-epic-30-legione-perso` and
   `albion-academy-epic-40-arc-of-ages` are also part of the current audit. Staff-shaped
   quest items and rewards must use a real staff model; a staff-looking name with a foil or

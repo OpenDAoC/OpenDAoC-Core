@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-albion-spirit-unspoken" version="1" name="Spirit of the Unspoken" model="822" level="18" size="50" realm="0" speed="0" respawnInterval="5m" guild="">
-  <spawn regionId="239" x="406000" y="680900" z="5048" heading="2048" />
+<npc visibility="live" id="epic-albion-spirit-unspoken" version="2" name="Spirit of the Unspoken" model="822" level="18" size="50" realm="0" speed="0" respawnInterval="5m" guild="">
+  <spawn regionId="239" x="392256" y="684784" z="5048" heading="2048" />
   <behaviors><passive /></behaviors>
   <on-interact><actions><say-to-player target="event-player">The spirit is present but does not yet acknowledge you. The words that called it still hang in the air: [proximare spiritus nonorare].</say-to-player></actions></on-interact>
 </npc>
