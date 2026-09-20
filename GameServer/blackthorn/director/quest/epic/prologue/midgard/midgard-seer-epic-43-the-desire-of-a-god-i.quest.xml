@@ -23,7 +23,7 @@
       <title>Visions of Loki</title>
       <description>Ask Miri in Jordheim about her visions of Loki.</description>
       <goal>Ask Miri about [visions of Loki].</goal>
-      <objectives>
+      <npc-behaviors><npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506"><on-whisper phrase="visions of Loki"><actions><say-to-player target="event-player">Miri confirms that Loki is seeking Mimir&apos;s Rod and names Vagn as the first servant carrying the god&apos;s enchanted flame.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives>
         <whisper-npc npcId="cedddfc4-d21f-4c1e-b2f2-275652741506" phrase="visions of Loki" />
     </objectives>
     <on-complete><dialogue>Miri confirms that Loki is seeking Mimir's Rod and names Vagn as the first servant carrying the god's enchanted flame.</dialogue></on-complete>

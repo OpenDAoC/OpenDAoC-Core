@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-11-roane-skin" version="7" name="Epic - Roane Skin" startNpcId="24738032-094b-409d-aa75-d4b965c31b99" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-15-seek-the-moonstone-i">
+<quest visibility="live" id="hibernia-essence-epic-11-roane-skin" version="8" name="Epic - Roane Skin" startNpcId="24738032-094b-409d-aa75-d4b965c31b99" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-15-seek-the-moonstone-i">
   <summary>Follow Slevin's and Kiara's clues to the roane Resa, recover her stolen skin from Hazard, and return it before the thief can spirit it away.</summary>
   <story>A roane named Resa has been stranded ashore without the skin that lets her pass between woman and seal. The old reports disagree about where she was last seen, but Slevin guarded the road when she vanished and Kiara knows the waters around Connla. Find Resa, hear her account, and take back what the leprechaun Hazard stole. This is not a trophy hunt: without her skin, Resa is a prisoner of the land.</story>
-  <offer-npcs><npc npcId="e3ddfd06-df60-49d7-89db-aed059867903" class="48" /><npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870" class="45" /><npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb" class="41" /></offer-npcs>
+  <offer-npcs><npc npcId="e3ddfd06-df60-49d7-89db-aed059867903" class="48" /><npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870" class="45" /><npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb" class="41" /><npc npcId="24738032-094b-409d-aa75-d4b965c31b99" class="49" /></offer-npcs>
   <items><item id="hibernia_essence_epic_11_roane_skin" name="Resa's Roane Skin" model="100" description="THIS ITEM IS PART OF THE ROANE SKIN EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="hibernia_essence_epic_11_roane_skin_reward_48" name="Essence Envoy's Bracer (Bard)" model="598" templateId="BT_Grimshadow_Bracelet375" />
     <item id="hibernia_essence_epic_11_roane_skin_reward_45" name="Essence Envoy's Bracer (Champion)" model="598" templateId="BT_Grimshadow_Bracelet375" />
@@ -30,9 +30,9 @@
     <step id="find-resa">
       <title>A Prisoner of the Shore</title>
       <description>The path through A Prisoner of the Shore carries this chapter forward. Find Resa among the roane maidens on the northern coast of Lough Derg, north of the eastern parthanan farm, and ask about [her stolen skin].</description>
-      <goal>Say [her stolen skin] to Resa in Lough Derg.</goal>
-      <npc-behaviors><npc npcId="epic-hibernia-essence-resa"><on-interact><actions><say-to-player target="event-player">Do not draw steel. I am Resa, and I remain on this shore only because a thief took [my stolen skin].</say-to-player></actions></on-interact><on-whisper phrase="her stolen skin"><actions><say-to-player target="event-player">Hazard took it while I slept and fled to the circle of stones west of Tir na mBeo. He wears the face of a little leprechaun and thinks my second life a plaything. Kill Hazard, recover my skin, and bring it back to me unopened.</say-to-player></actions></on-whisper><on-whisper phrase="my stolen skin"><actions><say-to-player target="event-player">Hazard took it while I slept and fled to the circle of stones west of Tir na mBeo. Kill him, recover my skin, and bring it back to me unopened.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="epic-hibernia-essence-resa" phrase="her stolen skin" prompt="Resa cannot leave the shore without [her stolen skin]." /></objectives>
+      <goal>Say [my stolen skin] to Resa in Lough Derg.</goal>
+      <npc-behaviors><npc npcId="epic-hibernia-essence-resa"><on-interact><actions><say-to-player target="event-player">Do not draw steel. I am Resa, and I remain on this shore only because a thief took [my stolen skin].</say-to-player></actions></on-interact><on-whisper phrase="my stolen skin"><actions><say-to-player target="event-player">Hazard took it while I slept and fled to the circle of stones west of Tir na mBeo. Kill him, recover my skin, and bring it back to me unopened.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="epic-hibernia-essence-resa" phrase="my stolen skin" prompt="Resa cannot leave the shore without [my stolen skin]." /></objectives>
     </step>
     <step id="defeat-hazard">
       <title>The Thief in the Stone Circle</title>

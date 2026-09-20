@@ -28,7 +28,7 @@
       <title>Ready to Begin</title>
       <description>Masrim measures you against the warning of her ancestors. If you are prepared to face dead soldiers on the border road, tell her you are [ready to begin].</description>
       <goal>Say [ready to begin] to Masrim.</goal>
-      <objectives><whisper-npc npcId="epic-midgard-masrim" phrase="ready to begin" prompt="Morlin chose wisely, but choice is not courage. Are you [ready to begin]?" /></objectives>
+      <npc-behaviors><npc npcId="epic-midgard-masrim"><on-whisper phrase="ready to begin"><actions><say-to-player target="event-player">Masrim has located a fragment of the undead army below Vindsaul Faste. Scout Argyle leads two undead scouts near the fork in the border road. Send the patrol to its final death.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="epic-midgard-masrim" phrase="ready to begin" prompt="Morlin chose wisely, but choice is not courage. Are you [ready to begin]?" /></objectives>
       <on-complete><dialogue>Masrim has located a fragment of the undead army below Vindsaul Faste. Scout Argyle leads two undead scouts near the fork in the border road. Send the patrol to its final death.</dialogue></on-complete>
     </step>
     <step id="destroy-argyles-patrol">

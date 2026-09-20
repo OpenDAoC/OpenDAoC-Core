@@ -6,6 +6,7 @@
     <npc npcId="72e7471e-7230-4822-a39d-b03310062461" class="2" />
     <npc npcId="1b1b6822-448f-4ee2-ba48-af83b46ba5fd" class="10" />
     <npc npcId="accb6cb9-44a2-480d-a01a-fdcbda3a2706" class="3" />
+    <npc npcId="8ab29ec3-03a4-4618-ae33-d2ad0b20ba5f" class="5" />
   </offer-npcs>
   <eligibility>
     <realm value="Albion" />

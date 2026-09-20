@@ -2636,7 +2636,7 @@ public sealed class QuestDirectorXmlLoaderTests
             Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic"),
             "*.quest.xml",
             SearchOption.AllDirectories);
-        Assert.Equal(132, paths.Length); // 123 classic chapters plus nine distinct or nested quest definitions.
+        Assert.Equal(134, paths.Length); // 123 classic chapters plus eleven distinct or nested quest definitions.
 
         Regex implementationDetail = new(
             @"\b(?:Blackthorn|Quest Director|NPC Director|adaptation|institution(?:al)?|npcId|mobId|areaId)\b|\bepic-(?:albion|midgard|hibernia)-|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
@@ -2730,7 +2730,7 @@ public sealed class QuestDirectorXmlLoaderTests
             Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue"),
             "*.quest.xml",
             SearchOption.AllDirectories);
-        Assert.Equal(132, paths.Length); // 123 classic chapters plus nine distinct or nested quest definitions.
+        Assert.Equal(134, paths.Length); // 123 classic chapters plus eleven distinct or nested quest definitions.
 
         List<string> objectivePatterns = [];
         foreach (string path in paths)
