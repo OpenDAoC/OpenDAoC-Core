@@ -1,5 +1,6 @@
 using Blackthorn.GS;
 using Blackthorn.GS.NpcDirector;
+using DOL.GS;
 using DOL.GS.Commands;
 using System.IO;
 using System.Linq;
@@ -467,6 +468,11 @@ public sealed class NpcDirectorXmlLoaderTests
         Assert.Equal("Morgana", morgana.Name);
         Assert.Equal(90, morgana.Level);
         Assert.Null(morgana.Spawn);
+        Assert.True(morgana.Passive);
+        NpcDirectorEquipmentDefinition robe = Assert.Single(morgana.Equipment);
+        Assert.Equal(eInventorySlot.TorsoArmor, robe.Slot);
+        Assert.Equal(58, robe.Model);
+        Assert.Equal(43, robe.Color);
     }
 
     [Fact]

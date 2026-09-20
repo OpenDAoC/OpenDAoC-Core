@@ -974,6 +974,16 @@ namespace DOL.GS
                         Amount: buyArgs.Amount));
             }
 
+            if (action == EPlayerAction.ItemEquipped && eventArgs is ItemEquippedArgs equippedArgs &&
+                equippedArgs.Item != null && !string.IsNullOrWhiteSpace(equippedArgs.Item.Id_nb))
+            {
+                global::Blackthorn.GS.QuestDirector.QuestDirectorNpcBehaviorService.Progress(
+                    this,
+                    new global::Blackthorn.GS.QuestDirector.QuestDirectorObjectiveSignal(
+                        "equip-item",
+                        ItemId: equippedArgs.Item.Id_nb));
+            }
+
             if (TriggerManager.Triggers == null) return false;
 
             PerformanceMeasurer ownedMeasure = null;

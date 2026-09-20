@@ -85,6 +85,16 @@ This is the source ledger for all 66 level 7-30 Quest Director prologues. It rec
 - **Local legacy:** GameServer/blackthorn/quests/Epic Quests/Albion/Wizard, Minstrel and Sorcerer/TW_LegionePerso.cs
 - **Gap/caution:** Community walkthrough, not a patch-exact Mythic script; some dialogue and the exact coin amount are incomplete. Production preserves the Llyn Barfog monastery, undead monks, and Evocatus praetorii around 469000,375500, but not Lunaris Primus Pilus; he is restored inside that DB-grounded camp. Production Morgana is at her unrelated tower, so this scene uses a spawnless quest-specific Morgana with her production model and level. The page repeatedly refers to using the same spell/words as the preceding quest, so the five-word formula from Animare Il Morti is retained. The page explicitly says Morgana kills Lunaris and the player need not do so.
 
+#### Level 40: Arc of Ages
+
+- **Original giver/start:** Master Vismer, with the class trainers as offer NPCs.
+- **Locations/zones:** Camelot, Camelot Hills, Cornwall Catacombs, Lethantis, Forest Sauvage, and Hadrian's Wall.
+- **NPCs/mobs/items named by source:** Lady Nimue, Forgotten Emperor, Staff of Enlightenment, Lethantis north platform, ancient Forest Sauvage teleport platform, Arc of Ages beneath the fallen aqueduct, five undead Roman Centurions, Tome of Summoning, and Master Vismer.
+- **Walkthrough/dialogue evidence:** The recovered staff must be wielded, not merely used. It then directs the player to Lethantis' north platform, the ancient teleport platform in Forest Sauvage, and finally the fallen aqueduct Arc in Hadrian's Wall. The five undead centurions do not need to be fought; surviving beneath the Arc for five seconds destroys them and changes the Staff into the Tome, which is returned to Vismer for the weapon choice.
+- **Rewards:** Deathtale or Songsworn for Minstrel; Staff of Body, Matter, or Mind Manipulation for Sorcerer; Staff of Earthen Delight, Frozen Tears, or the Leaping Flame for Wizard.
+- **Period/source evidence:** Allakhazam quest 199, the supplied Academy level-40 DOCX, the 1.60 charge patch notes, the supplied live log, and the legacy `TW_ArcOfAges.cs` controller coordinates.
+- **Gap/caution:** Endoria reported that the journal sent players to a Cornwall legionnaire tower and never progressed. That was a stale/wrong area transition. The active Director quest now uses stable named code-backed area descriptions so the shared custom-area adapter can progress it; the read-only production DB did not expose those custom controllers as `area` rows during the repair. The quest-state Staff and all six Wizard/Sorcerer staff rewards use the staff model, while the two Minstrel choices remain their weapon models.
+
 
 ### Albion — church
 

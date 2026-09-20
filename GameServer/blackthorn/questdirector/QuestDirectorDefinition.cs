@@ -633,6 +633,7 @@ public sealed class QuestDirectorRuntimeState
             "kill" => string.IsNullOrWhiteSpace(objective.Target) ? $"Defeat {count} creatures." : $"Defeat {target}{count}.",
             "collect-item" => $"Collect {item}{count}.",
             "use-item" => $"Use {item}{count}.",
+            "equip-item" => $"Wield {item}{count}.",
             "use-command" => $"Use /{objective.Target}{count}.",
             "deliver-item" => $"Deliver {item} to {target}{count}.",
             "enter-area" => $"Enter {objective.AreaId}.",

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-academy-epic-30-legione-perso" version="8" name="Epic - Legione Perso" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-40-arc-of-ages">
+<quest visibility="live" id="albion-academy-epic-30-legione-perso" version="9" name="Epic - Legione Perso" startNpcId="4e4bf2e9-896a-49c8-a530-1f16e8604908" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="albion-academy-epic-40-arc-of-ages">
   <summary>Carry Master Vismer's spell components to the crumbled monastery in Llyn Barfog, confront Lunaris Primus Pilus within its walls, and survive Morgana's intervention.</summary>
   <story>The Academy has chosen the final subject for its Roman summoning spell. Lunaris Primus Pilus died leading a force against Barfog and rested for a century before the rising dead disturbed his tomb. Master Vismer sends you to the crumbled monastery in Llyn Barfog to put the commander to rest and expose the power raising Albion's dead.</story>
   <eligibility><realm value="Albion" /><class-any value="4, 8, 7" /><quest-completed questId="albion-academy-epic-25-animare-il-morti" /></eligibility>
   <items>
     <item id="quest_lunaris_spell_components" name="Lunaris Spell Components" model="490" description="THIS ITEM IS PART OF THE LEGIONE PERSO EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest" name="Glowing Adamantium Staff of the Fire Tempest" model="29" templateId="Tribunus_Staff_of_the_Damned" />
+    <item id="albion_academy_epic_30_glowing_adamantium_staff_fire_tempest" name="Glowing Adamantium Staff of the Fire Tempest" model="468" templateId="Tribunus_Staff_of_the_Damned" />
     <item id="albion_academy_epic_30_staff_of_compliance" name="Staff of Compliance" model="19" templateId="Tribunus_Staff_of_the_Damned" />
     <item id="albion_academy_epic_30_shield_of_swirling_notes" name="Shield of Swirling Notes" model="60" templateId="Decaying_Legions_Shield" />
   </items>
@@ -29,7 +29,7 @@
       <npc-behaviors>
         <npc npcId="epic-albion-lunaris-primus-pilus">
           <on-interact><actions><say-to-player target="event-player">The Roman commander fixes his dead gaze upon you. Master Vismer said the spell is unchanged: [abeo decido animus exspecto terra].</say-to-player></actions></on-interact>
-          <on-whisper phrase="abeo decido animus exspecto terra"><actions><broadcast radius="1800">Dark fire gathers above the ruined rafters. Morgana has come for Lunaris Primus Pilus.</broadcast><spawn-npc-director definitionId="epic-albion-legione-perso-morgana" target="self" count="1" radius="120" /><broadcast radius="1800">Morgana says, "FOOL! You have meddled in my affairs for too long! Even now, as I take your only source of information, those idiots within your order learn of their failure. They watch even now! Let them realize that trust should not have been put into one so weak. Prepare yourself; thy end is at hand."</broadcast><broadcast radius="1800">Morgana says, "Flee while you still have breath! My children await on your voyage home!"</broadcast></actions></on-whisper>
+          <on-whisper phrase="abeo decido animus exspecto terra"><actions><broadcast radius="1800">Dark fire gathers above the ruined rafters. Morgana has come for Lunaris Primus Pilus.</broadcast><spawn-npc-director definitionId="epic-albion-legione-perso-morgana" target="self" count="1" radius="120" /><broadcast radius="1800">Morgana says, "FOOL! You have meddled in my affairs for too long! Even now, as I take your only source of information, those idiots within your order learn of their failure. They watch even now! Let them now realize that trust should not have been put into one so weak. Prepare yourself, thy end is at hand."</broadcast></actions></on-whisper>
         </npc>
       </npc-behaviors>
       <objectives><whisper-npc npcId="epic-albion-lunaris-primus-pilus" phrase="abeo decido animus exspecto terra" prompt="Master Vismer said the spell was unchanged: [abeo decido animus exspecto terra]." /></objectives>

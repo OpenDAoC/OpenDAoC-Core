@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-albion-legione-perso-morgana" version="1" name="Morgana" model="65" level="90" size="50" realm="0" speed="240" guild="">
+<npc visibility="live" id="epic-albion-legione-perso-morgana" version="2" name="Morgana" model="65" level="90" size="50" realm="0" speed="240" guild="">
+  <behaviors><passive /></behaviors>
+  <equipment><item slot="TorsoArmor" model="58" color="43" /></equipment>
   <on-spawn><actions><play-effect effectId="208" target="self" radius="1800" /></actions></on-spawn>
-  <on-aggro><actions><broadcast radius="1800">Morgana hurls dark fire at Lunaris Primus Pilus. Stand back—her quarrel is with the Roman commander.</broadcast></actions></on-aggro>
 </npc>

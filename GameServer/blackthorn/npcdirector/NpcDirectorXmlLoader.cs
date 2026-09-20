@@ -82,6 +82,7 @@ public static class NpcDirectorXmlLoader
         List<NpcDirectorEventDefinition> events = new();
         List<NpcDirectorCueDefinition> cues = new();
         Dictionary<string, string> initialState = ParseInitialState(root.Element("state"), sourcePath);
+        IReadOnlyList<NpcDirectorEquipmentDefinition> equipment = ParseEquipment(root.Element("equipment"), sourcePath);
         foreach (XElement child in root.Elements())
         {
             switch (child.Name.LocalName)
@@ -89,6 +90,7 @@ public static class NpcDirectorXmlLoader
                 case "spawn":
                 case "state":
                 case "behaviors":
+                case "equipment":
                 case "spells":
                     break;
                 case "on-spawn": events.Add(ParseEvent(child, NpcDirectorEventType.Spawn, sourcePath)); break;
@@ -158,6 +160,7 @@ public static class NpcDirectorXmlLoader
             AggroLevel = aggroLevel,
             AggroRange = aggroRange,
             InitialState = initialState,
+            Equipment = equipment,
             Events = events,
             Cues = cues,
             Spells = root.Element("spells") is XElement spells ? SpellDirectorXmlLoader.ParseContainer(spells, sourcePath) : SpellDirectorDefinitionExtensions.Empty
@@ -204,6 +207,34 @@ public static class NpcDirectorXmlLoader
             if (!result.TryAdd(name, initial))
                 throw Error(sourcePath, element, $"State '{name}' is declared more than once.");
         }
+        return result;
+    }
+
+    private static IReadOnlyList<NpcDirectorEquipmentDefinition> ParseEquipment(XElement parent, string sourcePath)
+    {
+        if (parent == null)
+            return Array.Empty<NpcDirectorEquipmentDefinition>();
+
+        List<NpcDirectorEquipmentDefinition> result = new();
+        foreach (XElement element in parent.Elements())
+        {
+            if (element.Name.LocalName != "item")
+                throw Error(sourcePath, element, "Only <item> is valid inside <equipment>.");
+
+            string slotName = Required(element, "slot", sourcePath);
+            if (!Enum.TryParse(slotName, true, out eInventorySlot slot) || slot == eInventorySlot.Invalid)
+                throw Error(sourcePath, element, $"Unknown equipment slot '{slotName}'.");
+
+            result.Add(new NpcDirectorEquipmentDefinition
+            {
+                Slot = slot,
+                Model = RequiredInt(element, "model", sourcePath, 1, 65535),
+                Color = OptionalInt(element, "color", 0, sourcePath, 0, 65535),
+                Effect = OptionalInt(element, "effect", 0, sourcePath, 0, 65535),
+                Extension = OptionalInt(element, "extension", 0, sourcePath, 0, 255)
+            });
+        }
+
         return result;
     }
 

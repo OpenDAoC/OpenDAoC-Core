@@ -168,6 +168,22 @@ The recent Endoria DM reports map to these repository rules and repairs:
 - Reports of stale or clickable journal text map to the same-step whisper contract and the
   no-links-in-system-text validator. The full completion reward concern from PR 788 maps to
   quest-level `<rewards>` rather than final-step grant actions.
+- Endoria's Wizard reports for `albion-academy-epic-30-legione-perso` and
+  `albion-academy-epic-40-arc-of-ages` are also part of the current audit. Staff-shaped
+  quest items and rewards must use a real staff model; a staff-looking name with a foil or
+  buff-icon model is wrong. The Arc quest's state item must be wielded, then it must pass
+  through the named Lethantis north platform, Forest Sauvage platform, and Hadrian's Wall
+  Arc controllers before its five-second timer changes the Staff into the Tome.
+- NPC Director encounter actors can declare `<behaviors><passive /></behaviors>` and an
+  `<equipment>` block. Use passive behavior for a shared actor that should not randomly
+  attack the player, and use quest-scoped `spawn-npc-director target="self"` when an actor
+  must attack the current target. The equipment block is the supported way to dress a
+  spawned actor; do not leave a source-described NPC naked or make a shared NPC globally
+  hostile to fix one epic.
+- `enter-area` objectives may use `description:<controller name>` only for a real
+  code-backed `NPCArea` controller. The shared adapter emits that signal, and the database
+  reference validator intentionally skips it. Do not use this prefix for guessed world
+  locations or database-backed areas; those still need a production DB anchor.
 - “Gunnolf does not return the Bone White Skull” maps to Midgard Rogue Epic 40: the
   Gunnolf handoff now removes and re-gives `rog40skull`, matching the documented same-item
   return pattern used by the other epic quest handoffs.
