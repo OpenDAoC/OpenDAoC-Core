@@ -206,7 +206,11 @@ namespace DOL.GS
                 OverflowRealm = state.Account.OverflowRealm,
                 PendingPoints = state.Account.PendingPoints,
                 EarnDayStreak = state.Account.EarnDayStreak,
-                SwornRealm = state.Account.SwornRealm
+                SwornRealm = state.Account.SwornRealm,
+
+                // Carried so a closed day hands a flexible account its ranks outright instead of
+                // arming a decision it has no way to spend, which would freeze the realm for good.
+                IsFlexible = state.IsFlexible
             };
 
             StandingRealmSnapshot realmRow = new()

@@ -53,6 +53,17 @@ namespace DOL.GS
 
         public int SwornRealm => Account?.SwornRealm ?? 0;
 
+        /// <summary>
+        /// Flexible standing: ranks arrive on their own and only the automatic bonuses are held.
+        /// An account sworn to a realm is never flexible, which the oath path keeps true.
+        /// </summary>
+        public bool IsFlexible => Account?.StandingMode == (byte)EStandingMode.Flexible && SwornRealm == 0;
+
+        public EStandingMode Mode => RealmStandingPolicy.GetMode(SwornRealm, Account?.StandingMode == (byte)EStandingMode.Flexible);
+
+        /// <summary>When the standing settles, gating the next mode change and the next oath.</summary>
+        public DateTime CanChangeModeAt => Account?.CanChangeModeAt ?? DateTime.MinValue;
+
         public int OverflowPoints => Account?.OverflowPoints ?? 0;
 
         public int OverflowRealm => Account?.OverflowRealm ?? 0;
@@ -175,15 +186,23 @@ namespace DOL.GS
             choices[rank] = bonus;
         }
 
-        /// <summary>Recomputes and republishes the bonus lookup for one realm.</summary>
+        /// <summary>
+        /// Recomputes and republishes the bonus lookup for one realm.
+        ///
+        /// Flexible standing is resolved by withholding the choices rather than by deleting them:
+        /// the rows stay where they are, so returning to neutral hands the player back the exact
+        /// bonuses they had picked.
+        /// </summary>
         internal void RebuildBonuses(int realm)
         {
             if (!IsPlayableRealm(realm))
                 return;
 
+            EStandingBonus[] choices = IsFlexible ? NoChoices : _choiceByRealm[realm] ?? NoChoices;
+
             _bonusByRealm[realm] = RealmStandingBonusMgr.BuildBonusTable(
                 rank: GetRank(realm),
-                choiceByRank: _choiceByRealm[realm] ?? NoChoices);
+                choiceByRank: choices);
         }
 
         internal void RebuildAllBonuses()

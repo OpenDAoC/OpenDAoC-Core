@@ -3689,6 +3689,12 @@ namespace DOL.GS.ServerProperties
         [ServerProperty("blackthorn", "realm_standing_reswear_cooldown_days", "Days after forsaking an oath before a new oath may be sworn.", 30)]
         public static int REALM_STANDING_RESWEAR_COOLDOWN_DAYS;
 
+        [ServerProperty("blackthorn", "realm_standing_mode_cooldown_days", "Days after moving between neutral and flexible standing, or after forsaking an oath, before the standing may be changed again.", 7)]
+        public static int REALM_STANDING_MODE_COOLDOWN_DAYS;
+
+        [ServerProperty("blackthorn", "realm_standing_flexible_rvr_timer_minutes", "Minutes a flexible standing account waits before entering RvR in a realm it was not last playing. Replaces realm_switch_rvr_timer_minutes for those accounts.", 5)]
+        public static int REALM_STANDING_FLEXIBLE_RVR_TIMER_MINUTES;
+
         [ServerProperty("blackthorn", "realm_standing_device_conflict_grace_minutes", "Minutes a machine may play a realm it is not sworn to before the conflicting oaths are forsaken.", 15)]
         public static int REALM_STANDING_DEVICE_CONFLICT_GRACE_MINUTES;
 

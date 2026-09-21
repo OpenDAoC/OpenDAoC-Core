@@ -10,6 +10,17 @@ import path from "node:path";
 const UNELEVATED_RELAUNCH_SWITCH = "--blackthorn-unelevated-relaunch";
 export const ELEVATED_CLIENT_WORKER_SWITCH =
   "--blackthorn-elevated-client-worker";
+export const FORCE_ELEVATED_ENVIRONMENT_VARIABLE = "BLACKTHORN_LAUNCHER_ADMIN";
+
+/**
+ * Development opt-in for keeping the whole launcher elevated instead of
+ * de-elevating it and raising UAC once per privileged client operation. The
+ * Chromium renderer sandbox cannot start from an elevated browser process, so
+ * callers have to disable that sandbox when this is set.
+ */
+export function isForcedElevationRequested(): boolean {
+  return process.env[FORCE_ELEVATED_ENVIRONMENT_VARIABLE] === "1";
+}
 
 export function resolveWindowsPowerShellPath(): string {
   const systemRoot = process.env.SystemRoot ?? process.env.windir;
@@ -99,6 +110,12 @@ export function relaunchUnelevatedIfNeeded(): boolean {
   }
 
   if (!isElevated()) return false;
+  if (isForcedElevationRequested()) {
+    console.warn(
+      `Launcher is staying elevated because ${FORCE_ELEVATED_ENVIRONMENT_VARIABLE}=1; the Chromium renderer sandbox is disabled`,
+    );
+    return false;
+  }
   if (relaunchThroughExplorer()) {
     console.warn(
       "Launcher was started elevated; relaunching through Windows Explorer to preserve the Chromium sandbox",

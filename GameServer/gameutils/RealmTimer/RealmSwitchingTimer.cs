@@ -19,6 +19,20 @@ namespace DOL.GS
         private static readonly ConcurrentDictionary<string, DeviceTimerCacheEntry> DeviceTimersByHwid = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
+        /// How long this player waits, after going into RvR in one realm, before they may go into
+        /// RvR in another.
+        /// Flexible realm standing trades away the rank bonuses a player would otherwise choose in
+        /// exchange for this being short, so the wait is a property of the account rather than one
+        /// number for the whole server.
+        /// </summary>
+        public static int GetTimerMinutes(GamePlayer player)
+        {
+            return RealmStandingService.IsFlexible(player)
+                ? Properties.REALM_STANDING_FLEXIBLE_RVR_TIMER_MINUTES
+                : Properties.REALM_SWITCH_RVR_TIMER_MINUTES;
+        }
+
+        /// <summary>
         /// Returns whether the player is staff or was temporarily lowered with
         /// /plvl for testing during the current session.
         /// </summary>
@@ -129,7 +143,7 @@ namespace DOL.GS
                 return 0;
 
             RealmTimerSnapshot timer = GetEffectiveTimer(player);
-            return RealmSwitchingPolicy.GetTimeLeftOnTimer(timer, DateTime.UtcNow, Properties.REALM_SWITCH_RVR_TIMER_MINUTES);
+            return RealmSwitchingPolicy.GetTimeLeftOnTimer(timer, DateTime.UtcNow, GetTimerMinutes(player));
         }
 
         /// <summary>
@@ -257,9 +271,10 @@ namespace DOL.GS
 
             RealmTimerSnapshot timer = GetEffectiveTimer(player);
             DateTime now = DateTime.UtcNow;
-            double timeLeft = RealmSwitchingPolicy.GetTimeLeftOnTimer(timer, now, Properties.REALM_SWITCH_RVR_TIMER_MINUTES);
+            int timerMinutes = GetTimerMinutes(player);
+            double timeLeft = RealmSwitchingPolicy.GetTimeLeftOnTimer(timer, now, timerMinutes);
             bool isMainRealm = RealmSwitchingPolicy.IsMainRealm(timer, player.Realm);
-            bool canAccess = RealmSwitchingPolicy.CanAccessRvR(Properties.REALM_SWITCHING_ENABLED, isStaff, player.Realm, timer, now, Properties.REALM_SWITCH_RVR_TIMER_MINUTES);
+            bool canAccess = RealmSwitchingPolicy.CanAccessRvR(Properties.REALM_SWITCHING_ENABLED, isStaff, player.Realm, timer, now, timerMinutes);
 
             if (Properties.LOG_REALM_SWITCHING)
             {

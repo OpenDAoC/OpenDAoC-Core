@@ -28,7 +28,18 @@ namespace DOL.GS
                 qualifyDays = settings.QualifyDays,
                 dailyCap = settings.DailyCap,
                 unswornMaxRank = settings.UnswornMaxRank,
-                maxRank = settings.MaxRank
+                maxRank = settings.MaxRank,
+
+                // Defaults for the standing an account holds before its rows are read, so a state
+                // that never loaded still describes a neutral account rather than an unnamed
+                // standing with no realm wait and no right to choose its own bonuses.
+                mode = (int)EStandingMode.Neutral,
+                modeName = RealmStandingPolicy.GetModeName(EStandingMode.Neutral),
+                canChooseBonuses = true,
+                neutralRvrTimerMinutes = Properties.REALM_SWITCH_RVR_TIMER_MINUTES,
+                flexibleRvrTimerMinutes = Properties.REALM_STANDING_FLEXIBLE_RVR_TIMER_MINUTES,
+                modeCooldownDays = Properties.REALM_STANDING_MODE_COOLDOWN_DAYS,
+                rvrTimerMinutes = Properties.REALM_SWITCH_RVR_TIMER_MINUTES
             };
 
             if (state == null)
@@ -38,6 +49,15 @@ namespace DOL.GS
             status.swornRealmName = state.SwornRealm == 0 ? null : GlobalConstants.RealmToName((eRealm)state.SwornRealm);
             status.swornAt = AsNullable(state.Account?.SwornAt);
             status.canSwearAgainAt = AsNullable(state.Account?.CanSwearAgainAt);
+
+            EStandingMode mode = state.Mode;
+            status.mode = (int)mode;
+            status.modeName = RealmStandingPolicy.GetModeName(mode);
+            status.canChangeModeAt = AsNullable(state.Account?.CanChangeModeAt);
+            status.canChooseBonuses = mode != EStandingMode.Flexible;
+            status.rvrTimerMinutes = mode == EStandingMode.Flexible
+                ? status.flexibleRvrTimerMinutes
+                : status.neutralRvrTimerMinutes;
             EStandingOverflowTier overflowTier = RealmStandingPolicy.GetOverflowTier(state.OverflowPoints);
 
             status.overflowPoints = includePointTotals ? state.OverflowPoints : null;
@@ -103,6 +123,7 @@ namespace DOL.GS
                 changeCost = RealmStandingCatalog.GetChoiceChangeCost(rank),
                 changeCredit = hasCredit,
                 canBuyChange = !hasCredit
+                    && !state.IsFlexible
                     && chosen != EStandingBonus.None
                     && rank <= earnedRank
                     && RealmStandingCatalog.GetChoiceChangeCost(rank) > 0

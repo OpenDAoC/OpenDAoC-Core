@@ -49,6 +49,15 @@ export interface RealmStandingRealm {
   ranks: RealmStandingRank[];
 }
 
+/** Mirrors the server's EStandingMode. Sworn is derived from the oath, not stored. */
+export const STANDING_MODE = {
+  Neutral: 0,
+  Sworn: 1,
+  Flexible: 2,
+} as const;
+
+export type StandingMode = (typeof STANDING_MODE)[keyof typeof STANDING_MODE];
+
 export interface RealmStandingStatus {
   enabled: boolean;
   accountName: string;
@@ -57,6 +66,20 @@ export interface RealmStandingStatus {
   swornRealmName?: string | null;
   swornAt?: string | null;
   canSwearAgainAt?: string | null;
+  /** Which standing the account holds, as STANDING_MODE. */
+  mode: StandingMode;
+  modeName: string;
+  /** When the standing settles, gating the next mode change and the next oath. */
+  canChangeModeAt?: string | null;
+  /** False while flexible: ranks and their bonuses arrive on their own. */
+  canChooseBonuses: boolean;
+  /** How long a realm must be held before another may enter the frontiers. */
+  rvrTimerMinutes: number;
+  /** The same wait under each standing, so a change can be priced either way. */
+  neutralRvrTimerMinutes: number;
+  flexibleRvrTimerMinutes: number;
+  /** Days a standing change locks the standing for. */
+  modeCooldownDays: number;
   overflowPoints?: number | null;
   overflowRealm: number;
   overflowTier: number;
@@ -100,6 +123,8 @@ export interface RealmStandingActionRequest {
   rank?: number;
   bonus?: string;
   confirm?: boolean;
+  /** "neutral" or "flexible", for the mode route. */
+  mode?: "neutral" | "flexible";
 }
 
 export interface RealmStandingActionResponse {
@@ -155,3 +180,8 @@ export const forsakeRealmStanding = async (
   request: RealmStandingActionRequest,
 ): Promise<RealmStandingActionResponse> =>
   await httpPost("realm/standing/forsake", request);
+
+export const setRealmStandingMode = async (
+  request: RealmStandingActionRequest,
+): Promise<RealmStandingActionResponse> =>
+  await httpPost("realm/standing/mode", request);
