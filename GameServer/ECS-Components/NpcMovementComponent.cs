@@ -797,7 +797,24 @@ namespace DOL.GS
 
         private void StartAntiExploitImmunity()
         {
-            _antiExploitImmunity ??= new(this);
+            if (_antiExploitImmunity != null)
+                return;
+
+            Zone zone = Owner.CurrentZone;
+            Point3D spawnPoint = Owner.SpawnPoint;
+
+            if (log.IsWarnEnabled)
+            {
+                log.Warn($"NPC pathing failed; applying anti-exploit damage immunity to mob " +
+                    $"'{Owner.Name}' (internal ID: {Owner.InternalID}, template: {Owner.NPCTemplate?.TemplateId ?? -1}) " +
+                    $"at ({Owner.X}, {Owner.Y}, {Owner.Z}) in region {Owner.CurrentRegionID}, " +
+                    $"zone {zone?.ID ?? 0} '{zone?.Description ?? "Unknown"}'. " +
+                    $"Destination: ({_destination.X:0}, {_destination.Y:0}, {_destination.Z:0}); " +
+                    $"spawn: ({spawnPoint.X}, {spawnPoint.Y}, {spawnPoint.Z}); " +
+                    $"path: '{PathId}'; follow target: '{FollowTarget?.Name ?? "none"}'.");
+            }
+
+            _antiExploitImmunity = new(this);
         }
 
         private void ClearAntiExploitImmunity()
