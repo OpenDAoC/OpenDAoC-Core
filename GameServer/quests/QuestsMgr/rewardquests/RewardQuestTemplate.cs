@@ -175,7 +175,6 @@ namespace DOL.GS.Quests
                 || progressType == typeof(Quest_TW_PassageToEternity)
                 || progressType == typeof(Quest_TW_PassageToEternityII)
                 || progressType == typeof(Quest_TW_PassageToEternityIII)
-                || progressType == typeof(Quest_TW_StonesOfPower)
                 || progressType == typeof(Quest_TW_Wisdom)
                 || progressType == typeof(Quest_TW_ArcOfAges)
                 || progressType == typeof(Quest_TW_SymbolOfTheBroken)
