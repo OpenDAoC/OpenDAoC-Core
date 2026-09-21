@@ -19,6 +19,9 @@ namespace DOL.Database
         private int m_pendingPoints;
         private int m_earnDayStreak;
         private byte m_swornRealm;
+        private byte m_standingMode;
+        private DateTime m_modeChangedAt;
+        private DateTime m_canChangeModeAt;
         private DateTime m_swornAt;
         private DateTime m_forsakenAt;
         private DateTime m_canSwearAgainAt;
@@ -72,6 +75,36 @@ namespace DOL.Database
         {
             get { return m_swornRealm; }
             set { m_swornRealm = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// 0 for neutral, 1 for flexible. Sworn is not stored here: it is read off
+        /// <see cref="SwornRealm"/>, so the oath and the mode can never contradict each other.
+        /// </summary>
+        [DataElement(AllowDbNull = false)]
+        public byte StandingMode
+        {
+            get { return m_standingMode; }
+            set { m_standingMode = value; Dirty = true; }
+        }
+
+        /// <summary>When the account last moved between neutral and flexible.</summary>
+        [DataElement(AllowDbNull = true)]
+        public DateTime ModeChangedAt
+        {
+            get { return m_modeChangedAt; }
+            set { m_modeChangedAt = value; Dirty = true; }
+        }
+
+        /// <summary>
+        /// When the standing settles. Set by a mode change and by forsaking an oath, and gates the
+        /// next mode change as well as the next oath.
+        /// </summary>
+        [DataElement(AllowDbNull = true)]
+        public DateTime CanChangeModeAt
+        {
+            get { return m_canChangeModeAt; }
+            set { m_canChangeModeAt = value; Dirty = true; }
         }
 
         [DataElement(AllowDbNull = true)]

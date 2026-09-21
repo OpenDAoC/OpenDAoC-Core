@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using BlackthornLauncher;
 using DOL.GS.PacketHandler;
@@ -15,7 +15,9 @@ namespace DOL.GS.Commands
         "/standing advance <bonus> - rise one rank and take that rank's bonus",
         "/standing choose <rank> <bonus> - set the bonus for a rank you already hold",
         "/standing change <rank> - buy the right to change the bonus you chose at a rank",
-        "/standing swear - swear loyalty to your current realm, unlocking the higher ranks",
+        "/standing swear - swear loyalty to your current realm at your class trainer, unlocking the higher ranks",
+        "/standing flexible - give up choosing your bonuses for a shorter RvR realm wait, at your class trainer",
+        "/standing neutral - take back your chosen bonuses and the longer RvR realm wait, at your class trainer",
         "/standing forsake - prepare to break your oath",
         "/standing forsake confirm - break your oath")]
     public class StandingCommandHandler : AbstractCommandHandler, ICommandHandler
@@ -68,6 +70,12 @@ namespace DOL.GS.Commands
                 case "swear":
                     Swear(client, accountName);
                     break;
+                case "flexible":
+                    SetMode(client, EStandingMode.Flexible);
+                    break;
+                case "neutral":
+                    SetMode(client, EStandingMode.Neutral);
+                    break;
                 case "forsake":
                     Forsake(client, accountName, args);
                     break;
@@ -98,8 +106,14 @@ namespace DOL.GS.Commands
             RealmStandingStatusDto status = RealmStandingStatusBuilder.Build(accountName, client.Player);
 
             Send(client, status.swornRealm == 0
-                ? $"You have sworn no oath. You may reach rank {status.unswornMaxRank} in each realm."
+                ? $"Your standing is {status.modeName}. You may reach rank {status.unswornMaxRank} in each realm, and must wait {status.rvrTimerMinutes} minutes after going into RvR in one realm before you can go into RvR in another."
                 : $"You are sworn to {status.swornRealmName}.");
+
+            if (!status.canChooseBonuses)
+                Send(client, "Flexible standing takes its ranks on its own and keeps only the bonuses each rank grants automatically. Any bonuses you had chosen are set aside, and return with you if you go back to neutral standing.");
+
+            if (status.canChangeModeAt.HasValue && status.canChangeModeAt.Value > DateTime.UtcNow)
+                Send(client, $"Your standing is still settling. You may change it, or swear an oath, on {status.canChangeModeAt.Value:u}.");
 
             Send(client, $"Earning streak {status.earnDayStreak}/{status.qualifyDays}. {DescribeOverflow(status)}");
 
@@ -341,9 +355,85 @@ namespace DOL.GS.Commands
             SendResult(player.Client, RealmStandingService.TryBuyChoiceChange(player, realm, rank));
         }
 
+        /// <summary>
+        /// An oath is sworn face to face with the trainer who taught the player their trade, which
+        /// is also where a standing is given up or taken back.
+        /// </summary>
         private static void Swear(GameClient client, string accountName)
         {
-            SendResult(client, RealmStandingService.TrySwear(accountName, client.Player.Realm));
+            if (!RealmStandingService.IsAtClassTrainer(client.Player, out string blocked))
+            {
+                Send(client, blocked);
+                return;
+            }
+
+            RealmStandingResult result = RealmStandingService.TrySwear(accountName, client.Player.Realm);
+            SendResult(client, result);
+
+            if (result.Success)
+                RealmStandingService.AnnounceOath(client.Player, client.Player.Realm);
+        }
+
+        /// <summary>
+        /// Moves between neutral and flexible standing. Both directions are confirmed first, because
+        /// each one locks the standing for a week and flexible standing shelves bonuses the player
+        /// spent ranks on.
+        /// </summary>
+        private static void SetMode(GameClient client, EStandingMode mode)
+        {
+            if (!RealmStandingService.IsAtClassTrainer(client.Player, out string blocked))
+            {
+                Send(client, blocked);
+                return;
+            }
+
+            RealmStandingState state = RealmStandingService.GetState(client.Account.Name);
+
+            if (state == null)
+            {
+                Send(client, "No realm standing was found.");
+                return;
+            }
+
+            bool toFlexible = mode == EStandingMode.Flexible;
+
+            bool allowed = toFlexible
+                ? RealmStandingPolicy.CanEnterFlexible(state.SwornRealm, state.IsFlexible, state.CanChangeModeAt, DateTime.UtcNow, out blocked)
+                : RealmStandingPolicy.CanEnterNeutral(state.SwornRealm, state.IsFlexible, state.CanChangeModeAt, DateTime.UtcNow, out blocked);
+
+            if (!allowed)
+            {
+                Send(client, blocked);
+                return;
+            }
+
+            client.Out.SendCustomDialog("Are you sure you want to do this?\nSee the Realm Standing window for more info.", new CustomDialogResponse((dialogPlayer, response) => OnSetModeResponse(dialogPlayer, mode, response)));
+        }
+
+        private static void OnSetModeResponse(GamePlayer player, EStandingMode mode, byte response)
+        {
+            if (player?.Client == null)
+                return;
+
+            if (response != 0x01)
+            {
+                Send(player.Client, "You keep your current realm standing.");
+                return;
+            }
+
+            // Asked again, because the player may have walked away from the trainer while the
+            // dialog sat open.
+            if (!RealmStandingService.IsAtClassTrainer(player, out string blocked))
+            {
+                Send(player.Client, blocked);
+                return;
+            }
+
+            RealmStandingResult result = RealmStandingService.TrySetMode(player.Client.Account.Name, mode);
+            SendResult(player.Client, result);
+
+            if (result.Success)
+                RealmStandingService.PlayModeEffect(player, mode);
         }
 
         private static void Forsake(GameClient client, string accountName, string[] args)
@@ -364,7 +454,12 @@ namespace DOL.GS.Commands
             }
 
             client.Player.TempProperties.RemoveProperty(ForsakeConfirmationProperty);
-            SendResult(client, RealmStandingService.TryForsake(accountName));
+
+            RealmStandingResult result = RealmStandingService.TryForsake(accountName);
+            SendResult(client, result);
+
+            if (result.Success)
+                RealmStandingService.PlayForsakeEffect(client.Player);
         }
 
         private static void SendResult(GameClient client, RealmStandingResult result)

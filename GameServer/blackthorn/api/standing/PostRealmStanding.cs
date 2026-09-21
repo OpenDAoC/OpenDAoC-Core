@@ -13,6 +13,9 @@ namespace DOL.GS
         public int? rank { get; set; }
         public string bonus { get; set; }
         public bool? confirm { get; set; }
+
+        /// <summary>"neutral" or "flexible" for the mode route.</summary>
+        public string mode { get; set; }
     }
 
     /// <summary>
@@ -139,12 +142,70 @@ namespace DOL.GS
         }
     }
 
+    /// <summary>
+    /// Swears an oath from the launcher window. It needs the player in game because the oath is
+    /// sworn at a class trainer, which is the same rule /standing swear enforces.
+    /// </summary>
     [APIRoute(APIMethod.POST, "/realm/standing/swear", "Swear loyalty to a realm")]
     public class PostRealmStandingSwear : RealmStandingActionRouteHandler
     {
+        public override bool RequiresPlayerInGame => true;
+
         protected override RealmStandingResult Execute(string accountName, eRealm realm, RealmStandingActionDto dto)
         {
-            return RealmStandingService.TrySwear(accountName, realm);
+            if (!RealmStandingService.IsAtClassTrainer(Player, out string blocked))
+                return RealmStandingResult.Fail(blocked);
+
+            RealmStandingResult result = RealmStandingService.TrySwear(accountName, realm);
+
+            if (result.Success)
+                RealmStandingService.AnnounceOath(Player, realm);
+
+            return result;
+        }
+    }
+
+    /// <summary>Moves between neutral and flexible standing, under the same rules as the command.</summary>
+    [APIRoute(APIMethod.POST, "/realm/standing/mode", "Take up or give up flexible realm standing")]
+    public class PostRealmStandingMode : RealmStandingActionRouteHandler
+    {
+        public override bool RequiresPlayerInGame => true;
+
+        protected override RealmStandingResult Execute(string accountName, eRealm realm, RealmStandingActionDto dto)
+        {
+            if (!TryParseMode(dto.mode, out EStandingMode mode))
+                return RealmStandingResult.Fail("Send a mode of neutral or flexible.");
+
+            if (!RealmStandingService.IsAtClassTrainer(Player, out string blocked))
+                return RealmStandingResult.Fail(blocked);
+
+            RealmStandingResult result = RealmStandingService.TrySetMode(accountName, mode);
+
+            if (result.Success)
+                RealmStandingService.PlayModeEffect(Player, mode);
+
+            return result;
+        }
+
+        private static bool TryParseMode(string text, out EStandingMode mode)
+        {
+            mode = EStandingMode.Neutral;
+
+            if (string.IsNullOrWhiteSpace(text))
+                return false;
+
+            switch (text.Trim().ToLowerInvariant())
+            {
+                case "neutral":
+                    mode = EStandingMode.Neutral;
+                    return true;
+                case "flexible":
+                case "flex":
+                    mode = EStandingMode.Flexible;
+                    return true;
+                default:
+                    return false;
+            }
         }
     }
 
@@ -156,7 +217,14 @@ namespace DOL.GS
             if (dto.confirm != true)
                 return RealmStandingResult.Fail("Send confirm to break your oath. It drops that realm to the unsworn ceiling and starts a cooldown.");
 
-            return RealmStandingService.TryForsake(accountName);
+            RealmStandingResult result = RealmStandingService.TryForsake(accountName);
+
+            // Player is null when the oath is broken from the launcher with nobody in world, which
+            // this route still allows. There is simply nobody to mark in that case.
+            if (result.Success)
+                RealmStandingService.PlayForsakeEffect(Player);
+
+            return result;
         }
     }
 }

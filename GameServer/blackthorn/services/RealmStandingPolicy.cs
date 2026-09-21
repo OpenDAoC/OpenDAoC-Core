@@ -2,6 +2,22 @@
 
 namespace DOL.GS
 {
+    /// <summary>
+    /// Which of the three standings an account holds. Sworn is derived from the oath rather than
+    /// stored, so the realm an account is sworn to and the mode it is in can never disagree.
+    /// </summary>
+    public enum EStandingMode
+    {
+        /// <summary>The default. Ranks to the unsworn ceiling, picks its own bonuses, long RvR wait.</summary>
+        Neutral,
+
+        /// <summary>Bound to one realm, ranks to the top, and cannot play the other two.</summary>
+        Sworn,
+
+        /// <summary>Ranks to the unsworn ceiling on automatic bonuses alone, in exchange for a short RvR wait.</summary>
+        Flexible
+    }
+
     /// <summary>The account level parts of standing that the rollover mutates.</summary>
     public struct StandingAccountSnapshot
     {
@@ -10,6 +26,9 @@ namespace DOL.GS
         public int PendingPoints;
         public int EarnDayStreak;
         public int SwornRealm;
+
+        /// <summary>Flexible standing takes its ranks automatically and is never owed a decision.</summary>
+        public bool IsFlexible;
     }
 
     /// <summary>The per realm parts of standing that the rollover mutates.</summary>
@@ -181,6 +200,16 @@ namespace DOL.GS
             account.OverflowPoints += points - absorbed;
             realmRow.StandingPoints += absorbed;
 
+            // Flexible standing has no bonus to pick, so there is nothing to owe: every threshold
+            // crossed takes its rank on the spot, and the realm is never frozen waiting on a player.
+            if (account.IsFlexible)
+            {
+                while (realmRow.Rank < maxRank && realmRow.StandingPoints >= RealmStandingCatalog.GetThreshold(realmRow.Rank + 1))
+                    realmRow.Rank++;
+
+                return absorbed;
+            }
+
             if (realmRow.Rank < maxRank && realmRow.StandingPoints >= RealmStandingCatalog.GetThreshold(realmRow.Rank + 1))
             {
                 // The rank does not move until the player picks the bonus that comes with it, and that
@@ -189,6 +218,26 @@ namespace DOL.GS
             }
 
             return absorbed;
+        }
+
+        /// <summary>
+        /// Takes every rank a score has already paid for, clearing the decision that was owed.
+        /// This is what an account crossing into flexible standing does with a decision it can no
+        /// longer make: the rank is already earned, so it is granted rather than lost.
+        /// </summary>
+        /// <returns>How many ranks were taken.</returns>
+        public static int ResolvePendingAsFlexible(ref StandingRealmSnapshot realmRow, int maxRank)
+        {
+            int taken = 0;
+
+            while (realmRow.Rank < maxRank && realmRow.StandingPoints >= RealmStandingCatalog.GetThreshold(realmRow.Rank + 1))
+            {
+                realmRow.Rank++;
+                taken++;
+            }
+
+            realmRow.PendingDecision = false;
+            return taken;
         }
 
         /// <summary>Highest rank this account may reach in the given realm right now.</summary>
@@ -333,7 +382,27 @@ namespace DOL.GS
             return true;
         }
 
-        public static bool CanSwear(int swornRealm, DateTime canSwearAgainAt, DateTime now, int playerRealm, out string reason)
+        /// <summary>
+        /// Whether an oath may be sworn right now.
+        ///
+        /// Flexible standing cannot swear at all: it has to return to neutral first, and the
+        /// settling period that a return imposes is what keeps an oath a considered move rather
+        /// than something toggled around a raid night.
+        /// </summary>
+        /// <param name="rank">The account's current rank in the realm being sworn to.</param>
+        /// <param name="canChangeModeAt">
+        /// When the standing settles. Set by a mode change and by forsaking, so an account that has
+        /// only ever been neutral carries a date in the past and may swear immediately.
+        /// </param>
+        public static bool CanSwear(
+            int swornRealm,
+            bool isFlexible,
+            int rank,
+            DateTime canSwearAgainAt,
+            DateTime canChangeModeAt,
+            DateTime now,
+            int playerRealm,
+            out string reason)
         {
             if (playerRealm == (int)eRealm.None)
             {
@@ -353,9 +422,104 @@ namespace DOL.GS
                 return false;
             }
 
+            if (isFlexible)
+            {
+                reason = "Your standing is flexible, and flexible standing cannot swear an oath. Return to neutral standing first with /standing neutral.";
+                return false;
+            }
+
+            // An oath is sworn on a standing already earned, not on an intention. A realm that has
+            // never ranked the player has nothing to swear on.
+            if (rank < MinimumSwearRank)
+            {
+                reason = $"You must reach rank {MinimumSwearRank} in {GlobalConstants.RealmToName((eRealm)playerRealm)} before you can swear loyalty to it.";
+                return false;
+            }
+
             if (canSwearAgainAt > now)
             {
                 reason = $"You may swear loyalty again on {canSwearAgainAt:u}.";
+                return false;
+            }
+
+            if (canChangeModeAt > now)
+            {
+                reason = $"Your standing is still settling. You may swear loyalty on {canChangeModeAt:u}.";
+                return false;
+            }
+
+            reason = null;
+            return true;
+        }
+
+        /// <summary>The lowest rank in a realm that can carry an oath to it.</summary>
+        public const int MinimumSwearRank = 1;
+
+        /// <summary>The standing an account holds, resolved from the oath and the stored flag.</summary>
+        public static EStandingMode GetMode(int swornRealm, bool isFlexible)
+        {
+            if (swornRealm != 0)
+                return EStandingMode.Sworn;
+
+            return isFlexible ? EStandingMode.Flexible : EStandingMode.Neutral;
+        }
+
+        public static string GetModeName(EStandingMode mode)
+        {
+            return mode switch
+            {
+                EStandingMode.Sworn => "sworn",
+                EStandingMode.Flexible => "flexible",
+                _ => "neutral"
+            };
+        }
+
+        /// <summary>
+        /// Whether the account may take up flexible standing. Only a neutral account may, and only
+        /// once its last change has settled.
+        /// </summary>
+        public static bool CanEnterFlexible(int swornRealm, bool isFlexible, DateTime canChangeModeAt, DateTime now, out string reason)
+        {
+            if (swornRealm != 0)
+            {
+                reason = $"You are sworn to {GlobalConstants.RealmToName((eRealm)swornRealm)}. Forsake that oath first.";
+                return false;
+            }
+
+            if (isFlexible)
+            {
+                reason = "Your standing is already flexible.";
+                return false;
+            }
+
+            if (canChangeModeAt > now)
+            {
+                reason = $"You may change your standing again on {canChangeModeAt:u}.";
+                return false;
+            }
+
+            reason = null;
+            return true;
+        }
+
+        /// <summary>Whether the account may return to neutral standing. Only a flexible one may.</summary>
+        public static bool CanEnterNeutral(int swornRealm, bool isFlexible, DateTime canChangeModeAt, DateTime now, out string reason)
+        {
+            if (swornRealm != 0)
+            {
+                reason = $"You are sworn to {GlobalConstants.RealmToName((eRealm)swornRealm)}. Forsake that oath first.";
+                return false;
+            }
+
+            if (!isFlexible)
+            {
+                reason = "Your standing is already neutral.";
+                return false;
+            }
+
+            if (canChangeModeAt > now)
+            {
+                reason = $"You may change your standing again on {canChangeModeAt:u}.";
                 return false;
             }
 

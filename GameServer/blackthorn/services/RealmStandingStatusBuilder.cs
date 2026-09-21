@@ -38,6 +38,18 @@ namespace DOL.GS
             status.swornRealmName = state.SwornRealm == 0 ? null : GlobalConstants.RealmToName((eRealm)state.SwornRealm);
             status.swornAt = AsNullable(state.Account?.SwornAt);
             status.canSwearAgainAt = AsNullable(state.Account?.CanSwearAgainAt);
+
+            EStandingMode mode = state.Mode;
+            status.mode = (int)mode;
+            status.modeName = RealmStandingPolicy.GetModeName(mode);
+            status.canChangeModeAt = AsNullable(state.Account?.CanChangeModeAt);
+            status.canChooseBonuses = mode != EStandingMode.Flexible;
+            status.neutralRvrTimerMinutes = Properties.REALM_SWITCH_RVR_TIMER_MINUTES;
+            status.flexibleRvrTimerMinutes = Properties.REALM_STANDING_FLEXIBLE_RVR_TIMER_MINUTES;
+            status.modeCooldownDays = Properties.REALM_STANDING_MODE_COOLDOWN_DAYS;
+            status.rvrTimerMinutes = mode == EStandingMode.Flexible
+                ? status.flexibleRvrTimerMinutes
+                : status.neutralRvrTimerMinutes;
             EStandingOverflowTier overflowTier = RealmStandingPolicy.GetOverflowTier(state.OverflowPoints);
 
             status.overflowPoints = includePointTotals ? state.OverflowPoints : null;
@@ -103,6 +115,7 @@ namespace DOL.GS
                 changeCost = RealmStandingCatalog.GetChoiceChangeCost(rank),
                 changeCredit = hasCredit,
                 canBuyChange = !hasCredit
+                    && !state.IsFlexible
                     && chosen != EStandingBonus.None
                     && rank <= earnedRank
                     && RealmStandingCatalog.GetChoiceChangeCost(rank) > 0

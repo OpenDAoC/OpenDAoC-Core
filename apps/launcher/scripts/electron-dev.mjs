@@ -57,6 +57,8 @@ if (process.platform === "win32") {
   console.log(`[Electron dev] Bridge ready at ${developmentBridgePath}`);
 }
 
+const forceElevated = process.env.BLACKTHORN_LAUNCHER_ADMIN === "1";
+
 const developmentEnv = {
   ...process.env,
   // The renderer invokes its normal update check during startup. Development
@@ -282,8 +284,10 @@ const electronEnv = {
   ...developmentEnv,
   ELECTRON_RENDERER_URL: "http://127.0.0.1:1420/",
 };
+// The launcher normally de-elevates itself, so only ask for administrator
+// rights when the run explicitly opted in with BLACKTHORN_LAUNCHER_ADMIN=1.
 const electron =
-  process.platform === "win32" && !isWindowsElevated()
+  forceElevated && process.platform === "win32" && !isWindowsElevated()
     ? spawnElevatedWindowsElectron(electronPath, process.cwd(), electronEnv)
     : spawn(electronPath, ["."], {
         stdio: "inherit",

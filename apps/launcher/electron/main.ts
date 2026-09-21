@@ -108,7 +108,10 @@ import {
   runElevatedClientOperation,
   type ElevatedClientOperation,
 } from "./elevated-client-operation.js";
-import { relaunchUnelevatedIfNeeded } from "./windows-elevation.js";
+import {
+  isForcedElevationRequested,
+  relaunchUnelevatedIfNeeded,
+} from "./windows-elevation.js";
 import { btStore, subscribeBTStoreUpdates } from "./bt-store.js";
 import embeddedRegionsDat from "../src/data/regions.dat";
 import {
@@ -127,6 +130,14 @@ import {
 initializeLogging();
 
 if (relaunchUnelevatedIfNeeded()) app.exit(0);
+
+// Chromium cannot create its restricted renderer child from an elevated
+// browser process, so the opt-in administrator mode has to run without the
+// sandbox. This is a development-only path; packaged launchers de-elevate.
+if (process.platform === "win32" && isForcedElevationRequested()) {
+  app.commandLine.appendSwitch("no-sandbox");
+  app.commandLine.appendSwitch("disable-gpu-sandbox");
+}
 
 const elevatedClientWorkerPath = elevatedClientWorkerJobPath();
 const isElevatedClientWorker = Boolean(elevatedClientWorkerPath);
@@ -2174,9 +2185,7 @@ function updateLauncherVisibilityForGameActivity(activity: string): void {
 }
 
 function shouldKeepLauncherInTray(): boolean {
-  return (
-    getGameActivity() === "running" && !hasActiveClientOperation()
-  );
+  return getGameActivity() === "running" && !hasActiveClientOperation();
 }
 
 function hasActiveClientOperation(): boolean {
