@@ -595,9 +595,10 @@ namespace DOL.GS
 
         private static List<ushort> GetRedeemableZoneIdsForRedeemer(BTPlayer player, GameNPC redeemer)
         {
+            eRealm? tomeRealm = GetTomeInteractionRealm(player, redeemer);
             return WorldMgr.Zones.Values
-                .Where(zone => IsNamedTomeZoneForRealm(zone, player?.Realm))
-                .Where(zone => string.Equals(GetNamedTomeRedeemer(player, zone.ID)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
+                .Where(zone => IsNamedTomeZoneForRealm(zone, tomeRealm))
+                .Where(zone => string.Equals(GetNamedTomeRedeemer(player, zone.ID, tomeRealm)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
                 .Where(zone =>
                 {
                     var progress = GetNamedProgress(player, zone.ID);
@@ -612,9 +613,10 @@ namespace DOL.GS
 
         private static ushort? GetNearestTomeZoneIdForRedeemer(BTPlayer player, GameNPC redeemer)
         {
+            eRealm? tomeRealm = GetTomeInteractionRealm(player, redeemer);
             return WorldMgr.Zones.Values
-                .Where(zone => IsNamedTomeZoneForRealm(zone, player?.Realm))
-                .Where(zone => string.Equals(GetNamedTomeRedeemer(player, zone.ID)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
+                .Where(zone => IsNamedTomeZoneForRealm(zone, tomeRealm))
+                .Where(zone => string.Equals(GetNamedTomeRedeemer(player, zone.ID, tomeRealm)?.InternalID, redeemer.InternalID, StringComparison.OrdinalIgnoreCase))
                 .Where(zone => GetNamedProgress(null, zone.ID).max > 0)
                 .OrderBy(zone => zone.ZoneRegion != null && zone.ZoneRegion.ID == redeemer.CurrentRegionID ? 0 : 1)
                 .ThenBy(zone => GetDistanceSquaredToZoneCenter(redeemer, zone))
@@ -646,10 +648,28 @@ namespace DOL.GS
             return !isRealmRegion || RealmUtil.GetRegionIdsForRealm(playerRealm.Value).Contains(regionId);
         }
 
-        private static GameNPC GetNamedTomeRedeemer(BTPlayer player, ushort zoneId)
+        private static eRealm? GetTomeInteractionRealm(BTPlayer player, GameNPC redeemer)
+        {
+            if (IsPlayerRealm(redeemer?.Realm))
+            {
+                return redeemer.Realm;
+            }
+
+            if (IsPlayerRealm(player?.Realm))
+            {
+                return player.Realm;
+            }
+
+            eRealm regionRealm = RealmUtil.GetRealmFromRegionId(redeemer?.CurrentRegionID ?? 0);
+            return IsPlayerRealm(regionRealm) ? regionRealm : null;
+        }
+
+        private static GameNPC GetNamedTomeRedeemer(BTPlayer player, ushort zoneId, eRealm? realmOverride = null)
         {
             Zone zone = WorldMgr.GetZone(zoneId);
-            eRealm? playerRealm = IsPlayerRealm(player?.Realm) ? player.Realm : null;
+            eRealm? playerRealm = IsPlayerRealm(realmOverride)
+                ? realmOverride
+                : IsPlayerRealm(player?.Realm) ? player.Realm : null;
             eRealm redeemerRealm = GetTomeRedeemerRealm(playerRealm, zone);
             bool preferRealmFallback = playerRealm.HasValue;
             var cacheKey = (zoneId, redeemerRealm, preferRealmFallback);
