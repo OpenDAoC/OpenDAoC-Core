@@ -26,7 +26,7 @@ public sealed class QuestDirectorLoadException : Exception
 public static class QuestDirectorXmlLoader
 {
     private static readonly HashSet<string> Objectives = new(StringComparer.OrdinalIgnoreCase) { "interact-npc", "interact-object", "whisper-npc", "kill", "collect-item", "use-item", "equip-item", "use-command", "deliver-item", "enter-area", "timer", "quest-completed" };
-    private static readonly HashSet<string> Conditions = new(StringComparer.OrdinalIgnoreCase) { "level", "realm", "class", "class-any", "quest-completed", "quest-completed-any", "quest-active", "has-item", "state-is", "in-area", "near-npc" };
+    private static readonly HashSet<string> Conditions = new(StringComparer.OrdinalIgnoreCase) { "level", "realm", "class", "class-any", "quest-completed", "quest-completed-any", "quest-active", "quest-step", "has-item", "state-is", "in-area", "near-npc" };
     private static readonly HashSet<string> Actions = new(StringComparer.OrdinalIgnoreCase) { "say", "message", "dialogue", "give-item", "remove-item", "grant-experience", "grant-money", "set-state", "clear-state", "start-timer", "start-quest", "complete-quest", "fail-quest", "abandon-quest", "follow-db-path", "play-effect" };
     private static readonly HashSet<string> RawMovement = new(StringComparer.OrdinalIgnoreCase) { "x", "y", "z", "heading", "destinationX", "destinationY", "destinationZ" };
 
@@ -331,10 +331,11 @@ public static class QuestDirectorXmlLoader
         {
             string type = element.Name.LocalName;
             if (!Conditions.Contains(type)) throw Error(path, element, $"Unknown condition <{type}>.");
-            string name = Optional(element, "name", string.Empty).Trim();
+            string name = Optional(element, "name", Optional(element, "stepId", string.Empty)).Trim();
             string value = Optional(element, "value", Optional(element, "itemId", Optional(element, "questId", string.Empty))).Trim();
-            RequireValue(value, element, path, $"<{type}> requires {(type == "has-item" ? "itemId" : type is "quest-active" or "quest-completed" ? "questId" : "value")}.");
+            RequireValue(value, element, path, $"<{type}> requires {(type == "has-item" ? "itemId" : type is "quest-active" or "quest-completed" or "quest-step" ? "questId" : "value")}.");
             if (type == "state-is") RequireValue(name, element, path, "<state-is> requires name.");
+            if (type == "quest-step") RequireValue(name, element, path, "<quest-step> requires stepId.");
             if (type == "level" && (!int.TryParse(value, out int level) || level is < 1 or > 50))
                 throw Error(path, element, "<level> value must be a whole number from 1 through 50.");
             if (type == "class-any" && value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Length == 0)

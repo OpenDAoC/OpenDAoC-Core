@@ -96,7 +96,8 @@ public sealed class QuestDirectorReferenceRequirements
             switch (condition.Type)
             {
                 case "quest-completed":
-                case "quest-active": Add(result.Quests, condition.Value); break;
+                case "quest-active":
+                case "quest-step": Add(result.Quests, condition.Value); break;
                 case "quest-completed-any":
                     foreach (string questId in condition.Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)) Add(result.Quests, questId);
                     break;

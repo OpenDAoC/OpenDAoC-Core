@@ -487,6 +487,9 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(parent.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "quest-completed" && objective.Target == "midgard-mystic-epic-15-sivs-spirit");
 
         Assert.Equal("ff2858f4-53c0-4134-9cbf-89265f1cd764", siv.StartNpcId);
+        QuestDirectorCondition sivGate = Assert.Single(siv.Eligibility, condition => condition.Type == "quest-step");
+        Assert.Equal("midgard-mystic-epic-15-grenlock-clan", sivGate.Value);
+        Assert.Equal("complete-sivs-spirit", sivGate.Name);
         Assert.Contains(siv.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "15aa66d2-93ea-4cd2-a409-cfc2b56094ec" && objective.Phrase == "Ulga");
         Assert.Contains(siv.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "fe187832-1ad3-45ff-b92f-8bcb71897038" && objective.Phrase == "crest");
         Assert.Contains(siv.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "fe187832-1ad3-45ff-b92f-8bcb71897038");
@@ -2880,6 +2883,38 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void QuestStepEligibilityMatchesOnlyTheRequestedActiveStep()
+    {
+        GameClient client = new(null)
+        {
+            Out = new DummyPacketLib(),
+            Account = new DbAccount { Name = "quest-step-eligibility-test", Language = "EN", Characters = [] }
+        };
+        GamePlayer player = new(client, new DbCoreCharacter { Level = 15, Realm = (int)eRealm.Midgard, Class = (int)eCharacterClass.Runemaster, Race = (int)eRace.Dwarf });
+        QuestDirectorDefinition parent = QuestDirectorXmlLoader.Parse("""
+            <quest id="grenlock" version="1" name="Grenlock" startNpcId="giver" minLevel="15" maxLevel="50">
+              <summary>Parent.</summary><story>Parent.</story>
+              <steps>
+                <step id="first"><description>First.</description><objectives><timer duration="00:00:01" /></objectives></step>
+                <step id="second"><description>Second.</description><objectives><timer duration="00:00:01" /></objectives></step>
+              </steps>
+              <rewards experience="1" />
+            </quest>
+            """);
+        QuestDirectorRuntimeState runtime = new(parent);
+        QuestDirectorNpcBehaviorService.Attach(player, runtime);
+
+        QuestDirectorCondition condition = new("quest-step", "second", "grenlock", 0, 0, false);
+        Assert.False(QuestDirectorConditionEvaluator.Matches(player, condition));
+        Assert.True(runtime.TrySetCurrentStep("second"));
+        Assert.True(QuestDirectorConditionEvaluator.Matches(player, condition));
+        Assert.True(runtime.TrySetCurrentStep("first"));
+        Assert.False(QuestDirectorConditionEvaluator.Matches(player, condition));
+
+        QuestDirectorNpcBehaviorService.Detach(player, runtime);
+    }
+
+    [Fact]
     public void AttachingQuestRuntimeUsesOnlyEventsValidForAPlayer()
     {
         GameClient client = new(null)
@@ -2922,7 +2957,7 @@ public sealed class QuestDirectorXmlLoaderTests
     [Fact] public void CollectsDatabaseReferencesAcrossQuestAndInlineNpcLogic()
     {
         string xml = Valid
-            .Replace("<state>", "<eligibility><quest-completed questId=\"previous\" /><has-item itemId=\"key\" /><in-area value=\"keep\" /><near-npc value=\"scout\" /></eligibility><state>")
+            .Replace("<state>", "<eligibility><quest-completed questId=\"previous\" /><quest-step questId=\"step-parent\" stepId=\"gate\" /><has-item itemId=\"key\" /><in-area value=\"keep\" /><near-npc value=\"scout\" /></eligibility><state>")
             .Replace("<on-interact><actions>", "<on-interact><conditions><db-path-exists pathId=\"patrol-a\" /></conditions><actions><cast spellId=\"42\" /><spawn-npc-template templateId=\"77\" /><follow-db-path pathId=\"patrol-b\" />")
             .Replace("<on-whisper phrase=\"Oath\">", "<on-receive-item itemId=\"token\">")
             .Replace("</on-whisper>", "</on-receive-item>");
@@ -2934,6 +2969,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains("giver", required.Givers);
         Assert.Contains("scout", required.Npcs);
         Assert.Contains("key", required.Items);
+        Assert.Contains("step-parent", required.Quests);
         Assert.Contains("token", required.Items);
         Assert.Contains("reward", required.Items);
         Assert.Contains("keep", required.Areas);

@@ -45,6 +45,10 @@ public static class QuestDirectorConditionEvaluator
             case "quest-active":
                 return QuestDirectorNpcBehaviorService.TryGetRuntime(player, condition.Value, out QuestDirectorRuntimeState runtime) &&
                     runtime.Status == QuestDirectorRuntimeStatus.Active;
+            case "quest-step":
+                return QuestDirectorNpcBehaviorService.TryGetRuntime(player, condition.Value, out QuestDirectorRuntimeState stepRuntime) &&
+                    stepRuntime.Status == QuestDirectorRuntimeStatus.Active &&
+                    string.Equals(stepRuntime.CurrentStepId, condition.Name, StringComparison.OrdinalIgnoreCase);
             case "quest-completed":
                 return QuestDirectorPersistenceService.HasCompleted(player, condition.Value);
             case "quest-completed-any":
