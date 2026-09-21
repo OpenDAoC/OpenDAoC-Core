@@ -2276,7 +2276,7 @@ INSERT INTO tmp_mob_aggro_updates (ZoneName, MobName, AggroLevel) VALUES
   ('Muspelheim', 'Seer of Ancient Dawning', 100),
   ('Muspelheim', 'Sentry Incin', 100),
   ('Muspelheim', 'Shade of Gunnar', 100),
-  ('Muspelheim', 'Sinyr', 100),
+  ('Muspelheim', 'Sinyr', 0),
   ('Muspelheim', 'Strykel', 100),
   ('Muspelheim', 'Sulphine', 0),
   ('Muspelheim', 'seared skeleton', 100),
