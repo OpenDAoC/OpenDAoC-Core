@@ -82,12 +82,12 @@ eligibility is satisfied by the parent; the action is persisted and the child ap
 separate journal/map entry.
 
 The Hibernia Path of Essence Moonstone source specifically distinguishes Merle's
-Informant, the Maeve main chapter, and Criostoin's Promise. The repository now models
+Informant, the Maeve main chapter, and Criostoin's Promise. The repository models
 those as `hibernia-essence-epic-15-merles-informant`,
 `hibernia-essence-epic-20-seek-the-moonstone-ii`, and
-`hibernia-essence-epic-20-criostoins-promise`; Merle's child auto-starts after Moonstone I,
-Moonstone II starts at Maeve, and the Promise child auto-starts from Moonstone II and is
-explicitly awaited after Watcher Rylie.
+`hibernia-essence-epic-20-criostoins-promise`; Moonstone II is accepted at Maeve after
+Moonstone I, then starts both child quests. The parent explicitly waits for both child
+completions after Watcher Rylie.
 
 ## 5. Journal and rewards
 
@@ -177,9 +177,9 @@ The recent Endoria DM reports map to these repository rules and repairs:
   phrase now use the first-person wording consistently.
 - “Macnol attacks before the Moonstone dialogue” maps to Hibernia Essence 15: Macnol is
   kept neutral until the quest-scoped interaction starts the fight.
-- “Moonstone II starts at Merle and skips the side quests” maps to the nested graph: Merle's
-  Informant is a child started after Moonstone I, Moonstone II starts at Maeve, and
-  Criostoin's Promise auto-starts and must complete before the parent finishes.
+- “Moonstone II starts at Merle and skips the side quests” maps to the nested graph: Moonstone II
+  starts at Maeve, starts Merle's Informant and Criostoin's Promise as child quests, and waits
+  for both children before the parent finishes.
 - Reports of stale or clickable journal text map to the same-step whisper contract and the
   no-links-in-system-text validator. The full completion reward concern from PR 788 maps to
   quest-level `<rewards>` rather than final-step grant actions.

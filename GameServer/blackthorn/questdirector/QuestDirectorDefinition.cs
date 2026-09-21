@@ -306,6 +306,7 @@ public sealed class QuestDirectorRuntimeState
                 return QuestDirectorProgressResult.NoMatch(CurrentStepId);
 
             QuestDirectorCompiledDefinition.Step compiledStep = _compiled.Steps[CurrentStepIndex];
+            HydrateCompletedQuestObjectives(step, compiledStep);
             if (signal.Type == null || !compiledStep.ObjectivesByType.TryGetValue(signal.Type, out int[] candidates))
                 return QuestDirectorProgressResult.NoMatch(step.Id);
             for (int candidateIndex = 0; candidateIndex < candidates.Length; candidateIndex++)
@@ -338,6 +339,18 @@ public sealed class QuestDirectorRuntimeState
                 return CompleteCurrentStep(step, current, required);
             }
             return QuestDirectorProgressResult.NoMatch(step.Id);
+        }
+    }
+
+    private void HydrateCompletedQuestObjectives(QuestDirectorStep step, QuestDirectorCompiledDefinition.Step compiledStep)
+    {
+        if (_conditionEvaluator == null) return;
+        for (int i = 0; i < step.Objectives.Count; i++)
+        {
+            QuestDirectorObjective objective = step.Objectives[i];
+            if (!objective.Type.Equals("quest-completed", StringComparison.OrdinalIgnoreCase)) continue;
+            QuestDirectorCondition completed = new("quest-completed", string.Empty, objective.Target, 1, 0, false);
+            if (_conditionEvaluator(completed)) ObjectiveProgress[compiledStep.ProgressKeys[i]] = compiledStep.Required[i];
         }
     }
 

@@ -58,12 +58,15 @@ public sealed class EpicQuestStructureValidationTests
         XElement moonstoneII = XDocument.Load(Path.Combine(questDirectory, "hibernia-essence-epic-20-seek-the-moonstone-ii.quest.xml")).Root!;
         XElement criostoinsPromise = XDocument.Load(Path.Combine(questDirectory, "hibernia-essence-epic-20-criostoins-promise.quest.xml")).Root!;
 
-        Assert.Equal("hibernia-essence-epic-15-merles-informant", moonstoneI.Descendants("start-quest").Single().Attribute("questId")?.Value);
+        Assert.Empty(moonstoneI.Descendants("start-quest"));
         Assert.Equal("391f642e-4790-47e6-91be-6b7f5a01fda4", (string?)moonstoneII.Attribute("startNpcId"));
-        Assert.Equal("hibernia-essence-epic-15-merles-informant", (string?)moonstoneII.Element("eligibility")?.Elements("quest-completed").Last().Attribute("questId"));
-        Assert.Equal("hibernia-essence-epic-20-criostoins-promise", moonstoneII.Element("on-accept")?.Element("start-quest")?.Attribute("questId")?.Value);
-        Assert.Equal("hibernia-essence-epic-20-criostoins-promise", moonstoneII.Descendants("quest-completed").Last().Attribute("questId")?.Value);
-        Assert.Equal("hibernia-essence-epic-20-seek-the-moonstone-ii", merlesInformant.Descendants("start-quest").Single().Attribute("questId")?.Value);
+        Assert.Equal("hibernia-essence-epic-15-seek-the-moonstone-i", (string?)moonstoneII.Element("eligibility")?.Elements("quest-completed").Single().Attribute("questId"));
+        Assert.Equal(
+            new[] { "hibernia-essence-epic-15-merles-informant", "hibernia-essence-epic-20-criostoins-promise" },
+            moonstoneII.Element("on-accept")?.Elements("start-quest").Select(element => (string?)element.Attribute("questId")));
+        Assert.Contains(moonstoneII.Descendants("quest-completed"), element => (string?)element.Attribute("questId") == "hibernia-essence-epic-15-merles-informant");
+        Assert.Contains(moonstoneII.Descendants("quest-completed"), element => (string?)element.Attribute("questId") == "hibernia-essence-epic-20-criostoins-promise");
+        Assert.Empty(merlesInformant.Descendants("start-quest"));
         Assert.DoesNotContain(criostoinsPromise.Descendants("rewards").Elements("item"), item => (string?)item.Attribute("itemId") == "hibernia_essence_epic_20_collar");
     }
 

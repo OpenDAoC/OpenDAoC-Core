@@ -830,30 +830,38 @@ public sealed class QuestDirectorXmlLoaderTests
             directory = directory.Parent;
         Assert.NotNull(directory);
 
-        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-essence-epic-20-seek-the-moonstone-ii.quest.xml"));
+        string questDirectory = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(questDirectory, "hibernia-essence-epic-20-seek-the-moonstone-ii.quest.xml"));
+        QuestDirectorDefinition merlesInformant = QuestDirectorXmlLoader.LoadFile(Path.Combine(questDirectory, "hibernia-essence-epic-15-merles-informant.quest.xml"));
+        QuestDirectorDefinition criostoinsPromise = QuestDirectorXmlLoader.LoadFile(Path.Combine(questDirectory, "hibernia-essence-epic-20-criostoins-promise.quest.xml"));
         IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
+        IReadOnlyList<QuestDirectorObjective> merleObjectives = merlesInformant.Steps.SelectMany(step => step.Objectives).ToList();
 
-        Assert.Equal("a8b69f55-7d6d-410f-8b2a-dc1ce2687f17", definition.StartNpcId);
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "c25fa9bd-f4e3-4036-863e-1d5ccf357d56" && objective.Phrase == "Moonstone");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "a8b69f55-7d6d-410f-8b2a-dc1ce2687f17" && objective.Phrase == "Creeper");
-        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "epic-hibernia-essence-creeper");
+        Assert.Equal("391f642e-4790-47e6-91be-6b7f5a01fda4", definition.StartNpcId);
+        Assert.Contains(merleObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "c25fa9bd-f4e3-4036-863e-1d5ccf357d56" && objective.Phrase == "Moonstone");
+        Assert.Contains(merleObjectives, objective => objective.Type == "whisper-npc" && objective.Target == "a8b69f55-7d6d-410f-8b2a-dc1ce2687f17" && objective.Phrase == "Creeper");
+        Assert.Contains(merleObjectives, objective => objective.Type == "kill" && objective.Target == "d83c847f-69e0-4e2d-a414-0570a3e49f96");
         Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "391f642e-4790-47e6-91be-6b7f5a01fda4" && objective.ItemId == "hibernia_essence_epic_20_silver_crown");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "391f642e-4790-47e6-91be-6b7f5a01fda4" && objective.Phrase == "Fagan's Signet");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "7fdb6833-9101-4ae9-a43b-bab344636b85" && objective.Phrase == "black stone");
         Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "100030893");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "1572ff47-2ab2-4038-ab07-282a8452554a" && objective.Phrase == "Criostoin's Promise");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "1572ff47-2ab2-4038-ab07-282a8452554a" && objective.Phrase == "the wand");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "1572ff47-2ab2-4038-ab07-282a8452554a" && objective.Phrase == "find this");
-        QuestDirectorStep ainrebh = Assert.Single(definition.Steps, step => step.Id == "deliver-the-promise-to-ainrebh");
+        Assert.Contains(criostoinsPromise.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "1572ff47-2ab2-4038-ab07-282a8452554a" && objective.Phrase == "Criostoin's Promise");
+        Assert.Contains(criostoinsPromise.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "1572ff47-2ab2-4038-ab07-282a8452554a" && objective.Phrase == "the wand");
+        Assert.Contains(criostoinsPromise.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "1572ff47-2ab2-4038-ab07-282a8452554a" && objective.Phrase == "find this");
+        QuestDirectorStep ainrebh = Assert.Single(criostoinsPromise.Steps, step => step.Id == "deliver-the-promise-to-ainrebh");
         Assert.Contains(ainrebh.Objectives, objective => objective.Type == "deliver-item" && objective.Target == "7a12324f-6ea6-42ac-80e6-a403be684b90" && objective.ItemId == "hibernia_essence_epic_20_criostoins_promise");
-        Assert.Contains(ainrebh.OnComplete, action => action.Type == "grant-experience" && action.Amount == 2048130);
-        Assert.Contains(ainrebh.OnComplete, action => action.Type == "grant-money" && action.Amount == 700);
+        Assert.Equal(2048130, criostoinsPromise.Rewards.Experience);
+        Assert.Equal(700, criostoinsPromise.Rewards.Money);
         Assert.True(definition.Rewards.Experience >= 681235);
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_680605" && reward.ClassName == "48");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_848215" && reward.ClassName == "45");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_102823" && reward.ClassName == "41");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_149502" && reward.ClassName == "49");
         Assert.Contains(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "give-item" && action.Value == "hibernia_essence_epic_20_collar");
+        QuestDirectorStep gate = Assert.Single(definition.Steps, step => step.Id == "wait-for-criostoins-promise");
+        Assert.Equal(3, gate.RequiredObjectives);
+        Assert.Contains(gate.Objectives, objective => objective.Type == "quest-completed" && objective.Target == "hibernia-essence-epic-15-merles-informant");
+        Assert.Contains(gate.Objectives, objective => objective.Type == "quest-completed" && objective.Target == "hibernia-essence-epic-20-criostoins-promise");
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
         Assert.DoesNotContain("Keeper Siofra", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Oath-Sigil", playerText, StringComparison.OrdinalIgnoreCase);
@@ -2146,6 +2154,30 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.True(matching.QuestCompleted);
         Assert.Contains("summoned skeleton", references.MobNames);
         Assert.DoesNotContain("summoned skeleton", references.Mobs);
+    }
+
+    [Fact]
+    public void CompletedQuestObjectivesHydrateWhenAParentReachesTheGateLater()
+    {
+        const string xml = """
+            <quest id="parent" version="1" name="Parent" startNpcId="maeve" minLevel="20" maxLevel="50">
+              <summary>Wait for two promises.</summary><story>The parent waits for its children.</story>
+              <steps><step id="gate" requiredObjectives="2"><title>Two promises</title><description>Finish both promises and return.</description>
+                <npc-behaviors><npc npcId="maeve"><on-interact><actions><say-to-player target="event-player">The promises are settled.</say-to-player></actions></on-interact></npc></npc-behaviors>
+                <objectives><quest-completed questId="child" /><interact-npc npcId="maeve" /></objectives>
+              </step></steps>
+              <rewards experience="1" />
+            </quest>
+            """;
+
+        QuestDirectorRuntimeState runtime = new(
+            QuestDirectorXmlLoader.Parse(xml),
+            conditionEvaluator: condition => condition.Type == "quest-completed" && condition.Value == "child");
+
+        QuestDirectorProgressResult result = runtime.ApplyObjectiveSignal(new("interact-npc", "maeve"));
+
+        Assert.True(result.Matched);
+        Assert.True(result.QuestCompleted);
     }
 
     [Fact]
