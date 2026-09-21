@@ -153,6 +153,16 @@ namespace DOL.GS
 
         protected override RealmStandingResult Execute(string accountName, eRealm realm, RealmStandingActionDto dto)
         {
+            // The realm comes off the request, and the window sends whichever tab is open rather
+            // than the character's own realm. An oath is sworn to the realm whose trainer is
+            // standing in front of you, so a mismatch is refused rather than quietly redirected:
+            // swearing to the wrong realm would clamp the one being played and lock it out.
+            if (Player != null && realm != Player.Realm)
+            {
+                return RealmStandingResult.Fail(
+                    $"You can only swear loyalty to {GlobalConstants.RealmToName(Player.Realm)} while you are playing it.");
+            }
+
             if (!RealmStandingService.IsAtClassTrainer(Player, out string blocked))
                 return RealmStandingResult.Fail(blocked);
 

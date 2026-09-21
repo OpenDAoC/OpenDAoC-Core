@@ -264,6 +264,11 @@ function StandingWindow() {
   // ranked the player cannot be sworn to.
   const hasSwearableRank = realmData.rank >= 1;
 
+  // The oath is sworn to the trainer standing in front of you, so it is only
+  // ever offered on the realm being played, whichever tab is open.
+  const isOwnRealm =
+    !standing?.characterRealm || standing.characterRealm === activeRealm;
+
   const progressPercent = realmData.progressPercent;
   const nextRankName =
     rows.find((entry) => entry.rank === realmData.nextRank)?.name ?? "";
@@ -588,14 +593,17 @@ function StandingWindow() {
                         disabled={
                           !isEnabled ||
                           isBusy ||
+                          !isOwnRealm ||
                           !hasSwearableRank ||
                           Boolean(swearBlockedUntil)
                         }
                         tooltip={
-                          !hasSwearableRank
-                            ? `Reach rank 1 in ${realmData.realmName} before you can swear loyalty to it.`
-                            : (swearNote ??
-                              `Swear to ${realmData.realmName} at your class trainer and unlock ranks ${(standing?.unswornMaxRank ?? 4) + 1}-${maxRank}.`)
+                          !isOwnRealm
+                            ? `You can only swear loyalty to the realm you are playing. Log into a ${realmData.realmName} character to swear to it.`
+                            : !hasSwearableRank
+                              ? `Reach rank 1 in ${realmData.realmName} before you can swear loyalty to it.`
+                              : (swearNote ??
+                                `Swear to ${realmData.realmName} at your class trainer and unlock ranks ${(standing?.unswornMaxRank ?? 4) + 1}-${maxRank}.`)
                         }
                         onClick={() => setConfirming({ kind: "swear" })}
                       >

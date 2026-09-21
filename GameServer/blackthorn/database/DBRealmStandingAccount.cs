@@ -78,8 +78,9 @@ namespace DOL.Database
         }
 
         /// <summary>
-        /// 0 for neutral, 1 for flexible. Sworn is not stored here: it is read off
-        /// <see cref="SwornRealm"/>, so the oath and the mode can never contradict each other.
+        /// <see cref="EStandingMode"/> as a byte: 0 for neutral, 2 for flexible. Sworn is 1 but is
+        /// never written here, because it is read off <see cref="SwornRealm"/> instead, so the oath
+        /// and the mode can never contradict each other.
         /// </summary>
         [DataElement(AllowDbNull = false)]
         public byte StandingMode
