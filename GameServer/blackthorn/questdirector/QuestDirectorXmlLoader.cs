@@ -151,7 +151,8 @@ public static class QuestDirectorXmlLoader
                     NullableInt(stats, "spellId", 0, int.MaxValue, path), NullableInt(stats, "charges", 0, 32767, path),
                     NullableInt(stats, "maxCharges", 0, 32767, path), NullableInt(stats, "canUseEvery", 0, int.MaxValue, path),
                     NullableInt(stats, "procSpellId", 0, int.MaxValue, path), NullableInt(stats, "bonusLevel", 0, 255, path),
-                    NullableInt(stats, "levelRequirement", 0, 255, path), Optional(stats, "allowedClasses", string.Empty).Trim()) };
+                    NullableInt(stats, "levelRequirement", 0, 255, path), NullableInt(stats, "realm", 0, 3, path),
+                    Optional(stats, "allowedClasses", string.Empty).Trim()) };
             }
             result.Add(definition);
         }

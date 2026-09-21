@@ -83,6 +83,7 @@ public sealed record QuestDirectorItemStats(
     int? Bonus3, int? Bonus3Type, int? Bonus4, int? Bonus4Type,
     int? SpellId, int? Charges, int? MaxCharges, int? CanUseEvery,
     int? ProcSpellId, int? BonusLevel, int? LevelRequirement,
+    int? Realm,
     string AllowedClasses);
 
 public enum QuestDirectorRuntimeStatus
