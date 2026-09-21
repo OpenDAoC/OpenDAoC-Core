@@ -1668,6 +1668,7 @@ namespace DOL.GS.Spells
 
 						foreach (GameNPC npc in WorldMgr.GetNPCsCloseToSpot(Caster.CurrentRegionID, Caster.GroundTarget, modifiedRadius))
 						{
+							if (IsAreaEffectExcluded(npc) && npc is not GameStorm) continue;
 							if (!IsAoEZRadiusAllowed_GTAE(npc, Caster.GroundTarget)) continue;
 							if (npc is GameStorm)
 								list.Add(npc);
@@ -1793,6 +1794,7 @@ namespace DOL.GS.Spells
 
 						foreach (GameNPC npc in target.GetNPCsInRadius(modifiedRadius))
 						{
+							if (IsAreaEffectExcluded(npc)) continue;
 							if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true))
 							{
 								if (!IsAoEZRadiusAllowed(npc))
@@ -1862,6 +1864,7 @@ namespace DOL.GS.Spells
 
 						foreach (GameNPC npc in target.GetNPCsInRadius(modifiedRadius))
 						{
+							if (IsAreaEffectExcluded(npc)) continue;
 							if (GameServer.ServerRules.IsSameRealm(Caster, npc, true))
 							{
 								if (npc.Brain is BomberBrain)
@@ -1915,6 +1918,7 @@ namespace DOL.GS.Spells
 
 						foreach (GameNPC npc in target.GetNPCsInRadius(modifiedRadius))
 						{
+							if (IsAreaEffectExcluded(npc)) continue;
 							if (GameServer.ServerRules.IsAllowedToAttack(Caster, npc, true) == false)
 								list.Add(npc);
 						}
@@ -2038,6 +2042,8 @@ namespace DOL.GS.Spells
 					{
 						if (npc == Caster)
 							continue;
+						if (IsAreaEffectExcluded(npc))
+							continue;
 
 						if (!m_caster.IsObjectInFront(npc, (Spell.Radius != 0 ? Spell.Radius : 100)))
 							continue;
@@ -2054,6 +2060,11 @@ namespace DOL.GS.Spells
 			}
 
 			return list;
+
+			static bool IsAreaEffectExcluded(GameLiving living)
+			{
+				return living is GameNPC npc && npc.Flags.HasFlag(GameNPC.eFlags.CANTTARGET);
+			}
 
             bool IsAoEZRadiusAllowed_GTAE(GameLiving targetToHit, Point3D groundtarget)
             {
