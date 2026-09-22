@@ -2036,6 +2036,12 @@ namespace DOL.GS
             else
                 m_releaseType = releaseCommand;
 
+            // Downlevel persists while dead so resurrection calculations continue to use the
+            // player's effective level. A completed release is the point at which that state ends.
+            ECSGameEffect downLevelEffect = EffectListService.GetEffectOnTarget(this, eEffect.DownLevel);
+            downLevelEffect?.End();
+            DownLevelTo = 0;
+
             int relX = 0;
             int relY = 0;
             int relZ = 0;
