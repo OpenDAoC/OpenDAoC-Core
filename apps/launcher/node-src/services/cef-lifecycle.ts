@@ -729,6 +729,7 @@ export interface CefLifecycleStatus {
 export class CefLifecycle {
   private controller?: AbortController;
   private managedHost?: ChildProcess;
+  private shutdownPromise?: Promise<void>;
   private runtime?: string;
   private preparedRuntime?: string;
   private token = "";
@@ -1062,51 +1063,67 @@ export class CefLifecycle {
     };
   }
 
-  async shutdown(): Promise<void> {
+  shutdown(): Promise<void> {
+    if (this.shutdownPromise) return this.shutdownPromise;
+
+    this.shutdownPromise = this.shutdownInternal().finally(() => {
+      this.shutdownPromise = undefined;
+    });
+    return this.shutdownPromise;
+  }
+
+  private async shutdownInternal(): Promise<void> {
+    const runtime = this.runtime;
+    const session = this.session;
+    const managedHost = this.managedHost;
+
     this.controller?.abort();
     this.controller = undefined;
     this.injecting = false;
     this.bridgeReady = false;
-    if (this.managedHost?.pid && this.managedHost.exitCode === null) {
+    this.managedHost = undefined;
+    if (managedHost?.pid && managedHost.exitCode === null) {
       try {
-        this.managedHost.kill();
+        managedHost.kill();
       } catch (error) {
         // The process can exit after the exitCode check but before kill().
         // Treat that race as an already-completed shutdown.
         if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
         this.options.logger?.debug(
           "[CEF lifecycle] managed host exited before shutdown signal",
-          { pid: this.managedHost.pid },
+          { pid: managedHost.pid },
         );
       }
     }
-    this.managedHost = undefined;
-    if (this.runtime) {
+    if (runtime) {
       for (const window of this.options.windows.windows) {
         await this.run(
           buildCefControlCommand({
-            runtime: this.runtime,
+            runtime,
             target: this.target(),
-            session: this.session,
+            session,
             key: window.key,
             action: "hide",
           }),
         ).catch(() => undefined);
       }
-      for (const host of await this.hostProcesses(this.runtime)) {
+      for (const host of await this.hostProcesses(runtime)) {
         await this.options.terminate(host.pid).catch(() => undefined);
       }
-      await this.waitForHostsToExit(this.runtime);
+      await this.waitForHostsToExit(runtime);
     }
-    if (this.session?.ephemeral)
-      await rm(this.session.nativeRoot, { recursive: true, force: true }).catch(
+    if (session?.ephemeral)
+      await rm(session.nativeRoot, { recursive: true, force: true }).catch(
         (error) =>
           this.options.logger?.warn(
             "[CEF lifecycle] could not remove ephemeral session",
-            { sessionRoot: this.session?.nativeRoot, error },
+            { sessionRoot: session.nativeRoot, error },
           ),
       );
+    this.runtime = undefined;
     this.session = undefined;
+    this.hostStarted = false;
+    this.token = "";
   }
 
   private async waitForHostsToExit(runtime: string): Promise<void> {
