@@ -1445,6 +1445,7 @@ public sealed class QuestDirectorXmlLoaderTests
         var actions = definition.Steps.SelectMany(step => step.NpcBehaviors).SelectMany(behavior => behavior.Events).SelectMany(@event => @event.Actions).ToList();
         XDocument riocard = XDocument.Load(riocardPath);
         XElement spawn = Assert.Single(riocard.Descendants("spawn"));
+        XElement riocardBehavior = Assert.Single(riocard.Descendants("behaviors").Elements());
 
         Assert.Equal("f4e5729b-3d9c-489a-a25c-ad24ada3ace6", definition.StartNpcId);
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "f4e5729b-3d9c-489a-a25c-ad24ada3ace6" && objective.Phrase == "Riocard");
@@ -1455,6 +1456,9 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("241", spawn.Attribute("regionId")?.Value);
         Assert.Equal("314250", spawn.Attribute("x")?.Value);
         Assert.Equal("425180", spawn.Attribute("y")?.Value);
+        Assert.Equal("aggressive", riocardBehavior.Name.LocalName);
+        Assert.Equal("0", riocardBehavior.Attribute("aggroLevel")?.Value);
+        Assert.Equal("0", riocardBehavior.Attribute("aggroRange")?.Value);
         Assert.True(definition.Rewards.Experience >= 157286400);
         Assert.True(definition.Rewards.Money > 0);
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_30_resonant_gauntlets" && reward.ClassName == "43");
