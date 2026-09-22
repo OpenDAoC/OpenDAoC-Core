@@ -4513,36 +4513,6 @@ namespace DOL.GS
         }
 
         /// <summary>
-        /// The strongest realm standing group experience bonus held by anyone in this player's
-        /// group, or 1.0 when nobody has one. Only the highest applies, so two holders in the same
-        /// group do not compound.
-        /// </summary>
-        private double GetHighestGroupExperienceStanding()
-        {
-            Group group = Group;
-
-            if (group == null)
-                return RealmStandingBonusMgr.NoBonus;
-
-            double highest = RealmStandingBonusMgr.NoBonus;
-
-            foreach (GamePlayer member in group.GetPlayersInTheGroup())
-            {
-                if (member == null)
-                    continue;
-
-                if (RealmStandingBonusMgr.IsEligibleFor(player: member, bonus: EStandingBonus.GroupExperienceGain, value: out double memberBonus)
-                    && memberBonus > highest)
-                {
-                    highest = memberBonus;
-                }
-            }
-
-            return highest;
-        }
-
-
-        /// <summary>
         /// Called when player gains bounty points
         /// </summary>
         /// <param name="amount">The amount of bounty points gained</param>
@@ -5214,16 +5184,16 @@ namespace DOL.GS
                 appliedXpChargeBonus = (long)(appliedXpChargeBonus * 0.10);
             }
 
-            // Realm standing group experience. Only kill experience, only while grouped, and only
-            // the strongest holder in the group counts, so stacking the choice gains nothing.
-            if (arguments.XPSource == eXPSource.NPC && Group != null)
+            // Realm standing kill experience. Only kill experience, and only the strongest holder
+            // among those the kill rewards counts, so stacking the choice gains nothing.
+            if (arguments.XPSource == eXPSource.NPC)
             {
-                double groupStandingBonus = GetHighestGroupExperienceStanding();
+                double standingBonus = RealmStandingBonusMgr.GetKillExperienceMultiplier(this, arguments.Source as GameNPC);
 
-                if (groupStandingBonus > 1.0)
+                if (standingBonus > 1.0)
                 {
-                    expTotal = (long)(expTotal * groupStandingBonus);
-                    appliedXpChargeBonus = (long)(appliedXpChargeBonus * groupStandingBonus);
+                    expTotal = (long)(expTotal * standingBonus);
+                    appliedXpChargeBonus = (long)(appliedXpChargeBonus * standingBonus);
                 }
             }
 

@@ -79,7 +79,7 @@ namespace DOL.GS
         // Rank 1
         /// <summary>Multiplier on crafting speed.</summary>
         CraftingSpeed = 30,
-        /// <summary>Multiplier on kill experience for every member of the player's group.</summary>
+        /// <summary>Multiplier on kill experience for the player and everyone sharing the kill.</summary>
         GroupExperienceGain = 31,
         /// <summary>Step unlock: a paid horse route is ridden 25% faster, then 50% faster.</summary>
         HorseRouteSpeed = 24,
@@ -401,7 +401,7 @@ namespace DOL.GS
                 new[]
                 {
                     StandingBonusGrant.Scaling(EStandingBonus.CraftingSpeed, 1.15, 0.05, maxValue: 1.50),
-                    StandingBonusGrant.Scaling(EStandingBonus.GroupExperienceGain, 1.08, 0.01, maxValue: 1.15)
+                    StandingBonusGrant.Scaling(EStandingBonus.GroupExperienceGain, 1.10, 0.02, maxValue: 1.24)
                 }),
 
             new StandingRankDefinition(2, "II", 130,
@@ -429,7 +429,7 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Switch(EStandingBonus.TBD) },
                 new[]
                 {
-                    StandingBonusGrant.Flat(EStandingBonus.PlayerKillRealmPoints, 1.03),
+                    StandingBonusGrant.Flat(EStandingBonus.PlayerKillRealmPoints, 1.05),
                     StandingBonusGrant.Switch(EStandingBonus.AutoTrinket),
                     // The dragons at the rank it is taken, Darkness Falls at 6, Summoner's Hall at 8.
                     StandingBonusGrant.Tiered(EStandingBonus.BossCheck, 4, 6, 8)
@@ -650,7 +650,7 @@ namespace DOL.GS
                 EStandingBonus.UnlockSpecSwap => "Spec Swap Unlock",
                 EStandingBonus.UnlockStatRespec => "Stat Respec",
                 EStandingBonus.CraftingSpeed => "Crafting Speed",
-                EStandingBonus.GroupExperienceGain => "Group XP Gain",
+                EStandingBonus.GroupExperienceGain => "Kill XP Gain",
                 _ => bonus.ToString()
             };
         }
@@ -865,7 +865,7 @@ namespace DOL.GS
                 EStandingBonus.ReforgeDuration => "Reduces the time a keep reforge takes by {0}",
                 EStandingBonus.TinderboxDuration => "Makes the campfire rest buff last {0} minutes longer after you leave the fire",
                 EStandingBonus.CraftingSpeed => "Increases your crafting speed by {0}",
-                EStandingBonus.GroupExperienceGain => "Increases kill experience for everyone in your group by {0}",
+                EStandingBonus.GroupExperienceGain => "Increases kill experience for you and everyone sharing the kill by {0}",
                 EStandingBonus.OtherDropChance => "Increases the chance a monster drops seals, alchemy ingredients or remains by {0} (multiplicatively)",
                 EStandingBonus.GearDropIncrease => "Increases the chance a monster drops armor, a weapon or jewellery by {0} (multiplicatively)",
                 _ => GetBonusName(bonus) + " {0}"
@@ -878,7 +878,7 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.ResourceCarryCap => "The base limit is 5. Veil Dust is not limited.",
-                EStandingBonus.GroupExperienceGain => "It does not apply while you are solo, and if several people in a group have it, only the strongest applies.",
+                EStandingBonus.GroupExperienceGain => $"It applies whether you are solo or grouped, and if several people sharing a kill have it, only the strongest applies. A shared kill pays a further {RealmStandingBonusMgr.NewcomerExperienceBonus * 100.0:0.#}% when anyone sharing it has yet to bring a character to level 50 on any realm.",
                 EStandingBonus.PlayerKillRealmPoints => "Realm points from every other source are unaffected.",
                 EStandingBonus.GearDropIncrease => "It does not apply to monsters of level 5 and below, and a named monster whose drop is already certain gains nothing. If several people who share the kill have it, only the strongest applies.",
                 EStandingBonus.OtherDropChance => "It is a share of the chance the drop already had, so a rare drop gains as much proportionally as a common one, and it never carries a chance past 40%. A drop that is already likelier than that is unaffected. If several people who share the kill have it, only the strongest applies.",

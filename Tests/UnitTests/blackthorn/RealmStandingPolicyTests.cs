@@ -452,6 +452,8 @@ public sealed class RealmStandingPolicyTests
 
         Assert.Contains("solo", text);
         Assert.Contains("only the strongest", text);
+        // The newcomer top up rides on this bonus, so the offer has to name it.
+        Assert.Contains("level 50", text);
     }
 
     [Fact]
@@ -1164,7 +1166,7 @@ public sealed class RealmStandingPolicyTests
             rank: 4,
             choiceByRank: ChoiceAt(4, EStandingBonus.PlayerKillRealmPoints));
 
-        Assert.Equal(1.03, table.Values[(int)EStandingBonus.PlayerKillRealmPoints], 6);
+        Assert.Equal(1.05, table.Values[(int)EStandingBonus.PlayerKillRealmPoints], 6);
     }
 
     [Fact]
@@ -1247,7 +1249,7 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     // The rank 1 choices are tuned so seven ranks of growth land exactly on the cap.
     [InlineData(EStandingBonus.CraftingSpeed, 1.15, 1.50)]
-    [InlineData(EStandingBonus.GroupExperienceGain, 1.08, 1.15)]
+    [InlineData(EStandingBonus.GroupExperienceGain, 1.10, 1.24)]
     public void TheRankOneChoicesReachTheirCapExactlyAtTheTopRank(EStandingBonus bonus, double atRankOne, double atRankEight)
     {
         StandingBonusTable low = RealmStandingBonusMgr.BuildBonusTable(rank: 1, choiceByRank: ChoiceAt(1, bonus));

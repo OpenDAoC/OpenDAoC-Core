@@ -147,12 +147,8 @@ namespace DOL.GS
                 {
                     GamePlayer player = ResolveRewardedPlayer(gainer);
 
-                    if (player == null
-                        || player.ObjectState is not GameObject.eObjectState.Active
-                        || !player.IsWithinRadius(mob, WorldMgr.MAX_EXPFORKILL_DISTANCE))
-                    {
+                    if (!IsRewardParticipant(player, mob))
                         continue;
-                    }
 
                     if (IsEligibleFor(player: player, bonus: bonus, value: out double held) && held > highest)
                         highest = held;
@@ -160,6 +156,111 @@ namespace DOL.GS
             }
 
             return highest;
+        }
+
+        /// <summary>
+        /// Percentage points of experience the newcomer top up is worth, as a share of the kill.
+        /// It rides on <see cref="EStandingBonus.GroupExperienceGain"/> rather than standing on its
+        /// own, so a kill only ever sees it when somebody sharing that kill holds the bonus.
+        /// </summary>
+        public const double NewcomerExperienceBonus = 0.10;
+
+        /// <summary>
+        /// The multiplier realm standing puts on the kill experience this player is being paid, or
+        /// <see cref="NoBonus"/> when nothing applies. It is the strongest
+        /// <see cref="EStandingBonus.GroupExperienceGain"/> held by anyone the kill rewards, which
+        /// is what carries the bonus to a whole group off one holder and pays a solo player their
+        /// own, plus <see cref="NewcomerExperienceBonus"/> when the kill is shared and somebody
+        /// sharing it has yet to bring any character on their account to level 50.
+        ///
+        /// Both halves come out of a single walk of the earner list, because this runs once per
+        /// player per kill.
+        /// </summary>
+        public static double GetKillExperienceMultiplier(GamePlayer player, GameNPC mob)
+        {
+            if (!IsResolvable(EStandingBonus.GroupExperienceGain))
+                return NoBonus;
+
+            // Nothing to walk, so the kill pays whatever this player holds on their own.
+            if (mob == null)
+            {
+                return IsEligibleFor(player: player, bonus: EStandingBonus.GroupExperienceGain, value: out double own)
+                    ? own
+                    : NoBonus;
+            }
+
+            double highest = NoBonus;
+            bool anyNewcomer = false;
+
+            // A pet earns for its owner, so one player can appear on the list several times. Only
+            // whether a second person shares the kill matters, so holding the first earner is
+            // enough to tell a solo player with a pet from a real group.
+            GamePlayer firstEarner = null;
+            bool shared = false;
+
+            lock (mob.XpGainersLock)
+            {
+                foreach (GameObject gainer in mob.XPGainers.Keys)
+                {
+                    GamePlayer earner = ResolveRewardedPlayer(gainer);
+
+                    if (!IsRewardParticipant(earner, mob))
+                        continue;
+
+                    if (firstEarner == null)
+                        firstEarner = earner;
+                    else if (earner != firstEarner)
+                        shared = true;
+
+                    if (!anyNewcomer && HasNoLevelFiftyOnAccount(earner))
+                        anyNewcomer = true;
+
+                    if (IsEligibleFor(player: earner, bonus: EStandingBonus.GroupExperienceGain, value: out double held) && held > highest)
+                        highest = held;
+                }
+            }
+
+            if (highest <= NoBonus)
+                return NoBonus;
+
+            return shared && anyNewcomer ? highest + NewcomerExperienceBonus : highest;
+        }
+
+        /// <summary>
+        /// Whether the kill pays this player at all: a damage contributor still active and in
+        /// experience range. A group or battlegroup member who was absent or idle is not one, so
+        /// they can neither lend a bonus to the kill nor count towards it.
+        /// </summary>
+        private static bool IsRewardParticipant(GamePlayer player, GameNPC mob)
+        {
+            return player != null
+                && player.ObjectState is GameObject.eObjectState.Active
+                && player.IsWithinRadius(mob, WorldMgr.MAX_EXPFORKILL_DISTANCE);
+        }
+
+        /// <summary>
+        /// Whether nobody on this player's account has reached level 50 in any realm. The account's
+        /// characters are loaded at login and held in memory, so this asks the database nothing; the
+        /// character being played is read from the player, whose row may not have been saved since
+        /// they last levelled.
+        /// </summary>
+        private static bool HasNoLevelFiftyOnAccount(GamePlayer player)
+        {
+            if (player.Level >= 50)
+                return false;
+
+            Database.DbCoreCharacter[] characters = player.Client?.Account?.Characters;
+
+            if (characters == null)
+                return true;
+
+            for (int index = 0; index < characters.Length; index++)
+            {
+                if (characters[index] != null && characters[index].Level >= 50)
+                    return false;
+            }
+
+            return true;
         }
 
         /// <summary>A pet earns for its owner, so the owner's bonus is the one the kill sees.</summary>
