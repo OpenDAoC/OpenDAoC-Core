@@ -8034,7 +8034,7 @@ namespace DOL.GS
                                             else if ((StatBuffChargeIDs.Contains(spell.ID) || SecondaryBuffChargeIDs.Contains(spell.ID) || ShardSkinIDArray.Contains(spell.ID)) && effectListComponent.GetSpellEffects().FirstOrDefault(x => x.SpellHandler.Spell.ID == spell.ID) != null)
                                             {
                                                 DrinkPotion(useItem, spell);
-                                                RefreshPotion(effectListComponent, spell.Duration, spell.ID);
+                                                RefreshPotion(effectListComponent, spell.Duration, spell.ID, potionEffectLine);
                                                 DecrementPotionCharge(useItem);
                                             }
                                             else if ((spell.ID is 31051 or 310510) && HasSubsistenceActive) // special handling for subsistence
@@ -8045,7 +8045,7 @@ namespace DOL.GS
                                                 {
                                                     foreach (var subsistencebuff in AllStatsBarrel.BuffList)
                                                     {
-                                                        RefreshPotion(effectListComponent, spell.Duration, subsistencebuff);
+                                                        RefreshPotion(effectListComponent, spell.Duration, subsistencebuff, potionEffectLine);
                                                     }
 
                                                     // Also handle necromancer pet buffs if one exists
@@ -8055,7 +8055,7 @@ namespace DOL.GS
                                                 {
                                                     foreach (var subsistencebuff in AllStatsBarrelWeak.BuffList)
                                                     {
-                                                        RefreshPotion(effectListComponent, spell.Duration, subsistencebuff);
+                                                        RefreshPotion(effectListComponent, spell.Duration, subsistencebuff, potionEffectLine);
                                                     }
 
                                                     // Also handle necromancer pet buffs if one exists
@@ -8228,7 +8228,7 @@ namespace DOL.GS
         }
 
         // Refresh the potion effect on the player if it already exists.
-        private void RefreshPotion(EffectListComponent effectListComponent, int spellDuration, int spellId)
+        private void RefreshPotion(EffectListComponent effectListComponent, int spellDuration, int spellId, SpellLine spellLine)
         {
             if (effectListComponent == null)
             {
@@ -8241,7 +8241,11 @@ namespace DOL.GS
                 return;
             }
 
-            existingEffect.Duration = Math.Min(spellDuration + existingEffect.GetRemainingTimeForClient(), Properties.POTION_STACKING_DURATION_CAP); // 30 minute cap
+            bool isPotionLine = spellLine?.KeyName == GlobalSpellsLines.Potions_Effects;
+            int duration = isPotionLine ? NeverWasteADropPolicy.ExtendPotionDuration(player: this, durationMs: spellDuration) : spellDuration;
+            int cap = isPotionLine ? NeverWasteADropPolicy.GetStackingDurationCap(this) : Properties.POTION_STACKING_DURATION_CAP;
+
+            existingEffect.Duration = Math.Min(duration + existingEffect.GetRemainingTimeForClient(), cap);
             existingEffect.ExpireTick = existingEffect.Duration + GameLoop.GameLoopTime;
             existingEffect.NeedsClientUpdate = true;
             effectListComponent.RequestPlayerUpdate(EffectHelper.PlayerUpdate.Icons);
@@ -8273,7 +8277,7 @@ namespace DOL.GS
                         // Pet has buffs, refresh them
                         foreach (var subsistencebuff in buffList)
                         {
-                            RefreshPotion(pet.effectListComponent, spellDuration, subsistencebuff);
+                            RefreshPotion(pet.effectListComponent, spellDuration, subsistencebuff, potionEffectLine);
                         }
                     }
                 }
