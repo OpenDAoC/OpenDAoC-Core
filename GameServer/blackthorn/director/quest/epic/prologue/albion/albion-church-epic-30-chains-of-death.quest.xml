@@ -45,16 +45,16 @@
       <title>Erich's Mistaken Pet</title>
       <description>What you carry now bears the weight of Erich's Mistaken Pet. Find Erich among the giant skeletons at the ruined Roman villa northeast of Cornwall Station.</description>
       <goal>Give Bone Figurine to Erich in Cornwall.</goal>
-      <npc-behaviors><npc npcId="epic-albion-erich"><on-interact><actions><say-to-player target="event-player">I envy your disguise, my pet! How did you come about hiding yourself so well? I cannot believe the Church has not yet uncovered your deception. No matter, let us conclude this meeting. I assume you come bearing one of my bone sculptures?</say-to-player></actions></on-interact></npc></npc-behaviors>
-      <objectives><deliver-item npcId="epic-albion-erich" itemId="albion_church_epic_30_bone_figurine" count="1" /></objectives>
-      <on-complete><say npcId="epic-albion-erich">Thank you, my pet! I am quite impressed that you have come so far. Before we get to your reason for interrupting my bone collecting, do you have a gift for your master?</say></on-complete>
+      <npc-behaviors><npc npcId="35ce1739-2385-4e8a-8643-d81bcd621170"><on-interact><actions><say-to-player target="event-player">I envy your disguise, my pet! How did you come about hiding yourself so well? I cannot believe the Church has not yet uncovered your deception. No matter, let us conclude this meeting. I assume you come bearing one of my bone sculptures?</say-to-player></actions></on-interact></npc></npc-behaviors>
+      <objectives><deliver-item npcId="35ce1739-2385-4e8a-8643-d81bcd621170" itemId="albion_church_epic_30_bone_figurine" count="1" /></objectives>
+      <on-complete><say npcId="35ce1739-2385-4e8a-8643-d81bcd621170">Thank you, my pet! I am quite impressed that you have come so far. Before we get to your reason for interrupting my bone collecting, do you have a gift for your master?</say></on-complete>
     </step>
     <step id="give-erich-the-blessed-figurine">
       <title>The Blessed Deception</title>
       <description>What you carry now bears the weight of The Blessed Deception. Be ready: the giant skeletons around the ruined villa will attack when the prayer is revealed.</description>
       <goal>Give Blessed Figurine to Erich in Cornwall.</goal>
-      <objectives><deliver-item npcId="epic-albion-erich" itemId="quest_blessed_figurine" count="1" /></objectives>
-      <on-complete><say npcId="epic-albion-erich">What a beautiful... You fool, this is blessed!</say><message>Erich screams in terror as the Church's prayers consume her. The nearby giant skeletons turn upon you!</message><play-effect target="epic-albion-erich" effectId="7011" /><grant-money amount="9000" /><grant-experience amount="115017637" /></on-complete>
+      <objectives><deliver-item npcId="35ce1739-2385-4e8a-8643-d81bcd621170" itemId="quest_blessed_figurine" count="1" /></objectives>
+      <on-complete><say npcId="35ce1739-2385-4e8a-8643-d81bcd621170">What a beautiful... You fool, this is blessed!</say><message>Erich screams in terror as the Church's prayers consume her. The nearby giant skeletons turn upon you!</message><play-effect target="35ce1739-2385-4e8a-8643-d81bcd621170" effectId="7011" /><grant-money amount="9000" /><grant-experience amount="115017637" /></on-complete>
     </step>
     <step id="report-to-lady-winchell">
       <title>Chains of Death Broken</title>

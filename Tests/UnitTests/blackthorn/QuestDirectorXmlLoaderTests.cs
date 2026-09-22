@@ -2529,9 +2529,9 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("f7732987-a055-4f00-a88e-7996baaba927", definition.StartNpcId);
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "85b3468b-5b92-4c69-80fa-790bf0ae3d22" && objective.ItemId == "albion_church_epic_30_bone_figurine");
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "interact-npc" && objective.Target == "e3e32ca3-d761-4cde-a6bf-f3f50162cb0e");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "epic-albion-erich" && objective.ItemId == "albion_church_epic_30_bone_figurine");
-        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "epic-albion-erich" && objective.ItemId == "quest_blessed_figurine");
-        Assert.DoesNotContain(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "epic-albion-erich");
+        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "35ce1739-2385-4e8a-8643-d81bcd621170" && objective.ItemId == "albion_church_epic_30_bone_figurine");
+        Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "35ce1739-2385-4e8a-8643-d81bcd621170" && objective.ItemId == "quest_blessed_figurine");
+        Assert.DoesNotContain(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "kill" && objective.Target == "35ce1739-2385-4e8a-8643-d81bcd621170");
         Assert.Contains(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "grant-experience" && action.Amount == 115017637);
         Assert.Contains(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "grant-money" && action.Amount == 9000);
         Assert.True(definition.Rewards.Experience >= 28754409);
