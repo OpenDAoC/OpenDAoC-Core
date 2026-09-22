@@ -1342,6 +1342,9 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("Blademaster", blademaster.Name);
         Assert.Equal(335800, blademaster.Spawn.X);
         Assert.Equal(702050, blademaster.Spawn.Y);
+        Assert.False(blademaster.Passive);
+        Assert.Equal(0, blademaster.AggroLevel);
+        Assert.Equal(0, blademaster.AggroRange);
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
         Assert.Contains("Battle of the Trees", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Chief Neasan", playerText, StringComparison.OrdinalIgnoreCase);
