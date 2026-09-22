@@ -42,25 +42,13 @@ namespace DOL.GS.Spells
 			if (compare?.Spell == null)
 				return false;
 
-			// Check if this is a speed-related spell
-			bool isSpeedSpell = compare.Spell.SpellType is eSpellType.SpeedEnhancement
+			// All speed-related spells conflict with each other
+			// The CanCoexist() method in EffectListComponent determines whether they can remain
+			// in the list (with one disabled) or if one must be stopped
+			return compare.Spell.SpellType is eSpellType.SpeedEnhancement
 				or eSpellType.SpeedGem
 				or eSpellType.SpeedOfTheRealm
 				or eSpellType.SpellcraftSpeedEnhancement;
-
-			if (!isSpeedSpell)
-				return false;
-
-			// Pulse spells conflict with all other speed buffs
-			bool thisIsPulse = Spell.Pulse != 0;
-			bool compareIsPulse = compare.Spell.Pulse != 0;
-
-			// If either spell is a pulse, there's a conflict
-			if (thisIsPulse || compareIsPulse)
-				return true;
-
-			// Both are timed buffs, no conflict (they can coexist)
-			return false;
 		}
 
 		internal static bool IsInRvRZone(GamePlayer player)
