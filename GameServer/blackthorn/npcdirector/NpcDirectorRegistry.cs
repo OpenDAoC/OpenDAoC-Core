@@ -401,7 +401,7 @@ public static class NpcDirectorRegistry
             Z = spawn.Z,
             Heading = spawn.Heading,
             RespawnInterval = ToDatabaseRespawnInterval(definition.RespawnInterval),
-            Flags = (uint)GameNPC.eFlags.PEACE,
+            Flags = definition.Passive ? (uint)GameNPC.eFlags.PEACE : 0,
             AggroLevel = definition.Passive ? 0 : definition.AggroLevel,
             AggroRange = definition.AggroRange
         };
@@ -425,8 +425,13 @@ public static class NpcDirectorRegistry
 
     private static void ApplyQuestNpcFlags(GameNPC npc, NpcDirectorDefinition definition)
     {
-        // Every Director NPC is a quest actor and must not be killed by nearby PvE.
-        npc.Flags |= GameNPC.eFlags.PEACE;
+        // Passive Director NPCs remain protected; active encounter NPCs must be
+        // attackable, so their persisted PEACE bit must also be cleared.
+        if (definition.Passive)
+            npc.Flags |= GameNPC.eFlags.PEACE;
+        else
+            npc.Flags &= ~GameNPC.eFlags.PEACE;
+
         // Realm 0 definitions are encounter actors. Keep them player-attackable even
         // though PEACE normally blocks all attacks through the server rules.
         if (definition.Realm == 0)

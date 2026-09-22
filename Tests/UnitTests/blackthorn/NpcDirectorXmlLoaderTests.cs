@@ -39,11 +39,37 @@ public sealed class NpcDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void PeaceFlagCanBeRemovedFromAnExistingPersistedDirectorNpc()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), "npc-peace-flag-" + System.Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "attackable.npc.xml"),
+                "<npc id=\"attackable\" name=\"Attackable\" model=\"1\" level=\"1\"><spawn regionId=\"1\" x=\"10\" y=\"20\" z=\"30\" /></npc>");
+            Assert.True(NpcDirectorRegistry.Initialize(directory));
+
+            var saved = new DOL.GS.GameNPC
+            {
+                InternalID = "attackable",
+                Flags = GameNPC.eFlags.PEACE
+            };
+            var present = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+
+            NpcDirectorRegistry.BindPersistedNpcs(new System.Collections.Generic.List<DOL.GS.GameNPC> { saved }, present);
+
+            Assert.False(saved.Flags.HasFlag(GameNPC.eFlags.PEACE));
+        }
+        finally { Directory.Delete(directory, true); }
+    }
+
+    [Fact]
     public void FixedSpawnDefaultsUseDefinitionIdAsMobPrimaryKey()
     {
         var definition = NpcDirectorXmlLoader.Parse("""
             <npc id="persistent-director" name="Keeper" model="10" level="20" realm="1" respawnInterval="5m">
               <spawn regionId="1" x="100" y="200" z="300" heading="400" />
+              <behaviors><passive /></behaviors>
             </npc>
             """);
         var mob = NpcDirectorRegistry.CreateDefaultMob(definition);
@@ -55,7 +81,22 @@ public sealed class NpcDirectorXmlLoaderTests
         Assert.Equal(1, mob.Region);
         Assert.Equal("Keeper", mob.Name);
         Assert.Equal(300, mob.RespawnInterval);
+        Assert.Equal((uint)GameNPC.eFlags.PEACE, mob.Flags);
         Assert.True(string.IsNullOrEmpty(mob.Brain));
+    }
+
+    [Fact]
+    public void NewMobWithoutPassiveBehaviorDoesNotGetPeaceFlag()
+    {
+        var definition = NpcDirectorXmlLoader.Parse("""
+            <npc id="attackable" name="Attackable" model="10" level="20">
+              <spawn regionId="1" x="100" y="200" z="300" heading="400" />
+            </npc>
+            """);
+
+        var mob = NpcDirectorRegistry.CreateDefaultMob(definition);
+
+        Assert.Equal(0u, mob.Flags);
     }
 
     [Theory]
