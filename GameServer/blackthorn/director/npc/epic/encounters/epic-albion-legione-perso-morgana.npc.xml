@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-albion-legione-perso-morgana" version="2" name="Morgana" model="65" level="90" size="50" realm="0" speed="240" guild="">
+<npc visibility="live" id="epic-albion-legione-perso-morgana" version="3" name="Morgana" model="65" level="90" size="50" realm="1" speed="240" guild="">
   <behaviors><passive /></behaviors>
   <equipment><item slot="TorsoArmor" model="58" color="43" /></equipment>
-  <on-spawn><actions><play-effect effectId="208" target="self" radius="1800" /></actions></on-spawn>
+  <on-spawn><actions><play-effect effectId="208" target="self" radius="1800" /><start-attack target="director:epic-albion-lunaris-primus-pilus" /></actions></on-spawn>
 </npc>

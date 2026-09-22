@@ -15,6 +15,21 @@ namespace Blackthorn.GS
     {
         private static ArcOfAgesDirectorArea[] _areas = Array.Empty<ArcOfAgesDirectorArea>();
 
+        public static bool TryGetQuestAreaAnchor(string description, out GameNPC anchor)
+        {
+            foreach (ArcOfAgesDirectorArea area in _areas)
+            {
+                if (!string.Equals(area.Name, description, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                anchor = area;
+                return true;
+            }
+
+            anchor = null;
+            return false;
+        }
+
         [ScriptLoadedEvent]
         public static void CreateSpecialAreas(DOLEvent e, object sender, EventArgs args)
         {

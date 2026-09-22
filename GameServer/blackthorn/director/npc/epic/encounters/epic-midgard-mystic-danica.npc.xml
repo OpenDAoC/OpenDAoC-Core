@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc respawnInterval="5m" visibility="live" id="epic-midgard-mystic-danica" version="1" name="Danica" model="177" level="50" size="50" realm="2" speed="0" guild="Grenlock Clan">
+<npc respawnInterval="5m" visibility="live" id="epic-midgard-mystic-danica" version="2" name="Danica" model="177" level="50" size="50" realm="2" speed="0" guild="Grenlock Clan">
   <spawn regionId="240" x="802846" y="727419" z="4760" heading="262" />
   <behaviors><passive /></behaviors>
 </npc>

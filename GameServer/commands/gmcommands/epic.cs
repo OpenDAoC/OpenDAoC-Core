@@ -8,7 +8,8 @@ namespace DOL.GS.Commands;
     "&epic",
     ePrivLevel.GM,
     "Epic quest navigation commands.",
-    "/epic jump - jump to the next actionable epic quest objective",
+    "/epic jump [quest ID] - jump to an epic objective; choose an ID when several are active",
+    "/epic list - list active epic quest IDs",
     "/epic progress - advance the current epic quest step")]
 public sealed class EpicCommandHandler : AbstractCommandHandler, ICommandHandler
 {
@@ -24,7 +25,23 @@ public sealed class EpicCommandHandler : AbstractCommandHandler, ICommandHandler
             return;
         }
 
-        if (args.Length != 2 || !args[1].Equals("jump", System.StringComparison.OrdinalIgnoreCase))
+        if (args.Length == 2 && args[1].Equals("list", System.StringComparison.OrdinalIgnoreCase))
+        {
+            var runtimes = QuestDirectorNpcBehaviorService.GetRuntimes(player);
+            bool found = false;
+            for (int i = 0; i < runtimes.Count; i++)
+            {
+                var runtime = runtimes[i];
+                if (runtime?.BoundDefinition == null || !QuestDirectorNavigationService.IsEpicQuest(runtime.BoundDefinition) ||
+                    runtime.Status is not (QuestDirectorRuntimeStatus.Active or QuestDirectorRuntimeStatus.AwaitingRewardChoice or QuestDirectorRuntimeStatus.RewardsPending)) continue;
+                found = true;
+                player.Out.SendMessage($"{runtime.BoundDefinition.Id}: {runtime.BoundDefinition.Name}", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+            }
+            if (!found) player.Out.SendMessage("You have no active epic quests.", eChatType.CT_Advise, eChatLoc.CL_SystemWindow);
+            return;
+        }
+
+        if (args.Length is < 2 or > 3 || !args[1].Equals("jump", System.StringComparison.OrdinalIgnoreCase))
         {
             DisplaySyntax(client);
             return;
@@ -39,10 +56,10 @@ public sealed class EpicCommandHandler : AbstractCommandHandler, ICommandHandler
             return;
         }
 
-        if (!QuestDirectorNavigationService.TryResolveNextTarget(
-                player,
-                out QuestDirectorNavigationTarget target,
-                out string message))
+        bool resolved = args.Length == 3
+            ? QuestDirectorNavigationService.TryResolveActiveTarget(player, args[2], out QuestDirectorNavigationTarget target, out string message)
+            : QuestDirectorNavigationService.TryResolveNextTarget(player, out target, out message);
+        if (!resolved)
         {
             player.Out.SendMessage(
                 message ?? "No epic travel target is available.",

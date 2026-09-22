@@ -368,6 +368,18 @@ public sealed class NpcDirectorRuntime : IDisposable
             return _body.TargetObject as GameLiving;
         if (selector.Equals("self", StringComparison.OrdinalIgnoreCase)) return _body;
         if (selector.Equals("event-player", StringComparison.OrdinalIgnoreCase)) return eventPlayer;
+        if (selector.StartsWith("director:", StringComparison.OrdinalIgnoreCase))
+        {
+            string definitionId = selector["director:".Length..];
+            foreach (GameNPC nearby in _body.GetNPCsInRadius(1000))
+            {
+                if (nearby.Brain is NpcDirectorBrain director &&
+                    string.Equals(director.DefinitionId, definitionId, StringComparison.OrdinalIgnoreCase) &&
+                    nearby.IsAlive)
+                    return nearby;
+            }
+            return null;
+        }
         return _entities.TryGetValue(selector, out GameLiving entity) && entity?.ObjectState == GameObject.eObjectState.Active ? entity : null;
     }
 

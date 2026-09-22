@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-07-destructive-forces" version="8" name="Epic - Destructive Forces" startNpcId="755b787d-73ce-4b38-86de-b2775642247e" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-11-connla-s-well">
+<quest visibility="live" id="hibernia-focus-epic-07-destructive-forces" version="9" name="Epic - Destructive Forces" startNpcId="755b787d-73ce-4b38-86de-b2775642247e" minLevel="7" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-focus-epic-11-connla-s-well">
   <summary>Investigate the abandoned grove northwest of Ardee toward Druim Ligen, defeat Windaille and the beings awakened at his death, then take Bas' Gem to Cathbad in Howth.</summary>
   <story>The trainers of Tir na Nog believe you are ready to advance the Path of Focus beyond the city walls. An abandoned camp lies in a forgotten grove northwest of Ardee, toward Druim Ligen. Windaille, a wind ghoul, keeps watch there; when he falls, the grove itself answers through Fearg, Bas, and a long-silent Empyrean witness.</story>
   <offer-npcs><npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb" class="40" /><npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648" class="44" /><npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" class="50" /><npc npcId="755b787d-73ce-4b38-86de-b2775642247e" class="46" /></offer-npcs>
@@ -50,23 +50,23 @@
       <title>Bas' Secret</title>
       <description>Fearg is defeated. Bas waits beside the ruined guardian with a secret to reveal.</description>
       <goal>Confront Bas beside the abandoned grove's firepit.</goal>
-      <npc-behaviors><npc npcId="epic-hibernia-focus-bas"><on-interact><actions><say-to-player target="event-player">Fearg guarded this grove long before your trainers learned its name. You have destroyed him for a secret you cannot understand. Now you will join Windaille beneath these stones.</say-to-player><spawn-npc-director definitionId="epic-hibernia-focus-bas-encounter" target="event-player" count="1" radius="0" /></actions></on-interact></npc></npc-behaviors>
+      <npc-behaviors><npc npcId="epic-hibernia-focus-bas"><on-interact><actions><say-to-player target="event-player">Fearg guarded this grove long before your trainers learned its name. You have destroyed him for a secret you cannot understand. Now you will join Windaille beneath these stones.</say-to-player><start-attack target="event-player" /></actions></on-interact></npc></npc-behaviors>
       <objectives><interact-npc npcId="epic-hibernia-focus-bas" /></objectives>
     </step>
     <step id="defeat-bas">
       <title>The Keeper's Challenge</title>
       <description>Bas has condemned you to join Windaille beneath the stones of the abandoned grove.</description>
       <goal>Defeat Bas beside the abandoned grove's firepit.</goal>
-      <npc-behaviors><npc npcId="epic-hibernia-focus-bas-encounter"><on-death><actions><broadcast radius="900">Bas falls. A faceted gem slips from his robe as an Empyrean appears within the firepit.</broadcast><spawn-npc-director definitionId="epic-hibernia-focus-empyrean" target="event-player" count="1" radius="80" /></actions></on-death></npc></npc-behaviors>
-      <objectives><kill mobId="epic-hibernia-focus-bas-encounter" /></objectives>
+      <npc-behaviors><npc npcId="epic-hibernia-focus-bas"><on-death><actions><broadcast radius="900">Bas falls. A faceted gem slips from his robe as an Empyrean appears within the firepit.</broadcast><spawn-npc-director definitionId="epic-hibernia-focus-empyrean" target="event-player" count="1" radius="80" /></actions></on-death></npc></npc-behaviors>
+      <objectives><kill mobId="epic-hibernia-focus-bas" /></objectives>
       <on-complete><give-item itemId="hibernia_focus_epic_07_bas_gem" count="1" /><message>You receive Bas' Gem.</message></on-complete>
     </step>
     <step id="hear-the-empyrean">
       <title>Witness in the Fire</title>
       <description>You receive Bas' Gem.</description>
-      <goal>Speak with the Empyrean who appeared in the abandoned grove's firepit.</goal>
-      <npc-behaviors><npc npcId="epic-hibernia-focus-empyrean"><on-interact><actions><say-to-player target="event-player">This was an ancient grove before Bas bound Windaille to its ashes. Fearg rose to break that binding, but Bas carried the memory of the crime in his gem. Take it south to Cathbad in the lodge at the centre of Howth. Ask him about ancient groves.</say-to-player></actions></on-interact></npc></npc-behaviors>
-      <objectives><interact-npc npcId="epic-hibernia-focus-empyrean" /></objectives>
+      <goal>Ask the Empyrean about [ancient groves] in the abandoned grove's firepit.</goal>
+      <npc-behaviors><npc npcId="epic-hibernia-focus-empyrean"><on-interact><actions><say-to-player target="event-player">You have broken Bas' hold on this place. Ask me about [ancient groves], and I will tell you what his gem remembers.</say-to-player></actions></on-interact><on-whisper phrase="ancient groves"><actions><say-to-player target="event-player">This was an ancient grove before Bas bound Windaille to its ashes. Fearg rose to break that binding, but Bas carried the memory of the crime in his gem. Take it south to Cathbad in the lodge at the centre of Howth. Ask him about ancient groves.</say-to-player></actions></on-whisper></npc></npc-behaviors>
+      <objectives><whisper-npc npcId="epic-hibernia-focus-empyrean" phrase="ancient groves" prompt="Ask the Empyrean about [ancient groves]." /></objectives>
     </step>
     <step id="ask-cathbad-about-ancient-groves">
       <title>Cathbad of Howth</title>

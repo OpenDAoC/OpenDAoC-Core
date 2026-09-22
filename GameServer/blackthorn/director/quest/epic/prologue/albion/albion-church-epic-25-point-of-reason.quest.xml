@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-25-point-of-reason" version="9" name="Epic - Point of Reason" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="25" maxLevel="50" repeatLimit="1" category="Epic" nextQuestId="albion-church-epic-30-chains-of-death">
+<quest visibility="live" id="albion-church-epic-25-point-of-reason" version="10" name="Epic - Point of Reason" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="25" maxLevel="50" repeatLimit="1" category="Epic" nextQuestId="albion-church-epic-30-chains-of-death">
   <summary>Carry a dead scout's map to Sir Benitt, follow the Church's orders to Sar Aldar, defeat the heretic Aricoer, and return his sealed magic chest.</summary>
   <story>A dying scout brought the Church proof that Aricoer, an elusive assistant who denounces the Church and practices forbidden pagan magic, has hidden near a broken tower. Sir Benitt can identify the place marked on the scout's map. If the report is true, you must cross Albion, find Aricoer among the rising dead, and bring his sealed wizard's chest back unopened.</story>
   <offer-npcs>
@@ -18,8 +18,8 @@
   <items>
     <item id="albion_church_epic_25_scout_map" model="498" name="Scout's Map" description="THIS ITEM IS PART OF THE POINT OF REASON EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="albion_church_epic_25_aricoer_chest" model="602" name="Aricoer's Magic Chest" description="THIS ITEM IS PART OF THE POINT OF REASON EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_church_epic_25_hammer_of_wrath" model="13" name="Hammer of Wrath" templateId="BT_Bramblestrike_Warclub654" />
-    <item id="albion_church_epic_25_blade_stopper" model="59" name="Blade-Stopper" templateId="BT_Keltois_Aegis43" />
+    <item id="albion_church_epic_25_hammer_of_wrath" model="13" name="Hammer of Wrath" templateId="BT_Bramblestrike_Warclub654"><stats level="27" quality="100" dpsAf="93" speedAbs="38" bonus1="12" bonus1Type="6" bonus2="12" bonus2Type="2" bonus3="3" bonus3Type="42" bonus4="6" bonus4Type="9" levelRequirement="25" /></item>
+    <item id="albion_church_epic_25_blade_stopper" model="59" name="Blade-Stopper" templateId="BT_Keltois_Aegis43"><stats level="27" quality="100" dpsAf="93" speedAbs="30" bonus1="12" bonus1Type="3" bonus2="9" bonus2Type="6" bonus3="3" bonus3Type="42" bonus4="5" bonus4Type="9" levelRequirement="25" /></item>
   </items>
   <steps>
     <step id="show-map-to-sir-benitt">
@@ -145,7 +145,7 @@
     <remove-item itemId="albion_church_epic_25_aricoer_chest" count="1" />
   </on-abandon>
   <rewards experience="11010048" money="10000" realmPoints="0" bountyPoints="0">
-    <item itemId="albion_church_epic_25_hammer_of_wrath" count="1" choice="false" />
-    <item itemId="albion_church_epic_25_blade_stopper" count="1" choice="false" />
+    <item itemId="albion_church_epic_25_hammer_of_wrath" count="1" class="6" />
+    <item itemId="albion_church_epic_25_blade_stopper" count="1" class="1" />
   </rewards>
 </quest>

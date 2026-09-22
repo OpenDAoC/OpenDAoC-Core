@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-focus-bas" version="3" name="Bas" model="304" level="7" size="50" realm="3" speed="0" respawnInterval="5m" guild="Keeper of the Abandoned Grove">
+<npc visibility="live" id="epic-hibernia-focus-bas" version="4" name="Bas" model="304" level="7" size="50" realm="0" speed="0" respawnInterval="5m" guild="Keeper of the Abandoned Grove">
   <spawn regionId="241" x="319212" y="441433" z="5761" heading="2412" />
-  <behaviors><passive /></behaviors>
+  <behaviors><aggressive aggroLevel="0" aggroRange="0" /></behaviors>
 </npc>

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-25-seek-the-moonstone-iii" version="7" name="Epic - Seek the Moonstone III" startNpcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-30-seek-the-moonstone-iv">
+<quest visibility="live" id="hibernia-essence-epic-25-seek-the-moonstone-iii" version="8" name="Epic - Seek the Moonstone III" startNpcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-30-seek-the-moonstone-iv">
   <summary>Give Watcher Rylie's collar to one of the hounds at the Ruined Tower, hunt Tracker Tremain among the Sheevra, and have Kern translate the enchanted warning he guards.</summary>
   <story>Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. The hounds Duana and Edan can read its scent, and they have followed one of Blaieseach's agents into the Silvermine Mountains. Tracker Tremain knows where the Unnamed One is hiding - and intends to reach the Moonstone first.</story>
   <offer-npcs><npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6" /><npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb" /></offer-npcs>
-  <items><item id="hibernia_essence_epic_25_enchanted_note" name="Enchanted Note" model="498" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
+  <items><item id="hibernia_essence_epic_25_enchanted_note" name="Enchanted Note" model="498" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /><item id="hibernia_essence_epic_25_master_enchanters_necklace" name="Master Enchanter's Necklace" templateId="dbe_956405"><stats bonus2="15" bonus2Type="5" /></item></items>
   <eligibility><realm value="Hibernia" /><class-any value="48, 45, 41, 49" /><quest-completed questId="hibernia-essence-epic-20-seek-the-moonstone-ii" /></eligibility>
   <on-abandon><remove-item itemId="hibernia_essence_epic_25_enchanted_note" count="1" /></on-abandon>
   <steps>
@@ -62,5 +62,5 @@
       <on-complete><remove-item itemId="hibernia_essence_epic_25_enchanted_note" count="1" /><say npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab">The Unnamed One - he is found! But this script was meant only for Caithor. It is my death you have brought upon me; the script has cursed me. You must hurry to the Unnamed One. He is hiding among Keeper Rasa's Empyreans. His name is Rory. That is...</say><complete-quest>Kern's face pales and his eyes widen in horror as the enchanted script names Rory. At level 30, seek Rory among Keeper Rasa's Empyreans and learn why the Unnamed One took the Moonstone.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="10597216" money="10000" realmPoints="0" bountyPoints="0"><item itemId="dbe_274928" count="1" class="48" /><item itemId="dbe_273674" count="1" class="45" /><item itemId="dbe_956405" count="1" class="41" /><item itemId="dbe_428293" count="1" class="49" /></rewards>
+  <rewards experience="10597216" money="10000" realmPoints="0" bountyPoints="0"><item itemId="dbe_274928" count="1" class="48" /><item itemId="dbe_273674" count="1" class="45" /><item itemId="hibernia_essence_epic_25_master_enchanters_necklace" count="1" class="41" /><item itemId="dbe_428293" count="1" class="49" /></rewards>
 </quest>
