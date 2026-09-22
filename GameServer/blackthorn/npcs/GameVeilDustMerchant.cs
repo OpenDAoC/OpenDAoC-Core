@@ -8,7 +8,7 @@ namespace DOL.GS
 {
     /// <summary>
     /// Sells zone tomes for Veil Dust, the mainland keep forge resource, to players holding the
-    /// <see cref="EStandingBonus.TomeMerchant"/> realm standing bonus. Prices live here rather
+    /// <see cref="EStandingBonus.StandingMerchant"/> realm standing bonus. Prices live here rather
     /// than on the templates because those carry a coin price that is meaningless as a dust count,
     /// and they step up with how hard the zone is to explore. Nothing is bought back: this merchant
     /// never gives dust or coin for a player's items.
@@ -50,7 +50,7 @@ namespace DOL.GS
 
         private static bool HasAccess(GamePlayer player)
         {
-            return RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.TomeMerchant, value: out _);
+            return RealmStandingBonusMgr.IsEligibleFor(player: player, bonus: EStandingBonus.StandingMerchant, value: out _);
         }
 
         public override bool Interact(GamePlayer player)

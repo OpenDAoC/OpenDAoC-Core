@@ -18,85 +18,99 @@ namespace DOL.GS
         None = 0,
 
         // Rank 8
-        /// <summary>Opens a set of titles the player may wear, one wording per realm.</summary>
-        Title = 4,
+        /// <summary>Opens the second page of the account vault.</summary>
+        AccountVault = 8,
+        RvrObjective = 13,          // not implemented
+        PveObjective = 25,          // not implemented
+        ExtractionCrafter = 29,     // not implemented
 
         // Rank 7
+        /// <summary>Unlocks buying from the realm standing merchants for Veil Dust.</summary>
+        StandingMerchant = 16,
         /// <summary>Lets a crafter cut the appearance or the glow off an item they own into a tradeable pattern.</summary>
         SkinGlowExtraction = 6,
         /// <summary>Doubles the size of the rested buffer the player can hold.</summary>
         RestedIncrease = 7,
-        /// <summary>Opens the second page of the account vault.</summary>
-        AccountVault = 8,
+        RealmPointSharing = 2,      // not implemented
 
         // Rank 6
-        /// <summary>Potion buffs with over five minutes left survive releasing from an RvR death.</summary>
-        NeverWasteADrop = 9,
+        /// <summary>Unlocks the realm standing chat channel and the forum standing group.</summary>
+        StandingChannel = 12,
         /// <summary>Percentage points added to the chance a craft comes out a masterpiece.</summary>
         MasterpieceChance = 10,
         /// <summary>Multiplier on how long a keep reforge takes; below 1.0 is faster.</summary>
         ReforgeDuration = 26,
-        /// <summary>Unlocks the realm standing chat channel and the forum standing group.</summary>
-        StandingChannel = 12,
+        FrontierMobility = 5,       // not implemented
 
         // Rank 5
+        HomeTurf = 20,              // not implemented
         /// <summary>Unlocks the summon spells for a merchant, a vault keeper and an account vault keeper.</summary>
         SummonNpc = 14,
         /// <summary>Multiplier on the chance a monster drops gear, seals, alchemy ingredients or remains trophies.</summary>
         DropChance = 15,
-        /// <summary>Unlocks buying zone tomes for Veil Dust from the tome merchants.</summary>
-        TomeMerchant = 16,
+        MarkEnemy = 1,              // not implemented
 
         // Rank 4
-        /// <summary>Multiplier on realm points earned from player kills only.</summary>
-        PlayerKillRealmPoints = 17,
+        /// <summary>Potion buffs with over five minutes left survive releasing from an RvR death.</summary>
+        NeverWasteADrop = 9,
         /// <summary>Unlocks /autotrinket, which turns salvaged materials into trinkets automatically.</summary>
         AutoTrinket = 18,
         /// <summary>Step unlock: each step opens another set of world bosses to /bosscheck.</summary>
         BossCheck = 19,
-        TBD = 20,   // not implemented
+        Bannerlord = 3,             // not implemented
 
         // Rank 3
-        /// <summary>Step unlock: examining an enemy player reports their group size, then their class.</summary>
-        EnemyExamine = 21,
+        /// <summary>Unlocks /customise, which resets the stats the character was created with.</summary>
+        UnlockStatRespec = 33,
         /// <summary>Total frontier resources of each kind the player may carry, as an absolute count.</summary>
         ResourceCarryCap = 22,
         /// <summary>Extra multiples added to the First Kill experience bonus.</summary>
         FirstKillBonus = 23,
-        /// <summary>Unlocks /customise, which resets the stats the character was created with.</summary>
-        UnlockStatRespec = 33,
+        /// <summary>Multiplier on realm points earned from player kills only.</summary>
+        RvRFirstKill = 17,
 
         // Rank 2
+        /// <summary>Step unlock: the first step opens /spec with two saved specs, the second a third.</summary>
+        UnlockSpecSwap = 28,
+        DoubleDailies = 4,          // not implemented
         /// <summary>Step unlock: each step widens how far a merchant may be and still sell to the crafting window.</summary>
         CraftBuyDistance = 34,
         /// <summary>Extra minutes the campfire rest buff lasts once the player walks away from the fire.</summary>
         TinderboxDuration = 27,
-        /// <summary>Step unlock: the first step opens /spec with two saved specs, the second a third.</summary>
-        UnlockSpecSwap = 28,
 
         // Rank 1
+        /// <summary>Step unlock: a paid horse route is ridden 25% faster, then 50% faster.</summary>
+        HorseRouteSpeed = 24,
         /// <summary>Multiplier on crafting speed.</summary>
         CraftingSpeed = 30,
         /// <summary>Multiplier on kill experience for the player and everyone sharing the kill.</summary>
         GroupExperienceGain = 31,
-        /// <summary>Step unlock: a paid horse route is ridden 25% faster, then 50% faster.</summary>
-        HorseRouteSpeed = 24,
+        SiegeMaster = 11,           // not implemented
 
-        // 1, 2, 3, 5, 11, 13, 25, 29 and 32 are retired. 1 was a weapon proc chance bonus, 2 a glow
-        // extraction unlock, 3 a gear drop multiplier, 5 an armor proc chance bonus, 11 a resource
-        // drop chance bonus, 13 a keep porting threshold, 25 a siege discount, 29 a bounty point
-        // multiplier and 32 a /buff unlock, all dropped as bonuses. All are free to reuse because they were retired while the ladder was in beta,
-        // before any player held them for keeps. An id is only ever reusable on that condition: a
-        // bonus is granted purely from
-        // the (rank, bonus id) pairs stored in DBRealmStandingChoice, so a stale row for a retired
-        // id would silently grant whoever once picked it whatever bonus takes the id next. Confirm
-        // no choice row references an id before reusing it.
+        // 21 and 32 are retired. 21 was the enemy examine step unlock and 32 a /buff unlock, both
+        // dropped as bonuses. Both are free to reuse because they were retired while the ladder was
+        // in beta, before any player held them for keeps. An id is only ever reusable on that
+        // condition: a bonus is granted purely from the (rank, bonus id) pairs stored in
+        // DBRealmStandingChoice, so a stale row for a retired id would silently grant whoever once
+        // picked it whatever bonus takes the id next. Confirm no choice row references an id before
+        // reusing it.
+        //
+        // The titles are a case of their own: 4 used to be a title unlock and now belongs to
+        // DoubleDailies, because an oath opens the titles and a rank widens them, which
+        // RealmStandingTitles does off the standing state itself. The ladder never had to carry a
+        // bonus for them.
+        //
+        // Ids 1, 2, 3, 4, 5, 11, 13, 25 and 29 were retired earlier and have since been taken by the
+        // bonuses above. Every one of them sits at a different rank from the bonus that gave it up,
+        // so a stale row could not match the new bonus even if one existed: a choice is looked up by
+        // the pair, not by the id alone.
         //
         // 9 was the charge value bonus and now belongs to NeverWasteADrop, 6 was skin extraction
-        // alone before glow extraction was folded into it, and 15 was the other drop chance bonus
-        // before gear drops were folded into it as DropChance. All three are deliberate exceptions:
-        // the retired bonus sat in the same rank's slot, so a row that picked it simply holds the
-        // bonus that replaced it.
+        // alone before glow extraction was folded into it, 15 was the other drop chance bonus
+        // before gear drops were folded into it as DropChance, 16 was the tome merchant unlock
+        // before it widened into StandingMerchant, 17 was the player kill realm point multiplier
+        // now called RvRFirstKill, and 20 was the rank 4 stub now named HomeTurf. Those are the
+        // deliberate exceptions: each replaced a bonus the player would have picked in its place.
 
         /// <summary>Sentinel used to size the per realm bonus lookup arrays. Keep last and above every value in use.</summary>
         Count = 35
@@ -400,7 +414,8 @@ namespace DOL.GS
                 new[]
                 {
                     StandingBonusGrant.Scaling(EStandingBonus.CraftingSpeed, 1.15, 0.05, maxValue: 1.50),
-                    StandingBonusGrant.Scaling(EStandingBonus.GroupExperienceGain, 1.10, 0.02, maxValue: 1.24)
+                    StandingBonusGrant.Scaling(EStandingBonus.GroupExperienceGain, 1.10, 0.02, maxValue: 1.24),
+                    StandingBonusGrant.Switch(EStandingBonus.SiegeMaster)
                 }),
 
             new StandingRankDefinition(2, "II", 130,
@@ -410,62 +425,68 @@ namespace DOL.GS
                 {
                     // 500 further at the rank it is taken, 1000 further from rank 5.
                     StandingBonusGrant.Tiered(EStandingBonus.CraftBuyDistance, 2, 5),
-                    StandingBonusGrant.Amount(EStandingBonus.TinderboxDuration, 7, perRankStep: 3, maxAmount: 25)
+                    StandingBonusGrant.Amount(EStandingBonus.TinderboxDuration, 7, perRankStep: 3, maxAmount: 25),
+                    StandingBonusGrant.Switch(EStandingBonus.DoubleDailies)
                 }),
 
             new StandingRankDefinition(3, "III", 230,
                 new[] { StandingBonusGrant.Switch(EStandingBonus.UnlockStatRespec) },
                 new[]
                 {
-                    // Step 1 opens at the rank it is taken, step 2 only at the top of the ladder.
-                    StandingBonusGrant.Tiered(EStandingBonus.EnemyExamine, 3, 8),
                     // An absolute cap, not a delta: the player may carry this many of each resource.
                     StandingBonusGrant.Amount(EStandingBonus.ResourceCarryCap, 10),
-                    StandingBonusGrant.Amount(EStandingBonus.FirstKillBonus, 2)
+                    StandingBonusGrant.Amount(EStandingBonus.FirstKillBonus, 2),
+                    StandingBonusGrant.Flat(EStandingBonus.RvRFirstKill, 1.05)
                 }),
 
             new StandingRankDefinition(4, "IV", 340,
-                new[] { StandingBonusGrant.Switch(EStandingBonus.TBD) },
+                new[] { StandingBonusGrant.Switch(EStandingBonus.NeverWasteADrop) },
                 new[]
                 {
-                    StandingBonusGrant.Flat(EStandingBonus.PlayerKillRealmPoints, 1.05),
                     StandingBonusGrant.Switch(EStandingBonus.AutoTrinket),
                     // The dragons at the rank it is taken, Darkness Falls at 6, Summoner's Hall at 8.
-                    StandingBonusGrant.Tiered(EStandingBonus.BossCheck, 4, 6, 8)
+                    StandingBonusGrant.Tiered(EStandingBonus.BossCheck, 4, 6, 8),
+                    StandingBonusGrant.Switch(EStandingBonus.Bannerlord)
                 }),
 
             new StandingRankDefinition(5, "V", 460,
-                new[] { StandingBonusGrant.Switch(EStandingBonus.TomeMerchant) },
+                new[] { StandingBonusGrant.Switch(EStandingBonus.HomeTurf) },
                 new[]
                 {
                     StandingBonusGrant.Switch(EStandingBonus.SummonNpc),
                     // A share of the chance the drop already had, so it lifts a rare drop and a
                     // common one by the same proportion.
-                    StandingBonusGrant.Flat(EStandingBonus.DropChance, 1.25)
+                    StandingBonusGrant.Flat(EStandingBonus.DropChance, 1.25),
+                    StandingBonusGrant.Switch(EStandingBonus.MarkEnemy)
                 }),
 
             new StandingRankDefinition(6, "VI", 590,
                 new[] { StandingBonusGrant.Switch(EStandingBonus.StandingChannel) },
                 new[]
                 {
-                    StandingBonusGrant.Switch(EStandingBonus.NeverWasteADrop),
                     // Percentage points on top of the base masterpiece chance.
                     StandingBonusGrant.Amount(EStandingBonus.MasterpieceChance, 3),
-                    StandingBonusGrant.Flat(EStandingBonus.ReforgeDuration, 0.50)
+                    StandingBonusGrant.Flat(EStandingBonus.ReforgeDuration, 0.50),
+                    StandingBonusGrant.Switch(EStandingBonus.FrontierMobility)
                 }),
 
             new StandingRankDefinition(7, "VII", 740,
-                new[] { StandingBonusGrant.Switch(EStandingBonus.AccountVault) },
+                new[] { StandingBonusGrant.Switch(EStandingBonus.StandingMerchant) },
                 new[]
                 {
                     StandingBonusGrant.Switch(EStandingBonus.SkinGlowExtraction),
-                    StandingBonusGrant.Switch(EStandingBonus.RestedIncrease)
+                    StandingBonusGrant.Switch(EStandingBonus.RestedIncrease),
+                    StandingBonusGrant.Switch(EStandingBonus.RealmPointSharing)
                 }),
 
-            // The top rank hands its bonus over and asks nothing back, so it carries no choices.
             new StandingRankDefinition(8, "VIII", 900,
-                new[] { StandingBonusGrant.Switch(EStandingBonus.Title) },
-                NoGrants)
+                new[] { StandingBonusGrant.Switch(EStandingBonus.AccountVault) },
+                new[]
+                {
+                    StandingBonusGrant.Switch(EStandingBonus.RvrObjective),
+                    StandingBonusGrant.Switch(EStandingBonus.PveObjective),
+                    StandingBonusGrant.Switch(EStandingBonus.ExtractionCrafter)
+                })
         };
 
         public static IReadOnlyList<StandingRankDefinition> AllRanks => Ranks;
@@ -621,8 +642,8 @@ namespace DOL.GS
         {
             return bonus switch
             {
-                EStandingBonus.Title => "Sovereign Title",
                 EStandingBonus.SkinGlowExtraction => "Skin and Glow Extraction",
+                EStandingBonus.RealmPointSharing => "Realm Point Sharing",
                 EStandingBonus.RestedIncrease => "Rested Value Bonus",
                 EStandingBonus.AccountVault => "Extra Account Vault",
                 EStandingBonus.NeverWasteADrop => "Never Waste a Drop",
@@ -630,12 +651,19 @@ namespace DOL.GS
                 EStandingBonus.StandingChannel => "Standing Chat",
                 EStandingBonus.SummonNpc => "Summon NPC",
                 EStandingBonus.DropChance => "Drop Chance",
-                EStandingBonus.TomeMerchant => "Tome Merchant",
-                EStandingBonus.PlayerKillRealmPoints => "Realm Points",
+                EStandingBonus.StandingMerchant => "Standing Merchant",
+                EStandingBonus.RvRFirstKill => "RvR First Kill",
                 EStandingBonus.AutoTrinket => "Auto Trinket",
                 EStandingBonus.BossCheck => "Boss Check",
-                EStandingBonus.TBD => "To be decided",
-                EStandingBonus.EnemyExamine => "Enemy Examine",
+                EStandingBonus.HomeTurf => "Home Turf",
+                EStandingBonus.MarkEnemy => "Mark Enemy",
+                EStandingBonus.Bannerlord => "Bannerlord",
+                EStandingBonus.FrontierMobility => "Frontier Mobility",
+                EStandingBonus.SiegeMaster => "Siege Master",
+                EStandingBonus.DoubleDailies => "Double Dailies",
+                EStandingBonus.RvrObjective => "RvR Objective",
+                EStandingBonus.PveObjective => "PvE Objective",
+                EStandingBonus.ExtractionCrafter => "Extraction Crafter",
                 EStandingBonus.ResourceCarryCap => "Frontier Resource Cap",
                 EStandingBonus.FirstKillBonus => "First Kill Bonus",
                 EStandingBonus.HorseRouteSpeed => "Horse Route Speed",
@@ -656,15 +684,13 @@ namespace DOL.GS
         /// </summary>
         public static bool IsImplemented(EStandingBonus bonus)
         {
-            return bonus is EStandingBonus.Title
-                or EStandingBonus.SkinGlowExtraction
+            return bonus is EStandingBonus.SkinGlowExtraction
                 or EStandingBonus.NeverWasteADrop
-                or EStandingBonus.EnemyExamine
                 or EStandingBonus.BossCheck
                 or EStandingBonus.MasterpieceChance
                 or EStandingBonus.StandingChannel
-                or EStandingBonus.PlayerKillRealmPoints
-                or EStandingBonus.TomeMerchant
+                or EStandingBonus.RvRFirstKill
+                or EStandingBonus.StandingMerchant
                 or EStandingBonus.ResourceCarryCap
                 or EStandingBonus.FirstKillBonus
                 or EStandingBonus.HorseRouteSpeed
@@ -694,7 +720,9 @@ namespace DOL.GS
         /// <summary>Compact label at a specific value, for a bonus the player already holds.</summary>
         public static string GetShortLabel(StandingBonusGrant grant, double value)
         {
-            if (grant.IsTiered || IsSwitchBonus(grant.Bonus))
+            // A bonus that does nothing yet has no magnitude worth printing, whatever shape its
+            // placeholder grant was declared as.
+            if (grant.IsTiered || IsSwitchBonus(grant.Bonus) || !IsImplemented(grant.Bonus))
                 return GetBonusName(grant.Bonus);
 
             return $"{GetBonusName(grant.Bonus)} {FormatValue(grant, value)}";
@@ -804,13 +832,6 @@ namespace DOL.GS
         /// </summary>
         private static string GetTierSentence(EStandingBonus bonus, int tier)
         {
-            if (bonus is EStandingBonus.EnemyExamine)
-            {
-                return tier >= 2
-                    ? "Examining an enemy player also tells you their class and how many of their group are with them."
-                    : "Examining an enemy player also tells you how many of their group are with them. At rank 8 it names their class as well.";
-            }
-
             if (bonus is EStandingBonus.BossCheck)
             {
                 string bosses = tier switch
@@ -853,7 +874,7 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.MasterpieceChance => "Increases your chance to craft a masterpiece by {0} percentage points",
-                EStandingBonus.PlayerKillRealmPoints => "Increases the realm points you earn from player kills by {0}",
+                EStandingBonus.RvRFirstKill => "Increases the realm points you earn from player kills by {0}",
                 EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time",
                 EStandingBonus.FirstKillBonus => "Increases the First Kill experience bonus by {0}x",
                 EStandingBonus.ReforgeDuration => "Reduces the time a keep reforge takes by {0}",
@@ -872,7 +893,7 @@ namespace DOL.GS
             {
                 EStandingBonus.ResourceCarryCap => "The base limit is 5. Veil Dust is not limited.",
                 EStandingBonus.GroupExperienceGain => $"It applies whether you are solo or grouped, and if several people sharing a kill have it, only the strongest applies. A shared kill pays a further {RealmStandingBonusMgr.NewcomerExperienceBonus * 100.0:0.#}% when anyone sharing it has yet to bring a character to level 50 on any realm.",
-                EStandingBonus.PlayerKillRealmPoints => "Realm points from every other source are unaffected.",
+                EStandingBonus.RvRFirstKill => "Realm points from every other source are unaffected.",
                 EStandingBonus.DropChance => $"It is a share of the chance the drop already had, so a rare drop gains as much proportionally as a common one. A seal, alchemy ingredient or remains trophy is never carried past {DropChancePolicy.MaximumBoostedChance:0.#}%, and one already likelier than that is unaffected. Gear drops are not raised on monsters of level 5 and below, and a named monster whose drop is already certain gains nothing. If several people who share the kill have it, only the strongest applies.",
                 _ => null
             };
@@ -885,11 +906,10 @@ namespace DOL.GS
                 EStandingBonus.StandingChannel => "Unlocks the realm standing chat channel, /loyalist, and the matching group on the forums.",
                 EStandingBonus.UnlockStatRespec => "Unlocks /customize, which reopens the stat window in a capital city so you can redistribute the points your character was created with. Each stat respec costs 1000 gold.",
                 EStandingBonus.AccountVault => "Opens the second page of your account vault, doubling what it holds. Should you ever give this bonus up, you will be able to remove things from that vault, but not add things in again.",
-                EStandingBonus.Title => "Grants the highest of the titles an oath opens, named in your realm's own tongue. Swearing opens Oathsworn on its own, and rank 5 opens your realm's Pride title.",
                 EStandingBonus.SkinGlowExtraction => "Lets you cut the appearance off an item into a pattern anyone of its realm and class can trade for and use, or the glow off a weapon or shield into one anyone can use. The item must first be primed at a keep and worn in battle until it is fully charged. An appearance needs 1000 in the craft that makes the item, a glow 1000 in Spellcrafting or Alchemy.",
                 EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
                 EStandingBonus.SummonNpc => "Unlocks a Realm Standing spell line carrying three summons: a merchant, a vault keeper and an account vault keeper. Each one answers for five minutes, none of them can be called while you are in combat, and all three share a one hour timer.",
-                EStandingBonus.TomeMerchant => $"Lets you buy zone tomes for Veil Dust from the tome merchants. A mainland or frontier tome costs {GameVeilDustMerchant.BasePrice}, a frontier dungeon or dragon zone tome {GameVeilDustMerchant.HardZonePrice}, and a Summoner's Hall or Darkness Falls tome {GameVeilDustMerchant.EpicZonePrice}.",
+                EStandingBonus.StandingMerchant => $"Lets you buy zone tomes for Veil Dust from the tome merchants. A mainland or frontier tome costs {GameVeilDustMerchant.BasePrice}, a frontier dungeon or dragon zone tome {GameVeilDustMerchant.HardZonePrice}, and a Summoner's Hall or Darkness Falls tome {GameVeilDustMerchant.EpicZonePrice}.",
                 EStandingBonus.AutoTrinket => "Unlocks /autotrinket, which turns the cloth, leather, metal and wood you have salvaged straight into trinkets worth more than the raw materials, using the largest recipe your secondary craft can reach.",
                 EStandingBonus.NeverWasteADrop => "When you die to the enemy in RvR and release, any potion buff with more than five minutes left on it is still running when you arrive at your release point instead of being lost with the rest. Being resurrected instead, or dying to a monster or in a duel, does not count.",
                 _ => $"Unlocks {GetBonusName(bonus)}."
@@ -956,15 +976,13 @@ namespace DOL.GS
         /// </summary>
         public static bool IsSwitchBonus(EStandingBonus bonus)
         {
-            return bonus is EStandingBonus.Title
-                or EStandingBonus.SkinGlowExtraction
+            return bonus is EStandingBonus.SkinGlowExtraction
                 or EStandingBonus.RestedIncrease
                 or EStandingBonus.AccountVault
                 or EStandingBonus.StandingChannel
                 or EStandingBonus.NeverWasteADrop
                 or EStandingBonus.SummonNpc
-                or EStandingBonus.TomeMerchant
-                or EStandingBonus.TBD
+                or EStandingBonus.StandingMerchant
                 or EStandingBonus.AutoTrinket
                 or EStandingBonus.UnlockStatRespec;
         }

@@ -461,21 +461,49 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AStubIsNotGivenAnInventedEffect()
     {
-        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(4)[0];
+        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(5)[0];
 
-        Assert.Equal(EStandingBonus.TBD, grant.Bonus);
-        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.TBD));
+        Assert.Equal(EStandingBonus.HomeTurf, grant.Bonus);
+        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.HomeTurf));
         Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
+
+        // A stub is named and left at that, never given a magnitude it does not have.
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.HomeTurf), RealmStandingCatalog.GetShortLabel(grant));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Declared so the ladder can show the whole shape while the behaviour is still to be written.
+    [InlineData(EStandingBonus.MarkEnemy, 5)]
+    [InlineData(EStandingBonus.RealmPointSharing, 7)]
+    [InlineData(EStandingBonus.Bannerlord, 4)]
+    [InlineData(EStandingBonus.FrontierMobility, 6)]
+    [InlineData(EStandingBonus.SiegeMaster, 1)]
+    [InlineData(EStandingBonus.DoubleDailies, 2)]
+    [InlineData(EStandingBonus.RvrObjective, 8)]
+    [InlineData(EStandingBonus.PveObjective, 8)]
+    [InlineData(EStandingBonus.ExtractionCrafter, 8)]
+    public void ADeclaredStubIsOfferedAtItsRankAndSaysItIsNotLiveYet(EStandingBonus bonus, int rank)
+    {
+        StandingBonusGrant grant = Choice(rank, bonus);
+
+        Assert.False(RealmStandingCatalog.IsImplemented(bonus));
+        Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
+        Assert.Equal(RealmStandingCatalog.GetBonusName(bonus), RealmStandingCatalog.GetShortLabel(grant));
+        // A stub must still resolve from what a player or the launcher types, or it cannot be
+        // picked once it goes live.
+        Assert.True(RealmStandingCatalog.TryParseBonus(bonus.ToString(), rank, out EStandingBonus parsed));
+        Assert.Equal(bonus, parsed);
     }
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void TomeMerchant_IsLiveAndListsEveryDustPrice()
+    public void StandingMerchant_IsLiveAndListsEveryDustPrice()
     {
-        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(5)[0];
+        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(7)[0];
 
-        Assert.Equal(EStandingBonus.TomeMerchant, grant.Bonus);
-        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.TomeMerchant));
+        Assert.Equal(EStandingBonus.StandingMerchant, grant.Bonus);
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.StandingMerchant));
 
         string text = RealmStandingCatalog.DescribeGrant(grant);
         Assert.DoesNotContain("not active yet", text);
@@ -558,9 +586,11 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void NeverWasteADrop_IsARankSixSwitchThatSaysWhatItKeeps()
+    public void NeverWasteADrop_IsARankFourSwitchThatSaysWhatItKeeps()
     {
-        StandingBonusGrant grant = Choice(6, EStandingBonus.NeverWasteADrop);
+        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(4)[0];
+
+        Assert.Equal(EStandingBonus.NeverWasteADrop, grant.Bonus);
 
         Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.NeverWasteADrop));
         Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.NeverWasteADrop));
@@ -1125,9 +1155,9 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    // Several ranks are a choice short while the bonuses pulled out of the beta ladder are
-    // replaced, and rank 8 carries none at all, so what is pinned here is that every rank still
-    // hands over exactly one automatic bonus and never offers more than three choices.
+    // Rank 2 is still a choice short while the ladder is retuned, so what is pinned here is that
+    // every rank hands over exactly one bonus of its own accord and never offers more than three
+    // choices.
     public void EveryRankGrantsOneAutomaticBonusAndAtMostThreeChoices()
     {
         for (int rank = 1; rank <= RealmStandingCatalog.MaxRank; rank++)
@@ -1164,10 +1194,10 @@ public sealed class RealmStandingPolicyTests
     public void BuildBonusTable_AppliesAStoredChoice()
     {
         StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
-            rank: 4,
-            choiceByRank: ChoiceAt(4, EStandingBonus.PlayerKillRealmPoints));
+            rank: 3,
+            choiceByRank: ChoiceAt(3, EStandingBonus.RvRFirstKill));
 
-        Assert.Equal(1.05, table.Values[(int)EStandingBonus.PlayerKillRealmPoints], 6);
+        Assert.Equal(1.05, table.Values[(int)EStandingBonus.RvRFirstKill], 6);
     }
 
     [Fact]
@@ -1293,7 +1323,7 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void FlatGrant_DoesNotGrowWithRank()
     {
-        StandingBonusGrant grant = StandingBonusGrant.Flat(EStandingBonus.PlayerKillRealmPoints, 1.03);
+        StandingBonusGrant grant = StandingBonusGrant.Flat(EStandingBonus.RvRFirstKill, 1.03);
 
         Assert.Equal(1.03, grant.GetValueAtRank(grantRank: 5, currentRank: 8), 6);
         Assert.False(grant.IsScaling);

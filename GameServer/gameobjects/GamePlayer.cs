@@ -13223,58 +13223,6 @@ namespace DOL.GS
         /// </summary>
         /// <param name="player">GamePlayer that is examining this object</param>
         /// <returns>list with string messages</returns>
-        /// <summary>How close a group member must be to this player to be counted by enemy examine.</summary>
-        private const int StandingExamineGroupRange = 3000;
-
-        /// <summary>
-        /// The extra sentence the enemy examine step unlock adds for an examiner who holds it. The
-        /// first step reports how large this player's group is, and the second names their class as
-        /// well. Null when the examiner does not hold the bonus.
-        /// </summary>
-        private string GetStandingExamineSentence(GamePlayer examiner)
-        {
-            int tier = RealmStandingBonusMgr.GetBonusTier(examiner, EStandingBonus.EnemyExamine);
-
-            if (tier <= 0)
-                return null;
-
-            int groupSize = CountNearbyGroupMembers();
-
-            if (tier >= 2)
-            {
-                return groupSize > 1
-                    ? $"They are a {CharacterClass.Name} in a group of {groupSize} nearby."
-                    : $"They are a {CharacterClass.Name} and are not in a group.";
-            }
-
-            return groupSize > 1 ? $"They are in a group of {groupSize} nearby." : "They are not in a group.";
-        }
-
-        /// <summary>
-        /// Group members close enough to this player to be fighting beside them, this player
-        /// included. The count starts from the group's own roster rather than from the world, so it
-        /// is at most one squared distance compare per member, and a member left behind in another
-        /// region or another part of the frontier is not counted.
-        /// </summary>
-        private int CountNearbyGroupMembers()
-        {
-            Group group = Group;
-
-            if (group == null)
-                return 0;
-
-            List<GamePlayer> members = group.GetPlayersInTheGroup();
-            int count = 0;
-
-            for (int index = 0; index < members.Count; index++)
-            {
-                if (IsWithinRadius(members[index], StandingExamineGroupRange))
-                    count++;
-            }
-
-            return count;
-        }
-
         public override IList GetExamineMessages(GamePlayer player)
         {
             // TODO: PvP & PvE messages
@@ -13304,10 +13252,6 @@ namespace DOL.GS
                     else
                     {
                         message = LanguageMgr.GetTranslation(player.Client.Account.Language, "GamePlayer.GetExamineMessages.EnemyRealmMember", player.GetName(this), GetPronoun(Client, 0, true));
-                        string standingSentence = GetStandingExamineSentence(player);
-
-                        if (standingSentence != null)
-                            message += " " + standingSentence;
                     }
 
                     break;
