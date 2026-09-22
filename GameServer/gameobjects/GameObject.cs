@@ -929,19 +929,6 @@ namespace DOL.GS
             IntroductionToCraftingQuest.InitializeIntroductionToCraftingQuest();
             RestedExperienceTutorialQuest.InitializeRestedExperienceTutorialQuest();
             IntroductionToThidrankiQuest.InitializeIntroductionToThidrankiQuest();
-            // Initialize the quest in database on first access
-            // Epic Quests - Albion - Cleric and Paladin
-			Quest_TW_ChurchAid.InitializeQuest();
-			Quest_TW_ListOfDenial.InitializeQuest();
-			Quest_TW_AbolishmentOfSacrifice.InitializeQuest();
-			Quest_TW_DeserterAmano.InitializeQuest();
-			Quest_TW_PointOfReason.InitializeQuest();
-			Quest_TW_ChainsOfDeath.InitializeQuest();
-			Quest_TW_DepartedFellowship.InitializeQuest();
-			Quest_TW_PassageToEternity.InitializeQuest();
-			Quest_TW_PassageToEternityIII.InitializeQuest();
-			Quest_TW_PassageToEternityII.InitializeQuest();
-			Quest_TW_PassageToEternityIV.InitializeQuest();
             RealmWideTask.InitializeRealmWideTask();
             log.Info($"Loaded static Blackthorn Quests in {phaseWatch.ElapsedMilliseconds} ms");
 
