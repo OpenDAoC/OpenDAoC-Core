@@ -38,7 +38,7 @@
       <title>The Shade of Harish</title>
       <description>Harish's mortal form is dead, but the Shade of Harish rises in its place. Destroy the shade to break the curse.</description>
       <goal>Defeat Shade of Harish.</goal>
-      <objectives><kill target="Shade of Harish" match="name" /></objectives>
+      <objectives><kill mobId="epic-albion-shade-of-harish" /></objectives>
       <on-complete><message>The Shade of Harish dissipates, and its summoned filidhs vanish with it. Return to Belef in Castle Humberton.</message></on-complete>
     </step>
     <step id="return-to-belef">

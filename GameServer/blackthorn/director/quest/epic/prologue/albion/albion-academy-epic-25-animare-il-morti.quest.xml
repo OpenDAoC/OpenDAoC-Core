@@ -16,7 +16,7 @@
       <title>Centurion Favius</title>
       <description>Travel to the old Roman camp in Cornwall and slay Centurion Favius. Any creature named Centurion Favius will satisfy the objective.</description>
       <goal>Defeat Centurion Favius in Cornwall.</goal>
-      <objectives><kill target="Centurion Favius" match="name" /></objectives>
+      <objectives><kill mobId="epic-albion-centurion-favius" /></objectives>
       <on-complete><message>Centurion Favius falls. Carry the Summoning Spell Components back to Cornwall's Lost Tower.</message></on-complete>
     </step>
     <step id="speak-the-five-words">

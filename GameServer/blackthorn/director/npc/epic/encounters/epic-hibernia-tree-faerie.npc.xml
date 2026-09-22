@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc respawnInterval="5m" visibility="live" id="epic-hibernia-tree-faerie" version="1" name="tree faerie" model="387" level="45" size="35" realm="0" speed="0" guild="Faerie Court" thinkInterval="1000">
   <spawn regionId="241" x="496000" y="500000" z="5000" heading="2048"/>
+  <behaviors><passive /></behaviors>
 </npc>

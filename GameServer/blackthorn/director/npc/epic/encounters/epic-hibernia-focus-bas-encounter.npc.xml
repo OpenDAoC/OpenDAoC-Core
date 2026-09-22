@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live" id="epic-hibernia-focus-bas-encounter" version="1" name="Bas" model="304" level="7" size="50" realm="0" speed="200" guild="Keeper of the Abandoned Grove">
-  <behaviors><passive /></behaviors>
+  <behaviors><aggressive aggroLevel="100" aggroRange="500" /></behaviors>
 </npc>

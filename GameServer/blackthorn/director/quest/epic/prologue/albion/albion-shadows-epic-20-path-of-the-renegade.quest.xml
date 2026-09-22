@@ -55,7 +55,7 @@
           <on-whisper phrase="guards">
             <actions>
               <say-to-player target="event-player">We cannot actively move on the renegades without a reason. Go to their tower under cover of darkness, subdue one guard, and learn all you can. The moment you find evidence, return to me.</say-to-player>
-              <spawn-npc-director count="1" radius="200" target="current-target" definitionId="renegade guard" />
+              <spawn-npc-director count="1" radius="200" target="current-target" definitionId="epic-albion-renegade-guard" />
             </actions>
           </on-whisper>
         </npc>
@@ -73,7 +73,7 @@
       <description>Move quietly to Sir Dillus's tower uphill from the local encampment in western Llyn Barfog.</description>
       <goal>Defeat a renegade guard in Llyn Barfog.</goal>
       <objectives>
-        <kill target="renegade guard" match="name" />
+        <kill mobId="epic-albion-renegade-guard" />
       </objectives>
       <on-complete>
         <give-item itemId="albion_shadows_epic_20_guards_diary" count="1" />

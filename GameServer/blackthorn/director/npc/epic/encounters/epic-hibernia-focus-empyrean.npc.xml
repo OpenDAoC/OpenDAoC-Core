@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <npc visibility="live" id="epic-hibernia-focus-empyrean" version="1" name="Empyrean" model="340" level="8" size="50" realm="3" speed="200" guild="Witness of the Ancient Grove">
+  <behaviors><passive /></behaviors>
   <on-spawn><actions><broadcast radius="900">A pale Empyrean takes form within the abandoned camp&apos;s firepit.</broadcast></actions></on-spawn>
 </npc>
