@@ -864,9 +864,21 @@ namespace DOL.GS
                 if (effectA.IsConcentrationEffect() && effectB.IsConcentrationEffect())
                     return false;
 
-                // Only one movement speed buff is allowed, otherwise it allows falling back to another speed buff after being put in combat.
+                // Movement speed buff coexistence rules:
+                // - Timed buffs (Pulse == 0) can coexist with other timed buffs, but not with pulse buffs
+                // - Pulse buffs (Pulse != 0) cannot coexist with any other speed buff
                 if (effectA.EffectType is eEffect.MovementSpeedBuff && effectB.EffectType is eEffect.MovementSpeedBuff)
-                    return false;
+                {
+                    bool effectAIsPulse = effectA.SpellHandler.Spell.Pulse != 0;
+                    bool effectBIsPulse = effectB.SpellHandler.Spell.Pulse != 0;
+
+                    // If either effect is a pulse, they cannot coexist
+                    if (effectAIsPulse || effectBIsPulse)
+                        return false;
+
+                    // Both are timed buffs, allow coexistence
+                    return true;
+                }
 
                 if (!effectA.SpellHandler.Spell.IsHelpful || !effectB.SpellHandler.Spell.IsHelpful)
                     return false;
