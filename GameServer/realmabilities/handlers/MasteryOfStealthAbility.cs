@@ -24,15 +24,15 @@ namespace DOL.GS.RealmAbilities
 		public override int MaxLevel => 3;
 
 		public override int CostForUpgrade(int level)
-		{
-			return level switch
 			{
-				1 => 1,
-				2 => 3,
-				3 => 6,
-				_ => 0
-			};
-		}
+				return level switch
+				{
+					0 => 1,
+					1 => 3,
+					2 => 6,
+					_ => 0
+				};
+			}
 
 		public override IList<string> DelveInfo
 		{
