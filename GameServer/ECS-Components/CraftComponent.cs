@@ -56,11 +56,11 @@ namespace DOL.GS
                 ServiceObjectStore.Remove(this);
         }
 
-        public void StartCraft(Recipe recipe, AbstractCraftingSkill skill, int craftingTime)
+        public void StartCraft(Recipe recipe, AbstractCraftingSkill skill, int craftingTime, int craftingTimeForExperience)
         {
             if (CraftAction == null)
             {
-                CraftAction = new CraftAction(Owner, craftingTime, recipe, skill);
+                CraftAction = new CraftAction(Owner, craftingTime, craftingTimeForExperience, recipe, skill);
                 ServiceObjectStore.Add(this);
             }
         }

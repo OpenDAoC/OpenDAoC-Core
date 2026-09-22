@@ -484,19 +484,18 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void BothExtractionBonusesAreLiveAndSayWhatTheyCost()
+    public void TheExtractionBonusIsLiveAndSaysWhatItCosts()
     {
-        foreach (EStandingBonus bonus in new[] { EStandingBonus.GlowExtraction, EStandingBonus.SkinExtraction })
-        {
-            Assert.True(RealmStandingCatalog.IsImplemented(bonus));
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.SkinGlowExtraction));
 
-            string text = RealmStandingCatalog.DescribeGrant(
-                Choice(bonus == EStandingBonus.GlowExtraction ? 8 : 7, bonus));
+        string text = RealmStandingCatalog.DescribeGrant(Choice(7, EStandingBonus.SkinGlowExtraction));
 
-            Assert.DoesNotContain("not active yet", text);
-            Assert.Contains("primed", text);
-            Assert.Contains("1000", text);
-        }
+        Assert.DoesNotContain("not active yet", text);
+        Assert.Contains("primed", text);
+        Assert.Contains("1000", text);
+        // One bonus, both cuts.
+        Assert.Contains("appearance", text);
+        Assert.Contains("glow", text);
     }
 
     [Fact]
@@ -1123,15 +1122,15 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    // Ranks 1, 2, 5, 7 and 8 are a choice short while the bonuses pulled out of the beta ladder
-    // are replaced, so what is pinned here is the automatic bonus and that a rank still offers a
-    // choice at all rather than the full three.
+    // Several ranks are a choice short while the bonuses pulled out of the beta ladder are
+    // replaced, so what is pinned here is the automatic bonus and that a rank still offers
+    // something to pick rather than the full three.
     public void EveryRankOffersAnAutomaticBonusAndAChoice()
     {
         for (int rank = 1; rank <= RealmStandingCatalog.MaxRank; rank++)
         {
             Assert.Equal(1, RealmStandingCatalog.GetAutomatic(rank).Count);
-            Assert.InRange(RealmStandingCatalog.GetChoices(rank).Count, 2, 3);
+            Assert.InRange(RealmStandingCatalog.GetChoices(rank).Count, 1, 3);
         }
     }
 

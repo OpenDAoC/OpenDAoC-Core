@@ -18,16 +18,14 @@ namespace DOL.GS
         None = 0,
 
         // Rank 8
-        /// <summary>Lets a crafter cut the glow off an item they own into a tradeable pattern.</summary>
-        GlowExtraction = 2,
         /// <summary>Multiplier on the chance a monster drops equippable gear at all.</summary>
         GearDropIncrease = 3,
         /// <summary>Opens a set of titles the player may wear, one wording per realm.</summary>
         Title = 4,
 
         // Rank 7
-        /// <summary>Lets a crafter cut the appearance off an item they own into a tradeable pattern.</summary>
-        SkinExtraction = 6,
+        /// <summary>Lets a crafter cut the appearance or the glow off an item they own into a tradeable pattern.</summary>
+        SkinGlowExtraction = 6,
         /// <summary>Doubles the size of the rested buffer the player can hold.</summary>
         RestedIncrease = 7,
         /// <summary>Opens the second page of the account vault.</summary>
@@ -86,19 +84,20 @@ namespace DOL.GS
         /// <summary>Step unlock: a paid horse route is ridden 25% faster, then 50% faster.</summary>
         HorseRouteSpeed = 24,
 
-        // 1, 5, 11, 13, 25, 29 and 32 are retired. 1 was a weapon proc chance bonus, 5 an armor
-        // proc chance bonus, 11 a resource drop chance bonus, 13 a keep porting threshold, 25 a
-        // siege discount, 29 a bounty point multiplier and 32 a /buff unlock, all dropped as
-        // bonuses. All are free to reuse because they were retired while the ladder was in beta,
+        // 1, 2, 5, 11, 13, 25, 29 and 32 are retired. 1 was a weapon proc chance bonus, 2 a glow
+        // extraction unlock, 5 an armor proc chance bonus, 11 a resource drop chance bonus, 13 a
+        // keep porting threshold, 25 a siege discount, 29 a bounty point multiplier and 32 a /buff
+        // unlock, all dropped as bonuses. All are free to reuse because they were retired while the ladder was in beta,
         // before any player held them for keeps. An id is only ever reusable on that condition: a
         // bonus is granted purely from
         // the (rank, bonus id) pairs stored in DBRealmStandingChoice, so a stale row for a retired
         // id would silently grant whoever once picked it whatever bonus takes the id next. Confirm
         // no choice row references an id before reusing it.
         //
-        // 9 was the charge value bonus and now belongs to NeverWasteADrop, a deliberate exception:
-        // the retired bonus sat in the same rank 6 slot, so a row that picked it simply holds the
-        // bonus that replaced it.
+        // 9 was the charge value bonus and now belongs to NeverWasteADrop, and 6 was skin
+        // extraction alone before glow extraction was folded into it. Both are deliberate
+        // exceptions: the retired bonus sat in the same rank's slot, so a row that picked it
+        // simply holds the bonus that replaced it.
 
         /// <summary>Sentinel used to size the per realm bonus lookup arrays. Keep last and above every value in use.</summary>
         Count = 35
@@ -460,7 +459,7 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Switch(EStandingBonus.AccountVault) },
                 new[]
                 {
-                    StandingBonusGrant.Switch(EStandingBonus.SkinExtraction),
+                    StandingBonusGrant.Switch(EStandingBonus.SkinGlowExtraction),
                     StandingBonusGrant.Switch(EStandingBonus.RestedIncrease)
                 }),
 
@@ -468,7 +467,6 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Switch(EStandingBonus.Title) },
                 new[]
                 {
-                    StandingBonusGrant.Switch(EStandingBonus.GlowExtraction),
                     // Granted at the top rank, so there is nothing above it to scale into.
                     StandingBonusGrant.Flat(EStandingBonus.GearDropIncrease, 1.20)
                 })
@@ -627,10 +625,9 @@ namespace DOL.GS
         {
             return bonus switch
             {
-                EStandingBonus.GlowExtraction => "Glow Extraction",
                 EStandingBonus.GearDropIncrease => "Gear Drop Increase",
                 EStandingBonus.Title => "Sovereign Title",
-                EStandingBonus.SkinExtraction => "Skin Extraction",
+                EStandingBonus.SkinGlowExtraction => "Skin and Glow Extraction",
                 EStandingBonus.RestedIncrease => "Rested XP Increase",
                 EStandingBonus.AccountVault => "Extra Account Vault",
                 EStandingBonus.NeverWasteADrop => "Never Waste a Drop",
@@ -665,8 +662,7 @@ namespace DOL.GS
         public static bool IsImplemented(EStandingBonus bonus)
         {
             return bonus is EStandingBonus.Title
-                or EStandingBonus.GlowExtraction
-                or EStandingBonus.SkinExtraction
+                or EStandingBonus.SkinGlowExtraction
                 or EStandingBonus.NeverWasteADrop
                 or EStandingBonus.EnemyExamine
                 or EStandingBonus.BossCheck
@@ -898,8 +894,7 @@ namespace DOL.GS
                 EStandingBonus.UnlockStatRespec => "Unlocks /customize, which reopens the stat window in a capital city so you can redistribute the points your character was created with. Each stat respec costs 1000 gold.",
                 EStandingBonus.AccountVault => "Opens the second page of your account vault, doubling what it holds. Should you ever give this bonus up, you will be able to remove things from that vault, but not add things in again.",
                 EStandingBonus.Title => "Grants the highest of the titles an oath opens, named in your realm's own tongue. Swearing opens Oathsworn on its own, and rank 5 opens your realm's Pride title.",
-                EStandingBonus.GlowExtraction => "Lets you cut the glow off a weapon or shield into a pattern anyone can trade for and use. The item must first be primed at a keep and worn in battle until it is fully charged, and you need 1000 in the craft that makes it.",
-                EStandingBonus.SkinExtraction => "Lets you cut the appearance off an item into a pattern anyone of its realm and class can trade for and use. The item must first be primed at a keep and worn in battle until it is fully charged, and you need 1000 in the craft that makes it.",
+                EStandingBonus.SkinGlowExtraction => "Lets you cut the appearance off an item into a pattern anyone of its realm and class can trade for and use, or the glow off a weapon or shield into one anyone can use. The item must first be primed at a keep and worn in battle until it is fully charged. An appearance needs 1000 in the craft that makes the item, a glow 1000 in Spellcrafting or Alchemy.",
                 EStandingBonus.RestedIncrease => "Doubles the rested buffer you can hold, so a full pool is worth twice as much. It fills at the same rate, so filling it takes two weeks away rather than one.",
                 EStandingBonus.SummonNpc => "Unlocks a Realm Standing spell line carrying three summons: a merchant, a vault keeper and an account vault keeper. Each one answers for five minutes, none of them can be called while you are in combat, and all three share a one hour timer.",
                 EStandingBonus.TomeMerchant => $"Lets you buy zone tomes for Veil Dust from the tome merchants. A mainland or frontier tome costs {GameVeilDustMerchant.BasePrice}, a frontier dungeon or dragon zone tome {GameVeilDustMerchant.HardZonePrice}, and a Summoner's Hall or Darkness Falls tome {GameVeilDustMerchant.EpicZonePrice}.",
@@ -969,9 +964,8 @@ namespace DOL.GS
         /// </summary>
         public static bool IsSwitchBonus(EStandingBonus bonus)
         {
-            return bonus is EStandingBonus.GlowExtraction
-                or EStandingBonus.Title
-                or EStandingBonus.SkinExtraction
+            return bonus is EStandingBonus.Title
+                or EStandingBonus.SkinGlowExtraction
                 or EStandingBonus.RestedIncrease
                 or EStandingBonus.AccountVault
                 or EStandingBonus.StandingChannel
