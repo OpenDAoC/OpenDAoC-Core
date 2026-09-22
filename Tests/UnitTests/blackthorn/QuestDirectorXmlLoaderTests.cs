@@ -769,7 +769,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "dbe_836239" && reward.ClassName == "49");
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
         Assert.DoesNotContain("Keeper Siofra", playerText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Valley of Bri Leith", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Valley of Bri Leith", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Lucan", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Shrouded Isles", playerText, StringComparison.OrdinalIgnoreCase);
     }
@@ -1332,9 +1332,9 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "bb42d748-c373-462e-935d-cb736842af08" && objective.Phrase == "the Old Hermit's reawakening");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "96d93034-1717-4e8b-9997-e5316f4c4a67" && objective.Phrase == "Tale of Handreas");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "96d93034-1717-4e8b-9997-e5316f4c4a67" && objective.Phrase == "always there");
-        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "epic-hibernia-harmony-blademaster-lough-gur");
-        Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "epic-hibernia-harmony-old-hermit-lough-gur" && objective.ItemId == "hibernia_harmony_epic_15_hermits_key");
-        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "epic-hibernia-harmony-old-hermit-lough-gur" && objective.Phrase == "fulfill the vows");
+        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "a7bfb7b6-21dd-4216-b88b-d38104968b4b");
+        Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "528dc314-1f20-4a88-bf77-d20332ad4362" && objective.ItemId == "hibernia_harmony_epic_15_hermits_key");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "528dc314-1f20-4a88-bf77-d20332ad4362" && objective.Phrase == "fulfill the vows");
         Assert.Equal(2, objectives.Count(objective => objective.Type == "deliver-item" && objective.ItemId == "hibernia_harmony_epic_15_druid_plant"));
         Assert.True(definition.Rewards.Money > 0);
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_15_boots_deft_strider" && reward.ClassName == "43");
@@ -1343,12 +1343,14 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_15_band_woven_grass" && reward.ClassName == "55");
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_15_cad_goddeau_i_usable_56" && reward.ClassName == "56");
         Assert.Equal("Old Hermit", oldHermit.Name);
+        Assert.Equal("528dc314-1f20-4a88-bf77-d20332ad4362", oldHermit.Id);
         Assert.Equal((ushort)241, oldHermit.Spawn.RegionId);
-        Assert.Equal(336150, oldHermit.Spawn.X);
-        Assert.Equal(702250, oldHermit.Spawn.Y);
+        Assert.Equal(410459, oldHermit.Spawn.X);
+        Assert.Equal(537987, oldHermit.Spawn.Y);
+        Assert.Equal("e4326bc4-301c-43fa-8bf7-960016d40bc5", oldHermit.EquipmentTemplateID);
         Assert.Equal("Blademaster", blademaster.Name);
-        Assert.Equal(335800, blademaster.Spawn.X);
-        Assert.Equal(702050, blademaster.Spawn.Y);
+        Assert.Equal(411132, blademaster.Spawn.X);
+        Assert.Equal(538050, blademaster.Spawn.Y);
         Assert.False(blademaster.Passive);
         Assert.Equal(0, blademaster.AggroLevel);
         Assert.Equal(0, blademaster.AggroRange);
@@ -1356,10 +1358,9 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains("Battle of the Trees", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Chief Neasan", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Harper Brac", playerText, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Lough Gur", playerText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Valley of Bri Leith", playerText, StringComparison.OrdinalIgnoreCase);
         string sourceText = File.ReadAllText(Path.Combine(root, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-harmony-epic-15-cad-goddeau-i.quest.xml"));
         Assert.Contains("At level 20, find Druid Harkin", sourceText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Valley of Bri Leith", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Chieftain Ultan", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Poet Saorla", playerText, StringComparison.OrdinalIgnoreCase);
     }
@@ -1393,8 +1394,8 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(definition.Rewards.Items, reward => reward.ItemId == "hibernia_harmony_epic_20_light_heather_robe" && reward.ClassName == "56");
         string sourceText = File.ReadAllText(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-harmony-epic-20-cad-goddeau-ii.quest.xml"));
         Assert.Contains("At level 25, find Cathbad beside the fire in Howth", sourceText, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("[I walk the path of Cad Goddeau]", sourceText, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("[Bas&apos; Jewel]", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Tell him I walk the path of Cad Goddeau", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Bas' Jewel", sourceText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Consecrated Ward", sourceText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Root-Thief Eochu", sourceText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Poet Saorla", sourceText, StringComparison.OrdinalIgnoreCase);
@@ -1417,7 +1418,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Equal("hibernia-harmony-epic-30-cad-goddeau-iv", definition.NextQuestId);
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "cd649779-60b3-4e99-bb69-4fd66ded19be" && objective.Phrase == "I walk the path of Cad Goddeau");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "cd649779-60b3-4e99-bb69-4fd66ded19be" && objective.Phrase == "I need Bas' Jewel");
-        Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "epic-hibernia-harmony-old-hermit-lough-gur" && objective.ItemId == "hibernia_harmony_epic_25_bas_jewel");
+        Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "528dc314-1f20-4a88-bf77-d20332ad4362" && objective.ItemId == "hibernia_harmony_epic_25_bas_jewel");
         Assert.Contains(actions, action => action.Type == NpcDirectorActionType.SpawnNpcDirector && action.Value == "epic-hibernia-harmony-druid-spirit");
         Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "epic-hibernia-harmony-druid-spirit");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "f4e5729b-3d9c-489a-a25c-ad24ada3ace6" && objective.Phrase == "Riocard");
@@ -1435,11 +1436,11 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains("At level 30", sourceText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Poet Saorla", sourceText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("azure idolater", sourceText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Valley of Bri Leith", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Valley of Bri Leith", sourceText, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public void HiberniaHarmonyCadGoddeauFourRestoresRiocardAndReturnsBasJewelInClassicConnacht()
+    public void HiberniaHarmonyCadGoddeauFourRestoresRiocardAndReturnsBasJewelInValleyOfBriLeith()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-harmony-epic-30-cad-goddeau-iv.quest.xml")))
@@ -1457,13 +1458,14 @@ public sealed class QuestDirectorXmlLoaderTests
 
         Assert.Equal("f4e5729b-3d9c-489a-a25c-ad24ada3ace6", definition.StartNpcId);
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "f4e5729b-3d9c-489a-a25c-ad24ada3ace6" && objective.Phrase == "Riocard");
-        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "epic-hibernia-harmony-riocard-connacht");
+        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "9cf7df67-0d7f-467a-8699-0d4efc2975b4");
         Assert.DoesNotContain(objectives, objective => objective.Type == "kill" && objective.Target == "epic-hibernia-harmony-riocard-druid-guard");
         Assert.Contains(actions, action => action.Type == NpcDirectorActionType.SpawnNpcDirector && action.Value == "epic-hibernia-harmony-riocard-druid-guard");
-        Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "epic-hibernia-harmony-old-hermit-lough-gur" && objective.ItemId == "hibernia_harmony_epic_25_bas_jewel");
+        Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "528dc314-1f20-4a88-bf77-d20332ad4362" && objective.ItemId == "hibernia_harmony_epic_25_bas_jewel");
         Assert.Equal("241", spawn.Attribute("regionId")?.Value);
-        Assert.Equal("314250", spawn.Attribute("x")?.Value);
-        Assert.Equal("425180", spawn.Attribute("y")?.Value);
+        Assert.Equal("403239", spawn.Attribute("x")?.Value);
+        Assert.Equal("500324", spawn.Attribute("y")?.Value);
+        Assert.Equal("3c5ec734-5cf2-482f-a724-67e609b6a624", riocard.Root?.Element("equiptemplate")?.Attribute("id")?.Value);
         Assert.Equal("aggressive", riocardBehavior.Name.LocalName);
         Assert.Equal("0", riocardBehavior.Attribute("aggroLevel")?.Value);
         Assert.Equal("0", riocardBehavior.Attribute("aggroRange")?.Value);
@@ -1477,10 +1479,10 @@ public sealed class QuestDirectorXmlLoaderTests
         string sourceText = File.ReadAllText(questPath);
         Assert.Contains("Another fool who walks the path of Cad Goddeau", sourceText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("At level 35", sourceText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("9cf7df67-0d7f-467a-8699-0d4efc2975b4", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("9cf7df67-0d7f-467a-8699-0d4efc2975b4", sourceText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Poet Saorla", sourceText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("alp luachra", sourceText, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Valley of Bri Leith", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Valley of Bri Leith", sourceText, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

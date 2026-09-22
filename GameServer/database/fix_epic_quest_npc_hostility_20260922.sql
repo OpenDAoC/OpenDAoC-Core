@@ -15,11 +15,17 @@ WHERE Mob_ID = 'c0982b15-d36d-442a-b3bc-da853a66ef59';
 UPDATE mob SET AggroLevel = 0, AggroRange = 0
 WHERE Mob_ID IN ('100030893', '100030675');
 
+-- These actors now bind to existing production Mob_IDs; remove the obsolete
+-- script-owned rows so their former spawns are not duplicated.
+DELETE FROM mob
+WHERE Mob_ID IN ('epic-hibernia-harmony-old-hermit-lough-gur',
+                 'epic-hibernia-harmony-riocard-connacht');
+
 -- These neutral combat targets were persisted with the PEACE bit set.
 UPDATE mob SET Realm = 0, AggroLevel = 0, AggroRange = 0, Flags = Flags & ~16
 WHERE Mob_ID IN ('epic-hibernia-focus-bas',
-                 'epic-hibernia-harmony-blademaster-lough-gur',
-                 'epic-hibernia-harmony-riocard-connacht');
+                 'a7bfb7b6-21dd-4216-b88b-d38104968b4b',
+                 '9cf7df67-0d7f-467a-8699-0d4efc2975b4');
 
 -- The faerie witnesses must wait for the player to start dialogue.
 UPDATE mob SET AggroLevel = 0, AggroRange = 0, Flags = Flags & ~16
