@@ -2434,31 +2434,13 @@ namespace DOL.GS
                     // receive half of the normal bonus to avoid overwhelming early progression.
                     if (GainXP)
                     {
-                        long expMult = 1;
-                        if (npc.IsNamed) {
-                            expMult = 4;
-                        }
-                        if (npc.Level >= 35) {
-                            expMult *= 2;
-                        }
+                        long experienceValue = FirstKillRewards.GetExperienceBonus(
+                            player: this,
+                            experienceEarned: Math.Max(0, arguments.ExpTotal - arguments.ExpXpChargeBonus),
+                            isNamed: npc.IsNamed,
+                            victimLevel: npc.Level);
 
-                        // Realm standing adds flat multiples after the named and level multipliers,
-                        // so the bonus is the same size whatever was killed.
-                        if (RealmStandingBonusMgr.IsEligibleFor(player: this, bonus: EStandingBonus.FirstKillBonus, value: out double standingFirstKill))
-                            expMult += (long) standingFirstKill;
-
-
-                        long experienceValue = Math.Max(0, arguments.ExpTotal - arguments.ExpXpChargeBonus) * expMult;
-                        if (Level < 5)
-                        {
-                            experienceValue /= 2;
-                        }
-
-                        Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_Important, eChatLoc.CL_ChatWindow);
-                        Out.SendMessage($"First Kill! You gain an extra {experienceValue:N0} XP.", eChatType.CT_ScreenCenter, eChatLoc.CL_SystemWindow);
-
-                        //   GainExperience(eXPSource.Other, experienceValue, false,
-                        GainExperience(new(arguments.Source, experienceValue, 0, 0, 0, 0, 0, false, false, eXPSource.FirstKill));
+                        FirstKillRewards.Award(this, arguments.Source, experienceValue);
                     }
                 }
 

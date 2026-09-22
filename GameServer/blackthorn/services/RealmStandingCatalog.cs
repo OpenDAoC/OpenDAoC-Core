@@ -66,7 +66,7 @@ namespace DOL.GS
         ResourceCarryCap = 22,
         /// <summary>Extra multiples added to the First Kill experience bonus.</summary>
         FirstKillBonus = 23,
-        /// <summary>Multiplier on realm points earned from player kills only.</summary>
+        /// <summary>First Kill rewards for an enemy player, and a multiplier on realm points from player kills.</summary>
         RvRFirstKill = 17,
 
         // Rank 2
@@ -874,7 +874,7 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.MasterpieceChance => "Increases your chance to craft a masterpiece by {0} percentage points",
-                EStandingBonus.RvRFirstKill => "Increases the realm points you earn from player kills by {0}",
+                EStandingBonus.RvRFirstKill => "Increases the realm points you earn from player kills by {0} while you are sworn",
                 EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time",
                 EStandingBonus.FirstKillBonus => "Increases the First Kill experience bonus by {0}x",
                 EStandingBonus.ReforgeDuration => "Reduces the time a keep reforge takes by {0}",
@@ -893,7 +893,7 @@ namespace DOL.GS
             {
                 EStandingBonus.ResourceCarryCap => "The base limit is 5. Veil Dust is not limited.",
                 EStandingBonus.GroupExperienceGain => $"It applies whether you are solo or grouped, and if several people sharing a kill have it, only the strongest applies. A shared kill pays a further {RealmStandingBonusMgr.NewcomerExperienceBonus * 100.0:0.#}% when anyone sharing it has yet to bring a character to level 50 on any realm.",
-                EStandingBonus.RvRFirstKill => "Realm points from every other source are unaffected.",
+                EStandingBonus.RvRFirstKill => $"The first time you kill a particular enemy it pays a First Kill bonus instead: the experience a monster of their level would pay, and {(RvRFirstKillPolicy.FirstKillRealmPointMultiplier - 1.0) * 100.0:0.#}% more realm points, sworn or not. Realm points from every other source are unaffected.",
                 EStandingBonus.DropChance => $"It is a share of the chance the drop already had, so a rare drop gains as much proportionally as a common one. A seal, alchemy ingredient or remains trophy is never carried past {DropChancePolicy.MaximumBoostedChance:0.#}%, and one already likelier than that is unaffected. Gear drops are not raised on monsters of level 5 and below, and a named monster whose drop is already certain gains nothing. If several people who share the kill have it, only the strongest applies.",
                 _ => null
             };

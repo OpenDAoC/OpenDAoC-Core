@@ -42,6 +42,16 @@ namespace DOL.GS
         public const double NoBonus = 1.0;
 
         /// <summary>
+        /// Whether the player has sworn to the realm they are currently playing. A bonus that asks
+        /// this is one the oath is part of the price of, rather than one a flexible account may hold
+        /// across all three realms.
+        /// </summary>
+        public static bool IsSwornToCurrentRealm(GamePlayer player)
+        {
+            return player is BTPlayer btPlayer && btPlayer.RealmStanding?.IsSwornTo(player.Realm) == true;
+        }
+
+        /// <summary>
         /// Whether the player currently has the given bonus, and at what magnitude. A switch style
         /// bonus reports 1.0; a scaling bonus reports its value at the player's current rank, so
         /// 1.15 is 15% more.
