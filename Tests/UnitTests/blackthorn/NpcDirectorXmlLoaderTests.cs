@@ -263,6 +263,26 @@ public sealed class NpcDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void DestructiveForcesBasIsFriendlyAndFixedNearWindailleCamp()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-hibernia-focus-bas.npc.xml")))
+            directory = directory.Parent;
+
+        Assert.NotNull(directory);
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.LoadFile(Path.Combine(
+            directory!.FullName, "GameServer", "blackthorn", "director", "npc", "epic", "encounters", "epic-hibernia-focus-bas.npc.xml"));
+
+        Assert.Equal((byte)3, definition.Realm);
+        Assert.NotNull(definition.Spawn);
+        Assert.Equal((ushort)241, definition.Spawn.RegionId);
+        Assert.Equal(319212, definition.Spawn.X);
+        Assert.Equal(441433, definition.Spawn.Y);
+        Assert.Equal(5761, definition.Spawn.Z);
+        Assert.Equal((ushort)2412, definition.Spawn.Heading);
+    }
+
+    [Fact]
     public void EveryEpicFixedNpcDirectorHasFiveMinuteRespawn()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

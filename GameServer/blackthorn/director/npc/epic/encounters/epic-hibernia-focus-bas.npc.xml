@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="epic-hibernia-focus-bas" version="2" name="Bas" model="304" level="7" size="50" realm="0" speed="200" guild="Keeper of the Abandoned Grove">
+<npc visibility="live" id="epic-hibernia-focus-bas" version="3" name="Bas" model="304" level="7" size="50" realm="3" speed="0" respawnInterval="5m" guild="Keeper of the Abandoned Grove">
+  <spawn regionId="241" x="319212" y="441433" z="5761" heading="2412" />
   <behaviors><passive /></behaviors>
-  <on-spawn><actions><say-to-player target="event-player">Fearg has fallen, and now the grove&apos;s oldest secret stands before you. Come closer if you would hear it.</say-to-player></actions></on-spawn>
 </npc>
