@@ -93,7 +93,8 @@ public sealed class EpicQuestRewardTests
             if (!relativePath.Contains("subquests")) Assert.NotEmpty(rewards);
             foreach (var reward in rewards)
             {
-                Assert.False(reward.Choice);
+                Assert.True(!reward.Choice || reward.ClassName != "",
+                    $"{definition.Id}: a selectable reward must be restricted to a class");
                 string templateId = localItems.TryGetValue(reward.ItemId, out var local) && local.TemplateId != ""
                     ? local.TemplateId : reward.ItemId;
                 Assert.True(templates.TryGetValue(templateId, out var item), $"{definition.Id}: unverified template {templateId}");
@@ -130,6 +131,23 @@ public sealed class EpicQuestRewardTests
         }
     }
 
+    [Fact]
+    public void PathOfTheRenegadeOffersOneAlbionChoicePerClassicClass()
+    {
+        const string questId = "albion-shadows-epic-20-path-of-the-renegade";
+        string path = Directory.GetFiles(Path.Combine(Root, "GameServer", "blackthorn", "director", "quest", "epic"),
+            "*.quest.xml", SearchOption.AllDirectories)
+            .Single(file => (string?)XDocument.Load(file).Root?.Attribute("id") == questId);
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.Parse(File.ReadAllText(path), path);
+
+        Assert.Equal("Albion", definition.Eligibility.First(condition => condition.Type == "realm").Value);
+        var rewards = definition.Rewards.Items;
+        Assert.Equal(new[] { "11", "12", "13", "19", "9" },
+            rewards.Select(reward => reward.ClassName).OrderBy(value => value).ToArray());
+        Assert.All(rewards, reward => Assert.True(reward.Choice));
+        Assert.DoesNotContain(rewards, reward => reward.ClassName == "33");
+    }
+
     [Theory]
     [MemberData(nameof(Chapters))]
     public void EveryAuthoredReplacementRewardIsWiredToTheChapter(string relativePath)
@@ -160,6 +178,11 @@ public sealed class EpicQuestRewardTests
             runtime.ApplyObjectiveSignal(new(objective.Type, objective.Target, objective.ItemId,
                 objective.AreaId, objective.Phrase, Math.Max(1, objective.Count),
                 TargetName: objective.Match == "name" ? objective.Target : ""));
+        if (runtime.Status == QuestDirectorRuntimeStatus.AwaitingRewardChoice)
+        {
+            Assert.NotEmpty(runtime.GetRewardChoices());
+            return;
+        }
         Assert.True(runtime.Status == QuestDirectorRuntimeStatus.RewardsPending, $"{definition.Id}: {runtime.Status}");
         var restored = new QuestDirectorRuntimeState(definition, runtime.CreateSnapshot());
         Assert.True(restored.CompleteRewardDelivery());

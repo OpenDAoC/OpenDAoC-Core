@@ -413,6 +413,13 @@ public sealed class QuestDirectorXmlLoaderTests
         QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-academy-epic-40-arc-of-ages.quest.xml"));
         Assert.Contains(definition.Steps, step => step.Id == "04-lethantis");
         Assert.Contains(definition.Steps, step => step.Id == "05-forest-sauvage");
+        QuestDirectorItemDefinition staff = Assert.Single(definition.Items, item => item.Id == "albion_academy_epic_40_staff_of_enlightenment");
+        Assert.Equal("Tribunus_Staff_of_the_Damned", staff.TemplateId);
+        Assert.Equal(8, staff.Stats?.ObjectType);
+        Assert.Equal(12, staff.Stats?.ItemType);
+        Assert.True(string.IsNullOrWhiteSpace(staff.Stats?.AllowedClasses));
+        Assert.All(new[] { "Lethantis North Platform", "Ancient Teleport Platform", "Arc of Ages" }, area =>
+            Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "enter-area" && objective.AreaId == $"description:{area}"));
 
         QuestDirectorRuntimeSnapshot snapshot = new(
             definition.Id,
@@ -447,6 +454,8 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(parent.Rewards.Items, reward => reward.ItemId == "dbe_862008" && reward.ClassName == "2");
         Assert.Contains(parent.Rewards.Items, reward => reward.ItemId == "dbe_959215" && reward.ClassName == "5");
         Assert.Contains(parent.Rewards.Items, reward => reward.ItemId == "dbe_944094" && reward.ClassName == "3");
+        Assert.Equal(4, parent.Rewards.Items.Count);
+        Assert.All(parent.Rewards.Items, reward => Assert.True(reward.Choice));
 
         string subquests = Path.Combine(albion, "subquests");
         QuestDirectorDefinition wizard = QuestDirectorXmlLoader.LoadFile(Path.Combine(subquests, "albion-defenders-epic-15-wizard-lost.quest.xml"));
@@ -670,7 +679,7 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "5eddf464-2886-4084-8607-5a7c5aaff750" && objective.Phrase == "secrets");
         Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "5eddf464-2886-4084-8607-5a7c5aaff750" && objective.Phrase == "payments");
         Assert.True(definition.Rewards.Experience >= 3557893);
-        Assert.Equal(6, definition.Rewards.Items.Count);
+        Assert.Equal(5, definition.Rewards.Items.Count);
         string playerText = $"{definition.Story} {definition.Summary} {string.Join(" ", definition.Steps.Select(step => step.Description))}";
         Assert.DoesNotContain("Broker Ysabel", playerText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Avalon Marsh", playerText, StringComparison.OrdinalIgnoreCase);
@@ -2413,6 +2422,7 @@ public sealed class QuestDirectorXmlLoaderTests
 
         Assert.Equal("f7732987-a055-4f00-a88e-7996baaba927", definition.StartNpcId);
         Assert.Contains(definition.OfferNpcs, npc => npc.ClassName == "1" && npc.NpcId == "d72edf22-b0b0-4026-858e-2a9aef82b4d5");
+        Assert.Contains(definition.OfferNpcs, npc => npc.ClassName == "6" && npc.NpcId == "f7732987-a055-4f00-a88e-7996baaba927");
         Assert.Contains(definition.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "deliver-item" && objective.Target == "6698c218-a664-4151-8975-8c9537d344ed" && objective.ItemId == "quest_church_letter");
         Assert.Equal(3, definition.Steps.SelectMany(step => step.Objectives).Count(objective => objective.Type == "kill" && objective.Target == "river sprite" && objective.Match == "name"));
         Assert.Equal(3, definition.Steps.SelectMany(step => step.Objectives).Count(objective => objective.Type == "deliver-item" && objective.Target == "9af6b5d7-401d-40c2-ad53-0ff65be19090" && objective.ItemId == "quest_river_sprite_toe"));
@@ -3708,5 +3718,49 @@ public sealed class QuestDirectorXmlLoaderTests
         Assert.Contains(gunnolf.Objectives, objective => objective.Type == "deliver-item" && objective.Target == "bfa1ec0f-e469-4547-8cf0-2252ffadee2c" && objective.ItemId == "rog40skull");
         Assert.Contains(gunnolf.OnComplete, action => action.Type == "remove-item" && action.Value == "rog40skull");
         Assert.Contains(gunnolf.OnComplete, action => action.Type == "give-item" && action.Value == "rog40skull");
+    }
+
+    [Fact]
+    public void HandsOfFateDoesNotContainTheZeroSecondWaitStep()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-defenders-epic-30-hands-of-fate.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-defenders-epic-30-hands-of-fate.quest.xml"));
+        Assert.DoesNotContain(definition.Steps, step => step.Id == "endure-the-fifth-hand");
+        Assert.DoesNotContain(definition.Steps, step => step.Goal.Contains("Wait for 0 seconds", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void FeastOfTheDecadentDeliversSixArmorPiecesForEachDefenderClass()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-defenders-epic-50-feast-of-the-decadent-iv.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-defenders-epic-50-feast-of-the-decadent-iv.quest.xml"));
+        Assert.Equal(24, definition.Rewards.Items.Count);
+        Assert.Equal(new[] { 6, 6, 6, 6 }, definition.Rewards.Items.GroupBy(item => item.ClassName).Select(group => group.Count()).OrderBy(count => count).ToArray());
+        Assert.DoesNotContain(definition.Steps.SelectMany(step => step.OnComplete), action => action.Type == "give-item" && action.Value.StartsWith("d50", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void PassageToEternityUsesProductionPaladinEpicAppearanceModels()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-church-epic-50-passage-to-eternity-iv.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "albion", "albion-church-epic-50-passage-to-eternity-iv.quest.xml"));
+        Assert.Equal(1290, definition.Items.Single(item => item.Id == "albion_church_epic_50_paladin_hounskull").Model);
+        Assert.Equal(696, definition.Items.Single(item => item.Id == "albion_church_epic_50_paladin_gauntlets").Model);
+        Assert.Equal(694, definition.Items.Single(item => item.Id == "albion_church_epic_50_paladin_greaves").Model);
+        Assert.Equal(695, definition.Items.Single(item => item.Id == "albion_church_epic_50_paladin_spaulders").Model);
+        Assert.Equal(697, definition.Items.Single(item => item.Id == "albion_church_epic_50_paladin_sabaton").Model);
+        Assert.Equal(693, definition.Items.Single(item => item.Id == "albion_church_epic_50_paladin_curiass").Model);
     }
 }

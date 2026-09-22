@@ -4,7 +4,7 @@
   <story>Captain Rhodri now has witnesses, but Camelot cannot move against Sir Dillus without proof. The renegades leave Llyn Barfog's people to hobgoblin raids while sealing the valley against anyone who might help. Under cover of darkness, you must take evidence from the tower itself. The diary you find reveals a second danger: an Arawnite messenger is carrying secret orders through the mountain pass. Those orders may prove whether Dillus is merely neglectful - or being paid to betray the realm.</story>
   <eligibility>
     <realm value="Albion" />
-    <class-any value="13, 9, 11, 12, 19, 33" />
+    <class-any value="13, 9, 11, 12, 19" />
     <quest-completed questId="albion-shadows-epic-15-rebellion-accepted" />
   </eligibility>
   <on-accept>
@@ -13,7 +13,6 @@
   <items>
     <item id="albion_shadows_epic_20_guards_diary" model="498" name="Guard's Diary" description="THIS ITEM IS PART OF THE PATH OF THE RENEGADE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
     <item id="albion_shadows_epic_20_arawnite_orders" model="499" name="Arawnite Orders" description="THIS ITEM IS PART OF THE PATH OF THE RENEGADE EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
-    <item id="albion_shadows_epic_20_path_of_the_renegade_reward_33" model="57" name="Shadows Defender's Cloak (Heretic)" templateId="BT_Crystaline_Furs613" />
   </items>
   <steps>
     <step id="ask-who-terrorizes-barfog">
@@ -305,11 +304,10 @@
     <remove-item itemId="albion_shadows_epic_20_arawnite_orders" count="1" />
   </on-abandon>
   <rewards experience="3557893" money="6000" realmPoints="0" bountyPoints="0">
-    <item itemId="dbe_97437" count="1" choice="false" />
-    <item itemId="dbe_820909" count="1" choice="false" />
-    <item itemId="dbe_604497" count="1" choice="false" />
-    <item itemId="dbe_40474" count="1" choice="false" />
-    <item itemId="dbe_910456" count="1" choice="false" />
-    <item itemId="albion_shadows_epic_20_path_of_the_renegade_reward_33" count="1" choice="false" />
+    <item itemId="dbe_97437" count="1" choice="true" class="13" />
+    <item itemId="dbe_820909" count="1" choice="true" class="11" />
+    <item itemId="dbe_604497" count="1" choice="true" class="9" />
+    <item itemId="dbe_40474" count="1" choice="true" class="12" />
+    <item itemId="dbe_910456" count="1" choice="true" class="19" />
   </rewards>
 </quest>

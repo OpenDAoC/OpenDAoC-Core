@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-30-chains-of-death" version="10" name="Epic - Chains of Death" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-40-departed-fellowship">
+<quest visibility="live" id="albion-church-epic-30-chains-of-death" version="11" name="Epic - Chains of Death" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="30" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-40-departed-fellowship">
   <summary>Learn the purpose of Aricoer's bone figurine, find the woman who wears the honored sacrificial dagger, and turn the Church's blessed gift against her.</summary>
   <story>The Academy has broken the spells on Aricoer's box. Its gold and silver have gone to the Church, but a small bone figurine remained, bound inside a scroll. The scroll promises sanctuary to whoever delivers it to the wearer of an honored sacrificial dagger. Loremaster Alain may recognize the carving; afterward, the Church's trainers must help you find its intended master.</story>
-  <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
+  <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /><npc npcId="f7732987-a055-4f00-a88e-7996baaba927" class="6" /></offer-npcs>
   <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-25-point-of-reason" /></eligibility>
   <items>
     <item id="albion_church_epic_30_bone_figurine" name="Bone Figurine" model="593" description="THIS ITEM IS PART OF THE CHAINS OF DEATH EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />

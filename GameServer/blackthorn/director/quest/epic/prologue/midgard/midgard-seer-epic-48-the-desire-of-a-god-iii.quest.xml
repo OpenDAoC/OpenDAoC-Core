@@ -78,5 +78,5 @@
       </on-complete>
     </step>
   </steps>
-  <rewards experience="0" money="0" realmPoints="0" bountyPoints="0" />
+  <rewards experience="900000000" money="900000" realmPoints="0" bountyPoints="0" />
 </quest>

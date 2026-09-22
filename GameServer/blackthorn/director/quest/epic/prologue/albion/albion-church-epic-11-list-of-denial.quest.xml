@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="albion-church-epic-11-list-of-denial" version="9" name="Epic - List of Denial" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-15-abolishment-of-sacrifice">
+<quest visibility="live" id="albion-church-epic-11-list-of-denial" version="10" name="Epic - List of Denial" startNpcId="f7732987-a055-4f00-a88e-7996baaba927" minLevel="11" maxLevel="50" repeatLimit="1" nextQuestId="albion-church-epic-15-abolishment-of-sacrifice">
   <summary>Stop two convert guards from carrying Albion's stolen battle plans through Castle Sauvage, return the plans to Lady Winchell, and report to Scribe Veral in Camelot Castle.</summary>
   <story>Lady Winchell learns that two corrupted guards have stolen Camelot's battle plans. They intend to escape through the Castle Sauvage portal with the next departing warriors. The traitors wait near the guard tower south of Castle Sauvage and aid one another in battle; a Dwarven Priest may be with them.</story>
-  <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /></offer-npcs>
+  <offer-npcs><npc npcId="d72edf22-b0b0-4026-858e-2a9aef82b4d5" class="1" /><npc npcId="f7732987-a055-4f00-a88e-7996baaba927" class="6" /></offer-npcs>
   <eligibility><realm value="Albion" /><class-any value="6, 1" /><quest-completed questId="albion-church-epic-07-church-aid" /></eligibility>
   <items>
     <item id="quest_battle_plans" name="Battle Plans" model="499" description="THIS ITEM IS PART OF THE LIST OF DENIAL EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />

@@ -2,6 +2,7 @@
 <quest visibility="live" id="midgard-mystic-epic-15-sivs-spirit" version="5" name="Epic - Siv's Spirit" startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" minLevel="15" maxLevel="50" repeatLimit="1">
   <summary>Find Siv Alfevson's spirit, confront his dead wife Ulga, and return the first piece of the Grenlock Crest to Anrid.</summary>
   <story>Siv Alfevson survived the Urfenlong and led part of the Grenlock Clan into East Svealand. Even in death he watches over their descendants. The crest fragment entrusted to him passed to his wife, Ulga, whose suspicious spirit refuses to surrender it willingly.</story>
+  <offer-npcs><npc npcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" /></offer-npcs>
   <items><item id="midgard_mystic_epic_15_grenlock_crest_piece" name="Grenlock Crest Piece" model="507" description="THIS ITEM IS PART OF THE SIV'S SPIRIT EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
   <eligibility><realm value="Midgard" /><class-any value="29, 27, 30" /><quest-step questId="midgard-mystic-epic-15-grenlock-clan" stepId="complete-sivs-spirit" /></eligibility>
   <on-abandon><remove-item itemId="midgard_mystic_epic_15_grenlock_crest_piece" count="1" /></on-abandon>
