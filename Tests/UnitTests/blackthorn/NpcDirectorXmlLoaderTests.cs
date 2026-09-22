@@ -198,6 +198,34 @@ public sealed class NpcDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void ParsesDatabaseEquipmentTemplate()
+    {
+        const string xml = """
+            <npc id="resa" name="Resa" model="310" level="12">
+              <equiptemplate id="Resa" />
+            </npc>
+            """;
+
+        NpcDirectorDefinition definition = NpcDirectorXmlLoader.Parse(xml);
+
+        Assert.Equal("Resa", definition.EquipmentTemplateID);
+        Assert.Empty(definition.Equipment);
+    }
+
+    [Fact]
+    public void RejectsDatabaseEquipmentTemplateAndInlineEquipmentTogether()
+    {
+        const string xml = """
+            <npc id="conflicted-equipment" name="Conflicted" model="1" level="1">
+              <equiptemplate id="Resa" />
+              <equipment><item slot="TorsoArmor" model="58" /></equipment>
+            </npc>
+            """;
+
+        Assert.Throws<NpcDirectorLoadException>(() => NpcDirectorXmlLoader.Parse(xml));
+    }
+
+    [Fact]
     public void ParsesAggressiveBehaviorWithAuthoredAggro()
     {
         const string xml = """

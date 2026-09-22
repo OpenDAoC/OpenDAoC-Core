@@ -24,6 +24,7 @@ public sealed class NpcDirectorDefinition
     public bool Passive { get; init; }
     public int AggroLevel { get; init; } = 100;
     public int AggroRange { get; init; } = 500;
+    public string EquipmentTemplateID { get; init; }
     public IReadOnlyDictionary<string, string> InitialState { get; init; } = new Dictionary<string, string>();
     public IReadOnlyList<NpcDirectorEquipmentDefinition> Equipment { get; init; } = Array.Empty<NpcDirectorEquipmentDefinition>();
     public IReadOnlyList<NpcDirectorEventDefinition> Events { get; init; } = Array.Empty<NpcDirectorEventDefinition>();

@@ -440,7 +440,13 @@ public static class NpcDirectorRegistry
 
     private static void ApplyEquipment(GameNPC npc, NpcDirectorDefinition definition)
     {
-        if (npc == null || definition?.Equipment == null || definition.Equipment.Count == 0)
+        if (npc == null || definition == null)
+            return;
+
+        if (!string.IsNullOrWhiteSpace(definition.EquipmentTemplateID))
+            npc.LoadEquipmentTemplateFromDatabase(definition.EquipmentTemplateID);
+
+        if (definition.Equipment == null || definition.Equipment.Count == 0)
             return;
 
         GameNpcInventoryTemplate template = new();

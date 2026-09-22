@@ -83,6 +83,9 @@ public static class NpcDirectorXmlLoader
         List<NpcDirectorCueDefinition> cues = new();
         Dictionary<string, string> initialState = ParseInitialState(root.Element("state"), sourcePath);
         IReadOnlyList<NpcDirectorEquipmentDefinition> equipment = ParseEquipment(root.Element("equipment"), sourcePath);
+        string equipmentTemplateId = ParseEquipmentTemplate(root.Element("equiptemplate"), sourcePath);
+        if (!string.IsNullOrEmpty(equipmentTemplateId) && equipment.Count > 0)
+            throw Error(sourcePath, root, "An NPC cannot declare both <equiptemplate> and <equipment>.");
         foreach (XElement child in root.Elements())
         {
             switch (child.Name.LocalName)
@@ -91,6 +94,7 @@ public static class NpcDirectorXmlLoader
                 case "state":
                 case "behaviors":
                 case "equipment":
+                case "equiptemplate":
                 case "spells":
                     break;
                 case "on-spawn": events.Add(ParseEvent(child, NpcDirectorEventType.Spawn, sourcePath)); break;
@@ -159,6 +163,7 @@ public static class NpcDirectorXmlLoader
             Passive = passive,
             AggroLevel = aggroLevel,
             AggroRange = aggroRange,
+            EquipmentTemplateID = equipmentTemplateId,
             InitialState = initialState,
             Equipment = equipment,
             Events = events,
@@ -236,6 +241,18 @@ public static class NpcDirectorXmlLoader
         }
 
         return result;
+    }
+
+    private static string ParseEquipmentTemplate(XElement element, string sourcePath)
+    {
+        if (element == null)
+            return null;
+
+        string id = ((string)element.Attribute("id") ?? string.Empty).Trim();
+        if (id.Length == 0)
+            throw Error(sourcePath, element, "<equiptemplate> requires a non-empty 'id' attribute.");
+
+        return id;
     }
 
     private static NpcDirectorEventDefinition ParseEvent(XElement element, NpcDirectorEventType type, string sourcePath)
