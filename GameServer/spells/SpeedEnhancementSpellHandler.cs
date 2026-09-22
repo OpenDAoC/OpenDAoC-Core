@@ -35,6 +35,9 @@ namespace DOL.GS.Spells
 			if (base.HasConflictingEffectWith(compare))
 				return true;
 
+			// All speed-related spells conflict with each other
+			// The CanCoexist() method in EffectListComponent determines whether they can remain
+			// in the list (with one disabled) or if one must be stopped
 			return compare.Spell.SpellType is eSpellType.SpeedEnhancement
 				or eSpellType.SpeedGem
 				or eSpellType.SpeedOfTheRealm
