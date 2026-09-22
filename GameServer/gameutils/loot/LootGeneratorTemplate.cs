@@ -206,7 +206,7 @@ namespace DOL.GS
 
                 // Resolved once per kill rather than per loot row, and only ever above 1.0 when
                 // somebody the kill rewards holds the realm standing bonus.
-                double standingMultiplier = OtherDropChancePolicy.GetHighestMultiplier(mob);
+                double standingMultiplier = DropChancePolicy.GetHighestMultiplier(mob);
 
                 if (mob.LootListID == null)
                 {
@@ -252,8 +252,8 @@ namespace DOL.GS
                                     // fraction. Everything above it keeps its integer arithmetic.
                                     double finalChance = lootChance;
 
-                                    if (standingMultiplier > RealmStandingBonusMgr.NoBonus && OtherDropChancePolicy.IsBoostedItem(drop.Id_nb))
-                                        finalChance = OtherDropChancePolicy.ApplyToChance(lootChance, standingMultiplier);
+                                    if (standingMultiplier > RealmStandingBonusMgr.NoBonus && DropChancePolicy.IsBoostedItem(drop.Id_nb))
+                                        finalChance = DropChancePolicy.ApplyToChance(lootChance, standingMultiplier);
 
                                     if (finalChance >= 100)
                                     {

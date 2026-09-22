@@ -18,8 +18,6 @@ namespace DOL.GS
         None = 0,
 
         // Rank 8
-        /// <summary>Multiplier on the chance a monster drops equippable gear at all.</summary>
-        GearDropIncrease = 3,
         /// <summary>Opens a set of titles the player may wear, one wording per realm.</summary>
         Title = 4,
 
@@ -44,8 +42,8 @@ namespace DOL.GS
         // Rank 5
         /// <summary>Unlocks the summon spells for a merchant, a vault keeper and an account vault keeper.</summary>
         SummonNpc = 14,
-        /// <summary>Multiplier on the drop chance of seals, alchemy ingredients and remains trophies.</summary>
-        OtherDropChance = 15,
+        /// <summary>Multiplier on the chance a monster drops gear, seals, alchemy ingredients or remains trophies.</summary>
+        DropChance = 15,
         /// <summary>Unlocks buying zone tomes for Veil Dust from the tome merchants.</summary>
         TomeMerchant = 16,
 
@@ -84,20 +82,21 @@ namespace DOL.GS
         /// <summary>Step unlock: a paid horse route is ridden 25% faster, then 50% faster.</summary>
         HorseRouteSpeed = 24,
 
-        // 1, 2, 5, 11, 13, 25, 29 and 32 are retired. 1 was a weapon proc chance bonus, 2 a glow
-        // extraction unlock, 5 an armor proc chance bonus, 11 a resource drop chance bonus, 13 a
-        // keep porting threshold, 25 a siege discount, 29 a bounty point multiplier and 32 a /buff
-        // unlock, all dropped as bonuses. All are free to reuse because they were retired while the ladder was in beta,
+        // 1, 2, 3, 5, 11, 13, 25, 29 and 32 are retired. 1 was a weapon proc chance bonus, 2 a glow
+        // extraction unlock, 3 a gear drop multiplier, 5 an armor proc chance bonus, 11 a resource
+        // drop chance bonus, 13 a keep porting threshold, 25 a siege discount, 29 a bounty point
+        // multiplier and 32 a /buff unlock, all dropped as bonuses. All are free to reuse because they were retired while the ladder was in beta,
         // before any player held them for keeps. An id is only ever reusable on that condition: a
         // bonus is granted purely from
         // the (rank, bonus id) pairs stored in DBRealmStandingChoice, so a stale row for a retired
         // id would silently grant whoever once picked it whatever bonus takes the id next. Confirm
         // no choice row references an id before reusing it.
         //
-        // 9 was the charge value bonus and now belongs to NeverWasteADrop, and 6 was skin
-        // extraction alone before glow extraction was folded into it. Both are deliberate
-        // exceptions: the retired bonus sat in the same rank's slot, so a row that picked it
-        // simply holds the bonus that replaced it.
+        // 9 was the charge value bonus and now belongs to NeverWasteADrop, 6 was skin extraction
+        // alone before glow extraction was folded into it, and 15 was the other drop chance bonus
+        // before gear drops were folded into it as DropChance. All three are deliberate exceptions:
+        // the retired bonus sat in the same rank's slot, so a row that picked it simply holds the
+        // bonus that replaced it.
 
         /// <summary>Sentinel used to size the per realm bonus lookup arrays. Keep last and above every value in use.</summary>
         Count = 35
@@ -441,8 +440,8 @@ namespace DOL.GS
                 {
                     StandingBonusGrant.Switch(EStandingBonus.SummonNpc),
                     // A share of the chance the drop already had, so it lifts a rare drop and a
-                    // common one by the same proportion. Reaches its cap exactly at rank 8.
-                    StandingBonusGrant.Scaling(EStandingBonus.OtherDropChance, 1.05, 0.05, maxValue: 1.20)
+                    // common one by the same proportion.
+                    StandingBonusGrant.Flat(EStandingBonus.DropChance, 1.25)
                 }),
 
             new StandingRankDefinition(6, "VI", 590,
@@ -452,7 +451,7 @@ namespace DOL.GS
                     StandingBonusGrant.Switch(EStandingBonus.NeverWasteADrop),
                     // Percentage points on top of the base masterpiece chance.
                     StandingBonusGrant.Amount(EStandingBonus.MasterpieceChance, 3),
-                    StandingBonusGrant.Flat(EStandingBonus.ReforgeDuration, 0.75)
+                    StandingBonusGrant.Flat(EStandingBonus.ReforgeDuration, 0.50)
                 }),
 
             new StandingRankDefinition(7, "VII", 740,
@@ -463,13 +462,10 @@ namespace DOL.GS
                     StandingBonusGrant.Switch(EStandingBonus.RestedIncrease)
                 }),
 
+            // The top rank hands its bonus over and asks nothing back, so it carries no choices.
             new StandingRankDefinition(8, "VIII", 900,
                 new[] { StandingBonusGrant.Switch(EStandingBonus.Title) },
-                new[]
-                {
-                    // Granted at the top rank, so there is nothing above it to scale into.
-                    StandingBonusGrant.Flat(EStandingBonus.GearDropIncrease, 1.20)
-                })
+                NoGrants)
         };
 
         public static IReadOnlyList<StandingRankDefinition> AllRanks => Ranks;
@@ -625,16 +621,15 @@ namespace DOL.GS
         {
             return bonus switch
             {
-                EStandingBonus.GearDropIncrease => "Gear Drop Increase",
                 EStandingBonus.Title => "Sovereign Title",
                 EStandingBonus.SkinGlowExtraction => "Skin and Glow Extraction",
-                EStandingBonus.RestedIncrease => "Rested XP Increase",
+                EStandingBonus.RestedIncrease => "Rested Value Bonus",
                 EStandingBonus.AccountVault => "Extra Account Vault",
                 EStandingBonus.NeverWasteADrop => "Never Waste a Drop",
                 EStandingBonus.MasterpieceChance => "Masterpiece Chance",
                 EStandingBonus.StandingChannel => "Standing Chat",
                 EStandingBonus.SummonNpc => "Summon NPC",
-                EStandingBonus.OtherDropChance => "Other Drop Chance",
+                EStandingBonus.DropChance => "Drop Chance",
                 EStandingBonus.TomeMerchant => "Tome Merchant",
                 EStandingBonus.PlayerKillRealmPoints => "Realm Points",
                 EStandingBonus.AutoTrinket => "Auto Trinket",
@@ -682,8 +677,7 @@ namespace DOL.GS
                 or EStandingBonus.AccountVault
                 or EStandingBonus.CraftingSpeed
                 or EStandingBonus.GroupExperienceGain
-                or EStandingBonus.OtherDropChance
-                or EStandingBonus.GearDropIncrease
+                or EStandingBonus.DropChance
                 or EStandingBonus.SummonNpc
                 or EStandingBonus.AutoTrinket;
         }
@@ -866,8 +860,7 @@ namespace DOL.GS
                 EStandingBonus.TinderboxDuration => "Makes the campfire rest buff last {0} minutes longer after you leave the fire",
                 EStandingBonus.CraftingSpeed => "Increases your crafting speed by {0}",
                 EStandingBonus.GroupExperienceGain => "Increases kill experience for you and everyone sharing the kill by {0}",
-                EStandingBonus.OtherDropChance => "Increases the chance a monster drops seals, alchemy ingredients or remains by {0} (multiplicatively)",
-                EStandingBonus.GearDropIncrease => "Increases the chance a monster drops armor, a weapon or jewellery by {0} (multiplicatively)",
+                EStandingBonus.DropChance => "Increases the chance a monster drops gear, seals, alchemy ingredients or remains by {0} (multiplicatively)",
                 _ => GetBonusName(bonus) + " {0}"
             };
         }
@@ -880,8 +873,7 @@ namespace DOL.GS
                 EStandingBonus.ResourceCarryCap => "The base limit is 5. Veil Dust is not limited.",
                 EStandingBonus.GroupExperienceGain => $"It applies whether you are solo or grouped, and if several people sharing a kill have it, only the strongest applies. A shared kill pays a further {RealmStandingBonusMgr.NewcomerExperienceBonus * 100.0:0.#}% when anyone sharing it has yet to bring a character to level 50 on any realm.",
                 EStandingBonus.PlayerKillRealmPoints => "Realm points from every other source are unaffected.",
-                EStandingBonus.GearDropIncrease => "It does not apply to monsters of level 5 and below, and a named monster whose drop is already certain gains nothing. If several people who share the kill have it, only the strongest applies.",
-                EStandingBonus.OtherDropChance => "It is a share of the chance the drop already had, so a rare drop gains as much proportionally as a common one, and it never carries a chance past 40%. A drop that is already likelier than that is unaffected. If several people who share the kill have it, only the strongest applies.",
+                EStandingBonus.DropChance => $"It is a share of the chance the drop already had, so a rare drop gains as much proportionally as a common one. A seal, alchemy ingredient or remains trophy is never carried past {DropChancePolicy.MaximumBoostedChance:0.#}%, and one already likelier than that is unaffected. Gear drops are not raised on monsters of level 5 and below, and a named monster whose drop is already certain gains nothing. If several people who share the kill have it, only the strongest applies.",
                 _ => null
             };
         }

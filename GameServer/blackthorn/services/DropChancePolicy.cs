@@ -8,9 +8,10 @@ using DOL.Logging;
 namespace DOL.GS
 {
     /// <summary>
-    /// The <see cref="EStandingBonus.OtherDropChance"/> realm standing bonus: a small lift to the
-    /// drop rate of the collectables players farm deliberately rather than the gear they happen to
-    /// get. Three families qualify, and they are recognised by id rather than by name because the
+    /// The item side of the <see cref="EStandingBonus.DropChance"/> realm standing bonus: a lift to
+    /// the drop rate of the collectables players farm deliberately. The same bonus also raises the
+    /// chance a monster drops from its gear set at all, which the set loot generator applies to its
+    /// own roll; only the collectables are recognised here, by id rather than by name because the
     /// check runs for every loot template row of every kill:
     ///
     /// <list type="bullet">
@@ -32,7 +33,7 @@ namespace DOL.GS
     /// Only the strongest holder among the players the kill rewards counts, so a group does not
     /// compound several copies of the bonus.
     /// </summary>
-    public static class OtherDropChancePolicy
+    public static class DropChancePolicy
     {
         /// <summary>
         /// Ceiling, in percent, that the bonus may carry a drop chance to. A chance already at or
@@ -43,7 +44,7 @@ namespace DOL.GS
         public const string AlchemyPackageId = "alchemyCRAFTING_MATERIAL";
         public const string RemainsPackageId = "remains_trophies";
 
-        private static readonly Logger Log = LoggerManager.Create(typeof(OtherDropChancePolicy));
+        private static readonly Logger Log = LoggerManager.Create(typeof(DropChancePolicy));
         private static readonly object LoadLock = new();
 
         // Every id the bonus applies to, and the remains subset on its own. Both are built once at
@@ -89,7 +90,7 @@ namespace DOL.GS
                 _remainsIds = remains;
                 _boostedIds = boosted;
 
-                Log.Info($"Other Drop Chance standing bonus covers {boosted.Count} items ({sealCount} seals, {remains.Count} remains trophies).");
+                Log.Info($"Drop Chance standing bonus covers {boosted.Count} items ({sealCount} seals, {remains.Count} remains trophies).");
             }
         }
 
@@ -122,7 +123,7 @@ namespace DOL.GS
             if (_boostedIds == null)
                 return RealmStandingBonusMgr.NoBonus;
 
-            return RealmStandingBonusMgr.GetHighestForKill(mob, EStandingBonus.OtherDropChance);
+            return RealmStandingBonusMgr.GetHighestForKill(mob, EStandingBonus.DropChance);
         }
 
         /// <summary>

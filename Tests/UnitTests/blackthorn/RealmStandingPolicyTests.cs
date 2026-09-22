@@ -222,9 +222,10 @@ public sealed class RealmStandingPolicyTests
     {
         for (int rank = 1; rank <= RealmStandingCatalog.MaxRank; rank++)
         {
-            Assert.Equal(
-                RealmStandingCatalog.HasChoices(rank),
-                RealmStandingCatalog.GetChoiceChangeCost(rank) > 0);
+            // Only one direction is an invariant: a rank with nothing to pick may still keep its
+            // price, because a rank emptied while the ladder is retuned will be filled again.
+            if (RealmStandingCatalog.HasChoices(rank))
+                Assert.True(RealmStandingCatalog.GetChoiceChangeCost(rank) > 0, $"Rank {rank} offers a choice with no price to change it.");
         }
     }
 
@@ -343,11 +344,11 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AChangeIsRefusedWithoutTheCoinForIt()
     {
-        long cost = RealmStandingCatalog.GetChoiceChangeCost(8);
+        long cost = RealmStandingCatalog.GetChoiceChangeCost(7);
 
         Assert.False(RealmStandingPolicy.CanBuyChoiceChange(
-            targetRank: 8,
-            currentRank: 8,
+            targetRank: 7,
+            currentRank: 7,
             hasExistingChoice: true,
             hasChangeCredit: false,
             money: cost - 1,
@@ -358,8 +359,8 @@ public sealed class RealmStandingPolicyTests
         Assert.Contains("which you do not have", reason);
 
         Assert.True(RealmStandingPolicy.CanBuyChoiceChange(
-            targetRank: 8,
-            currentRank: 8,
+            targetRank: 7,
+            currentRank: 7,
             hasExistingChoice: true,
             hasChangeCredit: false,
             money: cost,
@@ -395,12 +396,12 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AReductionReadsAsAReductionWithAPositiveMagnitude()
     {
-        // 0.75 must not surface as "increases by -25%".
+        // 0.50 must not surface as "increases by -50%".
         string text = RealmStandingCatalog.DescribeGrant(Choice(6, EStandingBonus.ReforgeDuration));
 
         Assert.StartsWith("Reduces", text);
-        Assert.Contains("25%", text);
-        Assert.DoesNotContain("-25%", text);
+        Assert.Contains("50%", text);
+        Assert.DoesNotContain("-50%", text);
         Assert.DoesNotContain("Increases", text);
     }
 
@@ -542,7 +543,7 @@ public sealed class RealmStandingPolicyTests
         StandingBonusGrant carry = Choice(3, EStandingBonus.ResourceCarryCap);
 
         Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.CraftingSpeed)} +15%", RealmStandingCatalog.GetShortLabel(crafting));
-        Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.ReforgeDuration)} -25%", RealmStandingCatalog.GetShortLabel(reforge));
+        Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.ReforgeDuration)} -50%", RealmStandingCatalog.GetShortLabel(reforge));
         Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.ResourceCarryCap)} 10", RealmStandingCatalog.GetShortLabel(carry));
     }
 
@@ -1125,14 +1126,14 @@ public sealed class RealmStandingPolicyTests
     [Fact]
     [Trait("Category", "Unit")]
     // Several ranks are a choice short while the bonuses pulled out of the beta ladder are
-    // replaced, so what is pinned here is the automatic bonus and that a rank still offers
-    // something to pick rather than the full three.
-    public void EveryRankOffersAnAutomaticBonusAndAChoice()
+    // replaced, and rank 8 carries none at all, so what is pinned here is that every rank still
+    // hands over exactly one automatic bonus and never offers more than three choices.
+    public void EveryRankGrantsOneAutomaticBonusAndAtMostThreeChoices()
     {
         for (int rank = 1; rank <= RealmStandingCatalog.MaxRank; rank++)
         {
             Assert.Equal(1, RealmStandingCatalog.GetAutomatic(rank).Count);
-            Assert.InRange(RealmStandingCatalog.GetChoices(rank).Count, 1, 3);
+            Assert.InRange(RealmStandingCatalog.GetChoices(rank).Count, 0, 3);
         }
     }
 
@@ -1613,22 +1614,43 @@ public sealed class RealmStandingPolicyTests
 
     #endregion Sources
 
-    #region Other drop chance
+    #region Drop chance
 
     [Theory]
     [Trait("Category", "Unit")]
-    // Taken at rank 5 at 5%, growing 5% a rank, reaching its 20% cap exactly at the top rank.
-    [InlineData(5, 1.05)]
-    [InlineData(6, 1.10)]
-    [InlineData(7, 1.15)]
-    [InlineData(8, 1.20)]
-    public void OtherDropChance_GrowsFivePercentARankToTwentyAtTheTop(int currentRank, double expected)
+    // A flat quarter more from the rank it is taken at, with no growth into the ranks above it.
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    public void DropChance_IsAFlatQuarterMoreAtEveryRank(int currentRank)
     {
         StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
             rank: currentRank,
-            choiceByRank: ChoiceAt(5, EStandingBonus.OtherDropChance));
+            choiceByRank: ChoiceAt(5, EStandingBonus.DropChance));
 
-        Assert.Equal(expected, table.Values[(int)EStandingBonus.OtherDropChance], 6);
+        Assert.Equal(1.25, table.Values[(int)EStandingBonus.DropChance], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // One bonus now covers gear and collectables alike, and it is a magnitude rather than a switch.
+    public void DropChance_IsASingleMagnitudeOfferedAtRankFive()
+    {
+        Assert.False(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.DropChance));
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.DropChance));
+
+        StandingBonusGrant grant = Choice(5, EStandingBonus.DropChance);
+
+        Assert.False(grant.IsAmount);
+        Assert.False(grant.IsTiered);
+        Assert.False(grant.IsScaling);
+        Assert.Equal("+25%", RealmStandingCatalog.FormatValue(grant, grant.BaseValue));
+
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+
+        Assert.Contains("gear", text);
+        Assert.Contains("seals", text);
     }
 
     [Theory]
@@ -1647,9 +1669,9 @@ public sealed class RealmStandingPolicyTests
     // Nothing to scale, or nobody holding the bonus.
     [InlineData(0.0, 1.20, 0.0)]
     [InlineData(5.0, 1.0, 5.0)]
-    public void OtherDropChance_ScalesTheChanceAndStopsAtTheCap(double baseChance, double multiplier, double expected)
+    public void DropChance_ScalesTheChanceAndStopsAtTheCap(double baseChance, double multiplier, double expected)
     {
-        Assert.Equal(expected, OtherDropChancePolicy.ApplyToChance(baseChance, multiplier), 6);
+        Assert.Equal(expected, DropChancePolicy.ApplyToChance(baseChance, multiplier), 6);
     }
 
     [Theory]
@@ -1664,10 +1686,10 @@ public sealed class RealmStandingPolicyTests
     [InlineData(30.0, 1, 5, 1.10, 0.006)]
     // More slots than items means the trophy was certain once the gate passed.
     [InlineData(50.0, 4, 3, 1.20, 0.1)]
-    public void OtherDropChance_SetBonusRollIsTheShareTheMultiplierAdds(
+    public void DropChance_SetBonusRollIsTheShareTheMultiplierAdds(
         double gateChance, int dropCount, int eligibleItems, double multiplier, double expected)
     {
-        Assert.Equal(expected, OtherDropChancePolicy.GetSetBonusRollChance(gateChance, dropCount, eligibleItems, multiplier), 6);
+        Assert.Equal(expected, DropChancePolicy.GetSetBonusRollChance(gateChance, dropCount, eligibleItems, multiplier), 6);
     }
 
     [Theory]
@@ -1676,43 +1698,13 @@ public sealed class RealmStandingPolicyTests
     [InlineData(20.0, 0, 60, 1.20)]
     [InlineData(20.0, 2, 0, 1.20)]
     [InlineData(20.0, 2, 60, 1.0)]
-    public void OtherDropChance_SetBonusRollIsNothingWithoutABonusOrASet(
+    public void DropChance_SetBonusRollIsNothingWithoutABonusOrASet(
         double gateChance, int dropCount, int eligibleItems, double multiplier)
     {
-        Assert.Equal(0.0, OtherDropChancePolicy.GetSetBonusRollChance(gateChance, dropCount, eligibleItems, multiplier), 6);
+        Assert.Equal(0.0, DropChancePolicy.GetSetBonusRollChance(gateChance, dropCount, eligibleItems, multiplier), 6);
     }
 
-    #endregion Other drop chance
-
-    #region Gear drop increase
-
-    [Fact]
-    [Trait("Category", "Unit")]
-    // Granted at the top rank, so it has no ranks above it to grow into and stays flat.
-    public void GearDropIncrease_IsAFlatFifthMoreAtTheTopRank()
-    {
-        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
-            rank: RealmStandingCatalog.MaxRank,
-            choiceByRank: ChoiceAt(8, EStandingBonus.GearDropIncrease));
-
-        Assert.Equal(1.20, table.Values[(int)EStandingBonus.GearDropIncrease], 6);
-    }
-
-    [Fact]
-    [Trait("Category", "Unit")]
-    // It is a magnitude, not a switch, so the catalog must describe it as one.
-    public void GearDropIncrease_IsAMagnitudeRatherThanASwitch()
-    {
-        Assert.False(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.GearDropIncrease));
-        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.GearDropIncrease));
-
-        Assert.True(RealmStandingCatalog.TryGetChoice(8, EStandingBonus.GearDropIncrease, out StandingBonusGrant grant));
-        Assert.False(grant.IsAmount);
-        Assert.False(grant.IsTiered);
-        Assert.Equal("+20%", RealmStandingCatalog.FormatValue(grant, grant.BaseValue));
-    }
-
-    #endregion Gear drop increase
+    #endregion Drop chance
 
     #region Auto trinket
 
