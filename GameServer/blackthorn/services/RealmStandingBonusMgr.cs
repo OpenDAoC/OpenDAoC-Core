@@ -30,8 +30,8 @@ namespace DOL.GS
     /// The one place the rest of the codebase asks whether a player has a realm standing bonus.
     /// A call site reads as a single legible line wherever a reward or a rule is being decided:
     /// <code>
-    /// if (RealmStandingBonusMgr.IsEligibleFor(player: this, bonus: EStandingBonus.BountyPointGain, value: out double standingBonus))
-    ///     amount = (long) (amount * standingBonus);
+    /// if (RealmStandingBonusMgr.IsEligibleFor(player: this, bonus: EStandingBonus.CraftingSpeed, value: out double standingBonus))
+    ///     duration = (int) (duration / standingBonus);
     /// </code>
     /// Bonuses that unlock in steps rather than scaling are read with <see cref="GetBonusTier(GamePlayer, EStandingBonus)"/>.
     /// Resolution is a field read plus an array index. It never touches the database.

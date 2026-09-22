@@ -18,8 +18,6 @@ namespace DOL.GS
         None = 0,
 
         // Rank 8
-        /// <summary>Percentage points added to the base proc chance of the player's weapons.</summary>
-        WeaponProcChance = 1,
         /// <summary>Lets a crafter cut the glow off an item they own into a tradeable pattern.</summary>
         GlowExtraction = 2,
         /// <summary>Multiplier on the chance a monster drops equippable gear at all.</summary>
@@ -28,8 +26,6 @@ namespace DOL.GS
         Title = 4,
 
         // Rank 7
-        /// <summary>Percentage points added to the proc chance of the player's armor.</summary>
-        ArmorProcChance = 5,
         /// <summary>Lets a crafter cut the appearance off an item they own into a tradeable pattern.</summary>
         SkinExtraction = 6,
         /// <summary>Doubles the size of the rested buffer the player can hold.</summary>
@@ -48,8 +44,6 @@ namespace DOL.GS
         StandingChannel = 12,
 
         // Rank 5
-        /// <summary>How battered a keep may be and still be reinforced, as a percentage of structure health.</summary>
-        KeepPorting = 13,
         /// <summary>Unlocks the summon spells for a merchant, a vault keeper and an account vault keeper.</summary>
         SummonNpc = 14,
         /// <summary>Multiplier on the drop chance of seals, alchemy ingredients and remains trophies.</summary>
@@ -77,8 +71,6 @@ namespace DOL.GS
         UnlockStatRespec = 33,
 
         // Rank 2
-        /// <summary>Multiplier on what siege merchants charge; below 1.0 is cheaper.</summary>
-        SiegeDiscount = 25,
         /// <summary>Step unlock: each step widens how far a merchant may be and still sell to the crafting window.</summary>
         CraftBuyDistance = 34,
         /// <summary>Extra minutes the campfire rest buff lasts once the player walks away from the fire.</summary>
@@ -87,8 +79,6 @@ namespace DOL.GS
         UnlockSpecSwap = 28,
 
         // Rank 1
-        /// <summary>Multiplier on bounty points earned.</summary>
-        BountyPointGain = 29,
         /// <summary>Multiplier on crafting speed.</summary>
         CraftingSpeed = 30,
         /// <summary>Multiplier on kill experience for every member of the player's group.</summary>
@@ -96,9 +86,12 @@ namespace DOL.GS
         /// <summary>Step unlock: a paid horse route is ridden 25% faster, then 50% faster.</summary>
         HorseRouteSpeed = 24,
 
-        // 11 and 32 are retired. 11 was a resource drop chance bonus and 32 a /buff unlock, both
-        // dropped as bonuses. Both are free to reuse because they were retired before any player
-        // held them. An id is only ever reusable on that condition: a bonus is granted purely from
+        // 1, 5, 11, 13, 25, 29 and 32 are retired. 1 was a weapon proc chance bonus, 5 an armor
+        // proc chance bonus, 11 a resource drop chance bonus, 13 a keep porting threshold, 25 a
+        // siege discount, 29 a bounty point multiplier and 32 a /buff unlock, all dropped as
+        // bonuses. All are free to reuse because they were retired while the ladder was in beta,
+        // before any player held them for keeps. An id is only ever reusable on that condition: a
+        // bonus is granted purely from
         // the (rank, bonus id) pairs stored in DBRealmStandingChoice, so a stale row for a retired
         // id would silently grant whoever once picked it whatever bonus takes the id next. Confirm
         // no choice row references an id before reusing it.
@@ -408,7 +401,6 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Tiered(EStandingBonus.HorseRouteSpeed, 1, 5) },
                 new[]
                 {
-                    StandingBonusGrant.Scaling(EStandingBonus.BountyPointGain, 1.06, 0.02, maxValue: 1.20),
                     StandingBonusGrant.Scaling(EStandingBonus.CraftingSpeed, 1.15, 0.05, maxValue: 1.50),
                     StandingBonusGrant.Scaling(EStandingBonus.GroupExperienceGain, 1.08, 0.01, maxValue: 1.15)
                 }),
@@ -418,7 +410,6 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Tiered(EStandingBonus.UnlockSpecSwap, 2, 5) },
                 new[]
                 {
-                    StandingBonusGrant.Flat(EStandingBonus.SiegeDiscount, 0.75),
                     // 500 further at the rank it is taken, 1000 further from rank 5.
                     StandingBonusGrant.Tiered(EStandingBonus.CraftBuyDistance, 2, 5),
                     StandingBonusGrant.Amount(EStandingBonus.TinderboxDuration, 7, perRankStep: 3, maxAmount: 25)
@@ -449,9 +440,6 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Switch(EStandingBonus.TomeMerchant) },
                 new[]
                 {
-                    // A threshold that falls rather than a number that rises: 80% at the rank it is
-                    // taken, and 10 points lower a rank down to 50% at the top of the ladder.
-                    StandingBonusGrant.Amount(EStandingBonus.KeepPorting, 80, perRankStep: -10, maxAmount: 50),
                     StandingBonusGrant.Switch(EStandingBonus.SummonNpc),
                     // A share of the chance the drop already had, so it lifts a rare drop and a
                     // common one by the same proportion. Reaches its cap exactly at rank 8.
@@ -472,7 +460,6 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Switch(EStandingBonus.AccountVault) },
                 new[]
                 {
-                    StandingBonusGrant.Amount(EStandingBonus.ArmorProcChance, 1),
                     StandingBonusGrant.Switch(EStandingBonus.SkinExtraction),
                     StandingBonusGrant.Switch(EStandingBonus.RestedIncrease)
                 }),
@@ -481,7 +468,6 @@ namespace DOL.GS
                 new[] { StandingBonusGrant.Switch(EStandingBonus.Title) },
                 new[]
                 {
-                    StandingBonusGrant.Amount(EStandingBonus.WeaponProcChance, 1),
                     StandingBonusGrant.Switch(EStandingBonus.GlowExtraction),
                     // Granted at the top rank, so there is nothing above it to scale into.
                     StandingBonusGrant.Flat(EStandingBonus.GearDropIncrease, 1.20)
@@ -641,18 +627,15 @@ namespace DOL.GS
         {
             return bonus switch
             {
-                EStandingBonus.WeaponProcChance => "Weapon Proc Chance",
                 EStandingBonus.GlowExtraction => "Glow Extraction",
                 EStandingBonus.GearDropIncrease => "Gear Drop Increase",
                 EStandingBonus.Title => "Sovereign Title",
-                EStandingBonus.ArmorProcChance => "Armor Proc Chance",
                 EStandingBonus.SkinExtraction => "Skin Extraction",
                 EStandingBonus.RestedIncrease => "Rested XP Increase",
                 EStandingBonus.AccountVault => "Extra Account Vault",
                 EStandingBonus.NeverWasteADrop => "Never Waste a Drop",
                 EStandingBonus.MasterpieceChance => "Masterpiece Chance",
                 EStandingBonus.StandingChannel => "Standing Chat",
-                EStandingBonus.KeepPorting => "Keep Porting",
                 EStandingBonus.SummonNpc => "Summon NPC",
                 EStandingBonus.OtherDropChance => "Other Drop Chance",
                 EStandingBonus.TomeMerchant => "Tome Merchant",
@@ -664,13 +647,11 @@ namespace DOL.GS
                 EStandingBonus.ResourceCarryCap => "Frontier Resource Cap",
                 EStandingBonus.FirstKillBonus => "First Kill Bonus",
                 EStandingBonus.HorseRouteSpeed => "Horse Route Speed",
-                EStandingBonus.SiegeDiscount => "Siege Discount",
                 EStandingBonus.ReforgeDuration => "Reforge Duration",
                 EStandingBonus.CraftBuyDistance => "Craft Buy Distance",
                 EStandingBonus.TinderboxDuration => "Campfire Duration",
                 EStandingBonus.UnlockSpecSwap => "Spec Swap Unlock",
                 EStandingBonus.UnlockStatRespec => "Stat Respec",
-                EStandingBonus.BountyPointGain => "Bounty Points",
                 EStandingBonus.CraftingSpeed => "Crafting Speed",
                 EStandingBonus.GroupExperienceGain => "Group XP Gain",
                 _ => bonus.ToString()
@@ -689,8 +670,6 @@ namespace DOL.GS
                 or EStandingBonus.NeverWasteADrop
                 or EStandingBonus.EnemyExamine
                 or EStandingBonus.BossCheck
-                or EStandingBonus.WeaponProcChance
-                or EStandingBonus.ArmorProcChance
                 or EStandingBonus.MasterpieceChance
                 or EStandingBonus.StandingChannel
                 or EStandingBonus.PlayerKillRealmPoints
@@ -698,7 +677,6 @@ namespace DOL.GS
                 or EStandingBonus.ResourceCarryCap
                 or EStandingBonus.FirstKillBonus
                 or EStandingBonus.HorseRouteSpeed
-                or EStandingBonus.SiegeDiscount
                 or EStandingBonus.ReforgeDuration
                 or EStandingBonus.CraftBuyDistance
                 or EStandingBonus.TinderboxDuration
@@ -706,14 +684,12 @@ namespace DOL.GS
                 or EStandingBonus.UnlockStatRespec
                 or EStandingBonus.RestedIncrease
                 or EStandingBonus.AccountVault
-                or EStandingBonus.BountyPointGain
                 or EStandingBonus.CraftingSpeed
                 or EStandingBonus.GroupExperienceGain
                 or EStandingBonus.OtherDropChance
                 or EStandingBonus.GearDropIncrease
                 or EStandingBonus.SummonNpc
-                or EStandingBonus.AutoTrinket
-                or EStandingBonus.KeepPorting;
+                or EStandingBonus.AutoTrinket;
         }
 
         /// <summary>
@@ -767,9 +743,6 @@ namespace DOL.GS
             if (IsSwitchBonus(grant.Bonus))
                 return GetUnlockSentence(grant.Bonus);
 
-            if (grant.Bonus is EStandingBonus.KeepPorting)
-                return GetKeepPortingSentence(grant, value, asCatalogOffer);
-
             string sentence = string.Format(GetEffectTemplate(grant.Bonus), FormatMagnitude(grant, value));
 
             if (grant.IsScaling)
@@ -784,25 +757,6 @@ namespace DOL.GS
 
             string caveat = GetCaveat(grant.Bonus);
             return caveat == null ? sentence : $"{sentence} {caveat}";
-        }
-
-        /// <summary>
-        /// Keep porting lowers a bar rather than raising a number, so the effect template and the
-        /// growth clause both read backwards for it. The bar is the structure health a besieged
-        /// keep must hold for a reinforcement to be allowed through.
-        /// </summary>
-        private static string GetKeepPortingSentence(StandingBonusGrant grant, double value, bool asCatalogOffer)
-        {
-            string sentence = $"Lets you reinforce a keep under siege whose walls and doors are still at {value:0.#}% health, where others are turned back below {Keeps.AbstractGameKeep.DefaultSiegeStructureHealthPercent}%";
-
-            if (asCatalogOffer)
-                sentence += $", and {FormatStepMagnitude(grant)} lower per additional rank, down to {grant.MaxValue:0.#}%";
-            else if (value > grant.MaxValue)
-                sentence += $". The bar falls {FormatStepMagnitude(grant)} per rank, down to {grant.MaxValue:0.#}%";
-
-            sentence += ".";
-
-            return $"{sentence} A keep is only counted besieged once five of its guards have fallen in the attack, whatever your standing.";
         }
 
         private static string DescribeCeiling(StandingBonusGrant grant)
@@ -908,16 +862,12 @@ namespace DOL.GS
         {
             return bonus switch
             {
-                EStandingBonus.WeaponProcChance => "Increases the base proc chance of your weapons by {0} percentage points",
-                EStandingBonus.ArmorProcChance => "Increases the proc chance of your armor by {0} percentage points",
                 EStandingBonus.MasterpieceChance => "Increases your chance to craft a masterpiece by {0} percentage points",
                 EStandingBonus.PlayerKillRealmPoints => "Increases the realm points you earn from player kills by {0}",
                 EStandingBonus.ResourceCarryCap => "Lets you carry {0} of each frontier resource at a time",
                 EStandingBonus.FirstKillBonus => "Increases the First Kill experience bonus by {0}x",
                 EStandingBonus.ReforgeDuration => "Reduces the time a keep reforge takes by {0}",
-                EStandingBonus.SiegeDiscount => "Reduces what siege merchants charge you by {0}",
                 EStandingBonus.TinderboxDuration => "Makes the campfire rest buff last {0} minutes longer after you leave the fire",
-                EStandingBonus.BountyPointGain => "Increases the bounty points you earn by {0}",
                 EStandingBonus.CraftingSpeed => "Increases your crafting speed by {0}",
                 EStandingBonus.GroupExperienceGain => "Increases kill experience for everyone in your group by {0}",
                 EStandingBonus.OtherDropChance => "Increases the chance a monster drops seals, alchemy ingredients or remains by {0} (multiplicatively)",
@@ -931,7 +881,6 @@ namespace DOL.GS
         {
             return bonus switch
             {
-                EStandingBonus.WeaponProcChance => "A weapon's speed scales the raised base chance as it always does.",
                 EStandingBonus.ResourceCarryCap => "The base limit is 5. Veil Dust is not limited.",
                 EStandingBonus.GroupExperienceGain => "It does not apply while you are solo, and if several people in a group have it, only the strongest applies.",
                 EStandingBonus.PlayerKillRealmPoints => "Realm points from every other source are unaffected.",
@@ -993,8 +942,7 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.TinderboxDuration => value == 1.0 ? "minute" : "minutes",
-                EStandingBonus.WeaponProcChance or EStandingBonus.ArmorProcChance or EStandingBonus.MasterpieceChance or EStandingBonus.KeepPorting
-                    => value == 1.0 ? "percentage point" : "percentage points",
+                EStandingBonus.MasterpieceChance => value == 1.0 ? "percentage point" : "percentage points",
                 _ => null
             };
         }
@@ -1007,10 +955,8 @@ namespace DOL.GS
 
             return grant.Bonus switch
             {
-                EStandingBonus.WeaponProcChance or EStandingBonus.ArmorProcChance or EStandingBonus.MasterpieceChance => $"+{value:0.#}%",
+                EStandingBonus.MasterpieceChance => $"+{value:0.#}%",
                 EStandingBonus.ResourceCarryCap => $"{value:0}",
-                // A threshold, not a gain, so it is shown as the figure itself with no sign.
-                EStandingBonus.KeepPorting => $"{value:0.#}%",
                 EStandingBonus.FirstKillBonus => $"+{value:0.#}x",
                 EStandingBonus.TinderboxDuration => $"+{value:0.#} min",
                 _ => $"+{value:0.#}"

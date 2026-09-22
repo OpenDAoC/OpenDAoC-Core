@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using DOL.GS;
 
@@ -381,14 +381,14 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AMultiplierIsDescribedAsAPercentageNotAsItsRawValue()
     {
-        string text = RealmStandingCatalog.DescribeGrant(Choice(1, EStandingBonus.BountyPointGain));
+        string text = RealmStandingCatalog.DescribeGrant(Choice(1, EStandingBonus.CraftingSpeed));
 
-        Assert.Contains("6%", text);
-        Assert.Contains("2% per additional rank", text);
-        Assert.Contains("up to 20%", text);
-        Assert.DoesNotContain("1.06", text);
-        Assert.DoesNotContain("0.02", text);
-        Assert.DoesNotContain("1.2", text);
+        Assert.Contains("15%", text);
+        Assert.Contains("5% per additional rank", text);
+        Assert.Contains("up to 50%", text);
+        Assert.DoesNotContain("1.15", text);
+        Assert.DoesNotContain("0.05", text);
+        Assert.DoesNotContain("1.5", text);
     }
 
     [Fact]
@@ -438,7 +438,7 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void TheGrowthClauseDisappearsOnceTheValueIsCapped()
     {
-        StandingBonusGrant grant = Choice(1, EStandingBonus.BountyPointGain);
+        StandingBonusGrant grant = Choice(1, EStandingBonus.CraftingSpeed);
 
         Assert.Contains("grows", RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank: 1, currentRank: 5));
         Assert.DoesNotContain("grows", RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank: 1, currentRank: 8));
@@ -536,11 +536,11 @@ public sealed class RealmStandingPolicyTests
     {
         // Composed from GetBonusName rather than hard-coded, so retuning a display name is not a
         // test failure. What is pinned is the shape and the unit.
-        StandingBonusGrant bounty = Choice(1, EStandingBonus.BountyPointGain);
+        StandingBonusGrant crafting = Choice(1, EStandingBonus.CraftingSpeed);
         StandingBonusGrant reforge = Choice(6, EStandingBonus.ReforgeDuration);
         StandingBonusGrant carry = Choice(3, EStandingBonus.ResourceCarryCap);
 
-        Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.BountyPointGain)} +6%", RealmStandingCatalog.GetShortLabel(bounty));
+        Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.CraftingSpeed)} +15%", RealmStandingCatalog.GetShortLabel(crafting));
         Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.ReforgeDuration)} -25%", RealmStandingCatalog.GetShortLabel(reforge));
         Assert.Equal($"{RealmStandingCatalog.GetBonusName(EStandingBonus.ResourceCarryCap)} 10", RealmStandingCatalog.GetShortLabel(carry));
     }
@@ -1090,13 +1090,13 @@ public sealed class RealmStandingPolicyTests
     public void BuildBonusTable_WithheldChoicesStillLeaveTheAutomaticBonuses()
     {
         EStandingBonus[] picked = NoChoices;
-        picked[1] = EStandingBonus.BountyPointGain;
+        picked[1] = EStandingBonus.CraftingSpeed;
 
         StandingBonusTable neutral = RealmStandingBonusMgr.BuildBonusTable(rank: 4, choiceByRank: picked);
         StandingBonusTable flexible = RealmStandingBonusMgr.BuildBonusTable(rank: 4, choiceByRank: NoChoices);
 
-        Assert.True(neutral.Values[(int)EStandingBonus.BountyPointGain] > 0.0);
-        Assert.Equal(0.0, flexible.Values[(int)EStandingBonus.BountyPointGain]);
+        Assert.True(neutral.Values[(int)EStandingBonus.CraftingSpeed] > 0.0);
+        Assert.Equal(0.0, flexible.Values[(int)EStandingBonus.CraftingSpeed]);
 
         // The rank 3 automatic is held either way.
         Assert.Equal(1.0, neutral.Values[(int)EStandingBonus.UnlockStatRespec]);
@@ -1123,12 +1123,15 @@ public sealed class RealmStandingPolicyTests
 
     [Fact]
     [Trait("Category", "Unit")]
-    public void EveryRankOffersAnAutomaticBonusAndThreeChoices()
+    // Ranks 1, 2, 5, 7 and 8 are a choice short while the bonuses pulled out of the beta ladder
+    // are replaced, so what is pinned here is the automatic bonus and that a rank still offers a
+    // choice at all rather than the full three.
+    public void EveryRankOffersAnAutomaticBonusAndAChoice()
     {
         for (int rank = 1; rank <= RealmStandingCatalog.MaxRank; rank++)
         {
             Assert.Equal(1, RealmStandingCatalog.GetAutomatic(rank).Count);
-            Assert.Equal(3, RealmStandingCatalog.GetChoices(rank).Count);
+            Assert.InRange(RealmStandingCatalog.GetChoices(rank).Count, 2, 3);
         }
     }
 
@@ -1244,7 +1247,6 @@ public sealed class RealmStandingPolicyTests
     [Theory]
     [Trait("Category", "Unit")]
     // The rank 1 choices are tuned so seven ranks of growth land exactly on the cap.
-    [InlineData(EStandingBonus.BountyPointGain, 1.06, 1.20)]
     [InlineData(EStandingBonus.CraftingSpeed, 1.15, 1.50)]
     [InlineData(EStandingBonus.GroupExperienceGain, 1.08, 1.15)]
     public void TheRankOneChoicesReachTheirCapExactlyAtTheTopRank(EStandingBonus bonus, double atRankOne, double atRankEight)
@@ -1261,7 +1263,7 @@ public sealed class RealmStandingPolicyTests
 
     [Theory]
     [Trait("Category", "Unit")]
-    // Bounty point gain is 6% growing 2% a rank, capped at 20%.
+    // A grant of 6% growing 2% a rank, capped at 20%.
     [InlineData(2, 1.06)]
     [InlineData(3, 1.08)]
     [InlineData(6, 1.14)]
@@ -1269,10 +1271,10 @@ public sealed class RealmStandingPolicyTests
     public void ScalingGrant_GrowsWithRanksHeldAboveTheGrantingRank(int currentRank, double expected)
     {
         StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
-            Grants((StandingBonusGrant.Scaling(EStandingBonus.BountyPointGain, 1.06, 0.02, maxValue: 1.20), 2)),
+            Grants((StandingBonusGrant.Scaling(EStandingBonus.CraftingSpeed, 1.06, 0.02, maxValue: 1.20), 2)),
             currentRank);
 
-        Assert.Equal(expected, table.Values[(int)EStandingBonus.BountyPointGain], 6);
+        Assert.Equal(expected, table.Values[(int)EStandingBonus.CraftingSpeed], 6);
     }
 
     [Fact]
@@ -1755,75 +1757,4 @@ public sealed class RealmStandingPolicyTests
     }
 
     #endregion Auto trinket
-
-    #region Keep porting
-
-    [Fact]
-    [Trait("Category", "Unit")]
-    // The reinforcement teleporter reads the figure as a percentage of structure health, so it has
-    // to be a literal amount rather than a switch or a multiplier.
-    public void KeepPorting_IsAThresholdOfferedAtRankFive()
-    {
-        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.KeepPorting));
-        Assert.False(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.KeepPorting));
-
-        StandingBonusGrant grant = Choice(5, EStandingBonus.KeepPorting);
-
-        Assert.True(grant.IsAmount);
-        Assert.False(grant.IsTiered);
-        Assert.Equal(80.0, grant.BaseValue);
-        Assert.Equal("80%", RealmStandingCatalog.FormatValue(grant, grant.BaseValue));
-    }
-
-    [Theory]
-    [Trait("Category", "Unit")]
-    [InlineData(5, 80.0)]
-    [InlineData(6, 70.0)]
-    [InlineData(7, 60.0)]
-    [InlineData(8, 50.0)]
-    // The bar falls a tenth a rank from the rank that grants it and stops at half.
-    public void KeepPorting_FallsTenPointsARank(int rank, double expected)
-    {
-        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
-            rank: rank,
-            choiceByRank: ChoiceAt(5, EStandingBonus.KeepPorting));
-
-        Assert.Equal(expected, table.Values[(int)EStandingBonus.KeepPorting], 6);
-    }
-
-    [Fact]
-    [Trait("Category", "Unit")]
-    // Nothing above rank 8 to scale into, so the cap has to hold rather than the step running on.
-    public void KeepPorting_IsDarkWhenTheRankFiveChoiceWentElsewhere()
-    {
-        StandingBonusTable notTaken = RealmStandingBonusMgr.BuildBonusTable(
-            rank: 8,
-            choiceByRank: ChoiceAt(5, EStandingBonus.SummonNpc));
-
-        Assert.Equal(0.0, notTaken.Values[(int)EStandingBonus.KeepPorting]);
-    }
-
-    [Fact]
-    [Trait("Category", "Unit")]
-    // A falling bar reads backwards through the generic growth clause, so it carries its own
-    // wording and has to name both figures and the guard toll the bonus does not touch.
-    public void KeepPorting_SaysWhatTheBarIsAndWhatItDoesNotChange()
-    {
-        StandingBonusGrant grant = Choice(5, EStandingBonus.KeepPorting);
-        string offered = RealmStandingCatalog.DescribeGrant(grant);
-
-        Assert.Contains("80%", offered);
-        Assert.Contains($"{DOL.GS.Keeps.AbstractGameKeep.DefaultSiegeStructureHealthPercent}%", offered);
-        Assert.Contains("50%", offered);
-        Assert.Contains("five of its guards", offered);
-        Assert.DoesNotContain("plus", offered);
-
-        // At the top of the ladder there is nothing left to fall, so the clause goes away.
-        string atTop = RealmStandingCatalog.DescribeGrantAtRank(grant, grantRank: 5, currentRank: 8);
-
-        Assert.Contains("50%", atTop);
-        Assert.DoesNotContain("per rank", atTop);
-    }
-
-    #endregion Keep porting
 }

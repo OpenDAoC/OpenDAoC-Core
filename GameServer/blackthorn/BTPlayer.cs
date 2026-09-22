@@ -364,28 +364,6 @@ namespace DOL.GS
             Out.SendMessage(msg, eChatType.CT_Advise, eChatLoc.CL_ChatWindow);
         }
 
-        /// <summary>
-        /// Realm standing pays percentage points on top of an item's own proc chance, one set for
-        /// weapons and another for armor. For a weapon this raises the base chance, which the
-        /// weapon's speed then scales as usual.
-        /// </summary>
-        public override double GetProcChanceBonusPercent(DbInventoryItem item)
-        {
-            if (item == null)
-                return 0.0;
-
-            EStandingBonus bonus;
-
-            if (GlobalConstants.IsWeapon(item.Object_Type))
-                bonus = EStandingBonus.WeaponProcChance;
-            else if (GlobalConstants.IsArmor(item.Object_Type))
-                bonus = EStandingBonus.ArmorProcChance;
-            else
-                return 0.0;
-
-            return RealmStandingBonusMgr.IsEligibleFor(player: this, bonus: bonus, value: out double points) ? points : 0.0;
-        }
-
         public override bool IsWithinRadius(GameObject obj, int radius)
         {
             if (this.TempProperties.GetProperty<bool>("IGNORE_IS_WITHIN_RADIUS"))

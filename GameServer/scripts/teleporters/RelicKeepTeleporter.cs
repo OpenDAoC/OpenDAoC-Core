@@ -44,7 +44,7 @@ namespace DOL.GS.Scripts
 
             TurnTo(player, 600);
 
-            AbstractGameKeep keep = GetPortableKeep(ExposedKeepService.GetStructureHealthPercent(player), player.Realm);
+            AbstractGameKeep keep = GetPortableKeep(player.Realm);
 
             if (keep == null)
             {
@@ -101,9 +101,7 @@ namespace DOL.GS.Scripts
                     travellers.Add(member);
                 }
 
-                // The group travels on its best standing, so one holder carries the rest to a keep
-                // they could not have reached alone and nobody is left behind at a second keep.
-                GameLocation groupDestination = GetDestination(ExposedKeepService.GetStructureHealthPercent(travellers), player.Realm);
+                GameLocation groupDestination = GetDestination(player.Realm);
 
                 if (groupDestination == null)
                 {
@@ -120,7 +118,7 @@ namespace DOL.GS.Scripts
             if (text.ToLower() != "reinforce")
                 return false;
 
-            GameLocation destination = GetDestination(ExposedKeepService.GetStructureHealthPercent(player), player.Realm);
+            GameLocation destination = GetDestination(player.Realm);
 
             if (destination == null)
             {
@@ -133,15 +131,15 @@ namespace DOL.GS.Scripts
         }
 
         /// <summary>The keep to reinforce, or null when there is none or none this teleporter can land at.</summary>
-        private static AbstractGameKeep GetPortableKeep(int structureHealthPercent, eRealm realm)
+        private static AbstractGameKeep GetPortableKeep(eRealm realm)
         {
-            AbstractGameKeep keep = ExposedKeepService.Instance.GetPortableHomeKeep(realm, structureHealthPercent);
+            AbstractGameKeep keep = ExposedKeepService.Instance.GetPortableHomeKeep(realm);
             return keep != null && KeepLocations.ContainsKey(keep.KeepID) ? keep : null;
         }
 
-        private static GameLocation GetDestination(int structureHealthPercent, eRealm realm)
+        private static GameLocation GetDestination(eRealm realm)
         {
-            AbstractGameKeep keep = ExposedKeepService.Instance.GetPortableHomeKeep(realm, structureHealthPercent);
+            AbstractGameKeep keep = ExposedKeepService.Instance.GetPortableHomeKeep(realm);
             return keep != null && KeepLocations.TryGetValue(keep.KeepID, out GameLocation destination)
                 ? destination
                 : null;

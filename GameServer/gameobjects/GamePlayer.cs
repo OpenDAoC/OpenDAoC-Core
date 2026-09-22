@@ -4572,9 +4572,6 @@ namespace DOL.GS
                 {
                     amount += (amount * bpBonus) / 100;
                 }
-
-                if (RealmStandingBonusMgr.IsEligibleFor(player: this, bonus: EStandingBonus.BountyPointGain, value: out double standingBpBonus))
-                    amount = (long)(amount * standingBpBonus);
             }
 
             int relicBonus = RelicMgr.GetRealmEconomyBonusPercent(Realm);
