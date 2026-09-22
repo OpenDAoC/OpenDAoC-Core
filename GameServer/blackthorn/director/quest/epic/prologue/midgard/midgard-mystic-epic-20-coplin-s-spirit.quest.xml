@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="midgard-mystic-epic-20-coplin-s-spirit" version="6" name="Epic - Coplin's Spirit" startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-25-fallen-warrior">
+<quest visibility="live" id="midgard-mystic-epic-20-coplin-s-spirit" version="7" name="Epic - Coplin's Spirit" startNpcId="ff2858f4-53c0-4134-9cbf-89265f1cd764" minLevel="20" maxLevel="50" repeatLimit="1" nextQuestId="midgard-mystic-epic-25-fallen-warrior">
   <summary>Seek Coplin Alfevson among Myrkwood's weeping willows, follow his pact to Jordande in southern Gotar, and recover the second piece of the Grenlock Crest.</summary>
   <story>Coplin, the second of Svan Alfevson's sons, guarded the Grenlock survivors and forged peace with the creatures of Midgard. His spirit remains among those companions in Myrkwood. To reclaim his fragment of the family crest, you must honour the old pact and find Jordande, a host of the earth who wanders southern Gotar.</story>
-  <items><item id="midgard_mystic_epic_20_grenlock_crest_piece" name="Second Grenlock Crest Piece" model="507" description="THIS ITEM IS PART OF THE COPLIN'S SPIRIT EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /></items>
+  <items><item id="midgard_mystic_epic_20_grenlock_crest_piece" name="Second Grenlock Crest Piece" model="507" description="THIS ITEM IS PART OF THE COPLIN'S SPIRIT EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /><item id="midgard_mystic_epic_20_spirit_dweller_sleeves" name="Spirit-dweller's Sleeves" templateId="dbe_74962"><stats bonus1Type="3" /></item></items>
   <eligibility><realm value="Midgard" /><class-any value="29, 27, 30" /><quest-completed questId="midgard-mystic-epic-15-grenlock-clan" /></eligibility>
   <on-abandon><remove-item itemId="midgard_mystic_epic_20_grenlock_crest_piece" count="1" /></on-abandon>
   <steps>
@@ -36,5 +36,5 @@
       <on-complete><remove-item itemId="midgard_mystic_epic_20_grenlock_crest_piece" count="1" /><complete-quest>Anrid says, "Wonderful. You are doing well. Perhaps on this path we can restore the Grenlock Crest to its original glory. Be safe in your travels. I will call upon you again at level 25." You complete Coplin's Spirit.</complete-quest></on-complete>
     </step>
   </steps>
-  <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0"><item itemId="dbe_135415" count="1" class="29" /><item itemId="dbe_74962" count="1" class="27" /><item itemId="dbe_524615" count="1" class="30" /></rewards>
+  <rewards experience="2583696" money="6000" realmPoints="0" bountyPoints="0"><item itemId="dbe_135415" count="1" class="29" /><item itemId="midgard_mystic_epic_20_spirit_dweller_sleeves" count="1" class="27" /><item itemId="dbe_524615" count="1" class="30" /></rewards>
 </quest>
