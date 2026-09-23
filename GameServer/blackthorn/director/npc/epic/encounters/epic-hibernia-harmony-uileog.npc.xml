@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc respawnInterval="5m" visibility="live" id="epic-hibernia-harmony-uileog" version="1" name="Uileog" model="70" level="44" size="70" realm="0" speed="200">
+<npc respawnInterval="5m" visibility="live" id="epic-hibernia-harmony-uileog" version="1" name="Uileog" model="70" level="40" size="70" realm="0" speed="200">
   <spawn regionId="241" x="351628" y="394886" z="2447" heading="2062" />
 </npc>
