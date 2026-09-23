@@ -1974,6 +1974,11 @@ namespace DOL.GS
                 // Check for NF or battleground (RvR release).
                 if (CurrentRegionID is 163)
                     releaseCommand = eReleaseType.NewFrontiers;
+                // The old frontiers are their own regions rather than 163, so a death in one has
+                // always fallen through to bind. Frontier Mobility is what carries a holder to the
+                // strongpoint their realm keeps there instead.
+                else if (FrontierMobilityPolicy.GetEnemyFrontierStrongpoint(this) != null)
+                    releaseCommand = eReleaseType.NewFrontiers;
                 else
                 {
                     DbBattleground battleground = GameServer.KeepManager.GetBattleground(CurrentZone?.ID == 299 ? (ushort)299 : CurrentRegionID);
@@ -2112,6 +2117,20 @@ namespace DOL.GS
                 }
                 case eReleaseType.NewFrontiers:
                 {
+                    // Frontier Mobility falls back to the realm's own strongpoint in the frontier
+                    // that was being fought over, rather than all the way home.
+                    GameLocation strongpoint = FrontierMobilityPolicy.GetEnemyFrontierStrongpoint(this);
+
+                    if (strongpoint != null)
+                    {
+                        relRegion = (ushort) strongpoint.RegionID;
+                        relX = strongpoint.X;
+                        relY = strongpoint.Y;
+                        relZ = strongpoint.Z;
+                        relHeading = (ushort) strongpoint.Heading;
+                        break;
+                    }
+
                     // `GetBorderKeepLocation` works with NF only.
                     if (GameServer.KeepManager.GetBorderKeepLocation((byte) Realm * 2 - 1, out relX, out relY, out relZ, out relHeading))
                     {

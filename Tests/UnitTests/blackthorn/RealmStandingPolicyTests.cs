@@ -536,7 +536,6 @@ public sealed class RealmStandingPolicyTests
     [InlineData(EStandingBonus.MarkEnemy, 5)]
     [InlineData(EStandingBonus.RealmPointSharing, 7)]
     [InlineData(EStandingBonus.Bannerlord, 4)]
-    [InlineData(EStandingBonus.FrontierMobility, 6)]
     [InlineData(EStandingBonus.DoubleDailies, 2)]
     [InlineData(EStandingBonus.RvrObjective, 8)]
     [InlineData(EStandingBonus.PveObjective, 8)]
@@ -1703,6 +1702,89 @@ public sealed class RealmStandingPolicyTests
     }
 
     #endregion Sources
+
+    #region Frontier mobility
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Three unrelated things ride on one switch, so the offer has to name all of them and say that
+    // a besieged keep is no more open to a holder than to anyone else.
+    public void FrontierMobility_OfferNamesEveryWayItMovesYou()
+    {
+        StandingBonusGrant grant = Choice(6, EStandingBonus.FrontierMobility);
+
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.FrontierMobility));
+        Assert.True(RealmStandingCatalog.IsSwitchBonus(EStandingBonus.FrontierMobility));
+
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+
+        Assert.DoesNotContain("not active yet", text);
+        Assert.Contains("behind the exposed one", text);
+        Assert.Contains("portal keep", text);
+        Assert.Contains("ceremony", text);
+        Assert.Contains("under siege", text);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Each frontier belongs to the realm whose border keep stands in it, which is what tells a
+    // holder fighting at home from one deep in somebody else's land.
+    [InlineData(239, (int)eRealm.Albion)]
+    [InlineData(240, (int)eRealm.Midgard)]
+    [InlineData(241, (int)eRealm.Hibernia)]
+    [InlineData(1, (int)eRealm.None)]
+    [InlineData(249, (int)eRealm.None)]
+    public void FrontierMobility_AFrontierBelongsToTheRealmWhoseBorderKeepStandsInIt(int regionId, int expectedRealm)
+    {
+        Assert.Equal((eRealm)expectedRealm, FrontierMobilityPolicy.GetFrontierRealm((ushort)regionId));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // The porter sends a holder back to their own realm's border keep, in their own frontier.
+    [InlineData((int)eRealm.Albion, 239)]
+    [InlineData((int)eRealm.Midgard, 240)]
+    [InlineData((int)eRealm.Hibernia, 241)]
+    public void FrontierMobility_EveryRealmHasABorderKeepInItsOwnFrontier(int realm, int expectedRegion)
+    {
+        GameLocation home = FrontierMobilityPolicy.GetHomeBorderKeep((eRealm)realm);
+
+        Assert.NotNull(home);
+        Assert.Equal(expectedRegion, home.RegionID);
+        Assert.Equal((eRealm)realm, FrontierMobilityPolicy.GetFrontierRealm(home.RegionID));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Nobody holding it is the common case, and nothing about a death or a porter may change.
+    public void FrontierMobility_ChangesNothingWithoutTheBonus()
+    {
+        Assert.False(FrontierMobilityPolicy.HasBonus(player: null));
+        Assert.False(FrontierMobilityPolicy.IsInEnemyFrontier(player: null));
+        Assert.Null(FrontierMobilityPolicy.GetEnemyFrontierStrongpoint(player: null));
+        Assert.False(FrontierMobilityPolicy.CanPortHomeFrom(player: null, porter: null));
+        Assert.Null(FrontierMobilityPolicy.GetHomeBorderKeep(eRealm.None));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Every realm holds a strongpoint in each of the two frontiers that are not its own, and none
+    // in its own, which is what a release deep in enemy land falls back to.
+    [InlineData((int)eRealm.Albion, 239, false)]
+    [InlineData((int)eRealm.Albion, 240, true)]
+    [InlineData((int)eRealm.Albion, 241, true)]
+    [InlineData((int)eRealm.Midgard, 239, true)]
+    [InlineData((int)eRealm.Midgard, 240, false)]
+    [InlineData((int)eRealm.Midgard, 241, true)]
+    [InlineData((int)eRealm.Hibernia, 239, true)]
+    [InlineData((int)eRealm.Hibernia, 240, true)]
+    [InlineData((int)eRealm.Hibernia, 241, false)]
+    public void FrontierMobility_EveryRealmHoldsAStrongpointInBothEnemyFrontiers(int realm, int regionId, bool expected)
+    {
+        Assert.Equal(expected, FrontierMobilityPolicy.HasStrongpointIn((eRealm)realm, (ushort)regionId));
+    }
+
+    #endregion Frontier mobility
 
     #region Siege master
 

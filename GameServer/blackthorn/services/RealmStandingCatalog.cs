@@ -40,7 +40,8 @@ namespace DOL.GS
         MasterpieceChance = 10,
         /// <summary>Multiplier on how long a keep reforge takes; below 1.0 is faster.</summary>
         ReforgeDuration = 26,
-        FrontierMobility = 5,       // not implemented
+        /// <summary>Choice of home keep to reinforce, a portal keep release, and a porter home.</summary>
+        FrontierMobility = 5,
 
         // Rank 5
         /// <summary>Instant logout and free teleports at home, and a faster rested fill there.</summary>
@@ -706,6 +707,7 @@ namespace DOL.GS
                 or EStandingBonus.UnlockStatRespec
                 or EStandingBonus.RestedIncrease
                 or EStandingBonus.AccountVault
+                or EStandingBonus.FrontierMobility
                 or EStandingBonus.HomeTurf
                 or EStandingBonus.SiegeMaster
                 or EStandingBonus.CraftingSpeed
@@ -915,6 +917,7 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.StandingChannel => "Unlocks the realm standing chat channel, /loyalist, and the matching group on the forums.",
+                EStandingBonus.FrontierMobility => "Lets the relic keep teleporter send you to any home keep that stands behind the exposed one rather than only to the front, sends you to your realm's portal keep when you release from a death in an enemy frontier, and lets the porter at that portal keep send you home at once instead of at the next ceremony. A keep under siege is no more open to you than it is to anyone else.",
                 EStandingBonus.UnlockStatRespec => "Unlocks /customize, which reopens the stat window in a capital city so you can redistribute the points your character was created with. Each stat respec costs 1000 gold.",
                 EStandingBonus.AccountVault => "Opens the second page of your account vault, doubling what it holds. Should you ever give this bonus up, you will be able to remove things from that vault, but not add things in again.",
                 EStandingBonus.SkinGlowExtraction => "Lets you cut the appearance off an item into a pattern anyone of its realm and class can trade for and use, or the glow off a weapon or shield into one anyone can use. The item must first be primed at a keep and worn in battle until it is fully charged. An appearance needs 1000 in the craft that makes the item, a glow 1000 in Spellcrafting or Alchemy.",
@@ -995,7 +998,8 @@ namespace DOL.GS
                 or EStandingBonus.SummonNpc
                 or EStandingBonus.StandingMerchant
                 or EStandingBonus.AutoTrinket
-                or EStandingBonus.UnlockStatRespec;
+                or EStandingBonus.UnlockStatRespec
+                or EStandingBonus.FrontierMobility;
         }
     }
 }
