@@ -1486,6 +1486,41 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void HiberniaHarmonyMorvensReturnRestoresArchivedSholtoAndHeirRoute()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-harmony-epic-40-morvens-return.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        string path = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-harmony-epic-40-morvens-return.quest.xml");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
+        IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
+        string sourceText = File.ReadAllText(path);
+
+        Assert.Equal("epic-hibernia-harmony-harkin", definition.StartNpcId);
+        Assert.Equal("hibernia-harmony-epic-43-last-heir-i", definition.NextQuestId);
+        Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "cd649779-60b3-4e99-bb69-4fd66ded19be");
+        Assert.Contains(objectives, objective => objective.Type == "interact-npc" && objective.Target == "8172bbb5-6b13-42b8-addd-85241983876d");
+        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "100031204");
+        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "6b05774f-9aaa-4d45-9abf-0f6b6541c913");
+        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "6c10366b-334a-405e-8844-660002997cf1");
+        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "778a547e-7a36-459a-890c-6b6618adeb88");
+        Assert.Contains(objectives, objective => objective.Type == "deliver-item" && objective.Target == "cd649779-60b3-4e99-bb69-4fd66ded19be" && objective.ItemId == "harm40morven");
+        Assert.Equal(650428677, definition.Rewards.Experience);
+        Assert.Equal(10000, definition.Rewards.Money);
+        Assert.Contains("Sholto in Innis Carthaig", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Coruscating Mines", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Dun Lamfhota", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Cruachan Gorge", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Dun Bolg", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Dun da Behnn", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Harper Brac", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Ardagh", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("near Emain Macha", sourceText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void MysticTravelersWayPreservesTheAudlitenAidCircuit()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

@@ -1845,7 +1845,7 @@ INSERT INTO tmp_mob_aggro_updates (ZoneName, MobName, AggroLevel) VALUES
   ('Breifine', 'Octriallach', 100),
   ('Breifine', 'phaeghoul', 100),
   ('Breifine', 'Rarn Pubble', 100),
-  ('Breifine', 'Reamonn', 100),
+  ('Breifine', 'Reamon', 100),
   ('Breifine', 'Ror', 100),
   ('Breifine', 'Ruadan', 100),
   ('Breifine', 'senior chopper', 100),
