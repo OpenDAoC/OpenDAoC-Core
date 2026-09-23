@@ -1177,10 +1177,12 @@ namespace DOL.GS
                 _onQuitTimerEnd = onQuitTimerEnd;
 
                 // Players can only quit instantaneously if they aren't in combat.
-                // Don't bother starting the timer if we can quit instantaneously.
+                // Don't bother starting the timer if we can quit instantaneously. A capital used to
+                // carry this for everyone; it is the Home Turf realm standing bonus that carries it
+                // now, in a town as well as a capital.
                 if (_owner.Client.Account.PrivLevel > 1 ||
                     (ServerProperties.Properties.DISABLE_QUIT_TIMER && !_owner.Client.Player.InCombat) ||
-                    (_owner.CurrentRegion.IsCapitalCity && !_owner.Client.Player.InCombat))
+                    (HomeTurfPolicy.AllowsInstantQuit(_owner) && !_owner.Client.Player.InCombat))
                 {
                     Quit();
                     return;

@@ -461,14 +461,73 @@ public sealed class RealmStandingPolicyTests
     [Trait("Category", "Unit")]
     public void AStubIsNotGivenAnInventedEffect()
     {
-        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(5)[0];
+        StandingBonusGrant grant = Choice(2, EStandingBonus.DoubleDailies);
 
-        Assert.Equal(EStandingBonus.HomeTurf, grant.Bonus);
-        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.HomeTurf));
+        Assert.False(RealmStandingCatalog.IsImplemented(EStandingBonus.DoubleDailies));
         Assert.Contains("not active yet", RealmStandingCatalog.DescribeGrant(grant));
 
         // A stub is named and left at that, never given a magnitude it does not have.
-        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.HomeTurf), RealmStandingCatalog.GetShortLabel(grant));
+        Assert.Equal(RealmStandingCatalog.GetBonusName(EStandingBonus.DoubleDailies), RealmStandingCatalog.GetShortLabel(grant));
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Home Turf is the rank 5 automatic, so it fills 10% faster there and 5% a rank on top, and
+    // only for time spent logged out in a town or a capital.
+    [InlineData(5, 1.10)]
+    [InlineData(6, 1.15)]
+    [InlineData(7, 1.20)]
+    [InlineData(8, 1.25)]
+    public void HomeTurf_FillsFivePercentFasterARankToAQuarterAtTheTop(int currentRank, double expected)
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(rank: currentRank, choiceByRank: null);
+
+        Assert.Equal(expected, table.Values[(int)EStandingBonus.HomeTurf], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // It carries three things at once, so the offer has to name all of them.
+    public void HomeTurf_OfferNamesTheRestedFillTheLogoutAndTheTeleports()
+    {
+        StandingBonusGrant grant = RealmStandingCatalog.GetAutomatic(5)[0];
+
+        Assert.Equal(EStandingBonus.HomeTurf, grant.Bonus);
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.HomeTurf));
+
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+
+        Assert.Contains("rested", text);
+        Assert.Contains("10%", text);
+        Assert.Contains("up to 25%", text);
+        Assert.Contains("log out instantly", text);
+        Assert.Contains("teleporters", text);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Nobody holding it is the common case, and the pool must fill at exactly the ordinary pace.
+    public void HomeTurf_LeavesTheRestedFillAloneWithoutTheBonus()
+    {
+        Assert.Equal(1.0, HomeTurfPolicy.GetRestedFillRate(player: null), 6);
+        Assert.False(HomeTurfPolicy.AllowsInstantQuit(player: null));
+        Assert.False(HomeTurfPolicy.HasFreeTeleports(player: null));
+
+        long ordinary = RestedExperienceUtil.CalculateBufferToAdd(168.0, RestedExperienceUtil.MAX_RESTED_BUFFER);
+
+        Assert.Equal(ordinary, RestedExperienceUtil.CalculateBufferToAdd(168.0, RestedExperienceUtil.MAX_RESTED_BUFFER, fillRate: 1.0));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // A faster fill reaches the same full pool sooner rather than overfilling it.
+    public void HomeTurf_AFasterFillStillStopsAtThePool()
+    {
+        long max = RestedExperienceUtil.MAX_RESTED_BUFFER;
+
+        // A quarter of the week at a quarter more than the ordinary rate.
+        Assert.Equal((long)(max * 0.25 * 1.25), RestedExperienceUtil.CalculateBufferToAdd(42.0, max, fillRate: 1.25));
+        Assert.Equal(max, RestedExperienceUtil.CalculateBufferToAdd(168.0, max, fillRate: 1.25));
     }
 
     [Theory]

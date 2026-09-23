@@ -43,7 +43,8 @@ namespace DOL.GS
         FrontierMobility = 5,       // not implemented
 
         // Rank 5
-        HomeTurf = 20,              // not implemented
+        /// <summary>Instant logout and free teleports at home, and a faster rested fill there.</summary>
+        HomeTurf = 20,
         /// <summary>Unlocks the summon spells for a merchant, a vault keeper and an account vault keeper.</summary>
         SummonNpc = 14,
         /// <summary>Multiplier on the chance a monster drops gear, seals, alchemy ingredients or remains trophies.</summary>
@@ -453,7 +454,8 @@ namespace DOL.GS
                 }),
 
             new StandingRankDefinition(5, "V", 460,
-                new[] { StandingBonusGrant.Switch(EStandingBonus.HomeTurf) },
+                // 10% at the rank it is granted, 5% a rank on top, reaching 25% at the top rank.
+                new[] { StandingBonusGrant.Scaling(EStandingBonus.HomeTurf, 1.10, 0.05, maxValue: 1.25) },
                 new[]
                 {
                     StandingBonusGrant.Switch(EStandingBonus.SummonNpc),
@@ -704,6 +706,7 @@ namespace DOL.GS
                 or EStandingBonus.UnlockStatRespec
                 or EStandingBonus.RestedIncrease
                 or EStandingBonus.AccountVault
+                or EStandingBonus.HomeTurf
                 or EStandingBonus.SiegeMaster
                 or EStandingBonus.CraftingSpeed
                 or EStandingBonus.GroupExperienceGain
@@ -885,6 +888,7 @@ namespace DOL.GS
                 EStandingBonus.TinderboxDuration => "Makes the campfire rest buff last {0} minutes longer after you leave the fire",
                 EStandingBonus.CraftingSpeed => "Increases your crafting speed by {0}",
                 EStandingBonus.SiegeMaster => "Makes a siege ram swing and a keep structure repair {0} quicker",
+                EStandingBonus.HomeTurf => "Fills your rested pool {0} faster for time spent logged out in one of your realm's towns or its capital",
                 EStandingBonus.GroupExperienceGain => "Increases kill experience for you and everyone sharing the kill by {0}",
                 EStandingBonus.DropChance => "Increases the chance a monster drops gear, seals, alchemy ingredients or remains by {0} (multiplicatively)",
                 _ => GetBonusName(bonus) + " {0}"
@@ -897,6 +901,7 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.ResourceCarryCap => "The base limit is 5. Veil Dust is not limited.",
+                EStandingBonus.HomeTurf => "It also lets you log out instantly in any of them, where others wait out the timer, and the realm's teleporters carry you for nothing to anywhere you have already unlocked.",
                 EStandingBonus.SiegeMaster => $"Each repair also pays {SiegeMasterPolicy.RepairContributionPoints} contribution point, on top of what the repair earns anyway. Only the growth per rank and a second contribution point need an oath: unsworn it stays at what it is worth here.",
                 EStandingBonus.GroupExperienceGain => $"It applies whether you are solo or grouped, and if several people sharing a kill have it, only the strongest applies. A shared kill pays a further {RealmStandingBonusMgr.NewcomerExperienceBonus * 100.0:0.#}% when anyone sharing it has yet to bring a character to level 50 on any realm.",
                 EStandingBonus.RvRFirstKill => $"The first time you kill a particular enemy it pays a First Kill bonus instead: the experience a monster of their level would pay, and {(RvRFirstKillPolicy.FirstKillRealmPointMultiplier - 1.0) * 100.0:0.#}% more realm points, sworn or not. Realm points from every other source are unaffected.",
