@@ -629,9 +629,22 @@ public sealed class QuestDirectorRuntimeState
 
     private void BeginCompletion()
     {
-        Status = GetRewardChoices().Count > 0
+        Status = HasRewardChoicesForCurrentPlayer()
             ? QuestDirectorRuntimeStatus.AwaitingRewardChoice
             : QuestDirectorRuntimeStatus.RewardsPending;
+    }
+
+    private bool HasRewardChoicesForCurrentPlayer()
+    {
+        for (int i = 0; i < BoundDefinition.Rewards.Items.Count; i++)
+        {
+            QuestDirectorRewardItem reward = BoundDefinition.Rewards.Items[i];
+            if (!reward.Choice) continue;
+            if (string.IsNullOrWhiteSpace(reward.ClassName) || _conditionEvaluator == null ||
+                _conditionEvaluator(new("class", string.Empty, reward.ClassName, 1, 0, false)))
+                return true;
+        }
+        return false;
     }
 
     private static string DescribeObjective(QuestDirectorObjective objective, int progress, int required)
