@@ -1553,6 +1553,136 @@ public sealed class QuestDirectorXmlLoaderTests
     }
 
     [Fact]
+    public void HiberniaHarmonyLastHeirLevel45RestoresTrainerWraithAndBeastRoute()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-harmony-epic-45-last-heir-ii.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        string path = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-harmony-epic-45-last-heir-ii.quest.xml");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
+        IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
+        string sourceText = File.ReadAllText(path);
+
+        Assert.Equal("e0f0ed38-0021-433f-b4ec-c8c7ab995b64", definition.StartNpcId);
+        Assert.Equal("hibernia-harmony-epic-47-last-heir-iii", definition.NextQuestId);
+        Assert.Equal(5, definition.OfferNpcs.Count);
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "e0f0ed38-0021-433f-b4ec-c8c7ab995b64" && npc.ClassName == "43");
+        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "shrieking wraith" && objective.Match == "name");
+        Assert.Contains(objectives, objective => objective.Type == "whisper-npc" && objective.Target == "5a9cb235-34c3-43f7-a131-06336a6fc984" && objective.Phrase == "Beast");
+        Assert.DoesNotContain(objectives, objective => objective.Type == "interact-npc" && objective.Target == "5a9cb235-34c3-43f7-a131-06336a6fc984");
+        Assert.Equal(4706009088, definition.Rewards.Experience);
+        Assert.Contains("Tir na Nog", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Shrieking Tree", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Bog of Cullen", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Innis Parthanan Farm", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("23k,47k", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("21618,49922,4925", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("57k,26k", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("after dark", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Beast", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("startNpcId=\"5a9cb235-34c3-43f7-a131-06336a6fc984\"", sourceText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void HiberniaHarmonyLastHeirLevel47RoutesFromPookaToDevelinWithoutManius()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-harmony-epic-47-last-heir-iii.quest.xml")))
+            directory = directory.Parent;
+        Assert.NotNull(directory);
+
+        string path = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-harmony-epic-47-last-heir-iii.quest.xml");
+        QuestDirectorDefinition definition = QuestDirectorXmlLoader.LoadFile(path);
+        IReadOnlyList<QuestDirectorObjective> objectives = definition.Steps.SelectMany(step => step.Objectives).ToList();
+        string sourceText = File.ReadAllText(path);
+
+        Assert.Equal("e0f0ed38-0021-433f-b4ec-c8c7ab995b64", definition.StartNpcId);
+        Assert.Equal("hibernia-harmony-epic-50-last-heir-iv", definition.NextQuestId);
+        Assert.Equal(2, definition.Steps.Count);
+        Assert.Equal(5, definition.OfferNpcs.Count);
+        Assert.Contains(definition.OfferNpcs, npc => npc.NpcId == "e0f0ed38-0021-433f-b4ec-c8c7ab995b64" && npc.ClassName == "43");
+        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "pooka" && objective.Match == "name");
+        Assert.Contains(objectives, objective => objective.Type == "kill" && objective.Target == "100030672");
+        Assert.Contains(definition.Steps[0].OnComplete, action => action.Type == "give-item" && action.Value == "harm47hoof");
+        Assert.Contains(definition.Steps[1].OnComplete, action => action.Type == "remove-item" && action.Value == "harm47hoof");
+        Assert.Contains(definition.Steps[1].OnComplete, action => action.Type == "give-item" && action.Value == "harm47horn");
+        Assert.Contains(definition.OnAbandon, action => action.Type == "remove-item" && action.Value == "harm47hoof");
+        Assert.Contains(definition.OnAbandon, action => action.Type == "remove-item" && action.Value == "harm47horn");
+        Assert.DoesNotContain(objectives, objective => objective.Type == "deliver-item");
+        Assert.Contains("Tir na Nog", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Lough Gur", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Cursed Forest", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("3389a2f3-6e8f-455f-a584-9e542f25f559", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("after dark", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("pooka herd", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("28k,45k", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("29k,48k", sourceText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("startNpcId=\"5a9cb235-34c3-43f7-a131-06336a6fc984\"", sourceText, StringComparison.OrdinalIgnoreCase);
+
+        string level50Path = Path.Combine(directory!.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "hibernia-harmony-epic-50-last-heir-iv.quest.xml");
+        QuestDirectorDefinition level50 = QuestDirectorXmlLoader.LoadFile(level50Path);
+        string level50Text = File.ReadAllText(level50Path);
+        Assert.Equal("e0f0ed38-0021-433f-b4ec-c8c7ab995b64", level50.StartNpcId);
+        Assert.Equal(5, level50.OfferNpcs.Count);
+        Assert.Equal(new[] { "01-cailean", "02-horn", "03-niamh", "04-armor-merchant" }, level50.Steps.Select(step => step.Id));
+        Assert.Contains("Morven's shadow", level50.Story, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Donnchadh at Innis Parthanan Farm", level50Text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("horses outside", level50Text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("resurrection ally", level50Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("separate, optional kindness", level50Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Talriese", level50Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(level50.Steps[0].Objectives, objective => objective.Type == "kill" && objective.Target == "e61473fc-2cfc-404f-9260-8a2f7b53c7bc");
+        Assert.Contains(level50.Steps[1].Objectives, objective => objective.Type == "deliver-item" && objective.Target == "5a9cb235-34c3-43f7-a131-06336a6fc984" && objective.ItemId == "harm47horn");
+        NpcDirectorEventDefinition hornResponse = Assert.Single(level50.Steps[1].NpcBehaviors.Single().Events);
+        Assert.Equal(NpcDirectorEventType.ReceiveItem, hornResponse.Type);
+        Assert.Equal("harm47horn", hornResponse.ItemId);
+        Assert.Equal(NpcDirectorActionType.SayToPlayer, Assert.Single(hornResponse.Actions).Type);
+        Assert.True(hornResponse.Actions[0].Text.Length >= 400);
+        Assert.DoesNotContain("horses outside", hornResponse.Actions[0].Text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("resurrection ally", hornResponse.Actions[0].Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Chieftess Niamh", hornResponse.Actions[0].Text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("letter", hornResponse.Actions[0].Text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Talriese", hornResponse.Actions[0].Text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("armor merchant", hornResponse.Actions[0].Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(level50.Steps[1].OnComplete, action => action.Type == "remove-item" && action.Value == "harm47horn");
+        Assert.Contains(level50.Steps[1].OnComplete, action => action.Type == "start-quest" && action.Target == "hibernia-harmony-epic-50-revelin-ring");
+        Assert.Equal(new[] { "remove-item", "give-item", "remove-item", "message" }, level50.OnAbandon.Select(action => action.Type));
+        Assert.Equal("harm47horn", level50.OnAbandon[0].Value);
+        Assert.Equal("harm47horn", level50.OnAbandon[1].Value);
+        Assert.Equal("harm50letter", level50.OnAbandon[2].Value);
+        Assert.Contains(level50.Steps[3].OnComplete, action => action.Type == "remove-item" && action.Value == "harm50letter");
+        Assert.Contains(level50.Steps[2].Objectives, objective => objective.Type == "interact-npc" && objective.Target == "f4e5729b-3d9c-489a-a25c-ad24ada3ace6");
+        Assert.Contains(level50.Steps[2].OnComplete, action => action.Type == "give-item" && action.Value == "harm50letter");
+        Assert.True(level50.Steps[2].NpcBehaviors.Single().Events.Single().Actions[0].Text.Length >= 400);
+        Assert.Contains(level50.Steps[3].Objectives, objective => objective.Type == "deliver-item" && objective.Target == "e87390f6-dd86-4560-bf78-dd63894b94f9" && objective.ItemId == "harm50letter");
+        NpcDirectorEventDefinition armorResponse = Assert.Single(level50.Steps[3].NpcBehaviors.Single().Events);
+        Assert.Equal(NpcDirectorEventType.ReceiveItem, armorResponse.Type);
+        Assert.Equal("harm50letter", armorResponse.ItemId);
+        Assert.True(armorResponse.Actions[0].Text.Length >= 400);
+        Assert.Contains("Morven", armorResponse.Actions[0].Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("six pieces", armorResponse.Actions[0].Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(level50.Steps[3].OnComplete, action => action.Type == "remove-item" && action.Value == "harm50letter");
+        Assert.Contains(level50.Steps[3].OnComplete, action => action.Type == "complete-quest");
+        Assert.DoesNotContain(level50.Steps.SelectMany(step => step.Objectives), objective => objective.Type == "whisper-npc" && objective.Target == "epic-hibernia-harmony-revelin-parthanan-stable");
+        Assert.DoesNotContain(level50.Items, item => item.Id == "harm50revelinsring");
+
+        string ringQuestPath = Path.Combine(directory.FullName, "GameServer", "blackthorn", "director", "quest", "epic", "prologue", "hibernia", "subquests", "hibernia-harmony-epic-50-revelin-ring.quest.xml");
+        QuestDirectorDefinition ringQuest = QuestDirectorXmlLoader.LoadFile(ringQuestPath);
+        Assert.Equal("hibernia-harmony-epic-50-revelin-ring", ringQuest.Id);
+        Assert.Contains(ringQuest.Eligibility, condition => condition.Type == "quest-active" && condition.Value == "hibernia-harmony-epic-50-last-heir-iv");
+        Assert.Contains(ringQuest.Eligibility, condition => condition.Type == "quest-step" && condition.Value == "hibernia-harmony-epic-50-last-heir-iv" && condition.Name == "03-niamh");
+        Assert.Contains(ringQuest.Steps.Single().Objectives, objective => objective.Type == "interact-npc" && objective.Target == "epic-hibernia-harmony-revelin-parthanan-stable");
+        Assert.Contains(ringQuest.Steps.Single().OnComplete, action => action.Type == "give-item" && action.Value == "Revelin`s Ring");
+        Assert.Empty(ringQuest.Items);
+        NpcDirectorEventDefinition ringResponse = Assert.Single(ringQuest.Steps.Single().NpcBehaviors.Single().Events);
+        Assert.Equal(NpcDirectorEventType.Interact, ringResponse.Type);
+        Assert.True(ringResponse.Actions[0].Text.Length >= 400);
+        Assert.DoesNotContain(level50.Items, item => item.Id == "harm50gem");
+    }
+
+    [Fact]
     public void MysticTravelersWayPreservesTheAudlitenAidCircuit()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

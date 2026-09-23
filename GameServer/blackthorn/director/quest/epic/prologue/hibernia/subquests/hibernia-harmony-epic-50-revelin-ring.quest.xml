@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quest visibility="live"
+       id="hibernia-harmony-epic-50-revelin-ring"
+       version="2"
+       name="Optional - Revelin's Ring"
+       startNpcId="epic-hibernia-harmony-revelin-parthanan-stable"
+       minLevel="50"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Claim an optional ring from Revelin after returning Develin's Horn to Donnchadh.</summary>
+    <story>After Donnchadh accepts Develin's Horn, stablehand Revelin has a small reward for the one who carried the hunt to its end. Visit him in the upstairs stable house at Innis Parthanan Farm if you want the ring. This is entirely optional and does not hold up the main quest.</story>
+    <notes>The original level-50 walkthrough describes Revelin's ring as an optional visit after the horn is handed to Donnchadh. The parent Last Heir quest starts this side quest automatically after that hand-in, while its own next step proceeds directly to Chieftess Niamh. The ring has 30 hits, 10% Cold resistance, and 10% Crush resistance. Revelin's NPC and spawn are defined in the accompanying local NPC XML.</notes>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-active questId="hibernia-harmony-epic-50-last-heir-iv" />
+        <quest-step questId="hibernia-harmony-epic-50-last-heir-iv"
+                    stepId="03-niamh" />
+    </eligibility>
+    <steps>
+        <step id="claim-ring">
+            <title>Revelin's Optional Gift</title>
+            <description>This visit is optional. Speak with Revelin in the upstairs stable house to claim his ring. You may skip it and continue your main quest without penalty.</description>
+            <goal>Speak with Revelin at the stable house.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-hibernia-harmony-revelin-parthanan-stable">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A long hunt leaves its mark on the one who carries it. The horn speaks of Develin's end, but the tale behind it weighs more than any trophy. I am no chieftain, and this ring cannot mend old harm or settle what you faced; it is simply a token of thanks from a stablehand who knows every traveler deserves more than another command. Keep it if you will, and let it serve you on whatever road comes next. You owe me nothing, and no further task is bound to this gift. If you would rather leave with only what the hunt demanded, I will not think less of you. Take it freely, for the courage it took to bring Develin's Horn back to Donnchadh.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-hibernia-harmony-revelin-parthanan-stable" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="Revelin`s Ring"
+                           count="1" />
+                <complete-quest>You claim Revelin's ring; the Last Heir armor quest continues separately.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="0"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0" />
+</quest>
