@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-harmony-epic-15-cad-goddeau-i"
-       version="12"
+       version="13"
        name="Epic - Cad Goddeau I"
        startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
        minLevel="15"
@@ -68,55 +68,55 @@
                      count="1" />
     </on-abandon>
     <steps>
-        <step id="receive-the-trainers-charge"
-              requiredObjectives="1">
+        <step id="receive-the-trainers-charge" optional="true">
             <title>An Old Battle Remembered</title>
             <description>Torrance seeks the oldest account of Cad Goddeau and what the Battle of the Trees can teach Hibernia now.</description>
-            <goal>Speak with Luighseach, Daray, Ena, Fuinshata, or Fuinhel in Tir na Nog.</goal>
-            <npc-behaviors>
-                <npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">Torrance has begun asking after the oldest account of Cad Goddeau. Find him in Ardee, and ask what the Battle of the Trees can teach us now.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-                <npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">Torrance has begun asking after the oldest account of Cad Goddeau. Find him in Ardee, and ask what the Battle of the Trees can teach us now.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-                <npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">Torrance has begun asking after the oldest account of Cad Goddeau. Find him in Ardee, and ask what the Battle of the Trees can teach us now.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-                <npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">Torrance has begun asking after the oldest account of Cad Goddeau. Find him in Ardee, and ask what the Battle of the Trees can teach us now.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-                <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">Torrance has begun asking after the oldest account of Cad Goddeau. Find him in Ardee, and ask what the Battle of the Trees can teach us now.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-            </npc-behaviors>
-            <objectives>
-                <interact-npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" />
-                <interact-npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0" />
-                <interact-npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" />
-                <interact-npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" />
-                <interact-npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6" />
-            </objectives>
+            <goal>Speak with Fuinhel, your Valewalker trainer, in Tir na Nog.</goal>
+            <conditions><class value="56" /></conditions>
+            <objectives><interact-npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6" /></objectives>
+            <on-complete>
+                <message>Your Path of Harmony trainer sends you to Torrance in Ardee.</message>
+            </on-complete>
+        </step>
+        <step id="receive-the-trainers-charge-blademaster" optional="true">
+            <title>An Old Battle Remembered</title>
+            <description>Torrance seeks the oldest account of Cad Goddeau and what the Battle of the Trees can teach Hibernia now.</description>
+            <goal>Speak with Luighseach, your Blademaster trainer, in Tir na Nog.</goal>
+            <conditions><class value="43" /></conditions>
+            <objectives><interact-npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" /></objectives>
+            <on-complete>
+                <message>Your Path of Harmony trainer sends you to Torrance in Ardee.</message>
+            </on-complete>
+        </step>
+        <step id="receive-the-trainers-charge-druid" optional="true">
+            <title>An Old Battle Remembered</title>
+            <description>Torrance seeks the oldest account of Cad Goddeau and what the Battle of the Trees can teach Hibernia now.</description>
+            <goal>Speak with Daray, your Druid trainer, in Tir na Nog.</goal>
+            <conditions><class value="47" /></conditions>
+            <objectives><interact-npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0" /></objectives>
+            <on-complete>
+                <message>Your Path of Harmony trainer sends you to Torrance in Ardee.</message>
+            </on-complete>
+        </step>
+        <step id="receive-the-trainers-charge-mentalist" optional="true">
+            <title>An Old Battle Remembered</title>
+            <description>Torrance seeks the oldest account of Cad Goddeau and what the Battle of the Trees can teach Hibernia now.</description>
+            <goal>Speak with Ena, your Mentalist trainer, in Tir na Nog.</goal>
+            <conditions><class value="42" /></conditions>
+            <objectives><interact-npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" /></objectives>
+            <on-complete>
+                <message>Your Path of Harmony trainer sends you to Torrance in Ardee.</message>
+            </on-complete>
+        </step>
+        <step id="receive-the-trainers-charge-animist" optional="true">
+            <title>An Old Battle Remembered</title>
+            <description>Torrance seeks the oldest account of Cad Goddeau and what the Battle of the Trees can teach Hibernia now.</description>
+            <goal>Speak with Fuinshata, your Animist trainer, in Tir na Nog.</goal>
+            <conditions><class value="55" /></conditions>
+            <objectives><interact-npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" /></objectives>
+            <on-complete>
+                <message>Your Path of Harmony trainer sends you to Torrance in Ardee.</message>
+            </on-complete>
         </step>
         <step id="ask-torrance-about-cad-goddeau">
             <title>The Battle of the Trees</title>

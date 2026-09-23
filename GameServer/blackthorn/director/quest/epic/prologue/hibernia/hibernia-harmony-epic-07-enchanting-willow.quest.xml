@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <quest visibility="live"
        id="hibernia-harmony-epic-07-enchanting-willow"
-       version="11"
+       version="12"
        name="Epic - Enchanting Willow"
        startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
        minLevel="7"
@@ -169,54 +169,79 @@
     </eligibility>
     <steps>
         <step id="receive-the-trainers-warning"
-              requiredObjectives="1">
+              optional="true">
             <title>The Dead-Birch Grove</title>
             <description>A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the trees and calls herself its prisoner.</description>
-            <goal>Speak with Luighseach, Daray, Ena, Fuinshata, or Fuinhel in Tir na Nog.</goal>
-            <npc-behaviors>
-                <npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The Path of Harmony is not peace without struggle. It asks you to hear what the living cannot settle alone, and to know when an old wound is being kept open by fear. Beyond Mag Mell, a woman named Ciar calls herself a prisoner of a spirit named Lucan. She says he holds her against her will; he may tell you another story. Hear them both, then return to Ciar only after you have weighed their words. Do not mistake confidence for truth, or grief for innocence; your judgment will decide whether a wrong is ended or merely given a new name.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-                <npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The Path of Harmony is not peace without struggle. It asks you to hear what the living cannot settle alone, and to know when an old wound is being kept open by fear. Beyond Mag Mell, a woman named Ciar calls herself a prisoner of a spirit named Lucan. She says he holds her against her will; he may tell you another story. Hear them both, then return to Ciar only after you have weighed their words. Do not mistake confidence for truth, or grief for innocence; your judgment will decide whether a wrong is ended or merely given a new name.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-                <npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The Path of Harmony is not peace without struggle. It asks you to hear what the living cannot settle alone, and to know when an old wound is being kept open by fear. Beyond Mag Mell, a woman named Ciar calls herself a prisoner of a spirit named Lucan. She says he holds her against her will; he may tell you another story. Hear them both, then return to Ciar only after you have weighed their words. Do not mistake confidence for truth, or grief for innocence; your judgment will decide whether a wrong is ended or merely given a new name.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-                <npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The Path of Harmony is not peace without struggle. It asks you to hear what the living cannot settle alone, and to know when an old wound is being kept open by fear. Beyond Mag Mell, a woman named Ciar calls herself a prisoner of a spirit named Lucan. She says he holds her against her will; he may tell you another story. Hear them both, then return to Ciar only after you have weighed their words. Do not mistake confidence for truth, or grief for innocence; your judgment will decide whether a wrong is ended or merely given a new name.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-                <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6">
-                    <on-interact>
-                        <actions>
-                            <say-to-player target="event-player">The Path of Harmony is not peace without struggle. It asks you to hear what the living cannot settle alone, and to know when an old wound is being kept open by fear. Beyond Mag Mell, a woman named Ciar calls herself a prisoner of a spirit named Lucan. She says he holds her against her will; he may tell you another story. Hear them both, then return to Ciar only after you have weighed their words. Do not mistake confidence for truth, or grief for innocence; your judgment will decide whether a wrong is ended or merely given a new name.</say-to-player>
-                        </actions>
-                    </on-interact>
-                </npc>
-            </npc-behaviors>
+            <goal>Speak with Fuinhel, your Valewalker trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="56" />
+            </conditions>
             <objectives>
-                <interact-npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" />
-                <interact-npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0" />
-                <interact-npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" />
-                <interact-npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" />
                 <interact-npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6" />
             </objectives>
+                    <on-complete>
+                <message>Your Path of Harmony trainer sends you to Ciar in the withered grove east of Mag Mell.</message>
+            </on-complete>
+        </step>
+        <step id="receive-the-trainers-warning-blademaster"
+              optional="true">
+            <title>The Dead-Birch Grove</title>
+            <description>A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the trees and calls herself its prisoner.</description>
+            <goal>Speak with Luighseach, your Blademaster trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="43" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" />
+            </objectives>
+                    <on-complete>
+                <message>Your Path of Harmony trainer sends you to Ciar in the withered grove east of Mag Mell.</message>
+            </on-complete>
+        </step>
+        <step id="receive-the-trainers-warning-druid"
+              optional="true">
+            <title>The Dead-Birch Grove</title>
+            <description>A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the trees and calls herself its prisoner.</description>
+            <goal>Speak with Daray, your Druid trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="47" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0" />
+            </objectives>
+                    <on-complete>
+                <message>Your Path of Harmony trainer sends you to Ciar in the withered grove east of Mag Mell.</message>
+            </on-complete>
+        </step>
+        <step id="receive-the-trainers-warning-mentalist"
+              optional="true">
+            <title>The Dead-Birch Grove</title>
+            <description>A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the trees and calls herself its prisoner.</description>
+            <goal>Speak with Ena, your Mentalist trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="42" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" />
+            </objectives>
+                    <on-complete>
+                <message>Your Path of Harmony trainer sends you to Ciar in the withered grove east of Mag Mell.</message>
+            </on-complete>
+        </step>
+        <step id="receive-the-trainers-warning-animist"
+              optional="true">
+            <title>The Dead-Birch Grove</title>
+            <description>A strange binding has withered a birch grove east of Mag Mell. Ciar waits among the trees and calls herself its prisoner.</description>
+            <goal>Speak with Fuinshata, your Animist trainer, in Tir na Nog.</goal>
+            <conditions>
+                <class value="55" />
+            </conditions>
+            <objectives>
+                <interact-npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" />
+            </objectives>
+                    <on-complete>
+                <message>Your Path of Harmony trainer sends you to Ciar in the withered grove east of Mag Mell.</message>
+            </on-complete>
         </step>
         <step id="hear-ciars-plea">
             <title>Ciar's Account</title>
