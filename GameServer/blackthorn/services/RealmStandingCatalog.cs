@@ -85,7 +85,8 @@ namespace DOL.GS
         CraftingSpeed = 30,
         /// <summary>Multiplier on kill experience for the player and everyone sharing the kill.</summary>
         GroupExperienceGain = 31,
-        SiegeMaster = 11,           // not implemented
+        /// <summary>Multiplier on how fast a ram swings and a keep structure is repaired.</summary>
+        SiegeMaster = 11,
 
         // 21 and 32 are retired. 21 was the enemy examine step unlock and 32 a /buff unlock, both
         // dropped as bonuses. Both are free to reuse because they were retired while the ladder was
@@ -415,7 +416,9 @@ namespace DOL.GS
                 {
                     StandingBonusGrant.Scaling(EStandingBonus.CraftingSpeed, 1.15, 0.05, maxValue: 1.50),
                     StandingBonusGrant.Scaling(EStandingBonus.GroupExperienceGain, 1.10, 0.02, maxValue: 1.24),
-                    StandingBonusGrant.Switch(EStandingBonus.SiegeMaster)
+                    // 15% at the rank it is taken, and 5% a rank on top of that while sworn, so a
+                    // sworn holder reaches half again as fast at the top of the ladder.
+                    StandingBonusGrant.Scaling(EStandingBonus.SiegeMaster, 1.15, 0.05, maxValue: 1.50)
                 }),
 
             new StandingRankDefinition(2, "II", 130,
@@ -701,6 +704,7 @@ namespace DOL.GS
                 or EStandingBonus.UnlockStatRespec
                 or EStandingBonus.RestedIncrease
                 or EStandingBonus.AccountVault
+                or EStandingBonus.SiegeMaster
                 or EStandingBonus.CraftingSpeed
                 or EStandingBonus.GroupExperienceGain
                 or EStandingBonus.DropChance
@@ -880,6 +884,7 @@ namespace DOL.GS
                 EStandingBonus.ReforgeDuration => "Reduces the time a keep reforge takes by {0}",
                 EStandingBonus.TinderboxDuration => "Makes the campfire rest buff last {0} minutes longer after you leave the fire",
                 EStandingBonus.CraftingSpeed => "Increases your crafting speed by {0}",
+                EStandingBonus.SiegeMaster => "Makes a siege ram swing and a keep structure repair {0} quicker",
                 EStandingBonus.GroupExperienceGain => "Increases kill experience for you and everyone sharing the kill by {0}",
                 EStandingBonus.DropChance => "Increases the chance a monster drops gear, seals, alchemy ingredients or remains by {0} (multiplicatively)",
                 _ => GetBonusName(bonus) + " {0}"
@@ -892,6 +897,7 @@ namespace DOL.GS
             return bonus switch
             {
                 EStandingBonus.ResourceCarryCap => "The base limit is 5. Veil Dust is not limited.",
+                EStandingBonus.SiegeMaster => $"Each repair also pays {SiegeMasterPolicy.RepairContributionPoints} contribution point, on top of what the repair earns anyway. Only the growth per rank and a second contribution point need an oath: unsworn it stays at what it is worth here.",
                 EStandingBonus.GroupExperienceGain => $"It applies whether you are solo or grouped, and if several people sharing a kill have it, only the strongest applies. A shared kill pays a further {RealmStandingBonusMgr.NewcomerExperienceBonus * 100.0:0.#}% when anyone sharing it has yet to bring a character to level 50 on any realm.",
                 EStandingBonus.RvRFirstKill => $"The first time you kill a particular enemy it pays a First Kill bonus instead: the experience a monster of their level would pay, and {(RvRFirstKillPolicy.FirstKillRealmPointMultiplier - 1.0) * 100.0:0.#}% more realm points, sworn or not. Realm points from every other source are unaffected.",
                 EStandingBonus.DropChance => $"It is a share of the chance the drop already had, so a rare drop gains as much proportionally as a common one. A seal, alchemy ingredient or remains trophy is never carried past {DropChancePolicy.MaximumBoostedChance:0.#}%, and one already likelier than that is unaffected. Gear drops are not raised on monsters of level 5 and below, and a named monster whose drop is already certain gains nothing. If several people who share the kill have it, only the strongest applies.",

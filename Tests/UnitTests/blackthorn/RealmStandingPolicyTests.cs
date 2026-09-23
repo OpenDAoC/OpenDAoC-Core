@@ -478,7 +478,6 @@ public sealed class RealmStandingPolicyTests
     [InlineData(EStandingBonus.RealmPointSharing, 7)]
     [InlineData(EStandingBonus.Bannerlord, 4)]
     [InlineData(EStandingBonus.FrontierMobility, 6)]
-    [InlineData(EStandingBonus.SiegeMaster, 1)]
     [InlineData(EStandingBonus.DoubleDailies, 2)]
     [InlineData(EStandingBonus.RvrObjective, 8)]
     [InlineData(EStandingBonus.PveObjective, 8)]
@@ -1645,6 +1644,69 @@ public sealed class RealmStandingPolicyTests
     }
 
     #endregion Sources
+
+    #region Siege master
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // 15% at the rank it is granted, 5% a rank on top of that, reaching half again at the top. The
+    // growth is what an oath buys; the policy is what holds an unsworn holder at the base figure.
+    [InlineData(1, 1.15)]
+    [InlineData(2, 1.20)]
+    [InlineData(5, 1.35)]
+    [InlineData(8, 1.50)]
+    public void SiegeMaster_GrowsFivePercentARankToHalfAgainAtTheTop(int currentRank, double expected)
+    {
+        StandingBonusTable table = RealmStandingBonusMgr.BuildBonusTable(
+            rank: currentRank,
+            choiceByRank: ChoiceAt(1, EStandingBonus.SiegeMaster));
+
+        Assert.Equal(expected, table.Values[(int)EStandingBonus.SiegeMaster], 6);
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Without an oath the bonus is whatever rank 1 grants, however far up the ladder the holder is.
+    public void SiegeMaster_UnswornIsHeldAtTheRankItWasGranted()
+    {
+        Assert.Equal(0.15, SiegeMasterPolicy.GetUnswornSpeedBonus(), 6);
+    }
+
+    [Theory]
+    [Trait("Category", "Unit")]
+    // Nobody holding the bonus is the common case by far, and it must cost the delay nothing.
+    [InlineData(20)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void SiegeMaster_LeavesADelayAloneWithoutTheBonus(int delay)
+    {
+        Assert.Equal(delay, SiegeMasterPolicy.ApplyToDelay(player: null, delay));
+        Assert.Equal(0, SiegeMasterPolicy.GetRepairContribution(player: null));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    // Both halves have to reach the player, so the offer names the repair contribution as well.
+    public void SiegeMaster_OfferNamesTheSpeedTheGrowthAndTheContribution()
+    {
+        StandingBonusGrant grant = Choice(1, EStandingBonus.SiegeMaster);
+
+        Assert.True(RealmStandingCatalog.IsImplemented(EStandingBonus.SiegeMaster));
+        Assert.Equal(1.15, grant.BaseValue, 6);
+        Assert.Equal(1.50, grant.MaxValue, 6);
+
+        string text = RealmStandingCatalog.DescribeGrant(grant);
+
+        Assert.Contains("ram", text);
+        Assert.Contains("repair", text);
+        Assert.Contains("15%", text);
+        Assert.Contains("5% per additional rank", text);
+        Assert.Contains("up to 50%", text);
+        Assert.Contains("contribution point", text);
+        Assert.Contains("oath", text);
+    }
+
+    #endregion Siege master
 
     #region Drop chance
 

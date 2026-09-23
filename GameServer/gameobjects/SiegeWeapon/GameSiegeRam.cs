@@ -244,6 +244,16 @@ namespace DOL.GS
 				player.DismountSteed(true);
 		}
 
+		/// <summary>
+		/// A ram is the one siege engine the Siege Master realm standing bonus hurries, so the
+		/// whole swing cycle is shortened for the player working it rather than the delays being
+		/// touched one at a time.
+		/// </summary>
+		public override int GetActionDelay(SiegeTimer.eAction action)
+		{
+			return SiegeMasterPolicy.ApplyToDelay(Owner, base.GetActionDelay(action));
+		}
+
 		public void UpdateRamStatus()
 		{
 			//speed of reload/arming changed by number of riders
