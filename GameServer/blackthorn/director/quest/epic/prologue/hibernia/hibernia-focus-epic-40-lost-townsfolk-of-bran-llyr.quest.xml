@@ -1,38 +1,583 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-focus-epic-40-lost-townsfolk-of-bran-llyr" version="4" name="Epic - Lost Townsfolk of Bran Llyr" startNpcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" minLevel="40" maxLevel="50" repeatLimit="1">
-  <summary>Follow the trail of Bran Llyr's missing townsfolk through a Siabra witness and into Coruscating Mine.</summary>
-  <story>Chief Bran Llyr's townsfolk vanished along the old roads. Your Path of Focus trainer sends you to Culraid, where Bran asks you to earn a Siabra witness's trust and return with evidence from Coruscating Mine.</story>
-  <notes>Primary source: https://camelot.allakhazam.com/quests.html?realm=Hibernia&amp;cquest=416, including both comment pages, verified 2026-09-14, plus the supplied Ranger quest capture. The source identifies Tir na Nog trainers as the start; Eldritch, Hero, Ranger, and Warden eligibility; level 40-50; and prior Focus chapters through Secret of Nuada's Silver B. The original randomized the smith and Siabra contact. This deterministic implementation assigns Tiomoid/puggards to Warden, Enan/scrappers to Hero, and Clodagh/puggards to Eldritch and Ranger. The unreliable optional transport is omitted. The Silvermine Sentry ear is the documented easiest one-of-four proof route. Chief Bran Llyr accepts the evidence, then Kimba in Lough Gur offers the documented nine-way, class-filtered reward choice. Reward names and attributes come from the linked Allakhazam item records; the captured Ranger reward uses its observed 5.4 bow speed and the captured completion award of 451,855,030 experience. Production IDs and locations were verified for every trainer, Bran, Kimba, the three witnesses, both curmudgeon populations, and silvermine sentries. The witnesses are legacy Realm 0 faction NPCs and require neutral proximity aggression so their conversation can occur.</notes>
-  <offer-npcs><npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb" class="40" /><npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648" class="44" /><npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016" class="50" /><npc npcId="755b787d-73ce-4b38-86de-b2775642247e" class="46" /></offer-npcs>
-  <items>
-    <item id="hibernia_focus_epic_40_three_puggard_noses" name="Three Curmudgeon Puggard Noses" model="501" description="Proof demanded by a Siabra witness." />
-    <item id="hibernia_focus_epic_40_three_scrapper_heads" name="Three Curmudgeon Scrapper Heads" model="100" description="Proof demanded by Enan." />
-    <item id="hibernia_focus_epic_40_silvermine_sentry_ear" name="Silvermine Sentry Ear" model="500" description="Evidence for Chief Bran Llyr." />
-    <item id="hibernia_focus_epic_40_manganese_dagger" name="Manganese Dagger" model="455" templateId="dbe_558173"><stats level="43" quality="100" dpsAf="141" speedAbs="23" damageType="3" objectType="21" itemType="10" weight="10" bonus="30" bonus1="4" bonus1Type="74" bonus2="6" bonus2Type="2" bonus3="12" bonus3Type="11" procSpellId="32118" levelRequirement="41" /></item>
-    <item id="hibernia_focus_epic_40_druidic_oaken_recurve_bow" name="Druidic Oaken Recurve Bow" model="570" templateId="runewood_great_recurve_bow"><stats level="43" quality="100" dpsAf="141" speedAbs="54" damageType="3" objectType="18" itemType="13" weight="36" bonus="30" bonus1="4" bonus1Type="168" bonus2="6" bonus2Type="2" bonus3="12" bonus3Type="13" bonusLevel="31" levelRequirement="40" allowedClasses="50" /></item>
-    <item id="hibernia_focus_epic_40_balors_gift" name="Balor's Gift" model="468" templateId="Tribunus_Staff_of_the_Damned"><stats level="43" quality="100" dpsAf="141" speedAbs="41" hand="1" damageType="1" objectType="8" itemType="12" weight="45" bonus="30" bonus1="15" bonus1Type="5" bonus2="37" bonus2Type="128" bonus3="37" bonus3Type="134" bonus4="37" bonus4Type="133" spellId="32117" charges="10" maxCharges="10" canUseEvery="90" bonusLevel="39" levelRequirement="41" allowedClasses="40" /></item>
-    <item id="hibernia_focus_epic_40_druidic_oaken_spear" name="Druidic Oaken Spear" model="475" templateId="Lustrous_Fomorians_Betrayal"><stats level="43" quality="100" dpsAf="141" speedAbs="50" hand="1" damageType="3" objectType="23" itemType="12" weight="46" bonus="30" bonus1="4" bonus1Type="82" bonus2="6" bonus2Type="1" bonus3="12" bonus3Type="12" procSpellId="32117" levelRequirement="41" allowedClasses="44" /></item>
-    <item id="hibernia_focus_epic_40_blade_ward" name="Blade Ward" model="60" templateId="Petrified_Wizened_Oak_Shield"><stats level="43" quality="100" objectType="42" itemType="11" weight="41" bonus="30" bonus1="6" bonus1Type="43" bonus2="9" bonus2Type="1" bonus3="8" bonus3Type="13" levelRequirement="40" /></item>
-    <item id="hibernia_focus_epic_40_sol_protector" name="Sol Protector" model="61" templateId="dyrwood_tower_shield2"><stats level="43" quality="100" objectType="42" itemType="11" weight="41" bonus="30" bonus1="4" bonus1Type="43" bonus2="15" bonus2Type="1" bonus3="40" bonus3Type="10" levelRequirement="40" /></item>
-    <item id="hibernia_focus_epic_40_chieftains_blade" name="Chieftain's Blade" model="900" templateId="dbe_715464"><stats level="43" quality="100" dpsAf="141" speedAbs="22" damageType="2" objectType="19" itemType="10" weight="18" bonus="20" bonus1="4" bonus1Type="72" bonus2="6" bonus2Type="1" bonus3="12" bonus3Type="14" procSpellId="32116" bonusLevel="31" levelRequirement="41" /></item>
-    <item id="hibernia_focus_epic_40_fomorians_betrayal" name="Fomorian's Betrayal" model="14" templateId="Lustrous_Fomorians_Betrayal"><stats level="43" quality="100" dpsAf="141" speedAbs="40" damageType="1" objectType="20" itemType="10" weight="40" bonus="20" bonus1="4" bonus1Type="73" bonus2="6" bonus2Type="1" bonus3="12" bonus3Type="15" procSpellId="32118" bonusLevel="31" levelRequirement="41" /></item>
-    <item id="hibernia_focus_epic_40_boned_greatsword" name="Boned Greatsword" model="922" templateId="dbe_883842"><stats level="43" quality="100" dpsAf="141" speedAbs="53" hand="1" damageType="2" objectType="22" itemType="12" weight="55" bonus="30" bonus1="4" bonus1Type="75" bonus2="6" bonus2Type="1" bonus3="12" bonus3Type="13" procSpellId="32118" bonusLevel="31" levelRequirement="41" allowedClasses="44" /></item>
-  </items>
-  <eligibility><realm value="Hibernia" /><class-any value="40, 44, 50, 46" /><quest-completed questId="hibernia-focus-epic-30-secret-of-nuada-s-silver-ii" /></eligibility>
-  <on-abandon><remove-item itemId="hibernia_focus_epic_40_three_puggard_noses" count="1" /><remove-item itemId="hibernia_focus_epic_40_three_scrapper_heads" count="1" /><remove-item itemId="hibernia_focus_epic_40_silvermine_sentry_ear" count="1" /></on-abandon>
-  <steps>
-    <step id="01-bran"><title>The Empty Places at Culraid</title><description>Your trainer says Chief Bran Llyr can account for the missing townsfolk.</description><goal>Speak with Chief Bran Llyr in Culraid.</goal><npc-behaviors><npc npcId="63844cab-34b0-4d60-b409-a96600e4d064"><on-interact><actions><say-to-player target="event-player">The roads have returned no bodies, the hills no voices, and every empty place at our hearths has become an accusation against my rule. A Siabra witness may know where the missing townsfolk passed and what bargain closed behind them, but the Siabra do not surrender truth merely because mortals arrive grieving. Seek the witness suited to your calling, endure the test that is asked of you, and then carry tangible proof from Coruscating Mine back to me. Culraid needs certainty now, even if certainty brings sorrow.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="63844cab-34b0-4d60-b409-a96600e4d064" /></objectives><transitions><transition to="02-warden"><conditions><class value="46" /></conditions></transition><transition to="02-hero"><conditions><class value="44" /></conditions></transition><transition to="02-focus" /></transitions></step>
-    <step id="02-warden"><title>Tiomoid's Sympathy</title><description>Tiomoid waits near the extreme southwest corner of Lough Gur.</description><goal>Ask Tiomoid about [sympathy].</goal><npc-behaviors><npc npcId="93103d72-a6a7-4923-846f-64a33b5cf0a9"><on-interact><actions><say-to-player target="event-player">If your concern is more than a mortal performance, speak to me of [sympathy].</say-to-player></actions></on-interact><on-whisper phrase="sympathy"><actions><say-to-player target="event-player">Prove it. Hunt the curmudgeon puggards in Cruachan Gorge and bring me the noses of three.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="93103d72-a6a7-4923-846f-64a33b5cf0a9" phrase="sympathy" prompt="Tell Tiomoid of [sympathy]." /></objectives><transitions><transition to="03-puggards" /></transitions></step>
-    <step id="02-hero"><title>Enan's Test</title><description>Enan waits in the Bog of Cullen near the recorded 28,000 by 10,000 location.</description><goal>Speak with Enan in the Bog of Cullen.</goal><npc-behaviors><npc npcId="3e288b53-0b96-4f2f-b0e8-575a221d753f"><on-interact><actions><say-to-player target="event-player">Bran Llyr's grief is real, but grief does not make a stranger trustworthy. Kill three curmudgeon scrappers and bring me their heads.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="3e288b53-0b96-4f2f-b0e8-575a221d753f" /></objectives><transitions><transition to="03-scrappers" /></transitions></step>
-    <step id="02-focus"><title>Clodagh's Test</title><description>Clodagh is one of the three Siabra witnesses documented for this randomized quest.</description><goal>Speak with Clodagh in the Bog of Cullen.</goal><npc-behaviors><npc npcId="6cd0e50f-8b66-46a1-a116-03e63b47aad2"><on-interact><actions><say-to-player target="event-player">The townsfolk passed into older bargains. Prove that you can distinguish duty from curiosity: defeat three curmudgeon puggards, then return to me.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="6cd0e50f-8b66-46a1-a116-03e63b47aad2" /></objectives><transitions><transition to="03-puggards" /></transitions></step>
-    <step id="03-puggards"><title>Three Puggard Noses</title><description>The documented test requires three curmudgeon puggard noses from Cruachan Gorge.</description><goal>Defeat three curmudgeon puggards.</goal><objectives><kill mobId="curmudgeon puggard" match="name" count="3" /></objectives><on-complete><give-item itemId="hibernia_focus_epic_40_three_puggard_noses" count="1" /><message>You bind the three puggard noses together as proof.</message></on-complete><transitions><transition to="04-tiomoid"><conditions><class value="46" /></conditions></transition><transition to="04-clodagh" /></transitions></step>
-    <step id="03-scrappers"><title>Three Scrapper Heads</title><description>The Hero variant requires three curmudgeon scrapper heads.</description><goal>Defeat three curmudgeon scrappers.</goal><objectives><kill mobId="curmudgeon scrapper" match="name" count="3" /></objectives><on-complete><give-item itemId="hibernia_focus_epic_40_three_scrapper_heads" count="1" /><message>You bind the three scrapper heads for Enan.</message></on-complete><transitions><transition to="04-enan" /></transitions></step>
-    <step id="04-tiomoid"><title>Proof for Tiomoid</title><description>Tiomoid asked for three puggard noses.</description><goal>Give the three puggard noses to Tiomoid.</goal><npc-behaviors><npc npcId="93103d72-a6a7-4923-846f-64a33b5cf0a9"><on-interact><actions><say-to-player target="event-player">Give me the proof, and I will tell you how you may obtain evidence for Bran Llyr.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_focus_epic_40_three_puggard_noses"><actions><say-to-player target="event-player">You have proved trustworthy. A silvermine sentry's ear from Coruscating Mine will satisfy Bran Llyr.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="93103d72-a6a7-4923-846f-64a33b5cf0a9" itemId="hibernia_focus_epic_40_three_puggard_noses" count="1" /></objectives><on-complete><remove-item itemId="hibernia_focus_epic_40_three_puggard_noses" count="1" /></on-complete><transitions><transition to="05-proof" /></transitions></step>
-    <step id="04-clodagh"><title>Clodagh's Answer</title><description>Return to Clodagh in the Bog of Cullen with her proof.</description><goal>Give the three puggard noses to Clodagh.</goal><npc-behaviors><npc npcId="6cd0e50f-8b66-46a1-a116-03e63b47aad2"><on-interact><actions><say-to-player target="event-player">The gorge has marked you. Give me the proof and I will send you onward.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_focus_epic_40_three_puggard_noses"><actions><say-to-player target="event-player">The trail reaches Coruscating Mine. Take a silvermine sentry's ear to Chief Bran Llyr.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="6cd0e50f-8b66-46a1-a116-03e63b47aad2" itemId="hibernia_focus_epic_40_three_puggard_noses" count="1" /></objectives><on-complete><remove-item itemId="hibernia_focus_epic_40_three_puggard_noses" count="1" /></on-complete><transitions><transition to="05-proof" /></transitions></step>
-    <step id="04-enan"><title>Proof for Enan</title><description>Enan asked for three scrapper heads.</description><goal>Give the three scrapper heads to Enan.</goal><npc-behaviors><npc npcId="3e288b53-0b96-4f2f-b0e8-575a221d753f"><on-interact><actions><say-to-player target="event-player">Give me the heads, and I will tell you how you may obtain evidence for Bran Llyr.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_focus_epic_40_three_scrapper_heads"><actions><say-to-player target="event-player">You have proved your sincerity. Bring Bran Llyr a silvermine sentry's ear.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="3e288b53-0b96-4f2f-b0e8-575a221d753f" itemId="hibernia_focus_epic_40_three_scrapper_heads" count="1" /></objectives><on-complete><remove-item itemId="hibernia_focus_epic_40_three_scrapper_heads" count="1" /></on-complete><transitions><transition to="05-proof" /></transitions></step>
-    <step id="05-proof"><title>Proof from Coruscating Mine</title><description>A silvermine sentry's ear is the documented easiest acceptable proof.</description><goal>Defeat a silvermine sentry in Coruscating Mine.</goal><objectives><kill mobId="silvermine sentry" match="name" /></objectives><on-complete><give-item itemId="hibernia_focus_epic_40_silvermine_sentry_ear" count="1" /><message>You recover a silvermine sentry's ear as proof.</message></on-complete></step>
-    <step id="06-bran"><title>The Fate of the Townsfolk</title><description>Chief Bran Llyr waits in Culraid for evidence from Coruscating Mine.</description><goal>Give the silvermine sentry's ear to Chief Bran Llyr.</goal><npc-behaviors><npc npcId="63844cab-34b0-4d60-b409-a96600e4d064"><on-interact><actions><say-to-player target="event-player">The mine has left its sign upon you, and you carry yourself like one who has learned more than victory. Give me the proof you won there. I will not pretend that one grisly token can return those who vanished, yet it can end the helpless waiting that has hollowed every family in Culraid. Whatever answer the Siabra offered, place the evidence in my hands and let me bear the duty of speaking that truth aloud to my people.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_focus_epic_40_silvermine_sentry_ear"><actions><say-to-player target="event-player">This is the proof I feared and the certainty my people needed. You followed a trail that crossed old enmities, paid the witnesses' price, and entered Coruscating Mine when easier hearts would have accepted rumor. Culraid can mourn honestly now, and honest grief is kinder than endless absence. Kimba has been told what you accomplished and will grant the reward prepared for your Path.</say-to-player></actions></on-receive-item></npc></npc-behaviors><objectives><deliver-item npcId="63844cab-34b0-4d60-b409-a96600e4d064" itemId="hibernia_focus_epic_40_silvermine_sentry_ear" count="1" /></objectives><on-complete><remove-item itemId="hibernia_focus_epic_40_silvermine_sentry_ear" count="1" /></on-complete></step>
-    <step id="07-kimba"><title>Choose Wisely</title><description>Kimba waits in Lough Gur to grant the weapon earned by discovering the townsfolk's fate.</description><goal>Speak with Kimba and choose one usable reward.</goal><npc-behaviors><npc npcId="82f38771-e16d-48f5-8957-d2f11182e0bd"><on-interact><actions><say-to-player target="event-player">You are brave and have done much for my people. Bran has spoken often of the hope he placed in you. The truth you carried saddened him, yet learning the townsfolk's fate was just and necessary. I offer you a choice of weapon: a falcatta, greatsword, dagger, greater recurve bow, spiked mace, spear, large shield, medium shield, or a caster's staff. Choose wisely, for you have only one choice.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="82f38771-e16d-48f5-8957-d2f11182e0bd" /></objectives><on-complete><complete-quest>Kimba honors your service and presents the weapon you select.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="451855030" money="30000" realmPoints="0" bountyPoints="0"><item itemId="hibernia_focus_epic_40_balors_gift" count="1" choice="true" /><item itemId="hibernia_focus_epic_40_manganese_dagger" count="1" choice="true" /><item itemId="hibernia_focus_epic_40_druidic_oaken_recurve_bow" count="1" choice="true" /><item itemId="hibernia_focus_epic_40_druidic_oaken_spear" count="1" choice="true" /><item itemId="hibernia_focus_epic_40_blade_ward" count="1" choice="true" /><item itemId="hibernia_focus_epic_40_sol_protector" count="1" choice="true" /><item itemId="hibernia_focus_epic_40_chieftains_blade" count="1" choice="true" /><item itemId="hibernia_focus_epic_40_fomorians_betrayal" count="1" choice="true" /><item itemId="hibernia_focus_epic_40_boned_greatsword" count="1" choice="true" /></rewards>
+<quest visibility="live"
+       id="hibernia-focus-epic-40-lost-townsfolk-of-bran-llyr"
+       version="4"
+       name="Epic - Lost Townsfolk of Bran Llyr"
+       startNpcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1">
+    <summary>Follow the trail of Bran Llyr's missing townsfolk through a Siabra witness and into Coruscating Mine.</summary>
+    <story>Chief Bran Llyr's townsfolk vanished along the old roads. Your Path of Focus trainer sends you to Culraid, where Bran asks you to earn a Siabra witness's trust and return with evidence from Coruscating Mine.</story>
+    <notes>Primary source: https://camelot.allakhazam.com/quests.html?realm=Hibernia&amp;cquest=416, including both comment pages, verified 2026-09-14, plus the supplied Ranger quest capture. The source identifies Tir na Nog trainers as the start; Eldritch, Hero, Ranger, and Warden eligibility; level 40-50; and prior Focus chapters through Secret of Nuada's Silver B. The original randomized the smith and Siabra contact. This deterministic implementation assigns Tiomoid/puggards to Warden, Enan/scrappers to Hero, and Clodagh/puggards to Eldritch and Ranger. The unreliable optional transport is omitted. The Silvermine Sentry ear is the documented easiest one-of-four proof route. Chief Bran Llyr accepts the evidence, then Kimba in Lough Gur offers the documented nine-way, class-filtered reward choice. Reward names and attributes come from the linked Allakhazam item records; the captured Ranger reward uses its observed 5.4 bow speed and the captured completion award of 451,855,030 experience. Production IDs and locations were verified for every trainer, Bran, Kimba, the three witnesses, both curmudgeon populations, and silvermine sentries. The witnesses are legacy Realm 0 faction NPCs and require neutral proximity aggression so their conversation can occur.</notes>
+    <offer-npcs>
+        <npc npcId="c4e71392-ed9a-4d21-84da-77051908bffb"
+             class="40" />
+        <npc npcId="e5cd7e09-9475-4519-a8ae-55de0a390648"
+             class="44" />
+        <npc npcId="7fd7c7ec-0a2a-441a-8b9f-b87ee6674016"
+             class="50" />
+        <npc npcId="755b787d-73ce-4b38-86de-b2775642247e"
+             class="46" />
+    </offer-npcs>
+    <items>
+        <item id="hibernia_focus_epic_40_three_puggard_noses"
+              name="Three Curmudgeon Puggard Noses"
+              model="501"
+              description="Proof demanded by a Siabra witness." />
+        <item id="hibernia_focus_epic_40_three_scrapper_heads"
+              name="Three Curmudgeon Scrapper Heads"
+              model="100"
+              description="Proof demanded by Enan." />
+        <item id="hibernia_focus_epic_40_silvermine_sentry_ear"
+              name="Silvermine Sentry Ear"
+              model="500"
+              description="Evidence for Chief Bran Llyr." />
+        <item id="hibernia_focus_epic_40_manganese_dagger"
+              name="Manganese Dagger"
+              model="455"
+              templateId="dbe_558173">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="23"
+                   damageType="3"
+                   objectType="21"
+                   itemType="10"
+                   weight="10"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="74"
+                   bonus2="6"
+                   bonus2Type="2"
+                   bonus3="12"
+                   bonus3Type="11"
+                   procSpellId="32118"
+                   levelRequirement="41" />
+        </item>
+        <item id="hibernia_focus_epic_40_druidic_oaken_recurve_bow"
+              name="Druidic Oaken Recurve Bow"
+              model="570"
+              templateId="runewood_great_recurve_bow">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="54"
+                   damageType="3"
+                   objectType="18"
+                   itemType="13"
+                   weight="36"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="168"
+                   bonus2="6"
+                   bonus2Type="2"
+                   bonus3="12"
+                   bonus3Type="13"
+                   bonusLevel="31"
+                   levelRequirement="40"
+                   allowedClasses="50" />
+        </item>
+        <item id="hibernia_focus_epic_40_balors_gift"
+              name="Balor's Gift"
+              model="468"
+              templateId="Tribunus_Staff_of_the_Damned">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="41"
+                   hand="1"
+                   damageType="1"
+                   objectType="8"
+                   itemType="12"
+                   weight="45"
+                   bonus="30"
+                   bonus1="15"
+                   bonus1Type="5"
+                   bonus2="37"
+                   bonus2Type="128"
+                   bonus3="37"
+                   bonus3Type="134"
+                   bonus4="37"
+                   bonus4Type="133"
+                   spellId="32117"
+                   charges="10"
+                   maxCharges="10"
+                   canUseEvery="90"
+                   bonusLevel="39"
+                   levelRequirement="41"
+                   allowedClasses="40" />
+        </item>
+        <item id="hibernia_focus_epic_40_druidic_oaken_spear"
+              name="Druidic Oaken Spear"
+              model="475"
+              templateId="Lustrous_Fomorians_Betrayal">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="50"
+                   hand="1"
+                   damageType="3"
+                   objectType="23"
+                   itemType="12"
+                   weight="46"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="82"
+                   bonus2="6"
+                   bonus2Type="1"
+                   bonus3="12"
+                   bonus3Type="12"
+                   procSpellId="32117"
+                   levelRequirement="41"
+                   allowedClasses="44" />
+        </item>
+        <item id="hibernia_focus_epic_40_blade_ward"
+              name="Blade Ward"
+              model="60"
+              templateId="Petrified_Wizened_Oak_Shield">
+            <stats level="43"
+                   quality="100"
+                   objectType="42"
+                   itemType="11"
+                   weight="41"
+                   bonus="30"
+                   bonus1="6"
+                   bonus1Type="43"
+                   bonus2="9"
+                   bonus2Type="1"
+                   bonus3="8"
+                   bonus3Type="13"
+                   levelRequirement="40" />
+        </item>
+        <item id="hibernia_focus_epic_40_sol_protector"
+              name="Sol Protector"
+              model="61"
+              templateId="dyrwood_tower_shield2">
+            <stats level="43"
+                   quality="100"
+                   objectType="42"
+                   itemType="11"
+                   weight="41"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="43"
+                   bonus2="15"
+                   bonus2Type="1"
+                   bonus3="40"
+                   bonus3Type="10"
+                   levelRequirement="40" />
+        </item>
+        <item id="hibernia_focus_epic_40_chieftains_blade"
+              name="Chieftain's Blade"
+              model="900"
+              templateId="dbe_715464">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="22"
+                   damageType="2"
+                   objectType="19"
+                   itemType="10"
+                   weight="18"
+                   bonus="20"
+                   bonus1="4"
+                   bonus1Type="72"
+                   bonus2="6"
+                   bonus2Type="1"
+                   bonus3="12"
+                   bonus3Type="14"
+                   procSpellId="32116"
+                   bonusLevel="31"
+                   levelRequirement="41" />
+        </item>
+        <item id="hibernia_focus_epic_40_fomorians_betrayal"
+              name="Fomorian's Betrayal"
+              model="14"
+              templateId="Lustrous_Fomorians_Betrayal">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="40"
+                   damageType="1"
+                   objectType="20"
+                   itemType="10"
+                   weight="40"
+                   bonus="20"
+                   bonus1="4"
+                   bonus1Type="73"
+                   bonus2="6"
+                   bonus2Type="1"
+                   bonus3="12"
+                   bonus3Type="15"
+                   procSpellId="32118"
+                   bonusLevel="31"
+                   levelRequirement="41" />
+        </item>
+        <item id="hibernia_focus_epic_40_boned_greatsword"
+              name="Boned Greatsword"
+              model="922"
+              templateId="dbe_883842">
+            <stats level="43"
+                   quality="100"
+                   dpsAf="141"
+                   speedAbs="53"
+                   hand="1"
+                   damageType="2"
+                   objectType="22"
+                   itemType="12"
+                   weight="55"
+                   bonus="30"
+                   bonus1="4"
+                   bonus1Type="75"
+                   bonus2="6"
+                   bonus2Type="1"
+                   bonus3="12"
+                   bonus3Type="13"
+                   procSpellId="32118"
+                   bonusLevel="31"
+                   levelRequirement="41"
+                   allowedClasses="44" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="40, 44, 50, 46" />
+        <quest-completed questId="hibernia-focus-epic-30-secret-of-nuada-s-silver-ii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="hibernia_focus_epic_40_three_puggard_noses"
+                     count="1" />
+        <remove-item itemId="hibernia_focus_epic_40_three_scrapper_heads"
+                     count="1" />
+        <remove-item itemId="hibernia_focus_epic_40_silvermine_sentry_ear"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-bran">
+            <title>The Empty Places at Culraid</title>
+            <description>Your trainer says Chief Bran Llyr can account for the missing townsfolk.</description>
+            <goal>Speak with Chief Bran Llyr in Culraid.</goal>
+            <npc-behaviors>
+                <npc npcId="63844cab-34b0-4d60-b409-a96600e4d064">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The roads have returned no bodies, the hills no voices, and every empty place at our hearths has become an accusation against my rule. A Siabra witness may know where the missing townsfolk passed and what bargain closed behind them, but the Siabra do not surrender truth merely because mortals arrive grieving. Seek the witness suited to your calling, endure the test that is asked of you, and then carry tangible proof from Coruscating Mine back to me. Culraid needs certainty now, even if certainty brings sorrow.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="63844cab-34b0-4d60-b409-a96600e4d064" />
+            </objectives>
+            <transitions>
+                <transition to="02-warden">
+                    <conditions>
+                        <class value="46" />
+                    </conditions>
+                </transition>
+                <transition to="02-hero">
+                    <conditions>
+                        <class value="44" />
+                    </conditions>
+                </transition>
+                <transition to="02-focus" />
+            </transitions>
+        </step>
+        <step id="02-warden">
+            <title>Tiomoid's Sympathy</title>
+            <description>Tiomoid waits near the extreme southwest corner of Lough Gur.</description>
+            <goal>Ask Tiomoid about [sympathy].</goal>
+            <npc-behaviors>
+                <npc npcId="93103d72-a6a7-4923-846f-64a33b5cf0a9">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">If your concern is more than a mortal performance, speak to me of [sympathy].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="sympathy">
+                        <actions>
+                            <say-to-player target="event-player">Prove it. Hunt the curmudgeon puggards in Cruachan Gorge and bring me the noses of three.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="93103d72-a6a7-4923-846f-64a33b5cf0a9"
+                             phrase="sympathy"
+                             prompt="Tell Tiomoid of [sympathy]." />
+            </objectives>
+            <transitions>
+                <transition to="03-puggards" />
+            </transitions>
+        </step>
+        <step id="02-hero">
+            <title>Enan's Test</title>
+            <description>Enan waits in the Bog of Cullen near the recorded 28,000 by 10,000 location.</description>
+            <goal>Speak with Enan in the Bog of Cullen.</goal>
+            <npc-behaviors>
+                <npc npcId="3e288b53-0b96-4f2f-b0e8-575a221d753f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Bran Llyr's grief is real, but grief does not make a stranger trustworthy. Kill three curmudgeon scrappers and bring me their heads.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="3e288b53-0b96-4f2f-b0e8-575a221d753f" />
+            </objectives>
+            <transitions>
+                <transition to="03-scrappers" />
+            </transitions>
+        </step>
+        <step id="02-focus">
+            <title>Clodagh's Test</title>
+            <description>Clodagh is one of the three Siabra witnesses documented for this randomized quest.</description>
+            <goal>Speak with Clodagh in the Bog of Cullen.</goal>
+            <npc-behaviors>
+                <npc npcId="6cd0e50f-8b66-46a1-a116-03e63b47aad2">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The townsfolk passed into older bargains. Prove that you can distinguish duty from curiosity: defeat three curmudgeon puggards, then return to me.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="6cd0e50f-8b66-46a1-a116-03e63b47aad2" />
+            </objectives>
+            <transitions>
+                <transition to="03-puggards" />
+            </transitions>
+        </step>
+        <step id="03-puggards">
+            <title>Three Puggard Noses</title>
+            <description>The documented test requires three curmudgeon puggard noses from Cruachan Gorge.</description>
+            <goal>Defeat three curmudgeon puggards.</goal>
+            <objectives>
+                <kill mobId="curmudgeon puggard"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_focus_epic_40_three_puggard_noses"
+                           count="1" />
+                <message>You bind the three puggard noses together as proof.</message>
+            </on-complete>
+            <transitions>
+                <transition to="04-tiomoid">
+                    <conditions>
+                        <class value="46" />
+                    </conditions>
+                </transition>
+                <transition to="04-clodagh" />
+            </transitions>
+        </step>
+        <step id="03-scrappers">
+            <title>Three Scrapper Heads</title>
+            <description>The Hero variant requires three curmudgeon scrapper heads.</description>
+            <goal>Defeat three curmudgeon scrappers.</goal>
+            <objectives>
+                <kill mobId="curmudgeon scrapper"
+                      match="name"
+                      count="3" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_focus_epic_40_three_scrapper_heads"
+                           count="1" />
+                <message>You bind the three scrapper heads for Enan.</message>
+            </on-complete>
+            <transitions>
+                <transition to="04-enan" />
+            </transitions>
+        </step>
+        <step id="04-tiomoid">
+            <title>Proof for Tiomoid</title>
+            <description>Tiomoid asked for three puggard noses.</description>
+            <goal>Give the three puggard noses to Tiomoid.</goal>
+            <npc-behaviors>
+                <npc npcId="93103d72-a6a7-4923-846f-64a33b5cf0a9">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Give me the proof, and I will tell you how you may obtain evidence for Bran Llyr.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="hibernia_focus_epic_40_three_puggard_noses">
+                        <actions>
+                            <say-to-player target="event-player">You have proved trustworthy. A silvermine sentry's ear from Coruscating Mine will satisfy Bran Llyr.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="93103d72-a6a7-4923-846f-64a33b5cf0a9"
+                              itemId="hibernia_focus_epic_40_three_puggard_noses"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_focus_epic_40_three_puggard_noses"
+                             count="1" />
+            </on-complete>
+            <transitions>
+                <transition to="05-proof" />
+            </transitions>
+        </step>
+        <step id="04-clodagh">
+            <title>Clodagh's Answer</title>
+            <description>Return to Clodagh in the Bog of Cullen with her proof.</description>
+            <goal>Give the three puggard noses to Clodagh.</goal>
+            <npc-behaviors>
+                <npc npcId="6cd0e50f-8b66-46a1-a116-03e63b47aad2">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The gorge has marked you. Give me the proof and I will send you onward.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="hibernia_focus_epic_40_three_puggard_noses">
+                        <actions>
+                            <say-to-player target="event-player">The trail reaches Coruscating Mine. Take a silvermine sentry's ear to Chief Bran Llyr.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="6cd0e50f-8b66-46a1-a116-03e63b47aad2"
+                              itemId="hibernia_focus_epic_40_three_puggard_noses"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_focus_epic_40_three_puggard_noses"
+                             count="1" />
+            </on-complete>
+            <transitions>
+                <transition to="05-proof" />
+            </transitions>
+        </step>
+        <step id="04-enan">
+            <title>Proof for Enan</title>
+            <description>Enan asked for three scrapper heads.</description>
+            <goal>Give the three scrapper heads to Enan.</goal>
+            <npc-behaviors>
+                <npc npcId="3e288b53-0b96-4f2f-b0e8-575a221d753f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Give me the heads, and I will tell you how you may obtain evidence for Bran Llyr.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="hibernia_focus_epic_40_three_scrapper_heads">
+                        <actions>
+                            <say-to-player target="event-player">You have proved your sincerity. Bring Bran Llyr a silvermine sentry's ear.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="3e288b53-0b96-4f2f-b0e8-575a221d753f"
+                              itemId="hibernia_focus_epic_40_three_scrapper_heads"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_focus_epic_40_three_scrapper_heads"
+                             count="1" />
+            </on-complete>
+            <transitions>
+                <transition to="05-proof" />
+            </transitions>
+        </step>
+        <step id="05-proof">
+            <title>Proof from Coruscating Mine</title>
+            <description>A silvermine sentry's ear is the documented easiest acceptable proof.</description>
+            <goal>Defeat a silvermine sentry in Coruscating Mine.</goal>
+            <objectives>
+                <kill mobId="silvermine sentry"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_focus_epic_40_silvermine_sentry_ear"
+                           count="1" />
+                <message>You recover a silvermine sentry's ear as proof.</message>
+            </on-complete>
+        </step>
+        <step id="06-bran">
+            <title>The Fate of the Townsfolk</title>
+            <description>Chief Bran Llyr waits in Culraid for evidence from Coruscating Mine.</description>
+            <goal>Give the silvermine sentry's ear to Chief Bran Llyr.</goal>
+            <npc-behaviors>
+                <npc npcId="63844cab-34b0-4d60-b409-a96600e4d064">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The mine has left its sign upon you, and you carry yourself like one who has learned more than victory. Give me the proof you won there. I will not pretend that one grisly token can return those who vanished, yet it can end the helpless waiting that has hollowed every family in Culraid. Whatever answer the Siabra offered, place the evidence in my hands and let me bear the duty of speaking that truth aloud to my people.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="hibernia_focus_epic_40_silvermine_sentry_ear">
+                        <actions>
+                            <say-to-player target="event-player">This is the proof I feared and the certainty my people needed. You followed a trail that crossed old enmities, paid the witnesses' price, and entered Coruscating Mine when easier hearts would have accepted rumor. Culraid can mourn honestly now, and honest grief is kinder than endless absence. Kimba has been told what you accomplished and will grant the reward prepared for your Path.</say-to-player>
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="63844cab-34b0-4d60-b409-a96600e4d064"
+                              itemId="hibernia_focus_epic_40_silvermine_sentry_ear"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_focus_epic_40_silvermine_sentry_ear"
+                             count="1" />
+            </on-complete>
+        </step>
+        <step id="07-kimba">
+            <title>Choose Wisely</title>
+            <description>Kimba waits in Lough Gur to grant the weapon earned by discovering the townsfolk's fate.</description>
+            <goal>Speak with Kimba and choose one usable reward.</goal>
+            <npc-behaviors>
+                <npc npcId="82f38771-e16d-48f5-8957-d2f11182e0bd">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You are brave and have done much for my people. Bran has spoken often of the hope he placed in you. The truth you carried saddened him, yet learning the townsfolk's fate was just and necessary. I offer you a choice of weapon: a falcatta, greatsword, dagger, greater recurve bow, spiked mace, spear, large shield, medium shield, or a caster's staff. Choose wisely, for you have only one choice.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="82f38771-e16d-48f5-8957-d2f11182e0bd" />
+            </objectives>
+            <on-complete>
+                <complete-quest>Kimba honors your service and presents the weapon you select.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="451855030"
+             money="30000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="hibernia_focus_epic_40_balors_gift"
+              count="1"
+              choice="true" />
+        <item itemId="hibernia_focus_epic_40_manganese_dagger"
+              count="1"
+              choice="true" />
+        <item itemId="hibernia_focus_epic_40_druidic_oaken_recurve_bow"
+              count="1"
+              choice="true" />
+        <item itemId="hibernia_focus_epic_40_druidic_oaken_spear"
+              count="1"
+              choice="true" />
+        <item itemId="hibernia_focus_epic_40_blade_ward"
+              count="1"
+              choice="true" />
+        <item itemId="hibernia_focus_epic_40_sol_protector"
+              count="1"
+              choice="true" />
+        <item itemId="hibernia_focus_epic_40_chieftains_blade"
+              count="1"
+              choice="true" />
+        <item itemId="hibernia_focus_epic_40_fomorians_betrayal"
+              count="1"
+              choice="true" />
+        <item itemId="hibernia_focus_epic_40_boned_greatsword"
+              count="1"
+              choice="true" />
+    </rewards>
 </quest>

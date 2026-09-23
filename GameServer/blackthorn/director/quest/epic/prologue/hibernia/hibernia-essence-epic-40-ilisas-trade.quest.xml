@@ -1,34 +1,314 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-40-ilisas-trade" version="2" name="Epic - Ilisa's Trade" startNpcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" minLevel="40" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-43-the-moonstone-twin-i">
- <summary>Gather enchanted silver and the forbidden components Ilisa needs to recreate an ancestral weapon.</summary>
- <story>Ilisa believes the silver of Coruscating Mine can reproduce the lost craft behind Nuada's treasures, but its working requires death-song and unnatural poison.</story>
- <notes>Sources: Allakhazam quest 170 and supplied Ilisa's Trade DOCX/live Champion capture. Production verified Ilisa (the old shell incorrectly used Eli), all four trainers, phaeghouls, enthralled silviers, lesser banshees, Caolan, white boars, and bananach populations. This implements the fully captured Champion route rather than concatenating mutually exclusive class/source variants. Logged quest XP grants are 248,427,609; 198,742,087; 165,618,406; 298,113,130; and 322,955,890. Logged fixed coin totals 178 silver plus unspecified copper. All six source-named weapon and shield rewards use their exact production templates.</notes>
- <offer-npcs><npc npcId="e3ddfd06-df60-49d7-89db-aed059867903" class="48"/><npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870" class="45"/><npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb" class="41"/><npc npcId="24738032-094b-409d-aa75-d4b965c31b99" class="49"/></offer-npcs>
- <items>
-  <item id="e40hand" name="Phaeghoul's Hand" model="497"/><item id="e40silver" name="Enchanted Silver" model="101"/><item id="e40globe" name="Smithing Song Globe" model="101"/><item id="e40tusk" name="White Boar Tusk" model="497"/><item id="e40translation" name="Translation" model="498"/><item id="e40poison" name="bananach poison" model="475"/>
-  <item id="e40staff" name="Silvered Spellbound Enchanter Staff" templateId="dbe_137926"/><item id="e40great" name="Silvered Spellbound Greatsword" templateId="dbe_883842"/><item id="e40dagger" name="Silvered Spellbound Dagger" templateId="dbe_558173"/><item id="e40mace" name="Silver Spellbound Mace" templateId="dbe_610495"/><item id="e40falcata" name="Silvered Spellbound Falcata" templateId="dbe_715464"/><item id="e40shield" name="Silvered Spellbound Shield" templateId="dbe_366564"/>
- </items>
- <eligibility><realm value="Hibernia"/><class-any value="48, 45, 41, 49"/><quest-completed questId="hibernia-essence-epic-30-seek-the-moonstone-iv"/></eligibility>
- <on-abandon><remove-item itemId="e40hand" count="1"/><remove-item itemId="e40silver" count="1"/><remove-item itemId="e40globe" count="1"/><remove-item itemId="e40tusk" count="1"/><remove-item itemId="e40translation" count="1"/><remove-item itemId="e40poison" count="1"/></on-abandon>
- <steps>
-  <step id="01-ilisa"><title>The Enchanted Silver</title><description>Ilisa, the Elven smith in Mag Mell, is seeking help with an ancestral technique.</description><goal>Speak with Ilisa.</goal><npc-behaviors><npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"><on-interact><actions><say-to-player target="event-player">The Coruscating Mines hold silver touched by the same ancient magic used in Nuada's Silver Wrist, and I believe I can forge it into a weapon worthy of the ancestors. I need enough for your chosen weapon and for the work that will prove my method, but enchanted metal alone will not answer. First bring me a phaeghoul's hand from the frontier lands; its death-bound nature will let me test whether the silver accepts the old spells. Once I have it, I will send you into Coruscating Mine for metal taken from an enthralled silvier. Be warned that choosing the weapon only begins the working. Each form requires further components, and the knowledge behind them is darker than the craft our ordinary enchanters practice.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"/></objectives></step>
-  <step id="02-phaeghoul"><title>The Death-Bound Hand</title><description>Hunt a phaeghoul in Hibernia's frontier lands.</description><goal>Kill a phaeghoul.</goal><objectives><kill mobId="phaeghoul" match="name"/></objectives><on-complete><give-item itemId="e40hand" count="1"/><message>You recover a Phaeghoul's Hand.</message></on-complete></step>
-  <step id="03-hand"><title>The First Component</title><description>Return the putrid hand to Ilisa.</description><goal>Give the hand to Ilisa.</goal><objectives><deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" itemId="e40hand" count="1"/></objectives><on-complete><remove-item itemId="e40hand" count="1"/><message>Ilisa sends you to take enchanted silver from an enthralled silvier in Coruscating Mine.</message></on-complete></step>
-  <step id="04-silvier"><title>Enchanted Silver</title><description>Search Coruscating Mine for the thralls forced to work its silver.</description><goal>Kill an enthralled silvier.</goal><objectives><kill mobId="enthralled silvier" match="name"/></objectives><on-complete><give-item itemId="e40silver" count="1"/><message>You collect Enchanted Silver.</message></on-complete></step>
-  <step id="05-silver"><title>The Weapon Chosen</title><description>Ilisa must test the silver before the deeper working.</description><goal>Give the Enchanted Silver to Ilisa.</goal><objectives><deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" itemId="e40silver" count="1"/></objectives><on-complete><remove-item itemId="e40silver" count="1"/><message>The silver ignites around Ilisa. Its properties are correct, but she needs the ancient smithing text.</message></on-complete></step>
-  <step id="06-text"><title>The Smithing Song</title><description>Ilisa says a lesser banshee sings the ancient text in the Bog of Cullen.</description><goal>Continue speaking with Ilisa about the ancient text.</goal><objectives><interact-npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"/></objectives><on-complete><message>Ilisa directs you to trap the song of a lesser banshee and take it to an enchanter.</message></on-complete></step>
-  <step id="07-banshee"><title>Song Globe</title><description>Hunt lesser banshees at night in the Bog of Cullen.</description><goal>Kill a lesser banshee.</goal><objectives><kill mobId="lesser banshee" match="name"/></objectives><on-complete><give-item itemId="e40globe" count="1"/><message>The banshee's smithing song is trapped in a globe.</message></on-complete></step>
-  <step id="08-caolan"><title>A Failed Translation</title><description>Several enchanters redirect the task; the captured route progresses at Caolan in Tir na Nog.</description><goal>Give the Song Globe to Caolan.</goal><objectives><deliver-item npcId="72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f" itemId="e40globe" count="1"/></objectives><on-complete><remove-item itemId="e40globe" count="1"/><message>Caolan cannot pierce the song's enchantment without a clarity stone polished from a white boar tusk.</message></on-complete></step>
-  <step id="09-boar"><title>The Clarity Stone</title><description>White boars roam Mount Collory, Emain Macha, and the frontier behind Dun Ailinne.</description><goal>Kill a white boar.</goal><objectives><kill mobId="white boar" match="name"/></objectives><on-complete><give-item itemId="e40tusk" count="1"/><message>You recover a White Boar Tusk.</message></on-complete></step>
-  <step id="10-translation"><title>Dark Recipes</title><description>Caolan can polish the tusk and finish the translation.</description><goal>Give the White Boar Tusk to Caolan.</goal><objectives><deliver-item npcId="72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f" itemId="e40tusk" count="1"/></objectives><on-complete><remove-item itemId="e40tusk" count="1"/><give-item itemId="e40translation" count="1"/><message>Caolan warns that every recipe tears away a small part of Hibernia's essence.</message></on-complete></step>
-  <step id="11-ilisa"><title>The Final Component</title><description>Ilisa needs the translated text before naming the final reagent.</description><goal>Give the Translation to Ilisa.</goal><objectives><deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" itemId="e40translation" count="1"/></objectives><on-complete><remove-item itemId="e40translation" count="1"/><message>Ilisa sends you to Breifine or Emain Macha for the unnatural poison carried by bananach.</message></on-complete></step>
-  <step id="12-bananach"><title>Unnatural Poison</title><description>Bananach haunt the frontier around the tower near Dun Bolg and southeast of Dun nGed tower four.</description><goal>Kill a bananach.</goal><objectives><kill mobId="bananach" match="name"/></objectives><on-complete><give-item itemId="e40poison" count="1"/><message>You fill a vial with bananach poison.</message></on-complete></step>
-  <step id="13-reward"><title>Ilisa's Trade</title><description>Ilisa can finish the weapon once she has the final component.</description><goal>Give the poison to Ilisa and choose your weapon.</goal><objectives><deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" itemId="e40poison" count="1"/></objectives><on-complete><remove-item itemId="e40poison" count="1"/><complete-quest>Ilisa completes the Silvered Spellbound weapon you choose.</complete-quest></on-complete></step>
- </steps>
- <rewards experience="1233857122" money="17800" realmPoints="0" bountyPoints="0">
-  <item itemId="e40falcata" count="1" choice="true" class="48"/><item itemId="e40mace" count="1" choice="true" class="48"/>
-  <item itemId="e40great" count="1" choice="true" class="45"/><item itemId="e40falcata" count="1" choice="true" class="45"/><item itemId="e40mace" count="1" choice="true" class="45"/><item itemId="e40shield" count="1" choice="true" class="45"/>
-  <item itemId="e40staff" count="1" choice="true" class="41"/>
-  <item itemId="e40dagger" count="1" choice="true" class="49"/><item itemId="e40falcata" count="1" choice="true" class="49"/>
- </rewards>
+<quest visibility="live"
+       id="hibernia-essence-epic-40-ilisas-trade"
+       version="2"
+       name="Epic - Ilisa's Trade"
+       startNpcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+       minLevel="40"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-essence-epic-43-the-moonstone-twin-i">
+    <summary>Gather enchanted silver and the forbidden components Ilisa needs to recreate an ancestral weapon.</summary>
+    <story>Ilisa believes the silver of Coruscating Mine can reproduce the lost craft behind Nuada's treasures, but its working requires death-song and unnatural poison.</story>
+    <notes>Sources: Allakhazam quest 170 and supplied Ilisa's Trade DOCX/live Champion capture. Production verified Ilisa (the old shell incorrectly used Eli), all four trainers, phaeghouls, enthralled silviers, lesser banshees, Caolan, white boars, and bananach populations. This implements the fully captured Champion route rather than concatenating mutually exclusive class/source variants. Logged quest XP grants are 248,427,609; 198,742,087; 165,618,406; 298,113,130; and 322,955,890. Logged fixed coin totals 178 silver plus unspecified copper. All six source-named weapon and shield rewards use their exact production templates.</notes>
+    <offer-npcs>
+        <npc npcId="e3ddfd06-df60-49d7-89db-aed059867903"
+             class="48" />
+        <npc npcId="8691201a-2941-4afe-a4a5-b391ba6a3870"
+             class="45" />
+        <npc npcId="70a2771e-e66a-4b49-b6e9-bc96c0fc93bb"
+             class="41" />
+        <npc npcId="24738032-094b-409d-aa75-d4b965c31b99"
+             class="49" />
+    </offer-npcs>
+    <items>
+        <item id="e40hand"
+              name="Phaeghoul's Hand"
+              model="497" />
+        <item id="e40silver"
+              name="Enchanted Silver"
+              model="101" />
+        <item id="e40globe"
+              name="Smithing Song Globe"
+              model="101" />
+        <item id="e40tusk"
+              name="White Boar Tusk"
+              model="497" />
+        <item id="e40translation"
+              name="Translation"
+              model="498" />
+        <item id="e40poison"
+              name="bananach poison"
+              model="475" />
+        <item id="e40staff"
+              name="Silvered Spellbound Enchanter Staff"
+              templateId="dbe_137926" />
+        <item id="e40great"
+              name="Silvered Spellbound Greatsword"
+              templateId="dbe_883842" />
+        <item id="e40dagger"
+              name="Silvered Spellbound Dagger"
+              templateId="dbe_558173" />
+        <item id="e40mace"
+              name="Silver Spellbound Mace"
+              templateId="dbe_610495" />
+        <item id="e40falcata"
+              name="Silvered Spellbound Falcata"
+              templateId="dbe_715464" />
+        <item id="e40shield"
+              name="Silvered Spellbound Shield"
+              templateId="dbe_366564" />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="48, 45, 41, 49" />
+        <quest-completed questId="hibernia-essence-epic-30-seek-the-moonstone-iv" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="e40hand"
+                     count="1" />
+        <remove-item itemId="e40silver"
+                     count="1" />
+        <remove-item itemId="e40globe"
+                     count="1" />
+        <remove-item itemId="e40tusk"
+                     count="1" />
+        <remove-item itemId="e40translation"
+                     count="1" />
+        <remove-item itemId="e40poison"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-ilisa">
+            <title>The Enchanted Silver</title>
+            <description>Ilisa, the Elven smith in Mag Mell, is seeking help with an ancestral technique.</description>
+            <goal>Speak with Ilisa.</goal>
+            <npc-behaviors>
+                <npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The Coruscating Mines hold silver touched by the same ancient magic used in Nuada's Silver Wrist, and I believe I can forge it into a weapon worthy of the ancestors. I need enough for your chosen weapon and for the work that will prove my method, but enchanted metal alone will not answer. First bring me a phaeghoul's hand from the frontier lands; its death-bound nature will let me test whether the silver accepts the old spells. Once I have it, I will send you into Coruscating Mine for metal taken from an enthralled silvier. Be warned that choosing the weapon only begins the working. Each form requires further components, and the knowledge behind them is darker than the craft our ordinary enchanters practice.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" />
+            </objectives>
+        </step>
+        <step id="02-phaeghoul">
+            <title>The Death-Bound Hand</title>
+            <description>Hunt a phaeghoul in Hibernia's frontier lands.</description>
+            <goal>Kill a phaeghoul.</goal>
+            <objectives>
+                <kill mobId="phaeghoul"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40hand"
+                           count="1" />
+                <message>You recover a Phaeghoul's Hand.</message>
+            </on-complete>
+        </step>
+        <step id="03-hand">
+            <title>The First Component</title>
+            <description>Return the putrid hand to Ilisa.</description>
+            <goal>Give the hand to Ilisa.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40hand"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40hand"
+                             count="1" />
+                <message>Ilisa sends you to take enchanted silver from an enthralled silvier in Coruscating Mine.</message>
+            </on-complete>
+        </step>
+        <step id="04-silvier">
+            <title>Enchanted Silver</title>
+            <description>Search Coruscating Mine for the thralls forced to work its silver.</description>
+            <goal>Kill an enthralled silvier.</goal>
+            <objectives>
+                <kill mobId="enthralled silvier"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40silver"
+                           count="1" />
+                <message>You collect Enchanted Silver.</message>
+            </on-complete>
+        </step>
+        <step id="05-silver">
+            <title>The Weapon Chosen</title>
+            <description>Ilisa must test the silver before the deeper working.</description>
+            <goal>Give the Enchanted Silver to Ilisa.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40silver"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40silver"
+                             count="1" />
+                <message>The silver ignites around Ilisa. Its properties are correct, but she needs the ancient smithing text.</message>
+            </on-complete>
+        </step>
+        <step id="06-text">
+            <title>The Smithing Song</title>
+            <description>Ilisa says a lesser banshee sings the ancient text in the Bog of Cullen.</description>
+            <goal>Continue speaking with Ilisa about the ancient text.</goal>
+            <objectives>
+                <interact-npc npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f" />
+            </objectives>
+            <on-complete>
+                <message>Ilisa directs you to trap the song of a lesser banshee and take it to an enchanter.</message>
+            </on-complete>
+        </step>
+        <step id="07-banshee">
+            <title>Song Globe</title>
+            <description>Hunt lesser banshees at night in the Bog of Cullen.</description>
+            <goal>Kill a lesser banshee.</goal>
+            <objectives>
+                <kill mobId="lesser banshee"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40globe"
+                           count="1" />
+                <message>The banshee's smithing song is trapped in a globe.</message>
+            </on-complete>
+        </step>
+        <step id="08-caolan">
+            <title>A Failed Translation</title>
+            <description>Several enchanters redirect the task; the captured route progresses at Caolan in Tir na Nog.</description>
+            <goal>Give the Song Globe to Caolan.</goal>
+            <objectives>
+                <deliver-item npcId="72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f"
+                              itemId="e40globe"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40globe"
+                             count="1" />
+                <message>Caolan cannot pierce the song's enchantment without a clarity stone polished from a white boar tusk.</message>
+            </on-complete>
+        </step>
+        <step id="09-boar">
+            <title>The Clarity Stone</title>
+            <description>White boars roam Mount Collory, Emain Macha, and the frontier behind Dun Ailinne.</description>
+            <goal>Kill a white boar.</goal>
+            <objectives>
+                <kill mobId="white boar"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40tusk"
+                           count="1" />
+                <message>You recover a White Boar Tusk.</message>
+            </on-complete>
+        </step>
+        <step id="10-translation">
+            <title>Dark Recipes</title>
+            <description>Caolan can polish the tusk and finish the translation.</description>
+            <goal>Give the White Boar Tusk to Caolan.</goal>
+            <objectives>
+                <deliver-item npcId="72d0e8f1-69c1-4464-91fd-e9ae2db5fc3f"
+                              itemId="e40tusk"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40tusk"
+                             count="1" />
+                <give-item itemId="e40translation"
+                           count="1" />
+                <message>Caolan warns that every recipe tears away a small part of Hibernia's essence.</message>
+            </on-complete>
+        </step>
+        <step id="11-ilisa">
+            <title>The Final Component</title>
+            <description>Ilisa needs the translated text before naming the final reagent.</description>
+            <goal>Give the Translation to Ilisa.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40translation"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40translation"
+                             count="1" />
+                <message>Ilisa sends you to Breifine or Emain Macha for the unnatural poison carried by bananach.</message>
+            </on-complete>
+        </step>
+        <step id="12-bananach">
+            <title>Unnatural Poison</title>
+            <description>Bananach haunt the frontier around the tower near Dun Bolg and southeast of Dun nGed tower four.</description>
+            <goal>Kill a bananach.</goal>
+            <objectives>
+                <kill mobId="bananach"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e40poison"
+                           count="1" />
+                <message>You fill a vial with bananach poison.</message>
+            </on-complete>
+        </step>
+        <step id="13-reward">
+            <title>Ilisa's Trade</title>
+            <description>Ilisa can finish the weapon once she has the final component.</description>
+            <goal>Give the poison to Ilisa and choose your weapon.</goal>
+            <objectives>
+                <deliver-item npcId="e2396a2e-7841-4f39-9b5a-13d5d93af84f"
+                              itemId="e40poison"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="e40poison"
+                             count="1" />
+                <complete-quest>Ilisa completes the Silvered Spellbound weapon you choose.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="1233857122"
+             money="17800"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="e40falcata"
+              count="1"
+              choice="true"
+              class="48" />
+        <item itemId="e40mace"
+              count="1"
+              choice="true"
+              class="48" />
+        <item itemId="e40great"
+              count="1"
+              choice="true"
+              class="45" />
+        <item itemId="e40falcata"
+              count="1"
+              choice="true"
+              class="45" />
+        <item itemId="e40mace"
+              count="1"
+              choice="true"
+              class="45" />
+        <item itemId="e40shield"
+              count="1"
+              choice="true"
+              class="45" />
+        <item itemId="e40staff"
+              count="1"
+              choice="true"
+              class="41" />
+        <item itemId="e40dagger"
+              count="1"
+              choice="true"
+              class="49" />
+        <item itemId="e40falcata"
+              count="1"
+              choice="true"
+              class="49" />
+    </rewards>
 </quest>

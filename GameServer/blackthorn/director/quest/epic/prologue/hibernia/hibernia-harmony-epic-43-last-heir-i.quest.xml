@@ -1,27 +1,256 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-harmony-epic-43-last-heir-i" version="4" name="Epic - Last Heir (Level 43)" startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" minLevel="43" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-harmony-epic-45-last-heir-ii">
- <summary>Investigate the shrieking wraiths and recover a spirit sword and scabbard for Donnchadh.</summary>
- <story>Your trainer in Tir na Nog warns of wraiths troubling Hibernia. Niamh sends you to Kimba in Culraid, and Donnchadh reveals that two Dullahans carry the relics needed to break Morven's curse.</story>
- <notes>Sources: Allakhazam quest 503 and supplied EpicVWLastHeir.log/Mentalist capture. Captured steps 1-7 end with 3,395,758,941 XP and the Valewalker Ivory Beaded Sash. The published classic rewards are authored for Blademaster, Druid, Mentalist, Animist, and Valewalker; Catacombs-only Bainshee and Vampiir rewards are excluded from the current roster. All actors and dullahan populations are production verified.</notes>
- <offer-npcs><npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64" class="43"/><npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0" class="47"/><npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959" class="42"/><npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd" class="55"/><npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6" class="56"/></offer-npcs>
- <items>
-  <item id="harm43sword" name="Spirit Sword" model="12"/>
-  <item id="harm43scabbard" name="Dullahan Scabbard" model="504"/>
-  <item id="harm43bm" name="Bladeturn Belt" model="597" templateId="dbe_97763"><stats level="45" quality="100" objectType="41" itemType="32" weight="5" bonus="35" bonus1="3" bonus1Type="40" bonus2="12" bonus2Type="1" bonus3="12" bonus3Type="2" bonus4="8" bonus4Type="17" bonusLevel="27" levelRequirement="43" allowedClasses="43" /></item>
-  <item id="harm43druid" name="Empathetic Ring" model="110" templateId="Star_Sapphire_Encrusted_Ring"><stats level="45" quality="100" objectType="41" itemType="35" weight="2" bonus="35" bonus1="3" bonus1Type="79" bonus2="15" bonus2Type="3" bonus3="18" bonus3Type="7" bonus4="6" bonus4Type="196" bonusLevel="28" levelRequirement="43" allowedClasses="47" /></item>
-  <item id="harm43mental" name="String of Thoughts" model="101" templateId="dbe_107129"><stats level="45" quality="100" objectType="41" itemType="29" weight="2" bonus="20" bonus1="3" bonus1Type="76" bonus2="15" bonus2Type="2" bonus3="18" bonus3Type="5" bonus4="6" bonus4Type="196" bonusLevel="28" levelRequirement="43" allowedClasses="42" /></item>
-  <item id="harm43animist" name="Strand of Freshwater Pearls" model="101" templateId="dbe_107129"><stats level="45" quality="100" objectType="41" itemType="29" weight="2" bonus="35" bonus1="16" bonus1Type="2" bonus2="16" bonus2Type="5" bonus3="44" bonus3Type="10" bonus4="3" bonus4Type="89" bonusLevel="26" levelRequirement="43" allowedClasses="55" /></item>
-  <item id="harm43vale" name="Ivory Beaded Sash" model="597" templateId="dbe_146945"><stats level="45" quality="100" objectType="41" itemType="32" weight="5" bonus="35" bonus1="15" bonus1Type="2" bonus2="6" bonus2Type="11" bonus3="48" bonus3Type="10" bonus4="3" bonus4Type="89" bonusLevel="26" levelRequirement="43" allowedClasses="56" /></item>
- </items>
- <eligibility><realm value="Hibernia"/><class-any value="43, 47, 42, 55, 56"/><quest-completed questId="hibernia-harmony-epic-40-morvens-return"/></eligibility>
- <on-abandon><remove-item itemId="harm43sword" count="1"/><remove-item itemId="harm43scabbard" count="1"/></on-abandon>
- <steps>
- <step id="01-niamh"><title>Rumors from the Bog of Cullen</title><description>Chieftess Niamh in Innis Carthaig has heard of the wraiths troubling Hibernia.</description><goal>Speak with Chieftess Niamh.</goal><objectives><interact-npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6"/></objectives><on-complete><message>Niamh sends you to Kimba in Culraid.</message></on-complete></step>
- <step id="02-kimba"><title>Shrieking Wraiths</title><description>Kimba lives in her tree home in Culraid, within Lough Gur.</description><goal>Ask Kimba about the shrieking wraiths.</goal><objectives><interact-npc npcId="82f38771-e16d-48f5-8957-d2f11182e0bd"/></objectives><on-complete><message>Kimba directs you to the stranger Donnchadh at the Innis Parthanan Farm, north-east of Innis Carthaig.</message></on-complete></step>
- <step id="03-donnchadh"><title>The Stranger</title><description>Donnchadh waits at the Innis Parthanan Farm, north-east of Innis Carthaig.</description><goal>Ask Donnchadh about the shrieking wraiths.</goal><objectives><interact-npc npcId="5a9cb235-34c3-43f7-a131-06336a6fc984"/></objectives><on-complete><message>Donnchadh reveals that Morven's curse binds you to the fate of her heirs and asks for a spirit sword and scabbard carried by two Dullahans.</message></on-complete></step>
- <step id="04-sword"><title>The Spirit Sword</title><description>Dullahans emerge at night south-west of Innis Carthaig. Defeat one and retrieve its Spirit Sword.</description><goal>Kill a Dullahan south-west of Innis Carthaig and retrieve a Spirit Sword.</goal><objectives><kill mobId="dullahan" match="name"/></objectives><on-complete><give-item itemId="harm43sword" count="1"/></on-complete></step>
- <step id="05-scabbard"><title>The Dullahan Scabbard</title><description>Return to the Dullahans south-west of Innis Carthaig after dark and defeat another to retrieve its Dullahan Scabbard.</description><goal>Kill a second Dullahan south-west of Innis Carthaig and retrieve a Dullahan Scabbard.</goal><objectives><kill mobId="dullahan" match="name"/></objectives><on-complete><give-item itemId="harm43scabbard" count="1"/></on-complete></step>
- <step id="06-return"><title>The Paired Relics</title><description>Return both relics to Donnchadh.</description><goal>Give Donnchadh the sword and scabbard.</goal><objectives><deliver-item npcId="5a9cb235-34c3-43f7-a131-06336a6fc984" itemId="harm43sword" count="1"/><deliver-item npcId="5a9cb235-34c3-43f7-a131-06336a6fc984" itemId="harm43scabbard" count="1"/></objectives><on-complete><remove-item itemId="harm43sword" count="1"/><remove-item itemId="harm43scabbard" count="1"/><complete-quest>Donnchadh accepts the relics and asks you to seek the Shrieking Tree at level 45.</complete-quest></on-complete></step>
- </steps>
- <rewards experience="3395758941" money="0" realmPoints="0" bountyPoints="0"><item itemId="harm43bm" count="1" class="43"/><item itemId="harm43druid" count="1" class="47"/><item itemId="harm43mental" count="1" class="42"/><item itemId="harm43animist" count="1" class="55"/><item itemId="harm43vale" count="1" class="56"/></rewards>
+<quest visibility="live"
+       id="hibernia-harmony-epic-43-last-heir-i"
+       version="4"
+       name="Epic - Last Heir (Level 43)"
+       startNpcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
+       minLevel="43"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-harmony-epic-45-last-heir-ii">
+    <summary>Investigate the shrieking wraiths and recover a spirit sword and scabbard for Donnchadh.</summary>
+    <story>Your trainer in Tir na Nog warns of wraiths troubling Hibernia. Niamh sends you to Kimba in Culraid, and Donnchadh reveals that two Dullahans carry the relics needed to break Morven's curse.</story>
+    <notes>Sources: Allakhazam quest 503 and supplied EpicVWLastHeir.log/Mentalist capture. Captured steps 1-7 end with 3,395,758,941 XP and the Valewalker Ivory Beaded Sash. The published classic rewards are authored for Blademaster, Druid, Mentalist, Animist, and Valewalker; Catacombs-only Bainshee and Vampiir rewards are excluded from the current roster. All actors and dullahan populations are production verified.</notes>
+    <offer-npcs>
+        <npc npcId="e0f0ed38-0021-433f-b4ec-c8c7ab995b64"
+             class="43" />
+        <npc npcId="803bcbe4-3b3a-416e-b841-bdd12d1adbc0"
+             class="47" />
+        <npc npcId="6fe3d1de-4c0d-4b4d-a160-2fd0386a5959"
+             class="42" />
+        <npc npcId="3d0d3cb1-e2b4-4dcf-a008-62c04c1d48fd"
+             class="55" />
+        <npc npcId="13b9edcf-cc38-4948-a99e-3d9a42882bc6"
+             class="56" />
+    </offer-npcs>
+    <items>
+        <item id="harm43sword"
+              name="Spirit Sword"
+              model="12" />
+        <item id="harm43scabbard"
+              name="Dullahan Scabbard"
+              model="504" />
+        <item id="harm43bm"
+              name="Bladeturn Belt"
+              model="597"
+              templateId="dbe_97763">
+            <stats level="45"
+                   quality="100"
+                   objectType="41"
+                   itemType="32"
+                   weight="5"
+                   bonus="35"
+                   bonus1="3"
+                   bonus1Type="40"
+                   bonus2="12"
+                   bonus2Type="1"
+                   bonus3="12"
+                   bonus3Type="2"
+                   bonus4="8"
+                   bonus4Type="17"
+                   bonusLevel="27"
+                   levelRequirement="43"
+                   allowedClasses="43" />
+        </item>
+        <item id="harm43druid"
+              name="Empathetic Ring"
+              model="110"
+              templateId="Star_Sapphire_Encrusted_Ring">
+            <stats level="45"
+                   quality="100"
+                   objectType="41"
+                   itemType="35"
+                   weight="2"
+                   bonus="35"
+                   bonus1="3"
+                   bonus1Type="79"
+                   bonus2="15"
+                   bonus2Type="3"
+                   bonus3="18"
+                   bonus3Type="7"
+                   bonus4="6"
+                   bonus4Type="196"
+                   bonusLevel="28"
+                   levelRequirement="43"
+                   allowedClasses="47" />
+        </item>
+        <item id="harm43mental"
+              name="String of Thoughts"
+              model="101"
+              templateId="dbe_107129">
+            <stats level="45"
+                   quality="100"
+                   objectType="41"
+                   itemType="29"
+                   weight="2"
+                   bonus="20"
+                   bonus1="3"
+                   bonus1Type="76"
+                   bonus2="15"
+                   bonus2Type="2"
+                   bonus3="18"
+                   bonus3Type="5"
+                   bonus4="6"
+                   bonus4Type="196"
+                   bonusLevel="28"
+                   levelRequirement="43"
+                   allowedClasses="42" />
+        </item>
+        <item id="harm43animist"
+              name="Strand of Freshwater Pearls"
+              model="101"
+              templateId="dbe_107129">
+            <stats level="45"
+                   quality="100"
+                   objectType="41"
+                   itemType="29"
+                   weight="2"
+                   bonus="35"
+                   bonus1="16"
+                   bonus1Type="2"
+                   bonus2="16"
+                   bonus2Type="5"
+                   bonus3="44"
+                   bonus3Type="10"
+                   bonus4="3"
+                   bonus4Type="89"
+                   bonusLevel="26"
+                   levelRequirement="43"
+                   allowedClasses="55" />
+        </item>
+        <item id="harm43vale"
+              name="Ivory Beaded Sash"
+              model="597"
+              templateId="dbe_146945">
+            <stats level="45"
+                   quality="100"
+                   objectType="41"
+                   itemType="32"
+                   weight="5"
+                   bonus="35"
+                   bonus1="15"
+                   bonus1Type="2"
+                   bonus2="6"
+                   bonus2Type="11"
+                   bonus3="48"
+                   bonus3Type="10"
+                   bonus4="3"
+                   bonus4Type="89"
+                   bonusLevel="26"
+                   levelRequirement="43"
+                   allowedClasses="56" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="43, 47, 42, 55, 56" />
+        <quest-completed questId="hibernia-harmony-epic-40-morvens-return" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="harm43sword"
+                     count="1" />
+        <remove-item itemId="harm43scabbard"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-niamh">
+            <title>Rumors from the Bog of Cullen</title>
+            <description>Chieftess Niamh in Innis Carthaig has heard of the wraiths troubling Hibernia.</description>
+            <goal>Speak with Chieftess Niamh.</goal>
+            <objectives>
+                <interact-npc npcId="f4e5729b-3d9c-489a-a25c-ad24ada3ace6" />
+            </objectives>
+            <on-complete>
+                <message>Niamh sends you to Kimba in Culraid.</message>
+            </on-complete>
+        </step>
+        <step id="02-kimba">
+            <title>Shrieking Wraiths</title>
+            <description>Kimba lives in her tree home in Culraid, within Lough Gur.</description>
+            <goal>Ask Kimba about the shrieking wraiths.</goal>
+            <objectives>
+                <interact-npc npcId="82f38771-e16d-48f5-8957-d2f11182e0bd" />
+            </objectives>
+            <on-complete>
+                <message>Kimba directs you to the stranger Donnchadh at the Innis Parthanan Farm, north-east of Innis Carthaig.</message>
+            </on-complete>
+        </step>
+        <step id="03-donnchadh">
+            <title>The Stranger</title>
+            <description>Donnchadh waits at the Innis Parthanan Farm, north-east of Innis Carthaig.</description>
+            <goal>Ask Donnchadh about the shrieking wraiths.</goal>
+            <objectives>
+                <interact-npc npcId="5a9cb235-34c3-43f7-a131-06336a6fc984" />
+            </objectives>
+            <on-complete>
+                <message>Donnchadh reveals that Morven's curse binds you to the fate of her heirs and asks for a spirit sword and scabbard carried by two Dullahans.</message>
+            </on-complete>
+        </step>
+        <step id="04-sword">
+            <title>The Spirit Sword</title>
+            <description>Dullahans emerge at night south-west of Innis Carthaig. Defeat one and retrieve its Spirit Sword.</description>
+            <goal>Kill a Dullahan south-west of Innis Carthaig and retrieve a Spirit Sword.</goal>
+            <objectives>
+                <kill mobId="dullahan"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="harm43sword"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="05-scabbard">
+            <title>The Dullahan Scabbard</title>
+            <description>Return to the Dullahans south-west of Innis Carthaig after dark and defeat another to retrieve its Dullahan Scabbard.</description>
+            <goal>Kill a second Dullahan south-west of Innis Carthaig and retrieve a Dullahan Scabbard.</goal>
+            <objectives>
+                <kill mobId="dullahan"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="harm43scabbard"
+                           count="1" />
+            </on-complete>
+        </step>
+        <step id="06-return">
+            <title>The Paired Relics</title>
+            <description>Return both relics to Donnchadh.</description>
+            <goal>Give Donnchadh the sword and scabbard.</goal>
+            <objectives>
+                <deliver-item npcId="5a9cb235-34c3-43f7-a131-06336a6fc984"
+                              itemId="harm43sword"
+                              count="1" />
+                <deliver-item npcId="5a9cb235-34c3-43f7-a131-06336a6fc984"
+                              itemId="harm43scabbard"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="harm43sword"
+                             count="1" />
+                <remove-item itemId="harm43scabbard"
+                             count="1" />
+                <complete-quest>Donnchadh accepts the relics and asks you to seek the Shrieking Tree at level 45.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="3395758941"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="harm43bm"
+              count="1"
+              class="43" />
+        <item itemId="harm43druid"
+              count="1"
+              class="47" />
+        <item itemId="harm43mental"
+              count="1"
+              class="42" />
+        <item itemId="harm43animist"
+              count="1"
+              class="55" />
+        <item itemId="harm43vale"
+              count="1"
+              class="56" />
+    </rewards>
 </quest>

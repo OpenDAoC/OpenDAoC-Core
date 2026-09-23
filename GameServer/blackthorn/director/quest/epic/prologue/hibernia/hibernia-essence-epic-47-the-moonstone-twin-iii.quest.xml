@@ -1,17 +1,102 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-47-the-moonstone-twin-iii" version="2" name="Epic - The Moonstone Twin (Level 47)" startNpcId="epic-hibernia-harper-robena" minLevel="47" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-50-the-moonstone-twin-iv">
- <summary>Take Rioldna's Stone in the Bog of Cullen, follow the queen's apparition, and recover the Faerie Queen's Stone.</summary>
- <story>The joined Half Stones can destroy the Moonstone's twin only when strengthened by three lesser stones. Two lie with dead women held between worlds.</story>
- <notes>Sources: Allakhazam quest 341 and supplied Moonstone Twin DOCX/live Champion capture. Production verified Banshee Rioldna, Ceri, the Faerie Queen, and her maids. The prior shell falsely called Rioldna absent. The archive describes this as requiring level 48 while the Allakhazam index labels the chapter level 47; the indexed level is retained. No separate quest XP or class item is logged at the Faerie Queen transition, so none is invented.</notes>
- <offer-npcs><npc npcId="epic-hibernia-harper-robena"/></offer-npcs>
- <items><item id="e47rioldna" name="Rioldna's Stone" model="101"/><item id="e47queen" name="Faerie Queen's Stone" model="101"/></items>
- <eligibility><realm value="Hibernia"/><class-any value="48, 45, 41, 49"/><quest-completed questId="hibernia-essence-epic-45-the-moonstone-twin-ii"/></eligibility>
- <on-abandon><remove-item itemId="e47rioldna" count="1"/><remove-item itemId="e47queen" count="1"/></on-abandon>
- <steps>
-  <step id="01-robena"><title>The First of Three Stones</title><description>Harper Robena knows where the first strengthening stone is held.</description><goal>Ask Robena about the three stones.</goal><npc-behaviors><npc npcId="epic-hibernia-harper-robena"><on-interact><actions><say-to-player target="event-player">The two halves are reunited, but their power must be given direction by three lesser stones before they can destroy the Moonstone's twin. I know where the first lies. Banshees haunt the Bog of Cullen, and one named Rioldna uses such a stone to maintain a physical body beyond death. Find her near Alainn Binn and take it; when the binding breaks she will return to the spectral existence she fears. Watch what follows her death. Rioldna's magic is tied to the banished Faerie Queen, and the queen's apparition may reveal the road to a second stone more clearly than any tale I can tell. Carry both stones carefully. They are not trophies but weights meant to hold Caithor inside mortal time.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="epic-hibernia-harper-robena"/></objectives></step>
-  <step id="02-rioldna"><title>Banshee Rioldna</title><description>Rioldna roams west-southwest of Alainn Binn near the source location 44.2k,52.4k, reportedly at night.</description><goal>Defeat Banshee Rioldna.</goal><objectives><kill mobId="596a422f-57d4-4290-9c23-8cb24dbcae0f"/></objectives><on-complete><give-item itemId="e47rioldna" count="1"/><message>Rioldna's physical form collapses. A Faerie Queen apparition names the Cursed Forest and vanishes.</message></on-complete></step>
-  <step id="03-ceri"><title>The Apparition</title><description>Ask at Alainn Binn about the apparition of the Faerie Queen.</description><goal>Speak with the healer Ceri.</goal><npc-behaviors><npc npcId="4178cef0-0559-4820-b3e2-022c5b4f2a4a"><on-interact><actions><say-to-player target="event-player">You saw the Faerie Queen because Rioldna's stone anchored both women to the same passage between this world and the Otherworld. The queen is not in Alainn Binn. She roams among a few stones in the Cursed Forest at night, banished from the court whose immortality she tried to preserve. Her maids guard her closely and will interpose themselves before anyone reaches their lady. Seek the queen after darkness, clear the attendants who bar your approach, and defeat her mortal manifestation. The stone she carries is the second of the three Brigit needs. Rioldna's Stone will not protect you from the queen's curse, but possessing it should make the second stone answer when she falls.</say-to-player></actions></on-interact></npc></npc-behaviors><objectives><interact-npc npcId="4178cef0-0559-4820-b3e2-022c5b4f2a4a"/></objectives></step>
-  <step id="04-queen"><title>The Banished Faerie Queen</title><description>At night, find the Faerie Queen among the stones in the Cursed Forest. Her Queen's Maids defend her.</description><goal>Defeat the Faerie Queen.</goal><objectives><kill mobId="100030790"/></objectives><on-complete><give-item itemId="e47queen" count="1"/><complete-quest>You recover the second strengthening stone. The final road opens at level 50.</complete-quest></on-complete></step>
- </steps>
- <rewards experience="0" money="0" realmPoints="0" bountyPoints="0"/>
+<quest visibility="live"
+       id="hibernia-essence-epic-47-the-moonstone-twin-iii"
+       version="2"
+       name="Epic - The Moonstone Twin (Level 47)"
+       startNpcId="epic-hibernia-harper-robena"
+       minLevel="47"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-essence-epic-50-the-moonstone-twin-iv">
+    <summary>Take Rioldna's Stone in the Bog of Cullen, follow the queen's apparition, and recover the Faerie Queen's Stone.</summary>
+    <story>The joined Half Stones can destroy the Moonstone's twin only when strengthened by three lesser stones. Two lie with dead women held between worlds.</story>
+    <notes>Sources: Allakhazam quest 341 and supplied Moonstone Twin DOCX/live Champion capture. Production verified Banshee Rioldna, Ceri, the Faerie Queen, and her maids. The prior shell falsely called Rioldna absent. The archive describes this as requiring level 48 while the Allakhazam index labels the chapter level 47; the indexed level is retained. No separate quest XP or class item is logged at the Faerie Queen transition, so none is invented.</notes>
+    <offer-npcs>
+        <npc npcId="epic-hibernia-harper-robena" />
+    </offer-npcs>
+    <items>
+        <item id="e47rioldna"
+              name="Rioldna's Stone"
+              model="101" />
+        <item id="e47queen"
+              name="Faerie Queen's Stone"
+              model="101" />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="48, 45, 41, 49" />
+        <quest-completed questId="hibernia-essence-epic-45-the-moonstone-twin-ii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="e47rioldna"
+                     count="1" />
+        <remove-item itemId="e47queen"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="01-robena">
+            <title>The First of Three Stones</title>
+            <description>Harper Robena knows where the first strengthening stone is held.</description>
+            <goal>Ask Robena about the three stones.</goal>
+            <npc-behaviors>
+                <npc npcId="epic-hibernia-harper-robena">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">The two halves are reunited, but their power must be given direction by three lesser stones before they can destroy the Moonstone's twin. I know where the first lies. Banshees haunt the Bog of Cullen, and one named Rioldna uses such a stone to maintain a physical body beyond death. Find her near Alainn Binn and take it; when the binding breaks she will return to the spectral existence she fears. Watch what follows her death. Rioldna's magic is tied to the banished Faerie Queen, and the queen's apparition may reveal the road to a second stone more clearly than any tale I can tell. Carry both stones carefully. They are not trophies but weights meant to hold Caithor inside mortal time.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="epic-hibernia-harper-robena" />
+            </objectives>
+        </step>
+        <step id="02-rioldna">
+            <title>Banshee Rioldna</title>
+            <description>Rioldna roams west-southwest of Alainn Binn near the source location 44.2k,52.4k, reportedly at night.</description>
+            <goal>Defeat Banshee Rioldna.</goal>
+            <objectives>
+                <kill mobId="596a422f-57d4-4290-9c23-8cb24dbcae0f" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e47rioldna"
+                           count="1" />
+                <message>Rioldna's physical form collapses. A Faerie Queen apparition names the Cursed Forest and vanishes.</message>
+            </on-complete>
+        </step>
+        <step id="03-ceri">
+            <title>The Apparition</title>
+            <description>Ask at Alainn Binn about the apparition of the Faerie Queen.</description>
+            <goal>Speak with the healer Ceri.</goal>
+            <npc-behaviors>
+                <npc npcId="4178cef0-0559-4820-b3e2-022c5b4f2a4a">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You saw the Faerie Queen because Rioldna's stone anchored both women to the same passage between this world and the Otherworld. The queen is not in Alainn Binn. She roams among a few stones in the Cursed Forest at night, banished from the court whose immortality she tried to preserve. Her maids guard her closely and will interpose themselves before anyone reaches their lady. Seek the queen after darkness, clear the attendants who bar your approach, and defeat her mortal manifestation. The stone she carries is the second of the three Brigit needs. Rioldna's Stone will not protect you from the queen's curse, but possessing it should make the second stone answer when she falls.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <interact-npc npcId="4178cef0-0559-4820-b3e2-022c5b4f2a4a" />
+            </objectives>
+        </step>
+        <step id="04-queen">
+            <title>The Banished Faerie Queen</title>
+            <description>At night, find the Faerie Queen among the stones in the Cursed Forest. Her Queen's Maids defend her.</description>
+            <goal>Defeat the Faerie Queen.</goal>
+            <objectives>
+                <kill mobId="100030790" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="e47queen"
+                           count="1" />
+                <complete-quest>You recover the second strengthening stone. The final road opens at level 50.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="0"
+             money="0"
+             realmPoints="0"
+             bountyPoints="0" />
 </quest>

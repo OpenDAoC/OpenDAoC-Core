@@ -1,66 +1,245 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="hibernia-essence-epic-25-seek-the-moonstone-iii" version="8" name="Epic - Seek the Moonstone III" startNpcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6" minLevel="25" maxLevel="50" repeatLimit="1" nextQuestId="hibernia-essence-epic-30-seek-the-moonstone-iv">
-  <summary>Give Watcher Rylie's collar to one of the hounds at the Ruined Tower, hunt Tracker Tremain among the Sheevra, and have Kern translate the enchanted warning he guards.</summary>
-  <story>Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. The hounds Duana and Edan can read its scent, and they have followed one of Blaieseach's agents into the Silvermine Mountains. Tracker Tremain knows where the Unnamed One is hiding - and intends to reach the Moonstone first.</story>
-  <offer-npcs><npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6" /><npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb" /></offer-npcs>
-  <items><item id="hibernia_essence_epic_25_enchanted_note" name="Enchanted Note" model="498" description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" /><item id="hibernia_essence_epic_25_master_enchanters_necklace" name="Master Enchanter's Necklace" templateId="dbe_956405"><stats bonus2="15" bonus2Type="5" /></item></items>
-  <eligibility><realm value="Hibernia" /><class-any value="48, 45, 41, 49" /><quest-completed questId="hibernia-essence-epic-20-seek-the-moonstone-ii" /></eligibility>
-  <on-abandon><remove-item itemId="hibernia_essence_epic_25_enchanted_note" count="1" /></on-abandon>
-  <steps>
-    <step id="give-the-collar-to-a-hound" requiredObjectives="1">
-      <title>The Hounds of Tir na mBeo</title>
-      <description>What you carry now bears the weight of The Hounds of Tir na mBeo. Find Duana or Edan wandering near the Ruined Tower of Tir na mBeo in eastern Lough Derg.</description>
-      <goal>Give Watcher Rylie&apos;s Collar to Duana or Edan in Lough Derg.</goal>
-      <npc-behaviors>
-        <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6"><on-interact><actions><say-to-player target="event-player">You carry a collar bearing old tower-magic. Give it to me, and I will tell you what the hounds have scented.</say-to-player></actions></on-interact></npc>
-        <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb"><on-interact><actions><say-to-player target="event-player">Watcher Rylie's collar remembers what mortal eyes overlook. Give it to me, and I will tell you where our quarry fled.</say-to-player></actions></on-interact></npc>
-      </npc-behaviors>
-      <objectives><deliver-item npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6" itemId="hibernia_essence_epic_20_collar" count="1" /><deliver-item npcId="100f1106-be67-4c61-85d3-159af8ae73bb" itemId="hibernia_essence_epic_20_collar" count="1" /></objectives>
-      <on-complete><remove-item itemId="hibernia_essence_epic_20_collar" count="1" /><dialogue>The hound studies the collar's ancient enchantment. "What magic is this? An enchantment of this power, I've not seen since the greatest days of the Tower of Tir na mBeo. Have you the Moonstone?"</dialogue></on-complete>
-    </step>
-    <step id="ask-the-hounds-about-the-moonstone" requiredObjectives="1">
-      <title>The Scent of a Tracker</title>
-      <description>The hound studies the collar's ancient enchantment and senses unfamiliar magic tied to the Moonstone.</description>
-      <goal>Say [the Moonstone] to Duana or Edan in Lough Derg.</goal>
-      <npc-behaviors>
-        <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6"><on-whisper phrase="the Moonstone"><actions><say-to-player target="event-player">We have followed a tracker. We know his smell, not his name. We tracked him south, and know he has befriended the Siabras in the lands of Silvermine. We have tracked him, but [can do nothing] to him.</say-to-player></actions></on-whisper></npc>
-        <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb"><on-whisper phrase="the Moonstone"><actions><say-to-player target="event-player">We have followed a tracker. We know his smell, not his name. We tracked him south, and know he has befriended the Siabras in the lands of Silvermine. We have tracked him, but [can do nothing] to him.</say-to-player></actions></on-whisper></npc>
-      </npc-behaviors>
-      <objectives><whisper-npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6" phrase="the Moonstone" prompt="Duana asks whether you have [the Moonstone]." /><whisper-npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb" phrase="the Moonstone" prompt="Edan asks whether you have [the Moonstone]." /></objectives>
-    </step>
-    <step id="learn-where-tremain-hides" requiredObjectives="1">
-      <title>What Hounds Cannot Do</title>
-      <description>The hounds followed Tremain's scent to its end, yet some power prevents them from acting against him.</description>
-      <goal>Say [can do nothing] to Duana or Edan in Lough Derg.</goal>
-      <npc-behaviors>
-        <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6"><on-interact><actions><say-to-player target="event-player">We followed his scent, but we [can do nothing] to him.</say-to-player></actions></on-interact><on-whisper phrase="can do nothing"><actions><say-to-player target="event-player">What can we do? We are hounds. He is a powerful tracker. But you can find him. Prevent him from getting the Moonstone; to do that, you must kill him. He is in the Silvermine Mountains. Follow the southeastern shore from Lough Derg to the old Sheevra outpost, then search farther south for a hut among Sheevra archers and swordsmen. Wear Fagan's signet.</say-to-player></actions></on-whisper></npc>
-        <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb"><on-interact><actions><say-to-player target="event-player">We followed his scent, but we [can do nothing] to him.</say-to-player></actions></on-interact><on-whisper phrase="can do nothing"><actions><say-to-player target="event-player">What can we do? We are hounds. He is a powerful tracker. But you can find him. Prevent him from getting the Moonstone; to do that, you must kill him. He is in the Silvermine Mountains. Follow the southeastern shore from Lough Derg to the old Sheevra outpost, then search farther south for a hut among Sheevra archers and swordsmen. Wear Fagan's signet.</say-to-player></actions></on-whisper></npc>
-      </npc-behaviors>
-      <objectives><whisper-npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6" phrase="can do nothing" prompt="Duana says the hounds [can do nothing] against so powerful a tracker." /><whisper-npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb" phrase="can do nothing" prompt="Edan says the hounds [can do nothing] against so powerful a tracker." /></objectives>
-    </step>
-    <step id="defeat-tracker-tremain">
-      <title>The Hut Among the Sheevra</title>
-      <description>Fagan is a fool for sending you here. You have undertaken something too great for you.</description>
-      <goal>Defeat Tracker Tremain in Lough Gur.</goal>
-      <npc-behaviors><npc npcId="52113f8a-d875-4450-a0f8-83d44cc16228"><on-interact><actions><say-to-player target="event-player">Fagan is a fool for sending you here. You have undertaken something too great for you. You are too weak to defy Blaieseach and Caithor. I bear no ill will toward you, but you will die.</say-to-player><start-attack target="event-player" /></actions></on-interact><on-death><actions><say-to-player target="event-player">Blaieseach will succeed. My death will not stop him. Caithor will walk Hibernia as a champion once again. But that note will do you no good. Only enchanters can read enchanted script.</say-to-player></actions></on-death></npc></npc-behaviors>
-      <objectives><kill mobId="52113f8a-d875-4450-a0f8-83d44cc16228" /></objectives>
-      <on-complete><give-item itemId="hibernia_essence_epic_25_enchanted_note" count="1" /><message>You recover an Enchanted Note from Tracker Tremain. Its letters shift whenever you try to focus upon them.</message></on-complete>
-    </step>
-    <step id="find-an-enchanter">
-      <title>Only Enchanters Can Read It</title>
-      <description>You recover an Enchanted Note from Tracker Tremain. Its letters shift whenever you try to focus upon them.</description>
-      <goal>Say [enchanted scripts] to Kern in Lough Gur.</goal>
-      <npc-behaviors><npc npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab"><on-interact><actions><say-to-player target="event-player">This town is a dreary place. I can read [enchanted scripts]; I know more about enchantments than anyone else, yet where am I?</say-to-player></actions></on-interact><on-whisper phrase="enchanted scripts"><actions><say-to-player target="event-player">A lot of good that does me here. If you ever find yourself in need of someone with this archaic ability, give me the script and I'll read it for you.</say-to-player></actions></on-whisper></npc></npc-behaviors>
-      <objectives><whisper-npc npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab" phrase="enchanted scripts" prompt="Kern says he can read [enchanted scripts]." /></objectives>
-    </step>
-    <step id="give-kern-the-enchanted-note">
-      <title>The Unnamed One Is Found</title>
-      <description>What you carry now bears the weight of The Unnamed One Is Found.</description>
-      <goal>Give Enchanted Note to Kern in Lough Gur.</goal>
-      <npc-behaviors><npc npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab"><on-interact><actions><say-to-player target="event-player">Hand me Tracker Tremain's script. I will attempt the translation.</say-to-player></actions></on-interact><on-receive-item itemId="hibernia_essence_epic_25_enchanted_note"><actions><say-to-player target="event-player">Oh. This is a difficult one. I don't know if I can translate it. Give me a moment to try.</say-to-player><emote name="Cry" /></actions></on-receive-item></npc></npc-behaviors>
-      <objectives><deliver-item npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab" itemId="hibernia_essence_epic_25_enchanted_note" count="1" /></objectives>
-      <on-complete><remove-item itemId="hibernia_essence_epic_25_enchanted_note" count="1" /><say npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab">The Unnamed One - he is found! But this script was meant only for Caithor. It is my death you have brought upon me; the script has cursed me. You must hurry to the Unnamed One. He is hiding among Keeper Rasa's Empyreans. His name is Rory. That is...</say><complete-quest>Kern's face pales and his eyes widen in horror as the enchanted script names Rory. At level 30, seek Rory among Keeper Rasa's Empyreans and learn why the Unnamed One took the Moonstone.</complete-quest></on-complete>
-    </step>
-  </steps>
-  <rewards experience="10597216" money="10000" realmPoints="0" bountyPoints="0"><item itemId="dbe_274928" count="1" class="48" /><item itemId="dbe_273674" count="1" class="45" /><item itemId="hibernia_essence_epic_25_master_enchanters_necklace" count="1" class="41" /><item itemId="dbe_428293" count="1" class="49" /></rewards>
+<quest visibility="live"
+       id="hibernia-essence-epic-25-seek-the-moonstone-iii"
+       version="8"
+       name="Epic - Seek the Moonstone III"
+       startNpcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6"
+       minLevel="25"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="hibernia-essence-epic-30-seek-the-moonstone-iv">
+    <summary>Give Watcher Rylie's collar to one of the hounds at the Ruined Tower, hunt Tracker Tremain among the Sheevra, and have Kern translate the enchanted warning he guards.</summary>
+    <story>Watcher Rylie's collar carries an enchantment from the greatest days of the Tower of Tir na mBeo. The hounds Duana and Edan can read its scent, and they have followed one of Blaieseach's agents into the Silvermine Mountains. Tracker Tremain knows where the Unnamed One is hiding - and intends to reach the Moonstone first.</story>
+    <offer-npcs>
+        <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6" />
+        <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb" />
+    </offer-npcs>
+    <items>
+        <item id="hibernia_essence_epic_25_enchanted_note"
+              name="Enchanted Note"
+              model="498"
+              description="THIS ITEM IS PART OF THE SEEK THE MOONSTONE III EPIC QUEST - DO NOT DELETE IT - YOU WILL NOT BE ABLE TO COMPLETE THE QUEST IF YOU DO!" />
+        <item id="hibernia_essence_epic_25_master_enchanters_necklace"
+              name="Master Enchanter's Necklace"
+              templateId="dbe_956405">
+            <stats bonus2="15"
+                   bonus2Type="5" />
+        </item>
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <class-any value="48, 45, 41, 49" />
+        <quest-completed questId="hibernia-essence-epic-20-seek-the-moonstone-ii" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="hibernia_essence_epic_25_enchanted_note"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="give-the-collar-to-a-hound"
+              requiredObjectives="1">
+            <title>The Hounds of Tir na mBeo</title>
+            <description>What you carry now bears the weight of The Hounds of Tir na mBeo. Find Duana or Edan wandering near the Ruined Tower of Tir na mBeo in eastern Lough Derg.</description>
+            <goal>Give Watcher Rylie's Collar to Duana or Edan in Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">You carry a collar bearing old tower-magic. Give it to me, and I will tell you what the hounds have scented.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+                <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Watcher Rylie's collar remembers what mortal eyes overlook. Give it to me, and I will tell you where our quarry fled.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6"
+                              itemId="hibernia_essence_epic_20_collar"
+                              count="1" />
+                <deliver-item npcId="100f1106-be67-4c61-85d3-159af8ae73bb"
+                              itemId="hibernia_essence_epic_20_collar"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_essence_epic_20_collar"
+                             count="1" />
+                <dialogue>The hound studies the collar's ancient enchantment. "What magic is this? An enchantment of this power, I've not seen since the greatest days of the Tower of Tir na mBeo. Have you the Moonstone?"</dialogue>
+            </on-complete>
+        </step>
+        <step id="ask-the-hounds-about-the-moonstone"
+              requiredObjectives="1">
+            <title>The Scent of a Tracker</title>
+            <description>The hound studies the collar's ancient enchantment and senses unfamiliar magic tied to the Moonstone.</description>
+            <goal>Say [the Moonstone] to Duana or Edan in Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6">
+                    <on-whisper phrase="the Moonstone">
+                        <actions>
+                            <say-to-player target="event-player">We have followed a tracker. We know his smell, not his name. We tracked him south, and know he has befriended the Siabras in the lands of Silvermine. We have tracked him, but [can do nothing] to him.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb">
+                    <on-whisper phrase="the Moonstone">
+                        <actions>
+                            <say-to-player target="event-player">We have followed a tracker. We know his smell, not his name. We tracked him south, and know he has befriended the Siabras in the lands of Silvermine. We have tracked him, but [can do nothing] to him.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6"
+                             phrase="the Moonstone"
+                             prompt="Duana asks whether you have [the Moonstone]." />
+                <whisper-npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb"
+                             phrase="the Moonstone"
+                             prompt="Edan asks whether you have [the Moonstone]." />
+            </objectives>
+        </step>
+        <step id="learn-where-tremain-hides"
+              requiredObjectives="1">
+            <title>What Hounds Cannot Do</title>
+            <description>The hounds followed Tremain's scent to its end, yet some power prevents them from acting against him.</description>
+            <goal>Say [can do nothing] to Duana or Edan in Lough Derg.</goal>
+            <npc-behaviors>
+                <npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">We followed his scent, but we [can do nothing] to him.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="can do nothing">
+                        <actions>
+                            <say-to-player target="event-player">What can we do? We are hounds. He is a powerful tracker. But you can find him. Prevent him from getting the Moonstone; to do that, you must kill him. He is in the Silvermine Mountains. Follow the southeastern shore from Lough Derg to the old Sheevra outpost, then search farther south for a hut among Sheevra archers and swordsmen. Wear Fagan's signet.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+                <npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">We followed his scent, but we [can do nothing] to him.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="can do nothing">
+                        <actions>
+                            <say-to-player target="event-player">What can we do? We are hounds. He is a powerful tracker. But you can find him. Prevent him from getting the Moonstone; to do that, you must kill him. He is in the Silvermine Mountains. Follow the southeastern shore from Lough Derg to the old Sheevra outpost, then search farther south for a hut among Sheevra archers and swordsmen. Wear Fagan's signet.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="a37f66ce-ba62-451b-af3e-4f9988abe8e6"
+                             phrase="can do nothing"
+                             prompt="Duana says the hounds [can do nothing] against so powerful a tracker." />
+                <whisper-npc npcId="100f1106-be67-4c61-85d3-159af8ae73bb"
+                             phrase="can do nothing"
+                             prompt="Edan says the hounds [can do nothing] against so powerful a tracker." />
+            </objectives>
+        </step>
+        <step id="defeat-tracker-tremain">
+            <title>The Hut Among the Sheevra</title>
+            <description>Fagan is a fool for sending you here. You have undertaken something too great for you.</description>
+            <goal>Defeat Tracker Tremain in Lough Gur.</goal>
+            <npc-behaviors>
+                <npc npcId="52113f8a-d875-4450-a0f8-83d44cc16228">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Fagan is a fool for sending you here. You have undertaken something too great for you. You are too weak to defy Blaieseach and Caithor. I bear no ill will toward you, but you will die.</say-to-player>
+                            <start-attack target="event-player" />
+                        </actions>
+                    </on-interact>
+                    <on-death>
+                        <actions>
+                            <say-to-player target="event-player">Blaieseach will succeed. My death will not stop him. Caithor will walk Hibernia as a champion once again. But that note will do you no good. Only enchanters can read enchanted script.</say-to-player>
+                        </actions>
+                    </on-death>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <kill mobId="52113f8a-d875-4450-a0f8-83d44cc16228" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="hibernia_essence_epic_25_enchanted_note"
+                           count="1" />
+                <message>You recover an Enchanted Note from Tracker Tremain. Its letters shift whenever you try to focus upon them.</message>
+            </on-complete>
+        </step>
+        <step id="find-an-enchanter">
+            <title>Only Enchanters Can Read It</title>
+            <description>You recover an Enchanted Note from Tracker Tremain. Its letters shift whenever you try to focus upon them.</description>
+            <goal>Say [enchanted scripts] to Kern in Lough Gur.</goal>
+            <npc-behaviors>
+                <npc npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">This town is a dreary place. I can read [enchanted scripts]; I know more about enchantments than anyone else, yet where am I?</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="enchanted scripts">
+                        <actions>
+                            <say-to-player target="event-player">A lot of good that does me here. If you ever find yourself in need of someone with this archaic ability, give me the script and I'll read it for you.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab"
+                             phrase="enchanted scripts"
+                             prompt="Kern says he can read [enchanted scripts]." />
+            </objectives>
+        </step>
+        <step id="give-kern-the-enchanted-note">
+            <title>The Unnamed One Is Found</title>
+            <description>What you carry now bears the weight of The Unnamed One Is Found.</description>
+            <goal>Give Enchanted Note to Kern in Lough Gur.</goal>
+            <npc-behaviors>
+                <npc npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Hand me Tracker Tremain's script. I will attempt the translation.</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-receive-item itemId="hibernia_essence_epic_25_enchanted_note">
+                        <actions>
+                            <say-to-player target="event-player">Oh. This is a difficult one. I don't know if I can translate it. Give me a moment to try.</say-to-player>
+                            <emote name="Cry" />
+                        </actions>
+                    </on-receive-item>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <deliver-item npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab"
+                              itemId="hibernia_essence_epic_25_enchanted_note"
+                              count="1" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="hibernia_essence_epic_25_enchanted_note"
+                             count="1" />
+                <say npcId="dad40bf7-c2d7-4ba7-ae41-6198620a7cab">The Unnamed One - he is found! But this script was meant only for Caithor. It is my death you have brought upon me; the script has cursed me. You must hurry to the Unnamed One. He is hiding among Keeper Rasa's Empyreans. His name is Rory. That is...</say>
+                <complete-quest>Kern's face pales and his eyes widen in horror as the enchanted script names Rory. At level 30, seek Rory among Keeper Rasa's Empyreans and learn why the Unnamed One took the Moonstone.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="10597216"
+             money="10000"
+             realmPoints="0"
+             bountyPoints="0">
+        <item itemId="dbe_274928"
+              count="1"
+              class="48" />
+        <item itemId="dbe_273674"
+              count="1"
+              class="45" />
+        <item itemId="hibernia_essence_epic_25_master_enchanters_necklace"
+              count="1"
+              class="41" />
+        <item itemId="dbe_428293"
+              count="1"
+              class="49" />
+    </rewards>
 </quest>
