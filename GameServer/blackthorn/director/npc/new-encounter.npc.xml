@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<npc visibility="live" id="new-encounter" version="2" name="New NPC" model="40" level="1" size="50" realm="0" speed="200" guild="" thinkInterval="500">
-  <behaviors>
-    <passive />
-  </behaviors>
+<npc visibility="draft"
+     id="new-encounter"
+     version="2"
+     name="New NPC"
+     model="40"
+     level="1"
+     size="50"
+     realm="0"
+     speed="200"
+     guild=""
+     thinkInterval="500">
+    <behaviors>
+        <passive />
+    </behaviors>
 </npc>

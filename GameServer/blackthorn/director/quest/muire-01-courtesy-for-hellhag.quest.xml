@@ -1,15 +1,99 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="muire-01-courtesy-for-hellhag" version="1" name="Epic - Courtesy for a Hellhag" startNpcId="eithne-muire" minLevel="15" maxLevel="50" repeatLimit="1" nextQuestId="muire-02-unsent-invitation">
-  <summary>Teach a tomb's guardian the old law of hospitality.</summary>
-  <story>Eithne insists even a cursed tomb remembers courtesy. The Hellhag has been admitting guests without asking the dead.</story>
-  <items><item id="muire_black_invitation" name="Black Invitation" model="497" /><item id="muire_clean_invitation" name="Clean Invitation" model="497" /></items>
-  <eligibility><realm value="Hibernia" /><quest-completed questId="learn-to-dig-hibernia" /></eligibility>
-  <on-abandon><remove-item itemId="muire_black_invitation" count="1" /><remove-item itemId="muire_clean_invitation" count="1" /></on-abandon>
-  <steps>
-    <step id="ask-leave"><title>The First Courtesy</title><description>Tell Eithne [a guest enters by leave].</description><npc-behaviors><npc npcId="eithne-muire"><on-interact><actions><say-to-player target="event-player">Muire Tomb has forgotten its manners. Remind it: [a guest enters by leave].</say-to-player></actions></on-interact><on-whisper phrase="a guest enters by leave"><actions><emote name="Bow" /><say-to-player target="event-player">Beautifully said. Now ask the Hellhag for her invitation.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="eithne-muire" phrase="a guest enters by leave" /></objectives></step>
-    <step id="take-invitation"><title>An Unwelcome Host</title><description>Defeat the Hellhag and take her invitation.</description><objectives><kill mobId="9855b61b-69e7-458e-a323-56c67e920a7f" /></objectives><on-complete><give-item itemId="muire_black_invitation" count="1" /><message>The invitation is written in soot and signed by nobody.</message></on-complete></step>
-    <step id="clean-invitation"><title>Read the Missing Name</title><description>Use the Black Invitation.</description><objectives><use-item itemId="muire_black_invitation" /></objectives><on-complete><remove-item itemId="muire_black_invitation" count="1" /><give-item itemId="muire_clean_invitation" count="1" /><play-effect effectId="7011" /><dialogue>Soot lifts from the parchment. Beneath it waits the name Alsandair Muire.</dialogue></on-complete></step>
-    <step id="return-name"><title>The Guest List</title><description>Bring the Clean Invitation to Eithne.</description><objectives><deliver-item npcId="eithne-muire" itemId="muire_clean_invitation" /></objectives><on-complete><say npcId="eithne-muire">Alsandair was invited and never arrived. In a tomb, an unanswered invitation can become a chain.</say><complete-quest>The Hellhag's false hospitality has revealed a missing guest.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="150000" money="7000" realmPoints="0" bountyPoints="0" />
+<quest visibility="draft"
+       id="muire-01-courtesy-for-hellhag"
+       version="1"
+       name="Epic - Courtesy for a Hellhag"
+       startNpcId="eithne-muire"
+       minLevel="15"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="muire-02-unsent-invitation">
+    <summary>Teach a tomb's guardian the old law of hospitality.</summary>
+    <story>Eithne insists even a cursed tomb remembers courtesy. The Hellhag has been admitting guests without asking the dead.</story>
+    <items>
+        <item id="muire_black_invitation"
+              name="Black Invitation"
+              model="497" />
+        <item id="muire_clean_invitation"
+              name="Clean Invitation"
+              model="497" />
+    </items>
+    <eligibility>
+        <realm value="Hibernia" />
+        <quest-completed questId="learn-to-dig-hibernia" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="muire_black_invitation"
+                     count="1" />
+        <remove-item itemId="muire_clean_invitation"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="ask-leave">
+            <title>The First Courtesy</title>
+            <description>Tell Eithne [a guest enters by leave].</description>
+            <npc-behaviors>
+                <npc npcId="eithne-muire">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Muire Tomb has forgotten its manners. Remind it: [a guest enters by leave].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="a guest enters by leave">
+                        <actions>
+                            <emote name="Bow" />
+                            <say-to-player target="event-player">Beautifully said. Now ask the Hellhag for her invitation.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="eithne-muire"
+                             phrase="a guest enters by leave" />
+            </objectives>
+        </step>
+        <step id="take-invitation">
+            <title>An Unwelcome Host</title>
+            <description>Defeat the Hellhag and take her invitation.</description>
+            <objectives>
+                <kill mobId="9855b61b-69e7-458e-a323-56c67e920a7f" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="muire_black_invitation"
+                           count="1" />
+                <message>The invitation is written in soot and signed by nobody.</message>
+            </on-complete>
+        </step>
+        <step id="clean-invitation">
+            <title>Read the Missing Name</title>
+            <description>Use the Black Invitation.</description>
+            <objectives>
+                <use-item itemId="muire_black_invitation" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="muire_black_invitation"
+                             count="1" />
+                <give-item itemId="muire_clean_invitation"
+                           count="1" />
+                <play-effect effectId="7011" />
+                <dialogue>Soot lifts from the parchment. Beneath it waits the name Alsandair Muire.</dialogue>
+            </on-complete>
+        </step>
+        <step id="return-name">
+            <title>The Guest List</title>
+            <description>Bring the Clean Invitation to Eithne.</description>
+            <objectives>
+                <deliver-item npcId="eithne-muire"
+                              itemId="muire_clean_invitation" />
+            </objectives>
+            <on-complete>
+                <say npcId="eithne-muire">Alsandair was invited and never arrived. In a tomb, an unanswered invitation can become a chain.</say>
+                <complete-quest>The Hellhag's false hospitality has revealed a missing guest.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="150000"
+             money="7000"
+             realmPoints="0"
+             bountyPoints="0" />
 </quest>

@@ -1,15 +1,101 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="tepok-03-safety-inspection" version="2" name="Epic - Director Botok's Safety Inspection" startNpcId="maelin-tepok" minLevel="35" maxLevel="50" repeatLimit="1" nextQuestId="tepok-04-golden-exit">
-  <summary>Turn Director Botok's absurd safety regulations into an arrest notice.</summary>
-  <story>Botok certified the forged deed while Whisperer silenced miners who objected. His inspection code can be rewritten as a list of violations.</story>
-  <items><item id="tepok_violation_notice" name="Glowing Violation Notice" model="499" /><item id="tepok_arrest_writ" name="Botok Arrest Writ" model="499" /></items>
-  <eligibility><realm value="Albion" /><quest-completed questId="tepok-02-two-emissaries" /></eligibility>
-  <on-abandon><remove-item itemId="tepok_violation_notice" count="1" /><remove-item itemId="tepok_arrest_writ" count="1" /></on-abandon>
-  <steps>
-    <step id="request-inspection"><title>Request an Honest Inspection</title><description>Tell Maelin [silence is not safety].</description><npc-behaviors><npc npcId="maelin-tepok"><on-interact><actions><say-to-player target="event-player">Botok's first rule is that witnesses must be quiet. File the correction: [silence is not safety].</say-to-player></actions></on-interact><on-whisper phrase="silence is not safety"><actions><emote name="Present" /><say-to-player target="event-player">Serve Whisperer first. Botok may then inspect the consequences personally.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="maelin-tepok" phrase="silence is not safety" /></objectives></step>
-    <step id="cite-the-director"><title>Two Major Violations</title><description>Defeat Whisperer and Director Botok.</description><objectives><kill target="Whisperer" match="name" /><kill mobId="5c6482cc-5ca0-4eb6-b0f4-2070b7a2afef" /></objectives><on-complete><give-item itemId="tepok_violation_notice" count="1" /><message>Botok's inspection slate lists silence, exhaustion, and disappearance as approved safeguards.</message></on-complete></step>
-    <step id="rewrite-the-code"><title>Safety, Corrected</title><description>Use the Glowing Violation Notice to turn Botok's code against its author.</description><objectives><use-item itemId="tepok_violation_notice" /></objectives><on-complete><remove-item itemId="tepok_violation_notice" count="1" /><give-item itemId="tepok_arrest_writ" count="1" /><play-effect effectId="7011" /><dialogue>Each “safeguard” becomes a charge. The final authorization points to Morvel Glyne and Tuder Glyne.</dialogue></on-complete></step>
-    <step id="file-the-writ"><title>Inspection Complete</title><description>Return Botok's arrest writ to Maelin.</description><objectives><deliver-item npcId="maelin-tepok" itemId="tepok_arrest_writ" /></objectives><on-complete><say npcId="maelin-tepok">Botok failed his inspection. Spectacularly. The Glynes and Overseer Tepok remain below.</say><complete-quest>Botok's safety code is now evidence against the mine.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="120000000" money="55000" realmPoints="0" bountyPoints="0" />
+<quest visibility="draft"
+       id="tepok-03-safety-inspection"
+       version="2"
+       name="Epic - Director Botok's Safety Inspection"
+       startNpcId="maelin-tepok"
+       minLevel="35"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="tepok-04-golden-exit">
+    <summary>Turn Director Botok's absurd safety regulations into an arrest notice.</summary>
+    <story>Botok certified the forged deed while Whisperer silenced miners who objected. His inspection code can be rewritten as a list of violations.</story>
+    <items>
+        <item id="tepok_violation_notice"
+              name="Glowing Violation Notice"
+              model="499" />
+        <item id="tepok_arrest_writ"
+              name="Botok Arrest Writ"
+              model="499" />
+    </items>
+    <eligibility>
+        <realm value="Albion" />
+        <quest-completed questId="tepok-02-two-emissaries" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="tepok_violation_notice"
+                     count="1" />
+        <remove-item itemId="tepok_arrest_writ"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="request-inspection">
+            <title>Request an Honest Inspection</title>
+            <description>Tell Maelin [silence is not safety].</description>
+            <npc-behaviors>
+                <npc npcId="maelin-tepok">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Botok's first rule is that witnesses must be quiet. File the correction: [silence is not safety].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="silence is not safety">
+                        <actions>
+                            <emote name="Present" />
+                            <say-to-player target="event-player">Serve Whisperer first. Botok may then inspect the consequences personally.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="maelin-tepok"
+                             phrase="silence is not safety" />
+            </objectives>
+        </step>
+        <step id="cite-the-director">
+            <title>Two Major Violations</title>
+            <description>Defeat Whisperer and Director Botok.</description>
+            <objectives>
+                <kill target="Whisperer"
+                      match="name" />
+                <kill mobId="5c6482cc-5ca0-4eb6-b0f4-2070b7a2afef" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="tepok_violation_notice"
+                           count="1" />
+                <message>Botok's inspection slate lists silence, exhaustion, and disappearance as approved safeguards.</message>
+            </on-complete>
+        </step>
+        <step id="rewrite-the-code">
+            <title>Safety, Corrected</title>
+            <description>Use the Glowing Violation Notice to turn Botok's code against its author.</description>
+            <objectives>
+                <use-item itemId="tepok_violation_notice" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="tepok_violation_notice"
+                             count="1" />
+                <give-item itemId="tepok_arrest_writ"
+                           count="1" />
+                <play-effect effectId="7011" />
+                <dialogue>Each “safeguard” becomes a charge. The final authorization points to Morvel Glyne and Tuder Glyne.</dialogue>
+            </on-complete>
+        </step>
+        <step id="file-the-writ">
+            <title>Inspection Complete</title>
+            <description>Return Botok's arrest writ to Maelin.</description>
+            <objectives>
+                <deliver-item npcId="maelin-tepok"
+                              itemId="tepok_arrest_writ" />
+            </objectives>
+            <on-complete>
+                <say npcId="maelin-tepok">Botok failed his inspection. Spectacularly. The Glynes and Overseer Tepok remain below.</say>
+                <complete-quest>Botok's safety code is now evidence against the mine.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="120000000"
+             money="55000"
+             realmPoints="0"
+             bountyPoints="0" />
 </quest>

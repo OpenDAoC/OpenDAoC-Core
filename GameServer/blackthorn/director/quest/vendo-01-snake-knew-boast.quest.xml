@@ -1,15 +1,100 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="vendo-01-snake-knew-boast" version="2" name="Epic - The Snake Knew the Boast" startNpcId="runa-vendo" minLevel="22" maxLevel="50" repeatLimit="1" nextQuestId="vendo-02-quiet-victory">
-  <summary>Recover a swallowed runestick and learn what the Vendo fear.</summary>
-  <story>Runa's best boast vanished down a snake's throat. That is either an insult or unusually direct criticism.</story>
-  <items><item id="vendo_swallowed_runestick" name="Swallowed Runestick" model="488" /><item id="vendo_waking_runestick" name="Waking Runestick" model="488" /></items>
-  <eligibility><realm value="Midgard" /><quest-completed questId="svens-guest-bell" /></eligibility>
-  <on-abandon><remove-item itemId="vendo_swallowed_runestick" count="1" /><remove-item itemId="vendo_waking_runestick" count="1" /></on-abandon>
-  <steps>
-    <step id="name-the-fear"><title>A Proper Boast</title><description>Tell Runa [a boast must name its fear].</description><npc-behaviors><npc npcId="runa-vendo"><on-interact><actions><say-to-player target="event-player">A Vendo Snake Charmer swallowed my runestick. Before we retrieve it, say what every honest skald knows: [a boast must name its fear].</say-to-player></actions></on-interact><on-whisper phrase="a boast must name its fear"><actions><emote name="Yes" /><say-to-player target="event-player">Good. Let the snake name theirs.</say-to-player></actions></on-whisper></npc></npc-behaviors><objectives><whisper-npc npcId="runa-vendo" phrase="a boast must name its fear" /></objectives></step>
-    <step id="recover-stick"><title>The Critic's Stomach</title><description>Defeat the Vendo Snake Charmer and recover Runa's runestick.</description><objectives><kill target="Vendo Snake Charmer" match="name" /></objectives><on-complete><give-item itemId="vendo_swallowed_runestick" count="1" /><message>The runes twitch beneath a skin of venom.</message></on-complete></step>
-    <step id="wake-runes"><title>Wake the Verse</title><description>Use the Swallowed Runestick to wake its hidden verse.</description><objectives><use-item itemId="vendo_swallowed_runestick" /></objectives><on-complete><remove-item itemId="vendo_swallowed_runestick" count="1" /><give-item itemId="vendo_waking_runestick" count="1" /><play-effect effectId="7011" /><dialogue>The runes flare: GRJOTGARD FEARS SILENCE MORE THAN STEEL.</dialogue></on-complete></step>
-    <step id="return-verse"><title>A Name for the Next Stanza</title><description>Bring the Waking Runestick to Runa.</description><objectives><deliver-item npcId="runa-vendo" itemId="vendo_waking_runestick" /></objectives><on-complete><say npcId="runa-vendo">Grjotgard fears silence? Then our next victory shall make no sound at all.</say><complete-quest>Runa has recovered her verse and discovered Grjotgard's fear.</complete-quest></on-complete></step>
-  </steps>
-  <rewards experience="2000000" money="12000" realmPoints="0" bountyPoints="0" />
+<quest visibility="draft"
+       id="vendo-01-snake-knew-boast"
+       version="2"
+       name="Epic - The Snake Knew the Boast"
+       startNpcId="runa-vendo"
+       minLevel="22"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="vendo-02-quiet-victory">
+    <summary>Recover a swallowed runestick and learn what the Vendo fear.</summary>
+    <story>Runa's best boast vanished down a snake's throat. That is either an insult or unusually direct criticism.</story>
+    <items>
+        <item id="vendo_swallowed_runestick"
+              name="Swallowed Runestick"
+              model="488" />
+        <item id="vendo_waking_runestick"
+              name="Waking Runestick"
+              model="488" />
+    </items>
+    <eligibility>
+        <realm value="Midgard" />
+        <quest-completed questId="svens-guest-bell" />
+    </eligibility>
+    <on-abandon>
+        <remove-item itemId="vendo_swallowed_runestick"
+                     count="1" />
+        <remove-item itemId="vendo_waking_runestick"
+                     count="1" />
+    </on-abandon>
+    <steps>
+        <step id="name-the-fear">
+            <title>A Proper Boast</title>
+            <description>Tell Runa [a boast must name its fear].</description>
+            <npc-behaviors>
+                <npc npcId="runa-vendo">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">A Vendo Snake Charmer swallowed my runestick. Before we retrieve it, say what every honest skald knows: [a boast must name its fear].</say-to-player>
+                        </actions>
+                    </on-interact>
+                    <on-whisper phrase="a boast must name its fear">
+                        <actions>
+                            <emote name="Yes" />
+                            <say-to-player target="event-player">Good. Let the snake name theirs.</say-to-player>
+                        </actions>
+                    </on-whisper>
+                </npc>
+            </npc-behaviors>
+            <objectives>
+                <whisper-npc npcId="runa-vendo"
+                             phrase="a boast must name its fear" />
+            </objectives>
+        </step>
+        <step id="recover-stick">
+            <title>The Critic's Stomach</title>
+            <description>Defeat the Vendo Snake Charmer and recover Runa's runestick.</description>
+            <objectives>
+                <kill target="Vendo Snake Charmer"
+                      match="name" />
+            </objectives>
+            <on-complete>
+                <give-item itemId="vendo_swallowed_runestick"
+                           count="1" />
+                <message>The runes twitch beneath a skin of venom.</message>
+            </on-complete>
+        </step>
+        <step id="wake-runes">
+            <title>Wake the Verse</title>
+            <description>Use the Swallowed Runestick to wake its hidden verse.</description>
+            <objectives>
+                <use-item itemId="vendo_swallowed_runestick" />
+            </objectives>
+            <on-complete>
+                <remove-item itemId="vendo_swallowed_runestick"
+                             count="1" />
+                <give-item itemId="vendo_waking_runestick"
+                           count="1" />
+                <play-effect effectId="7011" />
+                <dialogue>The runes flare: GRJOTGARD FEARS SILENCE MORE THAN STEEL.</dialogue>
+            </on-complete>
+        </step>
+        <step id="return-verse">
+            <title>A Name for the Next Stanza</title>
+            <description>Bring the Waking Runestick to Runa.</description>
+            <objectives>
+                <deliver-item npcId="runa-vendo"
+                              itemId="vendo_waking_runestick" />
+            </objectives>
+            <on-complete>
+                <say npcId="runa-vendo">Grjotgard fears silence? Then our next victory shall make no sound at all.</say>
+                <complete-quest>Runa has recovered her verse and discovered Grjotgard's fear.</complete-quest>
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="2000000"
+             money="12000"
+             realmPoints="0"
+             bountyPoints="0" />
 </quest>

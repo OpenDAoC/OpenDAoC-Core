@@ -1,66 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
-<quest visibility="live" id="learn-to-dig-midgard" version="1" name="The Searcher's Craft" category="Journal" startNpcId="halvar-dig" minLevel="1" maxLevel="50" repeatLimit="1" nextQuestId="svens-winter-stores">
-  <summary>Halvar the Searcher teaches how to search the remains of your fallen foes for the loot they carry.</summary>
-  <story>Halvar has spent a lifetime walking battlefields after the horns fall silent, and he knows that victory only half pays. The other half goes to those who search what the fallen leave behind. He intends to teach you the second half first.</story>
-  <eligibility>
-    <realm value="Midgard" />
-  </eligibility>
-  <on-accept>
-    <message>Halvar grins. "Any creature you slay leaves remains worth searching. Go drop two, then learn to search what they leave behind."</message>
-  </on-accept>
-  <steps>
-    <step id="hunt">
-      <title>Spoils of the Fight</title>
-      <description>Defeat any 2 creatures near Jordheim. Whatever a creature carries in life lingers on its remains after death.</description>
-      <objectives>
-        <kill count="2" />
-      </objectives>
-      <npc-behaviors>
-        <npc npcId="halvar-dig">
-          <on-interact>
-            <actions>
-              <say-to-player target="event-player">Any hostile creature will serve. When one falls, resist the urge to march on. Its remains can be searched.</say-to-player>
-            </actions>
-          </on-interact>
-        </npc>
-      </npc-behaviors>
-    </step>
-    <step id="dig">
-      <title>Search the Remains</title>
-      <description>Stand close to the remains of the last creature you killed and type /dig to search through them for potential loot.</description>
-      <objectives>
-        <use-command command="dig" />
-      </objectives>
-      <npc-behaviors>
-        <npc npcId="halvar-dig">
-          <on-interact>
-            <actions>
-              <say-to-player target="event-player">Stand beside your last kill and type /dig. Give it a moment, and the remains will show you what they might yield.</say-to-player>
-            </actions>
-          </on-interact>
-        </npc>
-      </npc-behaviors>
-    </step>
-    <step id="report">
-      <title>A Proper Habit</title>
-      <description>Return to Halvar the Searcher in Jordheim.</description>
-      <objectives>
-        <interact-npc npcId="halvar-dig" />
-      </objectives>
-      <npc-behaviors>
-        <npc npcId="halvar-dig">
-          <on-interact>
-            <actions>
-              <say-to-player target="event-player">Good. Make searching every kill a habit. The sagas remember the victor, but the victor's purse remembers the searcher.</say-to-player>
-            </actions>
-          </on-interact>
-        </npc>
-      </npc-behaviors>
-      <on-complete>
-        <complete-quest />
-      </on-complete>
-    </step>
-  </steps>
-  <rewards experience="300" money="150" realmPoints="0" bountyPoints="0">
-  </rewards>
+<quest visibility="draft"
+       id="learn-to-dig-midgard"
+       version="1"
+       name="The Searcher's Craft"
+       category="Journal"
+       startNpcId="halvar-dig"
+       minLevel="1"
+       maxLevel="50"
+       repeatLimit="1"
+       nextQuestId="svens-winter-stores">
+    <summary>Halvar the Searcher teaches how to search the remains of your fallen foes for the loot they carry.</summary>
+    <story>Halvar has spent a lifetime walking battlefields after the horns fall silent, and he knows that victory only half pays. The other half goes to those who search what the fallen leave behind. He intends to teach you the second half first.</story>
+    <eligibility>
+        <realm value="Midgard" />
+    </eligibility>
+    <on-accept>
+        <message>Halvar grins. "Any creature you slay leaves remains worth searching. Go drop two, then learn to search what they leave behind."</message>
+    </on-accept>
+    <steps>
+        <step id="hunt">
+            <title>Spoils of the Fight</title>
+            <description>Defeat any 2 creatures near Jordheim. Whatever a creature carries in life lingers on its remains after death.</description>
+            <objectives>
+                <kill count="2" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="halvar-dig">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Any hostile creature will serve. When one falls, resist the urge to march on. Its remains can be searched.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="dig">
+            <title>Search the Remains</title>
+            <description>Stand close to the remains of the last creature you killed and type /dig to search through them for potential loot.</description>
+            <objectives>
+                <use-command command="dig" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="halvar-dig">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Stand beside your last kill and type /dig. Give it a moment, and the remains will show you what they might yield.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+        </step>
+        <step id="report">
+            <title>A Proper Habit</title>
+            <description>Return to Halvar the Searcher in Jordheim.</description>
+            <objectives>
+                <interact-npc npcId="halvar-dig" />
+            </objectives>
+            <npc-behaviors>
+                <npc npcId="halvar-dig">
+                    <on-interact>
+                        <actions>
+                            <say-to-player target="event-player">Good. Make searching every kill a habit. The sagas remember the victor, but the victor's purse remembers the searcher.</say-to-player>
+                        </actions>
+                    </on-interact>
+                </npc>
+            </npc-behaviors>
+            <on-complete>
+                <complete-quest />
+            </on-complete>
+        </step>
+    </steps>
+    <rewards experience="300"
+             money="150"
+             realmPoints="0"
+             bountyPoints="0" />
 </quest>
